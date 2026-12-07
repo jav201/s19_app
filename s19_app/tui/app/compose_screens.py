@@ -15,6 +15,7 @@ from ..screens_directionb import (
     PatchEditorPanel,
 )
 from ..screens_directionb.a2l_compare import A2lComparePanel
+from ..screens_directionb.cdfx_import import CdfxImportPanel
 from ..screens_directionb.mac_compare import DiffHubHeader, MacComparePanel
 from ..crc_designer_view import CrcDesignerPanel
 from ..issues_view import GroupedIssuesPanel
@@ -541,7 +542,13 @@ class ComposeScreensMixin:
                 OpenFolderChip("patch"),
                 help_button=WindowHelpChip("patch"),
             ),
+            Horizontal(
+                Button("Import CDFX", id="patch_import_cdfx_button", compact=True),
+                id="patch_cdfx_bar",
+                classes="a2l-cmp-action-row",
+            ),
             PatchEditorPanel(),
+            CdfxImportPanel(classes="hidden"),
             id="screen_patch",
             classes="db-screen hidden",
         )

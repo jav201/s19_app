@@ -84,6 +84,7 @@ MEASURED_SAFE_TEXT_CONSUMERS = {
     "s19_app.tui.screens_directionb",
     "s19_app.tui.screens_directionb.ab_diff",
     "s19_app.tui.screens_directionb.a2l_compare",
+    "s19_app.tui.screens_directionb.cdfx_import",
     "s19_app.tui.screens_directionb.check_editor",
     "s19_app.tui.screens_directionb.loaded_artifacts",
     "s19_app.tui.screens_directionb.mac_compare",

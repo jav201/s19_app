@@ -9,3 +9,5 @@ E1-E5 Inc4 | Antigravity orchestrator + independent E5 reviewer (9beec538) | PAS
 E1-E5 Inc5 | Antigravity orchestrator + E3 (56741ba0) + E4 parallel build/test + E5 (43d307a8) | PASS | CDFX reader, A2L reconciler, 3 target adapters (Patch/Check/Watchlist) & MD/HTML reports (R-CDFX.1..16); E3 F-E3-01..12 & E5 F-E5-01..05 (incl. embedded STD_AXIS flash-safety gate) fixed; 35 passed, 16/16 mutants KILLED, codewire 0 unread, tui_lint 0/0.
 
 E1-E5 Inc7a | Antigravity orchestrator + E3 (c08ae210) + E4 parallel build/test + E5 (53d87cb5) | PASS | Unified Reports Hub service (R-RPT-HUB.1..7) & Wave 4 R2 prototype verdict; E5 BLOCKER-1 project dest_input staging + MAJOR-1 + MINOR-1..4 fixed; 5 passed, 7/7 mutants KILLED, tui_lint 0/0, codewire 0 unread.
+
+E1-E5 Inc6 | Antigravity orchestrator + E3 (c08ae210) + E4 parallel build/test + E5 (ea31826d) | PASS | CDFX Import C2 TUI workbench in Patch screen & Ctrl+K (R-CDFX.17..22); E5 MAJOR C-17 border_subtitle assertion/mutant & 5 MINORs fixed; 2 Pilot + 29 guards passed, 8/8 mutants KILLED, tui_lint 0/0, tui_audit 0/0 (80x24 & 120x34), SVGs captured.

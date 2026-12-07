@@ -421,6 +421,9 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         #: Most recent A↔B comparison result, retained so the diff-report
         #: trigger (LLR-005.4) can report the same comparison the panel shows.
         self._diff_last_result: Optional[Any] = None
+        #: Most recent non-refused CDFX import plan retained for target
+        #: staging and MD/HTML import report export (Wave 3 Inc 6).
+        self._cdfx_last_plan: Optional[Any] = None
         #: The check spec loaded into the A2B Diff dropdown (batch-94,
         #: LLR-010.1/.2) — the document whose declared fields ride the next
         #: emitted diff report as the ``## Checks`` addendum. ``None`` is
@@ -905,6 +908,7 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
     EXTRA_PALETTE_ENTRIES = (
         ("Viewer settings", "open_settings_menu"),
         ("Split / Join / Export", "open_split_join_export"),
+        ("Import CDFX...", "open_cdfx_import"),
     )
 
     def check_action(self, action: str, parameters: tuple) -> Optional[bool]:
@@ -1144,6 +1148,8 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
             "issues_legend_button",
         ):
             self.action_show_legend()
+        elif event.button.id == "patch_import_cdfx_button":
+            self.action_open_cdfx_import()
 
     def copy_to_clipboard(self, text: str) -> None:
         """

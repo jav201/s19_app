@@ -6464,7 +6464,10 @@ def test_tc028_patch_editor_renderer_invokes_no_patch_logic() -> None:
     # extension — the RC-1 rebase resolution and C-25's official census —
     # deduped to one.)
     assert calls <= {
+        "Button",
+        "CdfxImportPanel",
         "Container",
+        "Horizontal",
         "Label",
         "PatchEditorPanel",
         "WindowSection",
