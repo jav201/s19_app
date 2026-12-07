@@ -3,7 +3,7 @@
 Headless service mirroring :mod:`s19_app.tui.services.diff_report_service`
 conventions for non-image artifact reports:
   - Wave 1: MAC Compare reports (``<ts>-mac-diff-report.md`` / ``.html``)
-  - Wave 2 (planned): A2L Compare reports (``<ts>-a2l-diff-report.md`` / ``.html``)
+  - Wave 2: A2L Compare reports (``<ts>-a2l-diff-report.md`` / ``.html``)
   - Wave 3 (planned): CDFX Import reports (``<ts>-cdfx-import-report.md`` / ``.html``)
 
 Security, completeness, and confidentiality guarantees:
@@ -32,6 +32,19 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from ...version import __version__
+from .a2l_compare_service import (
+    A2L_RISK_ADDED,
+    A2L_RISK_ADDRESS,
+    A2L_RISK_BREAKING,
+    A2L_RISK_LIMITS,
+    A2L_RISK_META,
+    A2L_RISK_ORDER,
+    A2L_RISK_REMOVED,
+    A2L_RISK_UNCHANGED,
+    A2lBlockDiffRow,
+    A2lCompareResult,
+    A2lCompareRow,
+)
 from .mac_compare_service import (
     MAC_STATUS_ADDED,
     MAC_STATUS_ALIAS_CHANGED,
@@ -49,6 +62,7 @@ from .report_service import REPORTS_DIR_NAME, REPORT_TIMESTAMP_FORMAT
 
 #: Filenames stems per artifact report kind.
 MAC_DIFF_REPORT_STEM = "mac-diff-report"
+A2L_DIFF_REPORT_STEM = "a2l-diff-report"
 
 #: Filename patterns matching generated MAC diff reports (newest-first sorting).
 MAC_DIFF_REPORT_MD_REGEX = re.compile(
@@ -56,6 +70,14 @@ MAC_DIFF_REPORT_MD_REGEX = re.compile(
 )
 MAC_DIFF_REPORT_HTML_REGEX = re.compile(
     r"^\d{8}T\d{6}Z(-\d{2})?-mac-diff-report\.html$"
+)
+
+#: Filename patterns matching generated A2L diff reports (newest-first sorting).
+A2L_DIFF_REPORT_MD_REGEX = re.compile(
+    r"^\d{8}T\d{6}Z(-\d{2})?-a2l-diff-report\.md$"
+)
+A2L_DIFF_REPORT_HTML_REGEX = re.compile(
+    r"^\d{8}T\d{6}Z(-\d{2})?-a2l-diff-report\.html$"
 )
 
 #: Per-cell character cap for Mode-A Markdown escaping (matching diff_report_service).
@@ -80,6 +102,32 @@ _STATUS_CSS: Dict[str, str] = {
     MAC_STATUS_REMOVED: "st-err",
     MAC_STATUS_ADDED: "st-ok",
     MAC_STATUS_UNCHANGED: "st-same",
+}
+
+_A2L_RISK_LABEL: Dict[str, str] = {
+    A2L_RISK_BREAKING: "breaking",
+    A2L_RISK_REMOVED: "removed",
+    A2L_RISK_ADDRESS: "address",
+    A2L_RISK_LIMITS: "limits",
+    A2L_RISK_META: "meta",
+    A2L_RISK_ADDED: "added",
+    A2L_RISK_UNCHANGED: "unchanged",
+}
+
+_A2L_RISK_CSS: Dict[str, str] = {
+    A2L_RISK_BREAKING: "st-err",
+    A2L_RISK_REMOVED: "st-err",
+    A2L_RISK_ADDRESS: "st-shift",
+    A2L_RISK_LIMITS: "st-warn",
+    A2L_RISK_META: "st-info",
+    A2L_RISK_ADDED: "st-ok",
+    A2L_RISK_UNCHANGED: "st-same",
+}
+
+_BLOCK_STATUS_CSS: Dict[str, str] = {
+    "removed": "st-err",
+    "changed": "st-warn",
+    "added": "st-ok",
 }
 
 #: Calm Dark self-contained CSS shared by all artifact diff/import HTML reports.
@@ -149,6 +197,7 @@ tr:nth-child(even) td { background: var(--odd); }
 .st-err { color: var(--err); }
 .st-shift { color: var(--shift); }
 .st-warn { color: var(--warn); }
+.st-info { color: var(--cyan); }
 .st-ok { color: var(--ok); }
 .st-same { color: var(--muted); }
 .addr { color: var(--cyan); white-space: nowrap; }
@@ -288,6 +337,25 @@ def _write_report_atomic(target: Path, text: str) -> None:
         raise
 
 
+def _list_reports_by_regex(directory: Path, pattern: re.Pattern[str]) -> List[Path]:
+    """List non-symlink regular files matching ``pattern`` sorted newest-first."""
+    directory = Path(directory)
+    if not directory.is_dir():
+        return []
+    ts_len = len("00000000T000000Z")
+    keyed: List[Tuple[Tuple[str, int], Path]] = []
+    for path in directory.iterdir():
+        if path.is_symlink() or not path.is_file():
+            continue
+        match = pattern.match(path.name)
+        if match is None:
+            continue
+        counter = int(match.group(1)[1:]) if match.group(1) else 0
+        keyed.append(((path.name[:ts_len], counter), path))
+    keyed.sort(key=lambda item: item[0], reverse=True)
+    return [path for _key, path in keyed]
+
+
 def list_mac_diff_reports(directory: Path) -> List[Path]:
     """
     Summary:
@@ -311,6 +379,7 @@ def list_mac_diff_reports(directory: Path) -> List[Path]:
     Dependencies:
         Uses:
             - :data:`MAC_DIFF_REPORT_MD_REGEX`
+            - :func:`_list_reports_by_regex`
         Used by:
             - Wave 4 Unified Reports Hub
 
@@ -318,21 +387,43 @@ def list_mac_diff_reports(directory: Path) -> List[Path]:
         >>> list_mac_diff_reports(Path("nonexistent_dir"))
         []
     """
-    directory = Path(directory)
-    if not directory.is_dir():
-        return []
-    ts_len = len("00000000T000000Z")
-    keyed: List[Tuple[Tuple[str, int], Path]] = []
-    for path in directory.iterdir():
-        if path.is_symlink() or not path.is_file():
-            continue
-        match = MAC_DIFF_REPORT_MD_REGEX.match(path.name)
-        if match is None:
-            continue
-        counter = int(match.group(1)[1:]) if match.group(1) else 0
-        keyed.append(((path.name[:ts_len], counter), path))
-    keyed.sort(key=lambda item: item[0], reverse=True)
-    return [path for _key, path in keyed]
+    return _list_reports_by_regex(directory, MAC_DIFF_REPORT_MD_REGEX)
+
+
+def list_a2l_diff_reports(directory: Path) -> List[Path]:
+    """
+    Summary:
+        List ``*-a2l-diff-report.md`` files inside ``directory`` newest-first,
+        sorting same-second ``-NN`` collision suffixes numerically after the
+        un-suffixed base.
+
+    Args:
+        directory (Path): Directory holding generated A2L diff reports.
+
+    Returns:
+        List[Path]: Matching non-symlink regular report paths sorted
+        newest-first.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Delegates to :func:`_list_reports_by_regex` with
+          :data:`A2L_DIFF_REPORT_MD_REGEX`.
+
+    Dependencies:
+        Uses:
+            - :data:`A2L_DIFF_REPORT_MD_REGEX`
+            - :func:`_list_reports_by_regex`
+        Used by:
+            - Wave 2 Inc 4 A2L Compare TUI
+            - Wave 4 Unified Reports Hub
+
+    Example:
+        >>> list_a2l_diff_reports(Path("nonexistent_dir"))
+        []
+    """
+    return _list_reports_by_regex(directory, A2L_DIFF_REPORT_MD_REGEX)
 
 
 def _render_mac_markdown(comparison: MacCompareResult, timestamp: datetime) -> str:
@@ -700,4 +791,379 @@ def generate_mac_diff_report_html(
     filename = _next_report_filename(dest_dir, timestamp, ".html", MAC_DIFF_REPORT_STEM)
     target = dest_dir / filename
     _write_report_atomic(target, _render_mac_html(comparison, timestamp))
+    return ArtifactReportOutcome(path=target, diagnostics=(), refused=False)
+
+
+def _format_a2l_changed_fields_md(
+    changed_fields: Sequence[Tuple[str, str, str]],
+) -> str:
+    """Format A2L ``changed_fields`` using Mode-A ``md_safe`` for table cells."""
+    if not changed_fields:
+        return "-"
+    parts = [
+        f"{md_safe(field_name, limit=80)}: "
+        f"{md_safe(val_a, limit=_MD_CELL_LIMIT)} \u2192 "
+        f"{md_safe(val_b, limit=_MD_CELL_LIMIT)}"
+        for field_name, val_a, val_b in changed_fields
+    ]
+    return "; ".join(parts)
+
+
+def _render_a2l_markdown(comparison: A2lCompareResult, timestamp: datetime) -> str:
+    """Render a complete Mode-A escaped Markdown A2L comparison report."""
+    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    addr_span = (
+        f"{_fmt_hex(comparison.addr_min)} .. {_fmt_hex(comparison.addr_max)}"
+        if comparison.addr_min is not None and comparison.addr_max is not None
+        else "-"
+    )
+    lines: List[str] = [
+        "# A2L Comparison Report",
+        "",
+        f"- **Generated (UTC):** {ts_iso}",
+        f"- **Tool version:** {__version__}",
+        f"- **A2L A (Baseline):** {md_safe(comparison.a2l_a.label, limit=_MD_CELL_LIMIT)} "
+        f"({comparison.a2l_a.total_symbols} symbols, {comparison.a2l_a.parse_errors} parse errors)",
+        f"- **A2L B (Candidate):** {md_safe(comparison.a2l_b.label, limit=_MD_CELL_LIMIT)} "
+        f"({comparison.a2l_b.total_symbols} symbols, {comparison.a2l_b.parse_errors} parse errors)",
+    ]
+    if comparison.a2l_a.path:
+        lines.append(f"- **Path A:** `{md_code(comparison.a2l_a.path)}`")
+    if comparison.a2l_b.path:
+        lines.append(f"- **Path B:** `{md_code(comparison.a2l_b.path)}`")
+    lines.append(f"- **Address range:** {addr_span}")
+    lines.append("")
+
+    if comparison.diagnostics:
+        lines.append("## Comparison Notes")
+        lines.append("")
+        for note in comparison.diagnostics:
+            lines.append(f"- {md_safe(note, limit=_MD_CELL_LIMIT)}")
+        lines.append("")
+
+    lines.append("## Summary Statistics")
+    lines.append("")
+    lines.append("| Risk Tier | Count |")
+    lines.append("|---|---:|")
+    for tier in A2L_RISK_ORDER:
+        lines.append(f"| {_A2L_RISK_LABEL[tier]} | {comparison.counts.get(tier, 0)} |")
+    lines.append(f"| **Total symbols** | **{len(comparison.rows)}** |")
+    lines.append(f"| **Supporting block diffs** | **{len(comparison.block_diffs)}** |")
+    lines.append("")
+
+    lines.append("## Detailed Symbol Deltas")
+    lines.append("")
+    lines.append("| Risk | Kind | Symbol | Addr A | Addr B | Offset | Changed Fields | Note |")
+    lines.append("|---|---|---|---|---|---|---|---|")
+    for row in comparison.rows:
+        cells = [
+            _A2L_RISK_LABEL.get(row.risk_tier, md_safe(row.risk_tier, limit=_MD_CELL_LIMIT)),
+            md_safe(row.kind, limit=_MD_CELL_LIMIT),
+            md_safe(row.name, limit=_MD_CELL_LIMIT),
+            _fmt_hex(row.addr_a),
+            _fmt_hex(row.addr_b),
+            format_signed_hex_offset(row.addr_offset),
+            _format_a2l_changed_fields_md(row.changed_fields),
+            md_safe(row.note or "-", limit=_MD_CELL_LIMIT),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    lines.append("")
+
+    lines.append("## Supporting Block Differences")
+    lines.append("")
+    if comparison.block_diffs:
+        lines.append("| Block Type | Name | Status | Side A | Side B |")
+        lines.append("|---|---|---|---|---|")
+        for blk in comparison.block_diffs:
+            blk_cells = [
+                md_safe(blk.block_type, limit=_MD_CELL_LIMIT),
+                md_safe(blk.name, limit=_MD_CELL_LIMIT),
+                md_safe(blk.status, limit=_MD_CELL_LIMIT),
+                md_safe(blk.summary_a, limit=_MD_CELL_LIMIT) if blk.summary_a else "-",
+                md_safe(blk.summary_b, limit=_MD_CELL_LIMIT) if blk.summary_b else "-",
+            ]
+            lines.append("| " + " | ".join(blk_cells) + " |")
+    else:
+        lines.append("No supporting block differences detected.")
+    lines.append("")
+
+    if comparison.errors_a or comparison.errors_b:
+        lines.append("## Parser Errors")
+        lines.append("")
+        for err in comparison.errors_a:
+            lines.append(f"- **A2L A:** {md_safe(err, limit=_MD_CELL_LIMIT)}")
+        for err in comparison.errors_b:
+            lines.append(f"- **A2L B:** {md_safe(err, limit=_MD_CELL_LIMIT)}")
+        lines.append("")
+
+    return "\n".join(lines)
+
+
+def _render_a2l_html_row(row: A2lCompareRow) -> str:
+    """Render one HTML ``<tr>`` for an :class:`A2lCompareRow` with full escaping."""
+    css = _A2L_RISK_CSS.get(row.risk_tier, "st-same")
+    lbl = _A2L_RISK_LABEL.get(row.risk_tier, row.risk_tier)
+    if row.changed_fields:
+        changed_html = "<br>".join(
+            f"<strong>{_esc(field_name)}</strong>: "
+            f"{_esc(val_a or '(empty)')} &rarr; {_esc(val_b or '(empty)')}"
+            for field_name, val_a, val_b in row.changed_fields
+        )
+    else:
+        changed_html = "-"
+    parts = [
+        f'<td><span class="badge {css}">{_esc(lbl)}</span></td>',
+        f"<td>{_esc(row.kind)}</td>",
+        f"<td>{_esc(row.name)}</td>",
+        f'<td class="addr">{_esc(_fmt_hex(row.addr_a))}</td>',
+        f'<td class="addr">{_esc(_fmt_hex(row.addr_b))}</td>',
+        f'<td class="{css}">{_esc(format_signed_hex_offset(row.addr_offset))}</td>',
+        f"<td>{changed_html}</td>",
+        f"<td>{_esc(row.note or '-')}</td>",
+    ]
+    return "<tr>" + "".join(parts) + "</tr>"
+
+
+def _render_a2l_html_block_row(blk: A2lBlockDiffRow) -> str:
+    """Render one HTML ``<tr>`` for an :class:`A2lBlockDiffRow` with full escaping."""
+    css = _BLOCK_STATUS_CSS.get(blk.status, "st-same")
+    return (
+        "<tr>"
+        f"<td>{_esc(blk.block_type)}</td>"
+        f"<td>{_esc(blk.name)}</td>"
+        f'<td><span class="badge {css}">{_esc(blk.status)}</span></td>'
+        f"<td>{_esc(blk.summary_a or '-')}</td>"
+        f"<td>{_esc(blk.summary_b or '-')}</td>"
+        "</tr>"
+    )
+
+
+def _render_a2l_html(comparison: A2lCompareResult, timestamp: datetime) -> str:
+    """Render a complete self-contained Calm Dark HTML A2L comparison report."""
+    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    addr_span = (
+        f"{_fmt_hex(comparison.addr_min)} .. {_fmt_hex(comparison.addr_max)}"
+        if comparison.addr_min is not None and comparison.addr_max is not None
+        else "-"
+    )
+    stats_rows = "".join(
+        f'<tr><td><span class="badge {_A2L_RISK_CSS[t]}">{_esc(_A2L_RISK_LABEL[t])}</span></td>'
+        f"<td>{comparison.counts.get(t, 0)}</td></tr>"
+        for t in A2L_RISK_ORDER
+    )
+    detail_rows = "\n".join(_render_a2l_html_row(row) for row in comparison.rows)
+
+    if comparison.block_diffs:
+        block_rows = "\n".join(
+            _render_a2l_html_block_row(blk) for blk in comparison.block_diffs
+        )
+        block_section = (
+            "  <h2>Supporting Block Differences</h2>\n"
+            "  <table>\n"
+            "    <thead><tr><th>Block Type</th><th>Name</th><th>Status</th>"
+            "<th>Side A</th><th>Side B</th></tr></thead>\n"
+            f"    <tbody>\n{block_rows}\n    </tbody>\n"
+            "  </table>\n"
+        )
+    else:
+        block_section = (
+            "  <h2>Supporting Block Differences</h2>\n"
+            '  <p class="label">No supporting block differences detected.</p>\n'
+        )
+
+    diag_items: List[str] = []
+    for note in comparison.diagnostics:
+        diag_items.append(f"<li>{_esc(note)}</li>")
+    for err in comparison.errors_a:
+        diag_items.append(f"<li><strong>A2L A:</strong> {_esc(err)}</li>")
+    for err in comparison.errors_b:
+        diag_items.append(f"<li><strong>A2L B:</strong> {_esc(err)}</li>")
+    diag_section = (
+        f'  <h2>Diagnostics &amp; Parser Errors</h2><ul class="diag-list">{"".join(diag_items)}</ul>\n'
+        if diag_items
+        else ""
+    )
+
+    path_lines: List[str] = []
+    if comparison.a2l_a.path:
+        path_lines.append(
+            f'    <p><span class="label">Path A:</span> {_esc(comparison.a2l_a.path)}</p>\n'
+        )
+    if comparison.a2l_b.path:
+        path_lines.append(
+            f'    <p><span class="label">Path B:</span> {_esc(comparison.a2l_b.path)}</p>\n'
+        )
+
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n'
+        "<head>\n"
+        '  <meta charset="utf-8">\n'
+        "  <title>A2L Comparison Report</title>\n"
+        f"  <style>\n{_HTML_CSS}\n  </style>\n"
+        "</head>\n"
+        "<body>\n"
+        "  <h1>A2L Comparison Report</h1>\n"
+        '  <div class="meta">\n'
+        f'    <p><span class="label">Generated (UTC):</span> {_esc(ts_iso)} &nbsp;|&nbsp; '
+        f'<span class="label">Tool:</span> s19_app {_esc(__version__)}</p>\n'
+        f'    <p><span class="label">A2L A (Baseline):</span> <strong>{_esc(comparison.a2l_a.label)}</strong> '
+        f"({comparison.a2l_a.total_symbols} symbols, {comparison.a2l_a.parse_errors} parse errors)</p>\n"
+        f'    <p><span class="label">A2L B (Candidate):</span> <strong>{_esc(comparison.a2l_b.label)}</strong> '
+        f"({comparison.a2l_b.total_symbols} symbols, {comparison.a2l_b.parse_errors} parse errors)</p>\n"
+        f"{''.join(path_lines)}"
+        f'    <p><span class="label">Address range:</span> <span class="addr">{_esc(addr_span)}</span></p>\n'
+        "  </div>\n"
+        "  <h2>Summary Statistics</h2>\n"
+        "  <table>\n"
+        "    <thead><tr><th>Risk Tier</th><th>Count</th></tr></thead>\n"
+        f"    <tbody>{stats_rows}"
+        f"<tr><td><strong>Total symbols</strong></td><td><strong>{len(comparison.rows)}</strong></td></tr>"
+        f"<tr><td><strong>Supporting block diffs</strong></td><td><strong>{len(comparison.block_diffs)}</strong></td></tr>"
+        "</tbody>\n"
+        "  </table>\n"
+        "  <h2>Detailed Symbol Deltas</h2>\n"
+        "  <table>\n"
+        "    <thead><tr><th>Risk</th><th>Kind</th><th>Symbol</th><th>Addr A</th>"
+        "<th>Addr B</th><th>Offset</th><th>Changed Fields</th><th>Note</th></tr></thead>\n"
+        f"    <tbody>\n{detail_rows}\n    </tbody>\n"
+        "  </table>\n"
+        f"{block_section}"
+        f"{diag_section}"
+        "</body>\n"
+        "</html>\n"
+    )
+
+
+def generate_a2l_diff_report(
+    comparison: A2lCompareResult,
+    *,
+    project_dir: Optional[Path] = None,
+    dest_input: Optional[str] = None,
+    clock: Clock = _utc_now,
+) -> ArtifactReportOutcome:
+    """
+    Summary:
+        Write a complete Mode-A escaped Markdown A2L comparison report to
+        ``<project_dir>/reports/`` or an explicit existing destination
+        directory without silently overwriting prior files.
+
+    Args:
+        comparison (A2lCompareResult): Finished (non-refused) A2L comparison.
+        project_dir (Optional[Path]): Active project work area, or ``None``.
+        dest_input (Optional[str]): Explicit destination directory when
+            ``project_dir`` is ``None``.
+        clock (Clock): Injectable UTC clock for deterministic filenames.
+
+    Returns:
+        ArtifactReportOutcome: Written report path on success, or refusal
+        diagnostics with ``path=None`` and ``refused=True``.
+
+    Raises:
+        FileExistsError: When 100 reports already occupy the same UTC second.
+
+    Data Flow:
+        - Reject refused comparisons.
+        - Resolve and validate destination directory via
+          :func:`_resolve_report_destination`.
+        - Allocate a collision-free filename via :func:`_next_report_filename`.
+        - Render complete Markdown via :func:`_render_a2l_markdown` and write
+          atomically via :func:`_write_report_atomic`.
+
+    Dependencies:
+        Uses:
+            - :func:`_resolve_report_destination`
+            - :func:`_next_report_filename`
+            - :func:`_write_report_atomic`
+            - :func:`_render_a2l_markdown`
+            - :func:`format_signed_hex_offset`
+            - :mod:`s19_app.tui.services.markdown_safety`
+        Used by:
+            - Wave 2 Inc 4 A2L Compare TUI
+            - Wave 4 Unified Reports Hub
+
+    Example:
+        >>> # see compare_a2l_files + generate_a2l_diff_report
+    """
+    if comparison.refused:
+        return ArtifactReportOutcome(
+            path=None,
+            diagnostics=("Cannot write an A2L diff report for a refused comparison.",),
+            refused=True,
+        )
+    dest_dir, diags = _resolve_report_destination(project_dir, dest_input)
+    if dest_dir is None:
+        return ArtifactReportOutcome(path=None, diagnostics=diags, refused=True)
+
+    timestamp = clock()
+    filename = _next_report_filename(dest_dir, timestamp, ".md", A2L_DIFF_REPORT_STEM)
+    target = dest_dir / filename
+    _write_report_atomic(target, _render_a2l_markdown(comparison, timestamp))
+    return ArtifactReportOutcome(path=target, diagnostics=(), refused=False)
+
+
+def generate_a2l_diff_report_html(
+    comparison: A2lCompareResult,
+    *,
+    project_dir: Optional[Path] = None,
+    dest_input: Optional[str] = None,
+    clock: Clock = _utc_now,
+) -> ArtifactReportOutcome:
+    """
+    Summary:
+        Write a complete, self-contained HTML A2L comparison report (inline
+        Calm Dark CSS, zero scripts, zero external resources, every value
+        normalized and ``html.escape``-d) to ``<project_dir>/reports/`` or an
+        explicit existing destination directory.
+
+    Args:
+        comparison (A2lCompareResult): Finished (non-refused) A2L comparison.
+        project_dir (Optional[Path]): Active project work area, or ``None``.
+        dest_input (Optional[str]): Explicit destination directory when
+            ``project_dir`` is ``None``.
+        clock (Clock): Injectable UTC clock for deterministic filenames.
+
+    Returns:
+        ArtifactReportOutcome: Written report path on success, or refusal
+        diagnostics with ``path=None`` and ``refused=True``.
+
+    Raises:
+        FileExistsError: When 100 reports already occupy the same UTC second.
+
+    Data Flow:
+        - Reject refused comparisons.
+        - Resolve and validate destination directory via
+          :func:`_resolve_report_destination`.
+        - Allocate a collision-free filename via :func:`_next_report_filename`.
+        - Render complete escaped HTML via :func:`_render_a2l_html` and write
+          atomically via :func:`_write_report_atomic`.
+
+    Dependencies:
+        Uses:
+            - :func:`_resolve_report_destination`
+            - :func:`_next_report_filename`
+            - :func:`_write_report_atomic`
+            - :func:`_render_a2l_html`
+            - :func:`format_signed_hex_offset`
+        Used by:
+            - Wave 2 Inc 4 A2L Compare TUI
+            - Wave 4 Unified Reports Hub
+
+    Example:
+        >>> # see compare_a2l_files + generate_a2l_diff_report_html
+    """
+    if comparison.refused:
+        return ArtifactReportOutcome(
+            path=None,
+            diagnostics=("Cannot write an A2L diff HTML report for a refused comparison.",),
+            refused=True,
+        )
+    dest_dir, diags = _resolve_report_destination(project_dir, dest_input)
+    if dest_dir is None:
+        return ArtifactReportOutcome(path=None, diagnostics=diags, refused=True)
+
+    timestamp = clock()
+    filename = _next_report_filename(dest_dir, timestamp, ".html", A2L_DIFF_REPORT_STEM)
+    target = dest_dir / filename
+    _write_report_atomic(target, _render_a2l_html(comparison, timestamp))
     return ArtifactReportOutcome(path=target, diagnostics=(), refused=False)
