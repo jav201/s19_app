@@ -23,6 +23,7 @@ from ..rail import Rail, RailEntry, RAIL_ENTRIES
 from ..screens import ConfirmQuestionScreen, LoadDialog, SavePreview, SaveProjectScreen
 from ..flow_screens import FlowExecutionPanel, fx_run_error_line
 from ..screens_directionb import PatchEditorPanel
+from ..screens_directionb.report_hub import ReportHubPanel
 from ...validation import ValidationIssue, ValidationReport
 from ..services.change_service import ChangeService
 from ..services.report_addendum import DeclaredRegion
@@ -566,6 +567,11 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
                 self._compose_screen_checks(),
                 self._compose_screen_crc_designer(),
                 self._compose_screen_split_join(),
+                Container(
+                    ReportHubPanel(),
+                    id="screen_reports_hub",
+                    classes="db-screen hidden",
+                ),
                 id="workspace_body",
                 classes=f"{narrow_class} density-comfortable".strip(),
             ),
@@ -896,7 +902,8 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
     #: never disagree (the same C-40 completeness argument as
     #: ``_FIND_GOTO_INPUT_IDS``).
     _WINDOW_CONTAINER_IDS = frozenset(SCREEN_CONTAINER_IDS.values()) | {
-        "screen_split_join"
+        "screen_split_join",
+        "screen_reports_hub",
     }
 
     #: One extra command-palette command outside ``BINDINGS``: the viewer
@@ -909,6 +916,7 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         ("Viewer settings", "open_settings_menu"),
         ("Split / Join / Export", "open_split_join_export"),
         ("Import CDFX...", "open_cdfx_import"),
+        ("Reports Hub", "open_reports_hub"),
     )
 
     def check_action(self, action: str, parameters: tuple) -> Optional[bool]:

@@ -95,6 +95,7 @@ MEASURED_SAFE_TEXT_CONSUMERS = {
     "s19_app.tui.screens_directionb.patch_editor.checks",
     "s19_app.tui.screens_directionb.patch_editor.layout",
     "s19_app.tui.screens_directionb.patch_editor.panel",
+    "s19_app.tui.screens_directionb.report_hub",
     "s19_app.tui.segment_split_view",
 }
 

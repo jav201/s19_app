@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 2 items
+
+tests/test_tui_report_hub.py::test_r_rpt_hub_8_9_10_11_end_to_end PASSED [ 50%]
+tests/test_tui_report_hub.py::test_r_rpt_hub_12_13_c17_geometry_and_c7_purity PASSED [100%]
+
+============================== 2 passed in 7.63s ===============================

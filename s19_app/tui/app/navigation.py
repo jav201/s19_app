@@ -171,6 +171,12 @@ class NavigationMixin:
             split_join = None
         if split_join is not None and not split_join.has_class("hidden"):
             changed = True
+        try:
+            reports_hub = self.query_one("#screen_reports_hub")
+        except Exception:
+            reports_hub = None
+        if reports_hub is not None and not reports_hub.has_class("hidden"):
+            changed = True
         for container_id in self.SCREEN_CONTAINER_IDS.values():
             container = self.query_one(f"#{container_id}")
             if container_id == target_id:
@@ -183,6 +189,10 @@ class NavigationMixin:
         # screens), so the swap hides it here.
         try:
             self.query_one("#screen_split_join").add_class("hidden")
+        except Exception:
+            pass
+        try:
+            self.query_one("#screen_reports_hub").add_class("hidden")
         except Exception:
             pass
         self.query_one(Rail).set_active(screen_key)
@@ -289,11 +299,69 @@ class NavigationMixin:
         self._split_join_return_screen = self._active_screen_key
         for container_id in self.SCREEN_CONTAINER_IDS.values():
             self.query_one(f"#{container_id}").add_class("hidden")
+        try:
+            self.query_one("#screen_reports_hub").add_class("hidden")
+        except Exception:
+            pass
         window = self.query_one("#screen_split_join", SplitJoinWindow)
         window.remove_class("hidden")
         self._active_screen_key = "split_join"
         window.refresh_window()
         self.refresh_bindings()
+
+    def action_open_reports_hub(self) -> None:
+        """
+        Summary:
+            Open the Unified Reports Hub page (``#screen_reports_hub``, Wave 4
+            Inc 7b, ``R-RPT-HUB.8``) via the ``Ctrl+K`` palette without
+            mutating ``_active_screen_key`` or touching ``KeyBar`` /
+            ``SCREEN_CONTAINER_IDS``.
+
+        Args:
+            None
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Hides every ``#screen_*`` container in ``SCREEN_CONTAINER_IDS``
+              and ``#screen_split_join`` (guarded against unmounted trees).
+            - Removes ``.hidden`` from ``#screen_reports_hub``.
+            - Refreshes the live 7-report catalog via ``_refresh_reports_hub``.
+            - Moves keyboard focus to ``#rpt_hub_table``.
+
+        Dependencies:
+            Uses:
+                - ``SCREEN_CONTAINER_IDS``
+                - ``_refresh_reports_hub``
+            Used by:
+                - ``EXTRA_PALETTE_ENTRIES`` (``open_reports_hub``)
+                - Palette dispatch and tests
+
+        Example:
+            >>> # app.action_open_reports_hub()
+        """
+        for container_id in self.SCREEN_CONTAINER_IDS.values():
+            try:
+                self.query_one(f"#{container_id}").add_class("hidden")
+            except Exception:
+                continue
+        try:
+            self.query_one("#screen_split_join").add_class("hidden")
+        except Exception:
+            pass
+        try:
+            self.query_one("#screen_reports_hub").remove_class("hidden")
+        except Exception:
+            pass
+        self._refresh_reports_hub()
+        try:
+            self.query_one("#rpt_hub_table").focus()
+        except Exception:
+            pass
 
     def action_show_legend(self) -> None:
         """

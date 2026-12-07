@@ -13,3 +13,5 @@ E1-E5 Inc7a | Antigravity orchestrator + E3 (c08ae210) + E4 parallel build/test 
 E1-E5 Inc6 | Antigravity orchestrator + E3 (c08ae210) + E4 parallel build/test + E5 (ea31826d) | PASS | CDFX Import C2 TUI workbench in Patch screen & Ctrl+K (R-CDFX.17..22); E5 MAJOR C-17 border_subtitle assertion/mutant & 5 MINORs fixed; 2 Pilot + 29 guards passed, 8/8 mutants KILLED, tui_lint 0/0, tui_audit 0/0 (80x24 & 120x34), SVGs captured.
 
 E1-E5 Inc6b | Antigravity orchestrator | PASS | Patch window help (Import CDFX) & project session-reset sync (_mac_diff_last_result, _a2l_diff_last_result, _cdfx_last_plan; R-CDFX.23..24); 24 guard tests passed (TC-B97-32 & full test_b100_session_reset.py), 2/2 mutants KILLED, codewire 0 unread.
+
+E1-E5 Inc7b | Antigravity orchestrator + E3 (c08ae210) + E4 parallel build/test + E5 (d91d6472) | PASS | Unified Reports Hub R2 TUI page (#screen_reports_hub & Ctrl+K; R-RPT-HUB.8..13); E5 BLOCKER border_title oracle, MAJOR _log_report_event oracle & 4 MINORs fixed; 2 Pilot + 93 guards passed, 7/7 mutants KILLED, tui_lint 0/0, tui_audit 0/0 (80x24 & 120x34), SVGs captured.
