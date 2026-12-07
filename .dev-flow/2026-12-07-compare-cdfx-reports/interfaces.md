@@ -55,8 +55,30 @@ Pure headless stdlib XML services (zero third-party XML deps, zero `textual`/`in
     3. `build_watchlist_symbols(plan, selected_names=None) -> Tuple[str, ...]` (ordered deduplicated A2L-present symbols)
 
 ## 6. Unified Reports Hub Contract (`s19_app/tui/services/report_hub_service.py`)
-Pure headless service (zero `textual` imports).
-- `ReportSessionSnapshot`: immutable snapshot of live session availability (`loaded_file`, `project_dir`, `validation_report`, `before_after_result`, `ab_diff_result`, `mac_compare_result`, `a2l_compare_result`, `cdfx_import_plan`, `flow_run_result`, `recent_reports`).
-- `ReportCatalogEntry`: `report_id`, `title`, `category`, `available: bool`, `reason: str`, `supports_md: bool`, `supports_html: bool`.
+Pure headless service (zero `textual`/`rich`/`insight_style`/`logging` imports).
+- `ReportSessionSnapshot`: immutable snapshot of live session availability aligned with real `S19TuiApp` & report service contracts (post-E3 ruling):
+  - `project_dir: Optional[Path] = None`
+  - `workarea: Optional[Path] = None`
+  - `loaded_file: Any = None`
+  - `variant_set: Any = None`
+  - `last_execution: Any = None` (`(project_dir, ..., variant_results)`)
+  - `declared_regions: Tuple[Any, ...] = ()`
+  - `change_summary: Any = None` (`ChangeSummary` with `saved_path is not None`)
+  - `a2l_data: Optional[dict] = None`
+  - `a2l_records: Any = None`
+  - `mac_records: Any = None`
+  - `ab_diff_result: Any = None` (`ComparisonResult`)
+  - `ab_diff_mem_map_a: Optional[Mapping[int, int]] = None`
+  - `ab_diff_mem_map_b: Optional[Mapping[int, int]] = None`
+  - `ab_diff_check_spec: Any = None`
+  - `ab_diff_check_spec_name: str = ""`
+  - `mac_compare_result: Any = None` (`MacCompareResult`)
+  - `a2l_compare_result: Any = None` (`A2lCompareResult`)
+  - `cdfx_import_plan: Any = None` (`CdfxImportPlan`)
+  - `flow_run_result: Any = None` (`FlowRunResult`)
+  - `flow_run_name: str = "flow"`
+  - `recent_reports: Tuple[Path, ...] = ()`
+- `ReportCatalogEntry`: `report_id`, `title`, `category`, `available: bool`, `reason: str`, `supports_md: bool`, `supports_html: bool` (`project` & `flow_run` are MD-only: `supports_md=True, supports_html=False`; all other 5 support both MD & HTML).
 - `build_report_catalog(snapshot) -> Tuple[ReportCatalogEntry, ...]`
-- `generate_selected_reports(snapshot, report_ids, *, fmt="both", dest_dir=None) -> BatchReportOutcome` (generates every selected available report, skips unavailable with explicit reason, never overwrites, returns per-report paths + errors).
+- `collect_recent_reports(directory: Optional[Path], *, limit: int = 50) -> Tuple[Path, ...]` (scans regular non-symlink `.md`/`.html` reports across all families newest-first by `(timestamp, counter)`).
+- `generate_selected_reports(snapshot, report_ids, *, fmt="both", dest_input=None, clock=None, writers=None) -> BatchReportOutcome` (generates every selected available report in requested format(s) without leaking unwanted sibling extensions, skips unavailable/unknown IDs or unsupported formats with explicit reasons, isolates per-item exceptions, never overwrites).
