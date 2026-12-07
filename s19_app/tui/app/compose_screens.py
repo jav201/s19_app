@@ -14,6 +14,7 @@ from ..screens_directionb import (
     MemoryMapPanel,
     PatchEditorPanel,
 )
+from ..screens_directionb.mac_compare import DiffHubHeader, MacComparePanel
 from ..crc_designer_view import CrcDesignerPanel
 from ..issues_view import GroupedIssuesPanel
 from ..checks_view import GroupedChecksPanel
@@ -617,13 +618,23 @@ class ComposeScreensMixin:
                 - ``compose``
         """
         return Container(
-            deps.Label("A2B Diff", classes="db-screen-title"),
+            DiffHubHeader(initial_mode="images"),
             # batch-94 P4 fix (RC-2): the compose-time patches-folder listing
             # decides whether the panel composes its check-spec row at all —
             # the panel cannot scan for itself, and an empty listing must not
             # reserve the row's rows against the hex panes. The live listing
             # still rides ``set_check_files`` on every diff activation.
             AbDiffPanel(check_files=self._scan_spec_files()),
+            Container(
+                Static(
+                    "A2L Compare (A3 Address Map + Dual Mirror) is scheduled for Wave 2.",
+                    id="a2l_compare_placeholder_text",
+                    markup=False,
+                ),
+                id="a2l_compare_placeholder",
+                classes="hidden",
+            ),
+            MacComparePanel(),
             id="screen_diff",
             classes="db-screen hidden",
         )

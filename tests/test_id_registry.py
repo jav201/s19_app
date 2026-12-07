@@ -247,8 +247,10 @@ from tools.id_registry import (
 # load_stage}.py); 374 -> 377.
 # batch-2026-11-20-p279 I1f E4: +3 (tests/test_p279_i1f_{nav,bench,gc}.py); 377 -> 380.
 # batch-2026-11-20-p279 I3 E4: +2 (tests/test_p279_i3_{parse_cache,cache_load}.py); 380 -> 382.
+# batch-2026-12-07-compare-cdfx-reports Inc 1/2a/2b: +3 (tests/test_linux_clipboard.py,
+# tests/test_mac_compare_service.py, tests/test_tui_mac_compare.py); 382 -> 385, measured.
 
-EXPECTED_SCANNED_TEST_FILES = 382
+EXPECTED_SCANNED_TEST_FILES = 385
 
 """Test modules scanned, including this one.
 

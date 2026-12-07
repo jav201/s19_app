@@ -1,0 +1,3 @@
+tui_audit [80x24]: ink=48.2% segments=407 runs/cell=0.237
+tui_audit [120x34]: ink=41.0% segments=671 runs/cell=0.178
+tui_audit: 0 error(s), 0 warning(s)
