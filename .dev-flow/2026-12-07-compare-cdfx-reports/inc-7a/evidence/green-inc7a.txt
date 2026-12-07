@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 5 items
+
+tests/test_report_hub_service.py::test_r_rpt_hub_1_catalog_availability_and_reasons PASSED [ 20%]
+tests/test_report_hub_service.py::test_r_rpt_hub_2_batch_generation_formats_and_no_overwrite PASSED [ 40%]
+tests/test_report_hub_service.py::test_r_rpt_hub_3_6_skips_unavailable_and_isolates_writer_errors PASSED [ 60%]
+tests/test_report_hub_service.py::test_r_rpt_hub_4_refuses_empty_invalid_format_and_bad_dest PASSED [ 80%]
+tests/test_report_hub_service.py::test_r_rpt_hub_5_7_recent_reports_and_ast_purity PASSED [100%]
+
+============================== 5 passed in 0.22s ===============================
