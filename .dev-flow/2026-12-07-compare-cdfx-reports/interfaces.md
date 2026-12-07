@@ -40,16 +40,19 @@ Pure headless service consuming frozen `parse_a2l_file()` and `extract_memory_se
 - `compare_a2l_files(raw_path_a, raw_path_b, *, base_dir=None, max_bytes=DEFAULT_A2L_MAX_BYTES, allow_same_file=False, resolver=None, parser=parse_a2l_file) -> A2lCompareResult` (enforces `S_ISREG`, `max_bytes`, same-file realpath guard, parser exception & silent fatal-parse isolation).
 
 ## 5. CDFX Reader & Reconciler Contract (`cdfx_reader.py`, `cdfx_import_service.py`)
-Pure headless stdlib XML services (zero third-party XML deps, zero `textual` imports).
+Pure headless stdlib XML services (zero third-party XML deps, zero `textual`/`insight_style` imports, zero payload logging).
 - `cdfx_reader.parse_cdfx_file(path, *, max_bytes=32*1024*1024, max_depth=64) -> CdfxDocument`:
-  - Hardened expat pre-scan / parser rejecting `<!DOCTYPE`, `<!ENTITY`, excessive size, excessive nesting depth, invalid XML, missing file, directory path.
-  - Extracts `CdfxOrigin` (normalized cross-platform POSIX/basename paths for A2L/HEX/S19 refs), `CdfxInstance` (`short_name`, `category` in `VALUE`/`BOOLEAN`/`ASCII`/`VAL_BLK`/`CURVE`/`MAP`/`COM_AXIS`/`UNSUPPORTED`, `feature_ref`, `unit`, `values`, `axis_x`, `axis_y`, `flags`, `history`, `variant_id`, `line_no`), and collect-don't-abort `diagnostics`.
+  - Rejects symlinks (`lstat` + `O_NOFOLLOW`), non-regular files (`S_ISREG`), size > `max_bytes` via TOCTOU-safe bounded chunk read (`max_bytes + 1`).
+  - Single-pass `expat.ParserCreate(namespace_separator="}")` + `ET.TreeBuilder()` with all 5 DTD/entity handlers (`StartDoctypeDeclHandler`, `EntityDeclHandler`, `UnparsedEntityDeclHandler`, `NotationDeclHandler`, `ExternalEntityRefHandler`), depth cap (`0 < max_depth <= 256`), accurate `CurrentLineNumber`, and `<MSRSW>` root validation.
+  - Pure string/`PureWindowsPath` `<SW-INSTANCE-TREE-ORIGIN>` normalization (zero FS calls, UNC/drive/traversal neutralization).
+  - Extracts `CdfxInstance` (`short_name`, `long_name`, `category` in `VALUE`/`BOOLEAN`/`ASCII`/`VAL_BLK`/`CURVE`/`MAP`/`COM_AXIS`/`UNSUPPORTED`, `feature_ref`, `unit`, `values`, `axis_x`, `axis_y`, `flags`, `history`, `variant_id`, `line_no`), and collect-don't-abort `diagnostics`.
 - `cdfx_import_service.reconcile_cdfx_with_a2l(doc, a2l_data, mem_map=None) -> CdfxImportPlan`:
-  - Uses `a2l_definition.describe_definitions` + physical-to-raw encoding; classifies each instance as `ready`, `warning` (out-of-limits / unit mismatch / `LOCKED` flag), `blocked` (missing in A2L, unsupported category, encode error, overlap refusal), or `unchanged`.
-  - Three target builders (pure, return data structures or write atomically when invoked):
-    1. `build_patch_change_document(plan, selected_names, source_name="") -> ChangeDocument`
-    2. `build_check_spec(plan, selected_names, *, title="CDFX Import Check") -> Dict[str, Any]` (`.chk.json` schema compatible with `check_spec_io`)
-    3. `build_watchlist_entries(plan, selected_names) -> List[str]` (A2L Explorer filter/watchlist symbols)
+  - Refuses `doc.refused` or missing/error `a2l_data`; uses `a2l_definition.describe_definitions` + `encode_definition`/`encode_values`.
+  - Classifies each item into `ready`, `warning` (soft out-of-limits / non-placeholder unit mismatch / `LOCKED` flag), `blocked` (missing in A2L, `MEASUREMENT`, `Definition.refusal`, `shared_with`, `bit_mask` without `mem_map`, standalone `COM_AXIS`, category/shape mismatch, duplicate `SHORT-NAME`, unsupported category, encode error), or `unchanged` (matches `mem_map` with zero warnings).
+  - Three target builders (pure, canonical v2.0 `s19app-changeset`):
+    1. `build_patch_change_document(plan, selected_names=None) -> ChangeDocument` (`kind="change"`, `entry_type="bytes"`, `encoding="utf-8"`, `value_mode="text"`, collision-checked)
+    2. `build_check_change_document(plan, selected_names=None) -> ChangeDocument` (`kind="check"`, compatible with `.chk.json` & `run_check_document`)
+    3. `build_watchlist_symbols(plan, selected_names=None) -> Tuple[str, ...]` (ordered deduplicated A2L-present symbols)
 
 ## 6. Unified Reports Hub Contract (`s19_app/tui/services/report_hub_service.py`)
 Pure headless service (zero `textual` imports).
