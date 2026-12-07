@@ -1,0 +1,35 @@
+mutant-run inc-2a: 8 negative controls
+
+R-MAC-CMP.1-reverse-triage-sort: KILLED (exit 1) -k test_compare_mac_classifies_all_states_and_orders_by_triage_risk
+    FAILED tests/test_mac_compare_service.py::test_compare_mac_classifies_all_states_and_orders_by_triage_risk
+    1 failed, 6 deselected in 0.07s
+
+R-MAC-CMP.2-flip-signed-offset: KILLED (exit 1) -k test_compare_mac_classifies_all_states_and_orders_by_triage_risk
+    FAILED tests/test_mac_compare_service.py::test_compare_mac_classifies_all_states_and_orders_by_triage_risk
+    1 failed, 6 deselected in 0.07s
+
+R-MAC-CMP.3-drop-duplicate-diag: KILLED (exit 1) -k test_compare_mac_flags_duplicate_names_within_single_file
+    FAILED tests/test_mac_compare_service.py::test_compare_mac_flags_duplicate_names_within_single_file
+    1 failed, 6 deselected in 0.06s
+
+R-MAC-CMP.4-drop-mem-range-check: KILLED (exit 1) -k test_compare_mac_cross_checks_a2l_and_memory_ranges
+    FAILED tests/test_mac_compare_service.py::test_compare_mac_cross_checks_a2l_and_memory_ranges
+    1 failed, 6 deselected in 0.06s
+
+R-MAC-CMP.5-drop-same-file-guard: KILLED (exit 1) -k test_compare_mac_refuses_missing_and_same_file_and_parser_error
+    FAILED tests/test_mac_compare_service.py::test_compare_mac_refuses_missing_and_same_file_and_parser_error
+    1 failed, 6 deselected in 0.06s
+
+R-MAC-CMP.6-overwrite-same-second: KILLED (exit 1) -k test_mac_diff_reports_complete_and_no_overwrite_and_listing_order
+    FAILED tests/test_mac_compare_service.py::test_mac_diff_reports_complete_and_no_overwrite_and_listing_order
+    1 failed, 6 deselected in 0.07s
+
+R-MAC-CMP.7-allow-refused-md: KILLED (exit 1) -k test_mac_diff_reports_refuse_invalid_dest_and_refused_compare
+    FAILED tests/test_mac_compare_service.py::test_mac_diff_reports_refuse_invalid_dest_and_refused_compare
+    1 failed, 6 deselected in 0.07s
+
+R-MAC-CMP.8-disable-html-escape: KILLED (exit 1) -k test_mac_diff_reports_escape_hostile_markdown_and_html_payloads
+    FAILED tests/test_mac_compare_service.py::test_mac_diff_reports_escape_hostile_markdown_and_html_payloads
+    1 failed, 6 deselected in 0.07s
+
+Summary: 8/8 KILLED, 0 SURVIVED
