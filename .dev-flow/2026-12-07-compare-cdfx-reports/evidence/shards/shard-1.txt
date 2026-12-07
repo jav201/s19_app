@@ -1,0 +1,92 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+....................................................................s... [  7%]
+...........s..sssssss..s.s.sss......s.............s..................... [ 15%]
+................ss...................................................... [ 23%]
+........................................................................ [ 31%]
+........................................................................ [ 39%]
+........................................................................ [ 47%]
+..........................................................F............. [ 54%]
+........................................................................ [ 62%]
+........................................................................ [ 70%]
+.......................................................................F [ 78%]
+.......................................F................................ [ 86%]
+........................................................................ [ 94%]
+......................................................                   [100%]
+=================================== FAILURES ===================================
+____ test_r011_patch_pick_controls_and_id_isolation[R-PICKER-CORRECT.011/1] ____
+tests/test_b103_picker_editor.py:619: in test_r011_patch_pick_controls_and_id_isolation
+    _run(tmp_path, body, a2l=a2l)
+tests/test_b103_picker_editor.py:226: in _run
+    return asyncio.run(drive())
+           ^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_b103_picker_editor.py:224: in drive
+    return await body(app, pilot, panel)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_b103_picker_editor.py:592: in body
+    assert picker.picked_params == []
+E   AssertionError: assert ['ARR12'] == []
+E     
+E     Left contains one more item: 'ARR12'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-293/test_r011_patch_pick_controls_0/app workarea=/tmp/pytest-of-javiergranados/pytest-293/test_r011_patch_pick_controls_0/app/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-293/test_r011_patch_pick_controls_0/editor.a2l size_bytes=2616
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2616 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=7907 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-293/test_r011_patch_pick_controls_0/editor.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=9
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/tmp/pytest-of-javiergranados/pytest-293/test_r011_patch_pick_controls_0/editor.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-293/test_r011_patch_pick_controls_0/editor.a2l elapsed_seconds=0.005 sections=1 tags=9 errors=5
+WARNING  s19tui:a2l_view.py:702 A2L parse reported structural errors: path=/tmp/pytest-of-javiergranados/pytest-293/test_r011_patch_pick_controls_0/editor.a2l sample=Line 69: CHARACTERISTIC R1 declares the sizes 2 and 4; Line 73: CHARACTERISTIC R2 declares the sizes 8 and 10; Line 78: CHARACTERISTIC R3 declares the sizes 0 and 2
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=9 total=9 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-293/test_r011_patch_pick_controls_0/editor.a2l elapsed_seconds=0.037
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-293/test_r011_patch_pick_controls_0/editor.a2l
+________________ test_tc007_palette_lists_every_bindings_action ________________
+tests/test_tui_commandbar.py:120: in test_tc007_palette_lists_every_bindings_action
+    assert extra == {"open_settings_menu", "open_split_join_export"}, (
+E   AssertionError: palette carries unexpected non-BINDINGS actions: ['open_cdfx_import', 'open_reports_hub', 'open_settings_menu', 'open_split_join_export']
+E   assert {'open_cdfx_i..._join_export'} == {'open_settin..._join_export'}
+E     
+E     Extra items in the left set:
+E     'open_reports_hub'
+E     'open_cdfx_import'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-293/test_tc007_palette_lists_every0 workarea=/tmp/pytest-of-javiergranados/pytest-293/test_tc007_palette_lists_every0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+______ test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact _______
+tests/test_tui_commandbar.py:2738: in test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact
+    assert observed_pre_change == list(expected), (
+E   AssertionError: the pre-change palette action set must equal the Inc-0 freeze.
+E     missing: []
+E     unexpected: ['open_cdfx_import', 'open_reports_hub']
+E   assert ['focus_palet...us_goto', ...] == ['focus_palet...us_goto', ...]
+E     
+E     Left contains 2 more items, first extra item: 'open_cdfx_import'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-293/test_at_b78_03_the_palette_act0 workarea=/tmp/pytest-of-javiergranados/pytest-293/test_at_b78_03_the_palette_act0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+=========================== short test summary info ============================
+FAILED tests/test_b103_picker_editor.py::test_r011_patch_pick_controls_and_id_isolation[R-PICKER-CORRECT.011/1]
+FAILED tests/test_tui_commandbar.py::test_tc007_palette_lists_every_bindings_action
+FAILED tests/test_tui_commandbar.py::test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact
+3 failed, 897 passed, 18 skipped, 23 deselected in 3702.33s (1:01:42)

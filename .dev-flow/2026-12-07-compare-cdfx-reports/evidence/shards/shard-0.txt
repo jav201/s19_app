@@ -1,0 +1,55 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  6%]
+........................................................s..s............ [ 12%]
+...s...ss......s......ss.................s.s.sss........s.......s..s.... [ 19%]
+................s..........s......s..s.................................. [ 25%]
+.................................ss..................................... [ 32%]
+........................................................................ [ 38%]
+........................................................................ [ 45%]
+........................................................................ [ 51%]
+........................................................................ [ 58%]
+........................................................................ [ 64%]
+F....................................................................... [ 71%]
+........................................................................ [ 77%]
+........................................................................ [ 84%]
+........................................................................ [ 90%]
+........................................................................ [ 96%]
+..................................                                       [100%]
+=================================== FAILURES ===================================
+________ test_tc_b97_55_input_queued_during_a_run_starts_no_second_run _________
+tests/test_b97_flow_execution.py:1180: in test_tc_b97_55_input_queued_during_a_run_starts_no_second_run
+    assert calls == 1, f"{calls} run_chain_set calls for one Run"
+E   AssertionError: 2 run_chain_set calls for one Run
+E   assert 2 == 1
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-288/test_tc_b97_55_input_queued_du0 workarea=/tmp/pytest-of-javiergranados/pytest-288/test_tc_b97_55_input_queued_du0/.s19tool/workarea
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Workarea refreshed. files=0
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+WARNING  s19tui:test_b102_flow_file_chooser.py:1096 Project proj1: no project.json project.json (None)
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-288/test_tc_b97_55_input_queued_du0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: prepare_done records=0
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Memory Map updated. ranges=11
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Project loaded. name=proj1 file=/tmp/pytest-of-javiergranados/pytest-288/test_tc_b97_55_input_queued_du0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:test_b102_flow_file_chooser.py:1096 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-288/test_tc_b97_55_input_queued_du0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.240 has_mac=False precomputed=True
+=========================== short test summary info ============================
+FAILED tests/test_b97_flow_execution.py::test_tc_b97_55_input_queued_during_a_run_starts_no_second_run
+1 failed, 1091 passed, 22 skipped, 98 deselected in 3769.48s (1:02:49)

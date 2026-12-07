@@ -1,0 +1,98 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  5%]
+........................................................................ [ 10%]
+.........s........ssss.......s.ssssss................................... [ 15%]
+........F........F...................................................... [ 21%]
+........................................................................ [ 26%]
+.............................................................s.s.s.s.s.s [ 31%]
+.s.s.s.s.s.s.s.ss....................................................... [ 37%]
+........................................................................ [ 42%]
+........................................................................ [ 47%]
+........................................................................ [ 53%]
+........................................................................ [ 58%]
+........................................................................ [ 63%]
+........................................................................ [ 69%]
+............................s........................................... [ 74%]
+....................s.......................................s........... [ 79%]
+........................................................................ [ 85%]
+........................................................................ [ 90%]
+........................................................................ [ 95%]
+.x.sssssssssssssssssssssssssssss.......................                  [100%]
+=================================== FAILURES ===================================
+______ test_r_crc_config_001_11_9_deep_value_gives_the_reason_not_a_raise ______
+tests/test_b101_crc_model_and_reasons.py:484: in test_r_crc_config_001_11_9_deep_value_gives_the_reason_not_a_raise
+    assert seen == {_DEEP_INIT_REASON, _NESTING_REASON}, seen
+E   AssertionError: {"CRC config is structurally invalid: field 'init' is not a number: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[…"}
+E   assert {'CRC config ...[[[[[[[[[[[…'} == {'CRC config ...[[[[[[[[[[[…'}
+E     
+E     Extra items in the right set:
+E     'CRC config is not valid JSON: nesting too deep'
+E     Use -v to get more diff
+______ test_r_crc_config_001_11_10_operations_execute_survives_deep_value ______
+tests/test_b101_crc_model_and_reasons.py:766: in test_r_crc_config_001_11_10_operations_execute_survives_deep_value
+    statuses = asyncio.run(_drive())
+               ^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_b101_crc_model_and_reasons.py:756: in _drive
+    assert await probe(high) == nesting_status
+E   AssertionError: assert 'CRC config e...[[[[[[[[[[[[…' == 'CRC config e...ting too deep'
+E     
+E     Skipping 41 identical leading characters in diff, use -v to show
+E     - config is not valid JSON: nesting too deep
+E     + config is structurally invalid: field 'init' is not a number: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[…
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0 workarea=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/k.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/k.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=k.s19 elapsed=0.001s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/k.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 size_bytes=51 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=k.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=k.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=k.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 addresses=9 range_count=1 range_bytes=9 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=k.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=k.s19 elapsed=0.016s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=k.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=1
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=k.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=k.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=k.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=k.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=k.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 file_type=s19 elapsed_seconds=0.119 has_mac=False precomputed=True
+INFO     s19tui:projects.py:292 Operations view action. options=['crc', 'extract', 'split_by_segment']
+INFO     s19tui:screens.py:3911 OperationsScreen executing operation: crc
+INFO     s19tui:screens.py:3946 OperationsScreen CRC config error: ["CRC config is structurally invalid: field 'init' is not a number: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[…"]
+INFO     s19tui:screens.py:3911 OperationsScreen executing operation: crc
+INFO     s19tui:screens.py:3946 OperationsScreen CRC config error: ["CRC config is structurally invalid: field 'init' is not a number: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[…"]
+=========================== short test summary info ============================
+FAILED tests/test_b101_crc_model_and_reasons.py::test_r_crc_config_001_11_9_deep_value_gives_the_reason_not_a_raise
+FAILED tests/test_b101_crc_model_and_reasons.py::test_r_crc_config_001_11_10_operations_execute_survives_deep_value
+2 failed, 1289 passed, 59 skipped, 10 deselected, 1 xfailed in 1451.86s (0:24:11)

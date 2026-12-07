@@ -104,6 +104,7 @@ BASE_TAB_ORDER: tuple = (
     "rail_item_crc_designer",
     "window_help_patch",
     "open_folder_patch",
+    "patch_import_cdfx_button",
     "patch_editor_panel",
     "patch_param_filter",
     "patch_param_include_button",

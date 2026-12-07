@@ -1,0 +1,119 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+s...................................................................s... [  4%]
+.........................ss..sss........................................ [  8%]
+.....x.............................................................s.... [ 12%]
+s..............s........................................................ [ 16%]
+........................................................................ [ 21%]
+........................................................................ [ 25%]
+...........................................F............................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 46%]
+........................................................................ [ 50%]
+........................................................................ [ 54%]
+........................................................................ [ 59%]
+........................................................................ [ 63%]
+........................................................................ [ 67%]
+........................................................................ [ 71%]
+........................................................................ [ 76%]
+........................................................................ [ 80%]
+........................................................................ [ 84%]
+..........................................................F............. [ 88%]
+........................................................................ [ 93%]
+........................................................................ [ 97%]
+........................F.....................                           [100%]
+=================================== FAILURES ===================================
+_____________ test_r_tui_044_1_walk_single_line_round_trip[patch] ______________
+tests/test_b103_clipboard_matrix.py:263: in test_r_tui_044_1_walk_single_line_round_trip
+    copied, ctrl_value, rc_copied, rc_value = asyncio.run(_drive())
+                                              ^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_b103_clipboard_matrix.py:254: in _drive
+    await right_click_app_route(app, pilot, widget, wait_for_hit=True)
+tests/support/b103_clipboard.py:416: in right_click_app_route
+    await _poll_until(pilot, hit_target)
+tests/support/b103_clipboard.py:579: in _poll_until
+    raise AssertionError("poll predicate not satisfied within timeout")
+E   AssertionError: poll predicate not satisfied within timeout
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-291/test_r_tui_044_1_walk_single_l3 workarea=/tmp/pytest-of-javiergranados/pytest-291/test_r_tui_044_1_walk_single_l3/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19_app.tui.os_clipboard_input:os_clipboard_input.py:971 write_os_clipboard: every strategy failed (cascade=['wl-copy', 'xclip', 'xsel'])
+WARNING  s19_app.tui.os_clipboard_input:os_clipboard_input.py:1115 OS clipboard write failed; retained Textual internal clipboard only
+WARNING  s19_app.tui.os_clipboard_input:os_clipboard_input.py:911 read_os_clipboard: every strategy failed (cascade=['wl-paste', 'xclip', 'xsel'])
+ERROR    asyncio:base_events.py:1833 unhandled exception during asyncio.run() shutdown
+task: <Task finished name='Task-1547222' coro=<<async_generator_athrow without __name__>()> exception=ValueError("<Token var=<ContextVar name='active_message_pump' at 0x7dd7e2d56250> at 0x7dd78d008700> was created in a different Context")>
+Traceback (most recent call last):
+  File "/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py", line 1105, in _context
+    yield
+  File "/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py", line 2210, in run_test
+    yield pilot
+  File "/home/javiergranados/Github/s19_app/tests/test_b103_clipboard_matrix.py", line 71, in _app_with
+    yield app, pilot
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/javiergranados/Github/s19_app/tests/test_b103_clipboard_matrix.py", line 69, in _app_with
+    async with app.run_test(size=(160, 48)) as pilot:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/contextlib.py", line 231, in __aexit__
+    await self.gen.athrow(value)
+  File "/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py", line 2205, in run_test
+    with app._context():
+         ^^^^^^^^^^^^^^
+  File "/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py", line 1107, in _context
+    active_message_pump.reset(message_pump_reset_token)
+ValueError: <Token var=<ContextVar name='active_message_pump' at 0x7dd7e2d56250> at 0x7dd78d008700> was created in a different Context
+________ test_r_tst_002_2_parallel_lane_collection_prints_no_qc_tm_text ________
+tests/test_suite_hygiene.py:430: in test_r_tst_002_2_parallel_lane_collection_prints_no_qc_tm_text
+    assert proc.returncode == 0, output[-2000:]
+E   AssertionError: et_orders_variants_and_defaults_active_to_first
+E     tests/test_workspace_variants.py::test_build_variant_set_honors_explicit_active_id
+E     tests/test_workspace_variants.py::test_build_variant_set_rejects_unknown_active_id
+E     tests/test_workspace_variants.py::test_build_variant_set_empty_project_has_no_active_variant
+E     
+E     ==================================== ERRORS ====================================
+E     ______________ ERROR collecting prototypes/b103_ux/appcopy/tests _______________
+E     ../../miniforge3/envs/deskenv/lib/python3.12/site-packages/_pytest/config/__init__.py:788: in _importconftest
+E         mod = import_path(
+E     ../../miniforge3/envs/deskenv/lib/python3.12/site-packages/_pytest/pathlib.py:662: in import_path
+E         raise ImportPathMismatchError(module_name, module_file, path)
+E     E   _pytest.pathlib.ImportPathMismatchError: ('tests.conftest', '/home/javiergranados/Github/s19_app/tests/conftest.py', PosixPath('/home/javiergranados/Github/s19_app/prototypes/b103_ux/appcopy/tests/conftest.py'))
+E     =========================== short test summary info ============================
+E     ERROR prototypes/b103_ux/appcopy/tests - _pytest.pathlib.ImportPathMismatchEr...
+E     !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+E     10585/10855 tests collected (270 deselected), 1 error in 12.54s
+E     /home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+E     The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+E     
+E       warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+E     
+E   assert 2 == 0
+E    +  where 2 = CompletedProcess(args=['/home/javiergranados/miniforge3/envs/deskenv/bin/python', '-m', 'pytest', '--collect-only', '-...cope" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n').returncode
+_____________________ test_tc079_5c_hue_census_is_complete _____________________
+tests/test_tui_patch_json.py:1089: in test_tc079_5c_hue_census_is_complete
+    assert not unaccounted, (
+E   AssertionError: colour literals in s19_app/ are in NEITHER _CLAIMED_HUES nor _EXCLUDED_LITERALS: {'#223050': ['tui/screens_directionb/cdfx_import.py:407', 'tui/screens_directionb/cdfx_import.py:464'], '#98a9c8': ['tui/services/artifact_diff_report_service.py:176']}. Add each to _CLAIMED_HUES (if it paints a foreground cue an analyst could confuse with the gauge) or to _EXCLUDED_LITERALS WITH A REASON. Do not omit it — an omitted claimant is exactly the Inc-5 defect this guard exists to prevent: it makes the hue test certify a universal that is false. If you add a claimant, re-run test_tc079_5_magenta_hue_distance: MAGENTA may need to move.
+E   assert not {'#223050': ['tui/screens_directionb/cdfx_import.py:407', 'tui/screens_directionb/cdfx_import.py:464', 'tui/screens_di....py:312', 'tui/screens_directionb/report_hub.py:369'], '#98a9c8': ['tui/services/artifact_diff_report_service.py:176']}
+=========================== short test summary info ============================
+FAILED tests/test_b103_clipboard_matrix.py::test_r_tui_044_1_walk_single_line_round_trip[patch]
+FAILED tests/test_suite_hygiene.py::test_r_tst_002_2_parallel_lane_collection_prints_no_qc_tm_text
+FAILED tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete - A...
+3 failed, 1688 passed, 10 skipped, 23 deselected, 1 xfailed in 3154.93s (0:52:34)

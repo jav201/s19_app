@@ -1,0 +1,121 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  5%]
+.s.................................................................s.... [ 10%]
+................s....s..s....ss......s.................................. [ 16%]
+...s..s.........................s............................s.........s [ 21%]
+.......s................................................................ [ 27%]
+...................F.................................................... [ 32%]
+........................................................................ [ 38%]
+........................................................................ [ 43%]
+...................................................F.................... [ 49%]
+........................................................................ [ 54%]
+........................................................................ [ 60%]
+........................................................................ [ 65%]
+........................................................................ [ 71%]
+........................................................................ [ 76%]
+........................................................................ [ 82%]
+.................................s...................................... [ 87%]
+........................................................................ [ 93%]
+..................................................F..................... [ 98%]
+..............                                                           [100%]
+=================================== FAILURES ===================================
+______________ test_tc_b102_pe_02_id_isolation_and_highlight_mode ______________
+tests/test_b102_patch_picker.py:527: in test_tc_b102_pe_02_id_isolation_and_highlight_mode
+    assert picked_after_keys == [], f"space/enter must toggle on then off with no net picks: {picked_after_keys}"
+E   AssertionError: space/enter must toggle on then off with no net picks: ['P000']
+E   assert ['P000'] == []
+E     
+E     Left contains one more item: 'P000'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-289/test_tc_b102_pe_02_id_isolatio0 workarea=/tmp/pytest-of-javiergranados/pytest-289/test_tc_b102_pe_02_id_isolatio0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-289/test_tc_b102_pe_02_id_isolatio0/.s19tool/workarea/temp/wide.a2l size_bytes=24820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-289/test_tc_b102_pe_02_id_isolatio0/.s19tool/workarea/temp/wide.a2l size_bytes=24820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=24820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=91581 write_seconds=0.001
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-289/test_tc_b102_pe_02_id_isolatio0/.s19tool/workarea/temp/wide.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=250
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/tmp/pytest-of-javiergranados/pytest-289/test_tc_b102_pe_02_id_isolatio0/wide.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-289/test_tc_b102_pe_02_id_isolatio0/.s19tool/workarea/temp/wide.a2l elapsed_seconds=0.008 sections=1 tags=250 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=250 elapsed=0.006
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-289/test_tc_b102_pe_02_id_isolatio0/.s19tool/workarea/temp/wide.a2l elapsed_seconds=0.052
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-289/test_tc_b102_pe_02_id_isolatio0/.s19tool/workarea/temp/wide.a2l
+_ test_at_b103_i8b_5_scrollbar_adds_no_tab_stop_and_the_grid_never_holds_the_focus _
+tests/test_b103_inc8b_at.py:525: in test_at_b103_i8b_5_scrollbar_adds_no_tab_stop_and_the_grid_never_holds_the_focus
+    assert tuple(seen) == BASE_TAB_ORDER, (tuple(seen), "the base's Tab stops")
+E   AssertionError: (('patch_sheet_input', 'patch_tab_script', 'patch_tab_inspector', 'patch_tab_json', 'patch_tab_checks', 'patch_doc_file_select', ...), "the base's Tab stops")
+E   assert ('patch_sheet..._select', ...) == ('patch_sheet..._select', ...)
+E     
+E     At index 26 diff: 'patch_import_cdfx_button' != 'patch_editor_panel'
+E     Left contains one more item: 'patch_sheet_body'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0 workarea=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.a2l size_bytes=3816 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.a2l size_bytes=3816
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=3816 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=9006 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/tmp/pytest-of-javiergranados/pytest-289/defc0/definitions.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.a2l elapsed_seconds=0.003 sections=1 tags=8 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=8 total=8 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.a2l elapsed_seconds=0.037
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-289/defc0/definitions.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-289/defc0/definitions.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=definitions.s19 elapsed=0.000s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/tmp/pytest-of-javiergranados/pytest-289/defc0/definitions.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.s19 size_bytes=698 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=definitions.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=definitions.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.a2l size_bytes=3816
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=definitions.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=definitions.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=definitions.s19 elapsed=0.016s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=definitions.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.a2l a2l_generation=2 image_generation=1 mem_size=256 names=8
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=8
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=8 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=8
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=definitions.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=definitions.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=definitions.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=8 total=8 elapsed=0.006
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=8 total=8 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=definitions.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=definitions.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-289/test_at_b103_i8b_5_scrollbar_a0/.s19tool/workarea/temp/definitions.s19 file_type=s19 elapsed_seconds=0.260 has_mac=False precomputed=True
+__________________ test_tc707_numbering_generated_sequential ___________________
+tests/test_window_usage_help.py:319: in test_tc707_numbering_generated_sequential
+    assert _numbering_defects(WINDOW_HELP_SECTIONS) == []
+E   AssertionError: assert [('patch', 'c')] == []
+E     
+E     Left contains one more item: ('patch', 'c')
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_b102_patch_picker.py::test_tc_b102_pe_02_id_isolation_and_highlight_mode
+FAILED tests/test_b103_inc8b_at.py::test_at_b103_i8b_5_scrollbar_adds_no_tab_stop_and_the_grid_never_holds_the_focus
+FAILED tests/test_window_usage_help.py::test_tc707_numbering_generated_sequential
+3 failed, 1292 passed, 15 skipped, 40 deselected in 5500.57s (1:31:40)

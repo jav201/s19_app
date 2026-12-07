@@ -4449,6 +4449,19 @@ Where the help window's focus starts and how it closes: R-DLG.8, R-DLG.2, R-DLG.
 
 
 
+#### S7.6 · Cross-platform Linux & Windows clipboard parity (batch-2026-12-07-compare-cdfx-reports)
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-CLIP-LNX.1 | If | If the system runs on Linux with neither `WAYLAND_DISPLAY` nor `DISPLAY` set, then the system shall return no OS clipboard text on read and false on write without spawning any subprocess. |
+| R-CLIP-LNX.2 | When | When the system reads the OS clipboard on desktop Linux with `WAYLAND_DISPLAY` set and `wl-paste` installed under a trusted binary directory, the system shall invoke `wl-paste --no-newline` with `shell=False` and decode binary stdout as UTF-8 verbatim. |
+| R-CLIP-LNX.3 | When | When the system writes the OS clipboard on desktop Linux via a clipboard utility, the system shall pipe UTF-8 bytes on stdin with `stdout=DEVNULL`, `stderr=DEVNULL`, and `shell=False`. |
+| R-CLIP-LNX.4 | If | If a higher-priority Linux clipboard utility is absent, exits non-zero, or times out while `DISPLAY` is set, then the system shall fall back in order from Wayland `wl-paste`/`wl-copy` to X11 `xclip` and then to `xsel`. |
+| R-CLIP-LNX.5 | If | If a Linux clipboard utility name contains a path separator, is non-executable, or resides only on `PATH` outside the trusted system binary directories, then the system shall reject resolution and return no executable path. |
+| R-CLIP-LNX.6 | When | When the system reads or writes clipboard text on Linux, the system shall cap payloads at 65,536 characters and emit zero clipboard payload characters to log records. |
+| R-CLIP-LNX.7 | While | While running on Windows or when test harnesses override the strategy tuples, the system shall keep Windows clipboard strategies unaffected and never invoke Linux clipboard utilities on `win32`. |
+| R-CLIP-LNX.8 | When | When the system displays the copy confirmation notification after writing to the OS clipboard, the system shall pass `markup=False` to the notification call. |
+
 <a id="s8"></a>
 
 ## S8 · Change documents, apply & save-back
@@ -6161,6 +6174,35 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 | R-PE-EXPORT.16 | When | When the system writes a save-back as Intel HEX, the system shall write only records of types 00, 01 and 04. |
 | R-PE-EXPORT.17 | When | When the operator adds, edits or removes an entry, the system shall hide the save-back prompt. |
 
+#### S10.13 · CDFX calibration import & C2 workbench (batch-2026-12-07-compare-cdfx-reports)
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-CDFX.1 | If | If a `.cdfx` input contains a `<!DOCTYPE`, `<!ENTITY`, parameter entity, external DTD, or UTF-16 `<!DOCTYPE>` declaration, then the system shall reject parsing in a single-pass expat+TreeBuilder parser with a security diagnostic and zero instances without resolving external entities. |
+| R-CDFX.2 | If | If a `.cdfx` path is missing, is a symlink (`O_NOFOLLOW`), is not a regular file (`S_ISREG`), exceeds `max_bytes` via TOCTOU-safe bounded read, exceeds `max_depth` (`0 < max_depth <= 256`), is malformed XML, or does not have an `<MSRSW>` root, then the system shall return a refused `CdfxDocument` carrying explicit diagnostics without raising. |
+| R-CDFX.3 | When | When the system parses a valid ASAM CDF 2.0/2.1 `.cdfx` file with or without XML namespaces, the system shall extract `VALUE`, `BOOLEAN`, `ASCII`, `VAL_BLK`, `CURVE`, `MAP`, and `COM_AXIS` instances (including `<V>`, `<VF>`, `<VT>`, `<VG>`) with their values, axes, units, feature refs, variants, flags, history, and accurate XML line numbers. |
+| R-CDFX.4 | When | When `<SW-INSTANCE-TREE-ORIGIN>` contains Windows, POSIX, UNC, drive-letter, trailing-slash, or `..` traversal paths for `<SYMBOLIC-FILE>` or `<DATA-FILE>`, the system shall normalize basenames and POSIX paths purely as strings (zero filesystem calls), strip controls, and neutralize traversal segments. |
+| R-CDFX.5 | If | If a `.cdfx` instance declares an unsupported CDF 2.1 category (`STRUCTURE`, `BLOB`) or missing value content, then the system shall collect a per-instance diagnostic and continue parsing remaining valid instances. |
+| R-CDFX.6 | When | When the system reconciles a parsed `CdfxDocument` against loaded `a2l_data`, the system shall refuse refused documents or missing/error A2Ls, describe matching symbols via `a2l_definition`, encode physical values (`VALUE`, `BOOLEAN`, enum `VT`, `ASCII`, `VAL_BLK`, `CURVE`, `MAP`) to exact raw ECU bytes (seeding `NO_AXIS_PTS_*` when `mem_map is None`), and classify each item into `ready`, `warning`, `blocked`, or `unchanged`. |
+| R-CDFX.7 | If | If a CDFX instance's physical value violates A2L lower or upper limits while remaining representable in its ECU datatype, carries a non-placeholder mismatched unit, or carries a `LOCKED` flag, then the system shall classify the item as `warning` with explicit reasons while still producing encoded raw bytes for soft-limit warnings. |
+| R-CDFX.8 | If | If a CDFX instance is absent from A2L, targets an A2L `MEASUREMENT`, has `Definition.refusal` (such as `A2L-DEF-ALIGNMENT`) or `shared_with` overlap, has a `bit_mask` or embedded `STD_AXIS` omitting axis points with no full `mem_map` span, is a standalone `COM_AXIS` / unsupported category / duplicate `SHORT-NAME`, mismatches A2L category/shape, or fails encoding, then the system shall classify the item as `blocked` with zero encoded bytes. |
+| R-CDFX.9 | When | When the system builds a Patch Staging Sheet from selected non-blocked CDFX items, the system shall produce a canonical v2.0 `ChangeDocument` (`format="s19app-changeset"`, `version="2.0"`, `kind="change"`, `entry_type="bytes"`, `encoding="utf-8"`, `value_mode="text"`, collision-checked, stamping `symbol` only when `a2l_data["tags"]` matches address & length) that round-trips cleanly through `serialize_change_document` and `parse_change_document(..., a2l_context=a2l_data)` with zero errors. |
+| R-CDFX.10 | When | When the system builds a Check Spec from selected non-blocked CDFX items, the system shall produce a canonical v2.0 `ChangeDocument` (`kind="check"`) that round-trips through `changes.io` and executes cleanly via `changes.check.run_check_document` against an image map. |
+| R-CDFX.11 | When | When the system builds an A2L Explorer Watchlist from selected CDFX items, the system shall return the ordered deduplicated tuple of A2L-present symbol names excluding symbols absent from the loaded A2L. |
+| R-CDFX.12 | When | When optional image memory bytes are supplied during reconciliation and an item has zero warnings and its encoded bytes match the image at that address, the system shall classify the item as `unchanged` (while differing bytes stay `ready` and warnings take precedence over `unchanged`). |
+| R-CDFX.13 | When | When the system generates a CDFX import report in Markdown or self-contained HTML, the system shall write origin provenance, summary counts, all reconciled items (with full encoded hex, flags, warnings, and history without 240-char truncation of hex/history) atomically with `-01..-99` non-overwrite counters and list Markdown reports newest-first. |
+| R-CDFX.14 | If | If no project is active and the destination is empty or invalid (non-existent, file, NUL), or if the CDFX plan is refused, then the system shall refuse CDFX import report generation across both Markdown and HTML and write no file. |
+| R-CDFX.15 | If | If any file-derived CDFX string (`short_name`, `long_name`, `feature_ref`, `unit`, `flags`, `origin`, `history`, `<VT>`) contains HTML tags, Markdown pipes, links, triple backticks, or BiDi/ZWSP controls, then the system shall escape and normalize every field using Mode A `md_safe` in table cells (zero `md_code` in cells) and `_esc` in HTML. |
+| R-CDFX.16 | While | While parsing, reconciling, or reporting CDFX inputs, the system shall keep all three service modules (`cdfx_reader.py`, `cdfx_import_service.py`, `artifact_diff_report_service.py`) free of `textual` or `insight_style` imports and emit zero payload or value characters to `DEBUG` logs. |
+| R-CDFX.17 | When | When the operator clicks `#patch_import_cdfx_button` on `#screen_patch` or invokes `open_cdfx_import` from the `Ctrl+K` palette, the system shall show `#cdfx_import_panel` cleanly and restore `#patch_editor_panel` when closed. |
+| R-CDFX.18 | When | When the operator loads a valid `.cdfx` file against a loaded A2L, the system shall populate the C2 instance list, category filter chips (`ALL`/`VALUE`/`CURVE`/`MAP`/`VAL_BLK`/`ASCII`), and right-hand Visual Preview (scalar limits ruler, curve sparkline, or 2D map grid) plus Origin/Flags/History provenance card. |
+| R-CDFX.19 | When | When the operator applies selected CDFX items to one of the three targets (`patch`, `check`, `watchlist`), the system shall stage the Patch `ChangeDocument` into Patch Editor, write/load the Check `.chk.json` document, or apply the Watchlist symbols to A2L Explorer and report the count in status. |
+| R-CDFX.20 | When | When the operator triggers CDFX import report export or copies a highlighted item row, the system shall write Markdown and HTML import reports via `artifact_diff_report_service` and route tab-separated fields through the OS clipboard seam. |
+| R-CDFX.21 | If | If no A2L is loaded or the `.cdfx` file is refused (missing/XXE/malformed), then the system shall surface the refusal diagnostic in `#cdfx_imp_status` without crashing or clearing a prior valid plan. |
+| R-CDFX.22 | When | When hostile Rich markup appears in CDFX filenames, feature refs, or history remarks and when the terminal is sized at `80x24` or `120x34`, the system shall render brackets literally (`C-17`, `Text(...)` border titles), keep non-zero geometry at both widths, import zero service modules (`C-7`), and use only `OsClipboardInput`. |
+| R-CDFX.23 | While | While the Patch Editor window help is rendered, the system shall include an `Import CDFX` control explanation entry in `WINDOW_HELP_SECTIONS["patch"]` matching the `#patch_import_cdfx_button` label. |
+| R-CDFX.24 | When | When the operator switches or resets the active project session, the system shall clear `_mac_diff_last_result`, `_a2l_diff_last_result`, and `_cdfx_last_plan` to `None` inside `_reset_project_session` and include all three attributes in `_SESSION_SNAPSHOT_NAMES`. |
+
 <a id="s11"></a>
 
 ## S11 · Projects, variants & manifest
@@ -7654,6 +7696,24 @@ The key that opens the dialog (`t`, every window) is S6's; Escape, focus, and th
 
 
 
+#### S12.15 · Unified Reports Hub (batch-2026-12-07-compare-cdfx-reports)
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-RPT-HUB.1 | When | When the system builds the session report catalog from a `ReportSessionSnapshot`, the system shall evaluate all 7 report kinds (`project`, `before_after`, `ab_diff`, `mac_diff`, `a2l_diff`, `cdfx_import`, `flow_run`) and mark each entry `available=True` only when its required live session artifact is present and non-refused, supplying an explicit non-empty `reason` for every entry. |
+| R-RPT-HUB.2 | When | When the operator requests batch generation of selected report IDs in format `md`, `html`, or `both`, the system shall generate every selected available report in the requested format(s) into `<project_dir>/reports/` or an explicit existing `dest_input` without overwriting existing files. |
+| R-RPT-HUB.3 | If | If a batch request includes an unavailable or unknown report ID, then the system shall record that item as skipped with an explicit reason and continue generating all other selected available reports. |
+| R-RPT-HUB.4 | If | If a batch request selects zero report IDs, passes an invalid format token outside `{"md", "html", "both"}`, or omits a valid destination when `project_dir is None`, then the system shall refuse the batch cleanly with zero files written. |
+| R-RPT-HUB.5 | When | When the system scans a reports directory via `collect_recent_reports`, the system shall aggregate recent generated Markdown and HTML reports across all report families newest-first while excluding symlinks and non-regular files. |
+| R-RPT-HUB.6 | If | If an underlying single-report writer raises an unexpected exception during a batch run, then the system shall isolate that failure into a failed `ReportBatchItemOutcome` and still complete the remaining selected reports without raising. |
+| R-RPT-HUB.7 | While | While executing any Report Hub service function, the system shall keep `report_hub_service.py` free of `textual`, `rich`, `insight_style`, or `logging` imports. |
+| R-RPT-HUB.8 | When | When the operator invokes `open_reports_hub` from the `Ctrl+K` palette, the system shall display `#screen_reports_hub` exclusively and refresh the live 7-report catalog, hiding `#screen_reports_hub` when the operator switches to any Rail screen or clicks Close. |
+| R-RPT-HUB.9 | When | When `#report_hub_panel` refreshes from live session state, the system shall populate all 7 catalog rows with selection toggles (`[x]` / `[ ]`), `READY`/`N/A` status, and reasons, plus the right-hand selection detail and recent reports list. |
+| R-RPT-HUB.10 | When | When the operator selects format (`md`, `html`, or `both`) and clicks Generate Selected or Generate All Available, the system shall invoke `generate_selected_reports`, write the selected reports, refresh recent reports, log metadata-only events via `_log_report_event(ok=...)`, and report written counts in `#rpt_hub_status`. |
+| R-RPT-HUB.11 | If | If a batch generation request has zero selected available reports or an invalid no-project destination, then the system shall surface the refusal diagnostic in `#rpt_hub_status` without crashing or writing files. |
+| R-RPT-HUB.12 | When | When hostile Rich markup appears in report reasons or recent filenames and when the terminal is sized at `80x24` or `120x34`, the system shall render brackets literally (`C-17`, `Text(...)` border titles) and maintain non-zero table & detail geometry at both sizes. |
+| R-RPT-HUB.13 | While | While `#report_hub_panel` is mounted, the system shall keep `report_hub.py` free of service imports (`C-7`) and use only `OsClipboardInput` for destination text input. |
+
 <a id="s13"></a>
 
 ## S13 · Operations & CRC
@@ -8545,6 +8605,43 @@ R-TUI-049.2 (S10) gives the Patch Editor's Write before/after report control the
 | R-BEFORE-AFTER-REPORT-001.36 | If | If no project is open when a save-back succeeds, then the system shall show no before/after offer. |
 
 
+
+#### S14.6 · MAC & A2L Compare and detailed diff reports (batch-2026-12-07-compare-cdfx-reports)
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-MAC-CMP.1 | When | When the system compares two `.mac` files, the system shall classify every parsed entry and parse diagnostic into `parse_error`, `moved`, `alias_changed`, `removed`, `added`, or `unchanged` and order rows deterministically by triage risk. |
+| R-MAC-CMP.2 | When | When a tag appears in both `.mac` files at different addresses, the system shall compute the signed byte offset `addr_b - addr_a` and format positive deltas with `+0x`, negative deltas with `-0x`, and zero as `0`. |
+| R-MAC-CMP.3 | If | If a single `.mac` file declares the same tag name more than once, then the system shall record the duplicate tag names in `duplicate_names` and emit a comparison diagnostic naming them. |
+| R-MAC-CMP.4 | When | When optional A2L tag definitions or firmware memory ranges are supplied to MAC comparison, the system shall annotate each diff row with A2L address-mismatch notes and binary-searched memory membership flags. |
+| R-MAC-CMP.5 | If | If either `.mac` path is missing, both paths resolve to the same file, or the parser raises an exception, then the system shall return a refused `MacCompareResult` carrying explicit diagnostics without raising. |
+| R-MAC-CMP.6 | When | When the system generates a MAC diff report in Markdown or self-contained HTML, the system shall write all rows without truncation into an atomic non-overwriting file with `-01..-99` collision suffixes and list Markdown reports newest-first. |
+| R-MAC-CMP.7 | If | If no project is active and the report destination is empty or not an existing directory, or if the MAC comparison result is refused, then the system shall refuse report generation and write no file. |
+| R-MAC-CMP.8 | If | If a `.mac` file contains HTML tags, Markdown table pipes, links, or fenced backticks, then the system shall escape every file-derived string in both Markdown and HTML reports so hostile content renders inert. |
+| R-MAC-CMP.9 | While | While `#screen_diff` is displayed, the system shall keep `#diff_hub_header` at height 1 row beside the `Images`, `A2L`, and `MAC` mode chips and toggle the matching mode pane exclusively when a chip is selected. |
+| R-MAC-CMP.10 | When | When the operator moves the cursor in either side-by-side MAC Compare table, the system shall synchronize the sibling table's cursor to the same row index without feedback recursion. |
+| R-MAC-CMP.11 | When | When the operator selects a MAC Compare status filter chip, the system shall filter both synchronized tables to matching rows only. |
+| R-MAC-CMP.12 | When | When the operator triggers MAC report export or copies a highlighted MAC diff row, the system shall write Markdown and HTML reports via `artifact_diff_report_service` and copy tab-separated row fields via the OS clipboard seam. |
+| R-MAC-CMP.13 | If | If a MAC comparison request is refused while a previous valid comparison is displayed, then the system shall surface the refusal in the status bar without clearing or crashing the panel. |
+| R-MAC-CMP.14 | When | When hostile Rich markup appears in MAC input lines and when the terminal is sized at `80x24` or `120x34`, the system shall render hostile brackets literally (`C-17`) and keep non-zero table geometry at both widths with narrow mode active below panel width 85. |
+| R-A2L-CMP.1 | When | When the system compares two `.a2l` files, the system shall compare every `CHARACTERISTIC`, `MEASUREMENT`, and `AXIS_PTS` symbol across all 19 normalized attributes into `attrs_a`, `attrs_b`, and `changed_fields` with identical key names and classify each row into `breaking`, `removed`, `address`, `limits`, `meta`, `added`, or `unchanged` ordered deterministically by risk tier then name. |
+| R-A2L-CMP.2 | When | When a symbol changes any of the 11 structural fields (`section`, `char_type`, `datatype`, `deposit`, `record_layout_name`, `length`, `conversion`, `effective_byte_order`, `bit_org`, `matrix_dim`, or `axis_meta`), the system shall classify the row as `breaking` with strict precedence over `address`, `limits`, and `meta`. |
+| R-A2L-CMP.3 | When | When a symbol has no breaking structural change and changes its ECU address, the system shall classify the row as `address` (preceding `limits` and `meta`), compute the signed byte offset `addr_b - addr_a`, and compute `addr_min` and `addr_max` across all integer addresses including `0x0` (`None` when none exist). |
+| R-A2L-CMP.4 | When | When a symbol has no breaking or address change and changes limits (`lower_limit`, `upper_limit`) or non-breaking metadata (`unit` with `COMPU_METHOD` fallback, `description`, `display_identifier`, `function_group`, `access`), the system shall classify the row as `limits` (preceding `meta`) or `meta` respectively and list every changed `(field, before, after)` tuple. |
+| R-A2L-CMP.5 | When | When comparing `ASAP2_Demo_V161.a2l` against `ASAP2_Demo_V171.a2l`, the system shall detect all 4 removed symbols, all 47 added symbols, all breaking axis changes (including `ASAM.C.AXIS_PTS.UBYTE_8` InputQuantity/limits), shifted addresses (including `ASAM.C.AXIS_PTS.RESCALE` `+0x20`), and the limits change on `ASAM.C.CURVE.STD_AXIS`. |
+| R-A2L-CMP.6 | When | When the system compares two `.a2l` files, the system shall diff `COMPU_METHOD`, `RECORD_LAYOUT`, `COMPU_TAB`, and `MEMORY_SEGMENT` (via `extract_memory_segments`) blocks into `block_diffs` with `added`, `removed`, or `changed` status without crashing on unnamed blocks. |
+| R-A2L-CMP.7 | If | If either `.a2l` file declares duplicate symbol names, then the system shall record the duplicate names in `a2l_a.duplicate_names` / `a2l_b.duplicate_names` and emit file-level comparison diagnostics naming them. |
+| R-A2L-CMP.8 | If | If either `.a2l` path is missing, is not a regular file (`S_ISREG`), exceeds `max_bytes` (default `256 MiB`, `max_bytes <= 0` invalid), resolves to the same canonical file, raises a parser error, or yields a silent fatal parse failure (`0` tags/sections with errors), then the system shall return a refused `A2lCompareResult` with diagnostics without calling the parser on pre-read refusals. |
+| R-A2L-CMP.9 | When | When the system generates an A2L diff report in Markdown or self-contained HTML, the system shall write all symbol rows (including `changed_fields`) and block diffs without truncation using atomic writes and `-01..-99` non-overwrite counters (checking symlinks too) and list Markdown reports newest-first. |
+| R-A2L-CMP.10 | If | If no project is active and the report destination is empty, non-existent, an existing regular file, or triggers an OS/path error, or if the A2L comparison result is refused, then the system shall refuse report generation and write no file. |
+| R-A2L-CMP.11 | If | If an `.a2l` symbol name, description, unit, or block line contains HTML tags, Markdown table pipes, links, triple backticks, or Unicode BiDi/zero-width controls (`\u202e`, `\u200b`), then the system shall escape and normalize every file-derived string in both Markdown (Mode A `md_safe` in table cells) and HTML reports so hostile content renders inert. |
+| R-A2L-CMP.12 | When | When the operator selects the `A2L` chip in `#diff_hub_header`, the system shall display `#a2l_compare_panel` exclusively while keeping `#diff_hub_header` height equal to 1 row and prefilling A2L A from the active loaded A2L when blank. |
+| R-A2L-CMP.13 | When | When an A2L comparison completes, the system shall render the top half-block ECU address-space shift map, populate the symbol picker table, and display Baseline A beside Candidate B attributes for the highlighted symbol. |
+| R-A2L-CMP.14 | When | When the operator selects a risk-tier filter chip or types a symbol search query, the system shall narrow the symbol picker to matching rows only and synchronize the dual mirror to the newly highlighted row. |
+| R-A2L-CMP.15 | When | When the operator triggers A2L report export or copies a highlighted A2L diff row, the system shall write Markdown and HTML reports via `artifact_diff_report_service` and route tab-separated row text through the OS clipboard seam. |
+| R-A2L-CMP.16 | If | If an A2L comparison request is refused while a previous valid comparison is displayed, then the system shall report the refusal in `#a2l_cmp_status` without crashing or clearing the panel. |
+| R-A2L-CMP.17 | When | When hostile Rich markup appears in A2L symbol descriptions or names and when the terminal is sized at `80x24` or `120x34`, the system shall render brackets literally (`C-17`), keep non-zero geometry on the picker and dual mirrors at both sizes, and pass `tui_lint` and `tui_audit` with zero findings. |
+| R-A2L-CMP.18 | While | While `#a2l_compare_panel` is mounted, the system shall keep `a2l_compare.py` free of service or parser imports (`C-7`) and use only `OsClipboardInput` for text entry. |
 
 <a id="s15"></a>
 
