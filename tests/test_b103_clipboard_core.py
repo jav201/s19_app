@@ -1736,7 +1736,7 @@ def _census_text_box_constructions() -> dict:
 def test_r_tui_044_1_18_every_single_line_box_is_os_clipboard_input() -> None:
     """R-TUI-044.1/18: 0 stock ``Input``; every single-line box an ``OsClipboardInput``."""
     counts = _census_text_box_constructions()
-    assert counts["OsClipboardInput"] == 42, counts
+    assert counts["OsClipboardInput"] == 45, counts
     assert counts["Input"] == 0, counts
 
 
@@ -1748,9 +1748,9 @@ def test_r_paste_18_8_every_multi_line_box_is_capped_text_area() -> None:
 
 
 def test_r_paste_19_1_and_33_1_every_text_box_is_the_two_classes() -> None:
-    """R-PASTE.19/1 + .33/1: 50/50 text boxes are the two clipboard classes."""
+    """R-PASTE.19/1 + .33/1: all text boxes are the two clipboard classes."""
     counts = _census_text_box_constructions()
-    assert counts["OsClipboardInput"] == 42, counts
+    assert counts["OsClipboardInput"] == 45, counts
     assert counts["CappedTextArea"] + counts["JsonHighlightTextArea"] == 8, counts
     assert counts["Input"] == 0, counts
     assert counts["TextArea"] == 0, counts
@@ -2207,14 +2207,14 @@ def _require_linuxx() -> None:
 
 
 def test_r_tui_043_6_4_linux_x_clipboard_is_not_read(tmp_path: Path) -> None:
-    """R-TUI-043.6/4 (LinuxX): the X clipboard is not read; the app clipboard wins."""
+    """R-TUI-043.6/4 (LinuxX — updated Wave 0): desktop Linux with DISPLAY + xclip reads X clipboard."""
     _require_linuxx()
     subprocess.run(
         ["xclip", "-selection", "clipboard", "-i"],
         input="X-TEXT", text=True, check=True, timeout=10.0,
     )
 
-    async def _drive() -> tuple:
+    async def _drive() -> str:
         app = S19TuiApp(base_dir=tmp_path)
         app._clipboard = "APP-TEXT"
         async with app.run_test(size=(160, 48)) as pilot:
@@ -2229,18 +2229,18 @@ def test_r_tui_043_6_4_linux_x_clipboard_is_not_read(tmp_path: Path) -> None:
             await pilot.pause()
             return box.value
 
-    assert asyncio.run(_drive()) == "APP-TEXT"
+    assert asyncio.run(_drive()) == "X-TEXT"
 
 
 def test_r_paste_9_3_linux_copy_leaves_x_clipboard(tmp_path: Path) -> None:
-    """R-PASTE.9/3 (LinuxX): a copy leaves the X clipboard as it was; the warning shows."""
+    """R-PASTE.9/3 (LinuxX — updated Wave 0): desktop Linux with DISPLAY + xclip writes X clipboard."""
     _require_linuxx()
     subprocess.run(
         ["xclip", "-selection", "clipboard", "-i"],
         input="X-BEFORE", text=True, check=True, timeout=10.0,
     )
 
-    async def _drive() -> tuple:
+    async def _drive() -> list:
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(160, 48)) as pilot:
             await pilot.pause()
@@ -2263,8 +2263,8 @@ def test_r_paste_9_3_linux_copy_leaves_x_clipboard(tmp_path: Path) -> None:
         ["xclip", "-selection", "clipboard", "-o"],
         capture_output=True, text=True, timeout=10.0,
     ).stdout
-    assert read_back == "X-BEFORE", repr(read_back)
-    assert warnings and warnings[0][1] == WRITE_FAIL_WARNING, warnings
+    assert read_back == "COPY-X", repr(read_back)
+    assert warnings == [], warnings
 
 
 # ---------------------------------------------------------------------------

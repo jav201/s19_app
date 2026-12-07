@@ -1,4 +1,4 @@
-"""Input widget that pastes from — and copies/cuts to — the Windows OS clipboard.
+"""Input widget that pastes from — and copies/cuts to — the OS clipboard (Windows & Linux).
 
 Textual's stock ``Input`` binds ``ctrl+v`` to an ``action_paste`` that
 reads from ``self.app.clipboard`` — an in-process string buffer only
@@ -6,9 +6,9 @@ populated when ``copy_to_clipboard`` runs from inside the app (typically
 Ctrl+C on selected input text). Text copied in another application never
 reaches that buffer, so pressing Ctrl+V in a stock ``Input`` after copying
 externally does nothing. The mirror problem affects copy/cut: the stock
-actions only write that same in-process buffer (plus an OSC52 escape the
-Windows driver does not reliably deliver), so text copied inside the TUI
-never reaches other Windows applications.
+actions only write that same in-process buffer (plus an OSC52 escape many
+terminals do not reliably deliver), so text copied inside the TUI never
+reaches other desktop applications.
 
 Bracketed paste (the terminal sending a bracketed-paste sequence) does
 route through ``Input._on_paste`` and does use the OS clipboard, but in a
@@ -25,37 +25,31 @@ converts to a bracketed paste sequence), but that is not how users expect
 Ctrl+V to behave.
 
 This module supplies :class:`OsClipboardInput`, a drop-in replacement for
-``Input`` whose ``action_paste`` reads the Windows clipboard through a
-**layered read cascade**:
+``Input`` whose ``action_paste`` and ``action_copy`` / ``action_cut`` use
+platform-specific **layered cascades**:
 
-    1. ``ctypes`` against the Win32 clipboard API — no window, no event
-       loop, immune to the transient states that used to hang the removed
-       Tk read layer.
-    2. ``subprocess`` shelling out to the **system** PowerShell's
-       ``Get-Clipboard -Raw`` — a fresh process, completely isolated from
-       any in-process clipboard grab state, resolved by its absolute path
-       under the system folder (never a bare name that a planted
-       ``powershell.exe`` could hijack).
+On **Windows** (``sys.platform == "win32"``):
+  - Read cascade: ``ctypes`` Win32 clipboard API → system PowerShell
+    ``Get-Clipboard -Raw`` (resolved via ``GetSystemDirectoryW``, never ``PATH``).
+  - Write cascade: ``ctypes`` Win32 ``SetClipboardData`` → static system
+    PowerShell ``[Windows.Clipboard]::SetText()`` via binary UTF-8 stdin.
 
-and whose ``action_copy`` / ``action_cut`` write the OS clipboard through
-a **layered write cascade**:
-
-    1. ``ctypes`` against the Win32 ``SetClipboardData`` API — the buffer
-       ownership passes to the system on success, so the write is
-       delivered immediately and survives app exit.
-    2. ``subprocess`` shelling out to the system PowerShell's
-       ``[Windows.Clipboard]::SetText()`` — the command is STATIC, loads
-       PresentationCore, sets a UTF-8 no-BOM input encoding, receives
-       explicitly encoded bytes through binary stdin, reads the payload in
-       one shot via ``[Console]::In.ReadToEnd()`` and writes it verbatim
-       (CR, CRLF and LF preserved exactly). The payload is never
-       interpolated into the command line.
+On **desktop Linux** (``sys.platform.startswith("linux")`` with
+``WAYLAND_DISPLAY`` or ``DISPLAY`` set):
+  - Read cascade: ``wl-paste --no-newline`` (Wayland) → ``xclip -selection
+    clipboard -o`` (X11 / XWayland) → ``xsel --clipboard --output`` (X11).
+  - Write cascade: ``wl-copy`` → ``xclip -selection clipboard -i`` →
+    ``xsel --clipboard --input`` (binary UTF-8 stdin, ``stdout=DEVNULL`` /
+    ``stderr=DEVNULL`` so forked selection-owner daemons never hang pipes).
+  - Executables are resolved strictly from trusted system directories
+    (``_LINUX_CLIPBOARD_BIN_DIRS``), never via ``shell=True`` or bare ``PATH``.
+  - On headless Linux (both ``WAYLAND_DISPLAY`` and ``DISPLAY`` unset) and
+    other non-Windows platforms, no subprocess starts: read returns ``None``
+    and write returns ``False``, falling back to the app clipboard and OSC 52.
 
 Every OS access runs in an executor off the UI event loop, and every
 clipboard payload — read or written, OS or the Textual internal mirror —
-is capped at ``_CLIPBOARD_CAP_CHARS`` (65,536 chars). Off Windows there is
-no OS clipboard: a read returns ``None`` and a write ``False`` at once, no
-process is started, and the app-clipboard / OSC 52 paths carry the text.
+is capped at ``_CLIPBOARD_CAP_CHARS`` (65,536 chars).
 Both paste ingresses (the ``ctrl+v`` action and the terminal paste) strip
 the *unsafe paste characters* — C0 controls except NUL, C1 controls, lone
 surrogates and bidi controls — before insertion; a box with its own
@@ -99,6 +93,19 @@ logger = logging.getLogger(__name__)
 _CTYPES_RETRIES = 5
 _CTYPES_RETRY_DELAY_S = 0.02
 _POWERSHELL_TIMEOUT_S = 2.0
+
+# Linux desktop clipboard subprocess budgets and trusted binary roots.
+# Read budget stays strictly below R-TUI-043.10's 1.0 s cap; write budget
+# stays below R-PASTE.13's 2.5 s cap. Executables are resolved only under
+# trusted system directories (never relative PATH hijacks).
+_LINUX_READ_TIMEOUT_S = 0.8
+_LINUX_WRITE_TIMEOUT_S = 1.5
+_LINUX_CLIPBOARD_BIN_DIRS: tuple[str, ...] = (
+    "/usr/bin",
+    "/bin",
+    "/usr/local/bin",
+)
+_LINUX_SUBPROCESS_LOCK = threading.Lock()
 
 # Bound every clipboard payload — read or written, OS or the internal
 # mirror — to 64 Ki chars ≈ 2× the largest legal Windows extended path,
@@ -483,23 +490,286 @@ def _write_via_powershell(text: str) -> bool:
     return True
 
 
-# Ordered cascade of clipboard-reading strategies. Overridable per-call
-# (see ``read_os_clipboard(strategies=...)``) so tests can substitute
-# fakes without monkeypatching module attributes.
-_STRATEGIES: tuple[tuple[str, Callable[[], Optional[str]]], ...] = (
+def _resolve_linux_clipboard_tool(tool_name: str) -> Optional[str]:
+    """
+    Summary:
+        Resolve a Linux desktop clipboard utility (``wl-paste``, ``wl-copy``,
+        ``xclip``, ``xsel``) to its absolute path under trusted system binary
+        directories, or ``None`` off Linux or when not installed.
+
+    Args:
+        tool_name (str): Bare executable name to look up.
+
+    Returns:
+        Optional[str]: Absolute path to an executable regular file under
+        ``_LINUX_CLIPBOARD_BIN_DIRS``, or ``None``.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Guards on ``sys.platform.startswith("linux")`` and rejects names
+          carrying path separators.
+        - Walks ``_LINUX_CLIPBOARD_BIN_DIRS`` in order and returns the first
+          existing executable regular file.
+
+    Dependencies:
+        Uses:
+            - ``_LINUX_CLIPBOARD_BIN_DIRS``
+            - ``os.path.isfile`` / ``os.access``
+        Used by:
+            - :func:`_run_linux_read`
+            - :func:`_run_linux_write`
+
+    Example:
+        >>> _resolve_linux_clipboard_tool("../bad") is None
+        True
+    """
+    if not sys.platform.startswith("linux"):
+        return None
+    if not tool_name or "/" in tool_name or "\\" in tool_name:
+        return None
+    for folder in _LINUX_CLIPBOARD_BIN_DIRS:
+        candidate = os.path.join(folder, tool_name)
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
+def _run_linux_read(
+    tool_name: str,
+    args: tuple[str, ...],
+    required_env: str,
+) -> Optional[str]:
+    """
+    Summary:
+        Read UTF-8 clipboard text via one Linux desktop utility when the
+        matching display environment variable (``WAYLAND_DISPLAY`` or
+        ``DISPLAY``) is set, returning ``None`` on headless Linux, missing
+        tool, timeout, or non-zero exit.
+
+    Args:
+        tool_name (str): Clipboard reader executable name.
+        args (tuple[str, ...]): Static CLI arguments for the reader.
+        required_env (str): Required session env var (``WAYLAND_DISPLAY``
+            or ``DISPLAY``).
+
+    Returns:
+        Optional[str]: Decoded UTF-8 clipboard text when non-empty, else
+        ``None`` so the cascade can try the next layer.
+
+    Raises:
+        None: Subprocess timeouts and OS errors are caught and logged
+        without emitting clipboard contents (R-TUI-043.13).
+
+    Data Flow:
+        - Short-circuits with zero subprocesses off Linux or when
+          ``required_env`` is unset/empty (preserving headless CI).
+        - Runs the resolved absolute binary with ``shell=False``,
+          ``capture_output=True``, and ``_LINUX_READ_TIMEOUT_S`` under
+          ``_LINUX_SUBPROCESS_LOCK``.
+        - Decodes binary stdout as UTF-8 with ``errors="replace"`` so CR,
+          CRLF, LF, and non-ASCII text survive verbatim.
+
+    Dependencies:
+        Uses:
+            - :func:`_resolve_linux_clipboard_tool`
+            - ``_LINUX_SUBPROCESS_LOCK`` / ``_LINUX_READ_TIMEOUT_S``
+        Used by:
+            - :func:`_read_via_wl_paste`
+            - :func:`_read_via_xclip`
+            - :func:`_read_via_xsel`
+
+    Example:
+        >>> # Headless (DISPLAY unset) returns None without spawning a child
+    """
+    if not sys.platform.startswith("linux") or not os.environ.get(required_env):
+        return None
+    program = _resolve_linux_clipboard_tool(tool_name)
+    if program is None:
+        return None
+    try:
+        with _LINUX_SUBPROCESS_LOCK:
+            result = subprocess.run(
+                [program, *args],
+                capture_output=True,
+                timeout=_LINUX_READ_TIMEOUT_S,
+                shell=False,
+            )
+    except subprocess.TimeoutExpired:
+        logger.debug("_run_linux_read(%s) timed out after %ss", tool_name, _LINUX_READ_TIMEOUT_S)
+        return None
+    except OSError as exc:
+        logger.debug("_run_linux_read(%s) subprocess OSError: %s", tool_name, exc)
+        return None
+    if result.returncode != 0:
+        logger.debug(
+            "_run_linux_read(%s) exit=%d stderr_len=%d",
+            tool_name,
+            result.returncode,
+            len(result.stderr),
+        )
+        return None
+    text = result.stdout.decode("utf-8", errors="replace")
+    return text if text else None
+
+
+def _run_linux_write(
+    tool_name: str,
+    args: tuple[str, ...],
+    required_env: str,
+    text: str,
+) -> bool:
+    """
+    Summary:
+        Write UTF-8 clipboard text via one Linux desktop utility when the
+        matching display environment variable is set, returning ``True``
+        only on exit code 0.
+
+    Args:
+        tool_name (str): Clipboard writer executable name.
+        args (tuple[str, ...]): Static CLI arguments for the writer.
+        required_env (str): Required session env var (``WAYLAND_DISPLAY``
+            or ``DISPLAY``).
+        text (str): Text payload to encode as UTF-8 and pipe on binary stdin.
+
+    Returns:
+        bool: ``True`` on exit code 0; ``False`` off Linux, on headless
+        Linux, on missing tool, timeout, OS error, or non-zero exit.
+
+    Raises:
+        None: Subprocess failures return ``False`` cleanly.
+
+    Data Flow:
+        - Short-circuits with zero subprocesses off Linux or when
+          ``required_env`` is unset/empty.
+        - Pipes UTF-8 bytes to stdin with ``stdout=subprocess.DEVNULL`` and
+          ``stderr=subprocess.DEVNULL`` so forked X11/Wayland selection-owner
+          daemons (``xclip``, ``wl-copy``, ``xsel``) do not inherit open
+          pipes and stall ``subprocess.run`` until timeout.
+
+    Dependencies:
+        Uses:
+            - :func:`_resolve_linux_clipboard_tool`
+            - ``_LINUX_SUBPROCESS_LOCK`` / ``_LINUX_WRITE_TIMEOUT_S``
+        Used by:
+            - :func:`_write_via_wl_copy`
+            - :func:`_write_via_xclip`
+            - :func:`_write_via_xsel`
+
+    Example:
+        >>> # Headless (DISPLAY unset) returns False without spawning a child
+    """
+    if not sys.platform.startswith("linux") or not os.environ.get(required_env):
+        return False
+    program = _resolve_linux_clipboard_tool(tool_name)
+    if program is None:
+        return False
+    payload = text.encode("utf-8", errors="replace")
+    try:
+        with _LINUX_SUBPROCESS_LOCK:
+            result = subprocess.run(
+                [program, *args],
+                input=payload,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=_LINUX_WRITE_TIMEOUT_S,
+                shell=False,
+            )
+    except subprocess.TimeoutExpired:
+        logger.debug("_run_linux_write(%s) timed out after %ss", tool_name, _LINUX_WRITE_TIMEOUT_S)
+        return False
+    except OSError as exc:
+        logger.debug("_run_linux_write(%s) subprocess OSError: %s", tool_name, exc)
+        return False
+    if result.returncode != 0:
+        logger.debug("_run_linux_write(%s) exit=%d", tool_name, result.returncode)
+        return False
+    return True
+
+
+def _read_via_wl_paste() -> Optional[str]:
+    """Linux Wayland read layer via ``wl-paste --no-newline``."""
+    return _run_linux_read("wl-paste", ("--no-newline",), "WAYLAND_DISPLAY")
+
+
+def _read_via_xclip() -> Optional[str]:
+    """Linux X11 / XWayland read layer via ``xclip -selection clipboard -o``."""
+    return _run_linux_read("xclip", ("-selection", "clipboard", "-o"), "DISPLAY")
+
+
+def _read_via_xsel() -> Optional[str]:
+    """Linux X11 / XWayland read layer via ``xsel --clipboard --output``."""
+    return _run_linux_read("xsel", ("--clipboard", "--output"), "DISPLAY")
+
+
+def _write_via_wl_copy(text: str) -> bool:
+    """Linux Wayland write layer via ``wl-copy``."""
+    return _run_linux_write("wl-copy", (), "WAYLAND_DISPLAY", text)
+
+
+def _write_via_xclip(text: str) -> bool:
+    """Linux X11 / XWayland write layer via ``xclip -selection clipboard -i``."""
+    return _run_linux_write("xclip", ("-selection", "clipboard", "-i"), "DISPLAY", text)
+
+
+def _write_via_xsel(text: str) -> bool:
+    """Linux X11 / XWayland write layer via ``xsel --clipboard --input``."""
+    return _run_linux_write("xsel", ("--clipboard", "--input"), "DISPLAY", text)
+
+
+# Ordered cascade of Windows clipboard-reading strategies. Kept as the
+# module-level ``_STRATEGIES`` default so Windows CI isolation and existing
+# monkeypatches of ``_STRATEGIES`` continue working identically.
+_DEFAULT_WIN32_STRATEGIES: tuple[tuple[str, Callable[[], Optional[str]]], ...] = (
     ("ctypes-win32", _read_via_ctypes),
     ("powershell", _read_via_powershell),
 )
+_STRATEGIES: tuple[tuple[str, Callable[[], Optional[str]]], ...] = _DEFAULT_WIN32_STRATEGIES
 
-# Ordered cascade of clipboard-writing strategies. Win32 runs first so a
+# Ordered cascade of desktop Linux clipboard-reading strategies (Wayland
+# first, then X11 / XWayland fallbacks; headless Linux short-circuits).
+_LINUX_STRATEGIES: tuple[tuple[str, Callable[[], Optional[str]]], ...] = (
+    ("wl-paste", _read_via_wl_paste),
+    ("xclip", _read_via_xclip),
+    ("xsel", _read_via_xsel),
+)
+
+# Ordered cascade of Windows clipboard-writing strategies. Win32 runs first so a
 # successful write survives app exit; the static-command system PowerShell
-# layer is the isolated-process last resort. Overridable per-call (see
-# ``write_os_clipboard(strategies=...)``) so tests can substitute fakes
-# without monkeypatching module attributes.
-_WRITE_STRATEGIES: tuple[tuple[str, Callable[[str], bool]], ...] = (
+# layer is the isolated-process last resort.
+_DEFAULT_WIN32_WRITE_STRATEGIES: tuple[tuple[str, Callable[[str], bool]], ...] = (
     ("win32", _write_via_ctypes),
     ("powershell", _write_via_powershell),
 )
+_WRITE_STRATEGIES: tuple[tuple[str, Callable[[str], bool]], ...] = (
+    _DEFAULT_WIN32_WRITE_STRATEGIES
+)
+
+# Ordered cascade of desktop Linux clipboard-writing strategies.
+_LINUX_WRITE_STRATEGIES: tuple[tuple[str, Callable[[str], bool]], ...] = (
+    ("wl-copy", _write_via_wl_copy),
+    ("xclip", _write_via_xclip),
+    ("xsel", _write_via_xsel),
+)
+
+
+def _default_read_strategies() -> tuple[tuple[str, Callable[[], Optional[str]]], ...]:
+    """Select the default read cascade while honoring test monkeypatches of ``_STRATEGIES``."""
+    if _STRATEGIES is not _DEFAULT_WIN32_STRATEGIES:
+        return _STRATEGIES
+    if sys.platform.startswith("linux"):
+        return _LINUX_STRATEGIES
+    return _STRATEGIES
+
+
+def _default_write_strategies() -> tuple[tuple[str, Callable[[str], bool]], ...]:
+    """Select the default write cascade while honoring test monkeypatches of ``_WRITE_STRATEGIES``."""
+    if _WRITE_STRATEGIES is not _DEFAULT_WIN32_WRITE_STRATEGIES:
+        return _WRITE_STRATEGIES
+    if sys.platform.startswith("linux"):
+        return _LINUX_WRITE_STRATEGIES
+    return _WRITE_STRATEGIES
 
 
 def _strip_paste_controls(text: str, multiline: bool) -> str:
@@ -619,7 +889,7 @@ def read_os_clipboard(
             - :meth:`OsClipboardInput.action_paste`
             - :meth:`s19_app.tui.capped_text_area.CappedTextArea.action_paste`
     """
-    cascade = strategies if strategies is not None else _STRATEGIES
+    cascade = strategies if strategies is not None else _default_read_strategies()
     for name, reader in cascade:
         try:
             text = reader()
@@ -687,7 +957,7 @@ def write_os_clipboard(
             - :func:`_mirror_and_write_os_clipboard`
     """
     text = text[:_CLIPBOARD_CAP_CHARS]
-    cascade = strategies if strategies is not None else _WRITE_STRATEGIES
+    cascade = strategies if strategies is not None else _default_write_strategies()
     for name, writer in cascade:
         try:
             if writer(text):
@@ -829,6 +1099,7 @@ async def _mirror_and_write_os_clipboard(app: App, text: str) -> None:
             app.notify(
                 _copy_notice_text(original_text),
                 severity="information",
+                markup=False,
             )
         except Exception:  # pragma: no cover — notify is best-effort.
             pass

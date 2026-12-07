@@ -1,0 +1,35 @@
+mutant-run inc-1: 8 negative controls
+
+R-CLIP-LNX.1-headless-env-guard: KILLED (exit 1) -k test_headless_linux_spawns_no_subprocesses
+    FAILED tests/test_linux_clipboard.py::test_headless_linux_spawns_no_subprocesses
+    1 failed, 8 deselected in 0.06s
+
+R-CLIP-LNX.2-wl-paste-no-newline: KILLED (exit 1) -k test_wayland_read_and_write_utf8_verbatim
+    FAILED tests/test_linux_clipboard.py::test_wayland_read_and_write_utf8_verbatim
+    1 failed, 8 deselected in 0.06s
+
+R-CLIP-LNX.3-write-devnull-stdout: KILLED (exit 1) -k test_wayland_read_and_write_utf8_verbatim
+    FAILED tests/test_linux_clipboard.py::test_wayland_read_and_write_utf8_verbatim
+    1 failed, 8 deselected in 0.06s
+
+R-CLIP-LNX.4-drop-xsel-fallback: KILLED (exit 1) -k test_xclip_failure_falls_back_to_xsel
+    FAILED tests/test_linux_clipboard.py::test_xclip_failure_falls_back_to_xsel
+    1 failed, 8 deselected in 0.06s
+
+R-CLIP-LNX.5-drop-xok-check: KILLED (exit 1) -k test_resolve_linux_tool_ignores_untrusted_path
+    FAILED tests/test_linux_clipboard.py::test_resolve_linux_tool_ignores_untrusted_path
+    1 failed, 8 deselected in 0.06s
+
+R-CLIP-LNX.6-log-clipboard-secret: KILLED (exit 1) -k test_linux_cap_nul_and_no_clipboard_text_logged
+    FAILED tests/test_linux_clipboard.py::test_linux_cap_nul_and_no_clipboard_text_logged
+    1 failed, 8 deselected in 0.06s
+
+R-CLIP-LNX.7-drop-win32-guard: KILLED (exit 1) -k test_windows_platform_never_invokes_linux_tools
+    FAILED tests/test_linux_clipboard.py::test_windows_platform_never_invokes_linux_tools
+    1 failed, 8 deselected in 0.06s
+
+R-CLIP-LNX.8-drop-markup-false: KILLED (exit 1) -k test_textual_pilot_linux_ctrl_v_and_ctrl_c
+    FAILED tests/test_linux_clipboard.py::test_textual_pilot_linux_ctrl_v_and_ctrl_c
+    1 failed, 8 deselected in 0.32s
+
+Summary: 8/8 KILLED, 0 SURVIVED

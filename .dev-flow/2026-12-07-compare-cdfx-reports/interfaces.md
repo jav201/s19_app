@@ -3,26 +3,26 @@
 Pinned by the conductor at E0. Worker increments propose amendments here; no increment alters a shared contract unilaterally.
 
 ## 1. Cross-Platform OS Clipboard Seam (`s19_app/tui/os_clipboard_input.py`)
-- `read_os_clipboard(app=None) -> str`:
-  - Windows: Win32 `CF_UNICODETEXT` → PowerShell → tkinter cascade (unchanged).
-  - Linux (`sys.platform.startswith("linux")`): if neither `WAYLAND_DISPLAY` nor `DISPLAY` is set, return `""` immediately (zero subprocess spawns). Otherwise probe trusted system binary dirs `("/usr/bin", "/bin", "/usr/local/bin")`: `wl-paste --no-newline` when `WAYLAND_DISPLAY` is set, then `xclip -selection clipboard -o` and `xsel --clipboard --output` when `DISPLAY` is set. Serialized under `_LINUX_SUBPROCESS_LOCK`, read timeout `0.8s`.
-- `write_os_clipboard(text: str, app=None) -> bool`:
-  - Linux: same display gate + trusted dirs (`wl-copy`, `xclip -selection clipboard`, `xsel --clipboard --input`), `stdout=DEVNULL, stderr=DEVNULL` to prevent daemon pipe hangs, timeout `1.5s`.
+- `read_os_clipboard(strategies=None) -> Optional[str]`:
+  - Windows: Win32 `CF_UNICODETEXT` → PowerShell cascade (unchanged).
+  - Linux (`sys.platform.startswith("linux")`): if neither `WAYLAND_DISPLAY` nor `DISPLAY` is set, return `None` immediately (zero subprocess spawns). Otherwise probe trusted system binary dirs `("/usr/bin", "/bin", "/usr/local/bin")`: `wl-paste --no-newline` when `WAYLAND_DISPLAY` is set, then `xclip -selection clipboard -o` and `xsel --clipboard --output` when `DISPLAY` is set. Serialized under `_LINUX_SUBPROCESS_LOCK`, read timeout `0.8s`.
+- `write_os_clipboard(text: str, strategies=None) -> bool`:
+  - Linux: same display gate + trusted dirs (`wl-copy`, `xclip -selection clipboard -i`, `xsel --clipboard --input`), `stdout=DEVNULL, stderr=DEVNULL` to prevent daemon pipe hangs, timeout `1.5s`.
   - `_mirror_and_write_os_clipboard` notifies with `markup=False`.
 
 ## 2. Artifact Diff & Import Report Writers (`s19_app/tui/services/artifact_diff_report_service.py`)
-Pure headless service (zero `textual` / `insight_style` imports). Reuses `markdown_safety.md_safe` / `md_code` and `html.escape`. All outputs write atomically (`.part` + `os.replace`) with `-01..-99` non-overwrite counter into `<project_dir>/reports/` or an explicit existing directory. Zero external `<script>` or CDN links in HTML.
+Pure headless service (zero `textual` / `insight_style` imports). Reuses `markdown_safety.md_safe` / `md_code` / `_normalise` and `html.escape`. All outputs write atomically (`.part` + `os.replace`) with `-01..-99` non-overwrite counter (checking `exists() or is_symlink()`) into `<project_dir>/reports/` or an explicit existing directory (`dest_input`). Zero external `<script>` or CDN links in HTML. Zero logging.
 - Inc 2a:
-  - `generate_mac_diff_report(result, dest_dir=None, project_dir=None) -> MacDiffReportOutcome`
-  - `generate_mac_diff_report_html(result, dest_dir=None, project_dir=None) -> MacDiffReportOutcome`
+  - `generate_mac_diff_report(comparison, *, project_dir=None, dest_input=None, clock=_utc_now) -> ArtifactReportOutcome`
+  - `generate_mac_diff_report_html(comparison, *, project_dir=None, dest_input=None, clock=_utc_now) -> ArtifactReportOutcome`
   - `list_mac_diff_reports(directory) -> List[Path]`
 - Inc 3:
-  - `generate_a2l_diff_report(result, dest_dir=None, project_dir=None) -> ArtifactReportOutcome`
-  - `generate_a2l_diff_report_html(result, dest_dir=None, project_dir=None) -> ArtifactReportOutcome`
+  - `generate_a2l_diff_report(comparison, *, project_dir=None, dest_input=None, clock=_utc_now) -> ArtifactReportOutcome`
+  - `generate_a2l_diff_report_html(comparison, *, project_dir=None, dest_input=None, clock=_utc_now) -> ArtifactReportOutcome`
   - `list_a2l_diff_reports(directory) -> List[Path]`
 - Inc 5:
-  - `generate_cdfx_import_report(plan, dest_dir=None, project_dir=None) -> ArtifactReportOutcome`
-  - `generate_cdfx_import_report_html(plan, dest_dir=None, project_dir=None) -> ArtifactReportOutcome`
+  - `generate_cdfx_import_report(plan, *, project_dir=None, dest_input=None, clock=_utc_now) -> ArtifactReportOutcome`
+  - `generate_cdfx_import_report_html(plan, *, project_dir=None, dest_input=None, clock=_utc_now) -> ArtifactReportOutcome`
   - `list_cdfx_import_reports(directory) -> List[Path]`
 
 ## 3. Compare Hub Shell (`#screen_diff`)
@@ -31,11 +31,13 @@ Pure headless service (zero `textual` / `insight_style` imports). Reuses `markdo
 - `ChecksDiffMixin` owns `_set_diff_hub_mode(mode: str)` and all panel message handlers; presentational panels (`MacComparePanel`, `A2lComparePanel`) import zero services (C-7).
 
 ## 4. A2L Compare Contract (`s19_app/tui/services/a2l_compare_service.py`)
-Pure headless service consuming frozen `parse_a2l_file()`.
-- `A2lCompareRow`: `name`, `kind` (`CHARACTERISTIC`/`MEASUREMENT`/`AXIS_PTS`), `risk_tier` (`breaking` | `removed` | `address` | `limits` | `meta` | `added` | `unchanged`), `addr_a`, `addr_b`, `addr_offset`, `changed_fields: Tuple[Tuple[str, str, str], ...]`, `attrs_a: Dict[str, str]`, `attrs_b: Dict[str, str]`, `note: str`.
+Pure headless service consuming frozen `parse_a2l_file()` and `extract_memory_segments()`. Zero `logging` calls.
+- `DEFAULT_A2L_MAX_BYTES = 256 * 1024 * 1024`.
+- `A2lFileRef`: `label`, `path`, `total_symbols`, `parse_errors`, `duplicate_names: Tuple[str, ...]`.
+- `A2lCompareRow`: `name`, `kind` (`CHARACTERISTIC`/`MEASUREMENT`/`AXIS_PTS`; uses `sym_b["section"]` when `section` changed), `risk_tier` (`breaking` | `removed` | `address` | `limits` | `meta` | `added` | `unchanged`), `addr_a`, `addr_b`, `addr_offset` (signed `addr_b - addr_a`), `changed_fields: Tuple[Tuple[str, str, str], ...]`, `attrs_a: Dict[str, str]`, `attrs_b: Dict[str, str]` (1:1 key match with `changed_fields[i][0]`; `{}` on absent side), `note: str`.
 - `A2lBlockDiffRow`: `block_type` (`COMPU_METHOD`/`RECORD_LAYOUT`/`COMPU_TAB`/`MEMORY_SEGMENT`), `name`, `status` (`added`/`removed`/`changed`), `summary_a`, `summary_b`.
-- `A2lCompareResult`: `path_a`, `path_b`, `refused: bool`, `refusal_reason: str`, `rows: Tuple[A2lCompareRow, ...]`, `block_diffs: Tuple[A2lBlockDiffRow, ...]`, `counts: Dict[str, int]`, `parse_errors_a: int`, `parse_errors_b: int`, `addr_min: Optional[int]`, `addr_max: Optional[int]`.
-- `compare_a2l_files(path_a, path_b) -> A2lCompareResult` (refuses missing files, directories, same-file realpath, oversized files > cap, parse failure).
+- `A2lCompareResult`: `a2l_a: A2lFileRef`, `a2l_b: A2lFileRef`, `rows: Tuple[A2lCompareRow, ...]`, `block_diffs: Tuple[A2lBlockDiffRow, ...]`, `counts: Dict[str, int]`, `errors_a: Tuple[str, ...]`, `errors_b: Tuple[str, ...]`, `addr_min: Optional[int]`, `addr_max: Optional[int]`, `diagnostics: Tuple[str, ...]`, `refused: bool`, plus compatibility properties `path_a`, `path_b`, `refusal_reason`, `parse_errors_a`, `parse_errors_b`.
+- `compare_a2l_files(raw_path_a, raw_path_b, *, base_dir=None, max_bytes=DEFAULT_A2L_MAX_BYTES, allow_same_file=False, resolver=None, parser=parse_a2l_file) -> A2lCompareResult` (enforces `S_ISREG`, `max_bytes`, same-file realpath guard, parser exception & silent fatal-parse isolation).
 
 ## 5. CDFX Reader & Reconciler Contract (`cdfx_reader.py`, `cdfx_import_service.py`)
 Pure headless stdlib XML services (zero third-party XML deps, zero `textual` imports).
