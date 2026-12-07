@@ -6499,6 +6499,7 @@ def test_tc028_diff_renderer_invokes_no_diff_logic() -> None:
         "Label",
         "Static",
         "AbDiffPanel",
+        "A2lComparePanel",
         "DiffHubHeader",
         "MacComparePanel",
     }, (

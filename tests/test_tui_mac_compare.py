@@ -39,7 +39,7 @@ def test_compare_hub_tabs_switch_modes_and_preserve_ab_diff_row_budget(tmp_path:
 
             await pilot.click("#diff_mode_a2l")
             await pilot.pause(0.05)
-            a2l_visible = not app.query_one("#a2l_compare_placeholder").has_class("hidden")
+            a2l_visible = not app.query_one("#a2l_compare_panel").has_class("hidden")
 
             await pilot.click("#diff_mode_images")
             await pilot.pause(0.05)

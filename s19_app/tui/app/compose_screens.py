@@ -14,6 +14,7 @@ from ..screens_directionb import (
     MemoryMapPanel,
     PatchEditorPanel,
 )
+from ..screens_directionb.a2l_compare import A2lComparePanel
 from ..screens_directionb.mac_compare import DiffHubHeader, MacComparePanel
 from ..crc_designer_view import CrcDesignerPanel
 from ..issues_view import GroupedIssuesPanel
@@ -591,31 +592,36 @@ class ComposeScreensMixin:
     def _compose_screen_diff(self) -> Container:
         """
         Summary:
-            Build the Direction B A2B Diff rail screen (``#screen_diff``) as
-            a title label plus the functional ``AbDiffPanel`` (HLR-005). The
-            panel owns the inline image-pair selection, the comparison result
-            columns and the report trigger; this builder constructs only the
-            shell so the comparison/report logic stays in the panel + services
-            (LLR-005.1), never in ``app.py``.
+            Build the Direction B Compare Hub rail screen (``#screen_diff``) as
+            a 1-row :class:`DiffHubHeader` (``Images`` | ``A2L`` | ``MAC``)
+            above the three mutually exclusive mode panels: ``AbDiffPanel``,
+            ``A2lComparePanel``, and ``MacComparePanel``.
 
         Args:
             None
 
         Returns:
-            Container: ``#screen_diff`` holding a title label and an
-            ``AbDiffPanel``. Hidden at startup.
+            Container: ``#screen_diff`` holding ``DiffHubHeader``,
+            ``AbDiffPanel``, ``A2lComparePanel``, and ``MacComparePanel``.
+            Hidden at startup.
+
+        Raises:
+            None
 
         Data Flow:
-            - Shell composition only: the ``AbDiffPanel`` emits
-              ``CompareRequested`` / ``ReportRequested`` messages that
-              ``on_ab_diff_panel_*`` route through ``compare_service`` /
-              ``diff_report_service``; this builder does no diff computation.
+            - Shell composition only: each panel emits Compare / Report / Copy
+              messages routed by ``ChecksDiffMixin`` to headless services; this
+              builder performs no diff computation.
 
         Dependencies:
             Uses:
-                - ``AbDiffPanel``
+                - ``DiffHubHeader`` / ``AbDiffPanel`` / ``A2lComparePanel`` /
+                  ``MacComparePanel``
             Used by:
                 - ``compose``
+
+        Example:
+            >>> # screen = app._compose_screen_diff()
         """
         return Container(
             DiffHubHeader(initial_mode="images"),
@@ -625,15 +631,7 @@ class ComposeScreensMixin:
             # reserve the row's rows against the hex panes. The live listing
             # still rides ``set_check_files`` on every diff activation.
             AbDiffPanel(check_files=self._scan_spec_files()),
-            Container(
-                Static(
-                    "A2L Compare (A3 Address Map + Dual Mirror) is scheduled for Wave 2.",
-                    id="a2l_compare_placeholder_text",
-                    markup=False,
-                ),
-                id="a2l_compare_placeholder",
-                classes="hidden",
-            ),
+            A2lComparePanel(),
             MacComparePanel(),
             id="screen_diff",
             classes="db-screen hidden",
