@@ -242,6 +242,7 @@ _DOCUMENT_STEP: dict[str, str] = {
 _SESSION_SNAPSHOT_NAMES: Tuple[str, ...] = (
     "_a2l_cache_data",
     "_a2l_cache_key",
+    "_a2l_diff_last_result",
     "_a2l_enriched_key",
     "_a2l_enriched_tags",
     "_a2l_filter_debounce_token",
@@ -256,6 +257,7 @@ _SESSION_SNAPSHOT_NAMES: Tuple[str, ...] = (
     "_active_screen_key",
     "_alt_first_visible_address",
     "_alt_goto_focus_address",
+    "_cdfx_last_plan",
     "_change_service",
     "_declared_regions",
     "_diff_check_spec",
@@ -271,6 +273,7 @@ _SESSION_SNAPSHOT_NAMES: Tuple[str, ...] = (
     "_last_load_announcement",
     "_last_manifest_verify_result",
     "_last_template_path",
+    "_mac_diff_last_result",
     "_mac_first_visible_address",
     "_mac_goto_focus_address",
     "_mac_row_key_to_address",
@@ -996,6 +999,9 @@ class ProjectLoadMixin:
         self._diff_last_result = None
         self._diff_check_spec = None
         self._diff_check_spec_name = ""
+        self._mac_diff_last_result = None
+        self._a2l_diff_last_result = None
+        self._cdfx_last_plan = None
         # S9/S10: the last flow run and execution.
         self._last_flow_run = None
         self._last_execution = None

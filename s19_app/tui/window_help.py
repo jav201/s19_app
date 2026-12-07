@@ -144,6 +144,7 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Open patches/ — opens the folder change-set files live in: the "
             "project's, or the common `workarea\\patches\\` without a "
             "project.",
+            "Import CDFX — opens the CDFX calibration importer inside the Patch Editor.",
             "? — opens this help.",
             "space — on a tab chip, opens its tab.",
             "enter — presses the focused chip or button.",

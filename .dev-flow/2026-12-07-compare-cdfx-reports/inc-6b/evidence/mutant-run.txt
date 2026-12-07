@@ -1,0 +1,11 @@
+mutant-run inc-6b: 2 negative controls
+
+R-CDFX.23-drop-import-cdfx-help: KILLED (exit 1) -k test_tc_b97_32_patch_help_names_every_label
+    FAILED tests/test_b97_chips_help.py::test_tc_b97_32_patch_help_names_every_label
+    1 failed, 78 deselected in 4.41s
+
+R-CDFX.24-drop-cdfx-from-snapshot-names: KILLED (exit 1) -k test_tc_b100_09_domain_matches_the_live_source_census
+    FAILED tests/test_b100_session_reset.py::test_tc_b100_09_domain_matches_the_live_source_census
+    1 failed, 19 deselected in 1.09s
+
+Summary: 2/2 KILLED, 0 SURVIVED
