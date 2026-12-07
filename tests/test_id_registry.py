@@ -250,8 +250,10 @@ from tools.id_registry import (
 # batch-2026-12-07-compare-cdfx-reports Inc 1/2a/2b: +3 (tests/test_linux_clipboard.py,
 # tests/test_mac_compare_service.py, tests/test_tui_mac_compare.py); 382 -> 385, measured.
 # batch-2026-12-07-compare-cdfx-reports Inc 3: +1 (tests/test_a2l_compare_service.py); 385 -> 386, measured.
+# batch-2026-12-07-compare-cdfx-reports Inc 4/5: +2 (tests/test_tui_a2l_compare.py,
+# tests/test_cdfx_service.py); 386 -> 388, measured.
 
-EXPECTED_SCANNED_TEST_FILES = 386
+EXPECTED_SCANNED_TEST_FILES = 388
 
 """Test modules scanned, including this one.
 

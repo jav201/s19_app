@@ -1,0 +1,1458 @@
+"""Headless ASAM CDFX-to-A2L reconciliation service and target adapters.
+
+Pure headless service (zero ``textual``, ``rich``, ``insight_style``, or
+``logging`` imports) that reconciles a parsed :class:`CdfxDocument` against a
+loaded A2L payload and optional firmware ``mem_map`` via
+:mod:`s19_app.tui.a2l_definition`, producing an immutable
+:class:`CdfxImportPlan` plus three canonical target adapters:
+
+1. :func:`build_patch_change_document` — canonical v2.0 ``s19app-changeset``
+   (``kind="change"``) for Patch Staging Sheet / apply.
+2. :func:`build_check_change_document` — canonical v2.0 ``s19app-changeset``
+   (``kind="check"``) for Check Spec ``.chk.json`` / ``run_check_document``.
+3. :func:`build_watchlist_symbols` — ordered deduplicated tuple of A2L-present
+   symbol names for A2L Explorer watchlists.
+"""
+
+from __future__ import annotations
+
+import struct
+from dataclasses import dataclass, field, replace
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+
+from ..a2l_definition import (
+    AxisDefinition,
+    Definition,
+    Encoded,
+    Limits,
+    Refusal,
+    _element_indexes,
+    _limit_greater,
+    _limit_less,
+    _parse_number_text,
+    describe_definitions,
+    encode_definition,
+    encode_values,
+)
+from ..changes.io import FORMAT_ID, FORMAT_VERSION
+from ..changes.model import ChangeDocument, ChangeEntry
+from ..changes.validate import collision_issues
+from .cdfx_reader import (
+    CDFX_UNSUPPORTED_CATEGORY,
+    CdfxAxisData,
+    CdfxDocument,
+    CdfxHistoryEntry,
+    CdfxInstance,
+    CdfxOrigin,
+)
+
+#: Reconciliation status tokens for :class:`CdfxImportItem` (public contract).
+CDFX_STATUS_READY = "ready"
+CDFX_STATUS_WARNING = "warning"
+CDFX_STATUS_BLOCKED = "blocked"
+CDFX_STATUS_UNCHANGED = "unchanged"
+
+#: Ordered reconciliation status tuple (highest triage priority first).
+CDFX_STATUS_ORDER: Tuple[str, ...] = (
+    CDFX_STATUS_BLOCKED,
+    CDFX_STATUS_WARNING,
+    CDFX_STATUS_READY,
+    CDFX_STATUS_UNCHANGED,
+)
+
+#: Unit strings treated as unspecified placeholders when comparing CDFX vs A2L.
+_PLACEHOLDER_UNITS: frozenset[str] = frozenset({"", "-"})
+
+#: Integer struct formats used to seed ``NO_AXIS_PTS_*`` count bytes.
+_COUNT_STRUCT_FMT: Dict[str, str] = {
+    "UBYTE": "B",
+    "SBYTE": "b",
+    "UWORD": "H",
+    "SWORD": "h",
+    "ULONG": "I",
+    "SLONG": "i",
+    "A_UINT64": "Q",
+    "A_INT64": "q",
+}
+
+#: Allowed ``(cdfx_category -> allowed A2L Definition.kind set)`` pairings.
+_CATEGORY_TO_A2L_KINDS: Dict[str, frozenset[str]] = {
+    "VALUE": frozenset({"number", "enum"}),
+    "BOOLEAN": frozenset({"number", "enum"}),
+    "ASCII": frozenset({"text"}),
+    "VAL_BLK": frozenset({"array"}),
+    "CURVE": frozenset({"curve"}),
+    "MAP": frozenset({"map"}),
+}
+
+
+@dataclass(frozen=True)
+class CdfxImportItem:
+    """
+    Summary:
+        One CDFX calibration instance reconciled against the loaded A2L and
+        optional firmware memory map.
+
+    Args:
+        short_name (str): CDFX ``<SHORT-NAME>`` / A2L symbol name.
+        long_name (str): CDFX ``<LONG-NAME>`` description.
+        category (str): Normalized CDFX category token.
+        feature_ref (str): CDFX ``<SW-FEATURE-REF>`` feature group.
+        variant_id (str): CDFX ``<SW-VARIANT>`` variant tag.
+        status (str): One of :data:`CDFX_STATUS_ORDER`.
+        address (Optional[int]): Target ECU memory address when resolved.
+        byte_length (Optional[int]): Total encoded record length in bytes.
+        encoded_bytes (Tuple[int, ...]): Raw ECU target bytes (empty when
+            ``status == "blocked"``).
+        a2l_unit (str): Physical unit declared in the A2L definition.
+        cdfx_unit (str): Physical unit declared in the CDFX instance.
+        values_preview (str): Compact human-readable preview of CDFX values.
+        values_raw (Tuple[str, ...]): Flattened raw CDFX value strings.
+        axis_x (Optional[CdfxAxisData]): Parsed CDFX X-axis container.
+        axis_y (Optional[CdfxAxisData]): Parsed CDFX Y-axis container.
+        flags (Tuple[str, ...]): Calibration workflow flags (e.g. ``LOCKED``).
+        history (Tuple[CdfxHistoryEntry, ...]): Calibration change history.
+        warnings (Tuple[str, ...]): Non-blocking warnings (soft limits, unit
+            mismatch, ``LOCKED`` flag).
+        block_reason (str): Blocking explanation when ``status == "blocked"``,
+            otherwise ``""``.
+        a2l_present (bool): ``True`` when the symbol exists in the loaded A2L.
+        can_stamp_symbol (bool): ``True`` when ``changes.io`` symbol resolution
+            matches ``address`` and ``len(encoded_bytes)`` cleanly.
+        line_no (int): 1-based XML line number of the source ``<SW-INSTANCE>``.
+
+    Returns:
+        None: Frozen dataclass container.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Created by :func:`_reconcile_one_instance` inside
+          :func:`reconcile_cdfx_with_a2l`.
+        - Consumed by target builders and MD/HTML report writers.
+
+    Dependencies:
+        Uses:
+            - CdfxAxisData
+            - CdfxHistoryEntry
+        Used by:
+            - CdfxImportPlan
+            - artifact_diff_report_service
+    """
+
+    short_name: str
+    long_name: str
+    category: str
+    feature_ref: str
+    variant_id: str
+    status: str
+    address: Optional[int]
+    byte_length: Optional[int]
+    encoded_bytes: Tuple[int, ...]
+    a2l_unit: str
+    cdfx_unit: str
+    values_preview: str
+    values_raw: Tuple[str, ...]
+    axis_x: Optional[CdfxAxisData]
+    axis_y: Optional[CdfxAxisData]
+    flags: Tuple[str, ...]
+    history: Tuple[CdfxHistoryEntry, ...]
+    warnings: Tuple[str, ...]
+    block_reason: str
+    a2l_present: bool
+    can_stamp_symbol: bool
+    line_no: int
+
+
+@dataclass(frozen=True)
+class CdfxImportPlan:
+    """
+    Summary:
+        Complete reconciled CDFX import plan ready for Patch, Check, Watchlist,
+        and MD/HTML report generation.
+
+    Args:
+        source_label (str): Display label of the parsed ``.cdfx`` file.
+        source_path (str): Path string recorded by :func:`parse_cdfx_file`.
+        origin (CdfxOrigin): Normalized provenance from
+            ``<SW-INSTANCE-TREE-ORIGIN>``.
+        items (Tuple[CdfxImportItem, ...]): Reconciled items in CDFX document
+            order.
+        counts (Dict[str, int]): Item counts keyed by every token in
+            :data:`CDFX_STATUS_ORDER`.
+        diagnostics (Tuple[str, ...]): Plan-level refusal or parse diagnostics.
+        refused (bool): ``True`` when reconciliation was refused (e.g. refused
+            CDFX document, missing A2L, or A2L with parse errors).
+        a2l_tag_index (Dict[str, Tuple[int, Optional[int]]]): Raw A2L tag
+            ``(address, length)`` lookup recorded during reconciliation.
+
+    Returns:
+        None: Frozen dataclass container.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Returned by :func:`reconcile_cdfx_with_a2l`.
+        - Consumed by :func:`build_patch_change_document`,
+          :func:`build_check_change_document`, :func:`build_watchlist_symbols`,
+          and :mod:`s19_app.tui.services.artifact_diff_report_service`.
+
+    Dependencies:
+        Uses:
+            - CdfxOrigin
+            - CdfxImportItem
+        Used by:
+            - build_patch_change_document
+            - build_check_change_document
+            - build_watchlist_symbols
+            - artifact_diff_report_service
+    """
+
+    source_label: str
+    source_path: str
+    origin: CdfxOrigin
+    items: Tuple[CdfxImportItem, ...]
+    counts: Dict[str, int]
+    diagnostics: Tuple[str, ...]
+    refused: bool = False
+    a2l_tag_index: Dict[str, Tuple[int, Optional[int]]] = field(default_factory=dict)
+
+
+def _empty_counts() -> Dict[str, int]:
+    """Return a zeroed status count dict with every canonical status key."""
+    return {status: 0 for status in CDFX_STATUS_ORDER}
+
+
+def _refused_plan(
+    doc: Optional[CdfxDocument],
+    diagnostics: Sequence[str],
+) -> CdfxImportPlan:
+    """Construct a fail-closed refused :class:`CdfxImportPlan`."""
+    return CdfxImportPlan(
+        source_label=doc.label if doc is not None else "",
+        source_path=doc.path if doc is not None else "",
+        origin=doc.origin if doc is not None else CdfxOrigin(),
+        items=(),
+        counts=_empty_counts(),
+        diagnostics=tuple(diagnostics),
+        refused=True,
+        a2l_tag_index={},
+    )
+
+
+def _has_full_span(
+    mem_map: Optional[Mapping[int, int]],
+    address: int,
+    length: int,
+) -> bool:
+    """Return ``True`` when ``mem_map`` contains every byte in ``[address, address + length)``."""
+    if mem_map is None or length <= 0:
+        return False
+    return all((address + offset) in mem_map for offset in range(length))
+
+
+def _encode_count_bytes(
+    count: int,
+    datatype: str,
+    byte_order: str,
+) -> Optional[bytes]:
+    """Pack an integer axis point count using the A2L ``NO_AXIS_PTS_*`` datatype."""
+    fmt = _COUNT_STRUCT_FMT.get(datatype)
+    if fmt is None:
+        return None
+    prefix = ">" if byte_order == "big" else "<"
+    try:
+        return struct.pack(f"{prefix}{fmt}", count)
+    except struct.error:
+        return None
+
+
+def _decode_count_bytes(
+    raw: bytes,
+    datatype: str,
+    byte_order: str,
+) -> Optional[int]:
+    """Unpack an integer axis point count from ``raw``."""
+    fmt = _COUNT_STRUCT_FMT.get(datatype)
+    if fmt is None:
+        return None
+    prefix = ">" if byte_order == "big" else "<"
+    try:
+        return int(struct.unpack(f"{prefix}{fmt}", raw)[0])
+    except struct.error:
+        return None
+
+
+def _seed_axis_count_if_needed(
+    buf: Dict[int, int],
+    base_address: int,
+    axis: AxisDefinition,
+    *,
+    force_seed: bool,
+) -> None:
+    """Seed ``NO_AXIS_PTS_*`` bytes in ``buf`` to ``axis.point_count`` when needed."""
+    if (
+        axis.count_offset is None
+        or not axis.count_datatype
+        or axis.point_count is None
+    ):
+        return
+    packed = _encode_count_bytes(
+        axis.point_count, axis.count_datatype, axis.points.byte_order
+    )
+    if packed is None:
+        return
+    start = base_address + axis.count_offset
+    if not force_seed:
+        current_raw = bytes(buf.get(start + i, 0) & 0xFF for i in range(len(packed)))
+        current_val = _decode_count_bytes(
+            current_raw, axis.count_datatype, axis.points.byte_order
+        )
+        if current_val == axis.point_count:
+            return
+    for offset, byte_val in enumerate(packed):
+        buf[start + offset] = byte_val
+
+
+def _build_working_image(
+    definition: Definition,
+    mem_map: Optional[Mapping[int, int]],
+) -> Dict[int, int]:
+    """
+    Summary:
+        Build a read-only working byte image spanning ``definition`` and any
+        referenced ``COM_AXIS`` objects so :mod:`a2l_definition` encoders run
+        cleanly even when ``mem_map`` is ``None`` or sparse.
+
+    Args:
+        definition (Definition): Validated A2L definition with non-null address
+            and positive byte length.
+        mem_map (Optional[Mapping[int, int]]): Optional loaded firmware memory
+            map.
+
+    Returns:
+        Dict[int, int]: Working address-to-byte map containing ``definition``'s
+        span and every ``COM_AXIS`` ``axis_object_record`` span, with
+        ``NO_AXIS_PTS_*`` count fields pre-seeded to ``axis.point_count``.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Copy existing bytes from ``mem_map`` for ``[address, address + byte_length)``,
+          filling absent addresses with ``0``.
+        - For each ``COM_AXIS`` with an ``axis_object_record``, copy/zero its
+          span and seed ``NO_AXIS_PTS_*`` when missing or mismatched.
+        - For each ``STD_AXIS`` with ``count_offset``, seed ``NO_AXIS_PTS_*``
+          when ``mem_map`` lacks the span or does not hold ``point_count``.
+
+    Dependencies:
+        Uses:
+            - _has_full_span
+            - _seed_axis_count_if_needed
+        Used by:
+            - _reconcile_one_instance
+    """
+    assert definition.address is not None and definition.byte_length is not None
+    buf: Dict[int, int] = {}
+    has_def_span = _has_full_span(mem_map, definition.address, definition.byte_length)
+    for offset in range(definition.byte_length):
+        addr = definition.address + offset
+        buf[addr] = (
+            (mem_map[addr] & 0xFF) if (mem_map is not None and addr in mem_map) else 0
+        )
+
+    for axis in definition.axes:
+        if axis.axis_kind == "COM_AXIS" and axis.axis_object_record is not None:
+            rec = axis.axis_object_record
+            if rec.address is not None and rec.byte_length is not None and rec.byte_length > 0:
+                has_rec = _has_full_span(mem_map, rec.address, rec.byte_length)
+                for offset in range(rec.byte_length):
+                    addr = rec.address + offset
+                    buf[addr] = (
+                        (mem_map[addr] & 0xFF)
+                        if (mem_map is not None and addr in mem_map)
+                        else 0
+                    )
+                _seed_axis_count_if_needed(
+                    buf, rec.address, axis, force_seed=(not has_rec)
+                )
+        elif axis.axis_kind == "STD_AXIS":
+            _seed_axis_count_if_needed(
+                buf, definition.address, axis, force_seed=(not has_def_span)
+            )
+    return buf
+
+
+def _format_values_preview(inst: CdfxInstance) -> str:
+    """Build a compact single-line human preview of an instance's CDFX values."""
+    if not inst.values:
+        return "-"
+    if inst.category in ("VALUE", "BOOLEAN", "ASCII") and len(inst.values) == 1:
+        return inst.values[0]
+    if inst.value_rows and len(inst.value_rows) > 1:
+        n_rows = len(inst.value_rows)
+        n_cols = len(inst.value_rows[0])
+        sample = ", ".join(inst.values[:6])
+        tail = ", ..." if len(inst.values) > 6 else ""
+        return f"{n_rows}x{n_cols} [{sample}{tail}]"
+    sample = ", ".join(inst.values[:6])
+    tail = ", ..." if len(inst.values) > 6 else ""
+    return f"[{sample}{tail}]"
+
+
+def _build_raw_tag_index(
+    a2l_data: Mapping[str, Any],
+) -> Tuple[Dict[str, dict], Dict[str, Tuple[int, Optional[int]]]]:
+    """
+    Summary:
+        Build case-insensitive and exact tag indexes mirroring
+        ``changes.io._symbol_name_index`` (first match wins).
+
+    Args:
+        a2l_data (Mapping[str, Any]): Loaded A2L parse payload.
+
+    Returns:
+        Tuple[Dict[str, dict], Dict[str, Tuple[int, Optional[int]]]]:
+        ``(tags_by_lower, a2l_tag_index)`` where ``tags_by_lower`` maps
+        lowercased tag name to raw tag dict and ``a2l_tag_index`` maps
+        canonical tag name to ``(address, length)``.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Walk ``a2l_data.get("tags") or []`` keeping the first entry per
+          lowercased name so ``can_stamp_symbol`` matches ``changes.io``.
+
+    Dependencies:
+        Used by:
+            - reconcile_cdfx_with_a2l
+    """
+    by_lower: Dict[str, dict] = {}
+    tag_index: Dict[str, Tuple[int, Optional[int]]] = {}
+    for tag in a2l_data.get("tags") or []:
+        if not isinstance(tag, dict):
+            continue
+        name = str(tag.get("name") or "").strip()
+        if not name:
+            continue
+        by_lower.setdefault(name.lower(), tag)
+        addr = tag.get("address")
+        length = tag.get("length")
+        if isinstance(addr, int) and not isinstance(addr, bool):
+            clean_len = (
+                length
+                if isinstance(length, int) and not isinstance(length, bool)
+                else None
+            )
+            tag_index.setdefault(name, (addr, clean_len))
+    return by_lower, tag_index
+
+
+def _can_stamp_symbol(
+    short_name: str,
+    address: int,
+    byte_length: int,
+    raw_tags_by_lower: Mapping[str, dict],
+) -> bool:
+    """Return ``True`` only when ``changes.io`` resolves ``short_name`` to ``(address, byte_length)``."""
+    tag = raw_tags_by_lower.get(short_name.strip().lower())
+    if tag is None:
+        return False
+    tag_addr = tag.get("address")
+    tag_len = tag.get("length")
+    if not isinstance(tag_addr, int) or isinstance(tag_addr, bool):
+        return False
+    if not isinstance(tag_len, int) or isinstance(tag_len, bool):
+        return False
+    return tag_addr == address and tag_len == byte_length
+
+
+def _relax_definition_limits(definition: Definition) -> Definition:
+    """Return a copy of ``definition`` (and its axes) with limits cleared for soft-limit encoding."""
+    no_limits = Limits(None, None, "", "")
+    relaxed_axes = tuple(
+        replace(
+            axis,
+            points=replace(axis.points, limits=no_limits, extended_limits=None),
+        )
+        for axis in definition.axes
+    )
+    return replace(
+        definition,
+        limits=no_limits,
+        extended_limits=None,
+        axes=relaxed_axes,
+    )
+
+
+def _check_scalar_limits(
+    definition: Definition,
+    value_text: str,
+    warnings: List[str],
+) -> bool:
+    """Check one numeric scalar against ``definition.limits``; return True if out-of-limits."""
+    if definition.kind != "number":
+        return False
+    parsed = _parse_number_text(value_text)
+    if parsed is None:
+        return False
+    violated = False
+    limits = definition.limits
+    if limits.lower is not None and _limit_less(
+        parsed, limits.lower, definition.datatype
+    ):
+        warnings.append(
+            f"Value {value_text} is below A2L lower limit {limits.lower_text}"
+        )
+        violated = True
+    if limits.upper is not None and _limit_greater(
+        parsed, limits.upper, definition.datatype
+    ):
+        warnings.append(
+            f"Value {value_text} exceeds A2L upper limit {limits.upper_text}"
+        )
+        violated = True
+    return violated
+
+
+def _check_series_limits(
+    limits: Limits,
+    datatype: Optional[str],
+    values: Sequence[str],
+    label: str,
+    warnings: List[str],
+) -> bool:
+    """Check a sequence of numeric value strings against ``limits``; return True if any violate."""
+    below_vals: List[Tuple[float, str]] = []
+    above_vals: List[Tuple[float, str]] = []
+    for raw in values:
+        parsed = _parse_number_text(raw)
+        if parsed is None:
+            continue
+        if limits.lower is not None and _limit_less(parsed, limits.lower, datatype):
+            below_vals.append((parsed, raw))
+        if limits.upper is not None and _limit_greater(parsed, limits.upper, datatype):
+            above_vals.append((parsed, raw))
+    violated = False
+    if below_vals:
+        min_text = min(below_vals, key=lambda pair: pair[0])[1]
+        warnings.append(
+            f"{len(below_vals)} {label} value(s) below A2L lower limit "
+            f"{limits.lower_text} (min {min_text})"
+        )
+        violated = True
+    if above_vals:
+        max_text = max(above_vals, key=lambda pair: pair[0])[1]
+        warnings.append(
+            f"{len(above_vals)} {label} value(s) exceed A2L upper limit "
+            f"{limits.upper_text} (max {max_text})"
+        )
+        violated = True
+    return violated
+
+
+def _normalize_boolean_value(
+    raw_val: str,
+    definition: Definition,
+) -> Tuple[Optional[str], Optional[str]]:
+    """Normalize a CDFX ``BOOLEAN`` value for enum or numeric A2L definitions."""
+    trimmed = raw_val.strip()
+    if definition.kind == "enum":
+        return trimmed, None
+    lowered = trimmed.lower()
+    if lowered in ("true", "1"):
+        return "1", None
+    if lowered in ("false", "0"):
+        return "0", None
+    return None, f"Invalid BOOLEAN value '{trimmed}' for numeric A2L symbol"
+
+
+def _build_multi_element_edit(
+    inst: CdfxInstance,
+    definition: Definition,
+) -> Tuple[Optional[Dict[tuple, str]], List[str], List[Tuple[AxisDefinition, List[str]]], Optional[str]]:
+    """
+    Summary:
+        Validate element count, 2D ``<VG>`` shape, and axis counts for
+        ``VAL_BLK``, ``CURVE``, and ``MAP`` instances and assemble the
+        :func:`encode_values` edit dictionary.
+
+    Args:
+        inst (CdfxInstance): Parsed multi-element CDFX instance.
+        definition (Definition): Matching A2L array/curve/map definition.
+
+    Returns:
+        Tuple[Optional[Dict[tuple, str]], List[str], List[Tuple[AxisDefinition, List[str]]], Optional[str]]:
+        ``(edit_dict, element_value_texts, std_axis_checks, block_reason)``.
+        On mismatch, ``edit_dict`` is ``None`` and ``block_reason`` explains why.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Verify ``len(inst.values) == definition.element_count``.
+        - Map 1D, 2D (supporting Y-outer ``(ny x nx)``, X-outer ``(nx x ny)``,
+          or flat ``<V>``), or 3D+ values onto ``definition.shape`` indices.
+        - Validate ``axis_x`` / ``axis_y`` counts against ``definition.axes``
+          and include axis edits only for ``STD_AXIS`` with ``has_points``.
+
+    Dependencies:
+        Uses:
+            - a2l_definition._element_indexes
+        Used by:
+            - _encode_multi_element_instance
+    """
+    if not definition.shape or not definition.element_count or definition.element_count <= 0:
+        return None, [], [], "A2L multi-element definition lacks a valid shape"
+
+    if len(inst.values) != definition.element_count:
+        return (
+            None,
+            [],
+            [],
+            f"Element count mismatch: CDFX has {len(inst.values)} value(s), "
+            f"A2L expects {definition.element_count} (shape {definition.shape})",
+        )
+
+    edit: Dict[tuple, str] = {}
+    elem_texts: List[str] = []
+
+    if len(definition.shape) == 1:
+        if inst.value_rows and len(inst.value_rows) > 1:
+            return (
+                None,
+                [],
+                [],
+                f"Shape mismatch: CDFX provides {len(inst.value_rows)} 2D <VG> row(s) "
+                f"for 1D A2L shape {definition.shape}",
+            )
+        for idx, raw in enumerate(inst.values):
+            val = raw.strip()
+            edit[(idx,)] = val
+            elem_texts.append(val)
+    elif len(definition.shape) == 2:
+        nx, ny = definition.shape
+        if inst.value_rows:
+            row_lengths = {len(row) for row in inst.value_rows}
+            if len(row_lengths) != 1:
+                return (
+                    None,
+                    [],
+                    [],
+                    "Shape mismatch: ragged 2D <VG> value groups in CDFX",
+                )
+            n_rows = len(inst.value_rows)
+            n_cols = len(inst.value_rows[0])
+            if (n_cols, n_rows) == (nx, ny):
+                for y in range(ny):
+                    for x in range(nx):
+                        val = inst.value_rows[y][x].strip()
+                        edit[(x, y)] = val
+                        elem_texts.append(val)
+            elif (n_rows, n_cols) == (nx, ny):
+                for x in range(nx):
+                    for y in range(ny):
+                        val = inst.value_rows[x][y].strip()
+                        edit[(x, y)] = val
+                        elem_texts.append(val)
+            else:
+                return (
+                    None,
+                    [],
+                    [],
+                    f"2D shape mismatch: CDFX has {n_rows}x{n_cols}, "
+                    f"A2L expects {nx}x{ny}",
+                )
+        else:
+            for pos, raw in zip(_element_indexes(definition.shape), inst.values):
+                val = raw.strip()
+                edit[pos] = val
+                elem_texts.append(val)
+    else:
+        for pos, raw in zip(_element_indexes(definition.shape), inst.values):
+            val = raw.strip()
+            edit[pos] = val
+            elem_texts.append(val)
+
+    a2l_axes_by_letter = {axis.letter: axis for axis in definition.axes}
+    std_axis_checks: List[Tuple[AxisDefinition, List[str]]] = []
+
+    for letter, cdfx_axis in (("X", inst.axis_x), ("Y", inst.axis_y)):
+        if cdfx_axis is None:
+            continue
+        a2l_axis = a2l_axes_by_letter.get(letter)
+        if a2l_axis is None:
+            return (
+                None,
+                [],
+                [],
+                f"CDFX supplies axis {letter}, but A2L '{definition.name}' has no {letter} axis",
+            )
+        if cdfx_axis.points:
+            if (
+                a2l_axis.point_count is not None
+                and len(cdfx_axis.points) != a2l_axis.point_count
+            ):
+                return (
+                    None,
+                    [],
+                    [],
+                    f"Axis {letter} point count mismatch: CDFX has {len(cdfx_axis.points)}, "
+                    f"A2L expects {a2l_axis.point_count}",
+                )
+            if a2l_axis.axis_kind == "STD_AXIS" and a2l_axis.has_points:
+                pts_clean: List[str] = []
+                for k, pt in enumerate(cdfx_axis.points):
+                    pt_val = pt.strip()
+                    edit[(letter, k)] = pt_val
+                    pts_clean.append(pt_val)
+                std_axis_checks.append((a2l_axis, pts_clean))
+
+    return edit, elem_texts, std_axis_checks, None
+
+
+def _encode_scalar_instance(
+    inst: CdfxInstance,
+    definition: Definition,
+    a2l_data: dict,
+    working_image: Mapping[int, int],
+    warnings: List[str],
+) -> Tuple[Optional[Encoded], Optional[str]]:
+    """Encode a ``VALUE``, ``BOOLEAN``, or ``ASCII`` CDFX instance into raw ECU bytes."""
+    if len(inst.values) != 1:
+        return (
+            None,
+            f"Scalar {inst.category} expects exactly 1 value, got {len(inst.values)}",
+        )
+    if inst.axis_x is not None or inst.axis_y is not None:
+        return (
+            None,
+            f"Scalar {inst.category} must not declare axis containers",
+        )
+
+    if inst.category == "ASCII":
+        encoded = encode_definition(definition, a2l_data, inst.values[0], working_image)
+        if isinstance(encoded, Refusal):
+            return None, f"[{encoded.code}] {encoded.message}"
+        return encoded, None
+
+    if inst.category == "BOOLEAN":
+        norm_val, err = _normalize_boolean_value(inst.values[0], definition)
+        if err is not None or norm_val is None:
+            return None, err or "Invalid BOOLEAN value"
+        val_text = norm_val
+    else:
+        val_text = inst.values[0].strip()
+
+    limit_violated = _check_scalar_limits(definition, val_text, warnings)
+    encode_def = _relax_definition_limits(definition) if limit_violated else definition
+    encoded = encode_definition(encode_def, a2l_data, val_text, working_image)
+    if isinstance(encoded, Refusal):
+        return None, f"[{encoded.code}] {encoded.message}"
+    if not limit_violated and encoded.notices:
+        for notice in encoded.notices:
+            if notice not in warnings:
+                warnings.append(notice)
+    return encoded, None
+
+
+def _encode_multi_element_instance(
+    inst: CdfxInstance,
+    definition: Definition,
+    a2l_data: dict,
+    working_image: Mapping[int, int],
+    warnings: List[str],
+) -> Tuple[Optional[Encoded], Optional[str]]:
+    """Encode a ``VAL_BLK``, ``CURVE``, or ``MAP`` CDFX instance into raw ECU bytes."""
+    edit, elem_texts, std_axis_checks, shape_err = _build_multi_element_edit(
+        inst, definition
+    )
+    if shape_err is not None or edit is None:
+        return None, shape_err or "Invalid multi-element shape"
+
+    limit_violated = False
+    if definition.conversion_type != "TAB_VERB":
+        if _check_series_limits(
+            definition.limits, definition.datatype, elem_texts, "element", warnings
+        ):
+            limit_violated = True
+    for axis, pts_clean in std_axis_checks:
+        if axis.points.conversion_type != "TAB_VERB":
+            if _check_series_limits(
+                axis.points.limits,
+                axis.points.datatype,
+                pts_clean,
+                f"axis {axis.letter}",
+                warnings,
+            ):
+                limit_violated = True
+
+    encode_def = _relax_definition_limits(definition) if limit_violated else definition
+    encoded = encode_values(encode_def, a2l_data, edit, working_image)
+    if isinstance(encoded, Refusal):
+        return None, f"[{encoded.code}] {encoded.message}"
+    if not limit_violated and encoded.notices:
+        for notice in encoded.notices:
+            if notice not in warnings:
+                warnings.append(notice)
+    return encoded, None
+
+
+def _make_blocked_item(
+    inst: CdfxInstance,
+    *,
+    reason: str,
+    definition: Optional[Definition],
+    a2l_present: bool,
+) -> CdfxImportItem:
+    """Create a ``blocked`` :class:`CdfxImportItem` with zero encoded bytes."""
+    return CdfxImportItem(
+        short_name=inst.short_name,
+        long_name=inst.long_name,
+        category=inst.category,
+        feature_ref=inst.feature_ref,
+        variant_id=inst.variant_id,
+        status=CDFX_STATUS_BLOCKED,
+        address=definition.address if definition is not None else None,
+        byte_length=definition.byte_length if definition is not None else None,
+        encoded_bytes=(),
+        a2l_unit=definition.unit if definition is not None else "",
+        cdfx_unit=inst.unit,
+        values_preview=_format_values_preview(inst),
+        values_raw=inst.values,
+        axis_x=inst.axis_x,
+        axis_y=inst.axis_y,
+        flags=inst.flags,
+        history=inst.history,
+        warnings=(),
+        block_reason=reason,
+        a2l_present=a2l_present,
+        can_stamp_symbol=False,
+        line_no=inst.line_no,
+    )
+
+
+def _reconcile_one_instance(
+    inst: CdfxInstance,
+    *,
+    definition: Optional[Definition],
+    a2l_data: dict,
+    mem_map: Optional[Mapping[int, int]],
+    raw_tags_by_lower: Mapping[str, dict],
+    is_duplicate: bool,
+) -> CdfxImportItem:
+    """
+    Summary:
+        Reconcile a single parsed :class:`CdfxInstance` against its A2L
+        :class:`Definition` and optional ``mem_map``, returning one classified
+        :class:`CdfxImportItem`.
+
+    Args:
+        inst (CdfxInstance): Parsed CDFX instance.
+        definition (Optional[Definition]): A2L definition from
+            ``describe_definitions``, or ``None``.
+        a2l_data (dict): Loaded A2L parse payload.
+        mem_map (Optional[Mapping[int, int]]): Optional firmware byte map.
+        raw_tags_by_lower (Mapping[str, dict]): Lowercased raw A2L tag map.
+        is_duplicate (bool): ``True`` when an earlier instance already used the
+            same ``short_name``.
+
+    Returns:
+        CdfxImportItem: Reconciled item with status in :data:`CDFX_STATUS_ORDER`.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Apply fail-closed block gates (missing name, duplicate, unsupported
+          category, parse diagnostic, standalone ``COM_AXIS``, absent in A2L,
+          ``MEASUREMENT``, ``Definition.refusal``, ``shared_with``, ``bit_mask``
+          without ``mem_map``, category mismatch).
+        - Construct working image buffer and encode physical values to raw ECU
+          bytes (relaxing soft limits when warnings apply while keeping datatype,
+          enum, precision, ASCII, and monotony failures blocked).
+        - Collect unit mismatch (ignoring ``""``/``"-"`` placeholders) and
+          ``LOCKED`` flag warnings.
+        - Classify ``warning`` > ``unchanged`` (matching ``mem_map``) > ``ready``.
+
+    Dependencies:
+        Uses:
+            - _make_blocked_item
+            - _build_working_image
+            - _encode_scalar_instance
+            - _encode_multi_element_instance
+            - _can_stamp_symbol
+            - _has_full_span
+        Used by:
+            - reconcile_cdfx_with_a2l
+    """
+    a2l_present = bool(definition is not None and definition.section)
+
+    if not inst.short_name:
+        return _make_blocked_item(
+            inst,
+            reason=inst.parse_diagnostic or "Missing <SHORT-NAME> in CDFX instance",
+            definition=None,
+            a2l_present=False,
+        )
+
+    if is_duplicate:
+        return _make_blocked_item(
+            inst,
+            reason=f"Duplicate SHORT-NAME '{inst.short_name}' in CDFX document",
+            definition=definition,
+            a2l_present=a2l_present,
+        )
+
+    if inst.category == CDFX_UNSUPPORTED_CATEGORY:
+        return _make_blocked_item(
+            inst,
+            reason=inst.parse_diagnostic or "Unsupported CDFX category",
+            definition=definition,
+            a2l_present=a2l_present,
+        )
+
+    if inst.parse_diagnostic:
+        return _make_blocked_item(
+            inst,
+            reason=inst.parse_diagnostic,
+            definition=definition,
+            a2l_present=a2l_present,
+        )
+
+    if inst.category == "COM_AXIS":
+        return _make_blocked_item(
+            inst,
+            reason="Standalone COM_AXIS instance cannot be directly flash-patched (Phase 1)",
+            definition=definition,
+            a2l_present=a2l_present,
+        )
+
+    if definition is None or not a2l_present:
+        return _make_blocked_item(
+            inst,
+            reason=f"Symbol '{inst.short_name}' is not present in the loaded A2L",
+            definition=definition,
+            a2l_present=False,
+        )
+
+    if definition.section == "MEASUREMENT":
+        return _make_blocked_item(
+            inst,
+            reason=(
+                f"Symbol '{inst.short_name}' is an A2L MEASUREMENT (RAM) "
+                "and cannot be flash-patched"
+            ),
+            definition=definition,
+            a2l_present=True,
+        )
+
+    if definition.refusal is not None:
+        return _make_blocked_item(
+            inst,
+            reason=f"[{definition.refusal.code}] {definition.refusal.message}",
+            definition=definition,
+            a2l_present=True,
+        )
+
+    if definition.shared_with is not None:
+        addr_txt = (
+            f"0x{definition.address:X}"
+            if definition.address is not None
+            else "(none)"
+        )
+        return _make_blocked_item(
+            inst,
+            reason=(
+                f"Address {addr_txt} overlaps shared A2L symbol "
+                f"'{definition.shared_with}' (A2L-DEF-OVERLAP)"
+            ),
+            definition=definition,
+            a2l_present=True,
+        )
+
+    if (
+        definition.address is None
+        or definition.byte_length is None
+        or definition.byte_length <= 0
+    ):
+        return _make_blocked_item(
+            inst,
+            reason="A2L definition lacks a valid address or byte length",
+            definition=definition,
+            a2l_present=True,
+        )
+
+    if definition.bit_mask is not None and not _has_full_span(
+        mem_map, definition.address, definition.byte_length
+    ):
+        mask_txt = definition.bit_mask_text or hex(definition.bit_mask)
+        return _make_blocked_item(
+            inst,
+            reason=(
+                f"Bit-masked symbol ({mask_txt}) requires loaded firmware bytes "
+                "(mem_map) to preserve unmasked bits"
+            ),
+            definition=definition,
+            a2l_present=True,
+        )
+
+    if inst.category in ("CURVE", "MAP") and not _has_full_span(
+        mem_map, definition.address, definition.byte_length
+    ):
+        cdfx_axes_by_letter = {"X": inst.axis_x, "Y": inst.axis_y}
+        for a2l_axis in definition.axes:
+            if a2l_axis.axis_kind == "STD_AXIS" and a2l_axis.has_points:
+                cdfx_ax = cdfx_axes_by_letter.get(a2l_axis.letter)
+                if cdfx_ax is None or not cdfx_ax.points:
+                    return _make_blocked_item(
+                        inst,
+                        reason=(
+                            f"Embedded STD_AXIS {a2l_axis.letter} breakpoints omitted in CDFX "
+                            "and no loaded firmware bytes (mem_map) cover this record"
+                        ),
+                        definition=definition,
+                        a2l_present=True,
+                    )
+
+    allowed_kinds = _CATEGORY_TO_A2L_KINDS.get(inst.category)
+    if allowed_kinds is None or definition.kind not in allowed_kinds:
+        a2l_kind_label = definition.char_type or definition.kind or "(unknown)"
+        return _make_blocked_item(
+            inst,
+            reason=(
+                f"Category mismatch: CDFX '{inst.category}' is incompatible with "
+                f"A2L '{a2l_kind_label}'"
+            ),
+            definition=definition,
+            a2l_present=True,
+        )
+
+    working_image = _build_working_image(definition, mem_map)
+    warnings: List[str] = []
+
+    if inst.category in ("VALUE", "BOOLEAN", "ASCII"):
+        encoded, encode_err = _encode_scalar_instance(
+            inst, definition, a2l_data, working_image, warnings
+        )
+    else:
+        encoded, encode_err = _encode_multi_element_instance(
+            inst, definition, a2l_data, working_image, warnings
+        )
+
+    if encode_err is not None or encoded is None:
+        return _make_blocked_item(
+            inst,
+            reason=encode_err or "Failed to encode CDFX values",
+            definition=definition,
+            a2l_present=True,
+        )
+
+    encoded_bytes = tuple(encoded.data)
+
+    a2l_unit = (definition.unit or "").strip()
+    cdfx_unit = (inst.unit or "").strip()
+    if (
+        cdfx_unit not in _PLACEHOLDER_UNITS
+        and a2l_unit not in _PLACEHOLDER_UNITS
+        and cdfx_unit != a2l_unit
+    ):
+        warnings.append(f"Unit mismatch: CDFX '{cdfx_unit}' vs A2L '{a2l_unit}'")
+
+    if any(flag.strip().upper() == "LOCKED" for flag in inst.flags):
+        warnings.append("CDFX instance carries LOCKED calibration flag")
+
+    if warnings:
+        status = CDFX_STATUS_WARNING
+    elif _has_full_span(mem_map, encoded.address, len(encoded_bytes)):
+        assert mem_map is not None
+        current_bytes = tuple(
+            mem_map[encoded.address + i] & 0xFF for i in range(len(encoded_bytes))
+        )
+        status = (
+            CDFX_STATUS_UNCHANGED
+            if encoded_bytes == current_bytes
+            else CDFX_STATUS_READY
+        )
+    else:
+        status = CDFX_STATUS_READY
+
+    stampable = _can_stamp_symbol(
+        inst.short_name,
+        encoded.address,
+        len(encoded_bytes),
+        raw_tags_by_lower,
+    )
+
+    return CdfxImportItem(
+        short_name=inst.short_name,
+        long_name=inst.long_name,
+        category=inst.category,
+        feature_ref=inst.feature_ref,
+        variant_id=inst.variant_id,
+        status=status,
+        address=encoded.address,
+        byte_length=len(encoded_bytes),
+        encoded_bytes=encoded_bytes,
+        a2l_unit=definition.unit,
+        cdfx_unit=inst.unit,
+        values_preview=_format_values_preview(inst),
+        values_raw=inst.values,
+        axis_x=inst.axis_x,
+        axis_y=inst.axis_y,
+        flags=inst.flags,
+        history=inst.history,
+        warnings=tuple(warnings),
+        block_reason="",
+        a2l_present=True,
+        can_stamp_symbol=stampable,
+        line_no=inst.line_no,
+    )
+
+
+def reconcile_cdfx_with_a2l(
+    doc: CdfxDocument,
+    a2l_data: Optional[dict],
+    mem_map: Optional[Mapping[int, int]] = None,
+) -> CdfxImportPlan:
+    """
+    Summary:
+        Reconcile every calibration instance in ``doc`` against ``a2l_data``
+        and an optional firmware ``mem_map``, encoding physical values to raw
+        ECU bytes and classifying each item into ``ready``, ``warning``,
+        ``blocked``, or ``unchanged``.
+
+    Args:
+        doc (CdfxDocument): Parsed CDFX document from :func:`parse_cdfx_file`.
+        a2l_data (Optional[dict]): Loaded A2L parse payload from
+            ``parse_a2l_file``.
+        mem_map (Optional[Mapping[int, int]]): Optional loaded firmware
+            address-to-byte map used for bit-mask preservation and
+            ``unchanged`` detection.
+
+    Returns:
+        CdfxImportPlan: Immutable reconciliation plan containing per-item
+        statuses, raw encoded bytes, counts across :data:`CDFX_STATUS_ORDER`,
+        provenance, and diagnostics. Returns a refused plan when ``doc`` is
+        refused or ``a2l_data`` is missing or carries parse errors.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Gate refused documents and missing/error A2L payloads fail-closed.
+        - Build raw tag index and call ``describe_definitions`` once for all
+          unique non-empty ``SHORT-NAME`` values.
+        - Reconcile each instance in document order via
+          :func:`_reconcile_one_instance`, blocking duplicate ``SHORT-NAME``
+          occurrences.
+        - Aggregate canonical status counts and package :class:`CdfxImportPlan`.
+
+    Dependencies:
+        Uses:
+            - a2l_definition.describe_definitions
+            - _build_raw_tag_index
+            - _reconcile_one_instance
+        Used by:
+            - build_patch_change_document
+            - build_check_change_document
+            - build_watchlist_symbols
+            - artifact_diff_report_service.generate_cdfx_import_report
+            - Wave 3 CDFX Import TUI (Inc 6)
+
+    Example:
+        >>> plan = reconcile_cdfx_with_a2l(CdfxDocument(refused=True), None)
+        >>> plan.refused
+        True
+    """
+    if doc is None or doc.refused:
+        diags = (
+            doc.diagnostics
+            if doc is not None and doc.diagnostics
+            else ("CDFX document was refused — cannot reconcile.",)
+        )
+        return _refused_plan(doc, diags)
+
+    if not isinstance(a2l_data, dict) or not a2l_data:
+        return _refused_plan(
+            doc,
+            ("No loaded A2L data available — load an A2L file before reconciling CDFX.",),
+        )
+
+    a2l_errors = a2l_data.get("errors") or []
+    if a2l_errors:
+        return _refused_plan(
+            doc,
+            (
+                f"Loaded A2L carries {len(a2l_errors)} parse error(s) — "
+                "refusing CDFX reconciliation.",
+            ),
+        )
+
+    raw_tags_by_lower, a2l_tag_index = _build_raw_tag_index(a2l_data)
+
+    unique_names: List[str] = []
+    seen_for_describe: set[str] = set()
+    for inst in doc.instances:
+        if inst.short_name and inst.short_name not in seen_for_describe:
+            seen_for_describe.add(inst.short_name)
+            unique_names.append(inst.short_name)
+
+    definitions: Dict[str, Definition] = (
+        describe_definitions(unique_names, a2l_data) if unique_names else {}
+    )
+
+    items: List[CdfxImportItem] = []
+    counts = _empty_counts()
+    seen_names: set[str] = set()
+    for inst in doc.instances:
+        is_dup = bool(inst.short_name and inst.short_name in seen_names)
+        if inst.short_name:
+            seen_names.add(inst.short_name)
+        item = _reconcile_one_instance(
+            inst,
+            definition=definitions.get(inst.short_name) if inst.short_name else None,
+            a2l_data=a2l_data,
+            mem_map=mem_map,
+            raw_tags_by_lower=raw_tags_by_lower,
+            is_duplicate=is_dup,
+        )
+        items.append(item)
+        counts[item.status] = counts.get(item.status, 0) + 1
+
+    return CdfxImportPlan(
+        source_label=doc.label,
+        source_path=doc.path,
+        origin=doc.origin,
+        items=tuple(items),
+        counts=counts,
+        diagnostics=doc.diagnostics,
+        refused=False,
+        a2l_tag_index=a2l_tag_index,
+    )
+
+
+def _select_plan_items(
+    plan: CdfxImportPlan,
+    selected_names: Optional[Sequence[str]],
+) -> List[CdfxImportItem]:
+    """Return items from ``plan`` filtered by ``selected_names`` in document order."""
+    if plan.refused:
+        return []
+    if selected_names is None:
+        return list(plan.items)
+    wanted = set(selected_names)
+    return [item for item in plan.items if item.short_name in wanted]
+
+
+def _entry_collides(candidate: ChangeEntry, accepted: Sequence[ChangeEntry]) -> bool:
+    """Return ``True`` if ``candidate`` shares an address or overlaps any accepted entry."""
+    a_start, a_end = candidate.addressed_range
+    for existing in accepted:
+        b_start, b_end = existing.addressed_range
+        if candidate.address == existing.address or (a_start < b_end and b_start < a_end):
+            return True
+    return False
+
+
+def _build_change_document(
+    plan: CdfxImportPlan,
+    *,
+    kind: str,
+    selected_names: Optional[Sequence[str]] = None,
+) -> ChangeDocument:
+    """
+    Summary:
+        Assemble a canonical v2.0 ``s19app-changeset`` :class:`ChangeDocument`
+        (``kind="change"`` or ``kind="check"``) from selected non-blocked CDFX
+        items with zero intra-document collisions.
+
+    Args:
+        plan (CdfxImportPlan): Reconciled CDFX import plan.
+        kind (str): Document discriminator (``"change"`` or ``"check"``).
+        selected_names (Optional[Sequence[str]]): Optional subset of symbol
+            names to include; ``None`` selects all eligible items in ``plan``.
+
+    Returns:
+        ChangeDocument: Canonical v2.0 document with ``entry_type="bytes"``,
+        ``encoding="utf-8"``, ``value_mode="text"``, ``symbol`` stamped only
+        when ``item.can_stamp_symbol`` is ``True``, and zero collisions.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Filter ``plan.items`` via :func:`_select_plan_items`.
+        - Exclude ``blocked`` items and any item lacking address or bytes.
+        - Construct ``ChangeEntry("bytes", ...)`` and skip any overlapping
+          collision partner, verifying final output via ``collision_issues``.
+
+    Dependencies:
+        Uses:
+            - _select_plan_items
+            - _entry_collides
+            - changes.model.ChangeDocument / ChangeEntry
+            - changes.io.FORMAT_ID / FORMAT_VERSION
+            - changes.validate.collision_issues
+        Used by:
+            - build_patch_change_document
+            - build_check_change_document
+    """
+    accepted: List[ChangeEntry] = []
+    for item in _select_plan_items(plan, selected_names):
+        if (
+            item.status == CDFX_STATUS_BLOCKED
+            or item.address is None
+            or not item.encoded_bytes
+        ):
+            continue
+        candidate = ChangeEntry(
+            entry_type="bytes",
+            address=item.address,
+            encoded_bytes=item.encoded_bytes,
+            value=None,
+            symbol=item.short_name if item.can_stamp_symbol else None,
+        )
+        if _entry_collides(candidate, accepted):
+            continue
+        accepted.append(candidate)
+
+    issues = collision_issues(accepted)
+    return ChangeDocument(
+        format=FORMAT_ID,
+        version=FORMAT_VERSION,
+        kind=kind,
+        encoding="utf-8",
+        value_mode="text",
+        entries=accepted,
+        issues=issues,
+        source_path=None,
+    )
+
+
+def build_patch_change_document(
+    plan: CdfxImportPlan,
+    selected_names: Optional[Sequence[str]] = None,
+) -> ChangeDocument:
+    """
+    Summary:
+        Build a canonical v2.0 Patch Staging Sheet ``ChangeDocument``
+        (``kind="change"``) from selected non-blocked items in ``plan``.
+
+    Args:
+        plan (CdfxImportPlan): Reconciled CDFX import plan.
+        selected_names (Optional[Sequence[str]]): Optional symbol filter;
+            ``None`` includes every non-blocked item in ``plan``.
+
+    Returns:
+        ChangeDocument: Canonical v2.0 ``kind="change"`` document ready for
+        ``serialize_change_document`` / Patch Editor staging with zero errors.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Delegates to :func:`_build_change_document` with ``kind="change"``.
+
+    Dependencies:
+        Uses:
+            - _build_change_document
+        Used by:
+            - Wave 3 CDFX Import TUI (Inc 6)
+
+    Example:
+        >>> doc = build_patch_change_document(reconcile_cdfx_with_a2l(CdfxDocument(refused=True), None))
+        >>> (doc.kind, doc.entries)
+        ('change', [])
+    """
+    return _build_change_document(plan, kind="change", selected_names=selected_names)
+
+
+def build_check_change_document(
+    plan: CdfxImportPlan,
+    selected_names: Optional[Sequence[str]] = None,
+) -> ChangeDocument:
+    """
+    Summary:
+        Build a canonical v2.0 Check Spec ``ChangeDocument`` (``kind="check"``)
+        compatible with ``.chk.json`` and ``changes.check.run_check_document``
+        from selected non-blocked items in ``plan``.
+
+    Args:
+        plan (CdfxImportPlan): Reconciled CDFX import plan.
+        selected_names (Optional[Sequence[str]]): Optional symbol filter;
+            ``None`` includes every non-blocked item in ``plan``.
+
+    Returns:
+        ChangeDocument: Canonical v2.0 ``kind="check"`` document ready for
+        ``serialize_change_document`` and ``run_check_document``.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Delegates to :func:`_build_change_document` with ``kind="check"``.
+
+    Dependencies:
+        Uses:
+            - _build_change_document
+        Used by:
+            - Wave 3 CDFX Import TUI (Inc 6)
+
+    Example:
+        >>> doc = build_check_change_document(reconcile_cdfx_with_a2l(CdfxDocument(refused=True), None))
+        >>> (doc.kind, doc.entries)
+        ('check', [])
+    """
+    return _build_change_document(plan, kind="check", selected_names=selected_names)
+
+
+def build_watchlist_symbols(
+    plan: CdfxImportPlan,
+    selected_names: Optional[Sequence[str]] = None,
+) -> Tuple[str, ...]:
+    """
+    Summary:
+        Extract the ordered, deduplicated tuple of A2L-present symbol names
+        from selected items in ``plan`` for an A2L Explorer watchlist.
+
+    Args:
+        plan (CdfxImportPlan): Reconciled CDFX import plan.
+        selected_names (Optional[Sequence[str]]): Optional symbol filter;
+            ``None`` considers every item in ``plan``.
+
+    Returns:
+        Tuple[str, ...]: Ordered deduplicated symbol names present in the
+        loaded A2L (excluding symbols absent from the A2L).
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Filter ``plan.items`` via :func:`_select_plan_items`.
+        - Keep items with ``a2l_present=True`` and non-empty ``short_name``,
+          deduplicating while preserving first-seen document order.
+
+    Dependencies:
+        Uses:
+            - _select_plan_items
+        Used by:
+            - Wave 3 CDFX Import TUI (Inc 6)
+
+    Example:
+        >>> build_watchlist_symbols(reconcile_cdfx_with_a2l(CdfxDocument(refused=True), None))
+        ()
+    """
+    seen: set[str] = set()
+    symbols: List[str] = []
+    for item in _select_plan_items(plan, selected_names):
+        if not item.a2l_present or not item.short_name:
+            continue
+        if item.short_name not in seen:
+            seen.add(item.short_name)
+            symbols.append(item.short_name)
+    return tuple(symbols)

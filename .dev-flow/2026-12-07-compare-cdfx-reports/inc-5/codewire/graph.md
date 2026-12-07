@@ -17,7 +17,7 @@ reconcile_cdfx_with_a2l
 req: R-CDFX.6, R-CDFX.7, R-CDFX.8, R-CDFX.12, R-CDFX.16
 in: CdfxDocument doc; Optional[dict] a2l_data; Optional[Mapping[int, int]] mem_map = None
 out: CdfxImportPlan plan
-func: refuses refused docs or missing/error `a2l_data`; describes symbols via `a2l_definition.describe_definitions`; blocks missing, `MEASUREMENT`, `Definition.refusal`, `shared_with`, `bit_mask` without `mem_map`, standalone `COM_AXIS`, duplicates, and shape/category mismatches; seeds working buffer when `mem_map is None`; encodes physical values (using limit-relaxed copy for soft-limit warnings so raw bytes still emit); classifies into `ready`, `warning`, `blocked`, or `unchanged`.
+func: refuses refused docs or missing/error `a2l_data`; describes symbols via `a2l_definition.describe_definitions`; blocks missing, `MEASUREMENT`, `Definition.refusal`, `shared_with`, `bit_mask` or embedded `STD_AXIS` omitting CDFX axis points without full `mem_map` span, standalone `COM_AXIS`, duplicates, and shape/category mismatches; seeds working buffer when `mem_map is None`; encodes physical values (using limit-relaxed copy for soft-limit warnings so raw bytes still emit); classifies into `ready`, `warning`, `blocked`, or `unchanged`.
 module: s19_app/tui/services/cdfx_import_service.py
 examples: (R-CDFX.7/1) out-of-limits scalar/curve or `LOCKED` flag → `warning` with non-empty `encoded_bytes`
 examples: (R-CDFX.8/1) `LEGACY_OBSOLETE_CALIB_PARAM`, `MEASUREMENT`, or `A2L-DEF-ALIGNMENT` → `blocked`, `encoded_bytes == ()`

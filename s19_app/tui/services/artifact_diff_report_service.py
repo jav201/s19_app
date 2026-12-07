@@ -4,7 +4,7 @@ Headless service mirroring :mod:`s19_app.tui.services.diff_report_service`
 conventions for non-image artifact reports:
   - Wave 1: MAC Compare reports (``<ts>-mac-diff-report.md`` / ``.html``)
   - Wave 2: A2L Compare reports (``<ts>-a2l-diff-report.md`` / ``.html``)
-  - Wave 3 (planned): CDFX Import reports (``<ts>-cdfx-import-report.md`` / ``.html``)
+  - Wave 3: CDFX Import reports (``<ts>-cdfx-import-report.md`` / ``.html``)
 
 Security, completeness, and confidentiality guarantees:
   - **Complete output:** zero row caps or silent truncation markers.
@@ -45,6 +45,15 @@ from .a2l_compare_service import (
     A2lCompareResult,
     A2lCompareRow,
 )
+from .cdfx_import_service import (
+    CDFX_STATUS_BLOCKED,
+    CDFX_STATUS_ORDER,
+    CDFX_STATUS_READY,
+    CDFX_STATUS_UNCHANGED,
+    CDFX_STATUS_WARNING,
+    CdfxImportItem,
+    CdfxImportPlan,
+)
 from .mac_compare_service import (
     MAC_STATUS_ADDED,
     MAC_STATUS_ALIAS_CHANGED,
@@ -63,6 +72,7 @@ from .report_service import REPORTS_DIR_NAME, REPORT_TIMESTAMP_FORMAT
 #: Filenames stems per artifact report kind.
 MAC_DIFF_REPORT_STEM = "mac-diff-report"
 A2L_DIFF_REPORT_STEM = "a2l-diff-report"
+CDFX_IMPORT_REPORT_STEM = "cdfx-import-report"
 
 #: Filename patterns matching generated MAC diff reports (newest-first sorting).
 MAC_DIFF_REPORT_MD_REGEX = re.compile(
@@ -80,8 +90,19 @@ A2L_DIFF_REPORT_HTML_REGEX = re.compile(
     r"^\d{8}T\d{6}Z(-\d{2})?-a2l-diff-report\.html$"
 )
 
+#: Filename patterns matching generated CDFX import reports (newest-first sorting).
+CDFX_IMPORT_REPORT_MD_REGEX = re.compile(
+    r"^\d{8}T\d{6}Z(-\d{2})?-cdfx-import-report\.md$"
+)
+CDFX_IMPORT_REPORT_HTML_REGEX = re.compile(
+    r"^\d{8}T\d{6}Z(-\d{2})?-cdfx-import-report\.html$"
+)
+
 #: Per-cell character cap for Mode-A Markdown escaping (matching diff_report_service).
 _MD_CELL_LIMIT = 240
+
+#: Hard upper cap for non-truncating CDFX Mode-A fields (full MAP hex & history).
+_CDFX_FULL_FIELD_CAP = 1_048_576
 
 #: Injectable UTC clock for deterministic tests.
 Clock = Callable[[], datetime]
@@ -128,6 +149,20 @@ _BLOCK_STATUS_CSS: Dict[str, str] = {
     "removed": "st-err",
     "changed": "st-warn",
     "added": "st-ok",
+}
+
+_CDFX_STATUS_LABEL: Dict[str, str] = {
+    CDFX_STATUS_BLOCKED: "blocked",
+    CDFX_STATUS_WARNING: "warning",
+    CDFX_STATUS_READY: "ready",
+    CDFX_STATUS_UNCHANGED: "unchanged",
+}
+
+_CDFX_STATUS_CSS: Dict[str, str] = {
+    CDFX_STATUS_BLOCKED: "st-err",
+    CDFX_STATUS_WARNING: "st-warn",
+    CDFX_STATUS_READY: "st-ok",
+    CDFX_STATUS_UNCHANGED: "st-same",
 }
 
 #: Calm Dark self-contained CSS shared by all artifact diff/import HTML reports.
@@ -424,6 +459,42 @@ def list_a2l_diff_reports(directory: Path) -> List[Path]:
         []
     """
     return _list_reports_by_regex(directory, A2L_DIFF_REPORT_MD_REGEX)
+
+
+def list_cdfx_import_reports(directory: Path) -> List[Path]:
+    """
+    Summary:
+        List ``*-cdfx-import-report.md`` files inside ``directory`` newest-first,
+        sorting same-second ``-NN`` collision suffixes numerically after the
+        un-suffixed base.
+
+    Args:
+        directory (Path): Directory holding generated CDFX import reports.
+
+    Returns:
+        List[Path]: Matching non-symlink regular report paths sorted
+        newest-first.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Delegates to :func:`_list_reports_by_regex` with
+          :data:`CDFX_IMPORT_REPORT_MD_REGEX`.
+
+    Dependencies:
+        Uses:
+            - :data:`CDFX_IMPORT_REPORT_MD_REGEX`
+            - :func:`_list_reports_by_regex`
+        Used by:
+            - Wave 3 Inc 6 CDFX Import TUI
+            - Wave 4 Unified Reports Hub
+
+    Example:
+        >>> list_cdfx_import_reports(Path("nonexistent_dir"))
+        []
+    """
+    return _list_reports_by_regex(directory, CDFX_IMPORT_REPORT_MD_REGEX)
 
 
 def _render_mac_markdown(comparison: MacCompareResult, timestamp: datetime) -> str:
@@ -1166,4 +1237,517 @@ def generate_a2l_diff_report_html(
     filename = _next_report_filename(dest_dir, timestamp, ".html", A2L_DIFF_REPORT_STEM)
     target = dest_dir / filename
     _write_report_atomic(target, _render_a2l_html(comparison, timestamp))
+    return ArtifactReportOutcome(path=target, diagnostics=(), refused=False)
+
+
+def _md_safe_full(value: object) -> str:
+    """Escape ``value`` via Mode-A :func:`md_safe` without 240-char truncation."""
+    text = str(value)
+    limit = min(max(len(text), _MD_CELL_LIMIT), _CDFX_FULL_FIELD_CAP)
+    return md_safe(text, limit=limit)
+
+
+def _md_safe_or_dash(value: str) -> str:
+    """Escape a non-empty string via :func:`_md_safe_full`, or return ``'-'``."""
+    return _md_safe_full(value) if value else "-"
+
+
+def _format_encoded_hex(encoded_bytes: Sequence[int]) -> str:
+    """Render raw encoded bytes as uppercase space-separated two-hex-digit tokens."""
+    if not encoded_bytes:
+        return "-"
+    return " ".join(f"{b & 0xFF:02X}" for b in encoded_bytes)
+
+
+def _format_cdfx_units_md(item: CdfxImportItem) -> str:
+    """Format CDFX / A2L units for a Mode-A Markdown table cell."""
+    cdfx_u = _md_safe_or_dash(item.cdfx_unit)
+    a2l_u = _md_safe_or_dash(item.a2l_unit)
+    return f"{cdfx_u} / {a2l_u}"
+
+
+def _format_cdfx_notes_md(item: CdfxImportItem) -> str:
+    """Format block reason or warnings for a Mode-A Markdown table cell."""
+    parts: List[str] = []
+    if item.block_reason:
+        parts.append(_md_safe_full(item.block_reason))
+    for warning in item.warnings:
+        parts.append(_md_safe_full(warning))
+    return "; ".join(parts) if parts else "-"
+
+
+def _render_cdfx_markdown(plan: CdfxImportPlan, timestamp: datetime) -> str:
+    """
+    Summary:
+        Render a complete Mode-A escaped Markdown CDFX calibration import
+        report with provenance, summary counts, full per-item table (zero
+        ``md_code`` in table cells), and full untruncated encoded hex and
+        change history.
+
+    Args:
+        plan (CdfxImportPlan): Non-refused reconciled CDFX import plan.
+        timestamp (datetime): Report generation timestamp.
+
+    Returns:
+        str: Complete Markdown document text.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Emit header metadata and normalized ``<SW-INSTANCE-TREE-ORIGIN>``
+          provenance escaped with Mode-A ``md_safe``.
+        - Emit summary counts table across :data:`CDFX_STATUS_ORDER`.
+        - Emit all reconciled items in a fixed-column GFM table using Mode-A
+          ``md_safe`` exclusively.
+        - Emit full encoded byte runs, axes, flags, warnings, and untruncated
+          calibration history bullets per item.
+
+    Dependencies:
+        Uses:
+            - _md_safe_full / _md_safe_or_dash / _format_encoded_hex
+            - _fmt_hex
+        Used by:
+            - generate_cdfx_import_report
+    """
+    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    origin = plan.origin
+    lines: List[str] = [
+        "# CDFX Calibration Import Report",
+        "",
+        f"- **Generated (UTC):** {ts_iso}",
+        f"- **Tool version:** {__version__}",
+        f"- **CDFX Source:** {_md_safe_or_dash(plan.source_label)}",
+    ]
+    if plan.source_path:
+        lines.append(f"- **CDFX Path:** {_md_safe_full(plan.source_path)}")
+    lines.append(
+        f"- **Origin Symbolic File:** {_md_safe_or_dash(origin.symbolic_file_name)} "
+        f"(POSIX: {_md_safe_or_dash(origin.symbolic_file_posix)})"
+    )
+    lines.append(
+        f"- **Origin Data File:** {_md_safe_or_dash(origin.data_file_name)} "
+        f"(POSIX: {_md_safe_or_dash(origin.data_file_posix)})"
+    )
+    if origin.traversal_flagged:
+        lines.append(
+            "- **Origin Path Safety:** parent-directory traversal segments were neutralized"
+        )
+    lines.append("")
+
+    if plan.diagnostics:
+        lines.append("## Import Diagnostics")
+        lines.append("")
+        for diag in plan.diagnostics:
+            lines.append(f"- {_md_safe_full(diag)}")
+        lines.append("")
+
+    lines.append("## Summary Statistics")
+    lines.append("")
+    lines.append("| Classification | Count |")
+    lines.append("|---|---:|")
+    for status in CDFX_STATUS_ORDER:
+        lines.append(
+            f"| {_CDFX_STATUS_LABEL[status]} | {plan.counts.get(status, 0)} |"
+        )
+    lines.append(f"| **Total items** | **{len(plan.items)}** |")
+    lines.append("")
+
+    lines.append("## Reconciled Calibration Items")
+    lines.append("")
+    lines.append(
+        "| Status | Category | Symbol | Long Name | Feature | Variant | "
+        "Address | Length | Units (CDFX / A2L) | Values | Flags | Notes |"
+    )
+    lines.append("|---|---|---|---|---|---|---|---:|---|---|---|---|")
+    for item in plan.items:
+        flags_cell = (
+            ", ".join(_md_safe_full(f) for f in item.flags)
+            if item.flags
+            else "-"
+        )
+        length_cell = str(item.byte_length) if item.byte_length is not None else "-"
+        cells = [
+            _CDFX_STATUS_LABEL.get(item.status, _md_safe_full(item.status)),
+            _md_safe_or_dash(item.category),
+            _md_safe_or_dash(item.short_name),
+            _md_safe_or_dash(item.long_name),
+            _md_safe_or_dash(item.feature_ref),
+            _md_safe_or_dash(item.variant_id),
+            _fmt_hex(item.address),
+            length_cell,
+            _format_cdfx_units_md(item),
+            _md_safe_or_dash(item.values_preview),
+            flags_cell,
+            _format_cdfx_notes_md(item),
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    lines.append("")
+
+    lines.append("## Encoded Payloads & Calibration History")
+    lines.append("")
+    for item in plan.items:
+        status_lbl = _CDFX_STATUS_LABEL.get(item.status, _md_safe_full(item.status))
+        lines.append(f"### {_md_safe_or_dash(item.short_name)} ({status_lbl})")
+        lines.append("")
+        lines.append(
+            f"- **Category:** {_md_safe_or_dash(item.category)} — "
+            f"**Address:** {_fmt_hex(item.address)} — "
+            f"**Length:** {item.byte_length if item.byte_length is not None else '-'} B — "
+            f"**Line:** {item.line_no}"
+        )
+        if item.encoded_bytes:
+            full_hex = _format_encoded_hex(item.encoded_bytes)
+            lines.append(
+                f"- **Encoded Hex ({len(item.encoded_bytes)} B):** {full_hex}"
+            )
+        if item.axis_x is not None:
+            ax_x_pts = ", ".join(_md_safe_full(p) for p in item.axis_x.points) if item.axis_x.points else "-"
+            lines.append(
+                f"- **Axis X:** {_md_safe_or_dash(item.axis_x.category)} "
+                f"(unit: {_md_safe_or_dash(item.axis_x.unit)}, "
+                f"ref: {_md_safe_or_dash(item.axis_x.instance_ref)}, "
+                f"points: {ax_x_pts})"
+            )
+        if item.axis_y is not None:
+            ax_y_pts = ", ".join(_md_safe_full(p) for p in item.axis_y.points) if item.axis_y.points else "-"
+            lines.append(
+                f"- **Axis Y:** {_md_safe_or_dash(item.axis_y.category)} "
+                f"(unit: {_md_safe_or_dash(item.axis_y.unit)}, "
+                f"ref: {_md_safe_or_dash(item.axis_y.instance_ref)}, "
+                f"points: {ax_y_pts})"
+            )
+        if item.flags:
+            flags_txt = ", ".join(_md_safe_full(f) for f in item.flags)
+            lines.append(f"- **Flags:** {flags_txt}")
+        if item.block_reason:
+            lines.append(f"- **Blocked:** {_md_safe_full(item.block_reason)}")
+        for warning in item.warnings:
+            lines.append(f"- **Warning:** {_md_safe_full(warning)}")
+        if item.history:
+            lines.append("- **History:**")
+            for entry in item.history:
+                lines.append(
+                    f"  - {_md_safe_or_dash(entry.date)} — "
+                    f"{_md_safe_or_dash(entry.author)} "
+                    f"({_md_safe_or_dash(entry.state)}): "
+                    f"{_md_safe_or_dash(entry.remark)}"
+                )
+        lines.append("")
+
+    return "\n".join(lines)
+
+
+def _render_cdfx_html_row(item: CdfxImportItem) -> str:
+    """Render one HTML ``<tr>`` for a :class:`CdfxImportItem` with full ``_esc`` escaping."""
+    css = _CDFX_STATUS_CSS.get(item.status, "st-same")
+    lbl = _CDFX_STATUS_LABEL.get(item.status, item.status)
+    units_html = f"{_esc(item.cdfx_unit or '-')} / {_esc(item.a2l_unit or '-')}"
+    flags_html = ", ".join(_esc(f) for f in item.flags) if item.flags else "-"
+    note_parts: List[str] = []
+    if item.block_reason:
+        note_parts.append(_esc(item.block_reason))
+    for warning in item.warnings:
+        note_parts.append(_esc(warning))
+    notes_html = "<br>".join(note_parts) if note_parts else "-"
+    length_txt = str(item.byte_length) if item.byte_length is not None else "-"
+    parts = [
+        f'<td><span class="badge {css}">{_esc(lbl)}</span></td>',
+        f"<td>{_esc(item.category or '-')}</td>",
+        f"<td>{_esc(item.short_name or '-')}</td>",
+        f"<td>{_esc(item.long_name or '-')}</td>",
+        f"<td>{_esc(item.feature_ref or '-')}</td>",
+        f"<td>{_esc(item.variant_id or '-')}</td>",
+        f'<td class="addr">{_esc(_fmt_hex(item.address))}</td>',
+        f"<td>{_esc(length_txt)}</td>",
+        f"<td>{units_html}</td>",
+        f"<td>{_esc(item.values_preview or '-')}</td>",
+        f"<td>{flags_html}</td>",
+        f"<td>{notes_html}</td>",
+    ]
+    return "<tr>" + "".join(parts) + "</tr>"
+
+
+def _render_cdfx_html_detail(item: CdfxImportItem) -> str:
+    """Render one HTML detail card for an item's full encoded hex, axes, and history."""
+    css = _CDFX_STATUS_CSS.get(item.status, "st-same")
+    lbl = _CDFX_STATUS_LABEL.get(item.status, item.status)
+    body: List[str] = [
+        f'<div><strong>{_esc(item.short_name or "-")}</strong> '
+        f'<span class="badge {css}">{_esc(lbl)}</span> '
+        f'<span class="label">({_esc(item.category or "-")}, '
+        f'addr {_esc(_fmt_hex(item.address))}, line {_esc(item.line_no)})</span>'
+    ]
+    if item.encoded_bytes:
+        full_hex = _format_encoded_hex(item.encoded_bytes)
+        body.append(
+            f'<div class="diff-block">Encoded ({len(item.encoded_bytes)} B): {_esc(full_hex)}</div>'
+        )
+    meta_bits: List[str] = []
+    if item.axis_x is not None:
+        pts = ", ".join(item.axis_x.points) if item.axis_x.points else "-"
+        meta_bits.append(
+            f"<li><strong>Axis X:</strong> {_esc(item.axis_x.category or '-')} "
+            f"(unit: {_esc(item.axis_x.unit or '-')}, ref: {_esc(item.axis_x.instance_ref or '-')}, "
+            f"points: {_esc(pts)})</li>"
+        )
+    if item.axis_y is not None:
+        pts = ", ".join(item.axis_y.points) if item.axis_y.points else "-"
+        meta_bits.append(
+            f"<li><strong>Axis Y:</strong> {_esc(item.axis_y.category or '-')} "
+            f"(unit: {_esc(item.axis_y.unit or '-')}, ref: {_esc(item.axis_y.instance_ref or '-')}, "
+            f"points: {_esc(pts)})</li>"
+        )
+    if item.flags:
+        meta_bits.append(
+            f"<li><strong>Flags:</strong> {_esc(', '.join(item.flags))}</li>"
+        )
+    if item.block_reason:
+        meta_bits.append(
+            f'<li class="st-err"><strong>Blocked:</strong> {_esc(item.block_reason)}</li>'
+        )
+    for warning in item.warnings:
+        meta_bits.append(
+            f'<li class="st-warn"><strong>Warning:</strong> {_esc(warning)}</li>'
+        )
+    for entry in item.history:
+        meta_bits.append(
+            f"<li><strong>History</strong> [{_esc(entry.date or '-')} | "
+            f"{_esc(entry.author or '-')} | {_esc(entry.state or '-')}]: "
+            f"{_esc(entry.remark or '-')}</li>"
+        )
+    if meta_bits:
+        body.append(f"<ul>{''.join(meta_bits)}</ul>")
+    body.append("</div>")
+    return "".join(body)
+
+
+def _render_cdfx_html(plan: CdfxImportPlan, timestamp: datetime) -> str:
+    """
+    Summary:
+        Render a complete, self-contained Calm Dark HTML CDFX calibration
+        import report with inline CSS only, zero ``<script>`` tags, zero
+        external URLs, and full ``_esc`` escaping on every field.
+
+    Args:
+        plan (CdfxImportPlan): Non-refused reconciled CDFX import plan.
+        timestamp (datetime): Report generation timestamp.
+
+    Returns:
+        str: Complete HTML document text.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Escape header, provenance, and diagnostics via :func:`_esc`.
+        - Render summary count table, complete per-item table, and full
+          encoded hex / axes / history detail blocks.
+
+    Dependencies:
+        Uses:
+            - _esc
+            - _render_cdfx_html_row
+            - _render_cdfx_html_detail
+        Used by:
+            - generate_cdfx_import_report_html
+    """
+    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    origin = plan.origin
+    stats_rows = "".join(
+        f'<tr><td><span class="badge {_CDFX_STATUS_CSS[s]}">{_esc(_CDFX_STATUS_LABEL[s])}</span></td>'
+        f"<td>{plan.counts.get(s, 0)}</td></tr>"
+        for s in CDFX_STATUS_ORDER
+    )
+    detail_rows = "\n".join(_render_cdfx_html_row(item) for item in plan.items)
+    detail_cards = "\n".join(_render_cdfx_html_detail(item) for item in plan.items)
+
+    diag_section = ""
+    if plan.diagnostics:
+        diag_items = "".join(f"<li>{_esc(diag)}</li>" for diag in plan.diagnostics)
+        diag_section = (
+            f'  <h2>Import Diagnostics</h2><ul class="diag-list">{diag_items}</ul>\n'
+        )
+
+    path_line = (
+        f'    <p><span class="label">CDFX Path:</span> {_esc(plan.source_path)}</p>\n'
+        if plan.source_path
+        else ""
+    )
+    trav_line = (
+        '    <p><span class="badge st-warn">Origin traversal segments neutralized</span></p>\n'
+        if origin.traversal_flagged
+        else ""
+    )
+
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="en">\n'
+        "<head>\n"
+        '  <meta charset="utf-8">\n'
+        "  <title>CDFX Calibration Import Report</title>\n"
+        f"  <style>\n{_HTML_CSS}\n  </style>\n"
+        "</head>\n"
+        "<body>\n"
+        "  <h1>CDFX Calibration Import Report</h1>\n"
+        '  <div class="meta">\n'
+        f'    <p><span class="label">Generated (UTC):</span> {_esc(ts_iso)} &nbsp;|&nbsp; '
+        f'<span class="label">Tool:</span> s19_app {_esc(__version__)}</p>\n'
+        f'    <p><span class="label">CDFX Source:</span> <strong>{_esc(plan.source_label or "-")}</strong></p>\n'
+        f"{path_line}"
+        f'    <p><span class="label">Origin Symbolic File:</span> {_esc(origin.symbolic_file_name or "-")} '
+        f'<span class="label">(POSIX: {_esc(origin.symbolic_file_posix or "-")})</span></p>\n'
+        f'    <p><span class="label">Origin Data File:</span> {_esc(origin.data_file_name or "-")} '
+        f'<span class="label">(POSIX: {_esc(origin.data_file_posix or "-")})</span></p>\n'
+        f"{trav_line}"
+        "  </div>\n"
+        "  <h2>Summary Statistics</h2>\n"
+        "  <table>\n"
+        "    <thead><tr><th>Classification</th><th>Count</th></tr></thead>\n"
+        f"    <tbody>{stats_rows}<tr><td><strong>Total items</strong></td><td><strong>{len(plan.items)}</strong></td></tr></tbody>\n"
+        "  </table>\n"
+        "  <h2>Reconciled Calibration Items</h2>\n"
+        "  <table>\n"
+        "    <thead><tr><th>Status</th><th>Category</th><th>Symbol</th><th>Long Name</th>"
+        "<th>Feature</th><th>Variant</th><th>Address</th><th>Length</th>"
+        "<th>Units (CDFX / A2L)</th><th>Values</th><th>Flags</th><th>Notes</th></tr></thead>\n"
+        f"    <tbody>\n{detail_rows}\n    </tbody>\n"
+        "  </table>\n"
+        "  <h2>Encoded Payloads &amp; Calibration History</h2>\n"
+        f"  {detail_cards}\n"
+        f"{diag_section}"
+        "</body>\n"
+        "</html>\n"
+    )
+
+
+def generate_cdfx_import_report(
+    plan: CdfxImportPlan,
+    *,
+    project_dir: Optional[Path] = None,
+    dest_input: Optional[str] = None,
+    clock: Clock = _utc_now,
+) -> ArtifactReportOutcome:
+    """
+    Summary:
+        Write a complete Mode-A escaped Markdown CDFX import report (with full
+        untruncated encoded hex and calibration history) atomically to
+        ``<project_dir>/reports/`` or an explicit existing destination directory
+        without overwriting prior files.
+
+    Args:
+        plan (CdfxImportPlan): Non-refused reconciled CDFX import plan.
+        project_dir (Optional[Path]): Active project work area, or ``None``.
+        dest_input (Optional[str]): Explicit destination directory when
+            ``project_dir`` is ``None``.
+        clock (Clock): Injectable UTC clock for deterministic filenames.
+
+    Returns:
+        ArtifactReportOutcome: Written report path on success, or refusal
+        diagnostics with ``path=None`` and ``refused=True``.
+
+    Raises:
+        FileExistsError: When 100 reports already occupy the same UTC second.
+
+    Data Flow:
+        - Reject refused plans before touching the filesystem.
+        - Resolve and validate destination via :func:`_resolve_report_destination`.
+        - Allocate collision-free ``-01..-99`` filename via
+          :func:`_next_report_filename`.
+        - Render Markdown via :func:`_render_cdfx_markdown` and write atomically
+          via :func:`_write_report_atomic`.
+
+    Dependencies:
+        Uses:
+            - _resolve_report_destination
+            - _next_report_filename
+            - _write_report_atomic
+            - _render_cdfx_markdown
+        Used by:
+            - Wave 3 Inc 6 CDFX Import TUI
+            - Wave 4 Unified Reports Hub
+
+    Example:
+        >>> # see reconcile_cdfx_with_a2l + generate_cdfx_import_report
+    """
+    if plan.refused:
+        return ArtifactReportOutcome(
+            path=None,
+            diagnostics=("Cannot write a CDFX import report for a refused import plan.",),
+            refused=True,
+        )
+    dest_dir, diags = _resolve_report_destination(project_dir, dest_input)
+    if dest_dir is None:
+        return ArtifactReportOutcome(path=None, diagnostics=diags, refused=True)
+
+    timestamp = clock()
+    filename = _next_report_filename(dest_dir, timestamp, ".md", CDFX_IMPORT_REPORT_STEM)
+    target = dest_dir / filename
+    _write_report_atomic(target, _render_cdfx_markdown(plan, timestamp))
+    return ArtifactReportOutcome(path=target, diagnostics=(), refused=False)
+
+
+def generate_cdfx_import_report_html(
+    plan: CdfxImportPlan,
+    *,
+    project_dir: Optional[Path] = None,
+    dest_input: Optional[str] = None,
+    clock: Clock = _utc_now,
+) -> ArtifactReportOutcome:
+    """
+    Summary:
+        Write a complete, self-contained Calm Dark HTML CDFX import report
+        (inline CSS only, zero ``<script>`` tags, zero external URLs, every
+        value normalized and ``html.escape``-d) atomically to
+        ``<project_dir>/reports/`` or an explicit existing destination directory.
+
+    Args:
+        plan (CdfxImportPlan): Non-refused reconciled CDFX import plan.
+        project_dir (Optional[Path]): Active project work area, or ``None``.
+        dest_input (Optional[str]): Explicit destination directory when
+            ``project_dir`` is ``None``.
+        clock (Clock): Injectable UTC clock for deterministic filenames.
+
+    Returns:
+        ArtifactReportOutcome: Written report path on success, or refusal
+        diagnostics with ``path=None`` and ``refused=True``.
+
+    Raises:
+        FileExistsError: When 100 reports already occupy the same UTC second.
+
+    Data Flow:
+        - Reject refused plans before touching the filesystem.
+        - Resolve and validate destination via :func:`_resolve_report_destination`.
+        - Allocate collision-free ``-01..-99`` filename via
+          :func:`_next_report_filename`.
+        - Render HTML via :func:`_render_cdfx_html` and write atomically via
+          :func:`_write_report_atomic`.
+
+    Dependencies:
+        Uses:
+            - _resolve_report_destination
+            - _next_report_filename
+            - _write_report_atomic
+            - _render_cdfx_html
+        Used by:
+            - Wave 3 Inc 6 CDFX Import TUI
+            - Wave 4 Unified Reports Hub
+
+    Example:
+        >>> # see reconcile_cdfx_with_a2l + generate_cdfx_import_report_html
+    """
+    if plan.refused:
+        return ArtifactReportOutcome(
+            path=None,
+            diagnostics=("Cannot write a CDFX import HTML report for a refused import plan.",),
+            refused=True,
+        )
+    dest_dir, diags = _resolve_report_destination(project_dir, dest_input)
+    if dest_dir is None:
+        return ArtifactReportOutcome(path=None, diagnostics=diags, refused=True)
+
+    timestamp = clock()
+    filename = _next_report_filename(dest_dir, timestamp, ".html", CDFX_IMPORT_REPORT_STEM)
+    target = dest_dir / filename
+    _write_report_atomic(target, _render_cdfx_html(plan, timestamp))
     return ArtifactReportOutcome(path=target, diagnostics=(), refused=False)

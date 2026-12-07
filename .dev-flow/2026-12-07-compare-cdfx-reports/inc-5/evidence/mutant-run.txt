@@ -1,0 +1,67 @@
+mutant-run inc-5: 16 negative controls
+
+R-CDFX.1-drop-doctype-handler: KILLED (exit 1) -k test_r_cdfx_1_rejects_doctype_xxe_param_and_utf16
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_1_rejects_doctype_xxe_param_and_utf16
+    1 failed, 5 deselected in 0.16s
+
+R-CDFX.2-drop-depth-guard: KILLED (exit 1) -k test_r_cdfx_2_refuses_missing_symlink_dir_size_depth_malformed_root
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_2_refuses_missing_symlink_dir_size_depth_malformed_root
+    1 failed, 5 deselected in 0.16s
+
+R-CDFX.3-drop-namespace-strip: KILLED (exit 1) -k test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics
+    1 failed, 5 deselected in 0.16s
+
+R-CDFX.4-bypass-origin-norm: KILLED (exit 1) -k test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics
+    1 failed, 5 deselected in 0.16s
+
+R-CDFX.5-ignore-unsupported-category: KILLED (exit 1) -k test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics
+    1 failed, 5 deselected in 0.16s
+
+R-CDFX.6-empty-encoded-bytes: KILLED (exit 1) -k test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged
+    1 failed, 5 deselected in 0.18s
+
+R-CDFX.7-drop-locked-flag: KILLED (exit 1) -k test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged
+    1 failed, 5 deselected in 0.18s
+
+R-CDFX.8-mark-blocked-as-warning: KILLED (exit 1) -k test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged
+    1 failed, 5 deselected in 0.17s
+
+R-CDFX.9-stamp-unsafe-symbol: KILLED (exit 1) -k test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist
+    1 failed, 5 deselected in 0.17s
+
+R-CDFX.10-check-emits-change-kind: KILLED (exit 1) -k test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist
+    1 failed, 5 deselected in 0.18s
+
+R-CDFX.11-include-absent-in-watchlist: KILLED (exit 1) -k test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist
+    1 failed, 5 deselected in 0.18s
+
+R-CDFX.12-drop-unchanged-status: KILLED (exit 1) -k test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged
+    1 failed, 5 deselected in 0.17s
+
+R-CDFX.13-truncate-items-at-20: KILLED (exit 1) -k test_r_cdfx_13_14_15_16_reports_safety_and_purity
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_13_14_15_16_reports_safety_and_purity
+    1 failed, 5 deselected in 0.17s
+
+R-CDFX.14-allow-refused-cdfx-report: KILLED (exit 1) -k test_r_cdfx_13_14_15_16_reports_safety_and_purity
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_13_14_15_16_reports_safety_and_purity
+    1 failed, 5 deselected in 0.18s
+
+R-CDFX.15-raw-short-name-in-html: KILLED (exit 1) -k test_r_cdfx_13_14_15_16_reports_safety_and_purity
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_13_14_15_16_reports_safety_and_purity
+    1 failed, 5 deselected in 0.18s
+
+R-CDFX.16-inject-textual-import: KILLED (exit 1) -k test_r_cdfx_13_14_15_16_reports_safety_and_purity
+    FAILED tests/test_cdfx_service.py::test_r_cdfx_13_14_15_16_reports_safety_and_purity
+    1 failed, 5 deselected in 0.19s
+
+Summary: 16/16 KILLED, 0 SURVIVED
