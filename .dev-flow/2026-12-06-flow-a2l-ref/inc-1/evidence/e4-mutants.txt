@@ -1,0 +1,35 @@
+E4 Mutant Battery — 19 negative controls (throwaway copy)
+
+R-FB-ADD.17  | KILLED   | exit=1 | -k test_tc_fb_a2l_00 | 1 failed, 6 passed, 30 deselected in 26.37s
+R-FB-A2L.1   | KILLED   | exit=1 | -k test_tc_fb_a2l_01 | 1 failed, 36 deselected in 3.76s
+R-FB-A2L.2   | KILLED   | exit=1 | -k test_tc_fb_a2l_02 | 1 failed, 36 deselected in 3.63s
+R-FB-A2L.3   | KILLED   | exit=1 | -k test_tc_fb_a2l_03 | 1 failed, 1 passed, 35 deselected in 0.09s
+R-FB-A2L.4   | KILLED   | exit=1 | -k test_tc_fb_a2l_04 | 2 failed, 2 passed, 33 deselected in 0.11s
+R-FB-A2L.5   | KILLED   | exit=1 | -k test_tc_fb_a2l_05 | 2 failed, 35 deselected in 7.75s
+R-FB-A2L.6   | KILLED   | exit=1 | -k test_tc_fb_a2l_06 | 1 failed, 1 passed, 35 deselected in 7.80s
+R-FB-A2L.7   | KILLED   | exit=1 | -k test_tc_fb_a2l_07 | 1 failed, 36 deselected in 15.97s
+R-FB-A2L.8   | KILLED   | exit=1 | -k test_tc_fb_a2l_08 | 1 failed, 36 deselected in 3.46s
+R-FB-A2L.9   | KILLED   | exit=1 | -k test_tc_fb_a2l_09 | 1 failed, 36 deselected in 3.46s
+R-FB-A2L.10  | KILLED   | exit=1 | -k test_tc_fb_a2l_10 | 1 failed, 36 deselected in 0.09s
+R-FB-A2L.11  | KILLED   | exit=1 | -k test_tc_fb_a2l_11 | 1 failed, 36 deselected in 0.09s
+R-FB-A2L.12  | KILLED   | exit=1 | -k test_tc_fb_a2l_12 | 1 failed, 36 deselected in 0.09s
+R-FB-A2L.13  | KILLED   | exit=1 | -k test_tc_fb_a2l_13 | 2 failed, 35 deselected in 8.50s
+R-FB-A2L.14  | KILLED   | exit=1 | -k test_tc_fb_a2l_14 | 4 failed, 33 deselected in 30.37s
+R-FB-A2L.15  | KILLED   | exit=1 | -k test_tc_fb_a2l_15 | 1 failed, 2 passed, 34 deselected in 12.66s
+R-FB-A2L.16  | KILLED   | exit=1 | -k test_tc_fb_a2l_16 | 1 failed, 36 deselected in 4.75s
+R-FB-A2L.17  | KILLED   | exit=1 | -k test_tc_fb_a2l_17 | 1 failed, 36 deselected in 5.44s
+R-FB-A2L.18  | SURVIVED | exit=0 | -k test_tc_fb_a2l_18 | 1 passed, 36 deselected in 4.25s
+
+TOTAL: 19 controls — KILLED=18, SURVIVED=1, BAD=0
+
+# Ruled follow-up for R-FB-A2L.18 (original CSS :focus background mutant survived because Textual Input:focus built-in background-tint already differentiates focused_bg != blurred_bg; testing the two primary E1 controls from 01-requirements.md):
+R-FB-A2L.18a (help step removed) | KILLED | exit=1 | 1 failed, 36 deselected in 0.18s
+R-FB-A2L.18b (border: none removed -> clipped 3-row Input) | KILLED | exit=1 | 1 failed, 36 deselected in 4.36s
+
+# E5 review ruling verification mutants (E5-1, E5-2, E5-3):
+E5-1a ([link]+[@click]) | KILLED | raised AssertionError cleanly
+E5-1b ([red] with 'click' word) | KILLED | raised AssertionError cleanly
+E5-1c ([#ff00ff] foreign color) | KILLED | raised AssertionError cleanly
+E5-2 (full-string clip_tail drops <- #1) | KILLED | exit=1 | 1 failed, 36 deselected in 0.51s
+E5-3a (_lane_height ignores PatchBlock a2l_ref) | KILLED | exit=1 | 1 failed, 36 deselected in 9.13s
+E5-3b (_repaint_lane skips .fx-card-a2l update) | KILLED | exit=1 | 1 failed, 36 deselected in 9.89s

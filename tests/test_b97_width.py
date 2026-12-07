@@ -1147,8 +1147,11 @@ def test_tc_b97_38_builder_height_goes_to_the_result(tmp_path: Path, size, phase
         assert len(result_lines) == 1 and result_lines[0].startswith("No run yet"), result_lines
     if phase == "after_run":
         # batch-102 Inc 7 supersession (see the marker above): the origin
-        # row grows the frame one row, so at 118x54 the result scrolls 1.
-        allowed_scroll = 1 if size == (118, 54) else 0
+        # row grows the frame one row (scroll 0 -> 1 at 118x54).
+        # 2026-12-06-flow-a2l-ref Inc 1 supersession (R-FB-ADD.17, Variant C):
+        # the 1-row #flow_a2l_row on default kind LOAD grows the add form by
+        # one row, so at 118x54 the result scrolls 2 (still 0 at 220x60).
+        allowed_scroll = 2 if size == (118, 54) else 0
         assert max_scroll <= allowed_scroll, (size, max_scroll, result_lines)
         assert result_lines and result_lines[0] == "NOTICES", result_lines[:2]
         heads = [line.split()[1] for line in result_lines if line[:1] in "●◈✗○□"]

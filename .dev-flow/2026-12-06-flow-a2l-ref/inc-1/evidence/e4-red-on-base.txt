@@ -1,0 +1,2588 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                                 [100%]
+=================================== FAILURES ===================================
+_ test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref[spaces-patch] _
+[gw7] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+kind = 'patch', cls = <class 's19_app.tui.services.flow_model.PatchBlock'>
+raw = '   '
+
+    @pytest.mark.parametrize("kind,cls", KIND_ARMS, ids=[arm[0] for arm in KIND_ARMS])
+    @pytest.mark.parametrize("raw", ["", "   "], ids=["empty", "spaces"])
+    def test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref(
+        kind: str, cls, raw: str
+    ) -> None:
+        """TC-FB-A2L-04 (R-FB-A2L.4): a blank or whitespace-only add stores
+        ``None`` and ``flow_to_dict`` omits ``a2l_ref`` (2/2 kinds × 2 blank
+        forms). Paired with ``TC-FB-A2L-03`` this is what makes the whitespace
+        normalisation discriminating (it passes trivially otherwise).
+    
+        Mutant control: storing the raw ``""`` instead of ``None`` makes the wire
+        carry an empty ``a2l_ref`` that ``dict_to_flow`` refuses → RED.
+        """
+        make = _attr("s19_app.tui.flow_screens", "_make_flow_block")
+        ref = "firmware.s19" if cls is SourceBlock else "changes.json"
+>       block = make(kind, ref, a2l_ref=raw)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _make_flow_block() got an unexpected keyword argument 'a2l_ref'
+
+tests/test_fb_a2l_ui.py:515: TypeError
+__________ test_tc_fb_a2l_03_make_flow_block_trims_the_a2l_ref[patch] __________
+[gw5] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+kind = 'patch', cls = <class 's19_app.tui.services.flow_model.PatchBlock'>
+
+    @pytest.mark.parametrize("kind,cls", KIND_ARMS, ids=[arm[0] for arm in KIND_ARMS])
+    def test_tc_fb_a2l_03_make_flow_block_trims_the_a2l_ref(kind: str, cls) -> None:
+        """TC-FB-A2L-03 (R-FB-A2L.3): a LOAD and a PATCH added with
+        ``"  firmware.a2l  "`` store the trimmed reference on the created block
+        (2/2 kinds).
+    
+        Mutant control: passing ``a2l_ref=None`` through ``_make_flow_block``
+        leaves ``block.a2l_ref`` ``None`` → RED. RED on base: the keyword does not
+        ship.
+        """
+        make = _attr("s19_app.tui.flow_screens", "_make_flow_block")
+        ref = "firmware.a2l" if cls is SourceBlock else "changes.json"
+>       block = make(kind, ref, a2l_ref="  firmware.a2l  ")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _make_flow_block() got an unexpected keyword argument 'a2l_ref'
+
+tests/test_fb_a2l_ui.py:495: TypeError
+_ test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref[empty-patch] _
+[gw6] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+kind = 'patch', cls = <class 's19_app.tui.services.flow_model.PatchBlock'>
+raw = ''
+
+    @pytest.mark.parametrize("kind,cls", KIND_ARMS, ids=[arm[0] for arm in KIND_ARMS])
+    @pytest.mark.parametrize("raw", ["", "   "], ids=["empty", "spaces"])
+    def test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref(
+        kind: str, cls, raw: str
+    ) -> None:
+        """TC-FB-A2L-04 (R-FB-A2L.4): a blank or whitespace-only add stores
+        ``None`` and ``flow_to_dict`` omits ``a2l_ref`` (2/2 kinds × 2 blank
+        forms). Paired with ``TC-FB-A2L-03`` this is what makes the whitespace
+        normalisation discriminating (it passes trivially otherwise).
+    
+        Mutant control: storing the raw ``""`` instead of ``None`` makes the wire
+        carry an empty ``a2l_ref`` that ``dict_to_flow`` refuses → RED.
+        """
+        make = _attr("s19_app.tui.flow_screens", "_make_flow_block")
+        ref = "firmware.s19" if cls is SourceBlock else "changes.json"
+>       block = make(kind, ref, a2l_ref=raw)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _make_flow_block() got an unexpected keyword argument 'a2l_ref'
+
+tests/test_fb_a2l_ui.py:515: TypeError
+_ test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref[empty-source] _
+[gw5] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+kind = 'source', cls = <class 's19_app.tui.services.flow_model.SourceBlock'>
+raw = ''
+
+    @pytest.mark.parametrize("kind,cls", KIND_ARMS, ids=[arm[0] for arm in KIND_ARMS])
+    @pytest.mark.parametrize("raw", ["", "   "], ids=["empty", "spaces"])
+    def test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref(
+        kind: str, cls, raw: str
+    ) -> None:
+        """TC-FB-A2L-04 (R-FB-A2L.4): a blank or whitespace-only add stores
+        ``None`` and ``flow_to_dict`` omits ``a2l_ref`` (2/2 kinds × 2 blank
+        forms). Paired with ``TC-FB-A2L-03`` this is what makes the whitespace
+        normalisation discriminating (it passes trivially otherwise).
+    
+        Mutant control: storing the raw ``""`` instead of ``None`` makes the wire
+        carry an empty ``a2l_ref`` that ``dict_to_flow`` refuses → RED.
+        """
+        make = _attr("s19_app.tui.flow_screens", "_make_flow_block")
+        ref = "firmware.s19" if cls is SourceBlock else "changes.json"
+>       block = make(kind, ref, a2l_ref=raw)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _make_flow_block() got an unexpected keyword argument 'a2l_ref'
+
+tests/test_fb_a2l_ui.py:515: TypeError
+_ test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref[spaces-source] _
+[gw6] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+kind = 'source', cls = <class 's19_app.tui.services.flow_model.SourceBlock'>
+raw = '   '
+
+    @pytest.mark.parametrize("kind,cls", KIND_ARMS, ids=[arm[0] for arm in KIND_ARMS])
+    @pytest.mark.parametrize("raw", ["", "   "], ids=["empty", "spaces"])
+    def test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref(
+        kind: str, cls, raw: str
+    ) -> None:
+        """TC-FB-A2L-04 (R-FB-A2L.4): a blank or whitespace-only add stores
+        ``None`` and ``flow_to_dict`` omits ``a2l_ref`` (2/2 kinds × 2 blank
+        forms). Paired with ``TC-FB-A2L-03`` this is what makes the whitespace
+        normalisation discriminating (it passes trivially otherwise).
+    
+        Mutant control: storing the raw ``""`` instead of ``None`` makes the wire
+        carry an empty ``a2l_ref`` that ``dict_to_flow`` refuses → RED.
+        """
+        make = _attr("s19_app.tui.flow_screens", "_make_flow_block")
+        ref = "firmware.s19" if cls is SourceBlock else "changes.json"
+>       block = make(kind, ref, a2l_ref=raw)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _make_flow_block() got an unexpected keyword argument 'a2l_ref'
+
+tests/test_fb_a2l_ui.py:515: TypeError
+______________ test_tc_fb_a2l_05_add_clears_the_a2l_input[source] ______________
+[gw7] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw7/test_tc_fb_a2l_05_add_clears_t0')
+kind = 'source', primary = ('#flow_ref', 'prg.s19')
+a2l = {'#flow_a2l_ref': 'firmware.a2l'}
+
+    @pytest.mark.parametrize("kind,primary,a2l", ADD_ARMS, ids=[arm[0] for arm in ADD_ARMS])
+    def test_tc_fb_a2l_05_add_clears_the_a2l_input(tmp_path: Path, kind, primary, a2l) -> None:
+        """TC-FB-A2L-05 (R-FB-A2L.5): right after a successful Add of a LOAD and
+        of a PATCH (2/2 kinds) ``#flow_a2l_ref.value`` is ``""``.
+    
+        Mutant control: omitting the clear leaves the previous reference in the
+        input → RED. RED on base: the input does not ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            need(panel, primary[0], Input).value = primary[1]
+            for input_id, value in a2l.items():
+                need(panel, input_id, Input).value = value
+            before = len(_chain(panel))
+            need(panel, "#flow_add", Button).press()
+            await settle(pilot, 4)
+            return (
+                before,
+                len(_chain(panel)),
+                need(panel, "#flow_a2l_ref", Input).value,
+                _chain(panel)[-1].a2l_ref if _chain(panel) else None,
+            )
+    
+>       before, after, cleared, stored = run(tmp_path, body)
+                                         ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:556: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:545: in body
+    need(panel, input_id, Input).value = value
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+_____ test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[write_out] _____
+[gw2] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw2/test_tc_fb_a2l_00_a2l_row_show0')
+kind = 'write_out', shown = False
+
+    @pytest.mark.parametrize(
+        "kind,shown", VISIBILITY_ARMS, ids=[arm[0] for arm in VISIBILITY_ARMS]
+    )
+    def test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch(
+        tmp_path: Path, kind: str, shown: bool
+    ) -> None:
+        """TC-FB-A2L-00 (R-FB-ADD.17): the Flow Builder add form offers the A2L
+        reference input for LOAD and PATCH (2/2) and hides it for CHECK, CRC,
+        WRITE-OUT, A2B-DIFF and EXT-STEP (5/5) — 7/7 block kinds.
+    
+        Mutant control: hiding the row always, or showing it for CHECK, turns the
+        kind matrix RED. RED on base: ``#flow_a2l_row`` / ``#flow_a2l_ref`` do not
+        ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            row = need(panel, "#flow_a2l_row")
+            field = need(panel, "#flow_a2l_ref", Input)
+            return is_displayed(row), is_displayed(field)
+    
+>       row_shown, field_shown = run(tmp_path, body)
+                                 ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:412: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:408: in body
+    row = need(panel, "#flow_a2l_row")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_row'
+kind = None
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_row: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+___ test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[external_step] ___
+[gw3] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw3/test_tc_fb_a2l_00_a2l_row_show0')
+kind = 'external_step', shown = False
+
+    @pytest.mark.parametrize(
+        "kind,shown", VISIBILITY_ARMS, ids=[arm[0] for arm in VISIBILITY_ARMS]
+    )
+    def test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch(
+        tmp_path: Path, kind: str, shown: bool
+    ) -> None:
+        """TC-FB-A2L-00 (R-FB-ADD.17): the Flow Builder add form offers the A2L
+        reference input for LOAD and PATCH (2/2) and hides it for CHECK, CRC,
+        WRITE-OUT, A2B-DIFF and EXT-STEP (5/5) — 7/7 block kinds.
+    
+        Mutant control: hiding the row always, or showing it for CHECK, turns the
+        kind matrix RED. RED on base: ``#flow_a2l_row`` / ``#flow_a2l_ref`` do not
+        ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            row = need(panel, "#flow_a2l_row")
+            field = need(panel, "#flow_a2l_ref", Input)
+            return is_displayed(row), is_displayed(field)
+    
+>       row_shown, field_shown = run(tmp_path, body)
+                                 ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:412: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:408: in body
+    row = need(panel, "#flow_a2l_row")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_row'
+kind = None
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_row: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+______ test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[source] _______
+[gw0] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw0/test_tc_fb_a2l_00_a2l_row_show0')
+kind = 'source', shown = True
+
+    @pytest.mark.parametrize(
+        "kind,shown", VISIBILITY_ARMS, ids=[arm[0] for arm in VISIBILITY_ARMS]
+    )
+    def test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch(
+        tmp_path: Path, kind: str, shown: bool
+    ) -> None:
+        """TC-FB-A2L-00 (R-FB-ADD.17): the Flow Builder add form offers the A2L
+        reference input for LOAD and PATCH (2/2) and hides it for CHECK, CRC,
+        WRITE-OUT, A2B-DIFF and EXT-STEP (5/5) — 7/7 block kinds.
+    
+        Mutant control: hiding the row always, or showing it for CHECK, turns the
+        kind matrix RED. RED on base: ``#flow_a2l_row`` / ``#flow_a2l_ref`` do not
+        ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            row = need(panel, "#flow_a2l_row")
+            field = need(panel, "#flow_a2l_ref", Input)
+            return is_displayed(row), is_displayed(field)
+    
+>       row_shown, field_shown = run(tmp_path, body)
+                                 ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:412: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:408: in body
+    row = need(panel, "#flow_a2l_row")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_row'
+kind = None
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_row: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+_______ test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[check] _______
+[gw1] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw1/test_tc_fb_a2l_00_a2l_row_show0')
+kind = 'check', shown = False
+
+    @pytest.mark.parametrize(
+        "kind,shown", VISIBILITY_ARMS, ids=[arm[0] for arm in VISIBILITY_ARMS]
+    )
+    def test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch(
+        tmp_path: Path, kind: str, shown: bool
+    ) -> None:
+        """TC-FB-A2L-00 (R-FB-ADD.17): the Flow Builder add form offers the A2L
+        reference input for LOAD and PATCH (2/2) and hides it for CHECK, CRC,
+        WRITE-OUT, A2B-DIFF and EXT-STEP (5/5) — 7/7 block kinds.
+    
+        Mutant control: hiding the row always, or showing it for CHECK, turns the
+        kind matrix RED. RED on base: ``#flow_a2l_row`` / ``#flow_a2l_ref`` do not
+        ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            row = need(panel, "#flow_a2l_row")
+            field = need(panel, "#flow_a2l_ref", Input)
+            return is_displayed(row), is_displayed(field)
+    
+>       row_shown, field_shown = run(tmp_path, body)
+                                 ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:412: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:408: in body
+    row = need(panel, "#flow_a2l_row")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_row'
+kind = None
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_row: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+___________ test_tc_fb_a2l_06_nul_a2l_in_the_add_form_refuses[patch] ___________
+[gw6] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw6/test_tc_fb_a2l_06_nul_a2l_in_t0')
+kind = 'patch', kind_label = 'PATCH', role = 'A2L override'
+
+    @pytest.mark.parametrize("kind,kind_label,role", NUL_ARMS, ids=[arm[0] for arm in NUL_ARMS])
+    def test_tc_fb_a2l_06_nul_a2l_in_the_add_form_refuses(
+        tmp_path: Path, kind, kind_label, role
+    ) -> None:
+        """TC-FB-A2L-06 (R-FB-A2L.6): a NUL in ``#flow_a2l_ref`` refuses the Add
+        for LOAD and PATCH (2/2) with the exact
+        ``Add refused: [FLOW-UNSAFE-REF] <KIND> <ROLE> holds a NUL character - not
+        a path`` line, chain length unchanged, the raw payload never echoed.
+    
+        Mutant control: omitting ``#flow_a2l_ref`` from ``_ADD_PATH_INPUTS`` adds
+        the block (or paints the wrong notice) → RED. RED on base: the input is
+        not checked and does not ship.
+        """
+        payload = "bad\x00.a2l"
+        expected = (
+            f"Add refused: [{fps.FLOW_UNSAFE_REF}] {kind_label} {role} "
+            "holds a NUL character - not a path"
+        )
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            need(panel, "#flow_ref", Input).value = "prg.s19"
+            need(panel, "#flow_a2l_ref", Input).value = payload
+            before = len(_chain(panel))
+            need(panel, "#flow_add", Button).press()
+            await settle(pilot, 4)
+            return before, len(_chain(panel)), _notice(panel)
+    
+>       before, after, (notice, shown) = run(tmp_path, body)
+                                         ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:600: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:594: in body
+    need(panel, "#flow_a2l_ref", Input).value = payload
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+__________ test_tc_fb_a2l_06_nul_a2l_in_the_add_form_refuses[source] ___________
+[gw5] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw5/test_tc_fb_a2l_06_nul_a2l_in_t0')
+kind = 'source', kind_label = 'LOAD', role = 'A2L default'
+
+    @pytest.mark.parametrize("kind,kind_label,role", NUL_ARMS, ids=[arm[0] for arm in NUL_ARMS])
+    def test_tc_fb_a2l_06_nul_a2l_in_the_add_form_refuses(
+        tmp_path: Path, kind, kind_label, role
+    ) -> None:
+        """TC-FB-A2L-06 (R-FB-A2L.6): a NUL in ``#flow_a2l_ref`` refuses the Add
+        for LOAD and PATCH (2/2) with the exact
+        ``Add refused: [FLOW-UNSAFE-REF] <KIND> <ROLE> holds a NUL character - not
+        a path`` line, chain length unchanged, the raw payload never echoed.
+    
+        Mutant control: omitting ``#flow_a2l_ref`` from ``_ADD_PATH_INPUTS`` adds
+        the block (or paints the wrong notice) → RED. RED on base: the input is
+        not checked and does not ship.
+        """
+        payload = "bad\x00.a2l"
+        expected = (
+            f"Add refused: [{fps.FLOW_UNSAFE_REF}] {kind_label} {role} "
+            "holds a NUL character - not a path"
+        )
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            need(panel, "#flow_ref", Input).value = "prg.s19"
+            need(panel, "#flow_a2l_ref", Input).value = payload
+            before = len(_chain(panel))
+            need(panel, "#flow_add", Button).press()
+            await settle(pilot, 4)
+            return before, len(_chain(panel)), _notice(panel)
+    
+>       before, after, (notice, shown) = run(tmp_path, body)
+                                         ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:600: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:594: in body
+    need(panel, "#flow_a2l_ref", Input).value = payload
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+__________ test_tc_fb_a2l_02_patch_shows_a2l_override_label_in_purple __________
+[gw4] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw4/test_tc_fb_a2l_02_patch_shows_0')
+
+    def test_tc_fb_a2l_02_patch_shows_a2l_override_label_in_purple(tmp_path: Path) -> None:
+        """TC-FB-A2L-02 (R-FB-A2L.2): on PATCH the row is labeled ``A2L override``,
+        painted purple (``insight_style.PURPLE``) on the label AND on the input's
+        role border, and the A2L Browse chip is visible — 3/3 checks.
+    
+        Mutant control: keeping LOAD's ``A2L default`` / cyan on PATCH turns the
+        text/hue assertions RED. RED on base: the row does not ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, BLOCK_PATCH)
+            await settle(pilot, 2)
+            label = need(panel, "#flow_a2l_label", Label)
+            field = need(panel, "#flow_a2l_ref", Input)
+            browse = need(panel, "#flow_a2l_browse", Button)
+            assert _plain(label) == LABEL_PATCH, f"the PATCH role label reads {_plain(label)!r}"
+            _assert_role_colour(app, label, st.PURPLE, "the PATCH A2L role label")
+            assert is_displayed(browse), "#flow_a2l_browse must be visible on PATCH"
+            edge = _edge_colour(app, field)
+            assert _hue_ok(edge, st.PURPLE, min_saturation=0.0), (
+                f"the PATCH A2L input's role border must paint purple: got {edge!r}"
+            )
+            return True
+    
+>       assert run(tmp_path, body)
+               ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:473: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:461: in body
+    label = need(panel, "#flow_a2l_label", Label)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_label'
+kind = <class 'textual.widgets._label.Label'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_label: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+_________ test_tc_fb_a2l_03_make_flow_block_trims_the_a2l_ref[source] __________
+[gw4] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+kind = 'source', cls = <class 's19_app.tui.services.flow_model.SourceBlock'>
+
+    @pytest.mark.parametrize("kind,cls", KIND_ARMS, ids=[arm[0] for arm in KIND_ARMS])
+    def test_tc_fb_a2l_03_make_flow_block_trims_the_a2l_ref(kind: str, cls) -> None:
+        """TC-FB-A2L-03 (R-FB-A2L.3): a LOAD and a PATCH added with
+        ``"  firmware.a2l  "`` store the trimmed reference on the created block
+        (2/2 kinds).
+    
+        Mutant control: passing ``a2l_ref=None`` through ``_make_flow_block``
+        leaves ``block.a2l_ref`` ``None`` → RED. RED on base: the keyword does not
+        ship.
+        """
+        make = _attr("s19_app.tui.flow_screens", "_make_flow_block")
+        ref = "firmware.a2l" if cls is SourceBlock else "changes.json"
+>       block = make(kind, ref, a2l_ref="  firmware.a2l  ")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: _make_flow_block() got an unexpected keyword argument 'a2l_ref'
+
+tests/test_fb_a2l_ui.py:495: TypeError
+________ test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[a2b] ________
+[gw2] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw2/test_tc_fb_a2l_00_a2l_row_show1')
+kind = 'a2b', shown = False
+
+    @pytest.mark.parametrize(
+        "kind,shown", VISIBILITY_ARMS, ids=[arm[0] for arm in VISIBILITY_ARMS]
+    )
+    def test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch(
+        tmp_path: Path, kind: str, shown: bool
+    ) -> None:
+        """TC-FB-A2L-00 (R-FB-ADD.17): the Flow Builder add form offers the A2L
+        reference input for LOAD and PATCH (2/2) and hides it for CHECK, CRC,
+        WRITE-OUT, A2B-DIFF and EXT-STEP (5/5) — 7/7 block kinds.
+    
+        Mutant control: hiding the row always, or showing it for CHECK, turns the
+        kind matrix RED. RED on base: ``#flow_a2l_row`` / ``#flow_a2l_ref`` do not
+        ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            row = need(panel, "#flow_a2l_row")
+            field = need(panel, "#flow_a2l_ref", Input)
+            return is_displayed(row), is_displayed(field)
+    
+>       row_shown, field_shown = run(tmp_path, body)
+                                 ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:412: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:408: in body
+    row = need(panel, "#flow_a2l_row")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_row'
+kind = None
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_row: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+________ test_tc_fb_a2l_10_patch_inherits_the_nearest_upstream_load_a2l ________
+[gw2] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw2/test_tc_fb_a2l_10_patch_inheri0')
+
+    def test_tc_fb_a2l_10_patch_inherits_the_nearest_upstream_load_a2l(tmp_path: Path) -> None:
+        """TC-FB-A2L-10 (R-FB-A2L.10): inheritance arms 1..4.
+    
+        1. LOAD #1 ``firmware.a2l`` → PATCH #2 with none paints
+           ``in · a2l inherit`` plus ``← #1 firmware.a2l`` in light blue
+           (``insight_style.LBLUE``).
+        2. E3-R1 (supersedes the stale case row): LOAD #1 (a2l),
+           LOAD #3 (``a2l_ref=None``), PATCH #4 (none) still resolves to LOAD #1 —
+           the frozen execution service never clears ``declared_a2l`` on a LOAD
+           without a reference.
+        3. Narrow ``inner=17`` (``CARD_MIN_W=21``) preserves the ``← #1 `` prefix.
+        4. A PATCH with its own override paints ``in · a2l override``, never
+           ``in · a2l inherit``.
+    
+        Mutant control: looking up only the immediately preceding LOAD, or
+        clipping the whole string with ``clip_tail`` (losing ``← #1``), turns an
+        arm RED. RED on base: no inheritance row ships.
+        """
+        ref = "firmware.a2l"
+>       upstream = _attr("s19_app.tui.flow_screens", "_nearest_upstream_source_a2l")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:791: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+module_name = 's19_app.tui.flow_screens', name = '_nearest_upstream_source_a2l'
+
+    def _attr(module_name: str, name: str):
+        """A module-level symbol, or a named assertion (collects on base)."""
+        value = getattr(_module(module_name), name, None)
+>       assert value is not None, f"{module_name}.{name} does not ship"
+E       AssertionError: s19_app.tui.flow_screens._nearest_upstream_source_a2l does not ship
+E       assert None is not None
+
+tests/test_fb_a2l_ui.py:173: AssertionError
+___________ test_tc_fb_a2l_08_source_card_paints_a2l_default_in_cyan ___________
+[gw6] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw6/test_tc_fb_a2l_08_source_card_0')
+
+    def test_tc_fb_a2l_08_source_card_paints_a2l_default_in_cyan(tmp_path: Path) -> None:
+        """TC-FB-A2L-08 (R-FB-A2L.8): a LOAD carrying ``a2l_ref`` paints the
+        ``in · a2l default`` row, the reference text, and both in cyan
+        (``insight_style.CYAN``); with ``a2l_ref is None`` the row is absent and
+        the chain keeps the shipped height (0 growth) — 3/3 checks.
+    
+        Mutant control: omitting the row, or painting it in ``VALUE`` white, turns
+        the text / hue assertion RED. RED on base: ``_card_rows`` ignores
+        ``SourceBlock.a2l_ref``.
+        """
+        ref = "firmware.a2l"
+    
+        async def body(app, pilot, panel, project_dir):
+            panel.set_blocks(
+                Flow(name="card_default", blocks=[SourceBlock("prg.s19", a2l_ref=ref)])
+            )
+            await settle(pilot, 3)
+            widget = _pipeline_widget(panel)
+            return _plain(widget), _strip_runs(app, widget)
+    
+        painted, runs = run(tmp_path, body)
+>       assert ROW_LOAD in painted, f"the LOAD card must paint {ROW_LOAD!r}:\n{painted}"
+E       AssertionError: the LOAD card must paint 'in · a2l default':
+E         ╭─ 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
+E         │ ◉ LOAD                                                                                                   │
+E         │ reads an image                                                                                           │
+E         │ in · file                                                                                                │
+E         │ prg.s19                                                                                                  │
+E         │ in · fmt                                                                                                 │
+E         │ s19                                                                                                      │
+E         │ ↳ project: prg.s19                                                                                       │
+E         │                                                                                                          │
+E         │ out                                                                                                      │
+E         │ image                                                                                                    │
+E         ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+E       assert 'in · a2l default' in '╭─ 1 ──────────────────────────────────────────────────────────────────────────────────────────────────────╮\n│ ◉ LOA...       │\n╰──────────────────────────────────────────────────────────────────────────────────────────────────────────╯'
+
+tests/test_fb_a2l_ui.py:700: AssertionError
+_______ test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[patch] _______
+[gw0] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw0/test_tc_fb_a2l_00_a2l_row_show1')
+kind = 'patch', shown = True
+
+    @pytest.mark.parametrize(
+        "kind,shown", VISIBILITY_ARMS, ids=[arm[0] for arm in VISIBILITY_ARMS]
+    )
+    def test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch(
+        tmp_path: Path, kind: str, shown: bool
+    ) -> None:
+        """TC-FB-A2L-00 (R-FB-ADD.17): the Flow Builder add form offers the A2L
+        reference input for LOAD and PATCH (2/2) and hides it for CHECK, CRC,
+        WRITE-OUT, A2B-DIFF and EXT-STEP (5/5) — 7/7 block kinds.
+    
+        Mutant control: hiding the row always, or showing it for CHECK, turns the
+        kind matrix RED. RED on base: ``#flow_a2l_row`` / ``#flow_a2l_ref`` do not
+        ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            row = need(panel, "#flow_a2l_row")
+            field = need(panel, "#flow_a2l_ref", Input)
+            return is_displayed(row), is_displayed(field)
+    
+>       row_shown, field_shown = run(tmp_path, body)
+                                 ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:412: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:408: in body
+    row = need(panel, "#flow_a2l_row")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_row'
+kind = None
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_row: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+___________ test_tc_fb_a2l_01_source_shows_a2l_default_label_in_cyan ___________
+[gw3] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw3/test_tc_fb_a2l_01_source_shows0')
+
+    def test_tc_fb_a2l_01_source_shows_a2l_default_label_in_cyan(tmp_path: Path) -> None:
+        """TC-FB-A2L-01 (R-FB-A2L.1): on LOAD the row is labeled ``A2L default``,
+        painted cyan (``insight_style.CYAN``) on the label AND on the input's role
+        border, and the A2L Browse chip is visible — 3/3 checks.
+    
+        Mutant control: the label left as ``A2L override``, or no cyan style,
+        turns the text/hue assertions RED. RED on base: the row does not ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, BLOCK_SOURCE)
+            await settle(pilot, 2)
+            label = need(panel, "#flow_a2l_label", Label)
+            field = need(panel, "#flow_a2l_ref", Input)
+            browse = need(panel, "#flow_a2l_browse", Button)
+            assert _plain(label) == LABEL_LOAD, f"the LOAD role label reads {_plain(label)!r}"
+            _assert_role_colour(app, label, st.CYAN, "the LOAD A2L role label")
+            assert is_displayed(browse), "#flow_a2l_browse must be visible on LOAD"
+            edge = _edge_colour(app, field)
+            assert _hue_ok(edge, st.CYAN, min_saturation=0.0), (
+                f"the LOAD A2L input's role border must paint cyan: got {edge!r}"
+            )
+            return True
+    
+>       assert run(tmp_path, body)
+               ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:446: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:434: in body
+    label = need(panel, "#flow_a2l_label", Label)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_label'
+kind = <class 'textual.widgets._label.Label'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_label: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+________________ test_tc_fb_a2l_12_missing_a2l_paints_bold_red _________________
+[gw0] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+    def test_tc_fb_a2l_12_missing_a2l_paints_bold_red() -> None:
+        """TC-FB-A2L-12 (R-FB-A2L.12): a missing A2L reference paints
+        ``✗ missing a2l: <ref>`` in bold red (``insight_style.RED``) and stays
+        strictly inside the card's inner width — LOAD, PATCH, and the narrow
+        ``CARD_MIN_W=21`` clamp (``inner=17``) — 3/3 checks.
+    
+        Mutant control: painting missing A2L dim grey / yellow, or letting the
+        line exceed ``inner`` at 21 columns, turns the hue or width arm RED. RED
+        on base: ``_card_annotation`` ignores ``a2l_ref``.
+        """
+>       annotate = _attr("s19_app.tui.flow_screens", "_card_annotations")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:937: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+module_name = 's19_app.tui.flow_screens', name = '_card_annotations'
+
+    def _attr(module_name: str, name: str):
+        """A module-level symbol, or a named assertion (collects on base)."""
+        value = getattr(_module(module_name), name, None)
+>       assert value is not None, f"{module_name}.{name} does not ship"
+E       AssertionError: s19_app.tui.flow_screens._card_annotations does not ship
+E       assert None is not None
+
+tests/test_fb_a2l_ui.py:173: AssertionError
+______________ test_tc_fb_a2l_05_add_clears_the_a2l_input[patch] _______________
+[gw7] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw7/test_tc_fb_a2l_05_add_clears_t1')
+kind = 'patch', primary = ('#flow_ref', 'calib_hotfix.json')
+a2l = {'#flow_a2l_ref': 'firmware.a2l'}
+
+    @pytest.mark.parametrize("kind,primary,a2l", ADD_ARMS, ids=[arm[0] for arm in ADD_ARMS])
+    def test_tc_fb_a2l_05_add_clears_the_a2l_input(tmp_path: Path, kind, primary, a2l) -> None:
+        """TC-FB-A2L-05 (R-FB-A2L.5): right after a successful Add of a LOAD and
+        of a PATCH (2/2 kinds) ``#flow_a2l_ref.value`` is ``""``.
+    
+        Mutant control: omitting the clear leaves the previous reference in the
+        input → RED. RED on base: the input does not ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            need(panel, primary[0], Input).value = primary[1]
+            for input_id, value in a2l.items():
+                need(panel, input_id, Input).value = value
+            before = len(_chain(panel))
+            need(panel, "#flow_add", Button).press()
+            await settle(pilot, 4)
+            return (
+                before,
+                len(_chain(panel)),
+                need(panel, "#flow_a2l_ref", Input).value,
+                _chain(panel)[-1].a2l_ref if _chain(panel) else None,
+            )
+    
+>       before, after, cleared, stored = run(tmp_path, body)
+                                         ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:556: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:545: in body
+    need(panel, input_id, Input).value = value
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+________ test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[crc] ________
+[gw1] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw1/test_tc_fb_a2l_00_a2l_row_show1')
+kind = 'crc', shown = False
+
+    @pytest.mark.parametrize(
+        "kind,shown", VISIBILITY_ARMS, ids=[arm[0] for arm in VISIBILITY_ARMS]
+    )
+    def test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch(
+        tmp_path: Path, kind: str, shown: bool
+    ) -> None:
+        """TC-FB-A2L-00 (R-FB-ADD.17): the Flow Builder add form offers the A2L
+        reference input for LOAD and PATCH (2/2) and hides it for CHECK, CRC,
+        WRITE-OUT, A2B-DIFF and EXT-STEP (5/5) — 7/7 block kinds.
+    
+        Mutant control: hiding the row always, or showing it for CHECK, turns the
+        kind matrix RED. RED on base: ``#flow_a2l_row`` / ``#flow_a2l_ref`` do not
+        ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            await _choose_kind(panel, pilot, kind)
+            row = need(panel, "#flow_a2l_row")
+            field = need(panel, "#flow_a2l_ref", Input)
+            return is_displayed(row), is_displayed(field)
+    
+>       row_shown, field_shown = run(tmp_path, body)
+                                 ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:412: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:408: in body
+    row = need(panel, "#flow_a2l_row")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_row'
+kind = None
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_row: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+__ test_tc_fb_a2l_07_browse_writes_the_picked_ref_without_mutating_the_chain ___
+[gw5] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw5/test_tc_fb_a2l_07_browse_write0')
+
+    def test_tc_fb_a2l_07_browse_writes_the_picked_ref_without_mutating_the_chain(
+        tmp_path: Path,
+    ) -> None:
+        """TC-FB-A2L-07 (R-FB-A2L.7): on both surfaces (add form
+        ``#flow_a2l_browse`` and Edit Block ``#flow_edit_a2l_browse``) the chooser
+        opens, the picked reference lands in the target A2L input, and the chain
+        block count is unchanged until Add / Save (2/2 surfaces).
+    
+        Mutant control: omitting ``flow_a2l_browse`` from ``_BROWSE_INPUTS`` (or
+        from the modal's explicit branch) never opens the chooser / never fills
+        the input → RED. RED on base: neither chip ships.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            picked_default = "browsed_default.a2l"
+            picked_override = "browsed_override.a2l"
+            _plant_a2l(project_dir, picked_default)
+            _plant_a2l(project_dir, picked_override)
+    
+            # -- add form arm --
+            await _choose_kind(panel, pilot, BLOCK_SOURCE)
+            before_add = len(_chain(panel))
+            await _open_chooser(app, pilot, panel, "flow_a2l_browse")
+            await _pick_in_chooser(pilot, app.screen, "Project", picked_default)
+            await _wait_modal_closed(app, pilot, CHOOSER)
+            add_value = need(panel, "#flow_a2l_ref", Input).value
+            add_chain = len(_chain(panel))
+    
+            # -- edit modal arm --
+            panel.set_blocks(
+                Flow(name="browse_case", blocks=[PatchBlock("calib_hotfix.json")])
+            )
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            before_edit = [block for block in _chain(panel)]
+            await _open_chooser(app, pilot, modal, "flow_edit_a2l_browse")
+            await _pick_in_chooser(pilot, app.screen, "Project", picked_override)
+            await _wait_modal_closed(app, pilot, CHOOSER)
+            await settle(pilot, 2)
+            edit_value = need(modal, "#flow_edit_a2l_ref", Input).value
+            edit_chain = [block for block in _chain(panel)]
+            await _press_labeled(modal, pilot, "cancel")
+            await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+            return (
+                (before_add, add_value, add_chain),
+                (picked_default, picked_override),
+                (before_edit, edit_value, edit_chain),
+            )
+    
+>       (before_add, add_value, add_chain), picks, (before_edit, edit_value, edit_chain) = run(
+            tmp_path, body
+        )
+
+tests/test_fb_a2l_ui.py:664: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:636: in body
+    await _open_chooser(app, pilot, panel, "flow_a2l_browse")
+tests/test_fb_a2l_ui.py:277: in _open_chooser
+    need(host, f"#{chip_id}", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_browse'
+kind = <class 'textual.widgets._button.Button'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_browse: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+__________ test_tc_fb_a2l_11_card_origin_lines_stack_one_per_read_ref __________
+[gw3] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+    def test_tc_fb_a2l_11_card_origin_lines_stack_one_per_read_ref() -> None:
+        """TC-FB-A2L-11 (R-FB-A2L.11): with a resolver active each read reference
+        paints on its own card line — the image/doc origin and
+        ``↳ a2l project: <ref>`` are distinct rows (never one concatenated line),
+        each strictly inside the card's inner width at 118 and 96 columns; a card
+        with no A2L stays single-line (2/2 kinds).
+    
+        Mutant control: concatenating both references onto one line turns the
+        distinct-row assertion RED. RED on base: no ``_card_annotations`` and no
+        A2L origin line.
+        """
+>       annotate = _attr("s19_app.tui.flow_screens", "_card_annotations")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:884: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+module_name = 's19_app.tui.flow_screens', name = '_card_annotations'
+
+    def _attr(module_name: str, name: str):
+        """A module-level symbol, or a named assertion (collects on base)."""
+        value = getattr(_module(module_name), name, None)
+>       assert value is not None, f"{module_name}.{name} does not ship"
+E       AssertionError: s19_app.tui.flow_screens._card_annotations does not ship
+E       assert None is not None
+
+tests/test_fb_a2l_ui.py:173: AssertionError
+_________ test_tc_fb_a2l_14_edit_blank_removes_a2l_ref[source-spaces] __________
+[gw4] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw4/test_tc_fb_a2l_14_edit_blank_r0')
+block = SourceBlock(image_ref='prg.s19', file_type='s19', a2l_ref='firmware.a2l', kind='source')
+raw = '   '
+
+    @pytest.mark.parametrize(
+        "block,raw",
+        CLEAR_ARMS,
+        ids=["source-empty", "source-spaces", "patch-empty", "patch-spaces"],
+    )
+    def test_tc_fb_a2l_14_edit_blank_removes_a2l_ref(tmp_path: Path, block, raw: str) -> None:
+        """TC-FB-A2L-14 (R-FB-A2L.14): clearing the A2L input to ``""`` or
+        ``"   "`` in Edit Block and pressing Save (2/2 kinds × 2 blank forms)
+        saves cleanly with ``block.a2l_ref is None`` and ``"a2l_ref"`` absent from
+        the serialised wire.
+    
+        Mutant control: writing ``candidate["a2l_ref"] = ""`` instead of popping
+        makes ``dict_to_flow`` refuse the Save → RED. RED on base: the A2L input
+        does not ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            panel.set_blocks(Flow(name="clear_case", blocks=[block]))
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            need(modal, "#flow_edit_a2l_ref", Input).value = raw
+            await _press_labeled(modal, pilot, "save")
+            await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+            blocks = _chain(panel)
+            return blocks[0], fps.flow_to_dict(Flow(name="w", blocks=blocks))["blocks"][0]
+    
+>       saved, wire = run(tmp_path, body)
+                      ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:1076: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1070: in body
+    need(modal, "#flow_edit_a2l_ref", Input).value = raw
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+__________ test_tc_fb_a2l_09_patch_card_paints_a2l_override_in_purple __________
+[gw7] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw7/test_tc_fb_a2l_09_patch_card_p0')
+
+    def test_tc_fb_a2l_09_patch_card_paints_a2l_override_in_purple(tmp_path: Path) -> None:
+        """TC-FB-A2L-09 (R-FB-A2L.9): a PATCH carrying its own ``a2l_ref`` paints
+        the ``in · a2l override`` row, the reference text, and both in purple
+        (``insight_style.PURPLE``) — 3/3 checks.
+    
+        Mutant control: painting the override in cyan, or omitting the row, turns
+        the text / hue assertion RED. RED on base: ``_card_rows`` ignores
+        ``PatchBlock.a2l_ref``.
+        """
+        ref = "cal_override.a2l"
+    
+        async def body(app, pilot, panel, project_dir):
+            panel.set_blocks(
+                Flow(
+                    name="card_override",
+                    blocks=[
+                        SourceBlock("prg.s19"),
+                        PatchBlock("calib_hotfix.json", a2l_ref=ref),
+                    ],
+                )
+            )
+            await settle(pilot, 3)
+            widget = _pipeline_widget(panel)
+            return _plain(widget), _strip_runs(app, widget)
+    
+        painted, runs = run(tmp_path, body)
+>       assert ROW_PATCH in painted, f"the PATCH card must paint {ROW_PATCH!r}:\n{painted}"
+E       AssertionError: the PATCH card must paint 'in · a2l override':
+E         ╭─ 1 ──────────────────────────────────────────────╮    ╭─ 2 ──────────────────────────────────────────────╮
+E         │ ◉ LOAD                                           │    │ ▣ PATCH                                          │
+E         │ reads an image                                   │    │ applies a change doc                             │
+E         │ in · file                                        │    │ in · image                                       │
+E         │ prg.s19                                          │    │ ← #1                                             │
+E         │ in · fmt                                         │    │ in · doc                                         │
+E         │ s19                                              │    │ calib_hotfix.json                                │
+E         │ ↳ project: prg.s19                               │    │ ↳ project: calib_hotfix.json                     │
+E         │                                                  │    │                                                  │
+E         │ out                                              │    │ out                                              │
+E         │ image                                            │───▶│ image                                            │
+E         ╰──────────────────────────────────────────────────╯    ╰──────────────────────────────────────────────────╯
+E       assert 'in · a2l override' in '╭─ 1 ──────────────────────────────────────────────╮    ╭─ 2 ──────────────────────────────────────────────╮\n│ ◉ LOA...       │\n╰──────────────────────────────────────────────────╯    ╰──────────────────────────────────────────────────╯'
+
+tests/test_fb_a2l_ui.py:754: AssertionError
+__________ test_tc_fb_a2l_14_edit_blank_removes_a2l_ref[patch-spaces] __________
+[gw2] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw2/test_tc_fb_a2l_14_edit_blank_r0')
+block = PatchBlock(change_doc_ref='calib_hotfix.json', a2l_ref='firmware.a2l', kind='patch')
+raw = '   '
+
+    @pytest.mark.parametrize(
+        "block,raw",
+        CLEAR_ARMS,
+        ids=["source-empty", "source-spaces", "patch-empty", "patch-spaces"],
+    )
+    def test_tc_fb_a2l_14_edit_blank_removes_a2l_ref(tmp_path: Path, block, raw: str) -> None:
+        """TC-FB-A2L-14 (R-FB-A2L.14): clearing the A2L input to ``""`` or
+        ``"   "`` in Edit Block and pressing Save (2/2 kinds × 2 blank forms)
+        saves cleanly with ``block.a2l_ref is None`` and ``"a2l_ref"`` absent from
+        the serialised wire.
+    
+        Mutant control: writing ``candidate["a2l_ref"] = ""`` instead of popping
+        makes ``dict_to_flow`` refuse the Save → RED. RED on base: the A2L input
+        does not ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            panel.set_blocks(Flow(name="clear_case", blocks=[block]))
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            need(modal, "#flow_edit_a2l_ref", Input).value = raw
+            await _press_labeled(modal, pilot, "save")
+            await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+            blocks = _chain(panel)
+            return blocks[0], fps.flow_to_dict(Flow(name="w", blocks=blocks))["blocks"][0]
+    
+>       saved, wire = run(tmp_path, body)
+                      ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:1076: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1070: in body
+    need(modal, "#flow_edit_a2l_ref", Input).value = raw
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+_____ test_tc_fb_a2l_18_help_documents_a2l_and_edit_inputs_paint_unclipped _____
+[gw7] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw7/test_tc_fb_a2l_18_help_documen0')
+
+    def test_tc_fb_a2l_18_help_documents_a2l_and_edit_inputs_paint_unclipped(
+        tmp_path: Path,
+    ) -> None:
+        """TC-FB-A2L-18 (R-FB-A2L.18): ``WINDOW_HELP_SECTIONS["flow"]`` documents
+        ``A2L default`` and ``A2L override`` as TWO separate steps after step 19,
+        and the single-row Edit Block inputs (``#flow_edit_ref`` and
+        ``#flow_edit_a2l_ref``) paint their value text on a one-row line (region
+        height 1, zero ``╭`` clipping) with a visible focus background — 3/3
+        checks.
+    
+        Mutant control: combining both labels into one step, inserting them
+        before step 19, or keeping the default 3-row bordered ``Input`` inside
+        ``height: 1`` turns the help / paint assertions RED.
+        """
+        from s19_app.tui.window_help import WINDOW_HELP_SECTIONS
+    
+        steps = WINDOW_HELP_SECTIONS["flow"]["steps"]
+        labels = [step.split(" — ")[0].strip() for step in steps]
+>       assert LABEL_LOAD in labels, f"the flow help must document {LABEL_LOAD!r}: {labels!r}"
+E       AssertionError: the flow help must document 'A2L default': ["Build a chain of blocks that runs on the loaded image: the pipeline shows each block as a card, in run order, joined by cables, and the area under Run lists each block's verdict. Flows are project-only: Save… and Load… use the project's `flows\\` folder.", 'LOAD', 'PATCH', 'CHECK', 'CRC', 'WRITE-OUT', 'A2B-DIFF', 'EXT-STEP', 'image file', 'change doc', 'check doc', 'CRC template', 'output file', 'gating', 'image A', 'image B', '· source', 'Browse', 'External path', 'mode', 'command', 'instruction', 'log', 'Add', 'copy block #', 'Copy', 'Paste', 'Edit', 'Remove', 'Variables', 'variable', 'value', 'Add var', 'Run', 'Clear', 'Save…', 'Load…', 'Open flows/', 'saved / unsaved', 'NOTICES', 'ISSUES', '?', 'enter', 'space', '◉', '▣', '✓', '⊕', '▼', '⏚', '»', '≡', '─', '▶', '●', '◈', '✗', '○', '□']
+E       assert 'A2L default' in ["Build a chain of blocks that runs on the loaded image: the pipeline shows each block as a card, in run order, joined... project-only: Save… and Load… use the project's `flows\\` folder.", 'LOAD', 'PATCH', 'CHECK', 'CRC', 'WRITE-OUT', ...]
+
+tests/test_fb_a2l_ui.py:1359: AssertionError
+__________ test_tc_fb_a2l_14_edit_blank_removes_a2l_ref[source-empty] __________
+[gw5] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw5/test_tc_fb_a2l_14_edit_blank_r0')
+block = SourceBlock(image_ref='prg.s19', file_type='s19', a2l_ref='firmware.a2l', kind='source')
+raw = ''
+
+    @pytest.mark.parametrize(
+        "block,raw",
+        CLEAR_ARMS,
+        ids=["source-empty", "source-spaces", "patch-empty", "patch-spaces"],
+    )
+    def test_tc_fb_a2l_14_edit_blank_removes_a2l_ref(tmp_path: Path, block, raw: str) -> None:
+        """TC-FB-A2L-14 (R-FB-A2L.14): clearing the A2L input to ``""`` or
+        ``"   "`` in Edit Block and pressing Save (2/2 kinds × 2 blank forms)
+        saves cleanly with ``block.a2l_ref is None`` and ``"a2l_ref"`` absent from
+        the serialised wire.
+    
+        Mutant control: writing ``candidate["a2l_ref"] = ""`` instead of popping
+        makes ``dict_to_flow`` refuse the Save → RED. RED on base: the A2L input
+        does not ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            panel.set_blocks(Flow(name="clear_case", blocks=[block]))
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            need(modal, "#flow_edit_a2l_ref", Input).value = raw
+            await _press_labeled(modal, pilot, "save")
+            await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+            blocks = _chain(panel)
+            return blocks[0], fps.flow_to_dict(Flow(name="w", blocks=blocks))["blocks"][0]
+    
+>       saved, wire = run(tmp_path, body)
+                      ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:1076: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1070: in body
+    need(modal, "#flow_edit_a2l_ref", Input).value = raw
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+___________ test_tc_fb_a2l_15_edit_refuses_hostile_a2l_paths[drive] ____________
+[gw0] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw0/test_tc_fb_a2l_15_edit_refuses0')
+raw = 'C:drive.a2l'
+
+    @pytest.mark.parametrize("raw", HOSTILE_ARMS, ids=["nul", "escape", "drive"])
+    def test_tc_fb_a2l_15_edit_refuses_hostile_a2l_paths(tmp_path: Path, raw: str) -> None:
+        """TC-FB-A2L-15 (R-FB-A2L.15): a NUL, an escaping path and a
+        drive-relative path in ``#flow_edit_a2l_ref`` (3/3 hostile inputs) all
+        refuse the Save INSIDE the modal — the modal stays open,
+        ``#block_edit_refusal`` is non-empty, and the chain is unchanged.
+    
+        Mutant control: skipping the NUL check or skipping ``dict_to_flow``'s
+        ``a2l_ref`` validation dismisses the modal / mutates the chain → RED.
+        E3-R7 pins the ``Edit refused: [FLOW-UNSAFE-REF]`` prefix for the NUL arm.
+        RED on base: there is no A2L input.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            block = SourceBlock("prg.s19", a2l_ref="firmware.a2l")
+            panel.set_blocks(Flow(name="hostile_edit", blocks=[block]))
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            need(modal, "#flow_edit_a2l_ref", Input).value = raw
+            await _press_labeled(modal, pilot, "save")
+            await settle(pilot, 3)
+            topped = type(app.screen).__name__
+            refusal = need(modal, "#block_edit_refusal", Static)
+            return topped, _plain(refusal), _chain(panel)
+    
+>       topped, refusal, blocks = run(tmp_path, body)
+                                  ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:1114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1107: in body
+    need(modal, "#flow_edit_a2l_ref", Input).value = raw
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+_ test_tc_fb_a2l_13_edit_prefills_saves_and_preserves_unexposed_fields[source] _
+[gw1] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw1/test_tc_fb_a2l_13_edit_prefill0')
+block = SourceBlock(image_ref='img.s19', file_type='hex', a2l_ref='firmware.a2l', kind='source')
+role = 'A2L default', colour = '#7dd3fc'
+
+    @pytest.mark.parametrize("block,role,colour", EDIT_ARMS, ids=["source", "patch"])
+    def test_tc_fb_a2l_13_edit_prefills_saves_and_preserves_unexposed_fields(
+        tmp_path: Path, block, role, colour
+    ) -> None:
+        """TC-FB-A2L-13 (R-FB-A2L.13): Edit Block on a LOAD and on a PATCH
+        (2/2 kinds) shows one A2L input prefilled with the block's current
+        reference, labeled ``A2L default`` cyan / ``A2L override`` purple, and
+        saves a valid edited reference while preserving the unexposed fields
+        (the LOAD's ``file_type="hex"``).
+    
+        Mutant control: dropping ``a2l_ref`` or overwriting ``file_type`` in
+        ``_candidate_wire`` turns the saved-block assertion RED. RED on base: the
+        modal has one input and never exposes ``a2l_ref``.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            panel.set_blocks(Flow(name="edit_case", blocks=[block]))
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            field = need(modal, "#flow_edit_a2l_ref", Input)
+            before = field.value
+            labels = [
+                widget
+                for widget in modal.query(Label)
+                if _plain(widget).strip() == role
+            ]
+            assert len(labels) == 1, (
+                f"the modal must label the A2L row {role!r}: "
+                f"{[_plain(w) for w in modal.query(Label)]!r}"
+            )
+            _assert_role_colour(app, labels[0], colour, f"the {role} edit label")
+            field.value = "new.a2l"
+            await _press_labeled(modal, pilot, "save")
+            await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+            return before, _chain(panel)
+    
+>       before, blocks = run(tmp_path, body)
+                         ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:1027: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1010: in body
+    field = need(modal, "#flow_edit_a2l_ref", Input)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+_ test_tc_fb_a2l_13_edit_prefills_saves_and_preserves_unexposed_fields[patch] __
+[gw6] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw6/test_tc_fb_a2l_13_edit_prefill0')
+block = PatchBlock(change_doc_ref='calib_hotfix.json', a2l_ref='firmware.a2l', kind='patch')
+role = 'A2L override', colour = '#b565f3'
+
+    @pytest.mark.parametrize("block,role,colour", EDIT_ARMS, ids=["source", "patch"])
+    def test_tc_fb_a2l_13_edit_prefills_saves_and_preserves_unexposed_fields(
+        tmp_path: Path, block, role, colour
+    ) -> None:
+        """TC-FB-A2L-13 (R-FB-A2L.13): Edit Block on a LOAD and on a PATCH
+        (2/2 kinds) shows one A2L input prefilled with the block's current
+        reference, labeled ``A2L default`` cyan / ``A2L override`` purple, and
+        saves a valid edited reference while preserving the unexposed fields
+        (the LOAD's ``file_type="hex"``).
+    
+        Mutant control: dropping ``a2l_ref`` or overwriting ``file_type`` in
+        ``_candidate_wire`` turns the saved-block assertion RED. RED on base: the
+        modal has one input and never exposes ``a2l_ref``.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            panel.set_blocks(Flow(name="edit_case", blocks=[block]))
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            field = need(modal, "#flow_edit_a2l_ref", Input)
+            before = field.value
+            labels = [
+                widget
+                for widget in modal.query(Label)
+                if _plain(widget).strip() == role
+            ]
+            assert len(labels) == 1, (
+                f"the modal must label the A2L row {role!r}: "
+                f"{[_plain(w) for w in modal.query(Label)]!r}"
+            )
+            _assert_role_colour(app, labels[0], colour, f"the {role} edit label")
+            field.value = "new.a2l"
+            await _press_labeled(modal, pilot, "save")
+            await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+            return before, _chain(panel)
+    
+>       before, blocks = run(tmp_path, body)
+                         ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:1027: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1010: in body
+    field = need(modal, "#flow_edit_a2l_ref", Input)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+__________ test_tc_fb_a2l_14_edit_blank_removes_a2l_ref[patch-empty] ___________
+[gw4] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw4/test_tc_fb_a2l_14_edit_blank_r1')
+block = PatchBlock(change_doc_ref='calib_hotfix.json', a2l_ref='firmware.a2l', kind='patch')
+raw = ''
+
+    @pytest.mark.parametrize(
+        "block,raw",
+        CLEAR_ARMS,
+        ids=["source-empty", "source-spaces", "patch-empty", "patch-spaces"],
+    )
+    def test_tc_fb_a2l_14_edit_blank_removes_a2l_ref(tmp_path: Path, block, raw: str) -> None:
+        """TC-FB-A2L-14 (R-FB-A2L.14): clearing the A2L input to ``""`` or
+        ``"   "`` in Edit Block and pressing Save (2/2 kinds × 2 blank forms)
+        saves cleanly with ``block.a2l_ref is None`` and ``"a2l_ref"`` absent from
+        the serialised wire.
+    
+        Mutant control: writing ``candidate["a2l_ref"] = ""`` instead of popping
+        makes ``dict_to_flow`` refuse the Save → RED. RED on base: the A2L input
+        does not ship.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            panel.set_blocks(Flow(name="clear_case", blocks=[block]))
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            need(modal, "#flow_edit_a2l_ref", Input).value = raw
+            await _press_labeled(modal, pilot, "save")
+            await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+            blocks = _chain(panel)
+            return blocks[0], fps.flow_to_dict(Flow(name="w", blocks=blocks))["blocks"][0]
+    
+>       saved, wire = run(tmp_path, body)
+                      ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:1076: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1070: in body
+    need(modal, "#flow_edit_a2l_ref", Input).value = raw
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+_____ test_tc_fb_a2l_16_execution_lane_paints_a2l_badges_and_grows_height ______
+[gw3] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw3/test_tc_fb_a2l_16_execution_la0')
+
+    def test_tc_fb_a2l_16_execution_lane_paints_a2l_badges_and_grows_height(
+        tmp_path: Path,
+    ) -> None:
+        """TC-FB-A2L-16 (R-FB-A2L.16): across parallel lanes Flow Execution paints
+        a read-only colored A2L line — ``a2l <ref>`` cyan for a LOAD default,
+        purple for a PATCH override, light blue ``a2l ← #<n> <ref>`` for a PATCH
+        inherit — grows the lane by one row so the status line is never clipped,
+        and leaves a lane with no A2L at the base height (4/4 states).
+    
+        The ``_fx_card_a2l_text`` prefix-preserving clamp (E3-R5) is pinned at
+        ``inner=17``; the ``_repaint_lane`` / ``.fx-card-a2l`` sync (E3-R6) is
+        pinned by resizing the terminal and re-reading both the widget and
+        ``lane_paint_plain``.
+    
+        Mutant control: omitting ``_lane_height``'s +1 or omitting the badge
+        turns the height / visibility arm RED. RED on base: the panel never reads
+        ``a2l_ref``.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            default_ref = "firmware.a2l"
+            override_ref = "cal_override.a2l"
+            long_ref = "very_long_firmware_name.a2l"
+            panel.add_lane(
+                "pn_default",
+                Flow(name="pn_default", blocks=[SourceBlock("prg.s19", a2l_ref=default_ref)]),
+            )
+            panel.add_lane(
+                "pn_override",
+                Flow(
+                    name="pn_override",
+                    blocks=[PatchBlock("calib_hotfix.json", a2l_ref=override_ref)],
+                ),
+            )
+            panel.add_lane(
+                "pn_inherit",
+                Flow(
+                    name="pn_inherit",
+                    blocks=[
+                        SourceBlock("prg.s19", a2l_ref=long_ref),
+                        PatchBlock("calib_hotfix.json"),
+                    ],
+                ),
+            )
+            panel.add_lane(
+                "pn_none",
+                Flow(name="pn_none", blocks=[SourceBlock("prg.s19")]),
+            )
+            await settle(pilot, 6)
+            heights = [panel._lane_height(index) for index in range(4)]
+            badges = []
+            for index in range(4):
+                badges.append(
+                    [
+                        _plain(widget)
+                        for widget in panel.query(f"#fx_lane_{index} .fx-card-a2l")
+                    ]
+                )
+            paints = [panel.lane_paint_plain(index) for index in range(4)]
+            # E3-R6: resize and re-read both seams.
+            await pilot.resize_terminal(200, 60)
+            await settle(pilot, 6)
+            resized = [
+                [_plain(widget) for widget in panel.query(f"#fx_lane_{index} .fx-card-a2l")]
+                for index in range(4)
+            ]
+            resized_paints = [panel.lane_paint_plain(index) for index in range(4)]
+            runs = []
+            for index in range(4):
+                for widget in panel.query(f"#fx_lane_{index} .fx-card-a2l"):
+                    runs.extend(_strip_runs(app, widget))
+            return heights, badges, paints, resized, resized_paints, runs
+    
+        heights, badges, paints, resized, resized_paints, runs = run_fx(tmp_path, body)
+        base_height = heights[3]
+>       assert heights[0] == base_height + 1, (
+            f"an A2L lane must grow by one row: {heights!r}"
+        )
+E       AssertionError: an A2L lane must grow by one row: [5, 5, 5, 5]
+E       assert 5 == (5 + 1)
+
+tests/test_fb_a2l_ui.py:1205: AssertionError
+____________ test_tc_fb_a2l_15_edit_refuses_hostile_a2l_paths[nul] _____________
+[gw2] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw2/test_tc_fb_a2l_15_edit_refuses0')
+raw = 'bad\x00.a2l'
+
+    @pytest.mark.parametrize("raw", HOSTILE_ARMS, ids=["nul", "escape", "drive"])
+    def test_tc_fb_a2l_15_edit_refuses_hostile_a2l_paths(tmp_path: Path, raw: str) -> None:
+        """TC-FB-A2L-15 (R-FB-A2L.15): a NUL, an escaping path and a
+        drive-relative path in ``#flow_edit_a2l_ref`` (3/3 hostile inputs) all
+        refuse the Save INSIDE the modal — the modal stays open,
+        ``#block_edit_refusal`` is non-empty, and the chain is unchanged.
+    
+        Mutant control: skipping the NUL check or skipping ``dict_to_flow``'s
+        ``a2l_ref`` validation dismisses the modal / mutates the chain → RED.
+        E3-R7 pins the ``Edit refused: [FLOW-UNSAFE-REF]`` prefix for the NUL arm.
+        RED on base: there is no A2L input.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            block = SourceBlock("prg.s19", a2l_ref="firmware.a2l")
+            panel.set_blocks(Flow(name="hostile_edit", blocks=[block]))
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            need(modal, "#flow_edit_a2l_ref", Input).value = raw
+            await _press_labeled(modal, pilot, "save")
+            await settle(pilot, 3)
+            topped = type(app.screen).__name__
+            refusal = need(modal, "#block_edit_refusal", Static)
+            return topped, _plain(refusal), _chain(panel)
+    
+>       topped, refusal, blocks = run(tmp_path, body)
+                                  ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:1114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1107: in body
+    need(modal, "#flow_edit_a2l_ref", Input).value = raw
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+_____________ test_at_fb_a2l_01_full_symbol_funnel_flow_end_to_end _____________
+[gw1] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw1/test_at_fb_a2l_01_full_symbol_0')
+
+    def test_at_fb_a2l_01_full_symbol_funnel_flow_end_to_end(tmp_path: Path) -> None:
+        """AT-FB-A2L-01 (US-FB-A2L-01): end-to-end Flow Builder journey proving
+        R-FB-ADD.17, R-FB-A2L.1, R-FB-A2L.2, R-FB-A2L.3, R-FB-A2L.5, R-FB-A2L.7,
+        R-FB-A2L.8, R-FB-A2L.9, R-FB-A2L.10, R-FB-A2L.11, R-FB-A2L.13, R-FB-A2L.14.
+        """
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=SIZE) as pilot:
+                await settle(pilot)
+                project_dir = await flow_project(app)
+                _plant_a2l_fixtures(project_dir)
+                panel = await open_flow_builder(app, pilot)
+                pipeline = _need(panel, "#flow_pipeline", Static)
+                assert len(panel._blocks) == 0 and "in · a2l" not in _plain(pipeline)
+    
+                # (a) LOAD -> Browse firmware.a2l -> Add (cyan default + origin).
+                await _choose_kind(pilot, panel, BLOCK_SOURCE)
+                assert is_displayed(_need(panel, "#flow_a2l_row"))
+                a2l_label = _need(panel, "#flow_a2l_label", Label)
+                assert _plain(a2l_label).strip() == "A2L default"
+                assert _strip_runs_matching(app, a2l_label, "A2L default", st.CYAN)
+    
+                _need(panel, "#flow_ref", Input).value = "base.s19"
+                await _browse_pick(app, pilot, panel, "flow_a2l_browse", "firmware.a2l")
+                assert _need(panel, "#flow_a2l_ref", Input).value == "firmware.a2l" and len(panel._blocks) == 0
+    
+                _need(panel, "#flow_add", Button).press()
+                await settled(pilot, lambda: len(panel._blocks) == 1, "LOAD block added")
+                await settle(pilot, 2)
+                assert _need(panel, "#flow_a2l_ref", Input).value == "" and panel._blocks[0].a2l_ref == "firmware.a2l"
+                pipe_text = _plain(pipeline)
+                assert "in · a2l default" in pipe_text and "↳ a2l project: firmware.a2l" in pipe_text
+                assert _strip_runs_matching(app, pipeline, "in · a2l default", st.CYAN)
+                assert _strip_runs_matching(app, pipeline, "firmware.a2l", st.CYAN, bold=True)
+    
+                # (b) PATCH with blank A2L inherits from LOAD #1 (light blue).
+                await _choose_kind(pilot, panel, BLOCK_PATCH)
+                assert is_displayed(_need(panel, "#flow_a2l_row"))
+                assert _plain(a2l_label).strip() == "A2L override"
+                assert _strip_runs_matching(app, a2l_label, "A2L override", st.PURPLE)
+                _need(panel, "#flow_ref", Input).value = "sym_funnel.json"
+                _need(panel, "#flow_a2l_ref", Input).value = ""
+                _need(panel, "#flow_add", Button).press()
+                await settled(pilot, lambda: len(panel._blocks) == 2, "PATCH block added")
+                await settle(pilot, 2)
+                assert panel._blocks[1].a2l_ref is None
+                pipe_text = _plain(pipeline)
+                assert "in · a2l inherit" in pipe_text and "← #1 firmware.a2l" in pipe_text
+                assert _strip_runs_matching(app, pipeline, "← #1 firmware.a2l", st.LBLUE)
+    
+                # (c) Edit Block #2 -> Browse cal_override.a2l -> Save (purple override + origin).
+                modal = await _open_edit(app, pilot, panel, "2")
+                assert any("A2L override" in _plain(lbl) for lbl in modal.query(Label))
+                assert _need(modal, "#flow_edit_a2l_ref", Input).value == ""
+                await _browse_pick(app, pilot, modal, "flow_edit_a2l_browse", "cal_override.a2l")
+                assert _need(modal, "#flow_edit_a2l_ref", Input).value == "cal_override.a2l"
+                _need(modal, "#flow_edit_save", Button).press()
+                await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+                await settle(pilot, 2)
+                assert panel._blocks[1].a2l_ref == "cal_override.a2l" and panel._blocks[0].file_type == "s19"
+                pipe_text = _plain(pipeline)
+                assert "in · a2l override" in pipe_text and "↳ a2l project: cal_override.a2l" in pipe_text
+                assert "in · a2l inherit" not in pipe_text
+                assert _strip_runs_matching(app, pipeline, "in · a2l override", st.PURPLE)
+                assert _strip_runs_matching(app, pipeline, "cal_override.a2l", st.PURPLE, bold=True)
+    
+                # (d) Edit Block #2 -> prefill -> clear -> Save restores inherit.
+                modal = await _open_edit(app, pilot, panel, "2")
+                assert _need(modal, "#flow_edit_a2l_ref", Input).value == "cal_override.a2l"
+                _need(modal, "#flow_edit_a2l_ref", Input).value = ""
+                _need(modal, "#flow_edit_save", Button).press()
+                await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+                await settle(pilot, 2)
+                assert panel._blocks[1].a2l_ref is None
+                pipe_text = _plain(pipeline)
+                assert "in · a2l inherit" in pipe_text and "← #1 firmware.a2l" in pipe_text
+                assert "in · a2l override" not in pipe_text
+                assert _strip_runs_matching(app, pipeline, "← #1 firmware.a2l", st.LBLUE)
+    
+                # (e) Add WRITE-OUT, add funnel VAL=5A (0x5A == 90), Save, Run, verify S19 bytes.
+                await _choose_kind(pilot, panel, BLOCK_WRITE_OUT)
+                assert not is_displayed(_need(panel, "#flow_a2l_row"))
+                _need(panel, "#flow_ref", Input).value = "patched.s19"
+                _need(panel, "#flow_add", Button).press()
+                await settled(pilot, lambda: len(panel._blocks) == 3, "WRITE-OUT block added")
+    
+                _need(panel, "#flow_funnel_toggle", Button).press()
+                await settled(pilot, lambda: is_displayed(_need(panel, "#flow_funnel_editor")), "funnel visible")
+                _need(panel, "#flow_funnel_name", Input).value = "VAL"
+                _need(panel, "#flow_funnel_value", Input).value = "5A"
+                _need(panel, "#flow_funnel_add", Button).press()
+                await settled(pilot, lambda: ("VAL", "5A") in panel._funnel, "VAL funnel added")
+    
+                _need(panel, "#flow_save", Button).press()
+                save_modal = await _wait_modal(app, pilot, "SaveFlowScreen")
+                _need(save_modal, "#flow_save_name", Input).value = "sym_funnel"
+                _need(save_modal, "#flow_save_ok", Button).press()
+                await _wait_modal_closed(app, pilot, "SaveFlowScreen")
+                saved_path = project_dir / FLOWS_SUBDIR / "sym_funnel.json"
+                await settled(pilot, saved_path.is_file, "sym_funnel.json saved")
+                wire = json.loads(saved_path.read_text(encoding="utf-8"))
+                assert wire["blocks"][0]["a2l_ref"] == "firmware.a2l"
+                assert "a2l_ref" not in wire["blocks"][1] and wire["funnel"] == [["VAL", "5A"]]
+    
+                out_path = project_dir / "patched.s19"
+                assert not out_path.exists()
+                _need(panel, "#flow_run", Button).press()
+                await settled(
+                    pilot,
+                    lambda: out_path.is_file() and bool(panel.query("#flow_result .flow-banner")),
+                    "flow run wrote patched.s19",
+                )
+                mem = _read_s19_bytes(out_path)
+                assert mem[0x1001] == 0x5A and mem[0x1002] == 0x03
+                assert mem[0x1000] == 0x01 and mem[0x1003] == 0x04
+    
+>       asyncio.run(_drive())
+
+tests/test_fb_a2l_at.py:331: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_at.py:232: in _drive
+    assert is_displayed(_need(panel, "#flow_a2l_row"))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_row'
+kind = None
+
+    def _need(root, selector: str, kind=None):
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_row: expected 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_at.py:87: AssertionError
+___________ test_tc_fb_a2l_15_edit_refuses_hostile_a2l_paths[escape] ___________
+[gw6] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw6/test_tc_fb_a2l_15_edit_refuses0')
+raw = '../escape.a2l'
+
+    @pytest.mark.parametrize("raw", HOSTILE_ARMS, ids=["nul", "escape", "drive"])
+    def test_tc_fb_a2l_15_edit_refuses_hostile_a2l_paths(tmp_path: Path, raw: str) -> None:
+        """TC-FB-A2L-15 (R-FB-A2L.15): a NUL, an escaping path and a
+        drive-relative path in ``#flow_edit_a2l_ref`` (3/3 hostile inputs) all
+        refuse the Save INSIDE the modal — the modal stays open,
+        ``#block_edit_refusal`` is non-empty, and the chain is unchanged.
+    
+        Mutant control: skipping the NUL check or skipping ``dict_to_flow``'s
+        ``a2l_ref`` validation dismisses the modal / mutates the chain → RED.
+        E3-R7 pins the ``Edit refused: [FLOW-UNSAFE-REF]`` prefix for the NUL arm.
+        RED on base: there is no A2L input.
+        """
+    
+        async def body(app, pilot, panel, project_dir):
+            block = SourceBlock("prg.s19", a2l_ref="firmware.a2l")
+            panel.set_blocks(Flow(name="hostile_edit", blocks=[block]))
+            await settle(pilot, 3)
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 2)
+            need(modal, "#flow_edit_a2l_ref", Input).value = raw
+            await _press_labeled(modal, pilot, "save")
+            await settle(pilot, 3)
+            topped = type(app.screen).__name__
+            refusal = need(modal, "#block_edit_refusal", Static)
+            return topped, _plain(refusal), _chain(panel)
+    
+>       topped, refusal, blocks = run(tmp_path, body)
+                                  ^^^^^^^^^^^^^^^^^^^
+
+tests/test_fb_a2l_ui.py:1114: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1107: in body
+    need(modal, "#flow_edit_a2l_ref", Input).value = raw
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+___________ test_at_fb_a2l_03_hostile_a2l_inputs_across_all_surfaces ___________
+[gw3] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw3/test_at_fb_a2l_03_hostile_a2l_0')
+
+    def test_at_fb_a2l_03_hostile_a2l_inputs_across_all_surfaces(tmp_path: Path) -> None:
+        """AT-FB-A2L-03 (US-FB-A2L-01): hostile A2L inputs across every shipped
+        surface verifying R-FB-A2L.6, R-FB-A2L.12, R-FB-A2L.15, R-FB-A2L.17.
+        """
+        hostile = HOSTILE_CONTENT + HOSTILE_C1
+        _safe_text = getattr(importlib.import_module("s19_app.utils"), "safe_text")
+        assert "[" in _safe_text(hostile).plain
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=SIZE) as pilot:
+                await settle(pilot)
+                project_dir = await flow_project(app)
+                _plant_a2l_fixtures(project_dir)
+                panel = await open_flow_builder(app, pilot)
+                notice = _need(panel, "#flow_wiring_notice", Static)
+                pipeline = _need(panel, "#flow_pipeline", Static)
+    
+                # (a) Add-form NUL refusal on LOAD and PATCH (chain stays empty).
+                assert len(panel._blocks) == 0
+                for kind, ref_val, expected in (
+                    (BLOCK_SOURCE, "base.s19", f"Add refused: [{FLOW_UNSAFE_REF}] LOAD A2L default holds a NUL character - not a path"),
+                    (BLOCK_PATCH, "sym_patch_inh.json", f"Add refused: [{FLOW_UNSAFE_REF}] PATCH A2L override holds a NUL character - not a path"),
+                ):
+                    await _choose_kind(pilot, panel, kind)
+                    _need(panel, "#flow_ref", Input).value = ref_val
+                    a2l_in = _need(panel, "#flow_a2l_ref", Input)
+                    a2l_in.value = "bad\x00.a2l"
+                    assert "\x00" in a2l_in.value
+                    _need(panel, "#flow_add", Button).press()
+                    await settled(pilot, lambda: is_displayed(notice) and bool(_plain(notice).strip()), f"{kind} NUL refusal")
+                    assert len(panel._blocks) == 0 and _plain(notice).strip() == expected and "\x00" not in _plain(notice)
+    
+                # (b) Edit Block refuses NUL, path escape, and drive-relative refs.
+                originals = [SourceBlock("base.s19", a2l_ref="firmware.a2l"), PatchBlock("sym_patch_inh.json")]
+                panel.set_blocks(Flow(name="edit_guard", blocks=list(originals)))
+                await settle(pilot, 3)
+                modal = await _open_edit(app, pilot, panel, "2")
+                refusal_w = _need(modal, "#block_edit_refusal", Static)
+                nul_refusal = f"Edit refused: [{FLOW_UNSAFE_REF}] PATCH A2L override holds a NUL character - not a path"
+                for bad_ref in ("bad\x00.a2l", "../escape.a2l", "C:drive.a2l"):
+                    _need(modal, "#flow_edit_a2l_ref", Input).value = bad_ref
+                    _need(modal, "#flow_edit_save", Button).press()
+                    await settle(pilot, 3)
+                    assert type(app.screen).__name__ == "FlowBlockEditScreen" and is_displayed(refusal_w)
+                    refusal_text = _plain(refusal_w).strip()
+                    assert refusal_text.startswith("Edit refused:") and "\x00" not in refusal_text
+                    assert (refusal_text == nul_refusal) if "\x00" in bad_ref else (refusal_text != nul_refusal)
+                    assert list(panel._blocks) == originals
+                _need(modal, "#flow_edit_cancel", Button).press()
+                await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+                assert list(panel._blocks) == originals
+    
+                # (c) Missing explicit a2l_ref paints bold RED (#fd8383) on LOAD & PATCH.
+                panel.set_blocks(Flow(name="missing_a2l", blocks=[
+                    SourceBlock("base.s19", a2l_ref="ghost_load.a2l"),
+                    PatchBlock("sym_patch_inh.json", a2l_ref="ghost_patch.a2l"),
+                ]))
+                await settle(pilot, 4)
+                pipe_text = _plain(pipeline)
+                assert "✗ missing a2l: ghost_load.a2l" in pipe_text and "✗ missing a2l: ghost_patch.a2l" in pipe_text
+                assert _strip_runs_matching(app, pipeline, "✗ missing a2l: ghost_load.a2l", st.RED, bold=True)
+                assert _strip_runs_matching(app, pipeline, "✗ missing a2l: ghost_patch.a2l", st.RED, bold=True)
+    
+                # (d) HOSTILE_CONTENT + HOSTILE_C1 across Builder, Edit Block, Execution.
+                write_flow(project_dir, "hostile_a2l", [
+                    SourceBlock("base.s19", a2l_ref=hostile), PatchBlock("sym_patch_inh.json", a2l_ref=hostile),
+                    PatchBlock("sym_patch_inh.json"), WriteOutBlock("out_hostile.s19"),
+                ])
+                await load_flow(app, pilot, "hostile_a2l")
+                await settle(pilot, 3)
+                assert panel._flow_name == "hostile_a2l" and len(panel._blocks) == 4
+                builder_rows = "\n".join(painted_rows(app, pipeline))
+                assert "[" in builder_rows and not CONTROL_CHARS_RE.search(builder_rows)
+                assert _foreign_spans(app, pipeline) == []
+    
+                modal = await _open_edit(app, pilot, panel, "1")
+                assert "[" in _need(modal, "#flow_edit_a2l_ref", Input).value
+                modal_rows = "\n".join(painted_rows(app, modal))
+                assert "[" in modal_rows and not CONTROL_CHARS_RE.search(modal_rows)
+                for w in list(modal.query(Static)) + list(modal.query(Label)):
+                    assert _foreign_spans(app, w) == [], f"foreign span on {w.id!r}"
+                _need(modal, "#flow_edit_cancel", Button).press()
+                await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+    
+                fx_panel = await open_flow_execution(app, pilot)
+                await import_flow(app, pilot, "hostile_a2l")
+                await settled(pilot, lambda: fx_panel.lane_count() == 1 and app.query_one("#fx_lane_0").region.width > 0, "hostile lane laid out")
+                await settle(pilot, 3)
+                fx_badges = list(fx_panel.query("#fx_lane_0 .fx-card-a2l"))
+                assert len(fx_badges) == 3
+                lane_rows = "\n".join(painted_rows(app, fx_panel.query_one("#fx_lane_0")))
+                assert "[" in fx_panel.lane_paint_plain(0) and not CONTROL_CHARS_RE.search(lane_rows)
+                for badge in fx_badges:
+                    assert _foreign_spans(app, badge) == []
+    
+>       asyncio.run(_drive())
+
+tests/test_fb_a2l_at.py:497: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_at.py:427: in _drive
+    a2l_in = _need(panel, "#flow_a2l_ref", Input)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBuilderPanel(id='flow_panel'), selector = '#flow_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def _need(root, selector: str, kind=None):
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected 1 widget, found {len(found)}"
+E       AssertionError: #flow_a2l_ref: expected 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_at.py:87: AssertionError
+_______ test_tc_fb_a2l_17_hostile_a2l_renders_literally_on_all_surfaces ________
+[gw0] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw0/test_tc_fb_a2l_17_hostile_a2l_0')
+
+    def test_tc_fb_a2l_17_hostile_a2l_renders_literally_on_all_surfaces(
+        tmp_path: Path,
+    ) -> None:
+        """TC-FB-A2L-17 (R-FB-A2L.17): a reference carrying ``HOSTILE_CONTENT +
+        HOSTILE_C1`` (markup brackets, link, click action and C0/C1 bytes)
+        renders literally on all 3 surfaces — ``FlowBuilderPanel`` card,
+        ``FlowBlockEditScreen`` prefill and ``FlowExecutionPanel`` badge — with 0
+        ``MarkupError``, 0 foreign span colours/links/actions and 0 control
+        characters painted.
+    
+        Mutant control: passing ``block.a2l_ref`` through ``Text.from_markup``
+        without ``safe_text`` raises ``MarkupError`` or paints a foreign span →
+        RED. RED on base: no surface paints ``a2l_ref``.
+        """
+        hostile = HOSTILE_CONTENT + HOSTILE_C1
+    
+        async def body(app, pilot, panel, project_dir):
+            panel.set_blocks(
+                Flow(name="hostile_a2l", blocks=[SourceBlock("prg.s19", a2l_ref=hostile)])
+            )
+            await settle(pilot, 4)
+            pipeline = _pipeline_widget(panel)
+            builder = (_plain(pipeline), pipeline.render())
+    
+            modal = await _open_edit(app, pilot, panel, "1")
+            await settle(pilot, 3)
+            prefilled = need(modal, "#flow_edit_a2l_ref", Input).value
+            modal_render = need(modal, "#flow_edit_a2l_ref", Input).render()
+            modal_text = prefilled
+            await _press_labeled(modal, pilot, "cancel")
+            await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
+    
+            fx = await open_flow_execution(app, pilot)
+            fx.add_lane(
+                "hostile_lane",
+                Flow(name="hostile_lane", blocks=[SourceBlock("prg.s19", a2l_ref=hostile)]),
+            )
+            await settle(pilot, 6)
+            lane_text = fx.lane_paint_plain(0)
+            badge_widgets = list(fx.query("#fx_lane_0 .fx-card-a2l"))
+            badge_renders = [widget.render() for widget in badge_widgets]
+            return builder, prefilled, modal_text, modal_render, lane_text, badge_renders
+    
+>       builder, prefilled, modal_text, modal_render, lane_text, badge_renders = run(
+            tmp_path, body, size=(220, 60)
+        )
+
+tests/test_fb_a2l_ui.py:1312: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_fb_a2l_ui.py:124: in run
+    return asyncio.run(_drive())
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:122: in _drive
+    return await body(app, pilot, panel, project_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_fb_a2l_ui.py:1295: in body
+    prefilled = need(modal, "#flow_edit_a2l_ref", Input).value
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = FlowBlockEditScreen(), selector = '#flow_edit_a2l_ref'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+E       AssertionError: #flow_edit_a2l_ref: expected exactly 1 widget, found 0
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_fb_a2l_ui.py:149: AssertionError
+___________ test_at_fb_a2l_02_flow_execution_parallel_lanes_with_a2l ___________
+[gw5] linux -- Python 3.11.18 ~/miniconda3/envs/s19ci/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-38/popen-gw5/test_at_fb_a2l_02_flow_executi0')
+
+    def test_at_fb_a2l_02_flow_execution_parallel_lanes_with_a2l(tmp_path: Path) -> None:
+        """AT-FB-A2L-02 (US-FB-A2L-01): parallel Flow Execution lanes verifying
+        R-FB-A2L.10, R-FB-A2L.16.
+        """
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=SIZE) as pilot:
+                await settle(pilot)
+                project_dir = await flow_project(app)
+                _plant_a2l_fixtures(project_dir)
+                write_flow(project_dir, "lane_inherit", [
+                    SourceBlock("base.s19", a2l_ref="firmware.a2l"),
+                    PatchBlock("sym_patch_inh.json"), WriteOutBlock("out_inh.s19"),
+                ])
+                write_flow(project_dir, "lane_override", [
+                    SourceBlock("base.s19", a2l_ref="firmware.a2l"),
+                    PatchBlock("sym_patch_ovr.json", a2l_ref="cal_override.a2l"), WriteOutBlock("out_ovr.s19"),
+                ])
+                write_flow(project_dir, "lane_baseline", [
+                    SourceBlock("base.s19"), PatchBlock("addr_patch.json"), WriteOutBlock("out_base.s19"),
+                ])
+    
+                panel = await open_flow_execution(app, pilot)
+                assert panel.lane_count() == 0
+                for stem in ("lane_inherit", "lane_override", "lane_baseline"):
+                    await import_flow(app, pilot, stem)
+                await settled(pilot, lambda: all(app.query_one(f"#fx_lane_{i}").region.width > 0 for i in range(3)), "lanes laid out")
+                await settle(pilot, 3)
+    
+                h0, h1, h2 = panel._lane_height(0), panel._lane_height(1), panel._lane_height(2)
+                assert h0 == h2 + 1 and h1 == h2 + 1, f"heights: {(h0, h1, h2)}"
+    
+                b0 = list(panel.query("#fx_lane_0 .fx-card-a2l"))
+                b1 = list(panel.query("#fx_lane_1 .fx-card-a2l"))
+                assert len(b0) == 2 and len(b1) == 2 and list(panel.query("#fx_lane_2 .fx-card-a2l")) == []
+                assert all(isinstance(w, Static) and not isinstance(w, (Input, Button)) for w in b0 + b1)
+                assert list(panel.query("#fx_card_0_2 .fx-card-a2l")) == []
+                assert list(panel.query("#fx_card_1_2 .fx-card-a2l")) == []
+    
+                assert _strip_runs_matching(app, _need(panel, "#fx_card_0_0 .fx-card-a2l", Static), "a2l firmware.a2l", st.CYAN)
+                assert _strip_runs_matching(app, _need(panel, "#fx_card_0_1 .fx-card-a2l", Static), "a2l ← #1", st.LBLUE)
+                assert _strip_runs_matching(app, _need(panel, "#fx_card_1_0 .fx-card-a2l", Static), "a2l firmware.a2l", st.CYAN)
+                assert _strip_runs_matching(app, _need(panel, "#fx_card_1_1 .fx-card-a2l", Static), "a2l cal_override.a2l", st.PURPLE)
+    
+                p0, p1, p2 = panel.lane_paint_plain(0), panel.lane_paint_plain(1), panel.lane_paint_plain(2)
+                assert "a2l firmware.a2l" in p0 and "a2l ← #1" in p0
+                assert "a2l firmware.a2l" in p1 and "a2l cal_override.a2l" in p1 and "a2l" not in p2
+                assert all(not (project_dir / f).exists() for f in ("out_inh.s19", "out_ovr.s19", "out_base.s19"))
+    
+                await run_lanes(app, pilot, panel)
+                await settle(pilot, 3)
+                for lane_i in range(3):
+                    for card_j in range(3):
+                        assert _need(panel, f"#fx_card_{lane_i}_{card_j} .fx-card-status", Static).region.height >= 1
+                    assert "ok" in panel.lane_paint_plain(lane_i)
+    
+                mem_inh, mem_ovr, mem_base = (
+                    _read_s19_bytes(project_dir / f) for f in ("out_inh.s19", "out_ovr.s19", "out_base.s19")
+                )
+                assert mem_inh[0x1001] == 0x5A and mem_inh[0x1002] == 0x03
+                assert mem_ovr[0x1002] == 0x5A and mem_ovr[0x1001] == 0x02
+                assert mem_base[0x1000] == 0xAA and mem_base[0x1001] == 0x02 and mem_base[0x1002] == 0x03
+    
+>       asyncio.run(_drive())
+
+tests/test_fb_a2l_at.py:398: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniconda3/envs/s19ci/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=SIZE) as pilot:
+            await settle(pilot)
+            project_dir = await flow_project(app)
+            _plant_a2l_fixtures(project_dir)
+            write_flow(project_dir, "lane_inherit", [
+                SourceBlock("base.s19", a2l_ref="firmware.a2l"),
+                PatchBlock("sym_patch_inh.json"), WriteOutBlock("out_inh.s19"),
+            ])
+            write_flow(project_dir, "lane_override", [
+                SourceBlock("base.s19", a2l_ref="firmware.a2l"),
+                PatchBlock("sym_patch_ovr.json", a2l_ref="cal_override.a2l"), WriteOutBlock("out_ovr.s19"),
+            ])
+            write_flow(project_dir, "lane_baseline", [
+                SourceBlock("base.s19"), PatchBlock("addr_patch.json"), WriteOutBlock("out_base.s19"),
+            ])
+    
+            panel = await open_flow_execution(app, pilot)
+            assert panel.lane_count() == 0
+            for stem in ("lane_inherit", "lane_override", "lane_baseline"):
+                await import_flow(app, pilot, stem)
+            await settled(pilot, lambda: all(app.query_one(f"#fx_lane_{i}").region.width > 0 for i in range(3)), "lanes laid out")
+            await settle(pilot, 3)
+    
+            h0, h1, h2 = panel._lane_height(0), panel._lane_height(1), panel._lane_height(2)
+>           assert h0 == h2 + 1 and h1 == h2 + 1, f"heights: {(h0, h1, h2)}"
+E           AssertionError: heights: (5, 5, 5)
+E           assert (5 == (5 + 1))
+
+tests/test_fb_a2l_at.py:365: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref[spaces-patch]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_03_make_flow_block_trims_the_a2l_ref[patch]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref[empty-patch]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref[empty-source]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_04_make_flow_block_stores_none_for_a_blank_a2l_ref[spaces-source]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_05_add_clears_the_a2l_input[source]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[write_out]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[external_step]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[source]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[check]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_06_nul_a2l_in_the_add_form_refuses[patch]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_06_nul_a2l_in_the_add_form_refuses[source]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_02_patch_shows_a2l_override_label_in_purple
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_03_make_flow_block_trims_the_a2l_ref[source]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[a2b]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_10_patch_inherits_the_nearest_upstream_load_a2l
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_08_source_card_paints_a2l_default_in_cyan
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[patch]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_01_source_shows_a2l_default_label_in_cyan
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_12_missing_a2l_paints_bold_red
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_05_add_clears_the_a2l_input[patch]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_00_a2l_row_shown_only_for_source_and_patch[crc]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_07_browse_writes_the_picked_ref_without_mutating_the_chain
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_11_card_origin_lines_stack_one_per_read_ref
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_14_edit_blank_removes_a2l_ref[source-spaces]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_09_patch_card_paints_a2l_override_in_purple
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_14_edit_blank_removes_a2l_ref[patch-spaces]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_18_help_documents_a2l_and_edit_inputs_paint_unclipped
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_14_edit_blank_removes_a2l_ref[source-empty]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_15_edit_refuses_hostile_a2l_paths[drive]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_13_edit_prefills_saves_and_preserves_unexposed_fields[source]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_13_edit_prefills_saves_and_preserves_unexposed_fields[patch]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_14_edit_blank_removes_a2l_ref[patch-empty]
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_16_execution_lane_paints_a2l_badges_and_grows_height
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_15_edit_refuses_hostile_a2l_paths[nul]
+FAILED tests/test_fb_a2l_at.py::test_at_fb_a2l_01_full_symbol_funnel_flow_end_to_end
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_15_edit_refuses_hostile_a2l_paths[escape]
+FAILED tests/test_fb_a2l_at.py::test_at_fb_a2l_03_hostile_a2l_inputs_across_all_surfaces
+FAILED tests/test_fb_a2l_ui.py::test_tc_fb_a2l_17_hostile_a2l_renders_literally_on_all_surfaces
+FAILED tests/test_fb_a2l_at.py::test_at_fb_a2l_02_flow_execution_parallel_lanes_with_a2l
+40 failed in 24.32s

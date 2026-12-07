@@ -1814,8 +1814,9 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
         field vocabulary for that kind, prefilled with the block's current
         values (TC-B102-FB-01's 8/8 kinds). Save builds the candidate by
         MERGING the modal fields over the ORIGINAL wire dict (E3 ruling 2:
-        ``file_type`` / ``a2l_ref`` / ``fmt`` and any future unexposed
-        field survive — the candidate is never rebuilt from scratch),
+        ``file_type`` / ``fmt`` and any future unexposed field survive — the
+        candidate is never rebuilt from scratch; ``a2l_ref`` is exposed by
+        the A2L-reference rows below), 
         substitutes it at the picked index in the CURRENT wire envelope and
         re-validates the whole envelope through the hardened
         ``dict_to_flow`` loader — the same fail-closed gate Paste uses
@@ -1898,10 +1899,32 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
                     "image file", block.image_ref, "flow_edit_ref",
                     "e.g. prg.s19", browse=True,
                 )
+                yield from self._ref_row(
+                    "A2L default", block.a2l_ref or "", "flow_edit_a2l_ref",
+                    "optional (leave blank to clear)", browse=True,
+                    browse_id="flow_edit_a2l_browse",
+                    role_class="edit-a2l-default",
+                )
+                yield Static(
+                    "Leave A2L blank to remove a2l_ref on Save.",
+                    classes="edit-a2l-hint",
+                    markup=False,
+                )
             elif isinstance(block, PatchBlock):
                 yield from self._ref_row(
                     "change doc", block.change_doc_ref, "flow_edit_ref",
                     "e.g. calib_hotfix.json", browse=True,
+                )
+                yield from self._ref_row(
+                    "A2L override", block.a2l_ref or "", "flow_edit_a2l_ref",
+                    "optional (leave blank to clear)", browse=True,
+                    browse_id="flow_edit_a2l_browse",
+                    role_class="edit-a2l-override",
+                )
+                yield Static(
+                    "Leave A2L blank to remove a2l_ref on Save.",
+                    classes="edit-a2l-hint",
+                    markup=False,
                 )
             elif isinstance(block, CheckBlock):
                 yield from self._ref_row(
@@ -1982,6 +2005,8 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
     def _ref_row(
         self, label: str, value: str, input_id: str, placeholder: str,
         *, browse: bool = False,
+        browse_id: Optional[str] = None,
+        role_class: str = "",
     ) -> ComposeResult:
         """One label + prefilled input row (the add-row vocabulary).
 
@@ -1991,23 +2016,39 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
         (the READ file-ref rows only, E3 ruling 6) adds the Browse chip that
         posts :class:`BrowseRequested` for the app to coordinate
         (batch-102 Inc 7, E3 ruling 2).
+
+        ``browse_id`` overrides the derived chip id when given (E3-R3: the
+        A2L row's chip is ``flow_edit_a2l_browse``, not
+        ``flow_edit_a2l_ref_browse``); ``None`` keeps the original rule.
+        ``role_class`` (``edit-a2l-default`` / ``edit-a2l-override``) paints
+        the A2L row's label, input and chip with the cyan/purple role cue.
         """
+        label_classes = "flow-field-label"
+        input_classes = ""
+        if role_class:
+            label_classes = f"{label_classes} {role_class}"
+            input_classes = f"edit-a2l-input {role_class}"
         with Horizontal(classes="flow-edit-line"):
-            yield Label(label, classes="flow-field-label", markup=False)
+            yield Label(label, classes=label_classes, markup=False)
             yield OsClipboardInput(
                 value=safe_text(value).plain,
                 placeholder=placeholder,
                 id=input_id,
+                classes=input_classes,
                 compact=True,
             )
             if browse:
-                browse_id = (
-                    "flow_edit_browse"
-                    if input_id == "flow_edit_ref"
-                    else f"{input_id}_browse"
-                )
+                if browse_id is None:
+                    browse_id = (
+                        "flow_edit_browse"
+                        if input_id == "flow_edit_ref"
+                        else f"{input_id}_browse"
+                    )
+                chip_classes = "flow-browse"
+                if role_class:
+                    chip_classes = f"{chip_classes} {role_class}"
                 yield Button(
-                    "Browse", id=browse_id, classes="flow-browse"
+                    "Browse", id=browse_id, classes=chip_classes
                 )
 
     def _browse_ref(self, input_id: str) -> None:
@@ -2055,6 +2096,11 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
         button_id = event.button.id
         if button_id == "flow_edit_browse":
             self._browse_ref("flow_edit_ref")
+            return
+        if button_id == "flow_edit_a2l_browse":
+            # E3-R3: an explicit branch BEFORE the generic ``endswith``
+            # rule, whose derived target would be #flow_edit_a2l.
+            self._browse_ref("flow_edit_a2l_ref")
             return
         if (
             button_id is not None
@@ -2126,8 +2172,9 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
 
         E3 ruling 2 — never rebuilt from scratch: the canonical
         ``flow_to_dict`` projection of the edited block is copied and only
-        the exposed fields are overwritten, so ``file_type`` / ``a2l_ref`` /
-        ``fmt`` and any future unexposed field round-trip untouched. A2B
+        the exposed fields are overwritten, so ``file_type`` / ``fmt`` and
+        any future unexposed field round-trip untouched. A2L references are
+        merged through :meth:`_merge_a2l_ref` (blank drops the key). A2B
         bindings save the canonical wire form via ``parse_a2b_binding``;
         a NUL in a path-bearing field refuses with the loader's code (the
         add form's S4-1 idiom) before the loader ever runs.
@@ -2142,8 +2189,18 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
         text = self._field_text
         if isinstance(block, SourceBlock):
             candidate["image_ref"] = text("#flow_edit_ref")
+            a2l_refusal = self._merge_a2l_ref(
+                candidate, "LOAD", "A2L default"
+            )
+            if a2l_refusal is not None:
+                return None, a2l_refusal
         elif isinstance(block, PatchBlock):
             candidate["change_doc_ref"] = text("#flow_edit_ref")
+            a2l_refusal = self._merge_a2l_ref(
+                candidate, "PATCH", "A2L override"
+            )
+            if a2l_refusal is not None:
+                return None, a2l_refusal
         elif isinstance(block, CheckBlock):
             candidate["check_doc_ref"] = text("#flow_edit_ref")
             candidate["gating"] = str(
@@ -2183,6 +2240,42 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
                     "- not a path"
                 )
         return candidate, None
+
+    def _merge_a2l_ref(
+        self, candidate: dict, kind_label: str, role_label: str
+    ) -> Optional[str]:
+        """Merge the modal's A2L ref field into the candidate wire dict.
+
+        Summary:
+            E3-R7: the raw field text is checked for a NUL character
+            BEFORE stripping, so a NUL never rides a saved path; a
+            non-blank value sets the trimmed ``a2l_ref``; a blank value
+            drops the key so a LOAD declares nothing and a PATCH inherits
+            (``dict_to_flow`` reads the absence as ``a2l_ref=None``).
+
+        Args:
+            candidate (dict): The candidate wire dict (mutated in place).
+            kind_label (str): ``"LOAD"`` or ``"PATCH"`` for the refusal.
+            role_label (str): ``"A2L default"`` or ``"A2L override"``.
+
+        Returns:
+            Optional[str]: The refusal line when the field holds a NUL,
+            ``None`` when the merge succeeded.
+        """
+        from .services import flow_persistence_service as fps
+
+        raw_a2l = self.query_one("#flow_edit_a2l_ref", Input).value
+        if "\x00" in raw_a2l:
+            return (
+                f"Edit refused: [{fps.FLOW_UNSAFE_REF}] {kind_label} "
+                f"{role_label} holds a NUL character - not a path"
+            )
+        clean_a2l = raw_a2l.strip()
+        if clean_a2l:
+            candidate["a2l_ref"] = clean_a2l
+        else:
+            candidate.pop("a2l_ref", None)
+        return None
 
     def _paint_refusal(self, message: str) -> None:
         """Paint the in-modal refusal (markup-safe; empty hides the region)."""

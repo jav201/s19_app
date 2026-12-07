@@ -418,13 +418,13 @@ from tests.b97_probes import (  # noqa: E402
 
 KINDS = [kind for _, kind in fs.FlowBuilderPanel._KIND_OPTIONS]
 ADD_INPUTS = (
-    "flow_gating", "flow_ref", "flow_ref_a", "flow_ref_b",
+    "flow_gating", "flow_ref", "flow_a2l_ref", "flow_ref_a", "flow_ref_b",
     "flow_ext_mode", "flow_ext_instruction", "flow_ext_log", "flow_ext_output",
 )
-#: LLR-146.3's table: kind -> the add inputs it displays.
+#: LLR-146.3's table + R-FB-ADD.17: kind -> the add inputs it displays.
 KIND_INPUTS = {
-    BLOCK_SOURCE: {"flow_ref"},
-    BLOCK_PATCH: {"flow_ref"},
+    BLOCK_SOURCE: {"flow_ref", "flow_a2l_ref"},
+    BLOCK_PATCH: {"flow_ref", "flow_a2l_ref"},
     BLOCK_CRC: {"flow_ref"},
     BLOCK_WRITE_OUT: {"flow_ref"},
     BLOCK_CHECK: {"flow_ref", "flow_gating"},
@@ -855,7 +855,7 @@ def test_tc_b97_19_builder_constants_carry_no_spanish() -> None:
 OUR_COLOURS = {
     insight_style.VALUE, insight_style.DGRAY, insight_style.CYAN, insight_style.DEPTH_BORDER,
     insight_style.HILITE, insight_style.GREEN, insight_style.CRC_FAMILY, insight_style.PURPLE,
-    insight_style.LBLUE, "#56e0d6",
+    insight_style.LBLUE, insight_style.RED, "#56e0d6",
 }
 
 

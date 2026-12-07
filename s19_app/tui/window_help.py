@@ -302,6 +302,10 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "with `Load or create a project before importing an external "
             "file.`, and an unreadable file with `External file not "
             "readable: <name>`.",
+            "A2L default — optional A2L file on a load block; sets the "
+            "default symbol context for downstream patch blocks.",
+            "A2L override — optional A2L file on a patch block; overrides "
+            "the load block's A2L for that patch block only.",
             "mode — Terminal: a command run outside the app; Manual: an "
             "instruction for a human.",
             "command — the exact command run outside the app (Terminal mode).",

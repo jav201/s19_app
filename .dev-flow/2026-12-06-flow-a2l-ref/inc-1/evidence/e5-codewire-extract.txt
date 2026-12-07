@@ -1,0 +1,110 @@
+# Code-Wire extractor report
+
+- Marks found: 30
+- Graph nodes parsed: 41
+- Real calls between marked nodes: 28
+- Findings: 22 (21 drift, 1 info)
+- Ambiguous call resolutions (a name matched several defs): 53
+- Files that failed to parse: 1
+
+Type normalisation: spaces and quotes dropped; `List/Dict/Tuple/Set` -> builtins; `X | None` and graph `X?` -> `Optional[X]`; graph `(Callable) A->B` -> `Callable[[A], B]`; graph `tuple(A a, B b)` -> `tuple[A, B]`. A bare graph container (`dict`) against a parameterised code type (`dict[str, Any]`) is info (loose match), not drift.
+
+Call resolution is name-based (`f()`, `Class()` -> `__init__`, `self.m()`, `x.m()` -> top-level `m` or a marked method `m`); dynamic calls and callables passed as values are not seen. Tests excluded.
+
+## Counts
+
+| Kind | Count |
+|---|---|
+| Graph node without mark (no code yet) | 11 |
+| Input in graph, not a parameter in code | 3 |
+| Parameter in code, not an input in graph | 2 |
+| Input type mismatch | 2 |
+| Output type mismatch | 3 |
+| Info: nodes replaced by a later graph (`--layered`) | 1 |
+
+## Real calls between marked nodes
+
+| Caller | Callee | Sites |
+|---|---|---|
+| `FlowBlockEditScreen._save` | `FlowBlockEditScreen._candidate_wire` | s19_app/tui/screens.py:2141 |
+| `FlowBlockEditScreen.compose` | `FlowBlockEditScreen._ref_row` | s19_app/tui/screens.py:1901, s19_app/tui/screens.py:1905, s19_app/tui/screens.py:1917, s19_app/tui/screens.py:1921, s19_app/tui/screens.py:1933, s19_app/tui/screens.py:1950, s19_app/tui/screens.py:1955, s19_app/tui/screens.py:1962, s19_app/tui/screens.py:1966, s19_app/tui/screens.py:1984, s19_app/tui/screens.py:1988, s19_app/tui/screens.py:1991 |
+| `FlowBlockEditScreen.on_button_pressed` | `FlowBlockEditScreen._save` | s19_app/tui/screens.py:2118 |
+| `FlowBuilderPanel._apply_layout` | `pipeline_layout` | s19_app/tui/flow_screens.py:1910 |
+| `FlowBuilderPanel._apply_layout` | `pipeline_text` | s19_app/tui/flow_screens.py:1912 |
+| `FlowBuilderPanel._edit_block` | `FlowBuilderPanel._selected_block` | s19_app/tui/flow_screens.py:2134 |
+| `FlowBuilderPanel._remove_block` | `FlowBuilderPanel._selected_block` | s19_app/tui/flow_screens.py:2145 |
+| `FlowBuilderPanel.compose` | `pipeline_text` | s19_app/tui/flow_screens.py:1651 |
+| `FlowBuilderPanel.on_button_pressed` | `FlowBuilderPanel._browse_ref` | s19_app/tui/flow_screens.py:2321 |
+| `FlowBuilderPanel.on_button_pressed` | `FlowBuilderPanel._edit_block` | s19_app/tui/flow_screens.py:2392 |
+| `FlowBuilderPanel.on_button_pressed` | `FlowBuilderPanel._remove_block` | s19_app/tui/flow_screens.py:2394 |
+| `FlowBuilderPanel.on_button_pressed` | `FlowBuilderPanel._sync_kind_dependent_visibility` | s19_app/tui/flow_screens.py:2316 |
+| `FlowBuilderPanel.on_button_pressed` | `_make_flow_block` | s19_app/tui/flow_screens.py:2346 |
+| `FlowBuilderPanel.on_button_pressed` | `nul_add_refusal` | s19_app/tui/flow_screens.py:2327 |
+| `FlowBuilderPanel.on_button_pressed` | `pipeline_layout` | s19_app/tui/flow_screens.py:1910 |
+| `FlowBuilderPanel.on_button_pressed` | `pipeline_text` | s19_app/tui/flow_screens.py:1912 |
+| `FlowExecutionPanel._apply_layout` | `FlowExecutionPanel._lane_height` | s19_app/tui/flow_screens.py:3668 |
+| `FlowExecutionPanel._apply_layout` | `FlowExecutionPanel._repaint_lane` | s19_app/tui/flow_screens.py:3676 |
+| `FlowExecutionPanel._apply_layout` | `lane_layout` | s19_app/tui/flow_screens.py:3667 |
+| `FlowExecutionPanel._card_widget` | `_fx_card_a2l_text` | s19_app/tui/flow_screens.py:3445 |
+| `FlowExecutionPanel._repaint_lane` | `FlowExecutionPanel._lane_height` | s19_app/tui/flow_screens.py:3572 |
+| `FlowExecutionPanel._repaint_lane` | `_fx_card_a2l_text` | s19_app/tui/flow_screens.py:3589 |
+| `FlowExecutionPanel.lane_paint_plain` | `FlowExecutionPanel._lane_height` | s19_app/tui/flow_screens.py:4020 |
+| `FlowExecutionPanel.lane_paint_plain` | `_fx_card_a2l_text` | s19_app/tui/flow_screens.py:4035 |
+| `_fx_card_a2l_text` | `_nearest_upstream_source_a2l` | s19_app/tui/flow_screens.py:3041 |
+| `lane_layout` | `pipeline_layout` | s19_app/tui/flow_screens.py:2849 |
+| `pipeline_text` | `_card_annotations` | s19_app/tui/flow_screens.py:1171 |
+| `pipeline_text` | `_nearest_upstream_source_a2l` | s19_app/tui/flow_screens.py:882 |
+
+Top-level sites (no marked node above them):
+
+- `FileRefChooserScreen._pick_candidate`: s19_app/tui/screens.py:1748
+- `FlowBuilderPanel._sync_kind_dependent_visibility`: s19_app/tui/flow_screens.py:2400
+- `FlowExecutionPanel._card_widget`: s19_app/tui/flow_screens.py:3401
+- `FlowExecutionPanel._lane_height`: s19_app/tui/flow_screens.py:3385
+- `FlowExecutionPanel._repaint_lane`: s19_app/tui/flow_screens.py:3921, s19_app/tui/flow_screens.py:3955, s19_app/tui/flow_screens.py:3987, s19_app/tui/flow_screens.py:4333
+- `resolve_flow_ref_source`: s19_app/tui/flow_screens.py:320
+- `section_for`: s19_app/tui/window_help.py:656
+
+## Graph node without mark (no code yet)
+
+- `s19_app/tui/screens_directionb.py` — `patch_layout`
+- `s19_app/tui/screens_directionb.py` — `check_layout`
+- `s19_app/tui/screens_directionb.py` — `PatchEditorPanel._apply_layout`
+- `s19_app/tui/screens_directionb.py` — `PatchEditorPanel.on_resize`
+- `s19_app/tui/screens_directionb.py` — `CheckEditorPanel._apply_layout`
+- `s19_app/tui/screens_directionb.py` — `PatchEditorPanel._render_before_after_card`
+- `s19_app/tui/screens_directionb.py` — `BeforeAfterCard.show_entry`
+- `s19_app/tui/screens_directionb.py` — `before_after_card_text`
+- `s19_app/tui/flow_screens.py` — `FlowBuilderPanel._replace_block`
+- `s19_app/tui/flow_screens.py` — `FlowBuilderPanel._card_rows`
+- `s19_app/tui/workspace.py` — `import_external_ref`
+
+## Input in graph, not a parameter in code
+
+- `s19_app/tui/flow_screens.py:2830` — graph input `n_cards` not a parameter of `lane_layout`
+- `s19_app/tui/screens.py:1680` — graph input `candidates` not a parameter of `FileRefChooserScreen.compose`
+- `s19_app/tui/screens.py:1680` — graph input `project_root` not a parameter of `FileRefChooserScreen.compose`
+
+## Parameter in code, not an input in graph
+
+- `s19_app/tui/flow_screens.py:2830` — parameter `n_max: int` not in graph
+- `s19_app/tui/flow_screens.py:231` — parameter `project_names: Optional[Sequence[str]]` not in graph
+
+## Input type mismatch
+
+- `s19_app/tui/flow_screens.py:231` — `project_root`: graph `Path` vs code `Optional[Path]`
+- `s19_app/tui/screens.py:1750` — `candidate`: graph `Candidate` vs code `FileRefCandidate`
+
+## Output type mismatch
+
+- `s19_app/tui/screens.py:1680` — graph `None` vs code `ComposeResult`
+- `s19_app/tui/flow_screens.py:795` — graph `tuple(int load_num, str a2l_ref)Optional[]` vs code `Optional[Tuple[int, str]]`
+- `s19_app/tui/flow_screens.py:3554` — graph `None` vs code `bool`
+
+## Info: nodes replaced by a later graph (`--layered`)
+
+- `graphs` — 1 replaced by a later graph: `FlowBlockEditScreen.compose`
+
+## Files skipped (parse error)
+
+- `tools/mutation_harness.py`: f-string expression part cannot include a backslash (<unknown>, line 190)

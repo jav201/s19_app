@@ -439,8 +439,8 @@ def _expected_help_defects(key: str, title: str, body: str) -> List[str]:
     if key == "flow":
         if title != WINDOW_HELP_SECTIONS["flow"]["title"]:
             defects.append("title")
-        if len(paragraphs) != 59:
-            defects.append(f"{len(paragraphs)} steps, pinned 59")
+        if len(paragraphs) != 61:
+            defects.append(f"{len(paragraphs)} steps, pinned 61")
         for n, step in COPY.FLOW_STEPS.items():
             if n > len(paragraphs) or paragraphs[n - 1] != f"{n}. {step}":
                 defects.append(f"step {n}")

@@ -1,0 +1,15 @@
+~/work/fb-a2l-dev/repo/s19_app/__init__.py
+bringing up nodes...
+bringing up nodes...
+
+......s..x....................s.........................s............... [ 32%]
+........................................................................ [ 64%]
+........................................................................ [ 96%]
+.........                                                                [100%]
+============================= QC-TM timing margins =============================
+49.9%  0.201 s / 0.400 s  R-TST.20 fast return  tests/test_suite_hygiene.py::test_r_tst_020_shared_wait_is_bounded_by_the_wall_clock
+66.5%  0.503 s / 1.500 s  R-TST.20 wall-clock bound  tests/test_suite_hygiene.py::test_r_tst_020_shared_wait_is_bounded_by_the_wall_clock
+QC-TM: 2 bounds, 0 under 20 % margin
+221 passed, 3 skipped, 1 xfailed in 131.89s (0:02:11)
+...                                                                      [100%]
+3 passed, 182 deselected in 0.08s

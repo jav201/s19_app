@@ -4193,3 +4193,99 @@ ModalScreen {
 #block_edit_dialog .flow-browse:focus {
     text-style: bold reverse;
 }
+
+/* --- Flow Builder A2L reference row (batch 2026-12-06-flow-a2l-ref Inc 1) --
+ * Variant C: one optional A2L reference row on LOAD and PATCH only, cyan for
+ * the LOAD default and purple for the PATCH override (E3-R1/E3-R2 scope).
+ * Every selector is rooted at #flow_panel (D23 section scoping law).
+ */
+#flow_panel #flow_a2l_row {
+    height: 1;
+    margin-bottom: 0;
+}
+
+#flow_panel #flow_a2l_label.flow-a2l-default {
+    color: #7dd3fc;
+    text-style: bold;
+}
+
+#flow_panel #flow_a2l_label.flow-a2l-override {
+    color: #b565f3;
+    text-style: bold;
+}
+
+#flow_panel #flow_a2l_ref {
+    width: 1fr;
+    height: 1;
+    border: none;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#flow_panel #flow_a2l_ref.flow-a2l-default {
+    border-left: thick #7dd3fc;
+    color: #7dd3fc;
+}
+
+#flow_panel #flow_a2l_ref.flow-a2l-override {
+    border-left: thick #b565f3;
+    color: #e4c6ff;
+}
+
+#flow_panel #flow_a2l_browse.flow-a2l-default {
+    color: #7dd3fc;
+}
+
+#flow_panel #flow_a2l_browse.flow-a2l-override {
+    color: #b565f3;
+}
+
+/* --- Edit Block modal A2L rows (batch 2026-12-06-flow-a2l-ref Inc 1) ------
+ * 1-row inputs lose the default border so the value text renders cleanly;
+ * the focus background keeps a visible cue (E3-R9). Modal selectors never
+ * name a #flow_ id (test_b97_flow_builder.py:1750).
+ */
+#block_edit_dialog .flow-edit-line Input {
+    height: 1;
+    border: none;
+    padding: 0 1;
+    background: $odd-row;
+}
+
+#block_edit_dialog .flow-edit-line Input:focus {
+    background: $rule;
+}
+
+#block_edit_dialog .flow-edit-line .flow-field-label.edit-a2l-default {
+    color: #7dd3fc;
+    text-style: bold;
+}
+
+#block_edit_dialog .flow-edit-line .flow-field-label.edit-a2l-override {
+    color: #b565f3;
+    text-style: bold;
+}
+
+#block_edit_dialog .flow-edit-line .flow-browse.edit-a2l-default {
+    color: #7dd3fc;
+}
+
+#block_edit_dialog .flow-edit-line .flow-browse.edit-a2l-override {
+    color: #b565f3;
+}
+
+#block_edit_dialog .flow-edit-line Input.edit-a2l-input.edit-a2l-default {
+    border-left: thick #7dd3fc;
+    color: #7dd3fc;
+}
+
+#block_edit_dialog .flow-edit-line Input.edit-a2l-input.edit-a2l-override {
+    border-left: thick #b565f3;
+    color: #e4c6ff;
+}
+
+#block_edit_dialog .edit-a2l-hint {
+    color: #969aad;
+    padding: 0 0 0 15;
+    height: 1;
+}
