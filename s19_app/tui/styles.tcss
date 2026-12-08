@@ -4563,3 +4563,102 @@ ModalScreen {
     min-height: 1;
     color: $fg-base;
 }
+
+/* --- Flow Report Block F2 — 8th palette chip + Auto-Wired Facet Matrix ----
+ * Appended strictly at the end so all earlier bytes remain an untouched
+ * prefix for the flow-execution CSS guard. */
+#flow_panel #flow_palette .kind-chip {
+    min-width: 5;
+    margin-right: 0;
+}
+
+#flow_panel #flow_report_format {
+    width: 12;
+    margin-right: 1;
+}
+
+#flow_panel #flow_report_preset {
+    width: 18;
+    margin-right: 1;
+}
+
+#flow_panel #flow_report_title {
+    width: 1fr;
+    margin-right: 1;
+}
+
+#block_edit_dialog.report-f2-dialog {
+    width: 92%;
+    max-width: 124;
+    height: auto;
+    max-height: 92%;
+}
+
+#flow_edit_rpt_zones {
+    height: auto;
+    max-height: 16;
+    margin-bottom: 1;
+}
+
+#flow_edit_rpt_left {
+    width: 24;
+    height: auto;
+    padding: 0 1 0 0;
+    border-right: solid $rule;
+}
+
+#flow_edit_rpt_center {
+    width: 1fr;
+    height: auto;
+    padding: 0 1;
+}
+
+#flow_edit_rpt_right {
+    width: 28;
+    height: auto;
+    padding: 0 0 0 1;
+    border-left: solid $rule;
+}
+
+#flow_edit_rpt_presets {
+    height: 1;
+    margin-bottom: 1;
+}
+
+#flow_edit_rpt_presets Button {
+    width: auto;
+    min-width: 6;
+    height: 1;
+    min-height: 1;
+    border: none;
+    padding: 0 1;
+    margin-right: 1;
+    background: $odd-row;
+    color: $accent-calm;
+}
+
+#flow_edit_rpt_presets Button:focus {
+    text-style: bold reverse;
+}
+
+#flow_edit_rpt_matrix {
+    width: 100%;
+    height: auto;
+    max-height: 10;
+    background: $bg-panel;
+    color: $fg-base;
+}
+
+#flow_edit_rpt_matrix:focus {
+    background: $odd-row;
+}
+
+#flow_edit_rpt_format {
+    width: 1fr;
+}
+
+#flow_edit_rpt_feeder,
+#flow_edit_rpt_contract {
+    height: auto;
+    color: $fg-base;
+}

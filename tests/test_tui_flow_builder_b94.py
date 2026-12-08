@@ -536,7 +536,7 @@ def test_tc_b94_20_fb_a_composition_census(tmp_path: Path) -> None:
     # kind of ``_KIND_OPTIONS`` (was the four fb_a types of ``_PALETTE_TYPES``,
     # retired with the canvas from view); Inc 12b (named supersession): the
     # canvas left with them and the pipeline of cards is the one chain view.
-    assert palette_buttons == len(FlowBuilderPanel._KIND_OPTIONS) == 7
+    assert palette_buttons == len(FlowBuilderPanel._KIND_OPTIONS) == 8
     assert canvas_count == 1  # …one pipeline
     assert {kind for _label, kind in FlowBuilderPanel._KIND_OPTIONS} >= {
         BLOCK_PATCH,
@@ -559,5 +559,5 @@ def test_tc_b94_20_fb_a_composition_census(tmp_path: Path) -> None:
     small_palette, small_buttons, small_canvas, small_text, _ = asyncio.run(
         _drive((80, 24))
     )
-    assert small_palette == 1 and small_buttons == 7 and small_canvas == 1
+    assert small_palette == 1 and small_buttons == 8 and small_canvas == 1
     assert "PATCH" in small_text

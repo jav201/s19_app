@@ -145,6 +145,13 @@ from .services.flow_model import (
     FLOW_STATUS_OK,
     FLOW_STATUS_PAUSED,
     FUNNEL_NAME_RE,
+    REPORT_FMT_BOTH,
+    REPORT_FMT_HTML,
+    REPORT_FMT_MD,
+    REPORT_PRESET_ALL_AUTO,
+    REPORT_PRESET_CHECKS_ONLY,
+    REPORT_PRESET_EXEC_SUMMARY,
+    REPORT_TITLE_MAX_LEN,
     CheckBlock,
     CrcBlock,
     ExternalStepBlock,
@@ -156,7 +163,9 @@ from .services.flow_model import (
     ReportBlock,
     SourceBlock,
     WriteOutBlock,
+    apply_report_preset,
     parse_a2b_binding,
+    resolve_report_sources,
     validate_a2b_bindings,
 )
 from ..utils import safe_text
@@ -554,7 +563,7 @@ _KIND_LOOK: Mapping[str, Tuple[str, str, str, str]] = {
     BLOCK_WRITE_OUT: ("▼", "WRITE-OUT", GREEN, "writes the image"),
     BLOCK_A2B: ("⏚", "A2B-DIFF", PURPLE, "diffs two images"),
     BLOCK_EXTERNAL_STEP: ("»", "EXT-STEP", LBLUE, "human: log + file"),
-    BLOCK_REPORT: ("≡", "REPORT", DGRAY, "report marker"),
+    BLOCK_REPORT: ("≡", "REPORT", LBLUE, "writes flow report"),
 }
 
 #: The single-ref input's field label and placeholder, per kind (fb_A: the
@@ -578,6 +587,7 @@ _ADD_PATH_INPUTS: Mapping[str, Tuple[Tuple[str, str], ...]] = {
     BLOCK_WRITE_OUT: (("#flow_ref", _REF_FIELD[BLOCK_WRITE_OUT][0]),),
     BLOCK_A2B: (("#flow_ref_a", "image A"), ("#flow_ref_b", "image B")),
     BLOCK_EXTERNAL_STEP: (("#flow_ext_log", "log"), ("#flow_ext_output", "output file")),
+    BLOCK_REPORT: (("#flow_report_title", "report title"),),
 }
 
 #: Browse chip id → host input selector (batch-102 Inc 7): the add form's
@@ -759,6 +769,19 @@ def _card_rows(blocks: Sequence[FlowBlock], index: int) -> Tuple[List[Tuple[str,
             ("out", "report"),
             "",
         )
+    if isinstance(block, ReportBlock):
+        specs = resolve_report_sources(block, blocks[:index])
+        inc_cnt = sum(1 for spec in specs if spec.included)
+        tot_cnt = len(specs)
+        feeds = f"{inc_cnt}/{tot_cnt} upstream" if tot_cnt else "auto (0 upstream)"
+        fmt_str = block.report_format.upper()
+        out_str = (
+            "reports/*.md+.html"
+            if block.report_format == REPORT_FMT_BOTH
+            else f"reports/*.{block.report_format}"
+        )
+        note = scrub(block.title) if block.title else "F2 facet matrix"
+        return [("feeds", feeds), ("fmt", fmt_str)], ("out", out_str), note
     return [], ("out", "report marker"), ""
 
 
@@ -1233,6 +1256,20 @@ class FlowBuilderPanel(ScrollableContainer):
         ("A2B diff (2 inputs)", BLOCK_A2B),
         # prototype v3 (spec "paso externo"): the human-gated step.
         ("External step (human)", BLOCK_EXTERNAL_STEP),
+        # F2 (Auto-Wired Facet Matrix, R-FLOW-RPTB.17): configurable report block.
+        ("Report (auto-wired)", BLOCK_REPORT),
+    ]
+
+    _REPORT_FORMAT_OPTIONS = [
+        ("MD", REPORT_FMT_MD),
+        ("HTML", REPORT_FMT_HTML),
+        ("Both", REPORT_FMT_BOTH),
+    ]
+
+    _REPORT_PRESET_OPTIONS = [
+        ("All Auto", REPORT_PRESET_ALL_AUTO),
+        ("Checks Only", REPORT_PRESET_CHECKS_ONLY),
+        ("Exec Summary", REPORT_PRESET_EXEC_SUMMARY),
     ]
 
     #: The external-step mode options (label, mode value) — TERMINAL runs an
@@ -1452,6 +1489,28 @@ class FlowBuilderPanel(ScrollableContainer):
                     yield OsClipboardInput(
                         placeholder="the exact command run outside the app",
                         id="flow_ext_instruction",
+                        compact=True,
+                    )
+                    yield Label("format", classes="flow-field-label flow-rpt-label")
+                    yield Select(
+                        self._REPORT_FORMAT_OPTIONS,
+                        value=REPORT_FMT_MD,
+                        allow_blank=False,
+                        id="flow_report_format",
+                        compact=True,
+                    )
+                    yield Label("preset", classes="flow-field-label flow-rpt-label")
+                    yield Select(
+                        self._REPORT_PRESET_OPTIONS,
+                        value=REPORT_PRESET_ALL_AUTO,
+                        allow_blank=False,
+                        id="flow_report_preset",
+                        compact=True,
+                    )
+                    yield Label("report title", classes="flow-field-label flow-rpt-label")
+                    yield OsClipboardInput(
+                        placeholder="optional custom report title",
+                        id="flow_report_title",
                         compact=True,
                     )
                 # The EXT-STEP second row (LLR-146.3: two rows). It sits inside
@@ -2013,6 +2072,28 @@ class FlowBuilderPanel(ScrollableContainer):
         self._refresh_blocks()
         self._mark_dirty()
 
+    def _add_report_block(self) -> None:
+        """Build an F2 ReportBlock from the add-row controls (R-FLOW-RPTB.18)."""
+        fmt = str(self.query_one("#flow_report_format", Select).value)
+        preset = str(self.query_one("#flow_report_preset", Select).value)
+        raw_title = self.query_one("#flow_report_title", Input).value.strip()
+        clean_title = safe_text(raw_title).plain.replace("\r", " ").replace("\n", " ").strip()
+        if len(clean_title) > REPORT_TITLE_MAX_LEN:
+            self._show_wiring_notice(
+                f"Report refused: report title exceeds {REPORT_TITLE_MAX_LEN} characters."
+            )
+            return
+        block = apply_report_preset(
+            preset,
+            self._blocks,
+            base=ReportBlock(report_format=fmt, title=clean_title),
+        )
+        self._show_wiring_notice("")
+        self._blocks.append(block)
+        self.query_one("#flow_report_title", Input).value = ""
+        self._refresh_blocks()
+        self._mark_dirty()
+
     def _browse_ref(self, input_id: str) -> None:
         """Post :class:`BrowseRequested` for a ref field's Browse chip
         (R-B102-FILE.2).
@@ -2074,6 +2155,9 @@ class FlowBuilderPanel(ScrollableContainer):
                 return
             if kind == BLOCK_EXTERNAL_STEP:
                 self._add_external_step_block()
+                return
+            if kind == BLOCK_REPORT:
+                self._add_report_block()
                 return
             ref = self.query_one("#flow_ref", Input).value
             gating = str(self.query_one("#flow_gating", Select).value)
@@ -2154,7 +2238,8 @@ class FlowBuilderPanel(ScrollableContainer):
         log + output row for EXTERNAL_STEP, the single ref for every other
         kind; tag the row with the kind and mark its chip selected."""
         ext = kind == BLOCK_EXTERNAL_STEP
-        single = kind not in (BLOCK_A2B, BLOCK_EXTERNAL_STEP)
+        rpt = kind == BLOCK_REPORT
+        single = kind not in (BLOCK_A2B, BLOCK_EXTERNAL_STEP, BLOCK_REPORT)
         self.query_one("#flow_gating", Select).display = kind == BLOCK_CHECK
         self.query_one(".flow-gating-label", Label).display = kind == BLOCK_CHECK
         self.query_one("#flow_ref", Input).display = single
@@ -2175,6 +2260,13 @@ class FlowBuilderPanel(ScrollableContainer):
         ):
             widget.display = ext
         self.query_one("#flow_ext_row").display = ext
+        for widget in (
+            self.query_one("#flow_report_format", Select),
+            self.query_one("#flow_report_preset", Select),
+            self.query_one("#flow_report_title", Input),
+            *self.query(".flow-rpt-label"),
+        ):
+            widget.display = rpt
         if single:
             label, hint = _REF_FIELD.get(kind, ("ref", ""))
             self.query_one(".flow-ref-label", Label).update(label)
