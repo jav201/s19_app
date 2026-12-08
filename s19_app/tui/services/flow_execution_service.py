@@ -84,11 +84,19 @@ from .flow_model import (
     ExternalStepBlock,
     Finding,
     Flow,
+    FlowA2BRecord,
     FlowBlock,
     FlowChangeRecord,
+    FlowCheckEntryRecord,
+    FlowCheckRecord,
     FlowContext,
+    FlowCrcRecord,
+    FlowCrcRegionRecord,
+    FlowExternalRecord,
     FlowRefusal,
     FlowRunResult,
+    FlowSourceRecord,
+    FlowWriteRecord,
     FusedFlowRunResult,
     PatchBlock,
     ReportBlock,
@@ -284,6 +292,7 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
     # blocks, but it is NOT an error — the image is intact and the run can
     # continue once the operator confirms log + output.
     paused = False
+    explicit_report_ran = False
     # batch-94 Inc-002 (LLR-014): per-block image snapshots, consumed by
     # downstream A2B flow bindings (`#k` references an upstream block's
     # output). Captured only when the flow actually carries an A2B block, so
@@ -404,6 +413,20 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                     err for err in load_errors
                     if load_notice_code(err) in SOURCE_INTEGRITY_CODES
                 ]
+                result.source_records.append(
+                    FlowSourceRecord(
+                        block_index=index,
+                        image_ref=path.name if image_in_place else image_ref,
+                        file_type=file_type,
+                        resolved_name=path.name,
+                        range_count=len(ranges),
+                        total_bytes=len(mem_map),
+                        a2l_ref=source_a2l_ref,
+                        a2l_symbol_count=len(a2l_tags) if a2l_tags else 0,
+                        integrity_notice_count=len(load_errors),
+                        funnel_vars=tuple(flow.funnel),
+                    )
+                )
                 if integrity_errors:
                     # LLR-154.3: a truncated/inconsistent source image is a
                     # STOP, not an advisory — the SOURCE block ends ``error``,
@@ -744,6 +767,17 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                 # the painted cause (UX-C2), names the first differing
                 # address.
                 verify = verify_written_image(saved_path, mem_map, fmt)
+                result.write_records.append(
+                    FlowWriteRecord(
+                        block_index=index,
+                        output_name=block.output_name,
+                        saved_name=saved_path.name,
+                        fmt=fmt,
+                        range_count=len(ranges),
+                        total_bytes=len(mem_map),
+                        verified=(verify.status == STATUS_VERIFIED),
+                    )
+                )
                 if verify.status != STATUS_VERIFIED:
                     first_diff = min(run.start for run in verify.runs)
                     diagnostics = [
@@ -810,6 +844,41 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                     agg = check_result.aggregates
                     passed, failed, uncheckable = (
                         agg["passed"], agg["failed"], agg["uncheckable"]
+                    )
+                    check_doc_name = (
+                        path.name if check_in_place else block.check_doc_ref
+                    )
+                    result.check_records.append(
+                        FlowCheckRecord(
+                            block_index=index,
+                            check_doc_ref=check_doc_name,
+                            gating=block.gating,
+                            a2l_ref=source_a2l_ref,
+                            passed=passed,
+                            failed=failed,
+                            uncheckable=uncheckable,
+                            entries=tuple(
+                                FlowCheckEntryRecord(
+                                    entry_type=entry.entry_type,
+                                    address_start=entry.address_start,
+                                    address_end=entry.address_end,
+                                    expected_bytes=tuple(entry.expected_bytes),
+                                    actual_bytes=(
+                                        tuple(entry.actual_bytes)
+                                        if entry.actual_bytes is not None
+                                        else None
+                                    ),
+                                    result=entry.result,
+                                    linkage=entry.linkage,
+                                    linkage_symbol=entry.linkage_symbol,
+                                    reason_code=entry.reason_code,
+                                    reason=entry.reason,
+                                )
+                                for entry in check_result.entries
+                            ),
+                            run_blocked_reason_code=check_result.run_blocked_reason_code,
+                            run_blocked_reason=check_result.run_blocked_reason,
+                        )
                     )
                     status = (
                         BLOCK_STATUS_NOTICES if failed > 0 else BLOCK_STATUS_OK
@@ -923,6 +992,32 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                 # _extend_ranges; reassign the threaded image to it.
                 mem_map, ranges, written_regions = inject_crcs(
                     op_input, crc_regions
+                )
+                crc_config_name = (
+                    path.name if config_in_place else block.config_ref
+                )
+                result.crc_records.append(
+                    FlowCrcRecord(
+                        block_index=index,
+                        config_ref=crc_config_name,
+                        regions=tuple(
+                            FlowCrcRegionRecord(
+                                output_address=region.output_address,
+                                computed_crc=region.computed_crc,
+                                stored_value=region.stored_value,
+                                matched=region.matched,
+                                written=region.written,
+                                output_bytes=region.output_bytes,
+                                absent_bytes=getattr(region, "absent_bytes", 0),
+                                spans=tuple(
+                                    (int(s), int(e)) for s, e in target.spans
+                                ),
+                            )
+                            for target, region in zip(
+                                normalized_targets(config), written_regions
+                            )
+                        ),
+                    )
                 )
                 injected = len(written_regions)
                 # LLR-091.1: a CRC before any PATCH (or a flow with no PATCH) →
@@ -1100,6 +1195,7 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                     runs=runs,
                     stats=stats,
                 )
+                report = None
                 try:
                     # Fixed stem (never flow.name — operator text): the report
                     # filename stays inside the producer's M-5 scheme.
@@ -1128,6 +1224,28 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                             BlockResult(index, kind, BLOCK_STATUS_OK,
                                         f"wrote reports/{report.path.name}")
                         )
+                result.a2b_records.append(
+                    FlowA2BRecord(
+                        block_index=index,
+                        image_a_label=label_a,
+                        image_a_source=src_a,
+                        image_b_label=label_b,
+                        image_b_source=src_b,
+                        changed_runs=stats.run_counts.get("changed", 0),
+                        changed_bytes=stats.byte_counts.get("changed", 0),
+                        only_a_runs=stats.run_counts.get("only_a", 0),
+                        only_a_bytes=stats.byte_counts.get("only_a", 0),
+                        only_b_runs=stats.run_counts.get("only_b", 0),
+                        only_b_bytes=stats.byte_counts.get("only_b", 0),
+                        report_name=(
+                            report.path.name
+                            if report is not None
+                            and report.written
+                            and report.path is not None
+                            else None
+                        ),
+                    )
+                )
 
             elif isinstance(block, ExternalStepBlock):
                 # prototype v3 (spec "paso externo"): a HUMAN-GATED step.
@@ -1147,6 +1265,16 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                     noun = (
                         "command" if block.mode == EXTERNAL_MODE_TERMINAL
                         else "instruction"
+                    )
+                    result.external_records.append(
+                        FlowExternalRecord(
+                            block_index=index,
+                            mode=block.mode,
+                            instruction=block.instruction,
+                            log_name=Path(block.log_ref).name if block.log_ref else "",
+                            copied_output_name=None,
+                            confirmed=False,
+                        )
                     )
                     result.block_results.append(
                         BlockResult(
@@ -1222,6 +1350,16 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                 rebinds[os.path.normcase(
                     str(copied.parent / Path(source_path).resolve().name)
                 )] = copied
+                result.external_records.append(
+                    FlowExternalRecord(
+                        block_index=index,
+                        mode=block.mode,
+                        instruction=block.instruction,
+                        log_name=log_path.name,
+                        copied_output_name=copied.name,
+                        confirmed=True,
+                    )
+                )
                 result.block_results.append(
                     BlockResult(
                         index, kind, BLOCK_STATUS_OK,
@@ -1236,12 +1374,14 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                 # Writing here too would emit one file per variant — precisely
                 # the N-file collation this feature exists to remove. The block
                 # still reports, so the ledger never hides that it ran.
+                explicit_report_ran = True
                 result.block_results.append(
                     BlockResult(index, kind, BLOCK_STATUS_OK,
                                 "deferred to the fused report")
                 )
 
             elif isinstance(block, ReportBlock):
+                explicit_report_ran = True
                 # batch-60 FB-P1b (LLR-003.1/.3): compose a POSITIONAL report of
                 # the run so far and write it under <project>/reports/. The
                 # working (mem_map, ranges) thread forward UNCHANGED — a report
@@ -1287,6 +1427,7 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                                     [f"{type(exc).__name__}: {exc}"])
                     )
                 else:
+                    result.report_paths.append(report_path)
                     result.block_results.append(
                         BlockResult(index, kind, BLOCK_STATUS_OK,
                                     f"wrote reports/{report_path.name}")
@@ -1348,6 +1489,38 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
     # (no growth) — default pre_crc_ranges to the final footprint.
     if not result.pre_crc_ranges:
         result.pre_crc_ranges = list(result.image_ranges)
+
+    # batch 2026-12-08 (R-FLOW-RPT.7): opt-in trailing auto-report when no
+    # explicit ReportBlock ran and reporting is not deferred. Keeps
+    # len(result.block_results) == len(flow.blocks) and written_paths pure
+    # (image-only contract, AMD-11); default auto_report=False keeps AT-006.
+    if (
+        ctx.auto_report
+        and not ctx.defer_report
+        and not explicit_report_ran
+        and flow.blocks
+    ):
+        auto_state = FlowReportState(
+            flow_name=flow.name,
+            block_results=list(result.block_results),
+            aborted=aborted,
+            image_ranges=(
+                list(result.image_ranges) if result.image_ranges else None
+            ),
+            pre_crc_ranges=list(result.pre_crc_ranges),
+            written_paths=list(result.written_paths),
+            project_dir=ctx.project_dir,
+            change_records=list(result.change_records),
+            refusals=list(result.refusals),
+        )
+        try:
+            auto_report_path = write_flow_report(auto_state, ctx.project_dir)
+        except Exception as exc:  # noqa: BLE001 - degrade, never abort
+            result.diagnostics.append(
+                f"auto report write failed: {type(exc).__name__}: {exc}"
+            )
+        else:
+            result.report_paths.append(auto_report_path)
     return result
 
 
@@ -1636,9 +1809,12 @@ def run_flow_over_variants(
         )
         fused.written_paths.extend(variant_result.written_paths)
     _roll_up_variants(fused)
-    # D-4: ONE fused document, and only when the flow asked for a report at all
-    # — a flow with no REPORT block still writes none, exactly as unscoped.
-    if any(isinstance(block, ReportBlock) for block in flow.blocks):
+    # D-4: ONE fused document when the flow carries a REPORT block or the
+    # caller opted into auto_report (R-FLOW-RPT.8). Default auto_report=False
+    # preserves no-block => no-report parity with unscoped runs.
+    if any(isinstance(block, ReportBlock) for block in flow.blocks) or (
+        ctx.auto_report and flow.blocks
+    ):
         try:
             fused.report_path = write_fused_flow_report(
                 build_fused_report_state(flow.name, fused, ctx.project_dir),
@@ -1836,6 +2012,13 @@ class ChainRunOutcome:
     refusals: List[FlowRefusal] = field(default_factory=list)
     image_ranges: List[Tuple[int, int]] = field(default_factory=list)
     in_place_inputs: Dict[int, str] = field(default_factory=dict)
+    source_records: List[FlowSourceRecord] = field(default_factory=list)
+    check_records: List[FlowCheckRecord] = field(default_factory=list)
+    crc_records: List[FlowCrcRecord] = field(default_factory=list)
+    a2b_records: List[FlowA2BRecord] = field(default_factory=list)
+    external_records: List[FlowExternalRecord] = field(default_factory=list)
+    write_records: List[FlowWriteRecord] = field(default_factory=list)
+    report_paths: List[Path] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -2089,6 +2272,13 @@ def run_chain_set(
             refusals=list(result.refusals),
             image_ranges=list(result.image_ranges),
             in_place_inputs=in_place_inputs,
+            source_records=list(result.source_records),
+            check_records=list(result.check_records),
+            crc_records=list(result.crc_records),
+            a2b_records=list(result.a2b_records),
+            external_records=list(result.external_records),
+            write_records=list(result.write_records),
+            report_paths=list(result.report_paths),
         )
 
     if mode == CHAIN_RUN_PARALLEL:
