@@ -21,12 +21,12 @@ Frozen engine paths modified: 0.
 - Full flow + report regression sweep (tests/test_flow_*.py, test_b99_patch_truth.py, test_b101_flow_ext_copy.py, test_b102_flow_block_edit.py, test_b102_flow_file_chooser.py, test_id_registry.py, test_report_hub_service.py): 405 passed, 4 skipped (all 4 Windows-only NTFS junction / case-rule skipifs), 0 failed (211.65s; +2 cases added for M4 bool-is-int guard verified in 110-passed re-run).
 
 ## 4. Negative-Control Mutants (Byte-Exact Restore Verified via SHA-256)
-- M1-R-FLOW-RPT.1: KILLED (rc=1)
-- M2-R-FLOW-RPT.2: KILLED (rc=1)
-- M3-R-FLOW-RPT.3: KILLED (rc=1)
-- M4-R-FLOW-RPT.4: KILLED (rc=1)  [Note: first pass caught vacuous True>=1 fixture; added False==0 cases -> KILLED]
-- M5-R-FLOW-RPT.5: KILLED (rc=1)
-- M6-R-FLOW-RPT.6: KILLED (rc=1)
-- M7-R-FLOW-RPT.7: KILLED (rc=1)
-- M8-R-FLOW-RPT.8: KILLED (rc=1)
+- M1-R-FLOW-RPTB.1: KILLED (rc=1)
+- M2-R-FLOW-RPTB.2: KILLED (rc=1)
+- M3-R-FLOW-RPTB.3: KILLED (rc=1)
+- M4-R-FLOW-RPTB.4: KILLED (rc=1)  [Note: first pass caught vacuous True>=1 fixture; added False==0 cases -> KILLED]
+- M5-R-FLOW-RPTB.5: KILLED (rc=1)
+- M6-R-FLOW-RPTB.6: KILLED (rc=1)
+- M7-R-FLOW-RPTB.7: KILLED (rc=1)
+- M8-R-FLOW-RPTB.8: KILLED (rc=1)
 Summary: 8/8 mutants KILLED.

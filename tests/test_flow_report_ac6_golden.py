@@ -25,6 +25,12 @@ re-derived, so capture and comparison cannot drift apart.
 
 Traceability: `AT-212` (behavioural, artifact-on-disk) · `TC-509` (the fixture's
 own coverage guard).
+
+Re-baselined 2026-12-08 (Batch ``2026-12-08-flow-report-block``, Inc 2, operator
+approved Option A; note ``R-TUI-099`` was previously retired in ``REQUIREMENTS.md``
+S0.2): default ``ReportBlock()`` now auto-includes structured per-operation
+sections (``Source provenance``, ``Check verdicts``, ``CRC computation``, and
+enriched ``Written files``) alongside ``Change attribution``.
 """
 
 from __future__ import annotations

@@ -1,14 +1,14 @@
 """Batch 2026-12-08-flow-report-block Inc 1 — ReportBlock F2 model, persistence & execution capture.
 
-Covers strict EARS requirements R-FLOW-RPT.1..R-FLOW-RPT.8 under US-FLOW-RPT-1:
-  - R-FLOW-RPT.1: Configurable frozen ReportBlock with backward-compatible defaults.
-  - R-FLOW-RPT.2: Auto-wired default F2 facet matrix & preset resolution.
-  - R-FLOW-RPT.3: Bare {"kind": "report"} serialization & custom config round-trip.
-  - R-FLOW-RPT.4: Fail-closed strict-key & field validation (FLOW-BAD-FIELD).
-  - R-FLOW-RPT.5: Per-entry CheckBlock verdict capture in Check-Only & mixed flows.
-  - R-FLOW-RPT.6: Structured capture for SOURCE/CRC/A2B/EXT-STEP/WRITE-OUT + ChainRunOutcome.
-  - R-FLOW-RPT.7: Opt-in FlowContext(auto_report=True) preserving AT-006 & AMD-11.
-  - R-FLOW-RPT.8: Explicit ReportBlock report_paths tracking & fused auto_report parity.
+Covers strict EARS requirements R-FLOW-RPTB.1..R-FLOW-RPTB.8 under US-FLOW-RPT-1:
+  - R-FLOW-RPTB.1: Configurable frozen ReportBlock with backward-compatible defaults.
+  - R-FLOW-RPTB.2: Auto-wired default F2 facet matrix & preset resolution.
+  - R-FLOW-RPTB.3: Bare {"kind": "report"} serialization & custom config round-trip.
+  - R-FLOW-RPTB.4: Fail-closed strict-key & field validation (FLOW-BAD-FIELD).
+  - R-FLOW-RPTB.5: Per-entry CheckBlock verdict capture in Check-Only & mixed flows.
+  - R-FLOW-RPTB.6: Structured capture for SOURCE/CRC/A2B/EXT-STEP/WRITE-OUT + ChainRunOutcome.
+  - R-FLOW-RPTB.7: Opt-in FlowContext(auto_report=True) preserving AT-006 & AMD-11.
+  - R-FLOW-RPTB.8: Explicit ReportBlock report_paths tracking & fused auto_report parity.
 """
 
 from __future__ import annotations
@@ -113,11 +113,11 @@ def _make_project(tmp_path: Path, files: dict[str, str]) -> Path:
 
 
 # --------------------------------------------------------------------------- #
-# R-FLOW-RPT.1 — Configurable ReportBlock model with backward-compatible defaults
+# R-FLOW-RPTB.1 — Configurable ReportBlock model with backward-compatible defaults
 # --------------------------------------------------------------------------- #
 
 def test_r_flow_rpt_1_report_block_defaults_and_custom_fields() -> None:
-    """R-FLOW-RPT.1/1: bare ReportBlock() keeps legacy defaults; custom fields stay frozen."""
+    """R-FLOW-RPTB.1/1: bare ReportBlock() keeps legacy defaults; custom fields stay frozen."""
     bare = ReportBlock()
     assert bare.kind == BLOCK_REPORT
     assert bare.report_format == REPORT_FMT_MD
@@ -148,11 +148,11 @@ def test_r_flow_rpt_1_report_block_defaults_and_custom_fields() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# R-FLOW-RPT.2 — Auto-wired default facet matrix and preset resolution
+# R-FLOW-RPTB.2 — Auto-wired default facet matrix and preset resolution
 # --------------------------------------------------------------------------- #
 
 def test_r_flow_rpt_2_default_facet_resolution_and_presets() -> None:
-    """R-FLOW-RPT.2/1: every upstream non-report block auto-wires with F2 facets and presets."""
+    """R-FLOW-RPTB.2/1: every upstream non-report block auto-wires with F2 facets and presets."""
     upstream = [
         SourceBlock("prg.s19", a2l_ref="cal.a2l"),
         CheckBlock("gate.chk.json"),
@@ -227,11 +227,11 @@ def test_r_flow_rpt_2_default_facet_resolution_and_presets() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# R-FLOW-RPT.3 — Backward-compatible serialization and round-trip persistence
+# R-FLOW-RPTB.3 — Backward-compatible serialization and round-trip persistence
 # --------------------------------------------------------------------------- #
 
 def test_r_flow_rpt_3_persistence_bare_and_custom_roundtrip(tmp_path: Path) -> None:
-    """R-FLOW-RPT.3/1: bare ReportBlock() emits exact {'kind':'report'}; custom round-trips."""
+    """R-FLOW-RPTB.3/1: bare ReportBlock() emits exact {'kind':'report'}; custom round-trips."""
     project = _make_project(tmp_path, {"prg.s19": _S19_CLEAN})
 
     bare_flow = Flow(name="bare", blocks=[SourceBlock("prg.s19"), ReportBlock()])
@@ -272,7 +272,7 @@ def test_r_flow_rpt_3_persistence_bare_and_custom_roundtrip(tmp_path: Path) -> N
 
 
 # --------------------------------------------------------------------------- #
-# R-FLOW-RPT.4 — Fail-closed ReportBlock schema validation
+# R-FLOW-RPTB.4 — Fail-closed ReportBlock schema validation
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize(
@@ -306,7 +306,7 @@ def test_r_flow_rpt_3_persistence_bare_and_custom_roundtrip(tmp_path: Path) -> N
 def test_r_flow_rpt_4_fail_closed_validation_rejects_hostile_report_fields(
     tmp_path: Path, bad_report: dict
 ) -> None:
-    """R-FLOW-RPT.4/1: every malformed or hostile ReportBlock field rejects with FLOW-BAD-FIELD."""
+    """R-FLOW-RPTB.4/1: every malformed or hostile ReportBlock field rejects with FLOW-BAD-FIELD."""
     project = _make_project(tmp_path, {"prg.s19": _S19_CLEAN})
     payload = {
         "schema_version": 1,
@@ -322,11 +322,11 @@ def test_r_flow_rpt_4_fail_closed_validation_rejects_hostile_report_fields(
 
 
 # --------------------------------------------------------------------------- #
-# R-FLOW-RPT.5 — Per-entry CheckBlock verdict capture during run_flow
+# R-FLOW-RPTB.5 — Per-entry CheckBlock verdict capture during run_flow
 # --------------------------------------------------------------------------- #
 
 def test_r_flow_rpt_5_check_only_flow_captures_per_entry_verdicts(tmp_path: Path) -> None:
-    """R-FLOW-RPT.5/1: Check-Only flow captures every pass/fail/uncheckable CheckRunEntry."""
+    """R-FLOW-RPTB.5/1: Check-Only flow captures every pass/fail/uncheckable CheckRunEntry."""
     project = _make_project(
         tmp_path,
         {
@@ -382,13 +382,13 @@ def test_r_flow_rpt_5_check_only_flow_captures_per_entry_verdicts(tmp_path: Path
 
 
 # --------------------------------------------------------------------------- #
-# R-FLOW-RPT.6 — Structured capture across all operations & ChainRunOutcome
+# R-FLOW-RPTB.6 — Structured capture across all operations & ChainRunOutcome
 # --------------------------------------------------------------------------- #
 
 def test_r_flow_rpt_6_full_pipeline_captures_all_operation_records_and_chain_set(
     tmp_path: Path,
 ) -> None:
-    """R-FLOW-RPT.6/1: SOURCE/PATCH/CHECK/CRC/A2B/EXT-STEP/WRITE-OUT all emit records."""
+    """R-FLOW-RPTB.6/1: SOURCE/PATCH/CHECK/CRC/A2B/EXT-STEP/WRITE-OUT all emit records."""
     ext_log = tmp_path / "ext.log"
     ext_log.write_text("signed ok\n", encoding="utf-8")
     ext_out = tmp_path / "signed_sidecar.txt"
@@ -511,13 +511,13 @@ def test_r_flow_rpt_6_full_pipeline_captures_all_operation_records_and_chain_set
 
 
 # --------------------------------------------------------------------------- #
-# R-FLOW-RPT.7 — Opt-in trailing auto-report preserving AT-006 & AMD-11
+# R-FLOW-RPTB.7 — Opt-in trailing auto-report preserving AT-006 & AMD-11
 # --------------------------------------------------------------------------- #
 
 def test_r_flow_rpt_7_auto_report_writes_when_opted_in_and_preserves_at006(
     tmp_path: Path,
 ) -> None:
-    """R-FLOW-RPT.7/1: auto_report=True emits a report without explicit ReportBlock; default stays silent."""
+    """R-FLOW-RPTB.7/1: auto_report=True emits a report without explicit ReportBlock; default stays silent."""
     project = _make_project(
         tmp_path,
         {
@@ -557,13 +557,13 @@ def test_r_flow_rpt_7_auto_report_writes_when_opted_in_and_preserves_at006(
 
 
 # --------------------------------------------------------------------------- #
-# R-FLOW-RPT.8 — Explicit ReportBlock report_paths & fused auto-report parity
+# R-FLOW-RPTB.8 — Explicit ReportBlock report_paths & fused auto-report parity
 # --------------------------------------------------------------------------- #
 
 def test_r_flow_rpt_8_explicit_report_paths_and_fused_auto_report(
     tmp_path: Path,
 ) -> None:
-    """R-FLOW-RPT.8/1: explicit ReportBlock records report_paths without duplicate auto-report; fused honors auto_report."""
+    """R-FLOW-RPTB.8/1: explicit ReportBlock records report_paths without duplicate auto-report; fused honors auto_report."""
     project = _make_project(
         tmp_path,
         {

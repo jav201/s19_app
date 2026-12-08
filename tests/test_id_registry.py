@@ -259,7 +259,7 @@ from tools.id_registry import (
 # batch-2026-12-07-compare-cdfx-reports Inc 8: +1 (tests/test_list_record_filter.py);
 # 391 -> 392, measured.
 
-EXPECTED_SCANNED_TEST_FILES = 393
+EXPECTED_SCANNED_TEST_FILES = 394
 
 """Test modules scanned, including this one.
 

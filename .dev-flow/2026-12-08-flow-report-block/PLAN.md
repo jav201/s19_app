@@ -14,7 +14,7 @@
 1. **Inc 1 — Model, Persistence & Execution Structured Capture** *(APPROVED — active)*
    - Source files (3 / 4 max): `s19_app/tui/services/flow_model.py`, `s19_app/tui/services/flow_persistence_service.py`, `s19_app/tui/services/flow_execution_service.py`
    - Tests: `tests/test_flow_report_block_model.py` + `tests/test_id_registry.py` (`392 -> 393`)
-   - Requirements: `R-FLOW-RPT.1`..`R-FLOW-RPT.8`
+   - Requirements: `R-FLOW-RPTB.1`..`R-FLOW-RPTB.8`
 2. **Inc 2 — Structured Flow Report Composer (MD + HTML + Fused + Reports Hub)** *(pending Inc 1 approval & `AT-212` golden decision)*
    - Source files (3 / 4 max): `s19_app/tui/services/flow_report_service.py`, `s19_app/tui/services/flow_fused_report_service.py`, `s19_app/tui/services/report_hub_service.py`
 3. **Inc 3 — Flow Builder F2 Auto-Wired Facet Matrix UI & `≡ REPORT` Palette Chip** *(pending Inc 2 approval)*

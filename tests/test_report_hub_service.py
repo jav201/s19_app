@@ -160,10 +160,10 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
         assert isinstance(entry.category, str) and entry.category.strip()
 
     by_id = {entry.report_id: entry for entry in empty_catalog}
-    for md_only_id in ("project", "flow_run"):
+    for md_only_id in ("project",):
         assert by_id[md_only_id].supports_md is True
         assert by_id[md_only_id].supports_html is False
-    for dual_fmt_id in ("before_after", "ab_diff", "mac_diff", "a2l_diff", "cdfx_import"):
+    for dual_fmt_id in ("before_after", "ab_diff", "mac_diff", "a2l_diff", "cdfx_import", "flow_run"):
         assert by_id[dual_fmt_id].supports_md is True
         assert by_id[dual_fmt_id].supports_html is True
 
@@ -504,7 +504,8 @@ def test_r_rpt_hub_2_batch_generation_formats_and_no_overwrite(tmp_path: Path) -
     by_id = {it.report_id: it for it in ab_out.items}
     assert by_id["ab_diff"].ok is True and len(by_id["ab_diff"].paths) == 1
     assert by_id["project"].skipped is True and by_id["project"].ok is False
-    assert by_id["flow_run"].skipped is True and by_id["flow_run"].ok is False
+    assert by_id["flow_run"].ok is True and len(by_id["flow_run"].paths) == 1
+    assert by_id["flow_run"].paths[0].suffix == ".html"
 
     # 5c. BLOCKER-1 regression: project + flow_run with explicit dest_input honor dest_input
     #     and NEVER write through a symlinked project_dir/reports!

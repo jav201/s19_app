@@ -9,14 +9,14 @@
 
 | Requirement | Case ID | Automated Test | Negative-Control Mutant | Status |
 |---|---|---|---|---|
-| `R-FLOW-RPT.1` | `R-FLOW-RPT.1/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_1_report_block_defaults_and_custom_fields` | `M1-R-FLOW-RPT.1` KILLED | PASS |
-| `R-FLOW-RPT.2` | `R-FLOW-RPT.2/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_2_default_facet_resolution_and_presets` | `M2-R-FLOW-RPT.2` KILLED | PASS |
-| `R-FLOW-RPT.3` | `R-FLOW-RPT.3/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_3_persistence_bare_and_custom_roundtrip` | `M3-R-FLOW-RPT.3` KILLED | PASS |
-| `R-FLOW-RPT.4` | `R-FLOW-RPT.4/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_4_fail_closed_validation_rejects_hostile_report_fields` | `M4-R-FLOW-RPT.4` KILLED | PASS |
-| `R-FLOW-RPT.5` | `R-FLOW-RPT.5/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_5_check_only_flow_captures_per_entry_verdicts` | `M5-R-FLOW-RPT.5` KILLED | PASS |
-| `R-FLOW-RPT.6` | `R-FLOW-RPT.6/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_6_full_pipeline_captures_all_operation_records_and_chain_set` | `M6-R-FLOW-RPT.6` KILLED | PASS |
-| `R-FLOW-RPT.7` | `R-FLOW-RPT.7/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_7_auto_report_writes_when_opted_in_and_preserves_at006` | `M7-R-FLOW-RPT.7` KILLED | PASS |
-| `R-FLOW-RPT.8` | `R-FLOW-RPT.8/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_8_explicit_report_paths_and_fused_auto_report` | `M8-R-FLOW-RPT.8` KILLED | PASS |
+| `R-FLOW-RPTB.1` | `R-FLOW-RPTB.1/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_1_report_block_defaults_and_custom_fields` | `M1-R-FLOW-RPTB.1` KILLED | PASS |
+| `R-FLOW-RPTB.2` | `R-FLOW-RPTB.2/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_2_default_facet_resolution_and_presets` | `M2-R-FLOW-RPTB.2` KILLED | PASS |
+| `R-FLOW-RPTB.3` | `R-FLOW-RPTB.3/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_3_persistence_bare_and_custom_roundtrip` | `M3-R-FLOW-RPTB.3` KILLED | PASS |
+| `R-FLOW-RPTB.4` | `R-FLOW-RPTB.4/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_4_fail_closed_validation_rejects_hostile_report_fields` | `M4-R-FLOW-RPTB.4` KILLED | PASS |
+| `R-FLOW-RPTB.5` | `R-FLOW-RPTB.5/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_5_check_only_flow_captures_per_entry_verdicts` | `M5-R-FLOW-RPTB.5` KILLED | PASS |
+| `R-FLOW-RPTB.6` | `R-FLOW-RPTB.6/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_6_full_pipeline_captures_all_operation_records_and_chain_set` | `M6-R-FLOW-RPTB.6` KILLED | PASS |
+| `R-FLOW-RPTB.7` | `R-FLOW-RPTB.7/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_7_auto_report_writes_when_opted_in_and_preserves_at006` | `M7-R-FLOW-RPTB.7` KILLED | PASS |
+| `R-FLOW-RPTB.8` | `R-FLOW-RPTB.8/1` | `tests/test_flow_report_block_model.py::test_r_flow_rpt_8_explicit_report_paths_and_fused_auto_report` | `M8-R-FLOW-RPTB.8` KILLED | PASS |
 
 ## Regression & Law-Guard Checks
 - `test_flow_report_ac6_golden.py` (`AT-212`, `TC-509`, `TC-509b`): PASS (byte-identical unscoped golden).

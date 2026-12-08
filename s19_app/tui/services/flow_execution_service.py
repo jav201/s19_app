@@ -112,7 +112,7 @@ from .flow_fused_report_service import (
 from .flow_report_service import (
     REPORT_BODY_TIMESTAMP_FORMAT,
     FlowReportState,
-    write_flow_report,
+    write_flow_report_outputs,
 )
 from .report_service import (
     REPORTS_DIR_NAME,
@@ -1404,33 +1404,39 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                     pre_crc_ranges=list(result.pre_crc_ranges),
                     written_paths=list(result.written_paths),
                     project_dir=ctx.project_dir,
-                    # batch-95 inc-004b (LLR-143.1): the change records
-                    # retained SO FAR — a positional report attributes only
-                    # the patches before it (D-2), exactly like the ledger.
-                    # batch-99 Inc-8 (LLR-156.4): the refusals ride the same
-                    # positional contract — the report's "## Refusals"
-                    # section lists each one, ``- none`` when empty.
                     change_records=list(result.change_records),
                     refusals=list(result.refusals),
+                    source_records=list(result.source_records),
+                    check_records=list(result.check_records),
+                    crc_records=list(result.crc_records),
+                    a2b_records=list(result.a2b_records),
+                    external_records=list(result.external_records),
+                    write_records=list(result.write_records),
+                    report_block=block,
+                    upstream_blocks=tuple(flow.blocks[:index]),
+                    paused=paused,
                 )
                 try:
-                    report_path = write_flow_report(report_state, ctx.project_dir)
+                    written_reports = write_flow_report_outputs(
+                        report_state, ctx.project_dir
+                    )
                 except Exception as exc:  # noqa: BLE001 - degrade, never abort
-                    # LLR-003.1 (AMD-12): a failed report write is recorded, not
-                    # swallowed and not fatal — the diagnostic names the exception
-                    # type (mirroring the generic handler) so a permission or
-                    # containment failure stays distinguishable from a benign miss.
-                    # `aborted` is deliberately NOT set: later blocks still run.
                     result.block_results.append(
                         BlockResult(index, kind, BLOCK_STATUS_ERROR,
                                     "report write failed",
                                     [f"{type(exc).__name__}: {exc}"])
                     )
                 else:
-                    result.report_paths.append(report_path)
+                    result.report_paths.extend(written_reports)
+                    summary_txt = (
+                        f"wrote reports/{written_reports[0].name}"
+                        if len(written_reports) == 1
+                        else "wrote " + ", ".join(
+                            f"reports/{p.name}" for p in written_reports
+                        )
+                    )
                     result.block_results.append(
-                        BlockResult(index, kind, BLOCK_STATUS_OK,
-                                    f"wrote reports/{report_path.name}")
+                        BlockResult(index, kind, BLOCK_STATUS_OK, summary_txt)
                     )
 
             else:  # pragma: no cover - guards an unknown block kind
@@ -1512,15 +1518,24 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
             project_dir=ctx.project_dir,
             change_records=list(result.change_records),
             refusals=list(result.refusals),
+            source_records=list(result.source_records),
+            check_records=list(result.check_records),
+            crc_records=list(result.crc_records),
+            a2b_records=list(result.a2b_records),
+            external_records=list(result.external_records),
+            write_records=list(result.write_records),
+            report_block=ReportBlock(),
+            upstream_blocks=tuple(flow.blocks),
+            paused=paused,
         )
         try:
-            auto_report_path = write_flow_report(auto_state, ctx.project_dir)
+            auto_written = write_flow_report_outputs(auto_state, ctx.project_dir)
         except Exception as exc:  # noqa: BLE001 - degrade, never abort
             result.diagnostics.append(
                 f"auto report write failed: {type(exc).__name__}: {exc}"
             )
         else:
-            result.report_paths.append(auto_report_path)
+            result.report_paths.extend(auto_written)
     return result
 
 

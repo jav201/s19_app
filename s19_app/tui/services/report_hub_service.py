@@ -57,8 +57,12 @@ from .diff_report_service import (
     generate_diff_report,
     generate_diff_report_html,
 )
-from .flow_model import FLOW_STATUS_ERROR
-from .flow_report_service import FlowReportState, compose_flow_report
+from .flow_model import FLOW_STATUS_ERROR, FLOW_STATUS_PAUSED
+from .flow_report_service import (
+    FlowReportState,
+    compose_flow_report,
+    compose_flow_report_html,
+)
 from .report_service import (
     EXECUTION_SCOPE_TO_REPORT_MODE,
     REPORT_ASSIGNMENT_SOURCES,
@@ -572,7 +576,7 @@ def _evaluate_flow_run_entry(snapshot: ReportSessionSnapshot) -> ReportCatalogEn
     else:
         flow_name = snapshot.flow_run_name or "flow"
         status = getattr(result, "status", "completed")
-        reason = f"Ready — Flow '{flow_name}' ({status}, Markdown only)."
+        reason = f"Ready — Flow '{flow_name}' ({status})."
     return ReportCatalogEntry(
         report_id="flow_run",
         title="Flow Execution Report",
@@ -580,7 +584,7 @@ def _evaluate_flow_run_entry(snapshot: ReportSessionSnapshot) -> ReportCatalogEn
         available=available,
         reason=reason,
         supports_md=True,
-        supports_html=False,
+        supports_html=True,
     )
 
 
@@ -1233,10 +1237,11 @@ def _build_flow_report_state(snapshot: ReportSessionSnapshot) -> FlowReportState
     res = snapshot.flow_run_result
     if isinstance(res, FlowReportState):
         return res
+    status_val = getattr(res, "status", "")
     return FlowReportState(
         flow_name=snapshot.flow_run_name or "flow",
         block_results=list(getattr(res, "block_results", ())),
-        aborted=getattr(res, "status", "") == FLOW_STATUS_ERROR,
+        aborted=status_val == FLOW_STATUS_ERROR,
         image_ranges=getattr(res, "image_ranges", None),
         pre_crc_ranges=tuple(getattr(res, "pre_crc_ranges", ())),
         written_paths=tuple(getattr(res, "written_paths", ())),
@@ -1245,6 +1250,13 @@ def _build_flow_report_state(snapshot: ReportSessionSnapshot) -> FlowReportState
         ),
         change_records=tuple(getattr(res, "change_records", ())),
         refusals=tuple(getattr(res, "refusals", ())),
+        source_records=tuple(getattr(res, "source_records", ())),
+        check_records=tuple(getattr(res, "check_records", ())),
+        crc_records=tuple(getattr(res, "crc_records", ())),
+        a2b_records=tuple(getattr(res, "a2b_records", ())),
+        external_records=tuple(getattr(res, "external_records", ())),
+        write_records=tuple(getattr(res, "write_records", ())),
+        paused=status_val == FLOW_STATUS_PAUSED,
     )
 
 
@@ -1270,12 +1282,28 @@ def _write_flow_report_atomic(
     dest_dir: Path,
     clock: Clock,
 ) -> Path:
-    """Compose and atomically write a flow report as UTF-8 LF bytes without overwriting."""
+    """Compose and atomically write a Markdown flow report as UTF-8 LF bytes."""
     dest_dir.mkdir(parents=True, exist_ok=True)
     generated_at = clock()
     filename = _next_report_filename(dest_dir, generated_at, ".md", FLOW_REPORT_STEM)
     target = dest_dir / filename
     _write_bytes_atomic(target, compose_flow_report(state, generated_at).encode("utf-8"))
+    return target
+
+
+def _write_flow_report_html_atomic(
+    state: FlowReportState,
+    dest_dir: Path,
+    clock: Clock,
+) -> Path:
+    """Compose and atomically write a self-contained HTML flow report as UTF-8 LF bytes."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    generated_at = clock()
+    filename = _next_report_filename(dest_dir, generated_at, ".html", FLOW_REPORT_STEM)
+    target = dest_dir / filename
+    _write_bytes_atomic(
+        target, compose_flow_report_html(state, generated_at).encode("utf-8")
+    )
     return target
 
 
@@ -1287,26 +1315,16 @@ def _generate_flow_run_item(
     writers: Mapping[str, Callable[..., Any]],
     written_paths: List[Path],
 ) -> ReportBatchItemOutcome:
-    """Generate the Markdown flow execution report atomically."""
+    """Generate the Markdown and/or HTML flow execution report atomically."""
     state = _build_flow_report_state(snapshot)
     md_writer = writers.get("flow_run:md", _write_flow_report_atomic)
-    raw = _invoke_format_writer(md_writer, state, dest_dir, clock)
-    ok, paths, diags = _extract_outcome_paths(raw)
-    written_paths.extend(paths)
-    notes: List[str] = list(diags)
-    if ok and fmt == "both":
-        notes.append(
-            "HTML format not supported for Flow Execution Report "
-            "(Markdown only); wrote Markdown."
-        )
-    reason = "" if ok else (notes[0] if notes else "Flow report failed.")
-    return ReportBatchItemOutcome(
-        report_id="flow_run",
-        ok=ok,
-        skipped=False,
-        paths=tuple(written_paths),
-        diagnostics=tuple(notes),
-        reason=reason,
+    html_writer = writers.get("flow_run:html", _write_flow_report_html_atomic)
+    return _run_dual_format_writers(
+        "flow_run",
+        fmt,
+        lambda: _invoke_format_writer(md_writer, state, dest_dir, clock),
+        lambda: _invoke_format_writer(html_writer, state, dest_dir, clock),
+        written_paths,
     )
 
 
