@@ -966,9 +966,17 @@ class BulkParameterAddScreen(ModalScreen[Optional[dict]]):
     #: 6: cancel dismisses ``None``, without re-applying or refreshing).
     BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
 
-    def __init__(self, picker: A2LParameterPicker) -> None:
+    def __init__(
+        self,
+        picker: A2LParameterPicker,
+        *,
+        show_filter_action: bool = False,
+    ) -> None:
         super().__init__()
         self._picker = picker
+        #: Whether to compose the Patch Editor ``Filter sheet`` action button
+        #: alongside ``Include matches`` and ``Close`` (R-LIST-FLT.8).
+        self._show_filter_action = bool(show_filter_action)
         #: Whether an include landed new picks in THIS session; drives the
         #: dismiss value (E3 ruling 6).
         self._changed = False
@@ -976,18 +984,28 @@ class BulkParameterAddScreen(ModalScreen[Optional[dict]]):
         self._last_summary: Optional[dict] = None
 
     def compose(self) -> ComposeResult:
+        buttons = [
+            Button(
+                "Include matches",
+                id="bulk_param_include_button",
+                classes="modal-confirm",
+            ),
+        ]
+        if self._show_filter_action:
+            buttons.append(
+                Button(
+                    "Filter sheet",
+                    id="bulk_param_filter_button",
+                )
+            )
+        buttons.append(Button("Close", id="bulk_param_close_button"))
         yield Container(
             Label("Add A2L parameters", classes="modal-title"),
             Label(Text(self._INSTRUCTION), id="bulk_param_instruction"),
             CappedTextArea("", id="bulk_param_text"),
             Static("", id="bulk_param_summary", markup=False),
             Container(
-                Button(
-                    "Include matches",
-                    id="bulk_param_include_button",
-                    classes="modal-confirm",
-                ),
-                Button("Close", id="bulk_param_close_button"),
+                *buttons,
                 id="bulk_param_buttons",
                 classes="modal-buttons",
             ),
@@ -998,6 +1016,9 @@ class BulkParameterAddScreen(ModalScreen[Optional[dict]]):
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "bulk_param_include_button":
             self._apply_list()
+            return
+        if event.button.id == "bulk_param_filter_button":
+            self._apply_filter_list()
             return
         if event.button.id == "bulk_param_close_button":
             # E3 ruling 6: a change-flagged close carries the summary; a
@@ -1029,6 +1050,37 @@ class BulkParameterAddScreen(ModalScreen[Optional[dict]]):
             self._changed = True
             self._last_summary = summary
         self._paint_summary(summary, truncated=len(text) >= _CLIPBOARD_CAP_CHARS)
+
+    def _apply_filter_list(self) -> None:
+        """Parse the buffer and narrow the Patch Editor sheet to matches (R-LIST-FLT.8/.9)."""
+        text = self.query_one("#bulk_param_text", TextArea).text
+        names = parse_parameter_list(text)
+        summary = self._picker.apply_filter_list(names)
+        if summary["matched"] > 0:
+            self.dismiss(self._last_summary if self._changed else None)
+            return
+        self._paint_filter_summary(
+            summary, truncated=len(text) >= _CLIPBOARD_CAP_CHARS
+        )
+
+    def _paint_filter_summary(self, summary: Mapping, *, truncated: bool) -> None:
+        """Paint the markup-safe literal zero-match summary for ``Filter sheet`` (R-LIST-FLT.9)."""
+        if summary.get("parsed_unique", 0) == 0:
+            line = Text("No listed parameters found.", style=DGRAY)
+        else:
+            line = Text(
+                f"Matched 0 · not found {summary['not_found']}",
+                style=DGRAY,
+            )
+            if summary["not_found"]:
+                line.append(" — first missing: ")
+                name = safe_text(str(summary["first_missing"] or "")).plain
+                budget = max(8, self._line_width_budget() - cell_len(line.plain))
+                line.append(safe_text(_clip_to_cells(name, budget)))
+        if truncated:
+            line.append("\n")
+            line.append(self._TRUNCATED_NOTICE, style=DGRAY)
+        self.query_one("#bulk_param_summary", Static).update(line)
 
     def _paint_summary(self, summary: Mapping, *, truncated: bool) -> None:
         """Paint the modal's single feedback region (F-B102-BULK-2).

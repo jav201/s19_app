@@ -256,8 +256,10 @@ from tools.id_registry import (
 # tests/test_report_hub_service.py); 388 -> 390, measured.
 # batch-2026-12-07-compare-cdfx-reports Inc 7b: +1 (tests/test_tui_report_hub.py);
 # 390 -> 391, measured.
+# batch-2026-12-07-compare-cdfx-reports Inc 8: +1 (tests/test_list_record_filter.py);
+# 391 -> 392, measured.
 
-EXPECTED_SCANNED_TEST_FILES = 391
+EXPECTED_SCANNED_TEST_FILES = 392
 
 """Test modules scanned, including this one.
 

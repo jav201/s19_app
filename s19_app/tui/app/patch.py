@@ -1934,7 +1934,8 @@ class PatchMixin:
         event.stop()
         panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
         self.push_screen(
-            BulkParameterAddScreen(panel._a2l_picker), panel._on_bulk_add_closed
+            BulkParameterAddScreen(panel._a2l_picker, show_filter_action=True),
+            panel._on_bulk_add_closed,
         )
 
     def _note_image_bytes_written(self) -> None:

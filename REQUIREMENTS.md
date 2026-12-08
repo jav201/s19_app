@@ -6203,6 +6203,20 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 | R-CDFX.23 | While | While the Patch Editor window help is rendered, the system shall include an `Import CDFX` control explanation entry in `WINDOW_HELP_SECTIONS["patch"]` matching the `#patch_import_cdfx_button` label. |
 | R-CDFX.24 | When | When the operator switches or resets the active project session, the system shall clear `_mac_diff_last_result`, `_a2l_diff_last_result`, and `_cdfx_last_plan` to `None` inside `_reset_project_session` and include all three attributes in `_SESSION_SNAPSHOT_NAMES`. |
 
+#### S10.14 · List-aware record filtering across Patch/Check & Compare/CDFX (batch-2026-12-07-compare-cdfx-reports)
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-LIST-FLT.1 | When | When the operator pastes two or more delimiter-separated record names (newlines, commas, semicolons, or spaces) into a list-aware filter input, the system shall join the parsed names with `, ` into the filter input instead of truncating to the first line. |
+| R-LIST-FLT.2 | When | When a list-aware filter input contains two or more parsed record names, the system shall filter the target record list to matching records in pasted order without duplicates (exact case preferred, case-insensitive fallback) while preserving single-substring filtering for zero or one token. |
+| R-LIST-FLT.3 | When | When the operator presses `Esc` on a list-aware filter input whose value holds two or more parsed record names, the system shall clear the filter input back to empty. |
+| R-LIST-FLT.4 | When | When the operator types or pastes a multi-item record list into the Patch Editor `#patch_param_filter` or Check Editor `#check_param_filter`, the system shall narrow the picker ledger and Patch Editor `StagingSheet` to the matching A2L parameters in pasted order without triggering extra A2L describes. |
+| R-LIST-FLT.5 | When | When the operator types or pastes a multi-item record list into A2L Compare `#a2l_cmp_search`, the system shall narrow the symbol table and dual mirrors to matching symbols within the active risk-tier filter chip. |
+| R-LIST-FLT.6 | When | When the operator types or pastes a multi-item record list into CDFX Import `#cdfx_imp_search`, the system shall narrow the instance table to items matching listed `short_name` or `feature_ref` tokens within the active category chip. |
+| R-LIST-FLT.7 | When | When the operator types or pastes a single query or multi-item record list into MAC Compare `#mac_cmp_search`, the system shall narrow both synchronized MAC Compare tables to matching symbols within the active status chip. |
+| R-LIST-FLT.8 | When | When the operator opens `Add list` (`BulkParameterAddScreen`) from the Patch Editor and activates `Filter sheet` (`#bulk_param_filter_button`) with at least one matching A2L parameter, the system shall populate `#patch_param_filter` with the matched names, update the `StagingSheet`, leave `picked_params` and the patch document unchanged, and dismiss the modal. |
+| R-LIST-FLT.9 | If | If the operator activates `Filter sheet` in the Patch Editor `Add list` modal with zero matching A2L parameters, then the system shall keep the modal open, paint a markup-safe literal summary naming the first missing token (or `No listed parameters found.`), and leave `#patch_param_filter` and the `StagingSheet` unchanged. |
+
 <a id="s11"></a>
 
 ## S11 · Projects, variants & manifest
