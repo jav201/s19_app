@@ -2275,3 +2275,12 @@ Source: `.dev-flow/design/RECONCILE-operator-requests-2026-10-23.md` (69 request
     **Process note, which is the more useful half.** This item was raised, understood, and then **left out of the first backlog reconciliation** — against the operator's standing *"drop nothing"* rule — and it took a second independent pass to notice. It is evidence for the input-side carry-over control already registered in `BACKLOG-PROCESS.md`: **a finding surfaced by a reviewer needs a named owner at a named gate, or it evaporates between the review and the close.**
 
 - **▸ (test hygiene, slow under load, batch-101 Inc 6 merge verification; routed by the orchestrator 2026-11-06) `tests/test_b100_workers.py::test_tc_b100_53_workarea_data_pick_parses_on_the_file_load_worker[files_list|load_dialog]`** takes about 230 s per parameter in every full-suite run (Inc 5 merge 236 s, Incs 15+16 merge 229 s) and timed out once at 227 s (`WaitForScreenTimeout`) under the Inc 6 merge run; it passed 3/3 alone (about 147 s per parameter). What closes it: profile the node, cut its fixture cost or move it to the serial lane with a measured bound (QC-TM).
+
+---
+
+## 🆕 Operator-flagged 2026-12-07 / 2026-12-08 — queued after Flow Report Block (`F2`) batch
+
+> Logged directly from operator requests during the Compare/CDFX/Flow Report session. Full design notes live in their sibling brief files (pointed to, not duplicated here).
+
+- **▸ (P1, QUEUED after `2026-12-08-flow-report-block`) Patch Editor UX & Multi-Base Value Revamp** — live `Physical · Raw Dec · Raw Hex · UTF-8` before→after readout, direct multi-base value editing without tab hunting, and an uncluttered layout hierarchy (`definition_sheet.py`, `screens_directionb/patch_editor/`). Read brief at [`BACKLOG-2026-12-08-patch-editor-revamp.md`](BACKLOG-2026-12-08-patch-editor-revamp.md). Starts with a `/tui-design` 3-variant runnable prototype.
+- **▸ (P2, QUEUED after Patch Editor Revamp) vCDM `.cdfx` → A2L-Validated Patch Editor `.json` Export (+ Funnel `${VAR}` Parameterization)** — validate ASAM CDFX calibration deltas strictly against loaded A2L rules (symbol, datatype, `COMPU_METHOD`, limits, shape) and export directly to a reusable `s19app-changeset` v2.0 `.json` file with optional Funnel `${VAR}` placeholders for multi-variant Flow Execution. Read brief at [`BACKLOG-2026-12-08-cdfx-vcdm-to-patch-json.md`](BACKLOG-2026-12-08-cdfx-vcdm-to-patch-json.md).

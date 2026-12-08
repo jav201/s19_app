@@ -364,6 +364,15 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "✗ — a block that failed.",
             "○ — a block that was skipped.",
             "□ — a block waiting for a human (an external step).",
+            "REPORT — picks a report block: it auto-wires upstream blocks "
+            "into a Markdown and/or HTML flow report (use Edit for the F2 "
+            "facet matrix).",
+            "format — on a report block, chooses Markdown (MD), standalone "
+            "HTML, or Both.",
+            "preset — on a report block, starts from All Auto, Checks Only, "
+            "or Exec Summary.",
+            "report title — optional custom heading for the generated flow "
+            "report.",
         ),
     },
     #: batch-101 Inc 14 (D7-26, F-30, F-37, F-41): code-authored; left the
@@ -515,6 +524,7 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "≡ — a report block card.",
             "─ — a cable between two blocks.",
             "▶ — the cable feeds the next block.",
+            "Set Report — includes or excludes this lane from the chain-set report.",
         ),
     },
     #: batch-97 Inc-3 (D10 / D25, LLR-148.6): CODE-authored like the tenth

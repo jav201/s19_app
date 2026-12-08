@@ -68,6 +68,12 @@ from .flow_model import (
     FUNNEL_NAME_MAX_LEN,
     FUNNEL_NAME_RE,
     FUNNEL_VALUE_MAX_LEN,
+    REPORT_FACETS,
+    REPORT_FMT_MD,
+    REPORT_FORMATS,
+    REPORT_MAX_EXCLUDED_BLOCKS,
+    REPORT_MAX_FACET_OVERRIDES,
+    REPORT_TITLE_MAX_LEN,
     WRITE_FMT_HEX,
     WRITE_FMT_S19,
     CheckBlock,
@@ -298,7 +304,19 @@ def flow_to_dict(flow: Flow) -> dict:
         elif isinstance(block, CrcBlock):
             blocks.append({"kind": block.kind, "config_ref": block.config_ref})
         elif isinstance(block, ReportBlock):
-            blocks.append({"kind": block.kind})
+            report_dict: Dict[str, Any] = {"kind": block.kind}
+            if block.report_format != REPORT_FMT_MD:
+                report_dict["report_format"] = block.report_format
+            if block.excluded_blocks:
+                report_dict["excluded_blocks"] = list(block.excluded_blocks)
+            if block.facet_overrides:
+                report_dict["facet_overrides"] = [
+                    [idx, facet, enabled]
+                    for idx, facet, enabled in block.facet_overrides
+                ]
+            if block.title:
+                report_dict["title"] = block.title
+            blocks.append(report_dict)
         elif isinstance(block, A2BBlock):
             blocks.append(
                 {
@@ -521,6 +539,15 @@ def dict_to_flow(
             if block_ext is not None:
                 blocks.append(block_ext)
             continue
+        # V5 (report arm, batch 2026-12-08 R-FLOW-RPT.3/.4) — ref-less F2
+        # configurable report block: bare {"kind": "report"} loads with
+        # defaults; optional report_format / excluded_blocks / facet_overrides
+        # / title are validated fail-closed under strict keys.
+        if kind == BLOCK_REPORT:
+            block_rep = _parse_report_entry(entry, label, index, findings)
+            if block_rep is not None:
+                blocks.append(block_rep)
+            continue
         ref_field, enum_fields = _KIND_SPEC[kind]
         allowed_keys = {"kind", *enum_fields}
         if ref_field is not None:
@@ -675,6 +702,141 @@ def dict_to_flow(
         schema_version=FLOW_SCHEMA_VERSION,
         funnel=tuple(funnel),
     ), findings
+
+
+def _parse_report_entry(
+    entry: Dict[str, Any],
+    label: str,
+    upstream_count: int,
+    findings: List[ValidationIssue],
+) -> Optional[ReportBlock]:
+    """V5 arm for the REPORT kind — validate optional F2 fields fail-closed (R-FLOW-RPT.4)."""
+    allowed = {"kind", "report_format", "excluded_blocks", "facet_overrides", "title"}
+    unknown = set(entry) - allowed
+    if unknown:
+        findings.append(
+            _finding(
+                FLOW_BAD_FIELD,
+                f"{label} (report) carries unknown field(s) {sorted(unknown)} - "
+                f"schema v{FLOW_SCHEMA_VERSION} is strict",
+            )
+        )
+        return None
+
+    report_format = entry.get("report_format", REPORT_FMT_MD)
+    if not isinstance(report_format, str) or report_format not in REPORT_FORMATS:
+        findings.append(
+            _finding(
+                FLOW_BAD_FIELD,
+                f"{label} (report) field 'report_format' value {report_format!r} "
+                f"not in {sorted(REPORT_FORMATS)}",
+            )
+        )
+        return None
+
+    excluded: List[int] = []
+    if "excluded_blocks" in entry:
+        raw_excl = entry["excluded_blocks"]
+        if not isinstance(raw_excl, list) or len(raw_excl) > REPORT_MAX_EXCLUDED_BLOCKS:
+            findings.append(
+                _finding(
+                    FLOW_BAD_FIELD,
+                    f"{label} (report) field 'excluded_blocks' must be a list of "
+                    f"at most {REPORT_MAX_EXCLUDED_BLOCKS} upstream block indices",
+                )
+            )
+            return None
+        seen_excl: Set[int] = set()
+        for item in raw_excl:
+            if (
+                not isinstance(item, int)
+                or isinstance(item, bool)
+                or item < 0
+                or item >= upstream_count
+                or item in seen_excl
+            ):
+                findings.append(
+                    _finding(
+                        FLOW_BAD_FIELD,
+                        f"{label} (report) field 'excluded_blocks' carries invalid "
+                        f"or duplicate upstream block index {item!r}",
+                    )
+                )
+                return None
+            seen_excl.add(item)
+            excluded.append(item)
+
+    overrides: List[Tuple[int, str, bool]] = []
+    if "facet_overrides" in entry:
+        raw_ov = entry["facet_overrides"]
+        if not isinstance(raw_ov, list) or len(raw_ov) > REPORT_MAX_FACET_OVERRIDES:
+            findings.append(
+                _finding(
+                    FLOW_BAD_FIELD,
+                    f"{label} (report) field 'facet_overrides' must be a list of "
+                    f"at most {REPORT_MAX_FACET_OVERRIDES} [block_index, facet, enabled] entries",
+                )
+            )
+            return None
+        seen_pairs: Set[Tuple[int, str]] = set()
+        for item in raw_ov:
+            if not isinstance(item, list) or len(item) != 3:
+                findings.append(
+                    _finding(
+                        FLOW_BAD_FIELD,
+                        f"{label} (report) field 'facet_overrides' entry {item!r} "
+                        "must be [block_index, facet, enabled]",
+                    )
+                )
+                return None
+            blk_idx, facet, enabled = item
+            if (
+                not isinstance(blk_idx, int)
+                or isinstance(blk_idx, bool)
+                or blk_idx < 0
+                or blk_idx >= upstream_count
+                or not isinstance(facet, str)
+                or facet not in REPORT_FACETS
+                or not isinstance(enabled, bool)
+                or (blk_idx, facet) in seen_pairs
+            ):
+                findings.append(
+                    _finding(
+                        FLOW_BAD_FIELD,
+                        f"{label} (report) field 'facet_overrides' entry {item!r} "
+                        "is malformed, out of range, or duplicate",
+                    )
+                )
+                return None
+            seen_pairs.add((blk_idx, facet))
+            overrides.append((blk_idx, facet, enabled))
+
+    title = ""
+    if "title" in entry:
+        raw_title = entry["title"]
+        if (
+            not isinstance(raw_title, str)
+            or len(raw_title) > REPORT_TITLE_MAX_LEN
+            or "\x00" in raw_title
+            or "\n" in raw_title
+            or "\r" in raw_title
+        ):
+            findings.append(
+                _finding(
+                    FLOW_BAD_FIELD,
+                    f"{label} (report) field 'title' must be a single-line string "
+                    f"of at most {REPORT_TITLE_MAX_LEN} characters with no NUL",
+                )
+            )
+            return None
+        title = raw_title
+
+    return ReportBlock(
+        report_format=report_format,
+        excluded_blocks=tuple(excluded),
+        facet_overrides=tuple(overrides),
+        title=title,
+    )
 
 
 def _parse_a2b_entry(

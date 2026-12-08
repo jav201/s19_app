@@ -1,0 +1,42 @@
+# Inc 3 Verification Evidence — Batch 2026-12-08-flow-report-block
+
+Date: 2026-12-08
+Branch: feat/flow-report-block
+
+## 1. RED Run (Before Source Changes)
+Command: python -m pytest tests/test_tui_flow_report_block_f2.py -q
+Result: 6 failed in 10.67s (all 6 end-to-end Textual Pilot tests failed RED before source edits).
+
+## 2. Source Budget & Law-Guard Checks
+Modified SOURCE files (4 / 4 max):
+- s19_app/tui/flow_screens.py
+- s19_app/tui/screens.py
+- s19_app/tui/styles.tcss
+- s19_app/tui/window_help.py
+Frozen engine paths modified: 0.
+styles.tcss prefix guard: earlier 4,083 lines preserved byte-for-byte; all F2 rules appended strictly at EOF.
+Clipboard guard (R-CLIP-CORE.2): #flow_report_title uses OsClipboardInput (OsClipboardInput census 54 -> 55).
+Help pinned indices: 4 steps appended at the end of WINDOW_HELP_SECTIONS["flow"]["steps"] (59 -> 63), preserving pinned indices 1, 5, 12, 17, 18, 19.
+
+## 3. /tui-design Static Lint (`tui_lint.py`)
+- Command: python /home/javiergranados/.agents/skills/tui-design/scripts/tui_lint.py s19_app/tui/styles.tcss s19_app/tui/window_help.py --strict
+  Result: 0 errors, 0 warnings.
+- FlowBuilderPanel & FlowBlockEditScreen diff lint: 0 errors, 0 new warnings (only 1cell ASCII/BMP glyphs `≡`, `[x]`, `[ ]`, `──▶`, `──×`, `▓`, `░` used; zero 2-cell emoji/symbol glyphs).
+
+## 4. Targeted, Width, Resize & Regression Suites
+- python -m pytest tests/test_tui_flow_report_block_f2.py -q: 6 passed in 13.54s
+- python -m pytest tests/test_b101_flow_shown_widgets.py tests/test_b102_flow_block_edit.py tests/test_window_usage_help.py tests/test_id_registry.py tests/test_tui_flow_builder_b94.py -q: 99 passed in 38.42s (test_id_registry scanned 395 test files)
+- python -m pytest tests/test_b103_clipboard_core.py -q: 2 passed in 1.19s
+- python -m pytest tests/test_b97_flow_builder.py -k "tc_b97_14 or tc_b97_15 or tc_b97_17 or tc_b97_18" -q: 6 passed in 19.89s
+- python -m pytest tests/test_b97_width.py -k "tc_b97_36 or tc_b97_37 or tc_b97_38 or at_b97_16" -q: 88 passed in 343.61s (all 8 palette chips fit in 92 cells at 118x54 with 0 overflow, 0 wrapped rows, 0 extra blank rows across 118x54 -> 220x60 -> 260x70 -> 118x54)
+- python -m pytest "tests/test_b97_chips_help.py::test_at_b97_14_help_chip_opens_a_body_covering_the_screen[flow]" -q: 1 passed in 4.90s
+- python -m pytest tests/test_b101_help_legend_docs.py -k "question_mark" -q: 1 passed in 10.03s
+
+## 5. Negative-Control Mutants (Byte-Exact Restore Verified via SHA-256)
+- M17-R-FLOW-RPTB.17 (drop BLOCK_REPORT from _KIND_OPTIONS): KILLED (rc=1)
+- M18-R-FLOW-RPTB.18 (bypass apply_report_preset/format/title on + Add): KILLED (rc=1)
+- M19-R-FLOW-RPTB.19 (hardcode 0/0 upstream on pipeline card): KILLED (rc=1)
+- M20-R-FLOW-RPTB.20 (short-circuit _refresh_report_f2_zones in FlowBlockEditScreen): KILLED (rc=1)
+- M21-R-FLOW-RPTB.21 (drop excluded_blocks on Save in FlowBlockEditScreen): KILLED (rc=1)
+- M22-R-FLOW-RPTB.22 (corrupt REPORT help step in WINDOW_HELP_SECTIONS["flow"]): KILLED (rc=1)
+Summary: 6/6 mutants KILLED (batch cumulative: 22/22 KILLED).

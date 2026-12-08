@@ -145,6 +145,13 @@ from .services.flow_model import (
     FLOW_STATUS_OK,
     FLOW_STATUS_PAUSED,
     FUNNEL_NAME_RE,
+    REPORT_FMT_BOTH,
+    REPORT_FMT_HTML,
+    REPORT_FMT_MD,
+    REPORT_PRESET_ALL_AUTO,
+    REPORT_PRESET_CHECKS_ONLY,
+    REPORT_PRESET_EXEC_SUMMARY,
+    REPORT_TITLE_MAX_LEN,
     CheckBlock,
     CrcBlock,
     ExternalStepBlock,
@@ -156,7 +163,9 @@ from .services.flow_model import (
     ReportBlock,
     SourceBlock,
     WriteOutBlock,
+    apply_report_preset,
     parse_a2b_binding,
+    resolve_report_sources,
     validate_a2b_bindings,
 )
 from ..utils import safe_text
@@ -554,7 +563,7 @@ _KIND_LOOK: Mapping[str, Tuple[str, str, str, str]] = {
     BLOCK_WRITE_OUT: ("▼", "WRITE-OUT", GREEN, "writes the image"),
     BLOCK_A2B: ("⏚", "A2B-DIFF", PURPLE, "diffs two images"),
     BLOCK_EXTERNAL_STEP: ("»", "EXT-STEP", LBLUE, "human: log + file"),
-    BLOCK_REPORT: ("≡", "REPORT", DGRAY, "report marker"),
+    BLOCK_REPORT: ("≡", "REPORT", LBLUE, "writes flow report"),
 }
 
 #: The single-ref input's field label and placeholder, per kind (fb_A: the
@@ -578,6 +587,7 @@ _ADD_PATH_INPUTS: Mapping[str, Tuple[Tuple[str, str], ...]] = {
     BLOCK_WRITE_OUT: (("#flow_ref", _REF_FIELD[BLOCK_WRITE_OUT][0]),),
     BLOCK_A2B: (("#flow_ref_a", "image A"), ("#flow_ref_b", "image B")),
     BLOCK_EXTERNAL_STEP: (("#flow_ext_log", "log"), ("#flow_ext_output", "output file")),
+    BLOCK_REPORT: (("#flow_report_title", "report title"),),
 }
 
 #: Browse chip id → host input selector (batch-102 Inc 7): the add form's
@@ -759,6 +769,19 @@ def _card_rows(blocks: Sequence[FlowBlock], index: int) -> Tuple[List[Tuple[str,
             ("out", "report"),
             "",
         )
+    if isinstance(block, ReportBlock):
+        specs = resolve_report_sources(block, blocks[:index])
+        inc_cnt = sum(1 for spec in specs if spec.included)
+        tot_cnt = len(specs)
+        feeds = f"{inc_cnt}/{tot_cnt} upstream" if tot_cnt else "auto (0 upstream)"
+        fmt_str = block.report_format.upper()
+        out_str = (
+            "reports/*.md+.html"
+            if block.report_format == REPORT_FMT_BOTH
+            else f"reports/*.{block.report_format}"
+        )
+        note = scrub(block.title) if block.title else "F2 facet matrix"
+        return [("feeds", feeds), ("fmt", fmt_str)], ("out", out_str), note
     return [], ("out", "report marker"), ""
 
 
@@ -1233,6 +1256,20 @@ class FlowBuilderPanel(ScrollableContainer):
         ("A2B diff (2 inputs)", BLOCK_A2B),
         # prototype v3 (spec "paso externo"): the human-gated step.
         ("External step (human)", BLOCK_EXTERNAL_STEP),
+        # F2 (Auto-Wired Facet Matrix, R-FLOW-RPTB.17): configurable report block.
+        ("Report (auto-wired)", BLOCK_REPORT),
+    ]
+
+    _REPORT_FORMAT_OPTIONS = [
+        ("MD", REPORT_FMT_MD),
+        ("HTML", REPORT_FMT_HTML),
+        ("Both", REPORT_FMT_BOTH),
+    ]
+
+    _REPORT_PRESET_OPTIONS = [
+        ("All Auto", REPORT_PRESET_ALL_AUTO),
+        ("Checks Only", REPORT_PRESET_CHECKS_ONLY),
+        ("Exec Summary", REPORT_PRESET_EXEC_SUMMARY),
     ]
 
     #: The external-step mode options (label, mode value) — TERMINAL runs an
@@ -1452,6 +1489,28 @@ class FlowBuilderPanel(ScrollableContainer):
                     yield OsClipboardInput(
                         placeholder="the exact command run outside the app",
                         id="flow_ext_instruction",
+                        compact=True,
+                    )
+                    yield Label("format", classes="flow-field-label flow-rpt-label")
+                    yield Select(
+                        self._REPORT_FORMAT_OPTIONS,
+                        value=REPORT_FMT_MD,
+                        allow_blank=False,
+                        id="flow_report_format",
+                        compact=True,
+                    )
+                    yield Label("preset", classes="flow-field-label flow-rpt-label")
+                    yield Select(
+                        self._REPORT_PRESET_OPTIONS,
+                        value=REPORT_PRESET_ALL_AUTO,
+                        allow_blank=False,
+                        id="flow_report_preset",
+                        compact=True,
+                    )
+                    yield Label("report title", classes="flow-field-label flow-rpt-label")
+                    yield OsClipboardInput(
+                        placeholder="optional custom report title",
+                        id="flow_report_title",
                         compact=True,
                     )
                 # The EXT-STEP second row (LLR-146.3: two rows). It sits inside
@@ -2013,6 +2072,28 @@ class FlowBuilderPanel(ScrollableContainer):
         self._refresh_blocks()
         self._mark_dirty()
 
+    def _add_report_block(self) -> None:
+        """Build an F2 ReportBlock from the add-row controls (R-FLOW-RPTB.18)."""
+        fmt = str(self.query_one("#flow_report_format", Select).value)
+        preset = str(self.query_one("#flow_report_preset", Select).value)
+        raw_title = self.query_one("#flow_report_title", Input).value.strip()
+        clean_title = safe_text(raw_title).plain.replace("\r", " ").replace("\n", " ").strip()
+        if len(clean_title) > REPORT_TITLE_MAX_LEN:
+            self._show_wiring_notice(
+                f"Report refused: report title exceeds {REPORT_TITLE_MAX_LEN} characters."
+            )
+            return
+        block = apply_report_preset(
+            preset,
+            self._blocks,
+            base=ReportBlock(report_format=fmt, title=clean_title),
+        )
+        self._show_wiring_notice("")
+        self._blocks.append(block)
+        self.query_one("#flow_report_title", Input).value = ""
+        self._refresh_blocks()
+        self._mark_dirty()
+
     def _browse_ref(self, input_id: str) -> None:
         """Post :class:`BrowseRequested` for a ref field's Browse chip
         (R-B102-FILE.2).
@@ -2074,6 +2155,9 @@ class FlowBuilderPanel(ScrollableContainer):
                 return
             if kind == BLOCK_EXTERNAL_STEP:
                 self._add_external_step_block()
+                return
+            if kind == BLOCK_REPORT:
+                self._add_report_block()
                 return
             ref = self.query_one("#flow_ref", Input).value
             gating = str(self.query_one("#flow_gating", Select).value)
@@ -2154,7 +2238,8 @@ class FlowBuilderPanel(ScrollableContainer):
         log + output row for EXTERNAL_STEP, the single ref for every other
         kind; tag the row with the kind and mark its chip selected."""
         ext = kind == BLOCK_EXTERNAL_STEP
-        single = kind not in (BLOCK_A2B, BLOCK_EXTERNAL_STEP)
+        rpt = kind == BLOCK_REPORT
+        single = kind not in (BLOCK_A2B, BLOCK_EXTERNAL_STEP, BLOCK_REPORT)
         self.query_one("#flow_gating", Select).display = kind == BLOCK_CHECK
         self.query_one(".flow-gating-label", Label).display = kind == BLOCK_CHECK
         self.query_one("#flow_ref", Input).display = single
@@ -2175,6 +2260,13 @@ class FlowBuilderPanel(ScrollableContainer):
         ):
             widget.display = ext
         self.query_one("#flow_ext_row").display = ext
+        for widget in (
+            self.query_one("#flow_report_format", Select),
+            self.query_one("#flow_report_preset", Select),
+            self.query_one("#flow_report_title", Input),
+            *self.query(".flow-rpt-label"),
+        ):
+            widget.display = rpt
         if single:
             label, hint = _REF_FIELD.get(kind, ("ref", ""))
             self.query_one(".flow-ref-label", Label).update(label)
@@ -2306,13 +2398,20 @@ class FlowBuilderPanel(ScrollableContainer):
                 classes="flow-ribbon sev-info",
             )
         )
-        widgets.append(
-            Static(
-                (("after: " if grown else "") + _ribbon_caption(after_ranges)),
-                markup=False,
-                classes="flow-ribbon-cap sev-neutral",
-            )
+        explicit_rpt_shown = any(br.kind == BLOCK_REPORT for br in blocks)
+        auto_rpt_suffix = ""
+        if result.report_paths and not explicit_rpt_shown:
+            rpt_names = ", ".join(f"reports/{p.name}" for p in result.report_paths)
+            auto_rpt_suffix = f" · report: {safe_text(rpt_names).plain}"
+        cap_static = Static(
+            (("after: " if grown else "") + _ribbon_caption(after_ranges) + auto_rpt_suffix),
+            markup=False,
+            classes="flow-ribbon-cap sev-neutral",
         )
+        cap_static.styles.text_wrap = "nowrap"
+        cap_static.styles.text_overflow = "ellipsis"
+        cap_static.styles.overflow_x = "hidden"
+        widgets.append(cap_static)
 
         self._wrote_paths = [str(path) for path in result.written_paths]
         for path in self._wrote_paths:
@@ -2619,6 +2718,7 @@ class FxLaneSpec:
     flow: Flow
     bindings: Tuple[Tuple[int, str], ...] = ()
     outputs: Tuple[str, ...] = ()
+    in_set_report: bool = True
 
 
 @dataclass
@@ -2648,6 +2748,8 @@ class _FxLane:
     confirmed: Tuple[int, ...] = ()
     #: Block index → recorded status of the lane's last run (the cables).
     block_status: Dict[int, str] = field(default_factory=dict)
+    #: Whether this lane's outcomes are included in the emitted chain-set report (R-FLOW-RPTB.25).
+    in_set_report: bool = True
 
 
 def _fx_stamp(seconds: float) -> str:
@@ -2657,7 +2759,11 @@ def _fx_stamp(seconds: float) -> str:
     return f"{minutes:02d}:{seconds % 60:06.3f}"
 
 
-def _fx_card_io(block: FlowBlock, inner: int) -> List[Tuple[str, str]]:
+def _fx_card_io(
+    block: FlowBlock,
+    inner: int,
+    upstream_blocks: Sequence[FlowBlock] = (),
+) -> List[Tuple[str, str]]:
     """The two io lines of a non-SOURCE card, each ``(text, style)`` clipped
     at ``inner`` cells: refs and paths keep the tail, commands the head
     (LLR-146.4's classes); file-derived text is scrubbed (C-17)."""
@@ -2684,7 +2790,16 @@ def _fx_card_io(block: FlowBlock, inner: int) -> List[Tuple[str, str]]:
             ("B " + clip_tail(scrub(_binding_label(block.image_b)), max(1, inner - 2)), VALUE),
         ]
     elif isinstance(block, ReportBlock):
-        lines = [("report marker", _S_DIM), ("", _S_DIM)]
+        specs = resolve_report_sources(block, upstream_blocks)
+        inc_cnt = sum(1 for spec in specs if spec.included)
+        tot_cnt = len(specs)
+        fmt_lbl = {
+            REPORT_FMT_MD: "MD",
+            REPORT_FMT_HTML: "HTML",
+            REPORT_FMT_BOTH: "MD+HTML",
+        }.get(block.report_format, block.report_format.upper())
+        row2 = (scrub(block.title), VALUE) if block.title else ("→ reports/*", _S_DIM)
+        lines = [(f"{inc_cnt}/{tot_cnt} sec · {fmt_lbl}", VALUE), row2]
     else:
         lines = [(scrub(block.kind), _S_DIM), ("", _S_DIM)]
     return [(clip_head(text, inner), style) for text, style in lines]
@@ -3008,6 +3123,10 @@ class FlowExecutionPanel(ScrollableContainer):
         and its status line, or two io lines and the status line."""
         return 2 + (3 if self._lanes[index].flow.blocks else 1)
 
+    @staticmethod
+    def _rpt_toggle_label(lane: _FxLane) -> str:
+        return "Set Report: on" if lane.in_set_report else "Set Report: off"
+
     def _lane_widgets(self, index: int) -> Vertical:
         """Build lane ``index`` fully painted at the current layout."""
         lane = self._lanes[index]
@@ -3018,6 +3137,15 @@ class FlowExecutionPanel(ScrollableContainer):
             id=f"fx_lane_{index}_head",
             classes="fx-lane-head nowrap-pipeline",
         )
+        rpt_chip = FlowChip(
+            self._rpt_toggle_label(lane),
+            id=f"fx_rpt_{index}",
+            classes="fx-rpt-toggle",
+        )
+        rpt_chip.styles.margin = (0, 0, 0, 1)
+        head_row = Horizontal(head, rpt_chip, classes="fx-lane-head-row")
+        head_row.styles.height = 1
+        head_row.styles.width = "auto"
         pending_lines = self._pending_lines(index)
         pending = Static(
             self._pending_text(pending_lines),
@@ -3044,7 +3172,7 @@ class FlowExecutionPanel(ScrollableContainer):
         row.append(confirm)
         lane_row = Horizontal(*row, id=f"fx_lane_{index}_row", classes="fx-lane-row")
         lane_row.styles.height = height
-        return Vertical(head, pending, lane_row, id=f"fx_lane_{index}", classes="fx-lane")
+        return Vertical(head_row, pending, lane_row, id=f"fx_lane_{index}", classes="fx-lane")
 
     def _card_widget(self, index: int, j: int, card_w: int, height: int) -> Vertical:
         lane = self._lanes[index]
@@ -3070,7 +3198,12 @@ class FlowExecutionPanel(ScrollableContainer):
                 )
             )
         else:
-            children.append(Static(self._card_body_text(block, inner), classes="fx-card-body nowrap-pipeline"))
+            children.append(
+                Static(
+                    self._card_body_text(block, inner, lane.flow.blocks[:j]),
+                    classes="fx-card-body nowrap-pipeline",
+                )
+            )
         children.append(Static(self._card_status_text(index, j, inner), classes="fx-card-status nowrap-pipeline"))
         card = Vertical(*children, id=f"fx_card_{index}_{j}", classes="fx-card")
         card.border_title = _fx_kind_title(block)
@@ -3095,9 +3228,13 @@ class FlowExecutionPanel(ScrollableContainer):
         return self._lanes[index].block_status.get(j)
 
     @staticmethod
-    def _card_body_text(block: FlowBlock, inner: int) -> Text:
+    def _card_body_text(
+        block: FlowBlock,
+        inner: int,
+        upstream_blocks: Sequence[FlowBlock] = (),
+    ) -> Text:
         text = Text()
-        for row, (line, style) in enumerate(_fx_card_io(block, inner)):
+        for row, (line, style) in enumerate(_fx_card_io(block, inner, upstream_blocks)):
             if row:
                 text.append("\n")
             text.append(line, style=style)
@@ -3143,8 +3280,10 @@ class FlowExecutionPanel(ScrollableContainer):
             text.append(" · wrote ", style=_S_DIM)
             text.append(safe_text(", ".join(path.name for path in lane.last_outputs)).plain, style=_S_OUT)
         width = self._viewport_w
-        if width > 8 and text.cell_len > width:
-            text.truncate(width, overflow="ellipsis")
+        chip_w = len(self._rpt_toggle_label(lane)) + 2
+        avail = width - chip_w if width > chip_w + 8 else width
+        if avail > 8 and text.cell_len > avail:
+            text.truncate(avail, overflow="ellipsis")
         return text
 
     def _pending_lines(self, index: int) -> List[str]:
@@ -3195,6 +3334,8 @@ class FlowExecutionPanel(ScrollableContainer):
         height = self._lane_height(index)
         inner = card_w - 4
         lane_widget.query_one(f"#fx_lane_{index}_head", Static).update(self._lane_head_text(index))
+        for rpt_btn in lane_widget.query(f"#fx_rpt_{index}"):
+            rpt_btn.label = self._rpt_toggle_label(lane)
         pending_lines = self._pending_lines(index)
         pending = lane_widget.query_one(f"#fx_lane_{index}_pending", Static)
         pending.update(self._pending_text(pending_lines))
@@ -3207,7 +3348,7 @@ class FlowExecutionPanel(ScrollableContainer):
             card.styles.height = height
             card.set_class(self._is_waiting_block(index, j), "fx-waiting")
             for body in card.query(".fx-card-body"):
-                body.update(self._card_body_text(block, inner))
+                body.update(self._card_body_text(block, inner, blocks[:j]))
             for status in card.query(".fx-card-status"):
                 status.update(self._card_status_text(index, j, inner))
             if j < len(blocks) - 1:
@@ -3251,6 +3392,7 @@ class FlowExecutionPanel(ScrollableContainer):
                     if isinstance(block, SourceBlock)
                 ),
                 outputs=tuple(str(path) for path in lane.last_outputs),
+                in_set_report=lane.in_set_report,
             )
             for lane in self._lanes
         ]
@@ -3646,7 +3788,7 @@ class FlowExecutionPanel(ScrollableContainer):
                     f"Bind fmt {block.file_type}",
                 ]
             else:
-                body = [text for text, _style in _fx_card_io(block, inner)]
+                body = [text for text, _style in _fx_card_io(block, inner, blocks[:j])]
             body.append(self._card_status_text(lane_index, j, inner).plain)
             rows = [top] + ["│ " + clip_head(text, inner).ljust(inner) + " │" for text in body]
             rows += ["│" + " " * (card_w - 2) + "│"] * (height - 2 - len(body))
@@ -3914,6 +4056,13 @@ class FlowExecutionPanel(ScrollableContainer):
         elif button_id.startswith("fx_bind_"):
             parts = button_id.removeprefix("fx_bind_").split("_")
             self._rebind(int(parts[0]), int(parts[1]))
+        elif button_id.startswith("fx_rpt_"):
+            if self._in_flight:
+                return
+            lane_idx = int(button_id.removeprefix("fx_rpt_"))
+            if 0 <= lane_idx < len(self._lanes):
+                self._lanes[lane_idx].in_set_report = not self._lanes[lane_idx].in_set_report
+                self._repaint_lane(lane_idx)
         elif button_id.startswith("fx_confirm_"):
             # A press of a visible Confirm is deliberate: no dwell, but the
             # same once-per-entry refusal and the D14 disable.

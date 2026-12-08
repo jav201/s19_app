@@ -1,0 +1,36 @@
+# Inc 2 Verification Evidence — Batch 2026-12-08-flow-report-block
+
+Date: 2026-12-08
+Branch: feat/flow-report-block
+
+## 1. RED Run (Before Source Changes)
+Command: python -m pytest tests/test_flow_report_composer_f2.py -q
+Result: FAILED collection (ImportError: cannot import name 'compose_fused_flow_report_html' from 's19_app.tui.services.flow_fused_report_service')
+
+## 2. Source Budget & C-7 / R-RPT-HUB.7 Import Check
+Modified SOURCE files (4 / 4 max):
+- s19_app/tui/services/flow_report_service.py
+- s19_app/tui/services/flow_execution_service.py
+- s19_app/tui/services/flow_fused_report_service.py
+- s19_app/tui/services/report_hub_service.py
+C-7 + R-RPT-HUB.7 AST check: 0 textual / insight_style / rich / logging imports across all 4 modified service files.
+Frozen engine paths modified: 0.
+Requirement namespace check: Inc 1 + Inc 2 IDs normalized to R-FLOW-RPTB.1..16 (0 collisions with existing R-FLOW-RPT.1..15 in REQUIREMENTS.md).
+
+## 3. Golden Re-baseline (Operator-Approved Option A)
+- tests/goldens/batch71/ac6-unscoped-flow-report.md re-captured cleanly from run_flow(_build_flow(), ...) (1,491 bytes, LF-only, verified by AT-212, TC-509, TC-509b).
+
+## 4. Targeted & Regression Suites
+- Composer + symbol + registry sweep (tests/test_flow_report_composer_f2.py, test_flow_report_service.py, test_flow_report_wire.py, test_flow_report_fusion.py, test_report_hub_service.py, test_changes_symbol_entries.py, test_id_registry.py): 136 passed, 0 failed (4.23s)
+- 17-file flow + report + TUI hub sweep: 242 passed, 1 skipped (Windows-only NTFS junction at test_flow_persistence.py:213), 0 failed (60.45s)
+
+## 5. Negative-Control Mutants (Byte-Exact Restore Verified via SHA-256)
+- M9-R-FLOW-RPTB.9: KILLED (rc=1)
+- M10-R-FLOW-RPTB.10: KILLED (rc=1)
+- M11-R-FLOW-RPTB.11: KILLED (rc=1)
+- M12-R-FLOW-RPTB.12: KILLED (rc=1)
+- M13-R-FLOW-RPTB.13: KILLED (rc=1)
+- M14-R-FLOW-RPTB.14: KILLED (rc=1)
+- M15-R-FLOW-RPTB.15: KILLED (rc=1)
+- M16-R-FLOW-RPTB.16: KILLED (rc=1)
+Summary: 8/8 mutants KILLED (batch cumulative: 16/16 KILLED).

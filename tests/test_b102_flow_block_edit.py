@@ -294,7 +294,7 @@ TC01_CASES = [
     ("crc", 5, ["crc.json"], []),
     ("a2b", 6, ["#1", "other.s19"], []),
     ("external_step", 7, ["python flash.py", "run.log", "out.s19"], ["terminal"]),
-    ("report", 8, [], []),
+    ("report", 8, [""], ["facet matrix"]),
 ]
 
 

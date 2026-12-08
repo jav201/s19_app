@@ -2195,10 +2195,10 @@ _FINAL_NAME_ALLOWLIST = {
         {"write_chain_set_report"}
     ),
     "s19_app/tui/services/flow_report_service.py": frozenset(
-        {"write_flow_report"}
+        {"write_flow_report", "write_flow_report_outputs"}
     ),
     "s19_app/tui/services/flow_fused_report_service.py": frozenset(
-        {"write_fused_flow_report"}
+        {"write_fused_flow_report", "write_fused_flow_report_outputs"}
     ),
     "s19_app/tui/services/report_service.py": frozenset(
         {"generate_project_report"}

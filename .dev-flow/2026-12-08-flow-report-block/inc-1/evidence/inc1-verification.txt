@@ -1,0 +1,32 @@
+# Inc 1 Verification Evidence — Batch 2026-12-08-flow-report-block
+
+Date: 2026-12-08
+Branch: feat/flow-report-block (off main 2abf2838c)
+
+## 1. RED Run (Before Source Changes)
+Command: python -m pytest tests/test_flow_report_block_model.py -q
+Result: FAILED collection (ImportError: cannot import name 'REPORT_FACETS' from 's19_app.tui.services.flow_model')
+
+## 2. Source Budget & C-7 Import Check
+Modified SOURCE files (3 / 4 max):
+- s19_app/tui/services/flow_model.py
+- s19_app/tui/services/flow_persistence_service.py
+- s19_app/tui/services/flow_execution_service.py
+C-7 AST check: 0 textual / insight_style imports across all 3 service files.
+Frozen engine paths modified: 0.
+
+## 3. Targeted & Regression Suites
+- tests/test_flow_report_block_model.py: 30 passed, 0 failed (0.08s)
+- tests/test_flow_report_block_model.py + test_flow_persistence.py + test_flow_execution_service.py + test_flow_report_wire.py + test_flow_report_ac6_golden.py + test_id_registry.py: 110 passed, 1 skipped (Windows-only NTFS junction), 0 failed (3.83s)
+- Full flow + report regression sweep (tests/test_flow_*.py, test_b99_patch_truth.py, test_b101_flow_ext_copy.py, test_b102_flow_block_edit.py, test_b102_flow_file_chooser.py, test_id_registry.py, test_report_hub_service.py): 405 passed, 4 skipped (all 4 Windows-only NTFS junction / case-rule skipifs), 0 failed (211.65s; +2 cases added for M4 bool-is-int guard verified in 110-passed re-run).
+
+## 4. Negative-Control Mutants (Byte-Exact Restore Verified via SHA-256)
+- M1-R-FLOW-RPTB.1: KILLED (rc=1)
+- M2-R-FLOW-RPTB.2: KILLED (rc=1)
+- M3-R-FLOW-RPTB.3: KILLED (rc=1)
+- M4-R-FLOW-RPTB.4: KILLED (rc=1)  [Note: first pass caught vacuous True>=1 fixture; added False==0 cases -> KILLED]
+- M5-R-FLOW-RPTB.5: KILLED (rc=1)
+- M6-R-FLOW-RPTB.6: KILLED (rc=1)
+- M7-R-FLOW-RPTB.7: KILLED (rc=1)
+- M8-R-FLOW-RPTB.8: KILLED (rc=1)
+Summary: 8/8 mutants KILLED.

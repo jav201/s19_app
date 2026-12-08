@@ -12,13 +12,14 @@ from rich.text import Text
 from textual import events, work
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, Horizontal, ScrollableContainer, VerticalScroll
+from textual.containers import Container, Horizontal, ScrollableContainer, Vertical, VerticalScroll
 from textual.content import Content
 from textual.message import Message
 from textual.screen import ModalScreen
 from textual.widget import Widget
 from textual.widgets import (
     Button,
+    DataTable,
     Input,
     Label,
     ListItem,
@@ -89,7 +90,17 @@ from .services.flow_model import (
     CHECK_GATING_BLOCK_OWN,
     EXTERNAL_MODE_MANUAL,
     EXTERNAL_MODE_TERMINAL,
+    REPORT_FACETS,
+    REPORT_FMT_BOTH,
+    REPORT_FMT_HTML,
+    REPORT_FMT_MD,
+    REPORT_PRESET_ALL_AUTO,
+    REPORT_PRESET_CHECKS_ONLY,
+    REPORT_PRESET_EXEC_SUMMARY,
+    REPORT_TITLE_MAX_LEN,
     A2BBlock,
+    A2BInputBinding,
+    A2B_INPUT_FILE,
     A2B_INPUT_FLOW,
     CheckBlock,
     CrcBlock,
@@ -100,7 +111,10 @@ from .services.flow_model import (
     ReportBlock,
     SourceBlock,
     WriteOutBlock,
+    apply_report_preset,
+    build_default_report_facets,
     parse_a2b_binding,
+    resolve_report_sources,
 )
 from .services.entropy_service import ENTROPY_WINDOW_BYTES
 from .flow_screens import BrowseRequested
@@ -1855,6 +1869,84 @@ _EDIT_PATH_FIELDS: Mapping[str, Tuple[str, ...]] = {
     BLOCK_EXTERNAL_STEP: ("log_ref", "output_path"),
 }
 
+_RPT_KIND_GLYPHS = {
+    BLOCK_SOURCE: ("◉", "LOAD"),
+    BLOCK_PATCH: ("▣", "PATCH"),
+    BLOCK_CHECK: ("✓", "CHECK"),
+    BLOCK_CRC: ("⊕", "CRC"),
+    BLOCK_WRITE_OUT: ("▼", "WRITE-OUT"),
+    BLOCK_A2B: ("⏚", "A2B-DIFF"),
+    BLOCK_EXTERNAL_STEP: ("»", "EXT-STEP"),
+    BLOCK_REPORT: ("≡", "REPORT"),
+}
+
+
+def _wire_dicts_to_preview_blocks(wire_list: Sequence[dict]) -> List[FlowBlock]:
+    """Reconstruct lightweight upstream FlowBlock instances from wire dicts without disk I/O."""
+    preview: List[FlowBlock] = []
+    for raw in wire_list:
+        if not isinstance(raw, dict):
+            continue
+        kind = raw.get("kind")
+        if kind == BLOCK_SOURCE:
+            preview.append(
+                SourceBlock(
+                    image_ref=str(raw.get("image_ref", "")),
+                    file_type=str(raw.get("file_type", "s19")),
+                    a2l_ref=raw.get("a2l_ref"),
+                )
+            )
+        elif kind == BLOCK_PATCH:
+            preview.append(
+                PatchBlock(
+                    change_doc_ref=str(raw.get("change_doc_ref", "")),
+                    a2l_ref=raw.get("a2l_ref"),
+                )
+            )
+        elif kind == BLOCK_CHECK:
+            preview.append(
+                CheckBlock(
+                    check_doc_ref=str(raw.get("check_doc_ref", "")),
+                    gating=str(raw.get("gating", CHECK_GATING_ADVISORY)),
+                )
+            )
+        elif kind == BLOCK_CRC:
+            preview.append(CrcBlock(config_ref=str(raw.get("config_ref", ""))))
+        elif kind == BLOCK_WRITE_OUT:
+            preview.append(
+                WriteOutBlock(
+                    output_name=str(raw.get("output_name", "")),
+                    fmt=str(raw.get("fmt", "s19")),
+                )
+            )
+        elif kind == BLOCK_A2B:
+            ia = raw.get("image_a") if isinstance(raw.get("image_a"), dict) else {}
+            ib = raw.get("image_b") if isinstance(raw.get("image_b"), dict) else {}
+            preview.append(
+                A2BBlock(
+                    image_a=A2BInputBinding(
+                        str(ia.get("source", A2B_INPUT_FILE)),
+                        str(ia.get("ref", "")),
+                    ),
+                    image_b=A2BInputBinding(
+                        str(ib.get("source", A2B_INPUT_FILE)),
+                        str(ib.get("ref", "")),
+                    ),
+                )
+            )
+        elif kind == BLOCK_EXTERNAL_STEP:
+            preview.append(
+                ExternalStepBlock(
+                    mode=str(raw.get("mode", EXTERNAL_MODE_TERMINAL)),
+                    instruction=str(raw.get("instruction", "")),
+                    log_ref=str(raw.get("log_ref", "")),
+                    output_path=str(raw.get("output_path", "")),
+                )
+            )
+        elif kind == BLOCK_REPORT:
+            preview.append(ReportBlock())
+    return preview
+
 
 class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
     """Modal to edit ONE existing flow block in place (batch-102 Inc 6).
@@ -1924,19 +2016,43 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
         #: Save re-checks the index before substituting.
         self._wire_blocks = [dict(w) for w in wire_blocks]
         self._project_dir = project_dir
+        self._rpt_upstream: List[FlowBlock] = []
+        self._rpt_excluded: set[int] = set()
+        self._rpt_overrides: dict[Tuple[int, str], bool] = {}
         if isinstance(block, A2BBlock):
             self._first_field = "#flow_edit_ref_a"
         elif isinstance(block, ExternalStepBlock):
             self._first_field = "#flow_edit_ext_mode"
         elif isinstance(block, ReportBlock):
-            self._first_field = "#flow_edit_save"
+            self._rpt_upstream = _wire_dicts_to_preview_blocks(
+                self._wire_blocks[: self._index]
+            )
+            self._rpt_excluded = set(block.excluded_blocks)
+            self._rpt_overrides = {
+                (idx, facet): bool(val)
+                for idx, facet, val in block.facet_overrides
+                if facet in REPORT_FACETS
+            }
+            has_sources = any(
+                not isinstance(b, ReportBlock) for b in self._rpt_upstream
+            )
+            self._first_field = (
+                "#flow_edit_rpt_matrix"
+                if has_sources
+                else "#flow_edit_rpt_format"
+            )
         else:
             self._first_field = "#flow_edit_ref"
 
     # -- composition ---------------------------------------------------------
 
     def compose(self) -> ComposeResult:
-        with Container(id="block_edit_dialog", classes="modal-dialog"):
+        dialog_classes = (
+            "modal-dialog report-f2-dialog"
+            if isinstance(self._block, ReportBlock)
+            else "modal-dialog"
+        )
+        with Container(id="block_edit_dialog", classes=dialog_classes):
             yield Static(
                 safe_text(
                     f"EDIT BLOCK #{self._index + 1} — {self._block.kind.upper()}"
@@ -2018,9 +2134,51 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
                     "output file", block.output_path, "flow_edit_ext_output",
                     "the file the step leaves, absolute path preferred",
                 )
+            elif isinstance(block, ReportBlock):
+                with Horizontal(id="flow_edit_rpt_zones"):
+                    with Vertical(id="flow_edit_rpt_left"):
+                        yield Static(
+                            "",
+                            id="flow_edit_rpt_feeder",
+                            markup=False,
+                        )
+                    with Vertical(id="flow_edit_rpt_center"):
+                        with Horizontal(id="flow_edit_rpt_presets"):
+                            yield Button("All Auto", id="flow_edit_preset_all_auto")
+                            yield Button("Checks Only", id="flow_edit_preset_checks_only")
+                            yield Button("Exec Summary", id="flow_edit_preset_exec_summary")
+                            yield Button("Toggle Cell", id="flow_edit_toggle_cell")
+                        yield DataTable(
+                            id="flow_edit_rpt_matrix",
+                            cursor_type="cell",
+                            zebra_stripes=True,
+                        )
+                    with Vertical(id="flow_edit_rpt_right"):
+                        with Horizontal(classes="flow-edit-line"):
+                            yield Label("format", classes="flow-field-label", markup=False)
+                            yield Select(
+                                (
+                                    ("MD", REPORT_FMT_MD),
+                                    ("HTML", REPORT_FMT_HTML),
+                                    ("Both", REPORT_FMT_BOTH),
+                                ),
+                                value=block.report_format,
+                                allow_blank=False,
+                                id="flow_edit_rpt_format",
+                                compact=True,
+                            )
+                        yield from self._ref_row(
+                            "report title",
+                            block.title,
+                            "flow_edit_rpt_title",
+                            "optional custom report title",
+                        )
+                        yield Static(
+                            "",
+                            id="flow_edit_rpt_contract",
+                            markup=False,
+                        )
             else:
-                # ReportBlock (and any future ref-less kind): field-less by
-                # design — Save round-trips the original wire unchanged.
                 yield Label(
                     "This block carries no editable fields.",
                     classes="modal-hint",
@@ -2098,13 +2256,208 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
 
     def on_mount(self) -> None:
         self.query_one("#block_edit_refusal", Static).display = False
+        if isinstance(self._block, ReportBlock):
+            matrix = self.query_one("#flow_edit_rpt_matrix", DataTable)
+            matrix.add_columns(
+                "In",
+                "# Op",
+                "Ledger",
+                "Details",
+                "Verdicts",
+                "Bytes",
+                "Findings",
+            )
+            self._refresh_report_f2_zones()
         first_field = self._first_field
         self.query_one(first_field).focus()
+
+    def _current_draft_report_block(self) -> ReportBlock:
+        """Assemble the in-modal draft ReportBlock from current F2 UI state."""
+        try:
+            fmt = str(self.query_one("#flow_edit_rpt_format", Select).value)
+        except Exception:  # noqa: BLE001
+            fmt = REPORT_FMT_MD
+        try:
+            title = self._field_text("#flow_edit_rpt_title")
+        except Exception:  # noqa: BLE001
+            title = ""
+        return ReportBlock(
+            report_format=fmt,
+            excluded_blocks=tuple(sorted(self._rpt_excluded)),
+            facet_overrides=tuple(
+                sorted((idx, facet, val) for (idx, facet), val in self._rpt_overrides.items())
+            ),
+            title=title,
+        )
+
+    def _refresh_report_f2_zones(self, restore_coord: Optional[Tuple[int, int]] = None) -> None:
+        """Repaint all 3 F2 Auto-Wired Facet Matrix zones from draft state (R-FLOW-RPTB.20/.21)."""
+        if not isinstance(self._block, ReportBlock):
+            return
+        draft = self._current_draft_report_block()
+        specs = resolve_report_sources(draft, self._rpt_upstream)
+
+        # 1. Left zone — Upstream Feeder Tree
+        feeder_lines = ["UPSTREAM FEEDERS", "────────────────"]
+        if not specs:
+            feeder_lines.append("(0 upstream ops)")
+            feeder_lines.append("auto-wires as you")
+            feeder_lines.append("add blocks above")
+        else:
+            for spec in specs:
+                glyph, short_kind = _RPT_KIND_GLYPHS.get(
+                    spec.kind, ("·", spec.kind.upper())
+                )
+                wire = "──▶ ≡" if spec.included else "──× off"
+                feeder_lines.append(
+                    f"#{spec.block_num} {glyph} {short_kind:<9} {wire}"
+                )
+        self.query_one("#flow_edit_rpt_feeder", Static).update(
+            safe_text("\n".join(feeder_lines))
+        )
+
+        # 2. Center zone — Per-Operation x Per-Facet Matrix
+        matrix = self.query_one("#flow_edit_rpt_matrix", DataTable)
+        matrix.clear()
+        for spec in specs:
+            glyph, short_kind = _RPT_KIND_GLYPHS.get(
+                spec.kind, ("·", spec.kind.upper())
+            )
+            fmap = spec.facet_map()
+            in_cell = "[x]" if spec.included else "[ ]"
+            cells = [
+                in_cell,
+                safe_text(f"#{spec.block_num} {glyph} {short_kind}").plain,
+            ]
+            for facet in REPORT_FACETS:
+                active = spec.included and fmap.get(facet, False)
+                cells.append("[x]" if active else "[ ]")
+            matrix.add_row(*cells, key=str(spec.block_index))
+        if restore_coord is not None and matrix.row_count > 0:
+            r_idx = max(0, min(restore_coord[0], matrix.row_count - 1))
+            c_idx = max(0, min(restore_coord[1], 6))
+            matrix.move_cursor(row=r_idx, column=c_idx)
+
+        # 3. Right zone — Output Contract & Budget Meter
+        tot = len(specs)
+        inc = sum(1 for s in specs if s.included)
+        chk_tot = sum(1 for s in specs if s.kind == BLOCK_CHECK)
+        chk_inc = sum(1 for s in specs if s.kind == BLOCK_CHECK and s.included)
+        active_facets = sum(
+            1
+            for s in specs
+            if s.included
+            for _f, en in s.facets
+            if en
+        )
+        est_kb = round(1.2 + active_facets * 0.9, 1)
+        bar_w = 12
+        filled = round(bar_w * inc / tot) if tot else 0
+        mix_bar = ("▓" * filled) + ("░" * (bar_w - filled))
+        fmt_tag = (
+            "MD + HTML"
+            if draft.report_format == REPORT_FMT_BOTH
+            else draft.report_format.upper()
+        )
+        contract_lines = [
+            "F2 FACET MATRIX",
+            "───────────────",
+            f"Included : {inc}/{tot} ops",
+            f"Checks   : {chk_inc}/{chk_tot} active",
+            f"Mix      : {mix_bar}",
+            f"Format   : {fmt_tag}",
+            f"Est size : ~{est_kb} KB / 512 KB",
+            "Space/Enter toggles cell",
+        ]
+        self.query_one("#flow_edit_rpt_contract", Static).update(
+            safe_text("\n".join(contract_lines))
+        )
+
+    def action_toggle_matrix_cell(self) -> None:
+        """Toggle the highlighted inclusion or facet cell in #flow_edit_rpt_matrix."""
+        if not isinstance(self._block, ReportBlock):
+            return
+        matrix = self.query_one("#flow_edit_rpt_matrix", DataTable)
+        if matrix.row_count <= 0:
+            return
+        coord = matrix.cursor_coordinate
+        row_idx, col_idx = int(coord.row), int(coord.column)
+        specs = resolve_report_sources(
+            self._current_draft_report_block(), self._rpt_upstream
+        )
+        if not (0 <= row_idx < len(specs)):
+            return
+        spec = specs[row_idx]
+        blk_idx = spec.block_index
+        if col_idx in (0, 1):
+            if blk_idx in self._rpt_excluded:
+                self._rpt_excluded.remove(blk_idx)
+            else:
+                self._rpt_excluded.add(blk_idx)
+        elif 2 <= col_idx < 2 + len(REPORT_FACETS):
+            facet = REPORT_FACETS[col_idx - 2]
+            if blk_idx in self._rpt_excluded:
+                self._rpt_excluded.remove(blk_idx)
+                new_val = True
+            else:
+                new_val = not spec.facet_map().get(facet, False)
+            default_val = build_default_report_facets(spec.kind).get(facet, False)
+            if new_val == default_val:
+                self._rpt_overrides.pop((blk_idx, facet), None)
+            else:
+                self._rpt_overrides[(blk_idx, facet)] = new_val
+        self._refresh_report_f2_zones(restore_coord=(row_idx, col_idx))
+
+    def _apply_modal_preset(self, preset: str) -> None:
+        """Apply one of the three F2 presets inside FlowBlockEditScreen."""
+        if not isinstance(self._block, ReportBlock):
+            return
+        updated = apply_report_preset(
+            preset,
+            self._rpt_upstream,
+            base=self._current_draft_report_block(),
+        )
+        self._rpt_excluded = set(updated.excluded_blocks)
+        self._rpt_overrides = {
+            (idx, facet): bool(val)
+            for idx, facet, val in updated.facet_overrides
+        }
+        self._refresh_report_f2_zones()
+
+    def on_data_table_cell_selected(self, event: DataTable.CellSelected) -> None:
+        if event.data_table.id == "flow_edit_rpt_matrix":
+            self.action_toggle_matrix_cell()
+
+    def on_select_changed(self, event: Select.Changed) -> None:
+        if event.select.id == "flow_edit_rpt_format":
+            self._refresh_report_f2_zones()
+
+    def on_key(self, event: events.Key) -> None:
+        if (
+            event.key == "space"
+            and isinstance(self.focused, DataTable)
+            and self.focused.id == "flow_edit_rpt_matrix"
+        ):
+            self.action_toggle_matrix_cell()
+            event.stop()
+            event.prevent_default()
 
     # -- save / cancel -------------------------------------------------------
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         button_id = event.button.id
+        if button_id == "flow_edit_preset_all_auto":
+            self._apply_modal_preset(REPORT_PRESET_ALL_AUTO)
+            return
+        if button_id == "flow_edit_preset_checks_only":
+            self._apply_modal_preset(REPORT_PRESET_CHECKS_ONLY)
+            return
+        if button_id == "flow_edit_preset_exec_summary":
+            self._apply_modal_preset(REPORT_PRESET_EXEC_SUMMARY)
+            return
+        if button_id == "flow_edit_toggle_cell":
+            self.action_toggle_matrix_cell()
+            return
         if button_id == "flow_edit_browse":
             self._browse_ref("flow_edit_ref")
             return
@@ -2224,6 +2577,36 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
             candidate["instruction"] = text("#flow_edit_ext_instruction")
             candidate["log_ref"] = text("#flow_edit_ext_log")
             candidate["output_path"] = text("#flow_edit_ext_output")
+        elif isinstance(block, ReportBlock):
+            raw_title = self.query_one("#flow_edit_rpt_title", Input).value.strip()
+            if "\x00" in raw_title:
+                return None, (
+                    f"Edit refused: [{fps.FLOW_BAD_FIELD}] "
+                    "REPORT report title holds a NUL character"
+                )
+            clean_title = (
+                safe_text(raw_title).plain.replace("\r", " ").replace("\n", " ").strip()
+            )
+            if len(clean_title) > REPORT_TITLE_MAX_LEN:
+                return None, (
+                    f"Edit refused: [{fps.FLOW_BAD_FIELD}] "
+                    f"REPORT report title exceeds {REPORT_TITLE_MAX_LEN} characters"
+                )
+            fmt = str(self.query_one("#flow_edit_rpt_format", Select).value)
+            edited_rb = ReportBlock(
+                report_format=fmt,
+                excluded_blocks=tuple(sorted(self._rpt_excluded)),
+                facet_overrides=tuple(
+                    sorted(
+                        (idx, facet, val)
+                        for (idx, facet), val in self._rpt_overrides.items()
+                    )
+                ),
+                title=clean_title,
+            )
+            candidate = fps.flow_to_dict(
+                Flow(name="block-edit", blocks=[edited_rb])
+            )["blocks"][0]
         for field in _EDIT_PATH_FIELDS.get(block.kind, ()):
             value = candidate.get(field)
             if isinstance(value, dict):

@@ -388,6 +388,7 @@ from s19_app.tui.services.flow_model import (  # noqa: E402
     BLOCK_CRC,
     BLOCK_EXTERNAL_STEP,
     BLOCK_PATCH,
+    BLOCK_REPORT,
     BLOCK_SOURCE,
     BLOCK_WRITE_OUT,
     FLOW_SCOPE_SINGLE,
@@ -420,6 +421,7 @@ KINDS = [kind for _, kind in fs.FlowBuilderPanel._KIND_OPTIONS]
 ADD_INPUTS = (
     "flow_gating", "flow_ref", "flow_ref_a", "flow_ref_b",
     "flow_ext_mode", "flow_ext_instruction", "flow_ext_log", "flow_ext_output",
+    "flow_report_format", "flow_report_preset", "flow_report_title",
 )
 #: LLR-146.3's table: kind -> the add inputs it displays.
 KIND_INPUTS = {
@@ -430,6 +432,7 @@ KIND_INPUTS = {
     BLOCK_CHECK: {"flow_ref", "flow_gating"},
     BLOCK_A2B: {"flow_ref_a", "flow_ref_b"},
     BLOCK_EXTERNAL_STEP: {"flow_ext_mode", "flow_ext_instruction", "flow_ext_log", "flow_ext_output"},
+    BLOCK_REPORT: {"flow_report_format", "flow_report_preset", "flow_report_title"},
 }
 CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 NUL_TEXT = "x\x00y.s19"
@@ -581,7 +584,7 @@ def test_tc_b97_14_palette_offers_every_kind_in_order(tmp_path: Path) -> None:
         return got
 
     got = run_builder(tmp_path, (118, 54), body, project=False)
-    assert len(KINDS) == 7 and KINDS[0] == BLOCK_SOURCE and KINDS[-1] == BLOCK_EXTERNAL_STEP
+    assert len(KINDS) == 8 and KINDS[0] == BLOCK_SOURCE and KINDS[-1] == BLOCK_REPORT
     assert got == {k: [k] for k in KINDS}, got
 
 

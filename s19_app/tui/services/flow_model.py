@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import (
     TYPE_CHECKING,
+    Dict,
     List,
     Mapping,
     Optional,
@@ -86,6 +87,113 @@ EXTERNAL_MODES = (EXTERNAL_MODE_TERMINAL, EXTERNAL_MODE_MANUAL)
 #: WRITE-OUT emit formats — the ``save_patched_image`` ``source_kind`` values.
 WRITE_FMT_S19 = "s19"
 WRITE_FMT_HEX = "hex"
+
+#: Report block F2 output format discriminators (batch 2026-12-08, R-FLOW-RPT.1).
+REPORT_FMT_MD = "md"
+REPORT_FMT_HTML = "html"
+REPORT_FMT_BOTH = "both"
+REPORT_FORMATS: Tuple[str, ...] = (
+    REPORT_FMT_MD,
+    REPORT_FMT_HTML,
+    REPORT_FMT_BOTH,
+)
+
+#: Report block F2 per-operation facet keys (R-FLOW-RPT.1/.2).
+REPORT_FACET_LEDGER = "ledger"
+REPORT_FACET_DETAILS = "details"
+REPORT_FACET_VERDICTS = "verdicts"
+REPORT_FACET_BYTES = "bytes"
+REPORT_FACET_FINDINGS = "findings"
+REPORT_FACETS: Tuple[str, ...] = (
+    REPORT_FACET_LEDGER,
+    REPORT_FACET_DETAILS,
+    REPORT_FACET_VERDICTS,
+    REPORT_FACET_BYTES,
+    REPORT_FACET_FINDINGS,
+)
+
+#: Report block quick presets (F2 Auto-Wired Facet Matrix, R-FLOW-RPT.2).
+REPORT_PRESET_ALL_AUTO = "all_auto"
+REPORT_PRESET_CHECKS_ONLY = "checks_only"
+REPORT_PRESET_EXEC_SUMMARY = "exec_summary"
+REPORT_PRESETS: Tuple[str, ...] = (
+    REPORT_PRESET_ALL_AUTO,
+    REPORT_PRESET_CHECKS_ONLY,
+    REPORT_PRESET_EXEC_SUMMARY,
+)
+
+#: Structural bounds for persisted ReportBlock fields (fail-closed, R-FLOW-RPT.4).
+REPORT_TITLE_MAX_LEN = 120
+REPORT_MAX_EXCLUDED_BLOCKS = 64
+REPORT_MAX_FACET_OVERRIDES = 320
+
+#: Canonical default facet matrix per upstream block kind (F2 verdict).
+_DEFAULT_REPORT_FACETS_BY_KIND: Dict[str, Dict[str, bool]] = {
+    BLOCK_SOURCE: {
+        REPORT_FACET_LEDGER: True,
+        REPORT_FACET_DETAILS: True,
+        REPORT_FACET_VERDICTS: False,
+        REPORT_FACET_BYTES: False,
+        REPORT_FACET_FINDINGS: True,
+    },
+    BLOCK_CHECK: {
+        REPORT_FACET_LEDGER: True,
+        REPORT_FACET_DETAILS: True,
+        REPORT_FACET_VERDICTS: True,
+        REPORT_FACET_BYTES: True,
+        REPORT_FACET_FINDINGS: True,
+    },
+    BLOCK_PATCH: {
+        REPORT_FACET_LEDGER: True,
+        REPORT_FACET_DETAILS: True,
+        REPORT_FACET_VERDICTS: False,
+        REPORT_FACET_BYTES: True,
+        REPORT_FACET_FINDINGS: True,
+    },
+    BLOCK_CRC: {
+        REPORT_FACET_LEDGER: True,
+        REPORT_FACET_DETAILS: True,
+        REPORT_FACET_VERDICTS: True,
+        REPORT_FACET_BYTES: True,
+        REPORT_FACET_FINDINGS: True,
+    },
+    BLOCK_A2B: {
+        REPORT_FACET_LEDGER: True,
+        REPORT_FACET_DETAILS: True,
+        REPORT_FACET_VERDICTS: False,
+        REPORT_FACET_BYTES: True,
+        REPORT_FACET_FINDINGS: True,
+    },
+    BLOCK_EXTERNAL_STEP: {
+        REPORT_FACET_LEDGER: True,
+        REPORT_FACET_DETAILS: True,
+        REPORT_FACET_VERDICTS: True,
+        REPORT_FACET_BYTES: False,
+        REPORT_FACET_FINDINGS: True,
+    },
+    BLOCK_WRITE_OUT: {
+        REPORT_FACET_LEDGER: True,
+        REPORT_FACET_DETAILS: True,
+        REPORT_FACET_VERDICTS: False,
+        REPORT_FACET_BYTES: False,
+        REPORT_FACET_FINDINGS: True,
+    },
+}
+
+
+def build_default_report_facets(kind: str) -> Dict[str, bool]:
+    """Return a fresh copy of the default F2 report facet flags for ``kind``."""
+    template = _DEFAULT_REPORT_FACETS_BY_KIND.get(
+        kind,
+        {
+            REPORT_FACET_LEDGER: True,
+            REPORT_FACET_DETAILS: True,
+            REPORT_FACET_VERDICTS: False,
+            REPORT_FACET_BYTES: False,
+            REPORT_FACET_FINDINGS: True,
+        },
+    )
+    return dict(template)
 
 #: CHECK per-block gating vocabulary (batch-51, LLR-086.1). ``advisory`` (the
 #: default) never changes any status beyond informational; ``block-own-op``
@@ -458,18 +566,181 @@ def validate_a2b_bindings(
 
 @dataclass(frozen=True)
 class ReportBlock:
-    """Report block — a ref-less terminal marker that a flow produces a report.
+    """Report block — configurable F2 Auto-Wired Facet Matrix sink (R-FLOW-RPT.1).
 
-    Field-less by design (AMD-5, LOCKED for FB-P1): it carries no ``*_ref`` and
-    no WRITE target, so it serializes as ``{"kind": "report"}`` and round-trips
-    through the hardened loader's ref-less path (strict-keys ``{"kind"}`` still
-    fires on any smuggled field). ``run_flow`` treats it as a no-op emitting
-    ``BLOCK_STATUS_OK`` — report CONTENT generation is deferred to FB-P1b. Any
-    future output field must pass the loader's V7 ``FLOW-UNSAFE-OUTPUT-NAME``
-    shape check, which is why none is added here yet.
+    Carries no file ``*_ref`` and no WRITE target (outputs always land under
+    the project ``reports/`` folder via the report composer). All optional
+    configuration fields default so a bare ``ReportBlock()`` continues to
+    serialize as ``{"kind": "report"}`` and auto-includes every upstream
+    operation with its kind's default F2 facet flags.
+
+    Args:
+        kind (str): Block kind discriminator (``"report"``).
+        report_format (str): Output format — ``"md"`` (default), ``"html"``,
+            or ``"both"``.
+        excluded_blocks (Tuple[int, ...]): Sorted 0-based indices of upstream
+            blocks explicitly excluded from this report.
+        facet_overrides (Tuple[Tuple[int, str, bool], ...]): Explicit per-block
+            facet overrides as ``(block_index, facet_key, enabled)`` tuples.
+        title (str): Optional single-line operator title for the report header.
     """
 
     kind: str = BLOCK_REPORT
+    report_format: str = REPORT_FMT_MD
+    excluded_blocks: Tuple[int, ...] = ()
+    facet_overrides: Tuple[Tuple[int, str, bool], ...] = ()
+    title: str = ""
+
+    @property
+    def has_custom_config(self) -> bool:
+        """Whether any field differs from the bare ``ReportBlock()`` defaults."""
+        return (
+            self.report_format != REPORT_FMT_MD
+            or bool(self.excluded_blocks)
+            or bool(self.facet_overrides)
+            or bool(self.title)
+        )
+
+
+@dataclass(frozen=True)
+class ReportSourceSpec:
+    """Resolved upstream report contribution for one non-report block (R-FLOW-RPT.2).
+
+    Args:
+        block_index (int): 0-based position of the upstream block in the flow.
+        block_num (int): 1-based ledger number (``block_index + 1``).
+        kind (str): Block kind discriminator (e.g. ``"source"``, ``"check"``).
+        ref_label (str): Human-readable summary of the block's primary ref.
+        included (bool): ``True`` when the block contributes to the report.
+        facets (Tuple[Tuple[str, bool], ...]): Ordered ``(facet_key, enabled)``
+            pairs matching :data:`REPORT_FACETS`.
+    """
+
+    block_index: int
+    block_num: int
+    kind: str
+    ref_label: str
+    included: bool
+    facets: Tuple[Tuple[str, bool], ...]
+
+    def facet_map(self) -> Dict[str, bool]:
+        """Return the resolved facets as a plain ``{facet: bool}`` mapping."""
+        return dict(self.facets)
+
+
+def _block_ref_label(block: "FlowBlock") -> str:
+    """Return a concise, pure-data label describing ``block``'s primary input/output."""
+    if isinstance(block, SourceBlock):
+        return f"{block.image_ref} + {block.a2l_ref}" if block.a2l_ref else block.image_ref
+    if isinstance(block, PatchBlock):
+        return f"{block.change_doc_ref} ({block.a2l_ref})" if block.a2l_ref else block.change_doc_ref
+    if isinstance(block, CheckBlock):
+        return block.check_doc_ref
+    if isinstance(block, CrcBlock):
+        return block.config_ref
+    if isinstance(block, WriteOutBlock):
+        return block.output_name
+    if isinstance(block, A2BBlock):
+        a_lbl = f"#{int(block.image_a.ref) + 1}" if (
+            block.image_a.source == A2B_INPUT_FLOW and block.image_a.ref.isdigit()
+        ) else block.image_a.ref
+        b_lbl = f"#{int(block.image_b.ref) + 1}" if (
+            block.image_b.source == A2B_INPUT_FLOW and block.image_b.ref.isdigit()
+        ) else block.image_b.ref
+        return f"{a_lbl} vs {b_lbl}"
+    if isinstance(block, ExternalStepBlock):
+        return block.instruction or block.output_path or block.mode
+    return getattr(block, "kind", "?")
+
+
+def resolve_report_sources(
+    report_block: ReportBlock,
+    upstream_blocks: "Sequence[FlowBlock]",
+) -> List[ReportSourceSpec]:
+    """Auto-wire every upstream non-report block against ``report_block`` (R-FLOW-RPT.2).
+
+    Every upstream operation (``SOURCE``, ``CHECK``, ``PATCH``, ``CRC``,
+    ``A2B``, ``EXT-STEP``, ``WRITE-OUT``) is included by default with its
+    kind's default F2 facet flags; ``report_block.excluded_blocks`` and
+    ``report_block.facet_overrides`` adjust inclusion and per-facet flags
+    deterministically. Nested ``ReportBlock``s are skipped.
+    """
+    excluded = set(report_block.excluded_blocks)
+    overrides: Dict[Tuple[int, str], bool] = {
+        (idx, facet): bool(enabled)
+        for idx, facet, enabled in report_block.facet_overrides
+        if facet in REPORT_FACETS
+    }
+    specs: List[ReportSourceSpec] = []
+    for idx, block in enumerate(upstream_blocks):
+        if isinstance(block, ReportBlock):
+            continue
+        facets = build_default_report_facets(block.kind)
+        for facet in REPORT_FACETS:
+            if (idx, facet) in overrides:
+                facets[facet] = overrides[(idx, facet)]
+        specs.append(
+            ReportSourceSpec(
+                block_index=idx,
+                block_num=idx + 1,
+                kind=block.kind,
+                ref_label=_block_ref_label(block),
+                included=idx not in excluded,
+                facets=tuple((facet, facets[facet]) for facet in REPORT_FACETS),
+            )
+        )
+    return specs
+
+
+def apply_report_preset(
+    preset: str,
+    upstream_blocks: "Sequence[FlowBlock]",
+    base: Optional[ReportBlock] = None,
+) -> ReportBlock:
+    """Return a new :class:`ReportBlock` configured by an F2 preset (R-FLOW-RPT.2).
+
+    Preserves ``report_format`` and ``title`` from ``base`` (if given).
+    Supported presets: ``"all_auto"``, ``"checks_only"``, ``"exec_summary"``.
+    """
+    if preset not in REPORT_PRESETS:
+        raise ValueError(f"unknown report preset {preset!r} (expected one of {REPORT_PRESETS})")
+    fmt = base.report_format if base is not None else REPORT_FMT_MD
+    title = base.title if base is not None else ""
+    if preset == REPORT_PRESET_ALL_AUTO:
+        return ReportBlock(
+            report_format=fmt,
+            excluded_blocks=(),
+            facet_overrides=(),
+            title=title,
+        )
+    if preset == REPORT_PRESET_CHECKS_ONLY:
+        excluded = tuple(
+            idx
+            for idx, block in enumerate(upstream_blocks)
+            if not isinstance(block, (ReportBlock, SourceBlock, CheckBlock))
+        )
+        return ReportBlock(
+            report_format=fmt,
+            excluded_blocks=excluded,
+            facet_overrides=(),
+            title=title,
+        )
+    # REPORT_PRESET_EXEC_SUMMARY: keep all upstream blocks included, disable
+    # verbose details & byte-dump facets where they are enabled by default.
+    overrides: List[Tuple[int, str, bool]] = []
+    for idx, block in enumerate(upstream_blocks):
+        if isinstance(block, ReportBlock):
+            continue
+        defaults = build_default_report_facets(block.kind)
+        for facet in (REPORT_FACET_DETAILS, REPORT_FACET_BYTES):
+            if defaults.get(facet, False):
+                overrides.append((idx, facet, False))
+    return ReportBlock(
+        report_format=fmt,
+        excluded_blocks=(),
+        facet_overrides=tuple(overrides),
+        title=title,
+    )
 
 
 @dataclass(frozen=True)
@@ -603,6 +874,7 @@ class FlowContext:
     variant: Optional["VariantDescriptor"] = None
     defer_report: bool = False
     external_confirmations: Optional[Mapping[int, "ExternalStepConfirmation"]] = None
+    auto_report: bool = False
 
 
 @dataclass(slots=True)
@@ -745,6 +1017,120 @@ class FlowRefusal:
 
 
 @dataclass(slots=True)
+class FlowSourceRecord:
+    """Structured provenance record captured from a ``SourceBlock`` run (R-FLOW-RPT.6)."""
+
+    block_index: int
+    image_ref: str
+    file_type: str
+    resolved_name: str
+    range_count: int
+    total_bytes: int
+    a2l_ref: Optional[str] = None
+    a2l_symbol_count: int = 0
+    integrity_notice_count: int = 0
+    funnel_vars: Tuple[Tuple[str, str], ...] = ()
+
+
+@dataclass(slots=True)
+class FlowCheckEntryRecord:
+    """One per-entry check verdict retained from a ``CheckBlock`` run (R-FLOW-RPT.5)."""
+
+    entry_type: str
+    address_start: int
+    address_end: int
+    expected_bytes: Tuple[int, ...]
+    actual_bytes: Optional[Tuple[int, ...]]
+    result: str
+    linkage: str
+    linkage_symbol: Optional[str]
+    reason_code: Optional[str] = None
+    reason: Optional[str] = None
+
+
+@dataclass(slots=True)
+class FlowCheckRecord:
+    """Structured check-block execution record including per-entry verdicts (R-FLOW-RPT.5)."""
+
+    block_index: int
+    check_doc_ref: str
+    gating: str
+    a2l_ref: Optional[str]
+    passed: int
+    failed: int
+    uncheckable: int
+    entries: Tuple[FlowCheckEntryRecord, ...] = ()
+    run_blocked_reason_code: Optional[str] = None
+    run_blocked_reason: Optional[str] = None
+
+
+@dataclass(slots=True)
+class FlowCrcRegionRecord:
+    """One per-region CRC result captured from a ``CrcBlock`` run (R-FLOW-RPT.6)."""
+
+    output_address: int
+    computed_crc: int
+    stored_value: Optional[int]
+    matched: Optional[bool]
+    written: bool
+    output_bytes: int = 4
+    absent_bytes: int = 0
+    spans: Tuple[Tuple[int, int], ...] = ()
+
+
+@dataclass(slots=True)
+class FlowCrcRecord:
+    """Structured CRC-block execution record (R-FLOW-RPT.6)."""
+
+    block_index: int
+    config_ref: str
+    regions: Tuple[FlowCrcRegionRecord, ...] = ()
+
+
+@dataclass(slots=True)
+class FlowA2BRecord:
+    """Structured A2B-diff block execution summary (R-FLOW-RPT.6)."""
+
+    block_index: int
+    image_a_label: str
+    image_a_source: str
+    image_b_label: str
+    image_b_source: str
+    changed_runs: int
+    changed_bytes: int
+    only_a_runs: int
+    only_a_bytes: int
+    only_b_runs: int
+    only_b_bytes: int
+    report_name: Optional[str] = None
+
+
+@dataclass(slots=True)
+class FlowExternalRecord:
+    """Structured external-step evidence record (R-FLOW-RPT.6)."""
+
+    block_index: int
+    mode: str
+    instruction: str
+    log_name: str
+    copied_output_name: Optional[str]
+    confirmed: bool
+
+
+@dataclass(slots=True)
+class FlowWriteRecord:
+    """Structured write-out artifact record (R-FLOW-RPT.6)."""
+
+    block_index: int
+    output_name: str
+    saved_name: str
+    fmt: str
+    range_count: int
+    total_bytes: int
+    verified: bool
+
+
+@dataclass(slots=True)
 class FlowRunResult:
     """The whole-flow run outcome — always well-formed, never raised.
 
@@ -798,6 +1184,13 @@ class FlowRunResult:
     change_records: List[FlowChangeRecord] = field(default_factory=list)
     refusals: List[FlowRefusal] = field(default_factory=list)
     in_place_reads: List[Tuple[int, str, str, Path]] = field(default_factory=list)
+    source_records: List[FlowSourceRecord] = field(default_factory=list)
+    check_records: List[FlowCheckRecord] = field(default_factory=list)
+    crc_records: List[FlowCrcRecord] = field(default_factory=list)
+    a2b_records: List[FlowA2BRecord] = field(default_factory=list)
+    external_records: List[FlowExternalRecord] = field(default_factory=list)
+    write_records: List[FlowWriteRecord] = field(default_factory=list)
+    report_paths: List[Path] = field(default_factory=list)
 
 
 @dataclass(slots=True)

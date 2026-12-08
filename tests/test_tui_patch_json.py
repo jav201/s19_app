@@ -853,6 +853,14 @@ _EXCLUDED_LITERALS = {
     "#93a1a1": "diff_report_service HTML table borders — browser surface",
     "#000000": "diff_report_service HTML kind fallback + changed-byte contrast",
     "#98a9c8": "artifact_diff_report_service HTML export — browser surface, not the TUI",
+    "#123829": "flow_report_service HTML export (.pill-ok background) — browser surface, not the TUI",
+    "#3b3012": "flow_report_service HTML export (.pill-warn / .trunc-banner background) — browser surface, not the TUI",
+    "#f2c94c": "flow_report_service HTML export (.pill-warn / .trunc-banner text) — browser surface, not the TUI",
+    "#3d1820": "flow_report_service HTML export (.pill-err background) — browser surface, not the TUI",
+    "#ff6b6b": "flow_report_service HTML export (.pill-err text) — browser surface, not the TUI",
+    "#1c2c48": "flow_report_service HTML export (.pill-info background) — browser surface, not the TUI",
+    "#72c7ff": "flow_report_service HTML export (.pill-info text) — browser surface, not the TUI",
+    "#111829": "flow_report_service HTML export (table row background) — browser surface, not the TUI",
     # --- DEPTH_* navy stack: BACKGROUNDS at value <= 22.7%. A hue is only
     # confusable when it paints a foreground cue; these are near-black fills
     # behind every cue, including the gauge.

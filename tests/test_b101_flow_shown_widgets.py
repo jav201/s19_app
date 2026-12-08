@@ -42,6 +42,7 @@ from s19_app.tui.services.flow_model import (
     BLOCK_CRC,
     BLOCK_EXTERNAL_STEP,
     BLOCK_PATCH,
+    BLOCK_REPORT,
     BLOCK_SOURCE,
     BLOCK_WRITE_OUT,
 )
@@ -64,6 +65,7 @@ KIND_TAGS = (
     (BLOCK_WRITE_OUT, "▼ WRITE-OUT"),
     (BLOCK_A2B, "⏚ A2B-DIFF"),
     (BLOCK_EXTERNAL_STEP, "» EXT-STEP"),
+    (BLOCK_REPORT, "≡ REPORT"),
 )
 CHECK_TAG = "✓ CHECK"
 

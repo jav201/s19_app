@@ -52,25 +52,53 @@ reports with linkify and raw HTML disabled regardless of document text.
 
 from __future__ import annotations
 
+import html
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePath
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 from .flow_model import (
+    BLOCK_A2B,
+    BLOCK_CHECK,
+    BLOCK_CRC,
+    BLOCK_EXTERNAL_STEP,
+    BLOCK_PATCH,
+    BLOCK_SOURCE,
     BLOCK_STATUS_ERROR,
     BLOCK_STATUS_NOTICES,
     BLOCK_STATUS_OK,
     BLOCK_STATUS_SKIPPED,
+    BLOCK_STATUS_WAITING,
+    BLOCK_WRITE_OUT,
+    REPORT_FACET_BYTES,
+    REPORT_FACET_DETAILS,
+    REPORT_FACET_FINDINGS,
+    REPORT_FACET_LEDGER,
+    REPORT_FACET_VERDICTS,
+    REPORT_FACETS,
+    REPORT_FMT_BOTH,
+    REPORT_FMT_HTML,
+    REPORT_FMT_MD,
     BlockResult,
+    FlowA2BRecord,
+    FlowBlock,
     FlowChangeRecord,
+    FlowCheckRecord,
+    FlowCrcRecord,
+    FlowExternalRecord,
     FlowRefusal,
+    FlowSourceRecord,
+    FlowWriteRecord,
+    ReportBlock,
+    build_default_report_facets,
 )
 from ..changes.model import DISPOSITION_APPLIED
 from .markdown_safety import MD_ESCAPE, TRUNCATION_MARKER, md_safe
 from .report_service import (
     REPORT_MAX_TOTAL_BYTES,
+    REPORT_TIMESTAMP_FORMAT,
     REPORTS_DIR_NAME,
     _ByteBudget,
     _line_bytes,
@@ -91,6 +119,10 @@ MAX_REPORT_CELL_CHARS = 240
 #: cap of its own, so a corrupt image would otherwise compose an unbounded report.
 MAX_REPORT_FINDINGS_PER_BLOCK = 200
 
+#: Per-block structured check-verdict row cap and CRC-region row cap (R-FLOW-RPTB.9).
+MAX_REPORT_CHECK_ENTRIES_PER_BLOCK = 200
+MAX_REPORT_CRC_REGIONS_PER_BLOCK = 64
+
 #: Truncation marker appended to an over-cap cell. Alias — owned by
 #: :mod:`markdown_safety` since batch-62.
 _TRUNCATION_MARKER = TRUNCATION_MARKER
@@ -104,6 +136,7 @@ REPORT_BODY_TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S UTC"
 STATUS_CLEAN = "CLEAN"
 STATUS_ISSUES = "COMPLETED WITH ISSUES"
 STATUS_FAILED = "FAILED"
+STATUS_PAUSED = "PAUSED"
 
 #: Per-status gutter glyph — enum-derived, never file-derived.
 _STATUS_GLYPH = {
@@ -111,6 +144,7 @@ _STATUS_GLYPH = {
     BLOCK_STATUS_NOTICES: "◈",
     BLOCK_STATUS_ERROR: "✖",
     BLOCK_STATUS_SKIPPED: "○",
+    BLOCK_STATUS_WAITING: "◌",
 }
 
 #: The section headings, in order — the structural threshold (AMD-14/m-2).
@@ -224,6 +258,15 @@ class FlowReportState:
     project_dir: Optional[Path] = None
     change_records: Sequence[FlowChangeRecord] = field(default_factory=tuple)
     refusals: Sequence[FlowRefusal] = field(default_factory=tuple)
+    source_records: Sequence[FlowSourceRecord] = field(default_factory=tuple)
+    check_records: Sequence[FlowCheckRecord] = field(default_factory=tuple)
+    crc_records: Sequence[FlowCrcRecord] = field(default_factory=tuple)
+    a2b_records: Sequence[FlowA2BRecord] = field(default_factory=tuple)
+    external_records: Sequence[FlowExternalRecord] = field(default_factory=tuple)
+    write_records: Sequence[FlowWriteRecord] = field(default_factory=tuple)
+    report_block: Optional[ReportBlock] = None
+    upstream_blocks: Sequence[FlowBlock] = field(default_factory=tuple)
+    paused: bool = False
 
 
 def _fmt_ranges(ranges: Optional[Sequence[Tuple[int, int]]]) -> str:
@@ -283,13 +326,16 @@ def _provisional_status(state: FlowReportState) -> str:
     """Roll the blocks-so-far up to a report status label (LLR-001.2).
 
     FAILED keys on the EXPLICIT ``aborted`` flag (AMD-4) — never on a summary
-    string. Otherwise any ``notices``/``error`` block or any finding means
-    advisories were produced; batch-99 Inc-8 (LLR-156.4) extends that to any
-    not-applied change record or any retained refusal — a run that holds one
-    can never head itself ``CLEAN``; else CLEAN.
+    string; PAUSED keys on ``paused`` when not aborted (R-FLOW-RPT.4). Otherwise
+    any ``notices``/``error`` block or any finding means advisories were
+    produced; batch-99 Inc-8 (LLR-156.4) extends that to any not-applied change
+    record or any retained refusal — a run that holds one can never head itself
+    ``CLEAN``; else CLEAN.
     """
     if state.aborted:
         return STATUS_FAILED
+    if state.paused:
+        return STATUS_PAUSED
     if any(
         br.status in {BLOCK_STATUS_NOTICES, BLOCK_STATUS_ERROR} or br.findings
         for br in state.block_results
@@ -302,71 +348,401 @@ def _provisional_status(state: FlowReportState) -> str:
     return STATUS_CLEAN
 
 
-def _change_attribution_lines(state: FlowReportState) -> List[str]:
-    """Build the change-attribution section (batch-95 inc-004b, LLR-143.1).
+def _build_facet_oracle(state: FlowReportState):
+    """Return ``(is_included, facet_on, report_block)`` closures for ``state``."""
+    rb = state.report_block if state.report_block is not None else ReportBlock()
+    excluded: Set[int] = set(rb.excluded_blocks)
+    overrides: Dict[Tuple[int, str], bool] = {
+        (idx, facet): bool(enabled)
+        for idx, facet, enabled in rb.facet_overrides
+        if facet in REPORT_FACETS
+    }
+    kind_by_idx: Dict[int, str] = {}
+    for idx, blk in enumerate(state.upstream_blocks):
+        kind_by_idx[idx] = getattr(blk, "kind", "")
+    for br in state.block_results:
+        kind_by_idx.setdefault(br.index, br.kind)
 
-    Summary:
-        One row per change the flow's patch arms APPLIED — the retained
-        :class:`FlowChangeRecord`\\ s whose disposition is ``applied`` — in
-        arm then document order. Every row names the change by its OWN A2L
-        symbol when symbol-referenced AND always by its resolved address,
-        with the length, the exact before/after byte runs, the change
-        document and the A2L reference the entry resolved against. The
-        section renders even when nothing was applied — empty, never absent
-        (the LLR-143.1 boundary catalog): a flow that patched nothing still
-        says so.
+    def is_included(block_index: int) -> bool:
+        return block_index not in excluded
 
-    Args:
-        state (FlowReportState): The run state up to the report block.
+    def facet_on(block_index: int, default_kind: str, facet: str) -> bool:
+        if block_index in excluded:
+            return False
+        if (block_index, facet) in overrides:
+            return overrides[(block_index, facet)]
+        kind = kind_by_idx.get(block_index, default_kind)
+        return build_default_report_facets(kind).get(facet, True)
 
-    Returns:
-        List[str]: Markdown lines, trailing blank included. The empty case
-        emits a single ``- (no changes applied)`` bullet — deliberately NOT a
-        table, so a no-patch report grows no table rows.
+    return is_included, facet_on, rb
 
-    Dependencies:
-        Uses:
-            - _md_safe (the change_doc_ref / symbol / a2l_ref cells are
-              file-derived; addresses, lengths and bytes are int-derived)
-        Used by:
-            - compose_flow_report
-    """
+
+def _fmt_hex_bytes(data: Optional[Sequence[int]], limit: int = 32) -> str:
+    """Format an integer byte tuple as space-separated hex with bounded length."""
+    if data is None:
+        return "-"
+    seq = list(data)
+    if not seq:
+        return "(empty)"
+    shown = " ".join(f"{int(b):02X}" for b in seq[:limit])
+    if len(seq) > limit:
+        return f"{shown} ... (+{len(seq) - limit}B)"
+    return shown
+
+
+def _source_provenance_lines(
+    state: FlowReportState,
+    is_included,
+    facet_on,
+) -> List[str]:
+    """Build ``## Source provenance`` bullets when included source records exist."""
+    active = [
+        rec
+        for rec in state.source_records
+        if is_included(rec.block_index)
+        and (
+            facet_on(rec.block_index, BLOCK_SOURCE, REPORT_FACET_DETAILS)
+            or facet_on(rec.block_index, BLOCK_SOURCE, REPORT_FACET_BYTES)
+        )
+    ]
+    if not active:
+        return []
+    lines = ["## Source provenance", ""]
+    for rec in active:
+        a2l_clause = (
+            f" · A2L: {_md_safe(rec.a2l_ref)} ({rec.a2l_symbol_count:,} symbols)"
+            if rec.a2l_ref
+            else ""
+        )
+        notice_clause = (
+            f" · {rec.integrity_notice_count} load notice(s)"
+            if rec.integrity_notice_count
+            else ""
+        )
+        lines.append(
+            f"- **#{rec.block_index + 1} SOURCE** — {_md_safe(rec.image_ref)} "
+            f"({_md_safe(rec.file_type)}, {rec.range_count} ranges, "
+            f"{rec.total_bytes:,} bytes){a2l_clause}{notice_clause}"
+        )
+        if rec.funnel_vars and facet_on(
+            rec.block_index, BLOCK_SOURCE, REPORT_FACET_DETAILS
+        ):
+            pairs = ", ".join(
+                f"{_md_safe(name)}={_md_safe(val)}"
+                for name, val in rec.funnel_vars
+            )
+            lines.append(f"  - Funnel variables: {pairs}")
+    lines.append("")
+    return lines
+
+
+def _check_verdict_lines(
+    state: FlowReportState,
+    is_included,
+    facet_on,
+) -> List[str]:
+    """Build ``## Check verdicts`` for all included ``CheckBlock`` runs (R-FLOW-RPTB.9)."""
+    active = [rec for rec in state.check_records if is_included(rec.block_index)]
+    if not active:
+        return []
+    lines = ["## Check verdicts", ""]
+    for rec in active:
+        blocked_clause = (
+            f" · blocked: {_md_safe(rec.run_blocked_reason)}"
+            if rec.run_blocked_reason
+            else ""
+        )
+        lines.append(
+            f"- **#{rec.block_index + 1} CHECK** — {_md_safe(rec.check_doc_ref)} "
+            f"(gating: {_md_safe(rec.gating)}) — "
+            f"passed={rec.passed} failed={rec.failed} "
+            f"uncheckable={rec.uncheckable}{blocked_clause}"
+        )
+        show_table = (
+            facet_on(rec.block_index, BLOCK_CHECK, REPORT_FACET_VERDICTS)
+            or facet_on(rec.block_index, BLOCK_CHECK, REPORT_FACET_DETAILS)
+        )
+        if show_table and rec.entries:
+            show_bytes = facet_on(rec.block_index, BLOCK_CHECK, REPORT_FACET_BYTES)
+            lines.append("")
+            if show_bytes:
+                lines.extend(
+                    [
+                        "| Check | Document | Address | Length | Expected | Actual "
+                        "| Verdict | Symbol | Reason |",
+                        "|---|---|---|---|---|---|---|---|---|",
+                    ]
+                )
+            else:
+                lines.extend(
+                    [
+                        "| Check | Document | Address | Length | Verdict | Symbol | Reason |",
+                        "|---|---|---|---|---|---|---|",
+                    ]
+                )
+            shown = list(rec.entries)[:MAX_REPORT_CHECK_ENTRIES_PER_BLOCK]
+            doc_cell = _md_safe(rec.check_doc_ref)
+            for entry in shown:
+                sym_cell = (
+                    _md_safe(entry.linkage_symbol)
+                    if entry.linkage_symbol
+                    else "-"
+                )
+                reason_raw = entry.reason_code or entry.reason
+                reason_cell = _md_safe(reason_raw) if reason_raw else "-"
+                length = entry.address_end - entry.address_start
+                if show_bytes:
+                    exp_cell = _fmt_hex_bytes(entry.expected_bytes)
+                    act_cell = _fmt_hex_bytes(entry.actual_bytes)
+                    lines.append(
+                        f"| #{rec.block_index + 1} | {doc_cell} "
+                        f"| 0x{entry.address_start:08X} | {length} "
+                        f"| {exp_cell} | {act_cell} "
+                        f"| {_md_safe(entry.result)} | {sym_cell} | {reason_cell} |"
+                    )
+                else:
+                    lines.append(
+                        f"| #{rec.block_index + 1} | {doc_cell} "
+                        f"| 0x{entry.address_start:08X} | {length} "
+                        f"| {_md_safe(entry.result)} | {sym_cell} | {reason_cell} |"
+                    )
+            omitted = len(rec.entries) - len(shown)
+            if omitted > 0:
+                lines.append("")
+                lines.append(
+                    f"- *{omitted} more check entries omitted "
+                    f"(per-block cap {MAX_REPORT_CHECK_ENTRIES_PER_BLOCK}).*"
+                )
+        lines.append("")
+    return lines
+
+
+def _crc_computation_lines(
+    state: FlowReportState,
+    is_included,
+    facet_on,
+) -> List[str]:
+    """Build ``## CRC computation`` bullets when included CRC records exist."""
+    active = [
+        rec
+        for rec in state.crc_records
+        if is_included(rec.block_index)
+        and (
+            facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_DETAILS)
+            or facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_VERDICTS)
+            or facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_BYTES)
+        )
+    ]
+    if not active:
+        return []
+    lines = ["## CRC computation", ""]
+    for rec in active:
+        show_bytes = facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_BYTES)
+        show_verdicts = facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_VERDICTS)
+        shown = list(rec.regions)[:MAX_REPORT_CRC_REGIONS_PER_BLOCK]
+        if not shown:
+            lines.append(
+                f"- **#{rec.block_index + 1} CRC** — {_md_safe(rec.config_ref)} (0 regions)"
+            )
+            continue
+        for region in shown:
+            span_txt = (
+                ", ".join(f"0x{s:08X}–0x{e:08X}" for s, e in region.spans)
+                if region.spans
+                else "configured span"
+            )
+            crc_txt = (
+                f" · CRC=0x{region.computed_crc:08X}"
+                if show_bytes
+                else ""
+            )
+            verdict_txt = ""
+            if show_verdicts:
+                verdict = "injected" if region.written else (
+                    "matched" if region.matched else "checked"
+                )
+                verdict_txt = f" · {verdict}"
+            absent_txt = (
+                f" · absent={region.absent_bytes}B"
+                if region.absent_bytes > 0
+                else ""
+            )
+            lines.append(
+                f"- **#{rec.block_index + 1} CRC** — {_md_safe(rec.config_ref)} · "
+                f"{span_txt} → 0x{region.output_address:08X} "
+                f"({region.output_bytes}B){crc_txt}{verdict_txt}{absent_txt}"
+            )
+        omitted = len(rec.regions) - len(shown)
+        if omitted > 0:
+            lines.append(
+                f"- *{omitted} more CRC regions omitted "
+                f"(per-block cap {MAX_REPORT_CRC_REGIONS_PER_BLOCK}).*"
+            )
+    lines.append("")
+    return lines
+
+
+def _a2b_delta_lines(
+    state: FlowReportState,
+    is_included,
+    facet_on,
+) -> List[str]:
+    """Build ``## A2B image delta`` bullets when included A2B records exist."""
+    active = [
+        rec
+        for rec in state.a2b_records
+        if is_included(rec.block_index)
+        and (
+            facet_on(rec.block_index, BLOCK_A2B, REPORT_FACET_DETAILS)
+            or facet_on(rec.block_index, BLOCK_A2B, REPORT_FACET_BYTES)
+        )
+    ]
+    if not active:
+        return []
+    lines = ["## A2B image delta", ""]
+    for rec in active:
+        show_bytes = facet_on(rec.block_index, BLOCK_A2B, REPORT_FACET_BYTES)
+        if show_bytes:
+            delta = (
+                f"changed={rec.changed_runs} runs ({rec.changed_bytes:,}B), "
+                f"only_a={rec.only_a_runs} runs ({rec.only_a_bytes:,}B), "
+                f"only_b={rec.only_b_runs} runs ({rec.only_b_bytes:,}B)"
+            )
+        else:
+            delta = (
+                f"changed={rec.changed_runs} runs, "
+                f"only_a={rec.only_a_runs} runs, "
+                f"only_b={rec.only_b_runs} runs"
+            )
+        rpt_clause = (
+            f" · artifact: {_md_safe('reports/' + rec.report_name)}"
+            if rec.report_name
+            else ""
+        )
+        lines.append(
+            f"- **#{rec.block_index + 1} A2B** — "
+            f"{_md_safe(rec.image_a_label)} ({_md_safe(rec.image_a_source)}) vs "
+            f"{_md_safe(rec.image_b_label)} ({_md_safe(rec.image_b_source)}) — "
+            f"{delta}{rpt_clause}"
+        )
+    lines.append("")
+    return lines
+
+
+def _external_step_lines(
+    state: FlowReportState,
+    is_included,
+    facet_on,
+) -> List[str]:
+    """Build ``## External step evidence`` bullets when included records exist."""
+    active = [
+        rec
+        for rec in state.external_records
+        if is_included(rec.block_index)
+        and (
+            facet_on(rec.block_index, BLOCK_EXTERNAL_STEP, REPORT_FACET_DETAILS)
+            or facet_on(rec.block_index, BLOCK_EXTERNAL_STEP, REPORT_FACET_VERDICTS)
+        )
+    ]
+    if not active:
+        return []
+    lines = ["## External step evidence", ""]
+    for rec in active:
+        verdict = "confirmed" if rec.confirmed else "pending confirmation"
+        verdict_part = (
+            f" [{verdict}]"
+            if facet_on(rec.block_index, BLOCK_EXTERNAL_STEP, REPORT_FACET_VERDICTS)
+            else ""
+        )
+        instr_part = (
+            f" — {_md_safe(rec.instruction)}"
+            if facet_on(rec.block_index, BLOCK_EXTERNAL_STEP, REPORT_FACET_DETAILS)
+            and rec.instruction
+            else ""
+        )
+        out_part = (
+            f" · session output: {_md_safe(rec.copied_output_name)}"
+            if rec.copied_output_name
+            else ""
+        )
+        log_part = f" · log: {_md_safe(rec.log_name)}" if rec.log_name else ""
+        lines.append(
+            f"- **#{rec.block_index + 1} EXTERNAL_STEP** "
+            f"({_md_safe(rec.mode)}){verdict_part}{instr_part}{log_part}{out_part}"
+        )
+    lines.append("")
+    return lines
+
+
+def _change_attribution_lines(
+    state: FlowReportState,
+    is_included=None,
+    facet_on=None,
+) -> List[str]:
+    """Build the change-attribution section (batch-95 inc-004b, LLR-143.1)."""
+    if is_included is None or facet_on is None:
+        is_included, facet_on, _ = _build_facet_oracle(state)
     lines = ["## Change attribution", ""]
     applied = [
         record
         for record in state.change_records
         if record.disposition == DISPOSITION_APPLIED
+        and is_included(record.block_index)
     ]
     if not applied:
         lines.extend(["- (no changes applied)", ""])
         return lines
-    lines.extend(
-        [
-            "| Patch | Change document | Address | Length | Before | After "
-            "| Symbol | A2L reference |",
-            "|---|---|---|---|---|---|---|---|",
-        ]
-    )
+
+    detailed_records = [
+        record
+        for record in applied
+        if facet_on(record.block_index, BLOCK_PATCH, REPORT_FACET_DETAILS)
+    ]
+    summarized_blocks: Dict[int, Tuple[str, int]] = {}
     for record in applied:
-        # The shared limbs keep the shipped P-21 column order (Address |
-        # Length | Before | After | Symbol); Patch / Change document / A2L
-        # reference identify WHICH arm and reference produced the row.
-        symbol_cell = _md_safe(record.symbol) if record.symbol else "-"
-        a2l_cell = _md_safe(record.a2l_ref) if record.a2l_ref else "-"
-        before = (
-            " ".join(f"{byte:02X}" for byte in record.before_bytes)
-            if record.before_bytes is not None
-            else "-"
-        )
-        after = " ".join(f"{byte:02X}" for byte in record.after_bytes)
+        if not facet_on(record.block_index, BLOCK_PATCH, REPORT_FACET_DETAILS):
+            prev_ref, prev_cnt = summarized_blocks.get(
+                record.block_index, (record.change_doc_ref, 0)
+            )
+            summarized_blocks[record.block_index] = (prev_ref, prev_cnt + 1)
+
+    for blk_idx, (doc_ref, count) in summarized_blocks.items():
         lines.append(
-            f"| #{record.block_index + 1} "
-            f"| {_md_safe(record.change_doc_ref)} "
-            f"| 0x{record.address_start:08X} "
-            f"| {record.address_end - record.address_start} "
-            f"| {before} | {after} "
-            f"| {symbol_cell} | {a2l_cell} |"
+            f"- **#{blk_idx + 1} PATCH** — {_md_safe(doc_ref)}: "
+            f"{count} applied change(s) (details hidden by facet configuration)"
         )
+    if summarized_blocks and detailed_records:
+        lines.append("")
+
+    if detailed_records:
+        lines.extend(
+            [
+                "| Patch | Change document | Address | Length | Before | After "
+                "| Symbol | A2L reference |",
+                "|---|---|---|---|---|---|---|---|",
+            ]
+        )
+        for record in detailed_records:
+            symbol_cell = _md_safe(record.symbol) if record.symbol else "-"
+            a2l_cell = _md_safe(record.a2l_ref) if record.a2l_ref else "-"
+            if facet_on(record.block_index, BLOCK_PATCH, REPORT_FACET_BYTES):
+                before = (
+                    " ".join(f"{byte:02X}" for byte in record.before_bytes)
+                    if record.before_bytes is not None
+                    else "-"
+                )
+                after = " ".join(f"{byte:02X}" for byte in record.after_bytes)
+            else:
+                before = "(hidden)"
+                after = "(hidden)"
+            lines.append(
+                f"| #{record.block_index + 1} "
+                f"| {_md_safe(record.change_doc_ref)} "
+                f"| 0x{record.address_start:08X} "
+                f"| {record.address_end - record.address_start} "
+                f"| {before} | {after} "
+                f"| {symbol_cell} | {a2l_cell} |"
+            )
     lines.append("")
     return lines
 
@@ -407,6 +783,7 @@ def compose_flow_report(state: FlowReportState, generated_at: datetime) -> str:
         Used by:
             - write_flow_report
     """
+    is_included, facet_on, rb = _build_facet_oracle(state)
     budget = _ByteBudget(limit=FLOW_REPORT_MAX_TOTAL_BYTES)
     lines: List[str] = []
     truncated_sections: List[str] = []
@@ -420,41 +797,71 @@ def compose_flow_report(state: FlowReportState, generated_at: datetime) -> str:
         lines.extend(batch)
         return True
 
-    put(
+    custom_title = rb.title.strip()
+    header_title = custom_title if custom_title else state.flow_name
+    header_lines = [
+        f"# Flow report — {_md_safe(header_title)}",
+        "",
+    ]
+    if custom_title and custom_title != state.flow_name:
+        header_lines.append(f"- **Flow:** {_md_safe(state.flow_name)}")
+    header_lines.extend(
         [
-            f"# Flow report — {_md_safe(state.flow_name)}",
-            "",
             f"- **Generated:** {generated_at.strftime(REPORT_BODY_TIMESTAMP_FORMAT)}",
             f"- **Status:** {_provisional_status(state)}",
             f"- **Blocks reported:** {len(state.block_results)} "
             "(up to the report block)",
             "",
-        ],
-        "header",
+        ]
     )
+    put(header_lines, "header")
 
-    ledger = ["## Pipeline ledger", "", "| # | Block | Status | Summary |",
-              "|---|-------|--------|---------|"]
-    for br in state.block_results:
-        glyph = _STATUS_GLYPH.get(br.status, "·")
-        ledger.append(
-            f"| {br.index + 1} | {_md_safe(br.kind.upper())} | "
-            f"{glyph} {_md_safe(br.status)} | {_md_safe(br.summary)} |"
-        )
-    ledger.append("")
+    visible_ledger = [
+        br
+        for br in state.block_results
+        if facet_on(br.index, br.kind, REPORT_FACET_LEDGER)
+    ]
+    if state.block_results and not visible_ledger:
+        ledger = [
+            "## Pipeline ledger",
+            "",
+            "- (all ledger rows excluded by report configuration)",
+            "",
+        ]
+    else:
+        ledger = [
+            "## Pipeline ledger",
+            "",
+            "| # | Block | Status | Summary |",
+            "|---|-------|--------|---------|",
+        ]
+        for br in visible_ledger:
+            glyph = _STATUS_GLYPH.get(br.status, "·")
+            ledger.append(
+                f"| {br.index + 1} | {_md_safe(br.kind.upper())} | "
+                f"{glyph} {_md_safe(br.status)} | {_md_safe(br.summary)} |"
+            )
+        ledger.append("")
     put(ledger, "Pipeline ledger")
 
-    put(_change_attribution_lines(state), "Change attribution")
+    src_lines = _source_provenance_lines(state, is_included, facet_on)
+    if src_lines:
+        put(src_lines, "Source provenance")
+
+    chk_lines = _check_verdict_lines(state, is_included, facet_on)
+    if chk_lines:
+        put(chk_lines, "Check verdicts")
+
+    put(_change_attribution_lines(state, is_included, facet_on), "Change attribution")
 
     # batch-99 Inc-8 (LLR-156.4): the not-applied records and the refusals —
     # ALWAYS present, ``- none`` when empty, so a report that holds either
-    # can never read ``CLEAN`` (the status rollup above enforces the same on
-    # the header). Every file-derived field passes _md_safe; addresses and
-    # counts are int-derived.
+    # can never read ``CLEAN``. Filtered by F2 block exclusions.
     not_applied = [
         record
         for record in state.change_records
         if record.disposition != DISPOSITION_APPLIED
+        and is_included(record.block_index)
     ]
     not_applied_lines = ["## Not applied", ""]
     if not not_applied:
@@ -476,8 +883,13 @@ def compose_flow_report(state: FlowReportState, generated_at: datetime) -> str:
     not_applied_lines.append("")
     put(not_applied_lines, "Not applied")
 
+    visible_refusals = [
+        refusal
+        for refusal in state.refusals
+        if is_included(refusal.block_index)
+    ]
     refusals_lines = ["## Refusals", ""]
-    if not state.refusals:
+    if not visible_refusals:
         refusals_lines.append("- none")
     else:
         refusals_lines.extend(
@@ -486,7 +898,7 @@ def compose_flow_report(state: FlowReportState, generated_at: datetime) -> str:
                 "|---|---|---|---|",
             ]
         )
-        for refusal in state.refusals:
+        for refusal in visible_refusals:
             refusals_lines.append(
                 f"| #{refusal.block_index + 1} "
                 f"| {_md_safe(refusal.change_doc_ref)} "
@@ -496,9 +908,23 @@ def compose_flow_report(state: FlowReportState, generated_at: datetime) -> str:
     refusals_lines.append("")
     put(refusals_lines, "Refusals")
 
+    crc_lines = _crc_computation_lines(state, is_included, facet_on)
+    if crc_lines:
+        put(crc_lines, "CRC computation")
+
+    a2b_lines = _a2b_delta_lines(state, is_included, facet_on)
+    if a2b_lines:
+        put(a2b_lines, "A2B image delta")
+
+    ext_lines = _external_step_lines(state, is_included, facet_on)
+    if ext_lines:
+        put(ext_lines, "External step evidence")
+
     findings_lines = ["## Findings", ""]
     any_finding = False
     for br in state.block_results:
+        if not facet_on(br.index, br.kind, REPORT_FACET_FINDINGS):
+            continue
         label = f"- **[{_md_safe(br.kind.upper())} #{br.index + 1}]**"
         shown = list(br.findings)[:MAX_REPORT_FINDINGS_PER_BLOCK]
         for finding in shown:
@@ -516,12 +942,6 @@ def compose_flow_report(state: FlowReportState, generated_at: datetime) -> str:
                 f"- *{suppressed} more findings omitted (per-block cap "
                 f"{MAX_REPORT_FINDINGS_PER_BLOCK}).*"
             )
-        # Diagnostics carry the REASON a block failed (final-gate M-4): every
-        # abort site and the report-write degrade handler record their cause
-        # here, not in `findings`. Without them a FAILED report says
-        # "source unresolved" and never says WHY — the opposite of an honest
-        # durable record. They are exception text, so this is also the channel
-        # F2's path redaction actually guards.
         for diagnostic in list(br.diagnostics)[:MAX_REPORT_FINDINGS_PER_BLOCK]:
             any_finding = True
             findings_lines.append(
@@ -539,12 +959,40 @@ def compose_flow_report(state: FlowReportState, generated_at: datetime) -> str:
     footprint.append("")
     put(footprint, "Image footprint")
 
+    excluded_saved_names = {
+        rec.saved_name
+        for rec in state.write_records
+        if not is_included(rec.block_index)
+    } | {
+        rec.copied_output_name
+        for rec in state.external_records
+        if rec.copied_output_name and not is_included(rec.block_index)
+    }
+    write_meta_by_name = {
+        rec.saved_name: rec
+        for rec in state.write_records
+        if is_included(rec.block_index)
+    }
+    filtered_paths = [
+        path
+        for path in state.written_paths
+        if Path(path).name not in excluded_saved_names
+    ]
     written = ["## Written files", ""]
-    if state.written_paths:
-        for path in state.written_paths:
-            # No backtick wrapping: a code span makes backslash escapes inert and
-            # lets a backtick-bearing name break out into live inline context.
-            written.append(f"- {_md_safe(_display_path(path, state.project_dir))}")
+    if filtered_paths:
+        for path in filtered_paths:
+            disp = _md_safe(_display_path(path, state.project_dir))
+            meta = write_meta_by_name.get(Path(path).name)
+            if meta is not None and facet_on(
+                meta.block_index, BLOCK_WRITE_OUT, REPORT_FACET_DETAILS
+            ):
+                ver_txt = "verified" if meta.verified else "read-back mismatch"
+                written.append(
+                    f"- {disp} ({_md_safe(meta.fmt)}, {meta.range_count} ranges, "
+                    f"{meta.total_bytes:,} bytes, {ver_txt})"
+                )
+            else:
+                written.append(f"- {disp}")
     else:
         written.append("- (none)")
     written.append("")
@@ -563,53 +1011,395 @@ def compose_flow_report(state: FlowReportState, generated_at: datetime) -> str:
     return "\n".join(lines)
 
 
+_HTML_STYLESHEET = """
+:root { color-scheme: dark; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #0a0e1b; color: #e9e9e9; margin: 0; padding: 24px; line-height: 1.5; }
+.wrap { max-width: 1120px; margin: 0 auto; background: #0f1525; border: 1px solid #223050; border-radius: 8px; padding: 24px; }
+h1 { margin: 0 0 12px; font-size: 1.4rem; color: #91abec; }
+h2 { margin: 22px 0 10px; font-size: 1.08rem; color: #56e0d6; border-bottom: 1px solid #223050; padding-bottom: 4px; }
+.meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.9rem; color: #969aad; margin-bottom: 14px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.82rem; }
+.st-clean { background: #123829; color: #54efae; }
+.st-issues { background: #3b3012; color: #f2c94c; }
+.st-failed { background: #3d1820; color: #ff6b6b; }
+.st-paused { background: #1c2c48; color: #72c7ff; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 0.88rem; }
+th, td { border: 1px solid #223050; padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: #131a2c; color: #91abec; font-weight: 600; }
+tr:nth-child(even) td { background: #111829; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; }
+ul { margin: 6px 0 12px 20px; padding: 0; }
+li { margin: 4px 0; }
+.trunc { background: #3b3012; border-left: 4px solid #f2c94c; padding: 8px 12px; margin: 14px 0; color: #f2c94c; }
+footer { margin-top: 24px; padding-top: 10px; border-top: 1px solid #223050; font-size: 0.82rem; color: #969aad; }
+""".strip()
+
+
+def _h(value: object, limit: int = MAX_REPORT_CELL_CHARS) -> str:
+    """Truncate and HTML-escape ``value`` (quotes included) for XSS-safe output."""
+    text = str(value)
+    if len(text) > limit:
+        text = text[:limit] + _TRUNCATION_MARKER
+    return html.escape(text, quote=True)
+
+
+def _status_css_class(status_label: str) -> str:
+    if status_label == STATUS_CLEAN:
+        return "st-clean"
+    if status_label == STATUS_FAILED:
+        return "st-failed"
+    if status_label == STATUS_PAUSED:
+        return "st-paused"
+    return "st-issues"
+
+
+def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> str:
+    """Compose a self-contained, XSS-safe, byte-bounded HTML5 flow report (R-FLOW-RPTB.12)."""
+    is_included, facet_on, rb = _build_facet_oracle(state)
+    status_label = _provisional_status(state)
+    custom_title = rb.title.strip()
+    header_title = custom_title if custom_title else state.flow_name
+
+    tail_reserve = 512  # guarantees room for truncation notice + closing footer/html tags
+    hard_limit = max(1024, FLOW_REPORT_MAX_TOTAL_BYTES - tail_reserve)
+    budget = _ByteBudget(limit=hard_limit)
+    chunks: List[str] = []
+    truncated_sections: List[str] = []
+
+    def put_html(lines_batch: Sequence[str], section: str) -> bool:
+        cost = _line_bytes(lines_batch)
+        if not budget.fits(cost):
+            truncated_sections.append(section)
+            return False
+        budget.consume(cost)
+        chunks.extend(lines_batch)
+        return True
+
+    flow_meta = (
+        f"<span><strong>Flow:</strong> {_h(state.flow_name)}</span>"
+        if custom_title and custom_title != state.flow_name
+        else ""
+    )
+    head_block = [
+        "<!DOCTYPE html>",
+        '<html lang="en"><head><meta charset="utf-8">',
+        f"<title>Flow report — {_h(header_title)}</title>",
+        f"<style>{_HTML_STYLESHEET}</style></head><body><div class=\"wrap\">",
+        f"<h1>Flow report — {_h(header_title)}</h1>",
+        '<div class="meta">',
+        flow_meta,
+        f"<span><strong>Generated:</strong> {generated_at.strftime(REPORT_BODY_TIMESTAMP_FORMAT)}</span>",
+        f'<span><strong>Status:</strong> <span class="badge {_status_css_class(status_label)}">{_h(status_label)}</span></span>',
+        f"<span><strong>Blocks reported:</strong> {len(state.block_results)}</span>",
+        "</div>",
+    ]
+    chunks.extend(head_block)
+    budget.consume(_line_bytes(head_block))
+
+    # 1. Pipeline ledger
+    visible_ledger = [
+        br
+        for br in state.block_results
+        if facet_on(br.index, br.kind, REPORT_FACET_LEDGER)
+    ]
+    ledger_html = ["<h2>Pipeline ledger</h2>"]
+    if state.block_results and not visible_ledger:
+        ledger_html.append("<p><em>All ledger rows excluded by report configuration.</em></p>")
+    else:
+        ledger_html.append(
+            "<table><thead><tr><th>#</th><th>Block</th><th>Status</th><th>Summary</th></tr></thead><tbody>"
+        )
+        for br in visible_ledger:
+            glyph = _STATUS_GLYPH.get(br.status, "·")
+            ledger_html.append(
+                f"<tr><td>{br.index + 1}</td><td>{_h(br.kind.upper())}</td>"
+                f"<td>{_h(glyph)} {_h(br.status)}</td><td>{_h(br.summary)}</td></tr>"
+            )
+        ledger_html.append("</tbody></table>")
+    put_html(ledger_html, "Pipeline ledger")
+
+    # 2. Source provenance
+    active_sources = [
+        rec
+        for rec in state.source_records
+        if is_included(rec.block_index)
+        and (
+            facet_on(rec.block_index, BLOCK_SOURCE, REPORT_FACET_DETAILS)
+            or facet_on(rec.block_index, BLOCK_SOURCE, REPORT_FACET_BYTES)
+        )
+    ]
+    if active_sources:
+        src_html = ["<h2>Source provenance</h2><ul>"]
+        for rec in active_sources:
+            a2l_txt = (
+                f" &middot; A2L: <code>{_h(rec.a2l_ref)}</code> ({rec.a2l_symbol_count:,} symbols)"
+                if rec.a2l_ref
+                else ""
+            )
+            funnel_txt = ""
+            if rec.funnel_vars and facet_on(rec.block_index, BLOCK_SOURCE, REPORT_FACET_DETAILS):
+                pairs = ", ".join(f"{_h(k)}={_h(v)}" for k, v in rec.funnel_vars)
+                funnel_txt = f"<div>Funnel: <code>{pairs}</code></div>"
+            src_html.append(
+                f"<li><strong>#{rec.block_index + 1} SOURCE</strong> &mdash; "
+                f"<code>{_h(rec.image_ref)}</code> ({_h(rec.file_type)}, "
+                f"{rec.range_count} ranges, {rec.total_bytes:,} bytes){a2l_txt}{funnel_txt}</li>"
+            )
+        src_html.append("</ul>")
+        put_html(src_html, "Source provenance")
+
+    # 3. Check verdicts
+    active_checks = [rec for rec in state.check_records if is_included(rec.block_index)]
+    if active_checks:
+        chk_html = ["<h2>Check verdicts</h2>"]
+        for rec in active_checks:
+            chk_html.append(
+                f"<p><strong>#{rec.block_index + 1} CHECK</strong> &mdash; "
+                f"<code>{_h(rec.check_doc_ref)}</code> (gating: {_h(rec.gating)}) &mdash; "
+                f"passed={rec.passed} failed={rec.failed} uncheckable={rec.uncheckable}</p>"
+            )
+            show_table = (
+                facet_on(rec.block_index, BLOCK_CHECK, REPORT_FACET_VERDICTS)
+                or facet_on(rec.block_index, BLOCK_CHECK, REPORT_FACET_DETAILS)
+            )
+            if show_table and rec.entries:
+                show_bytes = facet_on(rec.block_index, BLOCK_CHECK, REPORT_FACET_BYTES)
+                if show_bytes:
+                    chk_html.append(
+                        "<table><thead><tr><th>Check</th><th>Document</th><th>Address</th>"
+                        "<th>Length</th><th>Expected</th><th>Actual</th><th>Verdict</th>"
+                        "<th>Symbol</th><th>Reason</th></tr></thead><tbody>"
+                    )
+                else:
+                    chk_html.append(
+                        "<table><thead><tr><th>Check</th><th>Document</th><th>Address</th>"
+                        "<th>Length</th><th>Verdict</th><th>Symbol</th><th>Reason</th></tr></thead><tbody>"
+                    )
+                shown = list(rec.entries)[:MAX_REPORT_CHECK_ENTRIES_PER_BLOCK]
+                for entry in shown:
+                    sym = _h(entry.linkage_symbol) if entry.linkage_symbol else "-"
+                    rsn_raw = entry.reason_code or entry.reason
+                    rsn = _h(rsn_raw) if rsn_raw else "-"
+                    length = entry.address_end - entry.address_start
+                    if show_bytes:
+                        chk_html.append(
+                            f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.check_doc_ref)}</td>"
+                            f"<td class=\"mono\">0x{entry.address_start:08X}</td><td>{length}</td>"
+                            f"<td class=\"mono\">{_h(_fmt_hex_bytes(entry.expected_bytes))}</td>"
+                            f"<td class=\"mono\">{_h(_fmt_hex_bytes(entry.actual_bytes))}</td>"
+                            f"<td>{_h(entry.result)}</td><td>{sym}</td><td>{rsn}</td></tr>"
+                        )
+                    else:
+                        chk_html.append(
+                            f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.check_doc_ref)}</td>"
+                            f"<td class=\"mono\">0x{entry.address_start:08X}</td><td>{length}</td>"
+                            f"<td>{_h(entry.result)}</td><td>{sym}</td><td>{rsn}</td></tr>"
+                        )
+                chk_html.append("</tbody></table>")
+                omitted = len(rec.entries) - len(shown)
+                if omitted > 0:
+                    chk_html.append(
+                        f"<p><em>{omitted} more check entries omitted "
+                        f"(per-block cap {MAX_REPORT_CHECK_ENTRIES_PER_BLOCK}).</em></p>"
+                    )
+        put_html(chk_html, "Check verdicts")
+
+    # 4. Change attribution, Not applied & Refusals
+    applied = [
+        r
+        for r in state.change_records
+        if r.disposition == DISPOSITION_APPLIED and is_included(r.block_index)
+    ]
+    chg_html = ["<h2>Change attribution</h2>"]
+    if not applied:
+        chg_html.append("<p>(no changes applied)</p>")
+    else:
+        chg_html.append(
+            "<table><thead><tr><th>Patch</th><th>Document</th><th>Address</th>"
+            "<th>Length</th><th>Before</th><th>After</th><th>Symbol</th><th>A2L</th></tr></thead><tbody>"
+        )
+        for rec in applied:
+            if not facet_on(rec.block_index, BLOCK_PATCH, REPORT_FACET_DETAILS):
+                continue
+            show_b = facet_on(rec.block_index, BLOCK_PATCH, REPORT_FACET_BYTES)
+            before = _fmt_hex_bytes(rec.before_bytes) if show_b else "(hidden)"
+            after = _fmt_hex_bytes(rec.after_bytes) if show_b else "(hidden)"
+            chg_html.append(
+                f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.change_doc_ref)}</td>"
+                f"<td class=\"mono\">0x{rec.address_start:08X}</td>"
+                f"<td>{rec.address_end - rec.address_start}</td>"
+                f"<td class=\"mono\">{_h(before)}</td><td class=\"mono\">{_h(after)}</td>"
+                f"<td>{_h(rec.symbol) if rec.symbol else '-'}</td>"
+                f"<td>{_h(rec.a2l_ref) if rec.a2l_ref else '-'}</td></tr>"
+            )
+        chg_html.append("</tbody></table>")
+    put_html(chg_html, "Change attribution")
+
+    # 5. CRC, A2B & External Step
+    active_crcs = [
+        rec
+        for rec in state.crc_records
+        if is_included(rec.block_index)
+        and (
+            facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_DETAILS)
+            or facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_VERDICTS)
+            or facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_BYTES)
+        )
+    ]
+    if active_crcs:
+        crc_html = ["<h2>CRC computation</h2><ul>"]
+        for rec in active_crcs:
+            show_b = facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_BYTES)
+            for reg in list(rec.regions)[:MAX_REPORT_CRC_REGIONS_PER_BLOCK]:
+                crc_val = f" &middot; CRC=<code>0x{reg.computed_crc:08X}</code>" if show_b else ""
+                crc_html.append(
+                    f"<li><strong>#{rec.block_index + 1} CRC</strong> &mdash; "
+                    f"<code>{_h(rec.config_ref)}</code> &rarr; "
+                    f"<code>0x{reg.output_address:08X}</code> ({reg.output_bytes}B){crc_val}</li>"
+                )
+        crc_html.append("</ul>")
+        put_html(crc_html, "CRC computation")
+
+    active_a2b = [
+        rec
+        for rec in state.a2b_records
+        if is_included(rec.block_index)
+        and (
+            facet_on(rec.block_index, BLOCK_A2B, REPORT_FACET_DETAILS)
+            or facet_on(rec.block_index, BLOCK_A2B, REPORT_FACET_BYTES)
+        )
+    ]
+    if active_a2b:
+        a2b_html = ["<h2>A2B image delta</h2><ul>"]
+        for rec in active_a2b:
+            a2b_html.append(
+                f"<li><strong>#{rec.block_index + 1} A2B</strong> &mdash; "
+                f"{_h(rec.image_a_label)} vs {_h(rec.image_b_label)} &mdash; "
+                f"changed={rec.changed_runs} runs ({rec.changed_bytes:,}B), "
+                f"only_a={rec.only_a_runs} runs ({rec.only_a_bytes:,}B), "
+                f"only_b={rec.only_b_runs} runs ({rec.only_b_bytes:,}B)</li>"
+            )
+        a2b_html.append("</ul>")
+        put_html(a2b_html, "A2B image delta")
+
+    active_ext = [
+        rec
+        for rec in state.external_records
+        if is_included(rec.block_index)
+        and (
+            facet_on(rec.block_index, BLOCK_EXTERNAL_STEP, REPORT_FACET_DETAILS)
+            or facet_on(rec.block_index, BLOCK_EXTERNAL_STEP, REPORT_FACET_VERDICTS)
+        )
+    ]
+    if active_ext:
+        ext_html = ["<h2>External step evidence</h2><ul>"]
+        for rec in active_ext:
+            v_txt = "confirmed" if rec.confirmed else "pending confirmation"
+            ext_html.append(
+                f"<li><strong>#{rec.block_index + 1} EXTERNAL_STEP</strong> "
+                f"({_h(rec.mode)}) [{v_txt}] &mdash; {_h(rec.instruction)} "
+                f"&middot; log: <code>{_h(rec.log_name)}</code></li>"
+            )
+        ext_html.append("</ul>")
+        put_html(ext_html, "External step evidence")
+
+    # 6. Findings & Diagnostics
+    f_items: List[str] = []
+    for br in state.block_results:
+        if not facet_on(br.index, br.kind, REPORT_FACET_FINDINGS):
+            continue
+        prefix = f"<strong>[{_h(br.kind.upper())} #{br.index + 1}]</strong>"
+        for finding in list(br.findings)[:MAX_REPORT_FINDINGS_PER_BLOCK]:
+            sev = _h(getattr(finding, "severity", "warning"))
+            msg = _h(_redact_absolute_paths(getattr(finding, "message", finding)))
+            f_items.append(f"<li>{prefix} ({sev}) {msg}</li>")
+        for diag in list(br.diagnostics)[:MAX_REPORT_FINDINGS_PER_BLOCK]:
+            f_items.append(
+                f"<li>{prefix} (diagnostic) {_h(_redact_absolute_paths(diag))}</li>"
+            )
+    if f_items:
+        put_html(["<h2>Findings</h2><ul>", *f_items, "</ul>"], "Findings")
+
+    # 7. Footprint & Written files
+    fp_html = ["<h2>Image footprint</h2><ul>"]
+    if state.pre_crc_ranges:
+        fp_html.append(f"<li><strong>Before CRC:</strong> {_h(_fmt_ranges(state.pre_crc_ranges))}</li>")
+    fp_html.append(f"<li><strong>Final:</strong> {_h(_fmt_ranges(state.image_ranges))}</li></ul>")
+    put_html(fp_html, "Image footprint")
+
+    excluded_saved = {
+        rec.saved_name for rec in state.write_records if not is_included(rec.block_index)
+    }
+    filtered_paths = [
+        p for p in state.written_paths if Path(p).name not in excluded_saved
+    ]
+    wr_html = ["<h2>Written files</h2><ul>"]
+    if filtered_paths:
+        for p in filtered_paths:
+            wr_html.append(f"<li><code>{_h(_display_path(p, state.project_dir))}</code></li>")
+    else:
+        wr_html.append("<li>(none)</li>")
+    wr_html.append("</ul>")
+    put_html(wr_html, "Written files")
+
+    if truncated_sections:
+        omitted_txt = _h(", ".join(truncated_sections))
+        chunks.append(
+            f'<div class="trunc"><strong>Truncated:</strong> exceeded '
+            f"{FLOW_REPORT_MAX_TOTAL_BYTES:,}-byte budget; omitted: {omitted_txt}.</div>"
+        )
+
+    chunks.append("<footer>Generated by the s19_app Flow Builder (F2 report).</footer></div></body></html>")
+    return "\n".join(chunks)
+
+
+def _flow_report_filename(dest_dir: Path, timestamp: datetime, ext: str = ".md") -> str:
+    """Pick a collision-free ``<ts>-report<ext>`` filename without overwriting."""
+    if ext == ".md":
+        return _report_filename(dest_dir, timestamp)
+    base = timestamp.strftime(REPORT_TIMESTAMP_FORMAT)
+    candidate = f"{base}-report{ext}"
+    if not (dest_dir / candidate).exists():
+        return candidate
+    for counter in range(1, 100):
+        candidate = f"{base}-{counter:02d}-report{ext}"
+        if not (dest_dir / candidate).exists():
+            return candidate
+    raise FileExistsError(
+        f"100 flow reports ({ext}) already exist for second {base} - refusing "
+        "to overwrite an existing report"
+    )
+
+
+def write_flow_report_outputs(
+    state: FlowReportState,
+    project_dir: Path,
+    now_fn=None,
+) -> Tuple[Path, ...]:
+    """Compose and write ``md``, ``html``, or ``both`` under ``<project>/reports/`` (R-FLOW-RPTB.13)."""
+    clock = now_fn if now_fn is not None else _default_now
+    generated_at = clock()
+    reports_dir = Path(project_dir) / REPORTS_DIR_NAME
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    fmt = state.report_block.report_format if state.report_block is not None else REPORT_FMT_MD
+
+    written: List[Path] = []
+    if fmt in (REPORT_FMT_MD, REPORT_FMT_BOTH):
+        md_target = reports_dir / _flow_report_filename(reports_dir, generated_at, ".md")
+        md_target.write_bytes(document_bytes(compose_flow_report(state, generated_at)))
+        written.append(md_target)
+    if fmt in (REPORT_FMT_HTML, REPORT_FMT_BOTH):
+        html_target = reports_dir / _flow_report_filename(reports_dir, generated_at, ".html")
+        html_target.write_bytes(document_bytes(compose_flow_report_html(state, generated_at)))
+        written.append(html_target)
+    return tuple(written)
+
+
 def write_flow_report(
     state: FlowReportState,
     project_dir: Path,
     now_fn=None,
 ) -> Path:
-    """Compose and write the report under ``<project>/reports/`` (LLR-002.1).
-
-    Summary:
-        Create the reports directory, pick a non-colliding name via the REUSED
-        ``report_service._report_filename`` (never a hand-rolled name — that is
-        what keeps the file inside ``REPORT_FILENAME_REGEX`` and therefore visible
-        to ``list_project_reports`` and the shipped viewer, D-3), and write UTF-8.
-
-        No file-derived string reaches the path: the directory is code-derived
-        (``REPORTS_DIR_NAME``) and the filename is timestamp-derived, so a hostile
-        flow NAME can only ever appear in report CONTENT.
-
-    Args:
-        state (FlowReportState): The run state to report.
-        project_dir (Path): The active project directory.
-        now_fn (Optional[Callable[[], datetime]]): Injectable clock; defaults to
-            :func:`_default_now`.
-
-    Returns:
-        Path: The written report path.
-
-    Raises:
-        OSError: Propagated from ``mkdir``/``write_text`` — the caller
-            (``run_flow``) degrades this into an error BlockResult without
-            aborting the flow (LLR-003.1).
-        FileExistsError: From ``_report_filename`` when all 99 same-second slots
-            are taken — never a silent overwrite.
-
-    Data Flow:
-        - ``state`` → :func:`compose_flow_report` → ``reports/<ts>-report.md``.
-
-    Dependencies:
-        Uses:
-            - compose_flow_report
-            - report_service._report_filename / REPORTS_DIR_NAME (reuse, not fork)
-        Used by:
-            - flow_execution_service.run_flow (the ReportBlock branch)
-    """
-    clock = now_fn if now_fn is not None else _default_now
-    generated_at = clock()
-    reports_dir = Path(project_dir) / REPORTS_DIR_NAME
-    reports_dir.mkdir(parents=True, exist_ok=True)
-    target = reports_dir / _report_filename(reports_dir, generated_at)
-    target.write_bytes(document_bytes(compose_flow_report(state, generated_at)))
-    return target
+    """Compose and write the primary flow report under ``<project>/reports/`` (LLR-002.1)."""
+    paths = write_flow_report_outputs(state, project_dir, now_fn=now_fn)
+    return paths[0]

@@ -23,13 +23,20 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import islice
 from pathlib import Path
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Optional, Sequence, Set, Tuple
 
 from .flow_model import (
     FLOW_STATUS_ERROR,
     FLOW_STATUS_ISSUES,
     FLOW_STATUS_OK,
+    FLOW_STATUS_PAUSED,
+    REPORT_FMT_BOTH,
+    REPORT_FMT_HTML,
+    REPORT_FMT_MD,
     BlockResult,
+    FlowChangeRecord,
+    FlowCheckRecord,
+    FlowCrcRecord,
     FusedFlowRunResult,
 )
 from .flow_report_service import (
@@ -38,12 +45,17 @@ from .flow_report_service import (
     STATUS_CLEAN,
     STATUS_FAILED,
     STATUS_ISSUES,
+    STATUS_PAUSED,
+    _HTML_STYLESHEET,
+    _STATUS_GLYPH,
     _default_now,
     _display_path,
+    _flow_report_filename,
     _fmt_ranges,
+    _h,
     _md_safe,
     _redact_absolute_paths,
-    _STATUS_GLYPH,
+    _status_css_class,
 )
 from .report_service import (
     REPORTS_DIR_NAME,
@@ -68,6 +80,7 @@ _FLOW_STATUS_LABEL = {
     FLOW_STATUS_OK: STATUS_CLEAN,
     FLOW_STATUS_ISSUES: STATUS_ISSUES,
     FLOW_STATUS_ERROR: STATUS_FAILED,
+    FLOW_STATUS_PAUSED: STATUS_PAUSED,
 }
 
 #: The fused document's section headings, in order — the structural threshold.
@@ -91,6 +104,9 @@ class FusedVariantSection:
     block_results: Sequence[BlockResult] = field(default_factory=tuple)
     written_paths: Sequence[Path] = field(default_factory=tuple)
     image_ranges: Sequence[Tuple[int, int]] = field(default_factory=tuple)
+    check_records: Sequence[FlowCheckRecord] = field(default_factory=tuple)
+    change_records: Sequence[FlowChangeRecord] = field(default_factory=tuple)
+    crc_records: Sequence[FlowCrcRecord] = field(default_factory=tuple)
 
 
 @dataclass
@@ -122,48 +138,52 @@ def build_fused_report_state(
     flow_name: str,
     fused: FusedFlowRunResult,
     project_dir: Optional[Path] = None,
+    *,
+    included_variants: Optional[Set[str]] = None,
 ) -> FusedFlowReportState:
-    """Project a :class:`FusedFlowRunResult` onto the report's state shape.
-
-    Summary:
-        A pure projection — one :class:`FusedVariantSection` per variant
-        outcome, in plan order, carrying the counts already rolled up by
-        ``flow_execution_service._roll_up_variants``. The counts are copied
-        rather than recomputed so the report and the run can never disagree
-        about what ran.
-
-    Args:
-        flow_name (str): The executed flow's name.
-        fused (FusedFlowRunResult): The multi-image run outcome.
-        project_dir (Optional[Path]): The active project directory.
-
-    Returns:
-        FusedFlowReportState: The composer's input.
-
-    Data Flow:
-        - ``fused.variant_outcomes`` → ``sections`` (1:1, order preserved).
-
-    Dependencies:
-        Used by:
-            - write_fused_flow_report
-            - s19_app.tui.app.S19TuiApp.on_flow_builder_panel_run_requested
-    """
+    """Project a :class:`FusedFlowRunResult` onto the report's state shape."""
+    outcomes = (
+        list(fused.variant_outcomes)
+        if included_variants is None
+        else [
+            o for o in fused.variant_outcomes if o.variant_id in included_variants
+        ]
+    )
+    sections = [
+        FusedVariantSection(
+            variant_id=outcome.variant_id,
+            status=outcome.result.status,
+            block_results=outcome.result.block_results,
+            written_paths=outcome.result.written_paths,
+            image_ranges=outcome.result.image_ranges,
+            check_records=outcome.result.check_records,
+            change_records=outcome.result.change_records,
+            crc_records=outcome.result.crc_records,
+        )
+        for outcome in outcomes
+    ]
+    if included_variants is None:
+        n_ok = fused.n_ok
+        n_issues = fused.n_issues
+        n_error = fused.n_error
+        status = fused.status
+    else:
+        n_ok = sum(1 for s in sections if s.status == FLOW_STATUS_OK)
+        n_issues = sum(1 for s in sections if s.status == FLOW_STATUS_ISSUES)
+        n_error = sum(1 for s in sections if s.status == FLOW_STATUS_ERROR)
+        if n_error:
+            status = FLOW_STATUS_ERROR
+        elif n_issues:
+            status = FLOW_STATUS_ISSUES
+        else:
+            status = FLOW_STATUS_OK
     return FusedFlowReportState(
         flow_name=flow_name,
-        status=fused.status,
-        sections=[
-            FusedVariantSection(
-                variant_id=outcome.variant_id,
-                status=outcome.result.status,
-                block_results=outcome.result.block_results,
-                written_paths=outcome.result.written_paths,
-                image_ranges=outcome.result.image_ranges,
-            )
-            for outcome in fused.variant_outcomes
-        ],
-        n_ok=fused.n_ok,
-        n_issues=fused.n_issues,
-        n_error=fused.n_error,
+        status=status,
+        sections=sections,
+        n_ok=n_ok,
+        n_issues=n_issues,
+        n_error=n_error,
         project_dir=project_dir,
     )
 
@@ -214,6 +234,24 @@ def _variant_detail_lines(section: FusedVariantSection) -> Tuple[List[str], List
             f"{glyph} {_md_safe(br.status)} | {_md_safe(br.summary)} |"
         )
     lines.append("")
+
+    op_summaries: List[str] = []
+    for chk in islice(section.check_records, MAX_FUSED_LEDGER_ROWS_PER_VARIANT):
+        op_summaries.append(
+            f"- **Checks:** #{chk.block_index + 1} {_md_safe(chk.check_doc_ref)} — "
+            f"passed={chk.passed} failed={chk.failed} uncheckable={chk.uncheckable}"
+        )
+    for crc in islice(section.crc_records, MAX_FUSED_LEDGER_ROWS_PER_VARIANT):
+        reg_txt = ", ".join(
+            f"0x{reg.output_address:08X}=0x{reg.computed_crc:08X}"
+            for reg in islice(crc.regions, 8)
+        ) or "0 regions"
+        op_summaries.append(
+            f"- **CRC:** #{crc.block_index + 1} {_md_safe(crc.config_ref)} — {reg_txt}"
+        )
+    if op_summaries:
+        lines.extend(op_summaries)
+        lines.append("")
 
     cut_notes: List[str] = []
     dropped_rows = max(0, len(section.block_results) - MAX_FUSED_LEDGER_ROWS_PER_VARIANT)
@@ -379,47 +417,132 @@ def compose_fused_flow_report(
     return "\n".join(lines)
 
 
+def compose_fused_flow_report_html(
+    state: FusedFlowReportState, generated_at: datetime
+) -> str:
+    """Compose a self-contained HTML5 fused multi-image report (R-FLOW-RPTB.15)."""
+    status_label = _FLOW_STATUS_LABEL.get(state.status, state.status)
+    tail_reserve = 512
+    budget = _ByteBudget(limit=max(1024, FLOW_REPORT_MAX_TOTAL_BYTES - tail_reserve))
+    chunks: List[str] = [
+        "<!DOCTYPE html>",
+        '<html lang="en"><head><meta charset="utf-8">',
+        f"<title>Fused flow report — {_h(state.flow_name)}</title>",
+        f"<style>{_HTML_STYLESHEET}</style></head><body><div class=\"wrap\">",
+        f"<h1>Fused flow report — {_h(state.flow_name)}</h1>",
+        '<div class="meta">',
+        f"<span><strong>Generated:</strong> {generated_at.strftime(REPORT_BODY_TIMESTAMP_FORMAT)}</span>",
+        f'<span><strong>Status:</strong> <span class="badge {_status_css_class(status_label)}">{_h(status_label)}</span></span>',
+        f"<span><strong>Variants executed:</strong> {len(state.sections)}</span>",
+        f"<span><strong>Outcomes:</strong> {state.n_ok} ok / {state.n_issues} issues / {state.n_error} error</span>",
+        "</div>",
+    ]
+    budget.consume(_line_bytes(chunks))
+    truncated: List[str] = []
+
+    def put_html(batch: Sequence[str], label: str) -> bool:
+        cost = _line_bytes(batch)
+        if not budget.fits(cost):
+            truncated.append(label)
+            return False
+        budget.consume(cost)
+        chunks.extend(batch)
+        return True
+
+    sum_rows = [
+        "<h2>Variant summary</h2>",
+        "<table><thead><tr><th>Variant</th><th>Status</th><th>Blocks</th><th>Findings</th></tr></thead><tbody>",
+    ]
+    if state.sections:
+        for sec in state.sections:
+            lbl = _FLOW_STATUS_LABEL.get(sec.status, sec.status)
+            f_cnt = sum(len(br.findings) + len(br.diagnostics) for br in sec.block_results)
+            sum_rows.append(
+                f"<tr><td>{_h(sec.variant_id)}</td><td>{_h(lbl)}</td>"
+                f"<td>{len(sec.block_results)}</td><td>{f_cnt}</td></tr>"
+            )
+    else:
+        sum_rows.append("<tr><td>(none)</td><td>&mdash;</td><td>0</td><td>0</td></tr>")
+    sum_rows.append("</tbody></table>")
+    put_html(sum_rows, "Variant summary")
+
+    put_html(["<h2>Variant details</h2>"], "Variant details")
+    for sec in state.sections:
+        lbl = _FLOW_STATUS_LABEL.get(sec.status, sec.status)
+        sec_lines = [
+            f"<h3>{_h(sec.variant_id)}</h3>",
+            f"<p><strong>Status:</strong> {_h(lbl)} &middot; "
+            f"<strong>Footprint:</strong> {_h(_fmt_ranges(sec.image_ranges))}</p>",
+            "<table><thead><tr><th>#</th><th>Block</th><th>Status</th><th>Summary</th></tr></thead><tbody>",
+        ]
+        for br in islice(sec.block_results, MAX_FUSED_LEDGER_ROWS_PER_VARIANT):
+            sec_lines.append(
+                f"<tr><td>{br.index + 1}</td><td>{_h(br.kind.upper())}</td>"
+                f"<td>{_h(br.status)}</td><td>{_h(br.summary)}</td></tr>"
+            )
+        sec_lines.append("</tbody></table>")
+        if sec.check_records or sec.crc_records:
+            sec_lines.append("<ul>")
+            for chk in islice(sec.check_records, MAX_FUSED_LEDGER_ROWS_PER_VARIANT):
+                sec_lines.append(
+                    f"<li><strong>Checks:</strong> #{chk.block_index + 1} "
+                    f"<code>{_h(chk.check_doc_ref)}</code> &mdash; "
+                    f"passed={chk.passed} failed={chk.failed} uncheckable={chk.uncheckable}</li>"
+                )
+            for crc in islice(sec.crc_records, MAX_FUSED_LEDGER_ROWS_PER_VARIANT):
+                reg_txt = ", ".join(
+                    f"0x{reg.output_address:08X}=0x{reg.computed_crc:08X}"
+                    for reg in islice(crc.regions, 8)
+                ) or "0 regions"
+                sec_lines.append(
+                    f"<li><strong>CRC:</strong> #{crc.block_index + 1} "
+                    f"<code>{_h(crc.config_ref)}</code> &mdash; {_h(reg_txt)}</li>"
+                )
+            sec_lines.append("</ul>")
+        put_html(sec_lines, f"details[{sec.variant_id}]")
+
+    if truncated:
+        chunks.append(
+            f'<div class="trunc"><strong>Truncated:</strong> omitted {_h(", ".join(truncated))}.</div>'
+        )
+    chunks.append("<footer>Generated by the s19_app Flow Builder (FB-P2, fused run).</footer></div></body></html>")
+    return "\n".join(chunks)
+
+
+def write_fused_flow_report_outputs(
+    state: FusedFlowReportState,
+    project_dir: Path,
+    *,
+    report_format: str = REPORT_FMT_MD,
+    now_fn=None,
+) -> Tuple[Path, ...]:
+    """Compose and write ``md``, ``html``, or ``both`` fused reports (R-FLOW-RPTB.15)."""
+    clock = now_fn if now_fn is not None else _default_now
+    generated_at = clock()
+    reports_dir = Path(project_dir) / REPORTS_DIR_NAME
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    written: List[Path] = []
+    if report_format in (REPORT_FMT_MD, REPORT_FMT_BOTH):
+        md_target = reports_dir / _flow_report_filename(reports_dir, generated_at, ".md")
+        md_target.write_bytes(
+            document_bytes(compose_fused_flow_report(state, generated_at))
+        )
+        written.append(md_target)
+    if report_format in (REPORT_FMT_HTML, REPORT_FMT_BOTH):
+        html_target = reports_dir / _flow_report_filename(reports_dir, generated_at, ".html")
+        html_target.write_bytes(
+            document_bytes(compose_fused_flow_report_html(state, generated_at))
+        )
+        written.append(html_target)
+    return tuple(written)
+
+
 def write_fused_flow_report(
     state: FusedFlowReportState,
     project_dir: Path,
     now_fn=None,
 ) -> Path:
-    """Compose and write the fused report under ``<project>/reports/`` (D-8).
-
-    Summary:
-        Reuses ``report_service._report_filename`` so the fused document lands
-        inside ``REPORT_FILENAME_REGEX`` and the shipped ``list_project_reports``
-        / ``ReportViewerScreen`` pick it up with no viewer change at all. No
-        file-derived string reaches the path — the directory is code-derived and
-        the name timestamp-derived, so a hostile flow or variant name can only
-        ever appear in report CONTENT.
-
-    Args:
-        state (FusedFlowReportState): The fused run state to report.
-        project_dir (Path): The active project directory.
-        now_fn (Optional[Callable[[], datetime]]): Injectable clock.
-
-    Returns:
-        Path: The written report path.
-
-    Raises:
-        OSError: Propagated from ``mkdir``/``write_bytes``.
-        FileExistsError: From ``_report_filename`` when all same-second slots
-            are taken — never a silent overwrite.
-
-    Dependencies:
-        Uses:
-            - compose_fused_flow_report
-            - report_service._report_filename / REPORTS_DIR_NAME (reuse, not fork)
-        Used by:
-            - s19_app.tui.app.S19TuiApp.on_flow_builder_panel_run_requested
-    """
-    clock = now_fn if now_fn is not None else _default_now
-    generated_at = clock()
-    reports_dir = Path(project_dir) / REPORTS_DIR_NAME
-    reports_dir.mkdir(parents=True, exist_ok=True)
-    target = reports_dir / _report_filename(reports_dir, generated_at)
-    target.write_bytes(
-        document_bytes(compose_fused_flow_report(state, generated_at))
-    )
-    return target
+    """Compose and write the fused report under ``<project>/reports/`` (D-8)."""
+    return write_fused_flow_report_outputs(
+        state, project_dir, report_format=REPORT_FMT_MD, now_fn=now_fn
+    )[0]
