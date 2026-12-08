@@ -524,6 +524,7 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "≡ — a report block card.",
             "─ — a cable between two blocks.",
             "▶ — the cable feeds the next block.",
+            "Set Report — includes or excludes this lane from the chain-set report.",
         ),
     },
     #: batch-97 Inc-3 (D10 / D25, LLR-148.6): CODE-authored like the tenth

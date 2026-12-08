@@ -2398,13 +2398,20 @@ class FlowBuilderPanel(ScrollableContainer):
                 classes="flow-ribbon sev-info",
             )
         )
-        widgets.append(
-            Static(
-                (("after: " if grown else "") + _ribbon_caption(after_ranges)),
-                markup=False,
-                classes="flow-ribbon-cap sev-neutral",
-            )
+        explicit_rpt_shown = any(br.kind == BLOCK_REPORT for br in blocks)
+        auto_rpt_suffix = ""
+        if result.report_paths and not explicit_rpt_shown:
+            rpt_names = ", ".join(f"reports/{p.name}" for p in result.report_paths)
+            auto_rpt_suffix = f" · report: {safe_text(rpt_names).plain}"
+        cap_static = Static(
+            (("after: " if grown else "") + _ribbon_caption(after_ranges) + auto_rpt_suffix),
+            markup=False,
+            classes="flow-ribbon-cap sev-neutral",
         )
+        cap_static.styles.text_wrap = "nowrap"
+        cap_static.styles.text_overflow = "ellipsis"
+        cap_static.styles.overflow_x = "hidden"
+        widgets.append(cap_static)
 
         self._wrote_paths = [str(path) for path in result.written_paths]
         for path in self._wrote_paths:
@@ -2711,6 +2718,7 @@ class FxLaneSpec:
     flow: Flow
     bindings: Tuple[Tuple[int, str], ...] = ()
     outputs: Tuple[str, ...] = ()
+    in_set_report: bool = True
 
 
 @dataclass
@@ -2740,6 +2748,8 @@ class _FxLane:
     confirmed: Tuple[int, ...] = ()
     #: Block index → recorded status of the lane's last run (the cables).
     block_status: Dict[int, str] = field(default_factory=dict)
+    #: Whether this lane's outcomes are included in the emitted chain-set report (R-FLOW-RPTB.25).
+    in_set_report: bool = True
 
 
 def _fx_stamp(seconds: float) -> str:
@@ -2749,7 +2759,11 @@ def _fx_stamp(seconds: float) -> str:
     return f"{minutes:02d}:{seconds % 60:06.3f}"
 
 
-def _fx_card_io(block: FlowBlock, inner: int) -> List[Tuple[str, str]]:
+def _fx_card_io(
+    block: FlowBlock,
+    inner: int,
+    upstream_blocks: Sequence[FlowBlock] = (),
+) -> List[Tuple[str, str]]:
     """The two io lines of a non-SOURCE card, each ``(text, style)`` clipped
     at ``inner`` cells: refs and paths keep the tail, commands the head
     (LLR-146.4's classes); file-derived text is scrubbed (C-17)."""
@@ -2776,7 +2790,16 @@ def _fx_card_io(block: FlowBlock, inner: int) -> List[Tuple[str, str]]:
             ("B " + clip_tail(scrub(_binding_label(block.image_b)), max(1, inner - 2)), VALUE),
         ]
     elif isinstance(block, ReportBlock):
-        lines = [("report marker", _S_DIM), ("", _S_DIM)]
+        specs = resolve_report_sources(block, upstream_blocks)
+        inc_cnt = sum(1 for spec in specs if spec.included)
+        tot_cnt = len(specs)
+        fmt_lbl = {
+            REPORT_FMT_MD: "MD",
+            REPORT_FMT_HTML: "HTML",
+            REPORT_FMT_BOTH: "MD+HTML",
+        }.get(block.report_format, block.report_format.upper())
+        row2 = (scrub(block.title), VALUE) if block.title else ("→ reports/*", _S_DIM)
+        lines = [(f"{inc_cnt}/{tot_cnt} sec · {fmt_lbl}", VALUE), row2]
     else:
         lines = [(scrub(block.kind), _S_DIM), ("", _S_DIM)]
     return [(clip_head(text, inner), style) for text, style in lines]
@@ -3100,6 +3123,10 @@ class FlowExecutionPanel(ScrollableContainer):
         and its status line, or two io lines and the status line."""
         return 2 + (3 if self._lanes[index].flow.blocks else 1)
 
+    @staticmethod
+    def _rpt_toggle_label(lane: _FxLane) -> str:
+        return "Set Report: on" if lane.in_set_report else "Set Report: off"
+
     def _lane_widgets(self, index: int) -> Vertical:
         """Build lane ``index`` fully painted at the current layout."""
         lane = self._lanes[index]
@@ -3110,6 +3137,15 @@ class FlowExecutionPanel(ScrollableContainer):
             id=f"fx_lane_{index}_head",
             classes="fx-lane-head nowrap-pipeline",
         )
+        rpt_chip = FlowChip(
+            self._rpt_toggle_label(lane),
+            id=f"fx_rpt_{index}",
+            classes="fx-rpt-toggle",
+        )
+        rpt_chip.styles.margin = (0, 0, 0, 1)
+        head_row = Horizontal(head, rpt_chip, classes="fx-lane-head-row")
+        head_row.styles.height = 1
+        head_row.styles.width = "auto"
         pending_lines = self._pending_lines(index)
         pending = Static(
             self._pending_text(pending_lines),
@@ -3136,7 +3172,7 @@ class FlowExecutionPanel(ScrollableContainer):
         row.append(confirm)
         lane_row = Horizontal(*row, id=f"fx_lane_{index}_row", classes="fx-lane-row")
         lane_row.styles.height = height
-        return Vertical(head, pending, lane_row, id=f"fx_lane_{index}", classes="fx-lane")
+        return Vertical(head_row, pending, lane_row, id=f"fx_lane_{index}", classes="fx-lane")
 
     def _card_widget(self, index: int, j: int, card_w: int, height: int) -> Vertical:
         lane = self._lanes[index]
@@ -3162,7 +3198,12 @@ class FlowExecutionPanel(ScrollableContainer):
                 )
             )
         else:
-            children.append(Static(self._card_body_text(block, inner), classes="fx-card-body nowrap-pipeline"))
+            children.append(
+                Static(
+                    self._card_body_text(block, inner, lane.flow.blocks[:j]),
+                    classes="fx-card-body nowrap-pipeline",
+                )
+            )
         children.append(Static(self._card_status_text(index, j, inner), classes="fx-card-status nowrap-pipeline"))
         card = Vertical(*children, id=f"fx_card_{index}_{j}", classes="fx-card")
         card.border_title = _fx_kind_title(block)
@@ -3187,9 +3228,13 @@ class FlowExecutionPanel(ScrollableContainer):
         return self._lanes[index].block_status.get(j)
 
     @staticmethod
-    def _card_body_text(block: FlowBlock, inner: int) -> Text:
+    def _card_body_text(
+        block: FlowBlock,
+        inner: int,
+        upstream_blocks: Sequence[FlowBlock] = (),
+    ) -> Text:
         text = Text()
-        for row, (line, style) in enumerate(_fx_card_io(block, inner)):
+        for row, (line, style) in enumerate(_fx_card_io(block, inner, upstream_blocks)):
             if row:
                 text.append("\n")
             text.append(line, style=style)
@@ -3235,8 +3280,10 @@ class FlowExecutionPanel(ScrollableContainer):
             text.append(" · wrote ", style=_S_DIM)
             text.append(safe_text(", ".join(path.name for path in lane.last_outputs)).plain, style=_S_OUT)
         width = self._viewport_w
-        if width > 8 and text.cell_len > width:
-            text.truncate(width, overflow="ellipsis")
+        chip_w = len(self._rpt_toggle_label(lane)) + 2
+        avail = width - chip_w if width > chip_w + 8 else width
+        if avail > 8 and text.cell_len > avail:
+            text.truncate(avail, overflow="ellipsis")
         return text
 
     def _pending_lines(self, index: int) -> List[str]:
@@ -3287,6 +3334,8 @@ class FlowExecutionPanel(ScrollableContainer):
         height = self._lane_height(index)
         inner = card_w - 4
         lane_widget.query_one(f"#fx_lane_{index}_head", Static).update(self._lane_head_text(index))
+        for rpt_btn in lane_widget.query(f"#fx_rpt_{index}"):
+            rpt_btn.label = self._rpt_toggle_label(lane)
         pending_lines = self._pending_lines(index)
         pending = lane_widget.query_one(f"#fx_lane_{index}_pending", Static)
         pending.update(self._pending_text(pending_lines))
@@ -3299,7 +3348,7 @@ class FlowExecutionPanel(ScrollableContainer):
             card.styles.height = height
             card.set_class(self._is_waiting_block(index, j), "fx-waiting")
             for body in card.query(".fx-card-body"):
-                body.update(self._card_body_text(block, inner))
+                body.update(self._card_body_text(block, inner, blocks[:j]))
             for status in card.query(".fx-card-status"):
                 status.update(self._card_status_text(index, j, inner))
             if j < len(blocks) - 1:
@@ -3343,6 +3392,7 @@ class FlowExecutionPanel(ScrollableContainer):
                     if isinstance(block, SourceBlock)
                 ),
                 outputs=tuple(str(path) for path in lane.last_outputs),
+                in_set_report=lane.in_set_report,
             )
             for lane in self._lanes
         ]
@@ -3738,7 +3788,7 @@ class FlowExecutionPanel(ScrollableContainer):
                     f"Bind fmt {block.file_type}",
                 ]
             else:
-                body = [text for text, _style in _fx_card_io(block, inner)]
+                body = [text for text, _style in _fx_card_io(block, inner, blocks[:j])]
             body.append(self._card_status_text(lane_index, j, inner).plain)
             rows = [top] + ["│ " + clip_head(text, inner).ljust(inner) + " │" for text in body]
             rows += ["│" + " " * (card_w - 2) + "│"] * (height - 2 - len(body))
@@ -4006,6 +4056,13 @@ class FlowExecutionPanel(ScrollableContainer):
         elif button_id.startswith("fx_bind_"):
             parts = button_id.removeprefix("fx_bind_").split("_")
             self._rebind(int(parts[0]), int(parts[1]))
+        elif button_id.startswith("fx_rpt_"):
+            if self._in_flight:
+                return
+            lane_idx = int(button_id.removeprefix("fx_rpt_"))
+            if 0 <= lane_idx < len(self._lanes):
+                self._lanes[lane_idx].in_set_report = not self._lanes[lane_idx].in_set_report
+                self._repaint_lane(lane_idx)
         elif button_id.startswith("fx_confirm_"):
             # A press of a visible Confirm is deliberate: no dwell, but the
             # same once-per-entry refusal and the D14 disable.

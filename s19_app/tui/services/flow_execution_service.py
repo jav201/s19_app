@@ -34,6 +34,7 @@ No Textual import (service-layer contract C-7).
 from __future__ import annotations
 
 import os
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
@@ -1417,9 +1418,10 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                     paused=paused,
                 )
                 try:
-                    written_reports = write_flow_report_outputs(
-                        report_state, ctx.project_dir
-                    )
+                    with _REPORT_WRITE_LOCK:
+                        written_reports = write_flow_report_outputs(
+                            report_state, ctx.project_dir
+                        )
                 except Exception as exc:  # noqa: BLE001 - degrade, never abort
                     result.block_results.append(
                         BlockResult(index, kind, BLOCK_STATUS_ERROR,
@@ -1529,7 +1531,8 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
             paused=paused,
         )
         try:
-            auto_written = write_flow_report_outputs(auto_state, ctx.project_dir)
+            with _REPORT_WRITE_LOCK:
+                auto_written = write_flow_report_outputs(auto_state, ctx.project_dir)
         except Exception as exc:  # noqa: BLE001 - degrade, never abort
             result.diagnostics.append(
                 f"auto report write failed: {type(exc).__name__}: {exc}"
@@ -2134,12 +2137,20 @@ def _write_out_collisions(
     ]
 
 
+#: Serializes report filename allocation across parallel lanes (R-FLOW-RPTB.27).
+_REPORT_WRITE_LOCK = threading.Lock()
+
+#: Per-check-block entry cap inside chain-set reports (R-FLOW-RPTB.26).
+MAX_CHAIN_SET_CHECK_ENTRIES_PER_BLOCK = 50
+
+
 def run_chain_set(
     chains: Sequence[ChainSpec],
     ctx: FlowContext,
     mode: str = CHAIN_RUN_SEQUENTIAL,
     *,
     set_name: str = "chain-set",
+    included_chains: Optional[Sequence[str]] = None,
     run_one: Optional[Callable[[Flow, FlowContext], FlowRunResult]] = None,
     clock: Optional[Callable[[], float]] = None,
 ) -> ChainSetRunRecord:
@@ -2304,7 +2315,13 @@ def run_chain_set(
             record.outcomes.append(_run_one(spec))
 
     try:
-        record.report_path = write_chain_set_report(record, set_name, ctx.project_dir)
+        with _REPORT_WRITE_LOCK:
+            record.report_path = write_chain_set_report(
+                record,
+                set_name,
+                ctx.project_dir,
+                included_chains=included_chains,
+            )
     except Exception as exc:  # noqa: BLE001 - degrade, never lose the run
         # Mirrors the fused-report idiom: a failed write is RECORDED, not
         # swallowed, and never costs the operator the run's results.
@@ -2318,56 +2335,45 @@ def compose_chain_set_report(
     record: ChainSetRunRecord,
     set_name: str,
     generated_at: datetime,
+    *,
+    included_chains: Optional[Sequence[str]] = None,
 ) -> str:
-    """Compose the chain-set report — pure and deterministic (LLR-020.2).
+    """Compose the chain-set report — pure and deterministic (LLR-020.2, R-FLOW-RPTB.26).
 
     Summary:
         Emit, in order: a header block (set name, generated timestamp, the
-        captured MODE — LLR-019.2's persisted arm — and chain count), the
-        **Chain ledger** table (one row per chain with its terminal status
-        and elapsed window), the **Input provenance** section — exactly
-        ONE line per consumed chain input, ``- Chain <name> input <j>: <ref>
-        [bound] path=<code-span>``, the C-42 emitted form TC-B94-30 pins —
-        and the batch-99 Inc-8 (LLR-156.3) **Written files**, **Not applied**
-        and **Refusals** sections: per lane the written paths, each
-        non-applied entry (address + disposition) and each refusal (code +
-        message), a clean lane listing ``none``; plus the batch-99 Inc-5
-        review-fix (HLR-159 / LLR-159.2) **Notices** section: per lane every
-        advisory block finding (e.g. a partly covered CRC region's absent
-        count), a clean lane listing ``none``.
-        Every file-derived field passes :func:`md_safe` / :func:`md_code`
-        (the chain name, template stem, bound ref, change document, refusal
-        text, finding text); every glyph, label and number is
-        enum/int-derived.
-
-    Args:
-        record (ChainSetRunResult): The completed set run.
-        set_name (str): The set's display name (operator text).
-        generated_at (datetime): The generation instant (injected — the same
-            record and instant always produce byte-identical output).
-
-    Returns:
-        str: The markdown document.
-
-    Dependencies:
-        Uses:
-            - md_safe / md_code (markdown_safety — the C-17 render seam)
-        Used by:
-            - write_chain_set_report
+        captured MODE — LLR-019.2's persisted arm — and chain count, plus
+        included chain count when filtered), the **Chain ledger** table,
+        **Input provenance**, **Written files**, **Not applied**, **Refusals**,
+        **Notices**, and structured **Check verdicts** / **Lane reports** when
+        included lanes carry check verdicts or per-lane report files.
+        Every file-derived field passes :func:`md_safe` / :func:`md_code`.
     """
+    if included_chains is None:
+        outcomes = list(record.outcomes)
+    else:
+        allowed = set(included_chains)
+        outcomes = [o for o in record.outcomes if o.chain in allowed]
+
     lines: List[str] = [
         f"# Chain-set report — {md_safe(set_name, limit=120)}",
         "",
         f"- **Generated:** {generated_at.strftime(REPORT_BODY_TIMESTAMP_FORMAT)}",
         f"- **Mode:** {record.mode}",
         f"- **Chains:** {len(record.outcomes)}",
-        "",
-        "## Chain ledger",
-        "",
-        "| # | Chain | Template | Status | Blocks | Elapsed |",
-        "|---|-------|----------|--------|--------|---------|",
     ]
-    for position, outcome in enumerate(record.outcomes, start=1):
+    if included_chains is not None:
+        lines.append(f"- **Included chains:** {len(outcomes)}")
+    lines.extend(
+        [
+            "",
+            "## Chain ledger",
+            "",
+            "| # | Chain | Template | Status | Blocks | Elapsed |",
+            "|---|-------|----------|--------|--------|---------|",
+        ]
+    )
+    for position, outcome in enumerate(outcomes, start=1):
         glyph = _CHAIN_STATUS_GLYPH.get(outcome.status, "·")
         elapsed = outcome.finished_at - outcome.started_at
         lines.append(
@@ -2377,7 +2383,7 @@ def compose_chain_set_report(
             f"{len(outcome.block_results)} | {elapsed:.3f}s |"
         )
     lines.extend(["", "## Input provenance", ""])
-    for outcome in record.outcomes:
+    for outcome in outcomes:
         for index, (ref, resolved) in enumerate(outcome.inputs, start=1):
             line = (
                 f"- Chain {md_safe(outcome.chain, limit=64)} input {index}: "
@@ -2394,7 +2400,7 @@ def compose_chain_set_report(
                     f"{md_safe(ref, limit=120)}"
                 )
             lines.append(line)
-    if not any(outcome.inputs for outcome in record.outcomes):
+    if not any(outcome.inputs for outcome in outcomes):
         lines.append("- (no inputs consumed)")
     # batch-99 Inc-8 (LLR-156.3): what the run did NOT apply, per lane — the
     # written file paths, each non-applied entry (address + disposition) and
@@ -2402,7 +2408,7 @@ def compose_chain_set_report(
     # are always present. Every file-derived field rides md_safe / md_code;
     # addresses and counts are int-derived.
     lines.extend(["", "## Written files", ""])
-    for outcome in record.outcomes:
+    for outcome in outcomes:
         name = md_safe(outcome.chain, limit=64)
         if not outcome.written_paths:
             lines.append(f"- Chain {name}: none")
@@ -2410,7 +2416,7 @@ def compose_chain_set_report(
         for path in outcome.written_paths:
             lines.append(f"- Chain {name}: `{md_code(str(path))}`")
     lines.extend(["", "## Not applied", ""])
-    for outcome in record.outcomes:
+    for outcome in outcomes:
         name = md_safe(outcome.chain, limit=64)
         changes = [
             change for change in outcome.change_records
@@ -2426,7 +2432,7 @@ def compose_chain_set_report(
                 f"({md_safe(change.change_doc_ref, limit=120)})"
             )
     lines.extend(["", "## Refusals", ""])
-    for outcome in record.outcomes:
+    for outcome in outcomes:
         name = md_safe(outcome.chain, limit=64)
         if not outcome.refusals:
             lines.append(f"- Chain {name}: none")
@@ -2441,7 +2447,7 @@ def compose_chain_set_report(
     # (e.g. a partly covered CRC region's exact absent count), a clean lane
     # listing ``none``. Finding text may be file-derived: md_safe, never raw.
     lines.extend(["", "## Notices", ""])
-    for outcome in record.outcomes:
+    for outcome in outcomes:
         name = md_safe(outcome.chain, limit=64)
         findings = [
             (block_result, finding)
@@ -2457,6 +2463,55 @@ def compose_chain_set_report(
                 f"({md_safe(block_result.kind, limit=16)}): "
                 f"{md_safe(finding.message, limit=240)}"
             )
+    if any(outcome.check_records for outcome in outcomes):
+        lines.extend(["", "## Check verdicts", ""])
+        for outcome in outcomes:
+            name = md_safe(outcome.chain, limit=64)
+            for chk in outcome.check_records:
+                lines.append(
+                    f"- Chain {name} block {chk.block_index + 1} "
+                    f"({md_safe(chk.check_doc_ref, limit=120)}, "
+                    f"gating={md_safe(chk.gating, limit=24)}): "
+                    f"{chk.passed} PASS, {chk.failed} FAIL, "
+                    f"{chk.uncheckable} UNCHECKABLE"
+                )
+                for entry in chk.entries[:MAX_CHAIN_SET_CHECK_ENTRIES_PER_BLOCK]:
+                    verdict_raw = entry.result.lower()
+                    if "pass" in verdict_raw:
+                        verdict_lbl = "PASS"
+                    elif "fail" in verdict_raw:
+                        verdict_lbl = "FAIL"
+                    else:
+                        verdict_lbl = md_safe(entry.result.upper(), limit=24)
+                    exp_hex = " ".join(f"{b:02X}" for b in entry.expected_bytes)
+                    act_hex = (
+                        " ".join(f"{b:02X}" for b in entry.actual_bytes)
+                        if entry.actual_bytes is not None
+                        else "absent"
+                    )
+                    sym_part = (
+                        f"{md_safe(entry.linkage_symbol, limit=80)} "
+                        if entry.linkage_symbol
+                        else ""
+                    )
+                    lines.append(
+                        f"  - 0x{entry.address_start:08X} {sym_part}"
+                        f"expected=`{md_code(exp_hex)}` "
+                        f"actual=`{md_code(act_hex)}` -> **{verdict_lbl}**"
+                    )
+                if len(chk.entries) > MAX_CHAIN_SET_CHECK_ENTRIES_PER_BLOCK:
+                    omitted_n = len(chk.entries) - MAX_CHAIN_SET_CHECK_ENTRIES_PER_BLOCK
+                    lines.append(
+                        f"  - ... {omitted_n} additional check entries omitted (capped at {MAX_CHAIN_SET_CHECK_ENTRIES_PER_BLOCK})"
+                    )
+    if any(outcome.report_paths for outcome in outcomes):
+        lines.extend(["", "## Lane reports", ""])
+        for outcome in outcomes:
+            name = md_safe(outcome.chain, limit=64)
+            for rpath in outcome.report_paths:
+                lines.append(
+                    f"- Chain {name}: `reports/{md_code(rpath.name)}`"
+                )
     lines.extend(
         [
             "",
@@ -2498,37 +2553,23 @@ def write_chain_set_report(
     set_name: str,
     project_dir: Path,
     now_fn=None,
+    *,
+    included_chains: Optional[Sequence[str]] = None,
 ) -> Path:
-    """Compose and write the chain-set report under ``<project>/reports/``.
-
-    Summary:
-        Create the reports directory, pick a non-colliding name via
-        :func:`_chain_set_report_filename` (the M-5 scheme), and write UTF-8
-        through :func:`document_bytes` (the BOM/encoding seam every report
-        producer shares). No file-derived string reaches the path: the
-        directory is code-derived and the filename is timestamp-derived, so a
-        hostile set NAME can only ever appear in report CONTENT (escaped).
-
-    Args:
-        record (ChainSetRunResult): The completed set run.
-        set_name (str): The set's display name.
-        project_dir (Path): The active project directory.
-        now_fn (Optional[Callable[[], datetime]]): Injectable clock; defaults
-            to :func:`_default_chain_set_now`.
-
-    Returns:
-        Path: The written report path.
-
-    Dependencies:
-        Uses:
-            - compose_chain_set_report / _chain_set_report_filename
-        Used by:
-            - run_chain_set
-    """
+    """Compose and write the chain-set report under ``<project>/reports/``."""
     clock = now_fn if now_fn is not None else _default_chain_set_now
     generated_at = clock()
     reports_dir = Path(project_dir) / REPORTS_DIR_NAME
     reports_dir.mkdir(parents=True, exist_ok=True)
     target = reports_dir / _chain_set_report_filename(reports_dir, generated_at)
-    target.write_bytes(document_bytes(compose_chain_set_report(record, set_name, generated_at)))
+    target.write_bytes(
+        document_bytes(
+            compose_chain_set_report(
+                record,
+                set_name,
+                generated_at,
+                included_chains=included_chains,
+            )
+        )
+    )
     return target

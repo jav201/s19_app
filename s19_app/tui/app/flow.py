@@ -81,7 +81,7 @@ class FlowMixin:
         # diff report can later attribute an image B this flow produced —
         # the provenance seat mirrors the retained _diff_last_result.
         self._last_flow_run = run_flow(
-            event.flow, FlowContext(project_dir=project_dir)
+            event.flow, FlowContext(project_dir=project_dir, auto_report=True)
         )
         panel.render_result(self._last_flow_run)
 
@@ -532,14 +532,29 @@ class FlowMixin:
             )
             for lane in event.lanes
         ]
+        included_chains = (
+            None
+            if all(getattr(lane, "in_set_report", True) for lane in event.lanes)
+            else tuple(
+                lane.name
+                for lane in event.lanes
+                if getattr(lane, "in_set_report", True)
+            )
+        )
+        extra_kwargs = (
+            {"included_chains": included_chains}
+            if included_chains is not None
+            else {}
+        )
         # batch-97 D14: a run that raises paints one English line and
         # enables Run again; it never escapes the handler.
         try:
             record = run_chain_set(
                 chains,
-                FlowContext(project_dir=project_dir),
+                FlowContext(project_dir=project_dir, auto_report=True),
                 mode=event.mode,
                 set_name=event.set_name,
+                **extra_kwargs,
             )
         except Exception as exc:  # noqa: BLE001 - every raise becomes one line
             panel.render_run_error(fx_run_error_line(exc))

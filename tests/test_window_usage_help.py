@@ -189,7 +189,7 @@ _PINNED_STEP_COUNTS = {
     "a2l": 5,
     "workspace": 5,
     "split_join_export": 8,
-    "flow_execution": 35,
+    "flow_execution": 36,
     "check_editor": 25,
     "changes_file_notation": 4,
 }

@@ -1,0 +1,39 @@
+# Inc 4 Verification Evidence — Batch 2026-12-08-flow-report-block
+
+Date: 2026-12-08
+Branch: feat/flow-report-block
+
+## 1. RED Run (Before Source Changes)
+Command: python -m pytest tests/test_tui_flow_execution_report_f2.py -q
+Result: 6 failed in 13.06s (all 6 tests collected cleanly and failed RED on exact assertions before source edits).
+
+## 2. Source Budget & Law-Guard Checks
+Modified SOURCE files (4 / 4 max):
+- s19_app/tui/services/flow_execution_service.py
+- s19_app/tui/flow_screens.py
+- s19_app/tui/app/flow.py
+- s19_app/tui/window_help.py
+Canon fold:
+- REQUIREMENTS.md (added S15.10b R-FLOW-RPTB.1..R-FLOW-RPTB.28 and US-FLOW-RPT-1..US-FLOW-RPT-4).
+C-7 AST purity check on s19_app/tui/services/flow_execution_service.py: 0 textual / rich / logging / insight_style imports.
+Frozen engine paths modified: 0.
+
+## 3. /tui-design Static Lint (`tui_lint.py`)
+- Command: python /home/javiergranados/.agents/skills/tui-design/scripts/tui_lint.py s19_app/tui/window_help.py s19_app/tui/app/flow.py --strict
+  Result: 0 error(s), 0 warning(s).
+- FlowExecutionPanel & FlowBuilderPanel diff lint: 0 errors, 0 new warnings.
+
+## 4. Targeted, Width, Resize, Canon & Regression Suites
+- python -m pytest tests/test_tui_flow_execution_report_f2.py -q: 6 passed in 17.96s
+- python -m pytest tests/test_id_registry.py tests/test_window_usage_help.py tests/test_flow_chainset_b94.py tests/test_b101_flow_shown_widgets.py tests/test_b101_flow_names_ui.py tests/test_flow_report_ui.py tests/test_b99_patch_truth.py tests/test_b99_crc_region.py tests/test_b101_help_legend_docs.py -q: 179 passed in 347.48s (test_id_registry scanned 396 test files)
+- python -m pytest tests/test_b97_chips_help.py -k "flow_execution or tc_b97_33_flow" -q: 14 passed in 40.87s
+- python -m pytest tests/test_b97_flow_execution.py tests/test_b97_width.py -k "test_tc_b97_2 or test_tc_b97_3 or test_tc_b97_5 or test_tc_b97_6 or test_tc_b97_flow_execution or test_at_b97_09 or test_at_b97_10 or test_at_b97_11 or test_at_b97_20 or test_at_b97_22 or builder_height or execution" -q: 216 passed in 901.12s (0 horizontal overflow, 0 wrapped rows, 0 extra blank rows across 118x54..260x70)
+
+## 5. Negative-Control Mutants (Byte-Exact Restore Verified via SHA-256)
+- M23-R-FLOW-RPTB.23 (disable auto_report=True in FlowBuilderPanel Run): KILLED (rc=1)
+- M24-R-FLOW-RPTB.24 (revert FlowExecutionPanel ReportBlock card to static 'report marker'): KILLED (rc=1)
+- M25-R-FLOW-RPTB.25 (make #fx_rpt_<index> toggle press a no-op): KILLED (rc=1)
+- M26-R-FLOW-RPTB.26 (ignore included_chains filtering in compose_chain_set_report): KILLED (rc=1)
+- M27-R-FLOW-RPTB.27 (drop auto_report=True and included_chains in FlowExecutionPanel Run): KILLED (rc=1)
+- M28-R-FLOW-RPTB.28 (bypass md_safe on check_doc_ref in compose_chain_set_report): KILLED (rc=1)
+Summary: 6/6 mutants KILLED (batch cumulative: 28/28 KILLED).
