@@ -350,7 +350,7 @@ def test_r_a2l_cmp_18_c7_purity_and_clipboard_inputs() -> None:
 
     forbidden_imports: List[str] = []
     stock_input_aliases = {"Input"}
-    os_clipboard_aliases = {"OsClipboardInput"}
+    os_clipboard_aliases = {"OsClipboardInput", "ListFilterInput"}
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -367,7 +367,7 @@ def test_r_a2l_cmp_18_c7_purity_and_clipboard_inputs() -> None:
                     forbidden_imports.append(f"from {mod} import {alias.name}")
                 if alias.name == "Input" and "textual" in mod_parts:
                     stock_input_aliases.add(alias.asname or alias.name)
-                if alias.name == "OsClipboardInput":
+                if alias.name in ("OsClipboardInput", "ListFilterInput"):
                     os_clipboard_aliases.add(alias.asname or alias.name)
 
     stock_input_calls: List[int] = []
@@ -385,7 +385,7 @@ def test_r_a2l_cmp_18_c7_purity_and_clipboard_inputs() -> None:
         elif isinstance(func, ast.Attribute):
             if func.attr == "Input":
                 stock_input_calls.append(node.lineno)
-            elif func.attr == "OsClipboardInput":
+            elif func.attr in ("OsClipboardInput", "ListFilterInput"):
                 os_clipboard_input_calls += 1
 
     assert forbidden_imports == [], f"C-7 violation — forbidden service/parser imports: {forbidden_imports}"

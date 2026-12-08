@@ -35,10 +35,11 @@ import logging
 from math import ceil
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Callable, Mapping, NamedTuple, Optional, Protocol, Sequence, runtime_checkable
+from typing import TYPE_CHECKING, Callable, Mapping, NamedTuple, Optional, Protocol, Sequence, TypeVar, runtime_checkable
 
 from rich.cells import cell_len, set_cell_size
 from rich.text import Text
+from textual.actions import SkipAction
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
@@ -53,7 +54,7 @@ from .a2l_definition import (
     describe_in_context,
 )
 from .insight_style import CYAN, DGRAY, GREEN, VALUE
-from .os_clipboard_input import OsClipboardInput
+from .os_clipboard_input import _CLIPBOARD_CAP_CHARS, OsClipboardInput
 
 logger = logging.getLogger("s19tui")
 
@@ -107,6 +108,125 @@ def parse_parameter_list(text: str) -> list:
         .replace(";", " ")
     )
     return [token for token in normalized.split() if token]
+
+
+_RowT = TypeVar("_RowT")
+
+
+def filter_rows_by_query(
+    rows: Sequence[_RowT],
+    query: str,
+    *,
+    primary_key: Callable[[_RowT], str],
+    secondary_keys: Optional[Callable[[_RowT], Sequence[str]]] = None,
+) -> list[_RowT]:
+    """Filter ``rows`` by single substring or multi-item pasted list (R-LIST-FLT.2).
+
+    Summary:
+        Supports both single-term substring filtering and multi-item list
+        filtering over any sequence of records. Empty or whitespace-only
+        queries return ``list(rows)`` unchanged. When
+        :func:`parse_parameter_list` yields two or more tokens (separated by
+        new lines, commas, semicolons, or spaces), matching records are
+        returned in pasted token order without duplicates: exact-case matches
+        on ``primary_key`` take priority, followed by case-insensitive
+        ``primary_key`` fallback, and then case-insensitive ``secondary_keys``
+        if provided. Zero- or one-token queries retain case-insensitive
+        substring matching across ``primary_key`` and ``secondary_keys``.
+
+    Args:
+        rows (Sequence[_RowT]): Candidate record sequence.
+        query (str): Raw operator filter string.
+        primary_key (Callable[[_RowT], str]): Extractor for the primary record
+            name (e.g. A2L/MAC symbol or CDFX ``short_name``).
+        secondary_keys (Optional[Callable[[_RowT], Sequence[str]]]): Optional
+            extractor for secondary searchable strings (e.g. CDFX
+            ``feature_ref``, ``long_name``, ``variant_id``).
+
+    Returns:
+        list[_RowT]: Filtered records in original order (single-term) or
+        deduplicated pasted token order (list mode).
+    """
+    stripped = (query or "").strip()
+    if not stripped:
+        return list(rows)
+    tokens = parse_parameter_list(stripped)
+    if len(tokens) >= 2:
+        by_exact: dict[str, list[int]] = {}
+        by_lower: dict[str, list[int]] = {}
+        by_sec: dict[str, list[int]] = {}
+        for idx, row in enumerate(rows):
+            key = primary_key(row) or ""
+            by_exact.setdefault(key, []).append(idx)
+            by_lower.setdefault(key.lower(), []).append(idx)
+            if secondary_keys is not None:
+                for sec in secondary_keys(row):
+                    if sec:
+                        by_sec.setdefault(sec.lower(), []).append(idx)
+        emitted: set[int] = set()
+        out: list[_RowT] = []
+        for tok in tokens:
+            hits = by_exact.get(tok)
+            if hits is None:
+                hits = by_lower.get(tok.lower())
+            if hits is None and secondary_keys is not None:
+                hits = by_sec.get(tok.lower())
+            if not hits:
+                continue
+            for idx in hits:
+                if idx not in emitted:
+                    emitted.add(idx)
+                    out.append(rows[idx])
+        return out
+    needle = stripped.lower()
+    if secondary_keys is None:
+        return [row for row in rows if needle in (primary_key(row) or "").lower()]
+    return [
+        row
+        for row in rows
+        if needle in (primary_key(row) or "").lower()
+        or any(needle in (sec or "").lower() for sec in secondary_keys(row))
+    ]
+
+
+def filter_names_by_query(names: Sequence[str], query: str) -> list[str]:
+    """Filter a sequence of record names using :func:`filter_rows_by_query`."""
+    return filter_rows_by_query(names, query, primary_key=lambda name: name)
+
+
+class ListFilterInput(OsClipboardInput):
+    """List-aware ``OsClipboardInput`` for record filter boxes (R-LIST-FLT.1, .3).
+
+    Summary:
+        Drop-in subclass of :class:`OsClipboardInput` for single-line filter
+        boxes that accept either a substring or a pasted list of record names.
+        Overrides ``_take_paste`` so multi-token pastes (newline, comma,
+        semicolon, or space separated) are joined with ``", "`` instead of
+        truncating to line 1. Pressing ``Escape`` while holding two or more
+        parsed names clears the input back to empty; otherwise raises
+        ``SkipAction`` so stock Escape handling runs.
+    """
+
+    BINDINGS = [Binding("escape", "clear_list", "Clear list", show=False)]
+
+    def action_clear_list(self) -> None:
+        """Clear multi-item list text on Escape; delegate otherwise (R-LIST-FLT.3)."""
+        if len(parse_parameter_list(self.value)) >= 2:
+            self.value = ""
+            return
+        raise SkipAction()
+
+    def _take_paste(self, text: str) -> bool:
+        """Join multi-token pastes with ``", "`` instead of cutting to line 1 (R-LIST-FLT.1)."""
+        names = parse_parameter_list(text)
+        if len(names) < 2:
+            return False
+        joined = ", ".join(names)
+        if len(joined) > _CLIPBOARD_CAP_CHARS:
+            joined = joined[:_CLIPBOARD_CAP_CHARS]
+        self.value = joined
+        self.cursor_position = 0
+        return True
 
 
 def _clip_to_cells(text: str, cap: int) -> str:
@@ -785,8 +905,8 @@ class A2LParameterPicker(Vertical):
         ids = self._ids
         with Horizontal(classes="ce-row"):
             yield Label("Filter", classes="ce-label")
-            yield OsClipboardInput(
-                placeholder="filter parameters",
+            yield ListFilterInput(
+                placeholder="filter parameters or paste list",
                 id=ids.filter,
                 compact=True,
             )
@@ -880,14 +1000,12 @@ class A2LParameterPicker(Vertical):
         if event.input.id != self._ids.filter:
             return
         event.stop()
-        needle = event.value.strip().lower()
-        if needle == self._filter_text:
+        raw = event.value.strip()
+        if raw == self._filter_text:
             return
-        self._filter_text = needle
+        self._filter_text = raw
         self._page = 1
-        matches = sum(
-            1 for name in self._param_rows if not needle or needle in name.lower()
-        )
+        matches = len(filter_names_by_query(list(self._param_rows), raw))
         if matches > self._page_size:
             self._schedule_filter_rebuild()
         else:
@@ -992,10 +1110,7 @@ class A2LParameterPicker(Vertical):
         self._cancel_filter_timer()
         table = self.query_one(f"#{self._ids.table}", DataTable)
         layout = self._layout()
-        needle = self._filter_text
-        names = [
-            name for name in self._param_rows if not needle or needle in name.lower()
-        ]
+        names = filter_names_by_query(list(self._param_rows), self._filter_text)
         self._filtered_params = names
         page_count = self._page_count()
         self._page = min(max(1, self._page), page_count)
@@ -1195,6 +1310,69 @@ class A2LParameterPicker(Vertical):
             "parsed_unique": len(seen),
             "included": len(included),
             "already_included": already_included,
+            "not_found": not_found,
+            "first_missing": first_missing,
+        }
+
+    def apply_filter_list(self, names: Sequence[str]) -> dict:
+        """Apply a list of parameter names to the picker's filter (R-LIST-FLT.8/.9).
+
+        Summary:
+            Resolves unique non-empty names against ``self._param_rows`` in
+            pasted order (exact-case match preferred, case-insensitive
+            fallback), deduplicating canonical A2L names. When at least one
+            name matches, sets the filter input to the matched names joined
+            by ``", "``, resets the page to 1, and rebuilds the ledger
+            synchronously so the Patch Editor ``StagingSheet`` narrows
+            immediately — without altering ``picked_params`` or posting
+            ``SelectionChanged``. When zero names match, leaves the filter,
+            page, ledger, and ``picked_params`` untouched.
+
+        Args:
+            names (Sequence[str]): Parsed candidate names in pasted order.
+
+        Returns:
+            dict: ``parsed_unique`` / ``matched`` / ``not_found`` counts plus
+            ``first_missing`` (``None`` when every name matched).
+        """
+        source = self._param_rows
+        by_lower: dict[str, str] = {}
+        for key in source:
+            by_lower.setdefault(key.lower(), key)
+        matched_names: list[str] = []
+        matched_set: set[str] = set()
+        not_found = 0
+        first_missing: Optional[str] = None
+        seen: set[str] = set()
+        for raw in names:
+            name = raw if isinstance(raw, str) else str(raw)
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            canonical = name if name in source else by_lower.get(name.lower())
+            if canonical is not None:
+                if canonical not in matched_set:
+                    matched_set.add(canonical)
+                    matched_names.append(canonical)
+            else:
+                not_found += 1
+                if first_missing is None:
+                    first_missing = name
+        if matched_names:
+            joined = ", ".join(matched_names)
+            if len(joined) > _CLIPBOARD_CAP_CHARS:
+                joined = joined[:_CLIPBOARD_CAP_CHARS]
+            self._filter_text = joined
+            self._page = 1
+            self._cancel_filter_timer()
+            if self.is_mounted:
+                filter_input = self.query_one(f"#{self._ids.filter}", Input)
+                filter_input.value = joined
+                filter_input.cursor_position = 0
+            self._rebuild_ledger()
+        return {
+            "parsed_unique": len(seen),
+            "matched": len(matched_names),
             "not_found": not_found,
             "first_missing": first_missing,
         }

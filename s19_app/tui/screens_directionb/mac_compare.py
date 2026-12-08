@@ -43,6 +43,7 @@ from ..insight_style import (
     VALUE,
     YELLOW,
 )
+from ..a2l_parameter_picker import ListFilterInput, filter_rows_by_query
 from ..os_clipboard_input import OsClipboardInput
 from .shared import TabChip
 
@@ -186,6 +187,15 @@ class DiffHubHeader(Horizontal):
                 continue
             chip.set_class(mode_key == mode, "chip-selected")
 
+    def on_input_changed(self, event: OsClipboardInput.Changed) -> None:
+        """Live-filter both MAC Compare tables as ``#mac_cmp_search`` changes (R-LIST-FLT.7)."""
+        if (event.input.id or "") != "mac_cmp_search":
+            return
+        event.stop()
+        self._search_query = event.value
+        if self._result is not None:
+            self._populate_tables()
+
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Translate a mode-chip press into :class:`ModeSelected`."""
         bid = event.button.id or ""
@@ -243,6 +253,27 @@ class MacComparePanel(Container):
         Binding("ctrl+c", "copy_highlighted_row", "Copy row", show=False),
     ]
 
+    DEFAULT_CSS = """
+    #mac_cmp_filter_row Input {
+        width: 1fr;
+        min-width: 10;
+        height: 1;
+        border: none;
+        background: #131a2c;
+        color: #e9e9e9;
+        padding: 0 1;
+    }
+    #mac_cmp_filter_row Input:focus {
+        background: #1b233a;
+        color: #e9e9e9;
+    }
+    #mac_compare_panel.mac-cmp-narrow .mac-cmp-filter-chip {
+        min-width: 3;
+        padding: 0;
+        margin-right: 1;
+    }
+    """
+
     class CompareRequested(Message):
         """Posted when the operator presses Compare with MAC A / MAC B paths."""
 
@@ -269,6 +300,7 @@ class MacComparePanel(Container):
         super().__init__(id="mac_compare_panel", classes="hidden")
         self._result: Any = None
         self._filter_key: str = "all"
+        self._search_query: str = ""
         self._visible_rows: List[Any] = []
         self._selected_index: int = -1
         self._syncing_cursor: bool = False
@@ -325,6 +357,11 @@ class MacComparePanel(Container):
                 )
                 for key, label in _MAC_FILTER_CHIPS
             ],
+            ListFilterInput(
+                placeholder="filter symbol or paste list",
+                id="mac_cmp_search",
+                compact=True,
+            ),
             id="mac_cmp_filter_row",
         )
         hero = Static(
@@ -553,10 +590,16 @@ class MacComparePanel(Container):
             return []
         rows: Sequence[Any] = self._result.rows
         if self._filter_key == "all":
-            return list(rows)
-        if self._filter_key == "diffs":
-            return [r for r in rows if r.status != "unchanged"]
-        return [r for r in rows if r.status == self._filter_key]
+            matched = list(rows)
+        elif self._filter_key == "diffs":
+            matched = [r for r in rows if r.status != "unchanged"]
+        else:
+            matched = [r for r in rows if r.status == self._filter_key]
+        return filter_rows_by_query(
+            matched,
+            self._search_query,
+            primary_key=lambda r: str(getattr(r, "name", "") or ""),
+        )
 
     def _populate_tables(self) -> None:
         self._visible_rows = self._filtered_rows()
@@ -665,6 +708,15 @@ class MacComparePanel(Container):
         if other.cursor_row != idx and idx < other.row_count:
             self._pending_sync_rows[other_tid].append(idx)
             other.move_cursor(row=idx)
+
+    def on_input_changed(self, event: OsClipboardInput.Changed) -> None:
+        """Live-filter both MAC Compare tables as ``#mac_cmp_search`` changes (R-LIST-FLT.7)."""
+        if (event.input.id or "") != "mac_cmp_search":
+            return
+        event.stop()
+        self._search_query = event.value
+        if self._result is not None:
+            self._populate_tables()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Dispatch Compare, Report, Copy-row, and filter-chip presses."""

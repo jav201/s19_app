@@ -47,6 +47,7 @@ from ..insight_style import (
     VALUE,
     YELLOW,
 )
+from ..a2l_parameter_picker import ListFilterInput, filter_rows_by_query
 from ..os_clipboard_input import OsClipboardInput
 
 #: Panel width breakpoint below which compact borderless A3 mode activates.
@@ -365,8 +366,8 @@ class A2lComparePanel(Container):
                 )
                 for key, label in _A2L_FILTER_CHIPS
             ],
-            OsClipboardInput(
-                placeholder="search symbol",
+            ListFilterInput(
+                placeholder="filter symbol or paste list",
                 id="a2l_cmp_search",
                 compact=True,
             ),
@@ -817,10 +818,11 @@ class A2lComparePanel(Container):
         else:
             matched = [r for r in rows if r.risk_tier == self._filter_key]
 
-        query = self._search_query.strip().lower()
-        if query:
-            matched = [r for r in matched if query in (r.name or "").lower()]
-        return matched
+        return filter_rows_by_query(
+            matched,
+            self._search_query,
+            primary_key=lambda r: str(getattr(r, "name", "") or ""),
+        )
 
     def _format_row_delta(self, row: Any) -> Tuple[str, str]:
         """Return compact ``(delta_text, rich_style)`` cell for the picker table."""

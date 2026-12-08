@@ -52,6 +52,7 @@ from ..insight_style import (
     VALUE,
     YELLOW,
 )
+from ..a2l_parameter_picker import ListFilterInput, filter_rows_by_query
 from ..os_clipboard_input import OsClipboardInput
 
 #: Panel width breakpoint below which compact borderless C2 mode activates.
@@ -573,8 +574,8 @@ class CdfxImportPanel(Container):
                 )
                 for key, label in _CDFX_CATEGORY_CHIPS
             ],
-            OsClipboardInput(
-                placeholder="search symbol / feature",
+            ListFilterInput(
+                placeholder="filter symbol / feature or paste list",
                 id="cdfx_imp_search",
                 compact=True,
             ),
@@ -873,19 +874,16 @@ class CdfxImportPanel(Container):
             return []
         items: Sequence[Any] = getattr(self._plan, "items", ()) or ()
         matched = [it for it in items if _matches_category(it, self._category_filter)]
-        query = self._search_query.strip().lower()
-        if query:
-            matched = [
-                it
-                for it in matched
-                if (
-                    query in str(getattr(it, "short_name", "") or "").lower()
-                    or query in str(getattr(it, "long_name", "") or "").lower()
-                    or query in str(getattr(it, "feature_ref", "") or "").lower()
-                    or query in str(getattr(it, "variant_id", "") or "").lower()
-                )
-            ]
-        return matched
+        return filter_rows_by_query(
+            matched,
+            self._search_query,
+            primary_key=lambda it: str(getattr(it, "short_name", "") or ""),
+            secondary_keys=lambda it: (
+                str(getattr(it, "feature_ref", "") or ""),
+                str(getattr(it, "long_name", "") or ""),
+                str(getattr(it, "variant_id", "") or ""),
+            ),
+        )
 
     def _populate_table(self) -> None:
         """
