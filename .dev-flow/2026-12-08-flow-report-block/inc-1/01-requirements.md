@@ -3,6 +3,7 @@
 - **Batch:** `2026-12-08-flow-report-block`
 - **Increment:** `inc-1`
 - **User Story:** `US-FLOW-RPT-1`
+- **US-FLOW-RPT-1:** Every executed flow operation (`LOAD`, `CHECK`, `PATCH`, `CRC`, `A2B-DIFF`, `EXT-STEP`, `WRITE-OUT`) captures structured reportable data by default and feeds a configurable `≡ REPORT` block, including Check-Only flows with zero patches.
 - **Target Source Files (3/4):**
   - `s19_app/tui/services/flow_model.py`
   - `s19_app/tui/services/flow_persistence_service.py`

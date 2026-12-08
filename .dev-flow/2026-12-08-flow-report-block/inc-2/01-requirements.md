@@ -3,6 +3,7 @@
 - **Batch:** `2026-12-08-flow-report-block`
 - **Increment:** `inc-2`
 - **User Story:** `US-FLOW-RPT-2`
+- **US-FLOW-RPT-2:** The flow report composer (Markdown, HTML, Fused, and Reports Hub) renders per-operation sections controlled by `≡ REPORT` block exclusions and facet toggles with safe escaping and byte-budget bounding.
 - **Target Source Files (4/4):**
   - `s19_app/tui/services/flow_report_service.py`
   - `s19_app/tui/services/flow_execution_service.py`

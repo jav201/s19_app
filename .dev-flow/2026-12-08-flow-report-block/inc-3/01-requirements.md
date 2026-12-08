@@ -3,6 +3,7 @@
 - **Batch:** `2026-12-08-flow-report-block`
 - **Increment:** `inc-3`
 - **User Story:** `US-FLOW-RPT-3`
+- **US-FLOW-RPT-3:** Flow Builder offers `≡ REPORT` as the 8th palette chip with the F2 3-zone Auto-Wired Facet Matrix editor and automatic default reporting on Run.
 - **Target Source Files (4/4):**
   - `s19_app/tui/flow_screens.py`
   - `s19_app/tui/screens.py`
