@@ -8,6 +8,7 @@ from ..changes.io import list_change_documents
 from ..models import ProjectVariantSet
 from ..screens import ReportViewerScreen
 from ..screens_directionb import AbDiffPanel, CheckEditorPanel, PatchEditorPanel
+from ..screens_directionb.report_hub import ReportHubPanel
 from ..services.report_addendum import DeclaredRegion
 from ..services.report_filter import (
     ReportFilterMatcher,
@@ -15,8 +16,15 @@ from ..services.report_filter import (
     read_report_filter_text,
     resolve_report_filter,
 )
+from ..services.report_hub_service import (
+    ReportSessionSnapshot,
+    build_report_catalog,
+    collect_recent_reports,
+    generate_selected_reports,
+)
 from ..services.report_service import (
     EXECUTION_SCOPE_TO_REPORT_MODE,
+    REPORTS_DIR_NAME,
     REPORT_SOURCE_DEFAULT,
     REPORT_SOURCE_MANIFEST,
     ReportOptions,
@@ -1558,3 +1566,398 @@ class ReportsMixin:
             return
         panel.mark_loaded()
         self._patch_editor_load_tail(panel)
+
+    # ------------------------------------------------------------------
+    # Wave 4 Inc 7b — Unified Reports Hub controller (R-RPT-HUB.8..13)
+    # ------------------------------------------------------------------
+
+    def _resolve_reports_hub_scan_dir(
+        self,
+        dest_input: Optional[str],
+        project_dir: Optional[Path],
+    ) -> Optional[Path]:
+        """Resolve the directory to scan for recent reports (explicit dir or project reports/)."""
+        stripped = (dest_input or "").strip()
+        if stripped and "\x00" not in stripped:
+            try:
+                candidate = Path(stripped).expanduser()
+                if not candidate.is_symlink() and candidate.is_dir():
+                    return candidate
+            except (OSError, ValueError, RuntimeError):
+                pass
+        if project_dir is not None:
+            return project_dir / REPORTS_DIR_NAME
+        return None
+
+    def _build_report_session_snapshot(
+        self,
+        *,
+        dest_input: Optional[str] = None,
+    ) -> ReportSessionSnapshot:
+        """
+        Summary:
+            Capture an immutable :class:`ReportSessionSnapshot` from live
+            ``S19TuiApp`` session state for Unified Reports Hub catalog
+            evaluation and batch generation (``R-RPT-HUB.9``, ``R-RPT-HUB.10``).
+
+        Args:
+            dest_input (Optional[str]): Optional explicit destination folder
+                override used to locate recent reports when valid.
+
+        Returns:
+            ReportSessionSnapshot: Read-only snapshot covering all seven
+            report families plus recent report paths.
+
+        Raises:
+            None: Every widget query is guarded so unmounted/headless calls
+            degrade safely to ``None`` / defaults.
+
+        Data Flow:
+            - Reads active project dir via ``_active_project_dir()`` and live
+              session artifacts without mutating any app state.
+            - Checks ``AbDiffPanel.has_comparison()`` before reading
+              ``mem_map_a`` / ``mem_map_b``.
+            - Reads active Flow name from ``#flow_panel`` (fallback
+              ``#flow_builder_panel``), defaulting to ``"flow"``.
+            - Scans recent reports via :func:`collect_recent_reports`.
+
+        Dependencies:
+            Uses:
+                - ``_active_project_dir``
+                - ``_compute_a2l_enriched_tags``
+                - :class:`ReportSessionSnapshot`
+                - :func:`collect_recent_reports`
+            Used by:
+                - :meth:`_refresh_reports_hub`
+                - :meth:`on_report_hub_panel_generate_requested`
+
+        Example:
+            >>> # snap = app._build_report_session_snapshot()
+        """
+        project_dir = self._active_project_dir()
+        loaded_file = getattr(self, "current_file", None)
+        change_service = getattr(self, "_change_service", None)
+        change_summary = (
+            getattr(change_service, "last_summary", None)
+            if change_service is not None
+            else None
+        )
+        try:
+            a2l_records = self._compute_a2l_enriched_tags() or None
+        except Exception:
+            a2l_records = None
+        mac_records = (
+            loaded_file.mac_records
+            if loaded_file is not None
+            and getattr(loaded_file, "mac_path", None) is not None
+            else None
+        )
+
+        ab_mem_map_a = None
+        ab_mem_map_b = None
+        try:
+            ab_panel = self.query_one("#ab_diff_panel", AbDiffPanel)
+            if ab_panel.has_comparison():
+                ab_mem_map_a = ab_panel.mem_map_a
+                ab_mem_map_b = ab_panel.mem_map_b
+        except Exception:
+            ab_mem_map_a = None
+            ab_mem_map_b = None
+
+        flow_run_name = "flow"
+        for flow_selector in ("#flow_panel", "#flow_builder_panel"):
+            try:
+                flow_panel = self.query_one(flow_selector)
+                cur_flow = getattr(flow_panel, "current_flow", None)
+                candidate_name = str(getattr(cur_flow, "name", "") or "").strip()
+                if candidate_name:
+                    flow_run_name = candidate_name
+                    break
+            except Exception:
+                continue
+
+        scan_dir = self._resolve_reports_hub_scan_dir(dest_input, project_dir)
+        recent_reports = collect_recent_reports(scan_dir)
+
+        return ReportSessionSnapshot(
+            project_dir=project_dir,
+            workarea=getattr(self, "workarea", None),
+            loaded_file=loaded_file,
+            variant_set=getattr(self, "_variant_set", None),
+            last_execution=getattr(self, "_last_execution", None),
+            declared_regions=tuple(getattr(self, "_declared_regions", ()) or ()),
+            change_summary=change_summary,
+            a2l_data=getattr(self, "current_a2l_data", None),
+            a2l_records=a2l_records,
+            mac_records=mac_records,
+            ab_diff_result=getattr(self, "_diff_last_result", None),
+            ab_diff_mem_map_a=ab_mem_map_a,
+            ab_diff_mem_map_b=ab_mem_map_b,
+            ab_diff_check_spec=getattr(self, "_diff_check_spec", None),
+            ab_diff_check_spec_name=str(
+                getattr(self, "_diff_check_spec_name", "") or ""
+            ),
+            mac_compare_result=getattr(self, "_mac_diff_last_result", None),
+            a2l_compare_result=getattr(self, "_a2l_diff_last_result", None),
+            cdfx_import_plan=getattr(self, "_cdfx_last_plan", None),
+            flow_run_result=getattr(self, "_last_flow_run", None),
+            flow_run_name=flow_run_name,
+            recent_reports=recent_reports,
+        )
+
+    def _refresh_reports_hub(self, *, dest_input: Optional[str] = None) -> None:
+        """
+        Summary:
+            Rebuild the 7-entry live report catalog and recent-reports list and
+            render them into ``#report_hub_panel`` (``R-RPT-HUB.8``,
+            ``R-RPT-HUB.9``).
+
+        Args:
+            dest_input (Optional[str]): Optional destination override; when
+                ``None``, reads ``#rpt_hub_dest`` if mounted.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Builds ``ReportSessionSnapshot`` via
+              :meth:`_build_report_session_snapshot`.
+            - Calls :func:`build_report_catalog`.
+            - Pushes ``(catalog, snapshot.recent_reports)`` to
+              ``#report_hub_panel.render_catalog``.
+
+        Dependencies:
+            Uses:
+                - :meth:`_build_report_session_snapshot`
+                - :func:`build_report_catalog`
+                - :class:`ReportHubPanel`
+            Used by:
+                - ``NavigationMixin.action_open_reports_hub``
+                - :meth:`on_report_hub_panel_generate_requested`
+                - :meth:`on_report_hub_panel_refresh_requested`
+
+        Example:
+            >>> # app._refresh_reports_hub()
+        """
+        effective_dest = dest_input
+        if effective_dest is None:
+            try:
+                effective_dest = str(self.query_one("#rpt_hub_dest").value or "")
+            except Exception:
+                effective_dest = None
+        snapshot = self._build_report_session_snapshot(dest_input=effective_dest)
+        catalog = build_report_catalog(snapshot)
+        try:
+            panel = self.query_one("#report_hub_panel", ReportHubPanel)
+        except Exception:
+            return
+        panel.render_catalog(catalog, snapshot.recent_reports)
+
+    def on_report_hub_panel_generate_requested(
+        self,
+        event: ReportHubPanel.GenerateRequested,
+    ) -> None:
+        """
+        Summary:
+            Execute a Unified Reports Hub batch generation request via
+            :func:`generate_selected_reports`, emit metadata-only audit log
+            records via :meth:`_log_report_event`, refresh recent reports, and
+            surface written counts or refusal diagnostics in
+            ``#rpt_hub_status`` (``R-RPT-HUB.10``, ``R-RPT-HUB.11``).
+
+        Args:
+            event (ReportHubPanel.GenerateRequested): Ordered ``report_ids``,
+                format token (``"md"``/``"html"``/``"both"``), and optional
+                destination string.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Builds a fresh session snapshot via
+              :meth:`_build_report_session_snapshot`.
+            - Dispatches :func:`generate_selected_reports`.
+            - On refusal: logs ``ok=False`` and updates ``#rpt_hub_status``
+              with severity ``"warning"``.
+            - On completion: logs metadata-only summary with
+              ``ok=(len(outcome.written_paths) > 0)``, refreshes the recent
+              reports list, and updates ``#rpt_hub_status``.
+
+        Dependencies:
+            Uses:
+                - :meth:`_build_report_session_snapshot`
+                - :func:`generate_selected_reports`
+                - :meth:`_log_report_event`
+                - :meth:`_refresh_reports_hub`
+            Used by:
+                - Textual message dispatch for :class:`ReportHubPanel`
+
+        Example:
+            >>> # triggered by Generate Selected / Generate All in #report_hub_panel
+        """
+        try:
+            panel: Optional[ReportHubPanel] = self.query_one(
+                "#report_hub_panel", ReportHubPanel
+            )
+        except Exception:
+            panel = None
+        dest_clean = (event.dest_input or "").strip() or None
+        snapshot = self._build_report_session_snapshot(dest_input=dest_clean)
+        try:
+            outcome = generate_selected_reports(
+                snapshot,
+                event.report_ids,
+                fmt=event.fmt,
+                dest_input=dest_clean,
+            )
+        except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+            self._log_report_event(
+                "reports_hub",
+                "batch",
+                "-",
+                f"failed: {type(exc).__name__}",
+                ok=False,
+            )
+            if panel is not None:
+                panel.set_status(
+                    f"Reports Hub failed: {type(exc).__name__}: {exc}",
+                    "error",
+                )
+            return
+
+        if outcome.refused:
+            detail = "; ".join(outcome.diagnostics) or "invalid request"
+            self._log_report_event("reports_hub", "batch", "-", "refused", ok=False)
+            if panel is not None:
+                panel.set_status(f"Reports Hub refused: {detail}", "warning")
+            return
+
+        written_count = len(outcome.written_paths)
+        succeeded = sum(1 for item in outcome.items if item.ok)
+        skipped = sum(1 for item in outcome.items if item.skipped)
+        failed = sum(
+            1 for item in outcome.items if not item.ok and not item.skipped
+        )
+        source_meta = ",".join(event.report_ids) or "-"
+        output_meta = (
+            "|".join(str(path) for path in outcome.written_paths)
+            if outcome.written_paths
+            else "-"
+        )
+        outcome_meta = (
+            "ok"
+            if (written_count > 0 and failed == 0)
+            else f"written={written_count},skipped={skipped},failed={failed}"
+        )
+        self._log_report_event(
+            "reports_hub",
+            source_meta,
+            output_meta,
+            outcome_meta,
+            ok=(written_count > 0 and failed == 0),
+        )
+        self._refresh_reports_hub(dest_input=dest_clean)
+
+        parts = [f"{succeeded} ok"]
+        if skipped:
+            parts.append(f"{skipped} skipped")
+        if failed:
+            parts.append(f"{failed} failed")
+        summary = (
+            f"Reports Hub: wrote {written_count} file(s) ({', '.join(parts)})"
+        )
+        if written_count == 0 and outcome.diagnostics:
+            summary += f" — {outcome.diagnostics[0]}"
+            sev = "error" if failed > 0 else "warning"
+        elif failed > 0:
+            sev = "warning"
+        else:
+            sev = "ok"
+        if panel is not None:
+            panel.set_status(summary, sev)
+
+    def on_report_hub_panel_refresh_requested(
+        self,
+        event: ReportHubPanel.RefreshRequested,
+    ) -> None:
+        """
+        Summary:
+            Refresh the live Reports Hub catalog and recent reports list on
+            operator request (``R-RPT-HUB.9``).
+
+        Args:
+            event (ReportHubPanel.RefreshRequested): Carries optional explicit
+                destination string.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Invokes :meth:`_refresh_reports_hub` with trimmed ``dest_input``
+              and posts a confirmation message to ``#rpt_hub_status``.
+
+        Dependencies:
+            Uses:
+                - :meth:`_refresh_reports_hub`
+            Used by:
+                - Textual message dispatch for :class:`ReportHubPanel`
+
+        Example:
+            >>> # triggered by Refresh button or Enter in #rpt_hub_dest
+        """
+        dest_clean = (event.dest_input or "").strip() or None
+        self._refresh_reports_hub(dest_input=dest_clean)
+        try:
+            panel = self.query_one("#report_hub_panel", ReportHubPanel)
+        except Exception:
+            return
+        panel.set_status("Reports Hub refreshed from live session state.", "info")
+
+    def on_report_hub_panel_close_requested(
+        self,
+        event: ReportHubPanel.CloseRequested,
+    ) -> None:
+        """
+        Summary:
+            Close ``#screen_reports_hub`` and restore the previously active
+            rail screen (defaulting to ``"workspace"``, ``R-RPT-HUB.8``).
+
+        Args:
+            event (ReportHubPanel.CloseRequested): Close activation message.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Delegates to ``action_show_screen``, which hides
+              ``#screen_reports_hub`` and restores focus on the target rail
+              screen.
+
+        Dependencies:
+            Uses:
+                - ``action_show_screen``
+                - ``SCREEN_CONTAINER_IDS``
+            Used by:
+                - Textual message dispatch for :class:`ReportHubPanel`
+
+        Example:
+            >>> # triggered by Close button in #report_hub_panel
+        """
+        target = (
+            self._active_screen_key
+            if self._active_screen_key in self.SCREEN_CONTAINER_IDS
+            else "workspace"
+        )
+        self.action_show_screen(target)

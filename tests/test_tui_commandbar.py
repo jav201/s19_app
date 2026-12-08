@@ -117,7 +117,12 @@ def test_tc007_palette_lists_every_bindings_action(tmp_path: Path) -> None:
     # palette-first Split / Join / Export screen entry (LLR-135.6, ruling
     # Q6/7a — the screen binds NO rail key, so the palette is its door).
     extra = palette_actions - binding_actions
-    assert extra == {"open_settings_menu", "open_split_join_export"}, (
+    assert extra == {
+        "open_settings_menu",
+        "open_split_join_export",
+        "open_cdfx_import",
+        "open_reports_hub",
+    }, (
         f"palette carries unexpected non-BINDINGS actions: {sorted(extra)}"
     )
 
@@ -2723,6 +2728,8 @@ def test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact(
         "show_screen('flow_execution')",
         "a2l_describe_tag",
         "confirm_attention",
+        "open_cdfx_import",
+        "open_reports_hub",
     ]
     for added in live_deltas:
         assert added in observed, (

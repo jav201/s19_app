@@ -131,6 +131,9 @@ SNAPSHOT_EXCLUSIONS: dict[str, str] = {
     # full-signature or A2L-source mismatch; unmounted adapters leave it
     # untouched so a later matching mount still consumes it.
     "_accepted_a2l_picker_snapshots": "accepted direct-attach picker hand-off; replaced on accepted attach, emptied on mounted mismatch, untouched by unmounted calls (Inc 2)",
+    # batch-2026-12-07-compare-cdfx-reports (Inc 2b/4): Compare Hub active tab mode ("ab"/"a2l"/"mac"),
+    # pure UI view-switch state like _active_screen_key, not project session data.
+    "_diff_hub_mode": "Compare Hub active mode chip ('ab'/'a2l'/'mac'); UI navigation state, not project session state",
 }
 
 # The K1/K2 allow-list (ARQ §2.2): names a load-over may differ in BY
@@ -1073,6 +1076,7 @@ def test_tc_b100_10_reset_leaves_the_patch_editor_clean_for_the_next_load(
 _CENSUS_AT_12B_BASE = frozenset({
     '_a2l_cache_data',
     '_a2l_cache_key',
+    '_a2l_diff_last_result',
     '_a2l_enriched_key',
     '_a2l_enriched_tags',
     '_a2l_filter_debounce_token',
@@ -1091,11 +1095,13 @@ _CENSUS_AT_12B_BASE = frozenset({
     '_alt_first_visible_address',
     '_alt_goto_focus_address',
     '_busy',
+    '_cdfx_last_plan',
     '_change_service',
     '_declared_regions',
     '_diff_check_spec',
     '_diff_check_spec_name',
     '_diff_compare_generation',
+    '_diff_hub_mode',
     '_diff_last_result',
     '_focus_landing_fallback',
     '_goto_focus_address',
@@ -1107,6 +1113,7 @@ _CENSUS_AT_12B_BASE = frozenset({
     '_last_load_announcement',
     '_last_manifest_verify_result',
     '_last_template_path',
+    '_mac_diff_last_result',
     '_mac_first_visible_address',
     '_mac_goto_focus_address',
     '_mac_row_key_to_address',

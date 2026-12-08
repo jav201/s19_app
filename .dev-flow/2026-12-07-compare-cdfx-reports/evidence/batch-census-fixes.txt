@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 31 items
+
+tests/test_tui_commandbar.py::test_tc007_palette_lists_every_bindings_action PASSED [  3%]
+tests/test_tui_commandbar.py::test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact PASSED [  6%]
+tests/test_window_usage_help.py::test_tc707_numbering_generated_sequential PASSED [  9%]
+tests/test_b103_inc8b_at.py::test_at_b103_i8b_5_scrollbar_adds_no_tab_stop_and_the_grid_never_holds_the_focus PASSED [ 12%]
+tests/test_tui_patch_json.py::test_tc079_5_magenta_hue_distance PASSED   [ 16%]
+tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete PASSED [ 19%]
+tests/test_b99_staging.py::test_tc_b99_13_no_final_name_replace_outside_placement PASSED [ 22%]
+tests/test_b97_flow_execution.py::test_tc_b97_55_input_queued_during_a_run_starts_no_second_run PASSED [ 25%]
+tests/test_id_registry.py::test_tc600_g1_every_named_node_id_is_registered PASSED [ 29%]
+tests/test_id_registry.py::test_tc601_g2_live_entries_name_existing_nodes PASSED [ 32%]
+tests/test_id_registry.py::test_tc602_g3_every_citation_is_registered PASSED [ 35%]
+tests/test_id_registry.py::test_tc604_g5_grammar_holds_or_is_registered_legacy PASSED [ 38%]
+tests/test_id_registry.py::test_tc605_g6_normalized_keys_are_unique PASSED [ 41%]
+tests/test_id_registry.py::test_tc606_g7_no_stem_exceeds_the_high_water_mark PASSED [ 45%]
+tests/test_id_registry.py::test_tc607_scanned_corpus_matches_the_declared_bound PASSED [ 48%]
+tests/test_id_registry.py::test_tc608_tokenizer_and_normalizer_edge_cases PASSED [ 51%]
+tests/test_id_registry.py::test_tc609_registry_file_is_well_formed PASSED [ 54%]
+tests/test_id_registry.py::test_tc610_reservations_are_recorded_and_respected PASSED [ 58%]
+tests/test_id_registry.py::test_at280_registry_and_repository_agree_in_both_directions PASSED [ 61%]
+tests/test_id_registry.py::test_at281_every_guard_rule_can_fail PASSED   [ 64%]
+tests/test_requirements_canon.py::test_canon_is_one_file_with_rows PASSED [ 67%]
+tests/test_requirements_canon.py::test_canon_rows_have_id_form_sentence PASSED [ 70%]
+tests/test_requirements_canon.py::test_canon_rows_open_with_their_form PASSED [ 74%]
+tests/test_requirements_canon.py::test_canon_rows_hold_the_obligation_word_once PASSED [ 77%]
+tests/test_requirements_canon.py::test_canon_row_ids_are_unique PASSED   [ 80%]
+tests/test_requirements_canon.py::test_canon_modules_are_s0_to_s17_in_order PASSED [ 83%]
+tests/test_requirements_canon.py::test_canon_history_is_the_committed_blob PASSED [ 87%]
+tests/test_requirements_canon.py::test_canon_s0_table_cites_existing_rows PASSED [ 90%]
+tests/test_requirements_canon.py::test_review_files_hold_the_decisions PASSED [ 93%]
+tests/test_requirements_canon.py::test_review_files_name_only_existing_tests PASSED [ 96%]
+tests/test_requirements_canon.py::test_canon_rows_are_one_sentence PASSED [100%]
+
+============================= 31 passed in 20.03s ==============================

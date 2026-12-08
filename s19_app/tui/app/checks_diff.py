@@ -8,11 +8,21 @@ from ..changes.check import run_check_document
 from ..changes.io import read_change_document
 from ..changes.model import ChangeDocument, ChangeEntry
 from ..screens_directionb import AbDiffPanel, CheckEditorPanel
+from ..screens_directionb.a2l_compare import A2lComparePanel
+from ..screens_directionb.mac_compare import DiffHubHeader, MacComparePanel
 from ..color_policy import css_class_for_severity
 from ...validation import ValidationSeverity
+from ..services.a2l_compare_service import compare_a2l_files
+from ..services.artifact_diff_report_service import (
+    generate_a2l_diff_report,
+    generate_a2l_diff_report_html,
+    generate_mac_diff_report,
+    generate_mac_diff_report_html,
+)
 from ..services.compare_service import SOURCE_EXTERNAL, SOURCE_PROJECT_VARIANT, ImageSource
 from ..services.diff_report_service import flow_change_attribution
 from ..services.load_service import build_loaded_hex
+from ..services.mac_compare_service import compare_mac_files
 from . import deps
 
 
@@ -781,3 +791,361 @@ class ChecksDiffMixin:
                 - ``on_resize``
         """
         self.query_one("#ab_diff_panel", AbDiffPanel).apply_regime(width, height)
+
+    # ------------------------------------------------------------------
+    # Compare Hub mode switching & MAC Compare (Wave 1 Inc 1.2, M3)
+    # ------------------------------------------------------------------
+
+    def _set_diff_hub_mode(self, mode: str) -> None:
+        """
+        Summary:
+            Switch the Rail #7 Compare Hub between ``images``, ``a2l``, and
+            ``mac`` panes without touching ``AbDiffPanel``'s DOM identity.
+
+        Args:
+            mode (str): Target Compare Hub mode (``"images"`` | ``"a2l"`` |
+                ``"mac"``). Unknown modes are ignored.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Updates :class:`DiffHubHeader` active chip state.
+            - Toggles ``.hidden`` across ``#ab_diff_panel``,
+              ``#a2l_compare_panel``, and ``#mac_compare_panel``.
+            - When entering ``a2l``, prefills A2L A with the currently loaded
+              A2L file path if blank.
+            - When entering ``mac``, prefills MAC A with the currently loaded
+              MAC file path if blank.
+
+        Dependencies:
+            Uses:
+                - ``DiffHubHeader.set_active_mode``
+                - ``A2lComparePanel.prefill_path_a``
+                - ``MacComparePanel.prefill_path_a``
+            Used by:
+                - :meth:`on_diff_hub_header_mode_selected`
+
+        Example:
+            >>> # app._set_diff_hub_mode("mac")
+        """
+        mode_targets = {
+            "images": "#ab_diff_panel",
+            "a2l": "#a2l_compare_panel",
+            "mac": "#mac_compare_panel",
+        }
+        if mode not in mode_targets:
+            return
+        self._diff_hub_mode = mode
+        try:
+            self.query_one("#diff_hub_header", DiffHubHeader).set_active_mode(mode)
+        except Exception:
+            pass
+        for key, selector in mode_targets.items():
+            try:
+                self.query_one(selector).set_class(key != mode, "hidden")
+            except Exception:
+                pass
+        if mode == "a2l":
+            loaded = self.current_file
+            a2l_path = (
+                getattr(loaded, "a2l_path", None) if loaded is not None else None
+            ) or getattr(self, "current_a2l_path", None)
+            if a2l_path:
+                try:
+                    self.query_one("#a2l_compare_panel", A2lComparePanel).prefill_path_a(
+                        str(a2l_path)
+                    )
+                except Exception:
+                    pass
+        elif mode == "mac":
+            loaded = self.current_file
+            mac_path = getattr(loaded, "mac_path", None) if loaded is not None else None
+            if mac_path:
+                try:
+                    self.query_one("#mac_compare_panel", MacComparePanel).prefill_path_a(
+                        str(mac_path)
+                    )
+                except Exception:
+                    pass
+
+    def on_diff_hub_header_mode_selected(
+        self, event: DiffHubHeader.ModeSelected
+    ) -> None:
+        """Route a Compare Hub mode-chip click to :meth:`_set_diff_hub_mode`."""
+        self._set_diff_hub_mode(event.mode)
+
+    def on_mac_compare_panel_compare_requested(
+        self, event: MacComparePanel.CompareRequested
+    ) -> None:
+        """
+        Summary:
+            Run a MAC comparison exclusively through
+            :func:`mac_compare_service.compare_mac_files` and hand the result
+            back to :class:`MacComparePanel`.
+
+        Args:
+            event (MacComparePanel.CompareRequested): Operator-supplied MAC A
+                and MAC B paths.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Pulls optional loaded A2L tags and firmware ranges for
+              cross-check context.
+            - Calls ``compare_mac_files``; refused results render their
+              diagnostics via ``set_status`` without replacing any prior valid
+              comparison; accepted results stash ``_mac_diff_last_result`` and
+              update the M3 tables.
+
+        Dependencies:
+            Uses:
+                - ``compare_mac_files``
+                - ``MacComparePanel.render_comparison`` / ``set_status``
+            Used by:
+                - Textual message dispatch for ``MacComparePanel``
+
+        Example:
+            >>> # triggered by Compare button inside #mac_compare_panel
+        """
+        panel = self.query_one("#mac_compare_panel", MacComparePanel)
+        loaded = self.current_file
+        image_ranges = loaded.ranges if loaded is not None and loaded.ranges else None
+        a2l_tags = self._compute_a2l_enriched_tags() or None
+        result = compare_mac_files(
+            event.path_a,
+            event.path_b,
+            base_dir=self.base_dir,
+            a2l_tags=a2l_tags,
+            image_ranges=image_ranges,
+        )
+        if result.refused:
+            detail = "; ".join(result.diagnostics) or "MAC comparison refused."
+            panel.set_status(f"MAC compare refused: {detail}", "sev-warning")
+            return
+        self._mac_diff_last_result = result
+        panel.render_comparison(result)
+
+    def on_mac_compare_panel_report_requested(
+        self, event: MacComparePanel.ReportRequested
+    ) -> None:
+        """
+        Summary:
+            Export detailed Markdown and self-contained HTML MAC comparison
+            reports via :mod:`artifact_diff_report_service`.
+
+        Args:
+            event (MacComparePanel.ReportRequested): Optional explicit
+                destination directory when no project is active.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Refuses cleanly if no completed MAC comparison exists.
+            - Writes both ``.md`` and ``.html`` reports to
+              ``<project_dir>/reports/`` or ``event.dest_input``.
+            - Logs metadata-only event via ``_log_report_event`` (never body)
+              and surfaces full written paths in ``MacComparePanel.set_status``.
+
+        Dependencies:
+            Uses:
+                - ``generate_mac_diff_report``
+                - ``generate_mac_diff_report_html``
+            Used by:
+                - Textual message dispatch for ``MacComparePanel``
+
+        Example:
+            >>> # triggered by Report button inside #mac_compare_panel
+        """
+        panel = self.query_one("#mac_compare_panel", MacComparePanel)
+        result = getattr(self, "_mac_diff_last_result", None)
+        if result is None or not panel.has_comparison():
+            panel.set_status("No MAC comparison yet — press Compare first.", "sev-warning")
+            return
+        project_dir = self._active_project_dir()
+        dest_input = event.dest_input if project_dir is None else None
+        source_tag = f"{result.mac_a.label}|{result.mac_b.label}"
+        try:
+            md_out = generate_mac_diff_report(
+                result, project_dir=project_dir, dest_input=dest_input
+            )
+            html_out = generate_mac_diff_report_html(
+                result, project_dir=project_dir, dest_input=dest_input
+            )
+        except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+            panel.set_status(f"MAC report failed: {exc}", "sev-error")
+            self._log_report_event(
+                "mac-diff", source_tag, "-", f"failed: {type(exc).__name__}", ok=False
+            )
+            return
+        if md_out.refused or html_out.refused or md_out.path is None or html_out.path is None:
+            reasons = "; ".join(md_out.diagnostics or html_out.diagnostics) or "refused"
+            panel.set_status(f"MAC report refused: {reasons}", "sev-warning")
+            self._log_report_event("mac-diff", source_tag, "-", "refused", ok=False)
+            return
+        written_text = f"{md_out.path} | {html_out.path}"
+        self._log_report_event("mac-diff", source_tag, written_text, "ok", ok=True)
+        panel.set_status(f"MAC reports written: {written_text}", "sev-ok")
+
+    def on_mac_compare_panel_copy_requested(
+        self, event: MacComparePanel.CopyRequested
+    ) -> None:
+        """Route a MAC Compare row copy through the app's cross-platform clipboard path."""
+        self.copy_to_clipboard(event.text)
+
+    def on_a2l_compare_panel_compare_requested(
+        self, event: A2lComparePanel.CompareRequested
+    ) -> None:
+        """
+        Summary:
+            Run an A2L comparison exclusively through
+            :func:`a2l_compare_service.compare_a2l_files` and hand the result
+            back to :class:`A2lComparePanel`.
+
+        Args:
+            event (A2lComparePanel.CompareRequested): Operator-supplied A2L A
+                and A2L B paths.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Calls ``compare_a2l_files`` with ``base_dir=self.base_dir``.
+            - Refused results report their diagnostics via ``panel.set_status``
+              without clearing any prior valid comparison; accepted results
+              stash ``self._a2l_diff_last_result`` and update the A3 map,
+              picker table, and dual mirrors.
+
+        Dependencies:
+            Uses:
+                - ``compare_a2l_files``
+                - ``A2lComparePanel.render_comparison`` / ``set_status``
+            Used by:
+                - Textual message dispatch for ``A2lComparePanel``
+
+        Example:
+            >>> # triggered by Compare button inside #a2l_compare_panel
+        """
+        panel = self.query_one("#a2l_compare_panel", A2lComparePanel)
+        result = compare_a2l_files(
+            event.path_a,
+            event.path_b,
+            base_dir=self.base_dir,
+        )
+        if result.refused:
+            detail = "; ".join(result.diagnostics) or "A2L comparison refused."
+            panel.set_status(f"A2L compare refused: {detail}", "sev-warning")
+            return
+        self._a2l_diff_last_result = result
+        panel.render_comparison(result)
+
+    def on_a2l_compare_panel_report_requested(
+        self, event: A2lComparePanel.ReportRequested
+    ) -> None:
+        """
+        Summary:
+            Export detailed Markdown and self-contained HTML A2L comparison
+            reports via :mod:`artifact_diff_report_service`.
+
+        Args:
+            event (A2lComparePanel.ReportRequested): Optional explicit
+                destination directory when no project is active.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Refuses cleanly if no completed A2L comparison exists.
+            - Writes both ``.md`` and ``.html`` reports to
+              ``<project_dir>/reports/`` or ``event.dest_input``.
+            - Logs metadata-only event via ``_log_report_event`` (never body)
+              and surfaces full written paths in ``A2lComparePanel.set_status``.
+
+        Dependencies:
+            Uses:
+                - ``generate_a2l_diff_report``
+                - ``generate_a2l_diff_report_html``
+                - ``S19TuiApp._log_report_event``
+            Used by:
+                - Textual message dispatch for ``A2lComparePanel``
+
+        Example:
+            >>> # triggered by Report button inside #a2l_compare_panel
+        """
+        panel = self.query_one("#a2l_compare_panel", A2lComparePanel)
+        result = getattr(self, "_a2l_diff_last_result", None)
+        if result is None or not panel.has_comparison():
+            panel.set_status("No A2L comparison yet — press Compare first.", "sev-warning")
+            return
+        project_dir = self._active_project_dir()
+        dest_input = event.dest_input if project_dir is None else None
+        source_tag = f"{result.a2l_a.label}|{result.a2l_b.label}"
+        try:
+            md_out = generate_a2l_diff_report(
+                result, project_dir=project_dir, dest_input=dest_input
+            )
+            html_out = generate_a2l_diff_report_html(
+                result, project_dir=project_dir, dest_input=dest_input
+            )
+        except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+            panel.set_status(f"A2L report failed: {exc}", "sev-error")
+            self._log_report_event(
+                "a2l-diff", source_tag, "-", f"failed: {type(exc).__name__}", ok=False
+            )
+            return
+        if md_out.refused or html_out.refused or md_out.path is None or html_out.path is None:
+            reasons = "; ".join(md_out.diagnostics or html_out.diagnostics) or "refused"
+            panel.set_status(f"A2L report refused: {reasons}", "sev-warning")
+            self._log_report_event("a2l-diff", source_tag, "-", "refused", ok=False)
+            return
+        written_text = f"{md_out.path} | {html_out.path}"
+        self._log_report_event("a2l-diff", source_tag, written_text, "ok", ok=True)
+        panel.set_status(f"A2L reports written: {written_text}", "sev-ok")
+
+    def on_a2l_compare_panel_copy_requested(
+        self, event: A2lComparePanel.CopyRequested
+    ) -> None:
+        """
+        Summary:
+            Route an A2L Compare row copy through the app's cross-platform
+            clipboard path.
+
+        Args:
+            event (A2lComparePanel.CopyRequested): Tab-separated row payload.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Delegates directly to ``self.copy_to_clipboard(event.text)``.
+
+        Dependencies:
+            Uses:
+                - ``S19TuiApp.copy_to_clipboard``
+            Used by:
+                - Textual message dispatch for ``A2lComparePanel``
+
+        Example:
+            >>> # triggered by Copy row button or ctrl+c inside #a2l_compare_panel
+        """
+        self.copy_to_clipboard(event.text)

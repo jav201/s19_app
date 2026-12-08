@@ -1,0 +1,31 @@
+mutant-run inc-7a: 7 negative controls
+
+R-RPT-HUB.1-mac-always-available: KILLED (exit 1) -k test_r_rpt_hub_1_catalog_availability_and_reasons
+    FAILED tests/test_report_hub_service.py::test_r_rpt_hub_1_catalog_availability_and_reasons
+    1 failed, 4 deselected in 0.09s
+
+R-RPT-HUB.2-ignore-md-only-format: KILLED (exit 1) -k test_r_rpt_hub_2_batch_generation_formats_and_no_overwrite
+    FAILED tests/test_report_hub_service.py::test_r_rpt_hub_2_batch_generation_formats_and_no_overwrite
+    1 failed, 4 deselected in 0.13s
+
+R-RPT-HUB.3-abort-on-unavailable: KILLED (exit 1) -k test_r_rpt_hub_3_6_skips_unavailable_and_isolates_writer_errors
+    FAILED tests/test_report_hub_service.py::test_r_rpt_hub_3_6_skips_unavailable_and_isolates_writer_errors
+    1 failed, 4 deselected in 0.12s
+
+R-RPT-HUB.4-allow-empty-selection: KILLED (exit 1) -k test_r_rpt_hub_4_refuses_empty_invalid_format_and_bad_dest
+    FAILED tests/test_report_hub_service.py::test_r_rpt_hub_4_refuses_empty_invalid_format_and_bad_dest
+    1 failed, 4 deselected in 0.10s
+
+R-RPT-HUB.5-include-symlinks: KILLED (exit 1) -k test_r_rpt_hub_5_7_recent_reports_and_ast_purity
+    FAILED tests/test_report_hub_service.py::test_r_rpt_hub_5_7_recent_reports_and_ast_purity
+    1 failed, 4 deselected in 0.11s
+
+R-RPT-HUB.6-drop-exception-isolation: KILLED (exit 1) -k test_r_rpt_hub_3_6_skips_unavailable_and_isolates_writer_errors
+    FAILED tests/test_report_hub_service.py::test_r_rpt_hub_3_6_skips_unavailable_and_isolates_writer_errors
+    1 failed, 4 deselected in 0.12s
+
+R-RPT-HUB.7-inject-textual-import: KILLED (exit 1) -k test_r_rpt_hub_5_7_recent_reports_and_ast_purity
+    FAILED tests/test_report_hub_service.py::test_r_rpt_hub_5_7_recent_reports_and_ast_purity
+    1 failed, 4 deselected in 0.11s
+
+Summary: 7/7 KILLED, 0 SURVIVED

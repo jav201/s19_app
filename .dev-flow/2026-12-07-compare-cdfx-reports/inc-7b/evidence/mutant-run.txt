@@ -1,0 +1,31 @@
+mutant-run inc-7b: 7 negative controls
+
+R-RPT-HUB.8-keep-hub-visible-on-switch: KILLED (exit 1) -k test_r_rpt_hub_8_9_10_11_end_to_end
+    FAILED tests/test_tui_report_hub.py::test_r_rpt_hub_8_9_10_11_end_to_end - As...
+    1 failed, 1 deselected in 5.44s
+
+R-RPT-HUB.9-skip-toggle-selection: KILLED (exit 1) -k test_r_rpt_hub_8_9_10_11_end_to_end
+    FAILED tests/test_tui_report_hub.py::test_r_rpt_hub_8_9_10_11_end_to_end - As...
+    1 failed, 1 deselected in 5.37s
+
+R-RPT-HUB.10-skip-generate-call: KILLED (exit 1) -k test_r_rpt_hub_8_9_10_11_end_to_end
+    FAILED tests/test_tui_report_hub.py::test_r_rpt_hub_8_9_10_11_end_to_end - As...
+    1 failed, 1 deselected in 5.29s
+
+R-RPT-HUB.11-drop-refusal-status: KILLED (exit 1) -k test_r_rpt_hub_8_9_10_11_end_to_end
+    FAILED tests/test_tui_report_hub.py::test_r_rpt_hub_8_9_10_11_end_to_end - As...
+    1 failed, 1 deselected in 5.35s
+
+R-RPT-HUB.12-wrong-narrow-breakpoint: KILLED (exit 1) -k test_r_rpt_hub_12_13_c17_geometry_and_c7_purity
+    FAILED tests/test_tui_report_hub.py::test_r_rpt_hub_12_13_c17_geometry_and_c7_purity
+    1 failed, 1 deselected in 2.31s
+
+R-RPT-HUB.12-raw-border-title: KILLED (exit 1) -k test_r_rpt_hub_12_13_c17_geometry_and_c7_purity
+    FAILED tests/test_tui_report_hub.py::test_r_rpt_hub_12_13_c17_geometry_and_c7_purity
+    1 failed, 1 deselected in 1.10s
+
+R-RPT-HUB.13-inject-service-import: KILLED (exit 1) -k test_r_rpt_hub_12_13_c17_geometry_and_c7_purity
+    FAILED tests/test_tui_report_hub.py::test_r_rpt_hub_12_13_c17_geometry_and_c7_purity
+    1 failed, 1 deselected in 2.23s
+
+Summary: 7/7 KILLED, 0 SURVIVED

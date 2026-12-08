@@ -2214,6 +2214,16 @@ _FINAL_NAME_ALLOWLIST = {
     "s19_app/tui/services/diff_report_service.py": frozenset(
         {"generate_diff_report", "generate_diff_report_html", "_write_report"}
     ),
+    # batch-2026-12-07-compare-cdfx-reports (Inc 2a/3/5/7a): artifact diff
+    # reports and Reports Hub atomic writers use the exact same O_CREAT|O_EXCL
+    # unpredictable .part + os.replace non-overwrite placement pattern as
+    # diff_report_service._write_report, unlinking only their own .part file.
+    "s19_app/tui/services/artifact_diff_report_service.py": frozenset(
+        {"_write_report_atomic"}
+    ),
+    "s19_app/tui/services/report_hub_service.py": frozenset(
+        {"_write_bytes_atomic"}
+    ),
     "s19_app/tui/services/before_after_service.py": frozenset(
         {"_remove_orphan_markdown"}
     ),

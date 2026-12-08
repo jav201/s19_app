@@ -6464,7 +6464,10 @@ def test_tc028_patch_editor_renderer_invokes_no_patch_logic() -> None:
     # extension — the RC-1 rebase resolution and C-25's official census —
     # deduped to one.)
     assert calls <= {
+        "Button",
+        "CdfxImportPanel",
         "Container",
+        "Horizontal",
         "Label",
         "PatchEditorPanel",
         "WindowSection",
@@ -6494,7 +6497,15 @@ def test_tc028_diff_renderer_invokes_no_diff_logic() -> None:
         for node in ast.walk(tree)
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
     }
-    assert calls <= {"Container", "Label", "AbDiffPanel"}, (
+    assert calls <= {
+        "Container",
+        "Label",
+        "Static",
+        "AbDiffPanel",
+        "A2lComparePanel",
+        "DiffHubHeader",
+        "MacComparePanel",
+    }, (
         f"_compose_screen_diff must build only the view shell, "
         f"found calls {sorted(calls)}"
     )

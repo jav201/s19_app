@@ -5,7 +5,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Callable, List, Mapping, Optional
 from textual import work
-from textual.widgets import DataTable, Select, Static, TextArea
+from textual.widgets import DataTable, Input, Select, Static, TextArea
 from ...compare import DIFF_KIND_DOMAIN
 from ..a2l_definition import (
     Definition,
@@ -28,9 +28,21 @@ from ..screens_directionb import (
     PatchDocumentView,
     PatchEditorPanel,
 )
+from ..screens_directionb.cdfx_import import CdfxImportPanel
 from ..crc_designer_view import CrcDesignerPanel
 from ...validation import ValidationIssue
 from ..services.a2l_service import enrich_tags_and_render
+from ..services.artifact_diff_report_service import (
+    generate_cdfx_import_report,
+    generate_cdfx_import_report_html,
+)
+from ..services.cdfx_import_service import (
+    build_check_change_document,
+    build_patch_change_document,
+    build_watchlist_symbols,
+    reconcile_cdfx_with_a2l,
+)
+from ..services.cdfx_reader import parse_cdfx_file
 from ..services.change_service import ChangeActionResult, save_back_status_suffix
 from ..services.report_service import REPORT_SOURCE_DEFAULT, REPORT_SOURCE_MANIFEST
 from ..segment_split_view import SplitJoinWindow
@@ -1922,7 +1934,8 @@ class PatchMixin:
         event.stop()
         panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
         self.push_screen(
-            BulkParameterAddScreen(panel._a2l_picker), panel._on_bulk_add_closed
+            BulkParameterAddScreen(panel._a2l_picker, show_filter_action=True),
+            panel._on_bulk_add_closed,
         )
 
     def _note_image_bytes_written(self) -> None:
@@ -2167,3 +2180,493 @@ class PatchMixin:
         self._a2l_filtered_tags = [new[i] for i in positions]
         if mounted:
             self._repaint_a2l_tag_cells()
+
+    # ------------------------------------------------------------------
+    # CDFX Import C2 Workbench (Wave 3 Inc 6, R-CDFX.17..22)
+    # ------------------------------------------------------------------
+
+    def action_open_cdfx_import(self) -> None:
+        """
+        Summary:
+            Activate ``#screen_patch`` and open the C2 CDFX Import workbench
+            (``#cdfx_import_panel``), hiding ``#patch_editor_panel`` and the
+            1-row launch bar cleanly until closed.
+
+        Args:
+            None
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Invokes ``action_show_screen("patch")`` so launching from the
+              ``Ctrl+K`` palette on another screen activates ``#screen_patch``.
+            - Calls :meth:`_set_patch_cdfx_mode` with ``open_cdfx=True``.
+
+        Dependencies:
+            Uses:
+                - ``action_show_screen``
+                - :meth:`_set_patch_cdfx_mode`
+            Used by:
+                - ``EXTRA_PALETTE_ENTRIES`` (``open_cdfx_import``)
+                - ``#patch_import_cdfx_button`` press in ``core.py``
+
+        Example:
+            >>> # app.action_open_cdfx_import()
+        """
+        self.action_show_screen("patch")
+        self._set_patch_cdfx_mode(True)
+
+    def _set_patch_cdfx_mode(self, open_cdfx: bool) -> None:
+        """
+        Summary:
+            Toggle ``#screen_patch`` between Patch Editor mode and the C2 CDFX
+            Import workbench without modifying ``titled_header(...)``.
+
+        Args:
+            open_cdfx (bool): ``True`` to reveal ``#cdfx_import_panel`` and
+                hide ``#patch_editor_panel`` / ``#patch_cdfx_bar``; ``False``
+                to restore ``#patch_editor_panel`` and ``#patch_cdfx_bar``.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Toggles ``.hidden`` exclusively via ``add_class`` /
+              ``remove_class`` on ``#patch_editor_panel``, ``#patch_cdfx_bar``,
+              and ``#cdfx_import_panel``.
+
+        Dependencies:
+            Uses:
+                - ``PatchEditorPanel``, ``CdfxImportPanel``
+            Used by:
+                - :meth:`action_open_cdfx_import`
+                - :meth:`on_cdfx_import_panel_close_requested`
+
+        Example:
+            >>> # app._set_patch_cdfx_mode(False)
+        """
+        patch_panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        cdfx_bar = self.query_one("#patch_cdfx_bar")
+        cdfx_panel = self.query_one("#cdfx_import_panel", CdfxImportPanel)
+        if open_cdfx:
+            patch_panel.add_class("hidden")
+            cdfx_bar.add_class("hidden")
+            cdfx_panel.remove_class("hidden")
+        else:
+            cdfx_panel.add_class("hidden")
+            cdfx_bar.remove_class("hidden")
+            patch_panel.remove_class("hidden")
+
+    def on_cdfx_import_panel_close_requested(
+        self, event: CdfxImportPanel.CloseRequested
+    ) -> None:
+        """
+        Summary:
+            Close the C2 CDFX Import workbench and restore
+            ``#patch_editor_panel`` inside ``#screen_patch``.
+
+        Args:
+            event (CdfxImportPanel.CloseRequested): Close request message.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Delegates directly to :meth:`_set_patch_cdfx_mode` with
+              ``open_cdfx=False``.
+
+        Dependencies:
+            Uses:
+                - :meth:`_set_patch_cdfx_mode`
+            Used by:
+                - Textual message dispatch for ``CdfxImportPanel``
+
+        Example:
+            >>> # triggered by Close button inside #cdfx_import_panel
+        """
+        self._set_patch_cdfx_mode(False)
+
+    def on_cdfx_import_panel_load_requested(
+        self, event: CdfxImportPanel.LoadRequested
+    ) -> None:
+        """
+        Summary:
+            Parse a ``.cdfx`` file through :func:`parse_cdfx_file` and
+            reconcile it against the active A2L and firmware memory map via
+            :func:`reconcile_cdfx_with_a2l`, rendering accepted plans and
+            surfacing refusals without clearing any prior valid plan.
+
+        Args:
+            event (CdfxImportPanel.LoadRequested): Carries the operator-entered
+                ``.cdfx`` path text.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Refuses cleanly if ``event.path`` is blank or no A2L is loaded,
+              leaving ``self._cdfx_last_plan`` and any prior rendered plan
+              untouched (``R-CDFX.21``).
+            - Resolves relative paths against ``self.base_dir`` when appropriate
+              and invokes ``parse_cdfx_file`` then ``reconcile_cdfx_with_a2l``.
+            - Refused documents or plans surface diagnostics in
+              ``#cdfx_imp_status`` without clearing prior state; valid plans
+              update ``self._cdfx_last_plan`` and call ``panel.render_plan``.
+
+        Dependencies:
+            Uses:
+                - :func:`parse_cdfx_file`
+                - :func:`reconcile_cdfx_with_a2l`
+                - ``CdfxImportPanel.render_plan`` / ``set_status``
+            Used by:
+                - Textual message dispatch for ``CdfxImportPanel``
+
+        Example:
+            >>> # triggered by Load button inside #cdfx_import_panel
+        """
+        panel = self.query_one("#cdfx_import_panel", CdfxImportPanel)
+        raw_path = (event.path or "").strip()
+        if not raw_path:
+            panel.set_status("CDFX load refused: enter a .cdfx file path.", "warning")
+            return
+        if not self.current_a2l_data:
+            panel.set_status(
+                "CDFX load refused: no A2L is loaded — load an A2L file first.",
+                "warning",
+            )
+            return
+
+        candidate: str | Path = raw_path
+        if "\x00" not in raw_path:
+            try:
+                path_obj = Path(raw_path)
+                if not path_obj.is_absolute():
+                    base_candidate = self.base_dir / path_obj
+                    if (
+                        base_candidate.exists()
+                        or base_candidate.is_symlink()
+                        or not path_obj.exists()
+                    ):
+                        candidate = base_candidate
+            except OSError:
+                pass
+
+        doc = parse_cdfx_file(candidate)
+        if doc.refused:
+            detail = "; ".join(doc.diagnostics) or "CDFX file refused."
+            panel.set_status(f"CDFX load refused: {detail}", "warning")
+            return
+
+        mem_map = self.current_file.mem_map if self.current_file is not None else None
+        plan = reconcile_cdfx_with_a2l(doc, self.current_a2l_data, mem_map=mem_map)
+        if plan.refused:
+            detail = "; ".join(plan.diagnostics) or "CDFX reconciliation refused."
+            panel.set_status(f"CDFX load refused: {detail}", "warning")
+            return
+
+        self._cdfx_last_plan = plan
+        panel.render_plan(plan)
+
+    def on_cdfx_import_panel_apply_target_requested(
+        self, event: CdfxImportPanel.ApplyTargetRequested
+    ) -> None:
+        """
+        Summary:
+            Apply selected items from ``self._cdfx_last_plan`` to one of the
+            three canonical targets: ``"patch"`` (stage into Patch Editor),
+            ``"check"`` (write ``.chk.json`` and load into Check Editor), or
+            ``"watchlist"`` (apply A2L-present symbol list to A2L Explorer).
+
+        Args:
+            event (CdfxImportPanel.ApplyTargetRequested): Target token and
+                selected symbol names (empty tuple selects all items in plan).
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - ``target == "patch"``: builds canonical v2 ``kind="change"``
+              document via ``build_patch_change_document``, serializes it via
+              ``serialize_change_document``, loads through
+              ``ChangeService.load_text``, updates Patch Editor via
+              ``_hide_replaced_document_controls`` / ``_report_change_result``
+              / ``mark_pasted()`` / ``_patch_editor_load_tail``, and reports
+              the staged count in ``#cdfx_imp_status``.
+            - ``target == "check"``: builds ``kind="check"`` document via
+              ``build_check_change_document``, writes it to ``_check_home()``
+              via ``deps.write_change_document``, loads it into
+              ``CheckEditorPanel.load_spec``, refreshes dropdowns, and reports
+              count + filename in ``#cdfx_imp_status``.
+            - ``target == "watchlist"``: builds ordered deduplicated symbols
+              via ``build_watchlist_symbols``, switches A2L filter field to
+              ``"name"`` if needed, updates ``a2l_tags_filter_text`` and
+              ``#a2l_tags_filter_input``, refreshes filtered A2L tags, and
+              reports symbol count in ``#cdfx_imp_status``.
+
+        Dependencies:
+            Uses:
+                - :func:`build_patch_change_document`
+                - :func:`build_check_change_document`
+                - :func:`build_watchlist_symbols`
+                - :func:`serialize_change_document`
+                - ``deps.write_change_document`` / ``CheckEditorPanel.load_spec``
+                - ``_set_a2l_filter_field`` / ``_refresh_a2l_filtered_tags``
+            Used by:
+                - Textual message dispatch for ``CdfxImportPanel``
+
+        Example:
+            >>> # triggered by Stage Patch / Create Check / Watchlist buttons
+        """
+        panel = self.query_one("#cdfx_import_panel", CdfxImportPanel)
+        plan = getattr(self, "_cdfx_last_plan", None)
+        if plan is None or getattr(plan, "refused", True):
+            panel.set_status(
+                "CDFX target refused: load a valid .cdfx file first.",
+                "warning",
+            )
+            return
+
+        selected_names = event.selected_names if event.selected_names else None
+        target = (event.target or "").strip().lower()
+
+        if target == "patch":
+            doc = build_patch_change_document(plan, selected_names)
+            if not doc.entries:
+                panel.set_status(
+                    "CDFX Patch target: 0 eligible non-blocked items to stage.",
+                    "warning",
+                )
+                return
+            payload = serialize_change_document(doc).decode("utf-8")
+            patch_panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+            self._hide_replaced_document_controls(patch_panel)
+            result = self._change_service.load_text(
+                payload, a2l_context=self.current_a2l_data
+            )
+            self._report_change_result(result)
+            if result.ok:
+                patch_panel.mark_pasted()
+                self._parsed_paste_text = payload
+            self._patch_editor_load_tail(patch_panel)
+            if result.ok:
+                panel.set_status(
+                    f"CDFX Patch staged: {len(doc.entries)} entry(ies) loaded into Patch Editor.",
+                    "ok",
+                )
+            else:
+                panel.set_status(
+                    f"CDFX Patch staging reported issues: {result.message}",
+                    "warning",
+                )
+            return
+
+        if target == "check":
+            doc = build_check_change_document(plan, selected_names)
+            if not doc.entries:
+                panel.set_status(
+                    "CDFX Check target: 0 eligible non-blocked items for check spec.",
+                    "warning",
+                )
+                return
+            raw_stem = Path(str(getattr(plan, "source_label", "") or "cdfx_import")).stem
+            safe_stem = (
+                "".join(
+                    ch if (ch.isalnum() or ch in ("-", "_")) else "_"
+                    for ch in raw_stem
+                ).strip("_")
+                or "cdfx_import"
+            )
+            fname = f"{safe_stem}.chk.json"
+            path, issues = deps.write_change_document(
+                doc, self.base_dir, fname, dest_dir=self._check_home()
+            )
+            for issue in issues:
+                self.set_status(
+                    f"[{issue.code}] {issue.severity.value}: {issue.message}"
+                )
+            if path is None:
+                codes = ", ".join(sorted({issue.code for issue in issues}))
+                panel.set_status(
+                    f"CDFX Check target refused: spec not written ({codes or 'error'}).",
+                    "warning",
+                )
+                return
+            self._prefill_check_editor()
+            items = [
+                {
+                    "address": entry.address,
+                    "size": max(1, len(entry.encoded_bytes)),
+                    "expected": tuple(entry.encoded_bytes),
+                    "symbol": entry.symbol,
+                }
+                for entry in doc.entries
+            ]
+            try:
+                check_panel = self.query_one("#check_editor_panel", CheckEditorPanel)
+                check_panel.load_spec(items, path.name if path else fname)
+            except Exception:
+                pass
+            self._prefill_patch_change_files()
+            self._prefill_diff_check_files()
+            panel.set_status(
+                f"CDFX Check spec written: {path.name} ({len(doc.entries)} entry(ies), kind=check).",
+                "ok",
+            )
+            return
+
+        if target == "watchlist":
+            symbols = build_watchlist_symbols(plan, selected_names)
+            if not symbols:
+                panel.set_status(
+                    "CDFX Watchlist target: 0 A2L-present symbols selected.",
+                    "warning",
+                )
+                return
+            if self.a2l_tags_filter_field not in ("name", "all"):
+                self._set_a2l_filter_field("name")
+            joined = ", ".join(symbols)
+            self.a2l_tags_filter_text = joined
+            try:
+                self.query_one("#a2l_tags_filter_input", Input).value = joined
+            except Exception:
+                pass
+            self._compute_a2l_enriched_tags()
+            self._refresh_a2l_filtered_tags(preserve_anchor=False)
+            panel.set_status(
+                f"CDFX Watchlist applied: {len(symbols)} symbol(s) sent to A2L Explorer.",
+                "ok",
+            )
+            return
+
+        panel.set_status(f"CDFX target refused: unsupported target {target!r}.", "warning")
+
+    def on_cdfx_import_panel_report_requested(
+        self, event: CdfxImportPanel.ReportRequested
+    ) -> None:
+        """
+        Summary:
+            Export Markdown and self-contained HTML CDFX import reports via
+            :mod:`artifact_diff_report_service` and log a metadata-only event
+            via :meth:`_log_report_event`.
+
+        Args:
+            event (CdfxImportPanel.ReportRequested): Carries optional explicit
+                destination directory text when no project is active.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Refuses cleanly if no completed CDFX plan is loaded.
+            - Calls ``generate_cdfx_import_report`` and
+              ``generate_cdfx_import_report_html`` with
+              ``project_dir=self._active_project_dir()`` and
+              ``dest_input=event.dest_input or None``.
+            - Logs metadata-only outcome via ``_log_report_event("cdfx_import", ...)``
+              and updates ``#cdfx_imp_status``.
+
+        Dependencies:
+            Uses:
+                - :func:`generate_cdfx_import_report`
+                - :func:`generate_cdfx_import_report_html`
+                - ``S19TuiApp._log_report_event``
+            Used by:
+                - Textual message dispatch for ``CdfxImportPanel``
+
+        Example:
+            >>> # triggered by Export Report button inside #cdfx_import_panel
+        """
+        panel = self.query_one("#cdfx_import_panel", CdfxImportPanel)
+        plan = getattr(self, "_cdfx_last_plan", None)
+        if plan is None or not panel.has_plan():
+            panel.set_status(
+                "No CDFX plan yet — load a .cdfx file first.",
+                "warning",
+            )
+            return
+        project_dir = self._active_project_dir()
+        dest_input = (event.dest_input or "").strip() or None
+        source_tag = " ".join(
+            str(getattr(plan, "source_label", "") or "cdfx").split()
+        ) or "cdfx"
+        try:
+            md_out = generate_cdfx_import_report(
+                plan, project_dir=project_dir, dest_input=dest_input
+            )
+            html_out = generate_cdfx_import_report_html(
+                plan, project_dir=project_dir, dest_input=dest_input
+            )
+        except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+            panel.set_status(f"CDFX report failed: {exc}", "error")
+            self._log_report_event(
+                "cdfx_import", source_tag, "-", f"failed: {type(exc).__name__}", ok=False
+            )
+            return
+        if (
+            md_out.refused
+            or html_out.refused
+            or md_out.path is None
+            or html_out.path is None
+        ):
+            reasons = "; ".join(md_out.diagnostics or html_out.diagnostics) or "refused"
+            panel.set_status(f"CDFX report refused: {reasons}", "warning")
+            self._log_report_event("cdfx_import", source_tag, "-", "refused", ok=False)
+            return
+        written_text = f"{md_out.path} | {html_out.path}"
+        self._log_report_event("cdfx_import", source_tag, written_text, "ok", ok=True)
+        panel.set_status(f"CDFX reports written: {written_text}", "ok")
+
+    def on_cdfx_import_panel_copy_requested(
+        self, event: CdfxImportPanel.CopyRequested
+    ) -> None:
+        """
+        Summary:
+            Route a CDFX Import row copy through the app's cross-platform OS
+            clipboard path and show a concise confirmation status.
+
+        Args:
+            event (CdfxImportPanel.CopyRequested): Tab-separated row payload.
+
+        Returns:
+            None
+
+        Raises:
+            None
+
+        Data Flow:
+            - Delegates to ``self.copy_to_clipboard(event.text)`` and updates
+              ``#cdfx_imp_status``.
+
+        Dependencies:
+            Uses:
+                - ``S19TuiApp.copy_to_clipboard``
+            Used by:
+                - Textual message dispatch for ``CdfxImportPanel``
+
+        Example:
+            >>> # triggered by Copy Row button or ctrl+c inside #cdfx_import_panel
+        """
+        if not event.text:
+            return
+        self.copy_to_clipboard(event.text)
+        panel = self.query_one("#cdfx_import_panel", CdfxImportPanel)
+        panel.set_status("CDFX row copied to clipboard.", "ok")

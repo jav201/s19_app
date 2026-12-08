@@ -1,0 +1,134 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  5%]
+.....ss...................................s.....sss.ss.......ss......... [ 10%]
+.........s.ssssssss....ss..........s...sssss.....s.....ssss............. [ 16%]
+........................................................................ [ 21%]
+........................................................................ [ 26%]
+........................................................................ [ 32%]
+........................................................................ [ 37%]
+........................................................................ [ 43%]
+..sssssss............................................................... [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 59%]
+........................................................................ [ 64%]
+........................................................................ [ 70%]
+..............................................FF....................s... [ 75%]
+........................................................................ [ 80%]
+........................................................................ [ 86%]
+........................................................................ [ 91%]
+........................................................................ [ 97%]
+..........................x...........                                   [100%]
+=================================== FAILURES ===================================
+_ test_r_a2l_refresh_068_2_settled_load_keeps_only_the_shown_page[software_a] __
+tests/test_p279_i1_load_stage.py:851: in test_r_a2l_refresh_068_2_settled_load_keeps_only_the_shown_page
+    assert unreached == 0, f"{unreached} of {live} live Definitions are outside the shown page: {seen}"
+E   AssertionError: 32 of 246 live Definitions are outside the shown page: [(246, 32, 200, 200, 3452), (249, 35, 200, 200, 3452), (250, 36, 200, 200, 3452)]
+E   assert 32 == 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/home/javiergranados/Github/s19_app/examples/case_00_public/software_a.a2l'
+WARNING  s19tui:file_load.py:912 Large A2L detected before copy: path=/home/javiergranados/Github/s19_app/examples/case_00_public/software_a.a2l size_bytes=5193091 threshold_bytes=2097152
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091 copy_seconds=0.005
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=5193091 hash_seconds=0.007
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=11541260 write_seconds=0.056
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=3452
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_00_public/software_a.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.948 sections=1 tags=13990 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=13990 elapsed=0.006
+INFO     s19tui:file_load.py:1284 A2L load GC: route=attach unreachable=43193 seconds=0.417
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.070
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/home/javiergranados/Github/s19_app/examples/case_00_public/software_a.a2l'
+WARNING  s19tui:file_load.py:912 Large A2L detected before copy: path=/home/javiergranados/Github/s19_app/examples/case_00_public/software_a.a2l size_bytes=5193091 threshold_bytes=2097152
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091 copy_seconds=0.007
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l a2l_generation=2 image_generation=0 mem_size=-1 names=3452
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_00_public/software_a.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.370 sections=1 tags=13990 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=13990 elapsed=0.006
+INFO     s19tui:file_load.py:1284 A2L load GC: route=attach unreachable=17936 seconds=0.399
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.062
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/home/javiergranados/Github/s19_app/examples/case_00_public/software_a.a2l'
+WARNING  s19tui:file_load.py:912 Large A2L detected before copy: path=/home/javiergranados/Github/s19_app/examples/case_00_public/software_a.a2l size_bytes=5193091 threshold_bytes=2097152
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091 copy_seconds=0.007
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l a2l_generation=3 image_generation=0 mem_size=-1 names=3452
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_00_public/software_a.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.375 sections=1 tags=13990 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=13990 elapsed=0.007
+INFO     s19tui:file_load.py:1284 A2L load GC: route=attach unreachable=22447 seconds=0.423
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.066
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl0/.s19tool/workarea/temp/software_a.a2l
+____ test_r_a2l_refresh_068_2_settled_load_keeps_only_the_shown_page[V171] _____
+tests/test_p279_i1_load_stage.py:851: in test_r_a2l_refresh_068_2_settled_load_keeps_only_the_shown_page
+    assert unreached == 0, f"{unreached} of {live} live Definitions are outside the shown page: {seen}"
+E   AssertionError: 32 of 186 live Definitions are outside the shown page: [(186, 32, 118, 118, 118), (190, 36, 118, 118, 118), (193, 39, 118, 118, 118)]
+E   assert 32 == 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/home/javiergranados/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=247667 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=215388 write_seconds=0.001
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=118
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.031 sections=1 tags=118 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=118 total=118 elapsed=0.004
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.043
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/home/javiergranados/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667 copy_seconds=0.001
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l a2l_generation=2 image_generation=0 mem_size=-1 names=118
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.010 sections=1 tags=118 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=118 total=118 elapsed=0.005
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.045
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/home/javiergranados/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667 copy_seconds=0.001
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l a2l_generation=3 image_generation=0 mem_size=-1 names=118
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.011 sections=1 tags=118 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=118 total=118 elapsed=0.005
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.047
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-292/test_r_a2l_refresh_068_2_settl1/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l
+=========================== short test summary info ============================
+FAILED tests/test_p279_i1_load_stage.py::test_r_a2l_refresh_068_2_settled_load_keeps_only_the_shown_page[software_a]
+FAILED tests/test_p279_i1_load_stage.py::test_r_a2l_refresh_068_2_settled_load_keeps_only_the_shown_page[V171]
+2 failed, 1291 passed, 40 skipped, 28 deselected, 1 xfailed in 4051.45s (1:07:31)

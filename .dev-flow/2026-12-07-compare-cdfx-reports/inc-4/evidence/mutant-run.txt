@@ -1,0 +1,35 @@
+mutant-run inc-4: 8 negative controls
+
+R-A2L-CMP.12-keep-a2l-hidden: KILLED (exit 1) -k test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    FAILED tests/test_tui_a2l_compare.py::test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    1 failed, 2 deselected in 4.00s
+
+R-A2L-CMP.13-skip-mirror-b: KILLED (exit 1) -k test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    FAILED tests/test_tui_a2l_compare.py::test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    1 failed, 2 deselected in 4.51s
+
+R-A2L-CMP.14-ignore-filter-key: KILLED (exit 1) -k test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    FAILED tests/test_tui_a2l_compare.py::test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    1 failed, 2 deselected in 4.59s
+
+R-A2L-CMP.15-drop-copy-post: KILLED (exit 1) -k test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    FAILED tests/test_tui_a2l_compare.py::test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    1 failed, 2 deselected in 4.67s
+
+R-A2L-CMP.16-drop-refusal-status: KILLED (exit 1) -k test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    FAILED tests/test_tui_a2l_compare.py::test_r_a2l_cmp_12_13_14_15_16_a3_end_to_end
+    1 failed, 2 deselected in 4.58s
+
+R-A2L-CMP.17-wrong-narrow-breakpoint: KILLED (exit 1) -k test_r_a2l_cmp_17_c17_and_multi_width_geometry
+    FAILED tests/test_tui_a2l_compare.py::test_r_a2l_cmp_17_c17_and_multi_width_geometry
+    1 failed, 2 deselected in 3.76s
+
+R-A2L-CMP.17-raw-border-title: KILLED (exit 1) -k test_r_a2l_cmp_17_c17_and_multi_width_geometry
+    FAILED tests/test_tui_a2l_compare.py::test_r_a2l_cmp_17_c17_and_multi_width_geometry
+    1 failed, 2 deselected in 1.87s
+
+R-A2L-CMP.18-inject-service-import: KILLED (exit 1) -k test_r_a2l_cmp_18_c7_purity_and_clipboard_inputs
+    FAILED tests/test_tui_a2l_compare.py::test_r_a2l_cmp_18_c7_purity_and_clipboard_inputs
+    1 failed, 2 deselected in 0.07s
+
+Summary: 8/8 KILLED, 0 SURVIVED

@@ -4193,3 +4193,373 @@ ModalScreen {
 #block_edit_dialog .flow-browse:focus {
     text-style: bold reverse;
 }
+
+/* --- Compare Hub mode chips & MAC Compare M3 panel (Wave 1 Inc 1.2) ------ */
+#diff_hub_header {
+    height: 1;
+    margin-bottom: 1;
+}
+
+#diff_hub_header .db-screen-title {
+    margin-bottom: 0;
+}
+
+#diff_hub_header .diff-mode-chip {
+    height: 1;
+    min-width: 7;
+    width: auto;
+    border: none;
+    background: $bg-panel;
+    color: $fg-base;
+    padding: 0 1;
+    margin-left: 1;
+    margin-bottom: 0;
+}
+
+#diff_hub_header .diff-mode-chip.chip-selected {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#diff_hub_header .diff-mode-chip:focus {
+    background: $rule;
+    color: $accent-calm;
+    text-style: bold underline;
+}
+
+#diff_hub_header .diff-mode-chip.chip-selected:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#mac_compare_panel {
+    layout: vertical;
+    width: 100%;
+    height: 1fr;
+}
+
+.mac-cmp-input-row {
+    height: 1;
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.mac-cmp-field-label {
+    width: 7;
+    height: 1;
+    color: $accent-calm;
+}
+
+.mac-cmp-input-row Input,
+.mac-cmp-action-row Input {
+    width: 1fr;
+    height: 1;
+    border: none;
+    background: $odd-row;
+    color: $fg-base;
+    padding: 0 1;
+}
+
+.mac-cmp-input-row Input:focus,
+.mac-cmp-action-row Input:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+.mac-cmp-action-row {
+    height: 1;
+    width: 100%;
+    margin-top: 0;
+}
+
+.mac-cmp-action-row Button {
+    height: 1;
+    min-width: 8;
+    width: auto;
+    border: none;
+    background: $bg-panel;
+    color: $accent-calm;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+.mac-cmp-action-row Button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#mac_cmp_filter_row {
+    height: 1;
+    width: 100%;
+}
+
+.mac-cmp-filter-chip {
+    height: 1;
+    min-width: 5;
+    width: auto;
+    border: none;
+    background: $bg-panel;
+    color: $fg-base;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+.mac-cmp-filter-chip.-selected {
+    background: $rule;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+.mac-cmp-filter-chip:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#mac_cmp_hero {
+    height: 2;
+    width: 100%;
+    background: $bg-panel;
+    padding: 0 1;
+}
+
+#mac_compare_panel.mac-cmp-narrow #mac_cmp_hero {
+    height: 1;
+}
+
+#mac_cmp_status {
+    height: 1;
+    width: 100%;
+    padding: 0 1;
+}
+
+#mac_cmp_split {
+    layout: horizontal;
+    width: 100%;
+    height: 1fr;
+}
+
+.mac-cmp-pane {
+    width: 1fr;
+    height: 1fr;
+    background: $bg-panel;
+    border: round $rule;
+    border-title-color: $accent-calm;
+    padding: 0 1;
+}
+
+#mac_compare_panel.mac-cmp-narrow .mac-cmp-pane {
+    border: none;
+    padding: 0;
+    margin-right: 1;
+}
+
+.mac-cmp-pane:focus-within {
+    border: round $accent-calm;
+    background-tint: $accent-calm 6%;
+}
+
+.mac-cmp-pane DataTable {
+    width: 100%;
+    height: 1fr;
+    background: $bg-panel;
+    color: $fg-base;
+}
+
+.mac-cmp-pane DataTable:focus {
+    background: $odd-row;
+}
+
+#mac_cmp_row_note {
+    height: 1;
+    width: 100%;
+    background: $odd-row;
+    color: $fg-base;
+    padding: 0 1;
+}
+
+/* --- A2L Compare A3 Address-Space Map & Dual Mirror panel (Wave 2 Inc 4) -- */
+#a2l_compare_panel {
+    layout: vertical;
+    width: 100%;
+    height: 1fr;
+}
+
+.a2l-cmp-input-row {
+    height: 1;
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.a2l-cmp-field-label {
+    width: 7;
+    height: 1;
+    color: $accent-calm;
+}
+
+.a2l-cmp-field-label-b {
+    margin-left: 1;
+}
+
+.a2l-cmp-input-row Input,
+.a2l-cmp-action-row Input,
+#a2l_cmp_filter_row Input {
+    width: 1fr;
+    height: 1;
+    border: none;
+    background: $odd-row;
+    color: $fg-base;
+    padding: 0 1;
+}
+
+.a2l-cmp-input-row Input:focus,
+.a2l-cmp-action-row Input:focus,
+#a2l_cmp_filter_row Input:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+.a2l-cmp-action-row {
+    height: 1;
+    width: 100%;
+    margin-top: 0;
+}
+
+.a2l-cmp-action-row Button {
+    height: 1;
+    min-width: 8;
+    width: auto;
+    border: none;
+    background: $bg-panel;
+    color: $accent-calm;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+.a2l-cmp-action-row Button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#a2l_cmp_filter_row {
+    height: 1;
+    width: 100%;
+}
+
+.a2l-cmp-filter-chip {
+    height: 1;
+    min-width: 3;
+    width: auto;
+    border: none;
+    background: $bg-panel;
+    color: $fg-base;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#a2l_compare_panel.a2l-cmp-narrow .a2l-cmp-filter-chip {
+    padding: 0;
+    margin-right: 1;
+}
+
+.a2l-cmp-filter-chip.-selected {
+    background: $rule;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+.a2l-cmp-filter-chip:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#a2l_cmp_map {
+    height: 2;
+    width: 100%;
+    background: $bg-panel;
+    color: $fg-base;
+    padding: 0 1;
+}
+
+#a2l_compare_panel.a2l-cmp-narrow #a2l_cmp_map {
+    height: 1;
+}
+
+#a2l_cmp_status {
+    height: 1;
+    width: 100%;
+    padding: 0 1;
+}
+
+#a2l_cmp_split {
+    layout: horizontal;
+    width: 100%;
+    height: 1fr;
+}
+
+.a2l-cmp-pane {
+    width: 3fr;
+    height: 1fr;
+    background: $bg-panel;
+    border: round $rule;
+    border-title-color: $accent-calm;
+    border-subtitle-color: $fg-base;
+    padding: 0 1;
+}
+
+.a2l-cmp-picker {
+    width: 4fr;
+}
+
+#a2l_compare_panel.a2l-cmp-narrow .a2l-cmp-pane {
+    border: none;
+    padding: 0;
+    margin-right: 1;
+}
+
+#a2l_compare_panel.a2l-cmp-narrow #a2l_cmp_pane_b {
+    margin-right: 0;
+}
+
+.a2l-cmp-pane:focus-within {
+    border: round $accent-calm;
+    background-tint: $accent-calm 6%;
+}
+
+#a2l_compare_panel.a2l-cmp-narrow .a2l-cmp-pane:focus-within {
+    border: none;
+    background-tint: $accent-calm 8%;
+}
+
+.a2l-cmp-pane DataTable {
+    width: 100%;
+    height: 1fr;
+    background: $bg-panel;
+    color: $fg-base;
+}
+
+.a2l-cmp-pane DataTable:focus {
+    background: $odd-row;
+}
+
+.a2l-cmp-mirror-scroll {
+    width: 100%;
+    height: 1fr;
+    background: $bg-panel;
+}
+
+.a2l-cmp-mirror-scroll:focus {
+    background: $odd-row;
+}
+
+.a2l-cmp-mirror-body {
+    width: 100%;
+    height: auto;
+    min-height: 1;
+    color: $fg-base;
+}

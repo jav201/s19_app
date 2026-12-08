@@ -1,0 +1,16 @@
+# E3 Code-Free Design & Security Review — INC 5
+
+Independent reviewer pass (`56741ba0-329d-4dad-af99-be5f28e35530`): **BLOCKED — 4 BLOCKER (`F-E3-01`–`04`), 5 MAJOR (`F-E3-05`–`09`), 3 MINOR (`F-E3-10`–`12`), all `design-gap`**.
+
+- **F-E3-01 (BLOCKER):** Unilateral contract drift from `interfaces.md` §5 (`build_check_spec` vs `build_check_change_document`, `build_watchlist_entries` vs `build_watchlist_symbols`, `source_name` param).
+- **F-E3-02 (BLOCKER):** Missing symlink refusal (`lstat` + `O_NOFOLLOW`), non-regular file refusal (`S_ISREG`), and TOCTOU-safe bounded read (`max_bytes + 1`) in `parse_cdfx_file`.
+- **F-E3-03 (BLOCKER):** Real empirical probes against `a2l_definition.py` & V171 proved: (1) `mem_map=None` fails `A2L-DEF-BYTES` and `A2L-DEF-AXIS-CURRENT` unless synthetic working buffer seeds `NO_AXIS_PTS_*` and `COM_AXIS` spans; (2) bit-masked scalars without `mem_map` must block; (3) `shared_with` & `Definition.refusal` (`A2L-DEF-ALIGNMENT`) must block fail-closed; (4) soft out-of-limits `warning` needs a limit-relaxed `Definition` copy to still produce raw bytes while datatype overflow/enum miss/ASCII error stays `blocked`; (5) V171 fixture must target clean symbols + assert `A2L-DEF-ALIGNMENT`/`shared_with` block.
+- **F-E3-04 (BLOCKER):** `changes/io.py` requires `entry_type="bytes"`, `encoding="utf-8"`, `value_mode="text"`, rejects `symbol` when `a2l_context` is omitted or `tag["length"] is None` (`COM_AXIS` curves/maps), and needs `collision_issues(entries)` checked.
+- **F-E3-05 (MAJOR):** Single-pass `expat.ParserCreate(namespace_separator="}")` driving `ET.TreeBuilder()` with all 5 DTD/entity handlers (`StartDoctypeDeclHandler`, `EntityDeclHandler`, `UnparsedEntityDeclHandler`, `NotationDeclHandler`, `ExternalEntityRefHandler`), depth cap (`0 < max_depth <= 256`), accurate `CurrentLineNumber`, and `<MSRSW>` root validation.
+- **F-E3-06 (MAJOR):** Pin semantics for standalone `COM_AXIS` (blocked Phase 1 if not in `describe_definitions` tags), `BOOLEAN` (`true`/`1` -> `"1"`, `false`/`0` -> `"0"`), 1D/2D `encode_values` indexing + exact shape match, category mismatch -> `blocked`, duplicate `SHORT-NAME` dedupe/block, placeholder unit `""`/`"-"` handling, and `unchanged` vs `warning` precedence.
+- **F-E3-07 (MAJOR):** `calib_release_v2.cdfx` lacked `BOOLEAN` and standalone `COM_AXIS`; test fixture must cover all 7 categories + `<VF>`.
+- **F-E3-08 (MAJOR):** Pure string/`PureWindowsPath` origin normalization (zero FS calls), stripping controls/NUL, normalizing `\`, UNC, drive letters, trailing slash, and neutralizing/flagging `..` traversal.
+- **F-E3-09 (MAJOR):** Ban `md_code` inside Markdown table cells (use `md_safe`), emit full encoded hex & history without 240-char truncation, escape all HTML fields via `_esc` (`_normalise` + `html.escape`), and scan all 3 Inc 5 modules for AST purity + zero `DEBUG` payload logs.
+- **F-E3-10 (MINOR):** Pin `doc.refused` and missing/error `a2l_data` refusal in `reconcile_cdfx_with_a2l`.
+- **F-E3-11 (MINOR):** Block CDFX writes targeting A2L `MEASUREMENT` (RAM) for flash safety.
+- **F-E3-12 (MINOR):** Sequence `artifact_diff_report_service.py` edits after Inc 3 and catch `OSError` on `project_dir` (already fixed in Inc 2a E5).

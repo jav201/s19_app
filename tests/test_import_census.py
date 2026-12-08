@@ -83,8 +83,11 @@ MEASURED_SAFE_TEXT_CONSUMERS = {
     "s19_app.tui.screens",
     "s19_app.tui.screens_directionb",
     "s19_app.tui.screens_directionb.ab_diff",
+    "s19_app.tui.screens_directionb.a2l_compare",
+    "s19_app.tui.screens_directionb.cdfx_import",
     "s19_app.tui.screens_directionb.check_editor",
     "s19_app.tui.screens_directionb.loaded_artifacts",
+    "s19_app.tui.screens_directionb.mac_compare",
     "s19_app.tui.screens_directionb.map_parts",
     "s19_app.tui.screens_directionb.memory_map",
     "s19_app.tui.screens_directionb.patch_editor",
@@ -92,6 +95,7 @@ MEASURED_SAFE_TEXT_CONSUMERS = {
     "s19_app.tui.screens_directionb.patch_editor.checks",
     "s19_app.tui.screens_directionb.patch_editor.layout",
     "s19_app.tui.screens_directionb.patch_editor.panel",
+    "s19_app.tui.screens_directionb.report_hub",
     "s19_app.tui.segment_split_view",
 }
 

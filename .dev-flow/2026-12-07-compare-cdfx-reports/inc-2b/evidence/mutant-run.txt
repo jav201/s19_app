@@ -1,0 +1,31 @@
+mutant-run inc-2b: 7 negative controls
+
+R-MAC-CMP.9-header-height-3: KILLED (exit 1) -k test_compare_hub_tabs_switch_modes_and_preserve_ab_diff_row_budget
+    FAILED tests/test_tui_mac_compare.py::test_compare_hub_tabs_switch_modes_and_preserve_ab_diff_row_budget
+    1 failed, 2 deselected in 2.03s
+
+R-MAC-CMP.10-break-lockstep-sync: KILLED (exit 1) -k test_mac_compare_m3_end_to_end_lockstep_filter_report_and_copy
+    FAILED tests/test_tui_mac_compare.py::test_mac_compare_m3_end_to_end_lockstep_filter_report_and_copy
+    1 failed, 2 deselected in 3.02s
+
+R-MAC-CMP.11-ignore-filter-chip: KILLED (exit 1) -k test_mac_compare_m3_end_to_end_lockstep_filter_report_and_copy
+    FAILED tests/test_tui_mac_compare.py::test_mac_compare_m3_end_to_end_lockstep_filter_report_and_copy
+    1 failed, 2 deselected in 3.11s
+
+R-MAC-CMP.12-drop-copy-post: KILLED (exit 1) -k test_mac_compare_m3_end_to_end_lockstep_filter_report_and_copy
+    FAILED tests/test_tui_mac_compare.py::test_mac_compare_m3_end_to_end_lockstep_filter_report_and_copy
+    1 failed, 2 deselected in 3.11s
+
+R-MAC-CMP.13-drop-refusal-status: KILLED (exit 1) -k test_mac_compare_m3_end_to_end_lockstep_filter_report_and_copy
+    FAILED tests/test_tui_mac_compare.py::test_mac_compare_m3_end_to_end_lockstep_filter_report_and_copy
+    1 failed, 2 deselected in 3.14s
+
+R-MAC-CMP.14-wrong-narrow-breakpoint: KILLED (exit 1) -k test_mac_compare_c17_hostile_markup_and_multi_width_geometry
+    FAILED tests/test_tui_mac_compare.py::test_mac_compare_c17_hostile_markup_and_multi_width_geometry
+    1 failed, 2 deselected in 3.54s
+
+R-MAC-CMP.14-raw-border-title-markup: KILLED (exit 1) -k test_mac_compare_c17_hostile_markup_and_multi_width_geometry
+    FAILED tests/test_tui_mac_compare.py::test_mac_compare_c17_hostile_markup_and_multi_width_geometry
+    1 failed, 2 deselected in 1.72s
+
+Summary: 7/7 KILLED, 0 SURVIVED

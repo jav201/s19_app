@@ -178,8 +178,9 @@ _ALL_SECTION_KEYS = frozenset(
 #: that changes a count updates its pin by named supersession.
 #: batch-103 Inc 8 (E3A-06, R-PE-DEF.83 … .87): Patch 43 -> 49.
 #: batch-103 fix round G7 (c579fa46, D10-23): the Format step, Patch 49 -> 50.
+#: batch-2026-12-07-compare-cdfx-reports Inc 6b (R-CDFX.23): the Import CDFX step, Patch 50 -> 51.
 _PINNED_STEP_COUNTS = {
-    "patch": 50,
+    "patch": 51,
     "checks": 6,
     "crc_designer": 6,
     "reports": 6,

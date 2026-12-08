@@ -85,7 +85,9 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Checks — shows the declaration faults and the check results, "
             "with Run checks.",
             "Filter — narrows the filter row's parameter list, and so the "
-            "staging sheet, to the names that contain the typed text.",
+            "staging sheet, to names containing the typed text, or to every "
+            "matching record when a list of names (new lines, commas, "
+            "semicolons or spaces) is pasted; esc clears a pasted list.",
             "Prev — turns the filter row's list to the previous page; "
             "disabled on the first page.",
             "Next — turns the list to the next page; disabled on the last "
@@ -95,8 +97,9 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "(the Check Editor's Include parameter).",
             "Add list — opens the bulk-add popup: paste many A2L names at "
             "once, separated by new lines, commas, semicolons or spaces; "
-            "Include matches includes every listed name found in the A2L; "
-            "esc closes the popup.",
+            "Include matches includes every listed name found in the A2L, "
+            "Filter sheet narrows the staging sheet directly to those "
+            "matches; esc closes the popup.",
             "Use parameter — on the Inspector tab, uses the staging sheet's "
             "selected row: copies its address and the loaded image's current "
             "bytes into the entry form; the document changes only through "
@@ -144,6 +147,7 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Open patches/ — opens the folder change-set files live in: the "
             "project's, or the common `workarea\\patches\\` without a "
             "project.",
+            "Import CDFX — opens the CDFX calibration importer inside the Patch Editor.",
             "? — opens this help.",
             "space — on a tab chip, opens its tab.",
             "enter — presses the focused chip or button.",

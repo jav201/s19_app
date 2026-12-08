@@ -852,6 +852,7 @@ _EXCLUDED_LITERALS = {
     "#073642": "diff_report_service HTML body text — browser surface",
     "#93a1a1": "diff_report_service HTML table borders — browser surface",
     "#000000": "diff_report_service HTML kind fallback + changed-byte contrast",
+    "#98a9c8": "artifact_diff_report_service HTML export — browser surface, not the TUI",
     # --- DEPTH_* navy stack: BACKGROUNDS at value <= 22.7%. A hue is only
     # confusable when it paints a foreground cue; these are near-black fills
     # behind every cue, including the gauge.
@@ -859,6 +860,7 @@ _EXCLUDED_LITERALS = {
     "#0f1525": "DEPTH_PANEL — background fill (val 14.5%), not a foreground cue",
     "#131a2c": "DEPTH_ODD_ROW — background fill (val 17.3%), not a foreground cue",
     "#1b233a": "DEPTH_BORDER — border fill (val 22.7%), not a foreground cue",
+    "#223050": "Calm Dark border/chip rule (cdfx_import.py & report_hub.py) — border/background fill, not a foreground cue",
     # --- SJE export-button background: same law as the DEPTH stack — a hue
     # is only confusable when it paints a FOREGROUND cue; this is a button
     # chrome fill (#sje_export) behind a label, never a cue itself.

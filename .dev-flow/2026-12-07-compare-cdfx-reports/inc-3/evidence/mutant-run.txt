@@ -1,0 +1,47 @@
+mutant-run inc-3: 11 negative controls
+
+R-A2L-CMP.1-reverse-risk-sort: KILLED (exit 1) -k test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence
+    1 failed, 7 deselected in 0.14s
+
+R-A2L-CMP.2-address-before-breaking: KILLED (exit 1) -k test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence
+    1 failed, 7 deselected in 0.15s
+
+R-A2L-CMP.3-flip-signed-offset: KILLED (exit 1) -k test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence
+    1 failed, 7 deselected in 0.14s
+
+R-A2L-CMP.4-limits-as-meta: KILLED (exit 1) -k test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence
+    1 failed, 7 deselected in 0.13s
+
+R-A2L-CMP.5-skip-axis-pts: KILLED (exit 1) -k test_r_a2l_cmp_5_real_asam_v161_vs_v171
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_5_real_asam_v161_vs_v171
+    1 failed, 7 deselected in 0.16s
+
+R-A2L-CMP.6-skip-memory-segment: KILLED (exit 1) -k test_r_a2l_cmp_6_block_diffs_added_removed_changed
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_6_block_diffs_added_removed_changed
+    1 failed, 7 deselected in 0.16s
+
+R-A2L-CMP.7-drop-duplicate-names: KILLED (exit 1) -k test_r_a2l_cmp_7_duplicate_symbol_names_both_sides
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_7_duplicate_symbol_names_both_sides
+    1 failed, 7 deselected in 0.14s
+
+R-A2L-CMP.8-drop-preread-size-cap: KILLED (exit 1) -k test_r_a2l_cmp_8_refuses_invalid_inputs_and_enforces_preread_cap
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_8_refuses_invalid_inputs_and_enforces_preread_cap
+    1 failed, 7 deselected in 0.14s
+
+R-A2L-CMP.9-truncate-rows-at-50: KILLED (exit 1) -k test_r_a2l_cmp_9_reports_complete_no_overwrite_and_listing
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_9_reports_complete_no_overwrite_and_listing
+    1 failed, 7 deselected in 0.16s
+
+R-A2L-CMP.10-allow-refused-a2l-report: KILLED (exit 1) -k test_r_a2l_cmp_10_reports_refuse_invalid_dest_and_refused_compare
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_10_reports_refuse_invalid_dest_and_refused_compare
+    1 failed, 7 deselected in 0.15s
+
+R-A2L-CMP.11-raw-symbol-name-in-md: KILLED (exit 1) -k test_r_a2l_cmp_11_reports_escape_and_normalise_hostile_payloads
+    FAILED tests/test_a2l_compare_service.py::test_r_a2l_cmp_11_reports_escape_and_normalise_hostile_payloads
+    1 failed, 7 deselected in 0.14s
+
+Summary: 11/11 KILLED, 0 SURVIVED

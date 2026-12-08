@@ -1,0 +1,35 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...................................s...s..........s.............ssssssss [  5%]
+sssssssssssssssssss..............s........sss...ss.....s..s..ss.s..s.sss [ 11%]
+.......sss...s...s.ssssss.s.ss.....ss...........ss..sss................. [ 16%]
+........................................................................ [ 22%]
+........................................................................ [ 27%]
+........................................................................ [ 33%]
+........................................................................ [ 38%]
+........................................................................ [ 44%]
+....................................................ssssssssssssssssssss [ 49%]
+sssssssssssssssssssssssssssssssssssss................................... [ 55%]
+........................................................................ [ 60%]
+........................................................................ [ 66%]
+........................................................................ [ 71%]
+.........................................F.............................. [ 77%]
+.....................................................................s.. [ 82%]
+........................................................................ [ 88%]
+...................................s.................................... [ 93%]
+........................................................................ [ 99%]
+.......                                                                  [100%]
+=================================== FAILURES ===================================
+____________ test_tc_b99_13_no_final_name_replace_outside_placement ____________
+tests/test_b99_staging.py:2347: in test_tc_b99_13_no_final_name_replace_outside_placement
+    assert all_violations == [], (
+E   AssertionError: LLR-155.3: a final-name replace/delete/copy outside the placement functions: ["s19_app/tui/services/artifact_diff_report_service.py:369 os.replace outside the pinned placement allow-list (in '_write_report_atomic')", "s19_app/tui/services/artifact_diff_report_service.py:371 unlink outside the pinned placement allow-list (in '_write_report_atomic')", "s19_app/tui/services/report_hub_service.py:1259 os.replace outside the pinned placement allow-list (in '_write_bytes_atomic')", "s19_app/tui/services/report_hub_service.py:1262 unlink outside the pinned placement allow-list (in '_write_bytes_atomic')"]
+E   assert ["s19_app/tui...tes_atomic')"] == []
+E     
+E     Left contains 4 more items, first extra item: "s19_app/tui/services/artifact_diff_report_service.py:369 os.replace outside the pinned placement allow-list (in '_write_report_atomic')"
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_b99_staging.py::test_tc_b99_13_no_final_name_replace_outside_placement
+1 failed, 1177 passed, 125 skipped, 48 deselected in 2402.36s (0:40:02)

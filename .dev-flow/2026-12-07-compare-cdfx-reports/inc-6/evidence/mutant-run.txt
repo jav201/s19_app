@@ -1,0 +1,35 @@
+mutant-run inc-6: 8 negative controls
+
+R-CDFX.17-keep-cdfx-hidden: KILLED (exit 1) -k test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    FAILED tests/test_tui_cdfx_import.py::test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    1 failed, 1 deselected in 3.67s
+
+R-CDFX.18-ignore-category-filter: KILLED (exit 1) -k test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    FAILED tests/test_tui_cdfx_import.py::test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    1 failed, 1 deselected in 6.76s
+
+R-CDFX.19-skip-watchlist-target: KILLED (exit 1) -k test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    FAILED tests/test_tui_cdfx_import.py::test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    1 failed, 1 deselected in 6.63s
+
+R-CDFX.20-drop-copy-post: KILLED (exit 1) -k test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    FAILED tests/test_tui_cdfx_import.py::test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    1 failed, 1 deselected in 6.68s
+
+R-CDFX.21-drop-xxe-refusal-status: KILLED (exit 1) -k test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    FAILED tests/test_tui_cdfx_import.py::test_r_cdfx_17_18_19_20_21_c2_end_to_end
+    1 failed, 1 deselected in 6.81s
+
+R-CDFX.22-wrong-narrow-breakpoint: KILLED (exit 1) -k test_r_cdfx_22_c17_geometry_and_c7_purity
+    FAILED tests/test_tui_cdfx_import.py::test_r_cdfx_22_c17_geometry_and_c7_purity
+    1 failed, 1 deselected in 3.16s
+
+R-CDFX.22-raw-border-subtitle: KILLED (exit 1) -k test_r_cdfx_22_c17_geometry_and_c7_purity
+    FAILED tests/test_tui_cdfx_import.py::test_r_cdfx_22_c17_geometry_and_c7_purity
+    1 failed, 1 deselected in 1.64s
+
+R-CDFX.22-inject-service-import: KILLED (exit 1) -k test_r_cdfx_22_c17_geometry_and_c7_purity
+    FAILED tests/test_tui_cdfx_import.py::test_r_cdfx_22_c17_geometry_and_c7_purity
+    1 failed, 1 deselected in 3.18s
+
+Summary: 8/8 KILLED, 0 SURVIVED
