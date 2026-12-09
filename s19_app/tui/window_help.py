@@ -429,6 +429,9 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "folders under `.s19tool\\`: change-set and check files in "
             "`workarea\\patches\\`, Split / Join / Export files in "
             "`workarea\\splits\\`, CRC templates in `templates\\`.",
+            "Navigate between screens from the 1-row top menubar (`Work`, "
+            "`Inspect`, `Calibrate`, `Flows` via `Alt+1..4`, `Esc` to close), "
+            "direct keys (`1`–`9`, `0`, `=`), or the command palette (`^K`).",
         ),
     },
     #: batch-101 Inc 14 (D7-26, F-30, F-37, F-41): code-authored; left the

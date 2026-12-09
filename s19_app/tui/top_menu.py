@@ -1,0 +1,357 @@
+"""Grouped 1-row top menubar and floating overlay dropdown widget (Navigation N1).
+
+Presentational widget layer (C-7 pure: no engine or service imports, no raw
+``#RRGGBB`` hex literals). Defines the canonical 4-group, 12-screen taxonomy
+matching ``S19TuiApp.SCREEN_CONTAINER_IDS`` 1-to-1:
+
+  - ``Work``      (Alt+1): Workspace [1], Issues Report [5]
+  - ``Inspect``   (Alt+2): A2L Explorer [2], MAC View [3], Memory Map [4], A2B Diff [7]
+  - ``Calibrate`` (Alt+3): Patch Editor [6], Check Editor [=], Checks [9], CRC Designer [0]
+  - ``Flows``     (Alt+4): Flow Builder [8], Flow Execution
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Mapping, Optional
+
+from rich.text import Text
+from textual import events
+from textual.app import ComposeResult
+from textual.containers import Horizontal, Vertical
+from textual.message import Message
+from textual.widgets import Button, Static
+
+from .insight_style import CYAN, DGRAY, GREEN, VALUE
+
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+
+#: Horizontal offset (columns) for anchoring each group's floating dropdown.
+GROUP_DROPDOWN_OFFSETS: dict[str, int] = {
+    "work": 1,
+    "inspect": 13,
+    "calibrate": 27,
+    "flows": 43,
+}
+
+
+def _scrub_plain(raw: str) -> str:
+    """Strip ANSI CSI sequences and C0/C1 control characters (C-17)."""
+    cleaned = _ANSI_CSI_RE.sub("", str(raw))
+    return "".join(ch for ch in cleaned if ord(ch) >= 32 and ord(ch) != 127)
+
+
+@dataclass(frozen=True)
+class NavScreen:
+    """Immutable metadata for one navigable Direction B screen in the N1 menubar."""
+
+    key: str
+    glyph: str
+    label: str
+    short: str
+    shortcut: str
+    group: str
+    badge: str = ""
+
+
+@dataclass(frozen=True)
+class NavGroup:
+    """Immutable metadata for one top-level N1 menubar group."""
+
+    id: str
+    label: str
+    glyph: str
+    hotkey: str
+    screens: tuple[NavScreen, ...]
+
+
+#: Canonical 4-group taxonomy matching S19TuiApp.SCREEN_CONTAINER_IDS 1-to-1 (R-NAV-N1.1).
+NAV_GROUPS: tuple[NavGroup, ...] = (
+    NavGroup(
+        id="work",
+        label="Work",
+        glyph="◫",
+        hotkey="Alt+1",
+        screens=(
+            NavScreen("workspace", "◫", "Workspace", "Workspace", "1", "work"),
+            NavScreen("issues", "!", "Issues Report", "Issues", "5", "work"),
+        ),
+    ),
+    NavGroup(
+        id="inspect",
+        label="Inspect",
+        glyph="≡",
+        hotkey="Alt+2",
+        screens=(
+            NavScreen("a2l", "≡", "A2L Explorer", "A2L", "2", "inspect"),
+            NavScreen("mac", "◉", "MAC View", "MAC", "3", "inspect"),
+            NavScreen("map", "▤", "Memory Map", "Mem Map", "4", "inspect"),
+            NavScreen("diff", "⏚", "A2B Diff", "A2B Diff", "7", "inspect"),
+        ),
+    ),
+    NavGroup(
+        id="calibrate",
+        label="Calibrate",
+        glyph="✎",
+        hotkey="Alt+3",
+        screens=(
+            NavScreen("patch", "✎", "Patch Editor", "Patch Editor", "6", "calibrate"),
+            NavScreen("check_editor", "✓", "Check Editor", "Check Editor", "=", "calibrate"),
+            NavScreen("checks", "▪", "Checks", "Checks", "9", "calibrate"),
+            NavScreen("crc_designer", "⊕", "CRC Designer", "CRC", "0", "calibrate"),
+        ),
+    ),
+    NavGroup(
+        id="flows",
+        label="Flows",
+        glyph="✦",
+        hotkey="Alt+4",
+        screens=(
+            NavScreen("flow", "✦", "Flow Builder", "Flow Builder", "8", "flows"),
+            NavScreen("flow_execution", "▸", "Flow Execution", "Flow Exec", "", "flows"),
+        ),
+    ),
+)
+
+SCREEN_BY_KEY: dict[str, NavScreen] = {
+    sc.key: sc for grp in NAV_GROUPS for sc in grp.screens
+}
+GROUP_BY_ID: dict[str, NavGroup] = {grp.id: grp for grp in NAV_GROUPS}
+ALL_SCREENS: tuple[NavScreen, ...] = tuple(sc for grp in NAV_GROUPS for sc in grp.screens)
+
+
+def group_for_screen(screen_key: str) -> NavGroup:
+    """Return the ``NavGroup`` owning ``screen_key`` (falling back to Work)."""
+    sc = SCREEN_BY_KEY.get(screen_key)
+    if sc is not None:
+        return GROUP_BY_ID[sc.group]
+    return NAV_GROUPS[0]
+
+
+class TopMenuBar(Horizontal):
+    """Single-row grouped top menubar replacing the 22-col left rail and title banner."""
+
+    DEFAULT_CSS = """
+    TopMenuBar {
+        height: 1;
+        width: 100%;
+        padding: 0 1;
+    }
+    TopMenuBar .n1-menu-btn {
+        width: auto;
+        min-width: 8;
+        height: 1;
+        border: none;
+        padding: 0 1;
+        margin-right: 1;
+    }
+    TopMenuBar #n1_crumb {
+        width: 1fr;
+        height: 1;
+        padding: 0 1;
+    }
+    TopMenuBar .n1-util {
+        width: auto;
+        min-width: 3;
+        height: 1;
+        border: none;
+        padding: 0 1;
+        margin-left: 1;
+    }
+    """
+
+    class GroupToggled(Message):
+        """Posted when a top-level menu group button is pressed."""
+
+        def __init__(self, group_id: str) -> None:
+            super().__init__()
+            self.group_id = group_id
+
+    class HelpRequested(Message):
+        """Posted when the ``? Help`` utility button is pressed."""
+
+    class FolderRequested(Message):
+        """Posted when the active screen's ``Open <folder>/`` button is pressed."""
+
+    def compose(self) -> ComposeResult:
+        for grp in NAV_GROUPS:
+            yield Button(
+                Text(f"{grp.glyph} {grp.label} ▾"),
+                id=f"n1_grp_{grp.id}",
+                classes="n1-menu-btn",
+                compact=True,
+            )
+        yield Static("", id="n1_crumb", markup=False)
+        yield Button(Text("? Help"), id="n1_help", classes="n1-util", compact=True)
+        folder_btn = Button(Text(""), id="n1_folder", classes="n1-util", compact=True)
+        folder_btn.display = False
+        yield folder_btn
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        bid = event.button.id or ""
+        if bid.startswith("n1_grp_"):
+            event.stop()
+            self.post_message(self.GroupToggled(bid[len("n1_grp_"):]))
+        elif bid == "n1_help":
+            event.stop()
+            self.post_message(self.HelpRequested())
+        elif bid == "n1_folder":
+            event.stop()
+            self.post_message(self.FolderRequested())
+
+    def sync(
+        self,
+        active_screen: str,
+        open_group: Optional[str],
+        badges: Optional[Mapping[str, str]] = None,
+        folder_label: Optional[str] = None,
+    ) -> None:
+        """Synchronize active/open group highlights, breadcrumb, live badge, and folder chip."""
+        act_grp = group_for_screen(active_screen)
+        sc = SCREEN_BY_KEY.get(active_screen)
+        for grp in NAV_GROUPS:
+            for btn in self.query(f"#n1_grp_{grp.id}"):
+                btn.set_class(grp.id == act_grp.id and open_group != grp.id, "-active-grp")
+                btn.set_class(open_group == grp.id, "-open-grp")
+
+        crumb = Text()
+        crumb.append("│ ", style=DGRAY)
+        if sc is not None:
+            crumb.append(f"{sc.glyph} {sc.label}", style=f"bold {VALUE}")
+            raw_badge = (badges or {}).get(sc.key, "")
+            clean_badge = _scrub_plain(raw_badge).strip() if raw_badge else ""
+            if clean_badge:
+                badge_style = GREEN if "staged" in clean_badge.lower() else CYAN
+                crumb.append("  · ", style=DGRAY)
+                crumb.append(clean_badge, style=badge_style)
+        crumb.append("   Alt+1..4 · ^K", style=DGRAY)
+        for c in self.query("#n1_crumb"):
+            c.update(crumb)
+
+        clean_folder = _scrub_plain(folder_label).strip() if folder_label else ""
+        for btn in self.query("#n1_folder"):
+            if clean_folder:
+                btn.label = Text(clean_folder)
+                btn.display = True
+            else:
+                btn.display = False
+
+
+class TopDropdown(Vertical):
+    """Floating overlay dropdown menu anchored beneath the open menubar group."""
+
+    DEFAULT_CSS = """
+    TopDropdown {
+        layer: overlay;
+        display: none;
+        width: 44;
+        height: auto;
+        padding: 0 1;
+        offset: 1 2;
+    }
+    TopDropdown.-open {
+        display: block;
+    }
+    TopDropdown .n1-hidden {
+        display: none;
+    }
+    TopDropdown .n1-drop-item {
+        width: 100%;
+        height: 1;
+        border: none;
+        content-align: left middle;
+        padding: 0 1;
+    }
+    """
+
+    class ScreenSelected(Message):
+        """Posted when a screen item inside the floating dropdown is pressed."""
+
+        def __init__(self, screen_key: str) -> None:
+            super().__init__()
+            self.screen_key = screen_key
+
+    class DismissRequested(Message):
+        """Posted when Escape dismisses the open floating dropdown."""
+
+    def compose(self) -> ComposeResult:
+        for grp in NAV_GROUPS:
+            for sc in grp.screens:
+                key_s = f"[{sc.shortcut}]" if sc.shortcut else "   "
+                yield Button(
+                    Text(f"  {sc.glyph} {sc.label:<15} {key_s}"),
+                    id=f"n1_go_{sc.key}",
+                    classes="n1-drop-item n1-hidden",
+                    compact=True,
+                )
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        bid = event.button.id or ""
+        if bid.startswith("n1_go_"):
+            event.stop()
+            self.post_message(self.ScreenSelected(bid[len("n1_go_"):]))
+
+    def _visible_items(self) -> list[Button]:
+        return [
+            btn
+            for btn in self.query(".n1-drop-item")
+            if isinstance(btn, Button) and not btn.has_class("n1-hidden")
+        ]
+
+    def focus_active_or_first(self) -> None:
+        """Focus the active screen's item if visible, otherwise the first visible item."""
+        visible = self._visible_items()
+        if not visible:
+            return
+        for btn in visible:
+            if btn.has_class("-cur"):
+                btn.focus()
+                return
+        visible[0].focus()
+
+    def on_key(self, event: events.Key) -> None:
+        if not self.has_class("-open"):
+            return
+        if event.key == "escape":
+            event.stop()
+            event.prevent_default()
+            self.post_message(self.DismissRequested())
+            return
+        if event.key in ("down", "up"):
+            visible = self._visible_items()
+            if not visible:
+                return
+            event.stop()
+            event.prevent_default()
+            focused = self.app.focused if self.is_attached else None
+            try:
+                idx = visible.index(focused)  # type: ignore[arg-type]
+            except ValueError:
+                idx = -1 if event.key == "down" else 0
+            delta = 1 if event.key == "down" else -1
+            visible[(idx + delta) % len(visible)].focus()
+
+    def sync_group(
+        self,
+        group_id: str,
+        active_screen: str,
+        badges: Optional[Mapping[str, str]] = None,
+    ) -> None:
+        """Update visible items, anchor offset, title, and live badges for ``group_id``."""
+        grp = GROUP_BY_ID[group_id]
+        self.styles.offset = (GROUP_DROPDOWN_OFFSETS.get(group_id, 1), 2)
+        self.border_title = f"{grp.glyph} {grp.label.upper()} ({grp.hotkey})"
+        self.border_subtitle = "Esc close · 1..0 direct"
+        for g in NAV_GROUPS:
+            for sc in g.screens:
+                for btn in self.query(f"#n1_go_{sc.key}"):
+                    show = g.id == group_id
+                    is_cur = sc.key == active_screen
+                    btn.set_class(not show, "n1-hidden")
+                    btn.set_class(is_cur, "-cur")
+                    mark = "▸ " if is_cur else "  "
+                    key_s = f"[{sc.shortcut}]" if sc.shortcut else "   "
+                    raw_badge = (badges or {}).get(sc.key, "")
+                    clean_badge = _scrub_plain(raw_badge).strip() if raw_badge else ""
+                    bdg = f" · {clean_badge}" if clean_badge else ""
+                    btn.label = Text(f"{mark}{sc.glyph} {sc.label:<14} {key_s}{bdg}")

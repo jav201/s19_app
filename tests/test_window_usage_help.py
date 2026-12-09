@@ -179,15 +179,17 @@ _ALL_SECTION_KEYS = frozenset(
 #: batch-103 Inc 8 (E3A-06, R-PE-DEF.83 … .87): Patch 43 -> 49.
 #: batch-103 fix round G7 (c579fa46, D10-23): the Format step, Patch 49 -> 50.
 #: batch-2026-12-07-compare-cdfx-reports Inc 6b (R-CDFX.23): the Import CDFX step, Patch 50 -> 51.
+#: batch-2026-12-08-patch-v2-and-nav-n1 Inc 2 (R-PE-V2.14): +6 V2 workbench steps, Patch 51 -> 57.
+#: batch-2026-12-08-patch-v2-and-nav-n1 Inc 3 (R-NAV-N1.6): +1 N1 top menubar step, Workspace 5 -> 6.
 _PINNED_STEP_COUNTS = {
-    "patch": 51,
+    "patch": 57,
     "checks": 6,
     "crc_designer": 6,
     "reports": 6,
     "map": 4,
     "flow": 63,
     "a2l": 5,
-    "workspace": 5,
+    "workspace": 6,
     "split_join_export": 8,
     "flow_execution": 36,
     "check_editor": 25,
@@ -267,7 +269,7 @@ def test_tc707_copy_matches_help_sections_md_verbatim() -> None:
     from tests.support.help_copy_i14 import FLOW_STEPS, REWRITTEN_SECTIONS
 
     assert frozenset(WINDOW_HELP_SECTIONS) == _ALL_SECTION_KEYS
-    assert sum(len(steps) for _title, steps in REWRITTEN_SECTIONS.values()) == 36
+    assert sum(len(steps) for _title, steps in REWRITTEN_SECTIONS.values()) == 37
     assert len(FLOW_STEPS) == 6
     assert _copy_defects(WINDOW_HELP_SECTIONS, REWRITTEN_SECTIONS, FLOW_STEPS) == []
     flow = list(WINDOW_HELP_SECTIONS["flow"]["steps"])
