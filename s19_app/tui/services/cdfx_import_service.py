@@ -16,10 +16,15 @@ loaded A2L payload and optional firmware ``mem_map`` via
 
 from __future__ import annotations
 
+import json
+import math
+import shutil
 import struct
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from ...validation.model import ValidationIssue, ValidationSeverity
 from ..a2l_definition import (
     AxisDefinition,
     Definition,
@@ -30,13 +35,28 @@ from ..a2l_definition import (
     _limit_greater,
     _limit_less,
     _parse_number_text,
+    decode_definition,
+    decode_values,
     describe_definitions,
     encode_definition,
     encode_values,
 )
-from ..changes.io import FORMAT_ID, FORMAT_VERSION
-from ..changes.model import ChangeDocument, ChangeEntry
+from ..changes.io import (
+    DEFAULT_CHANGE_FILE_NAME,
+    FORMAT_ID,
+    FORMAT_VERSION,
+    MF_WRITE_CONTAINMENT,
+    parse_change_document,
+)
+from ..changes.model import CHANGES_ARTIFACT, ChangeDocument, ChangeEntry
 from ..changes.validate import collision_issues
+from ..workspace import (
+    WORKAREA_PATCHES,
+    WorkareaContainmentError,
+    _private_stage_dir,
+    copy_into_workarea,
+    ensure_workarea,
+)
 from .cdfx_reader import (
     CDFX_UNSUPPORTED_CATEGORY,
     CdfxAxisData,
@@ -45,6 +65,7 @@ from .cdfx_reader import (
     CdfxInstance,
     CdfxOrigin,
 )
+from .flow_model import FUNNEL_NAME_RE, substitute_funnel
 
 #: Reconciliation status tokens for :class:`CdfxImportItem` (public contract).
 CDFX_STATUS_READY = "ready"
@@ -1456,3 +1477,552 @@ def build_watchlist_symbols(
             seen.add(item.short_name)
             symbols.append(item.short_name)
     return tuple(symbols)
+
+
+# ---------------------------------------------------------------------------
+# Validated Patch JSON Export & A2L / Cross-Symbol Overlap Guard (batch 2026-12-09)
+# ---------------------------------------------------------------------------
+
+#: Issue code emitted when candidate bytes violate A2L calibration rules (R-CDFX-EXP.5).
+CHG_A2L_RULE = "CHG-A2L-RULE"
+
+#: Issue code emitted when a patch byte span overlaps another A2L symbol (R-CDFX-EXP.6).
+CHG_A2L_OVERLAP = "CHG-A2L-OVERLAP"
+
+
+@dataclass(frozen=True)
+class CdfxPatchExportConfig:
+    """Configuration controlling CDFX-to-Patch JSON export and Funnel parameterization."""
+
+    selected_names: Optional[Tuple[str, ...]] = None
+    changed_only: bool = True
+    strict_a2l: bool = True
+    addressing: str = "symbol"
+    funnel_bindings: Mapping[str, str] = field(default_factory=dict)
+    file_name: str = ""
+
+
+@dataclass(frozen=True)
+class CdfxPatchExportResult:
+    """Outcome of planning or writing a validated CDFX Patch JSON export."""
+
+    ok: bool
+    json_text: str
+    funnel_defaults: Tuple[Tuple[str, str], ...]
+    funnel_snippet: str
+    exported_count: int
+    held_warning_count: int
+    skipped_unchanged_count: int
+    blocked_count: int
+    diagnostics: Tuple[str, ...] = ()
+    written_path: Optional[Path] = None
+
+
+def _active_limits_for(definition: Definition, *, strict_limits: bool) -> Limits:
+    """Return A2L limits enforced under ``strict_limits`` (regular vs extended)."""
+    if strict_limits or definition.extended_limits is None:
+        return definition.limits
+    return definition.extended_limits
+
+
+def _value_violates_limits(
+    value: float, limits: Limits, datatype: Optional[str] = None
+) -> Optional[str]:
+    """Return a concise violation message if ``value`` is non-finite or outside ``limits``."""
+    if not math.isfinite(value):
+        return "decoded physical value is non-finite (NaN/Inf)"
+    if limits.lower is not None and _limit_less(value, limits.lower, datatype):
+        return f"value {value:g} is below A2L lower limit {limits.lower_text or limits.lower}"
+    if limits.upper is not None and _limit_greater(value, limits.upper, datatype):
+        return f"value {value:g} exceeds A2L upper limit {limits.upper_text or limits.upper}"
+    return None
+
+
+def validate_patch_document_against_a2l(
+    document: ChangeDocument,
+    a2l_data: Optional[Mapping[str, Any]],
+    *,
+    strict_limits: bool = True,
+) -> List[ValidationIssue]:
+    """Validate every entry of ``document`` against A2L calibration rules and cross-symbol overlaps.
+
+    Used both at CDFX Patch JSON export time (R-CDFX-EXP.4..6) and at Flow Execution
+    runtime after Funnel ``${VAR}`` substitution so substituted values can never violate
+    A2L limits, enum tables, float finiteness, or overwrite neighboring A2L memory spans.
+    """
+    issues: List[ValidationIssue] = []
+    if document is None or not document.entries:
+        return issues
+
+    issues.extend(collision_issues(document.entries))
+    if not isinstance(a2l_data, Mapping) or not a2l_data:
+        return issues
+
+    _raw_lower, tag_index = _build_raw_tag_index(dict(a2l_data))
+    tag_spans: List[Tuple[str, int, int]] = [
+        (name, addr, addr + length)
+        for name, (addr, length) in tag_index.items()
+        if isinstance(addr, int) and isinstance(length, int) and length > 0
+    ]
+
+    exact_addr_symbols: Dict[int, str] = {}
+    for idx, entry in enumerate(document.entries):
+        if not entry.symbol:
+            e_start = entry.address
+            e_end = e_start + len(entry.encoded_bytes)
+            hits = [
+                (t_name, t_start, t_end)
+                for t_name, t_start, t_end in tag_spans
+                if t_start < e_end and e_start < t_end
+            ]
+            if len(hits) == 1 and hits[0][1] == e_start and hits[0][2] == e_end:
+                exact_addr_symbols[idx] = hits[0][0]
+
+    sym_names = [
+        *(e.symbol for e in document.entries if e.symbol),
+        *exact_addr_symbols.values(),
+    ]
+    definitions: Dict[str, Definition] = (
+        describe_definitions(sym_names, dict(a2l_data)) if sym_names else {}
+    )
+
+    for idx, entry in enumerate(document.entries):
+        e_start = entry.address
+        e_len = len(entry.encoded_bytes)
+        e_end = e_start + e_len
+
+        # 1. Cross-symbol A2L overlap check (R-CDFX-EXP.6)
+        overlapping_spans = [
+            (t_name, t_start, t_end)
+            for t_name, t_start, t_end in tag_spans
+            if t_start < e_end and e_start < t_end
+        ]
+        if entry.symbol:
+            bad_overlaps = [t_name for t_name, _, _ in overlapping_spans if t_name != entry.symbol]
+        else:
+            # An address-only entry matching one A2L symbol's exact span is clean
+            # for overlap (and validated against that symbol's A2L calibration rules
+            # below); spanning 2+ symbols or partially overwriting a symbol is an overlap.
+            if (
+                len(overlapping_spans) == 1
+                and overlapping_spans[0][1] == e_start
+                and overlapping_spans[0][2] == e_end
+            ):
+                bad_overlaps = []
+            else:
+                bad_overlaps = [t_name for t_name, _, _ in overlapping_spans]
+        if bad_overlaps:
+            shown = ", ".join(sorted(bad_overlaps)[:3])
+            issues.append(
+                ValidationIssue(
+                    severity=ValidationSeverity.ERROR,
+                    code=CHG_A2L_OVERLAP,
+                    artifact=CHANGES_ARTIFACT,
+                    message=(
+                        f"Range 0x{e_start:08X}..0x{e_end:08X} ({e_len} B) overlaps "
+                        f"A2L symbol(s): {shown}"
+                    ),
+                    address=e_start,
+                    symbol=entry.symbol,
+                )
+            )
+
+        effective_symbol = entry.symbol or exact_addr_symbols.get(idx)
+        if not effective_symbol:
+            continue
+
+        # 2. A2L definition & calibration value rule check (R-CDFX-EXP.5 / R-CDFX-EXP.9)
+        definition = definitions.get(effective_symbol)
+        if definition is None:
+            issues.append(
+                ValidationIssue(
+                    severity=ValidationSeverity.ERROR,
+                    code=CHG_A2L_RULE,
+                    artifact=CHANGES_ARTIFACT,
+                    message=f"Symbol '{effective_symbol}' is not defined in the loaded A2L",
+                    address=e_start,
+                    symbol=effective_symbol,
+                )
+            )
+            continue
+
+        if definition.shared_with:
+            issues.append(
+                ValidationIssue(
+                    severity=ValidationSeverity.ERROR,
+                    code=CHG_A2L_OVERLAP,
+                    artifact=CHANGES_ARTIFACT,
+                    message=(
+                        f"Symbol '{effective_symbol}' shares memory at 0x{e_start:08X} "
+                        f"with '{definition.shared_with}'"
+                    ),
+                    address=e_start,
+                    symbol=effective_symbol,
+                )
+            )
+
+        if definition.refusal is not None:
+            issues.append(
+                ValidationIssue(
+                    severity=ValidationSeverity.ERROR,
+                    code=CHG_A2L_RULE,
+                    artifact=CHANGES_ARTIFACT,
+                    message=f"A2L rule refusal for '{effective_symbol}': {definition.refusal.message}",
+                    address=e_start,
+                    symbol=effective_symbol,
+                )
+            )
+            continue
+
+        if definition.address != e_start or definition.byte_length != e_len:
+            issues.append(
+                ValidationIssue(
+                    severity=ValidationSeverity.ERROR,
+                    code=CHG_A2L_RULE,
+                    artifact=CHANGES_ARTIFACT,
+                    message=(
+                        f"Symbol '{effective_symbol}' span mismatch: patch writes {e_len} B at "
+                        f"0x{e_start:08X}, A2L expects {definition.byte_length} B at "
+                        f"{hex(definition.address) if definition.address is not None else 'none'}"
+                    ),
+                    address=e_start,
+                    symbol=effective_symbol,
+                )
+            )
+            continue
+
+        cand_mem = {e_start + offset: (b & 0xFF) for offset, b in enumerate(entry.encoded_bytes)}
+        active_limits = _active_limits_for(definition, strict_limits=strict_limits)
+
+        if definition.kind in ("number", "enum", "text"):
+            decoded = decode_definition(definition, dict(a2l_data), cand_mem)
+            if isinstance(decoded, Refusal):
+                issues.append(
+                    ValidationIssue(
+                        severity=ValidationSeverity.ERROR,
+                        code=CHG_A2L_RULE,
+                        artifact=CHANGES_ARTIFACT,
+                        message=f"A2L decode refused for '{effective_symbol}': {decoded.message}",
+                        address=e_start,
+                        symbol=effective_symbol,
+                    )
+                )
+                continue
+            if definition.kind == "number":
+                val = decoded.value
+                if not isinstance(val, (int, float)) or isinstance(val, bool):
+                    issues.append(
+                        ValidationIssue(
+                            severity=ValidationSeverity.ERROR,
+                            code=CHG_A2L_RULE,
+                            artifact=CHANGES_ARTIFACT,
+                            message=f"Symbol '{effective_symbol}' decoded to non-numeric value",
+                            address=e_start,
+                            symbol=effective_symbol,
+                        )
+                    )
+                else:
+                    lim_err = _value_violates_limits(float(val), active_limits, definition.datatype)
+                    if lim_err:
+                        issues.append(
+                            ValidationIssue(
+                                severity=ValidationSeverity.ERROR,
+                                code=CHG_A2L_RULE,
+                                artifact=CHANGES_ARTIFACT,
+                                message=f"Symbol '{effective_symbol}' violates A2L rule: {lim_err}",
+                                address=e_start,
+                                symbol=effective_symbol,
+                            )
+                        )
+            elif definition.kind == "enum":
+                valid_texts = {ee.text for ee in definition.enum_entries}
+                if valid_texts and decoded.value not in valid_texts:
+                    issues.append(
+                        ValidationIssue(
+                            severity=ValidationSeverity.ERROR,
+                            code=CHG_A2L_RULE,
+                            artifact=CHANGES_ARTIFACT,
+                            message=(
+                                f"Symbol '{effective_symbol}' raw value {decoded.stored} "
+                                "is not a valid A2L enum table entry"
+                            ),
+                            address=e_start,
+                            symbol=effective_symbol,
+                        )
+                    )
+            elif definition.kind == "text":
+                try:
+                    bytes(b & 0xFF for b in entry.encoded_bytes).rstrip(b"\x00").decode("utf-8")
+                except UnicodeDecodeError:
+                    issues.append(
+                        ValidationIssue(
+                            severity=ValidationSeverity.ERROR,
+                            code=CHG_A2L_RULE,
+                            artifact=CHANGES_ARTIFACT,
+                            message=f"Symbol '{effective_symbol}' bytes are not valid UTF-8 text",
+                            address=e_start,
+                            symbol=effective_symbol,
+                        )
+                    )
+        elif definition.kind in ("array", "curve", "map"):
+            decoded_vals = decode_values(definition, dict(a2l_data), cand_mem)
+            if isinstance(decoded_vals, Refusal):
+                issues.append(
+                    ValidationIssue(
+                        severity=ValidationSeverity.ERROR,
+                        code=CHG_A2L_RULE,
+                        artifact=CHANGES_ARTIFACT,
+                        message=f"A2L array/curve/map decode refused for '{effective_symbol}': {decoded_vals.message}",
+                        address=e_start,
+                        symbol=effective_symbol,
+                    )
+                )
+                continue
+            for elem_idx, elem in enumerate(decoded_vals.values):
+                val = getattr(elem, "value", elem)
+                if isinstance(val, (int, float)) and not isinstance(val, bool):
+                    lim_err = _value_violates_limits(float(val), active_limits, definition.datatype)
+                    if lim_err:
+                        issues.append(
+                            ValidationIssue(
+                                severity=ValidationSeverity.ERROR,
+                                code=CHG_A2L_RULE,
+                                artifact=CHANGES_ARTIFACT,
+                                message=f"Symbol '{effective_symbol}'[{elem_idx}] violates A2L rule: {lim_err}",
+                                address=e_start,
+                                symbol=effective_symbol,
+                            )
+                        )
+                        break
+
+    return issues
+
+
+def _sanitize_export_filename(raw_name: str, fallback_stem: str) -> str:
+    """Normalize an operator-supplied patch export filename to a safe basename ending in .json."""
+    cleaned_raw = str(raw_name or "").replace("\\", "/")
+    base = Path(cleaned_raw).name if cleaned_raw.strip() else ""
+    stem = Path(base).stem if base else fallback_stem
+    safe_stem = "".join(ch if (ch.isalnum() or ch in ("-", "_")) else "_" for ch in stem).strip("._")
+    if not safe_stem:
+        safe_stem = "cdfx_patch"
+    return f"{safe_stem}.json"
+
+
+def plan_cdfx_patch_export(
+    plan: CdfxImportPlan,
+    a2l_data: Optional[Mapping[str, Any]],
+    config: Optional[CdfxPatchExportConfig] = None,
+) -> CdfxPatchExportResult:
+    """Build and round-trip-verify a Patch Editor v2.0 JSON export from a reconciled CDFX plan."""
+    cfg = config or CdfxPatchExportConfig()
+
+    def _fail(diags: Sequence[str], *, exported: int = 0, held: int = 0, unch: int = 0, blk: int = 0) -> CdfxPatchExportResult:
+        return CdfxPatchExportResult(
+            ok=False,
+            json_text="",
+            funnel_defaults=(),
+            funnel_snippet="",
+            exported_count=exported,
+            held_warning_count=held,
+            skipped_unchanged_count=unch,
+            blocked_count=blk,
+            diagnostics=tuple(diags),
+        )
+
+    if plan is None or plan.refused:
+        return _fail(("CDFX plan is refused or missing — cannot export Patch JSON.",))
+    if not isinstance(a2l_data, Mapping) or not a2l_data:
+        return _fail(("No loaded A2L context — cannot verify A2L calibration rules for export.",))
+    if cfg.addressing not in ("symbol", "address"):
+        return _fail((f"Unsupported addressing mode: {cfg.addressing!r}",))
+
+    # Validate Funnel variable bindings (R-CDFX-EXP.3)
+    bindings: Dict[str, str] = {}
+    used_vars: Dict[str, str] = {}
+    for sym, raw_var in (cfg.funnel_bindings or {}).items():
+        var_name = str(raw_var or "").strip()
+        if not FUNNEL_NAME_RE.match(var_name):
+            return _fail(
+                (
+                    f"Invalid Funnel variable name {var_name!r} for '{sym}' — "
+                    "expected 1..32 uppercase letters, digits, or underscores.",
+                )
+            )
+        if var_name in used_vars and used_vars[var_name] != sym:
+            return _fail(
+                (
+                    f"Duplicate Funnel variable '{var_name}' bound to both "
+                    f"'{used_vars[var_name]}' and '{sym}'.",
+                )
+            )
+        used_vars[var_name] = sym
+        bindings[sym] = var_name
+
+    selected_items = _select_plan_items(plan, cfg.selected_names)
+    held_warn = 0
+    skipped_unch = 0
+    blocked_n = 0
+    accepted_items: List[CdfxImportItem] = []
+    accepted_entries: List[ChangeEntry] = []
+
+    for item in selected_items:
+        if item.status == CDFX_STATUS_BLOCKED or item.address is None or not item.encoded_bytes:
+            blocked_n += 1
+            continue
+        if cfg.changed_only and item.status == CDFX_STATUS_UNCHANGED:
+            skipped_unch += 1
+            continue
+        if cfg.strict_a2l and item.status == CDFX_STATUS_WARNING:
+            held_warn += 1
+            continue
+        candidate = ChangeEntry(
+            entry_type="bytes",
+            address=item.address,
+            encoded_bytes=item.encoded_bytes,
+            value=None,
+            symbol=(
+                item.short_name
+                if (cfg.addressing == "symbol" and item.can_stamp_symbol)
+                else None
+            ),
+        )
+        if _entry_collides(candidate, accepted_entries):
+            blocked_n += 1
+            continue
+        accepted_entries.append(candidate)
+        accepted_items.append(item)
+
+    if not accepted_entries:
+        return _fail(
+            (
+                f"0 eligible items to export (held warnings={held_warn}, "
+                f"skipped unchanged={skipped_unch}, blocked={blocked_n}).",
+            ),
+            held=held_warn,
+            unch=skipped_unch,
+            blk=blocked_n,
+        )
+
+    json_entries: List[Dict[str, Any]] = []
+    funnel_defaults: List[Tuple[str, str]] = []
+    for item, entry in zip(accepted_items, accepted_entries):
+        hex_str = " ".join(f"{b & 0xFF:02X}" for b in entry.encoded_bytes)
+        obj: Dict[str, Any] = {
+            "type": "bytes",
+            "address": f"0x{entry.address:08X}",
+        }
+        if cfg.addressing == "symbol" and entry.symbol:
+            obj["symbol"] = entry.symbol
+        var_name = bindings.get(item.short_name)
+        if var_name is not None:
+            obj["bytes"] = f"${{{var_name}}}"
+            funnel_defaults.append((var_name, hex_str))
+        else:
+            obj["bytes"] = hex_str
+        json_entries.append(obj)
+
+    payload = {
+        "format": FORMAT_ID,
+        "version": FORMAT_VERSION,
+        "kind": "change",
+        "encoding": "utf-8",
+        "value_mode": "text",
+        "entries": json_entries,
+    }
+    json_text = json.dumps(payload, indent=2) + "\n"
+    funnel_snippet = "\n".join(f"{k}={v}" for k, v in funnel_defaults)
+
+    # Round-trip verification (R-CDFX-EXP.4..6)
+    substituted, missing = substitute_funnel(json_text, funnel_defaults)
+    if missing:
+        return _fail(
+            (f"Round-trip Funnel verification failed: unresolved placeholder(s): {', '.join(missing)}",),
+            held=held_warn,
+            unch=skipped_unch,
+            blk=blocked_n,
+        )
+    a2l_ctx = dict(a2l_data) if cfg.addressing == "symbol" else None
+    parsed = parse_change_document(substituted, a2l_context=a2l_ctx)
+    parse_errors = [
+        f"[{i.code}] {i.message}"
+        for i in parsed.issues
+        if i.severity is ValidationSeverity.ERROR
+    ]
+    if parse_errors:
+        return _fail(
+            parse_errors,
+            held=held_warn,
+            unch=skipped_unch,
+            blk=blocked_n,
+        )
+
+    a2l_issues = validate_patch_document_against_a2l(
+        parsed,
+        a2l_data,
+        strict_limits=cfg.strict_a2l,
+    )
+    a2l_errors = [
+        f"[{i.code}] {i.message}"
+        for i in a2l_issues
+        if i.severity is ValidationSeverity.ERROR
+    ]
+    if a2l_errors:
+        return _fail(
+            a2l_errors,
+            held=held_warn,
+            unch=skipped_unch,
+            blk=blocked_n,
+        )
+
+    return CdfxPatchExportResult(
+        ok=True,
+        json_text=json_text,
+        funnel_defaults=tuple(funnel_defaults),
+        funnel_snippet=funnel_snippet,
+        exported_count=len(accepted_entries),
+        held_warning_count=held_warn,
+        skipped_unchanged_count=skipped_unch,
+        blocked_count=blocked_n,
+        diagnostics=(),
+    )
+
+
+def export_cdfx_to_patch_json(
+    plan: CdfxImportPlan,
+    a2l_data: Optional[Mapping[str, Any]],
+    base_dir: Path,
+    config: Optional[CdfxPatchExportConfig] = None,
+    *,
+    dest_dir: Optional[Path] = None,
+) -> CdfxPatchExportResult:
+    """Validate and atomically write a CDFX Patch JSON export into the workarea ``patches/`` home."""
+    cfg = config or CdfxPatchExportConfig()
+    planned = plan_cdfx_patch_export(plan, a2l_data, cfg)
+    if not planned.ok:
+        return planned
+
+    fallback_stem = Path(str(getattr(plan, "source_label", "") or "cdfx_patch")).stem
+    safe_name = _sanitize_export_filename(cfg.file_name, fallback_stem)
+    payload_bytes = planned.json_text.encode("utf-8")
+
+    stage_dir: Optional[Path] = None
+    try:
+        workarea = ensure_workarea(base_dir)
+        target_dir = dest_dir if dest_dir is not None else workarea / WORKAREA_PATCHES
+        stage_dir = _private_stage_dir(workarea)
+        staged = stage_dir / safe_name
+        staged.write_bytes(payload_bytes)
+        written = copy_into_workarea(staged, target_dir)
+    except (WorkareaContainmentError, OSError) as exc:
+        return replace(
+            planned,
+            ok=False,
+            diagnostics=planned.diagnostics + (f"[{MF_WRITE_CONTAINMENT}] {exc}",),
+            written_path=None,
+        )
+    finally:
+        if stage_dir is not None:
+            shutil.rmtree(stage_dir, ignore_errors=True)
+
+    return replace(planned, written_path=written)

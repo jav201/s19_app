@@ -4819,3 +4819,180 @@ StagingSheet #v2_verdict {
     color: $bg-base;
     text-style: bold;
 }
+
+/* ========================================================================== */
+/* Option E2 Dedicated 2-Column CDFX Export Patch JSON Modal (R-CDFX-EXP.13+) */
+/* ========================================================================== */
+
+#cdfx_exp_dialog {
+    width: 94%;
+    max-width: 128;
+    height: 90%;
+    max-height: 38;
+    background: $bg-panel;
+    border: round $accent-calm;
+    border-title-color: #969aad;      /* insight_style.DGRAY */
+    border-subtitle-color: #969aad;   /* insight_style.DGRAY */
+    padding: 0 1;
+}
+
+#cdfx_exp_gate_bar {
+    height: 1;
+    background: $odd-row;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+#cdfx_exp_opts {
+    height: 1;
+    margin-bottom: 1;
+}
+
+#cdfx_exp_opts Button.cdfx-exp-chip {
+    width: auto;
+    min-width: 8;
+    height: 1;
+    border: none;
+    background: $odd-row;
+    color: #969aad;                   /* insight_style.DGRAY */
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#cdfx_exp_opts Button.cdfx-exp-chip.-on {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#cdfx_exp_opts Button.cdfx-exp-chip:focus {
+    text-style: bold underline;
+}
+
+#cdfx_exp_funnel_badge {
+    width: auto;
+    height: 1;
+    background: $odd-row;
+    padding: 0 1;
+}
+
+#cdfx_exp_cols {
+    height: 1fr;
+}
+
+#cdfx_exp_left {
+    width: 55%;
+    height: 1fr;
+    border: round $rule;
+    border-title-color: #969aad;
+    border-subtitle-color: #969aad;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#cdfx_exp_table {
+    height: 1fr;
+    min-height: 6;
+    background: $bg-panel;
+}
+
+#cdfx_exp_var_row {
+    height: 1;
+    margin-top: 1;
+}
+
+#cdfx_exp_var_input {
+    width: 1fr;
+    height: 1;
+    border: none;
+    background: $rule;
+    color: $fg-base;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#cdfx_exp_var_row Button.cdfx-exp-mini-btn {
+    width: auto;
+    min-width: 8;
+    height: 1;
+    border: none;
+    background: $odd-row;
+    color: $accent-calm;
+    padding: 0 1;
+    margin-left: 1;
+}
+
+#cdfx_exp_var_row Button.cdfx-exp-mini-btn:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#cdfx_exp_funnel_scroll {
+    height: 6;
+    margin-top: 1;
+    background: $odd-row;
+    padding: 0 1;
+}
+
+#cdfx_exp_right {
+    width: 45%;
+    height: 1fr;
+    border: round $rule;
+    border-title-color: #969aad;
+    border-subtitle-color: #969aad;
+    padding: 0 1;
+}
+
+#cdfx_exp_json_scroll {
+    height: 1fr;
+    background: $bg-panel;
+}
+
+#cdfx_exp_status {
+    height: 1;
+    margin-top: 1;
+    padding: 0 1;
+    background: $odd-row;
+}
+
+#cdfx_exp_footer {
+    height: 1;
+    margin-top: 1;
+}
+
+#cdfx_exp_file_input {
+    width: 1fr;
+    height: 1;
+    border: none;
+    background: $rule;
+    color: $fg-base;
+    padding: 0 1;
+}
+
+#cdfx_exp_footer Button.cdfx-exp-foot-btn {
+    width: auto;
+    min-width: 10;
+    height: 1;
+    border: none;
+    background: $odd-row;
+    color: $fg-base;
+    padding: 0 1;
+    margin-left: 1;
+}
+
+#cdfx_exp_footer Button.cdfx-exp-foot-btn.-primary {
+    background: #54efae;              /* insight_style.GREEN */
+    color: $bg-base;
+    text-style: bold;
+}
+
+#cdfx_exp_footer Button.cdfx-exp-foot-btn.-primary:disabled {
+    background: $rule;
+    color: #969aad;
+    text-style: none;
+}
+
+#cdfx_exp_footer Button.cdfx-exp-foot-btn:focus {
+    text-style: bold underline;
+}

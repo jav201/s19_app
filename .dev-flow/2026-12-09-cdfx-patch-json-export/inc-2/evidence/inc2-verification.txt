@@ -1,0 +1,46 @@
+=== Inc 2 Verification Evidence (2026-12-09-cdfx-patch-json-export) ===
+Branch: feat/cdfx-patch-json-export (base 7461db7fa, Inc 1 a1cedfc9d)
+Source files touched (2/4):
+  - s19_app/tui/services/flow_execution_service.py (C-7 pure)
+  - s19_app/tui/services/cdfx_import_service.py (C-7 pure)
+
+1. TDD RED (before Inc 2 edits):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_flow_funnel_a2l_guard.py -v --tb=line
+   Result:  3 failed, 1 passed (R-CDFX-EXP.12 baseline guard) in 0.27s
+
+2. TDD GREEN (after Inc 2 implementation):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_flow_funnel_a2l_guard.py tests/test_cdfx_patch_export.py -v
+   Result:  12 passed in 0.35s
+   Nodes:
+     PASSED tests/test_flow_funnel_a2l_guard.py::test_r_cdfx_exp_9_funnel_a2l_calibration_rule_blocks_execution
+     PASSED tests/test_flow_funnel_a2l_guard.py::test_r_cdfx_exp_10_funnel_cross_symbol_overlap_blocks_and_deduplicates_collisions
+     PASSED tests/test_flow_funnel_a2l_guard.py::test_r_cdfx_exp_11_multi_variant_funnel_and_patch_a2l_override_parity
+     PASSED tests/test_flow_funnel_a2l_guard.py::test_r_cdfx_exp_12_non_funnel_no_a2l_regression_and_c7_purity
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_1_delta_and_strict_a2l_gate_filtering
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_2_symbol_vs_address_mode_json_emission
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_3_funnel_parameterization_validation_and_companion_snippet
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_4_round_trip_substitution_and_parse_verification
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_5_validate_a2l_calibration_rules_catches_funnel_violations
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_6_cross_symbol_a2l_overlap_detection
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_7_atomic_contained_export_to_patches_and_refusal_writes_nothing
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_8_cdfx_import_service_stays_c7_pure
+
+3. Negative-Control Mutant Battery (5/5 semantic mutants KILLED):
+   M9a (R-CDFX-EXP.9 exact-span address-only lookup disabled): KILLED -> test_r_cdfx_exp_9_funnel_a2l_calibration_rule_blocks_execution
+   M9b (R-CDFX-EXP.9 strict_limits=False):                     KILLED -> test_r_cdfx_exp_9_funnel_a2l_calibration_rule_blocks_execution
+   M10 (R-CDFX-EXP.10 collision dedup disabled):               KILLED -> test_r_cdfx_exp_10_funnel_cross_symbol_overlap_blocks_and_deduplicates_collisions
+   M11 (R-CDFX-EXP.11 runtime Funnel A2L guard bypassed):      KILLED -> test_r_cdfx_exp_11_multi_variant_funnel_and_patch_a2l_override_parity
+   M12 (R-CDFX-EXP.12 C-7 textual import introduced):          KILLED -> test_r_cdfx_exp_12_non_funnel_no_a2l_regression_and_c7_purity
+
+4. Flow / Funnel / CDFX / Law-Guard Regression Sweeps:
+   - test_flow_funnel_a2l_guard.py + test_cdfx_patch_export.py + test_flow_funnel_b96.py + test_b99_patch_truth.py + test_changes_symbol_entries.py + test_b101_flow_ext_copy.py + test_id_registry.py + test_tc079_5c_hue_census_is_complete: 145 passed, 3 skipped (Windows-only skipif in test_b101_flow_ext_copy.py:563,796,1268) in 32.73s
+   - tests/test_b97_flow_execution.py: 75 passed in 326.89s
+   - tests/test_b102_flow_block_edit.py: 34 passed in 77.11s
+   - Repo-wide *cdfx*.py: 16 passed in 11.04s
+   - tests/test_flow_report_composer_f2.py: 8 passed in 0.28s
+   - tests/test_flow_a2b_b94.py: 13 passed in 0.25s
+   - tui_lint.py s19_app/tui/services/flow_execution_service.py s19_app/tui/services/cdfx_import_service.py --strict: 0 error(s), 0 warning(s)
+
+5. Traceability Gate:
+   Command: python trace_check.py --base a1cedfc9d --src s19_app --req .dev-flow/2026-12-09-cdfx-patch-json-export/inc-2/01-requirements.md
+   Result:  trace_check: 1 US, 4 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, 0 gap(s)

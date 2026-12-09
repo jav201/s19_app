@@ -1,0 +1,38 @@
+=== Inc 1 Verification Evidence (2026-12-09-cdfx-patch-json-export) ===
+Branch: feat/cdfx-patch-json-export (base 7461db7fa)
+Source files touched (1/4): s19_app/tui/services/cdfx_import_service.py (C-7 pure)
+
+1. TDD RED (before Inc 1 edits):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_cdfx_patch_export.py -v --tb=line
+   Result:  7 failed, 1 passed (C-7 purity check) in 0.26s
+
+2. TDD GREEN (after Inc 1 implementation):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_cdfx_patch_export.py -v
+   Result:  8 passed in 0.25s
+   Nodes:
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_1_delta_and_strict_a2l_gate_filtering
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_2_symbol_vs_address_mode_json_emission
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_3_funnel_parameterization_validation_and_companion_snippet
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_4_round_trip_substitution_and_parse_verification
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_5_validate_a2l_calibration_rules_catches_funnel_violations
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_6_cross_symbol_a2l_overlap_detection
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_7_atomic_contained_export_to_patches_and_refusal_writes_nothing
+     PASSED tests/test_cdfx_patch_export.py::test_r_cdfx_exp_8_cdfx_import_service_stays_c7_pure
+
+3. Negative-Control Mutant Battery (8/8 semantic mutants KILLED):
+   M1 (R-CDFX-EXP.1): KILLED -> test_r_cdfx_exp_1_delta_and_strict_a2l_gate_filtering
+   M2 (R-CDFX-EXP.2): KILLED -> test_r_cdfx_exp_2_symbol_vs_address_mode_json_emission
+   M3 (R-CDFX-EXP.3): KILLED -> test_r_cdfx_exp_3_funnel_parameterization_validation_and_companion_snippet
+   M4 (R-CDFX-EXP.4): KILLED -> test_r_cdfx_exp_4_round_trip_substitution_and_parse_verification
+   M5 (R-CDFX-EXP.5): KILLED -> test_r_cdfx_exp_5_validate_a2l_calibration_rules_catches_funnel_violations
+   M6 (R-CDFX-EXP.6): KILLED -> test_r_cdfx_exp_6_cross_symbol_a2l_overlap_detection
+   M7 (R-CDFX-EXP.7): KILLED -> test_r_cdfx_exp_7_atomic_contained_export_to_patches_and_refusal_writes_nothing
+   M8 (R-CDFX-EXP.8): KILLED -> test_r_cdfx_exp_8_cdfx_import_service_stays_c7_pure
+
+4. Law Guards & Existing CDFX Suites:
+   - test_cdfx_*.py + test_id_registry.py + test_tc079_5c_hue_census_is_complete: 27 passed in 4.19s
+   - Repo-wide *cdfx*.py + test_id_registry.py + test_tc079_5c_hue_census_is_complete: 29 passed in 14.71s
+
+5. Traceability Gate:
+   Command: python trace_check.py --base 7461db7fa --src s19_app --req .dev-flow/2026-12-09-cdfx-patch-json-export/inc-1/01-requirements.md
+   Result:  trace_check: 2 US, 8 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, 0 gap(s)
