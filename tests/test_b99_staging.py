@@ -2224,6 +2224,15 @@ _FINAL_NAME_ALLOWLIST = {
     "s19_app/tui/services/report_hub_service.py": frozenset(
         {"_write_bytes_atomic"}
     ),
+    # batch-2026-12-09-cdfx-patch-json-export & batch-2026-12-09-full-cal-compare:
+    # both patch JSON exporters write bytes exclusively into a freshly created
+    # _private_stage_dir and place into patches/ via copy_into_workarea (HLR-155).
+    "s19_app/tui/services/cdfx_import_service.py": frozenset(
+        {"export_cdfx_to_patch_json"}
+    ),
+    "s19_app/tui/services/full_calibration_compare_service.py": frozenset(
+        {"export_compare_deltas_to_patch_json"}
+    ),
     "s19_app/tui/services/before_after_service.py": frozenset(
         {"_remove_orphan_markdown"}
     ),

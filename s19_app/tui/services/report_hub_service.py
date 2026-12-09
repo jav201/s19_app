@@ -47,6 +47,8 @@ from .artifact_diff_report_service import (
     generate_a2l_diff_report_html,
     generate_cdfx_import_report,
     generate_cdfx_import_report_html,
+    generate_full_cal_compare_report,
+    generate_full_cal_compare_report_html,
     generate_mac_diff_report,
     generate_mac_diff_report_html,
 )
@@ -74,13 +76,14 @@ from .report_service import (
     generate_project_report,
 )
 
-#: Deterministic order of all seven report families exposed by the Reports Hub.
+#: Deterministic order of all eight report families exposed by the Reports Hub.
 REPORT_HUB_IDS: Tuple[str, ...] = (
     "project",
     "before_after",
     "ab_diff",
     "mac_diff",
     "a2l_diff",
+    "full_cal_compare",
     "cdfx_import",
     "flow_run",
 )
@@ -95,7 +98,8 @@ FLOW_REPORT_STEM = "flow-report"
 REPORT_HUB_FILENAME_REGEX = re.compile(
     r"^(\d{8}T\d{6}Z)(?:-(\d{2}))?-"
     r"(?:report|diff-report|before-after-report|mac-diff-report|"
-    r"a2l-diff-report|cdfx-import-report|flow-report|chain-set-report)"
+    r"a2l-diff-report|full-cal-compare-report|cdfx-import-report|"
+    r"flow-report|chain-set-report)"
     r"\.(?:md|html)\Z"
 )
 
@@ -184,6 +188,7 @@ class ReportSessionSnapshot:
     ab_diff_check_spec_name: str = ""
     mac_compare_result: Any = None
     a2l_compare_result: Any = None
+    full_cal_compare_result: Any = None
     cdfx_import_plan: Any = None
     flow_run_result: Any = None
     flow_run_name: str = "flow"
@@ -542,6 +547,35 @@ def _evaluate_a2l_diff_entry(snapshot: ReportSessionSnapshot) -> ReportCatalogEn
     )
 
 
+def _evaluate_full_cal_compare_entry(
+    snapshot: ReportSessionSnapshot,
+) -> ReportCatalogEntry:
+    """Build the catalog entry for ``full_cal_compare``."""
+    result = snapshot.full_cal_compare_result
+    available = False
+    if result is None:
+        reason = "No Full Calibration Set Compare result in current session."
+    elif getattr(result, "refused", False):
+        reason = "Latest Full Calibration Set Compare result was refused."
+    else:
+        available = True
+        row_count = len(getattr(result, "rows", ()))
+        counts = getattr(result, "counts", {}) or {}
+        val_changed = counts.get("val_changed", 0)
+        reason = (
+            f"Ready — Full Cal Compare ({row_count} symbol(s), {val_changed} value delta(s))."
+        )
+    return ReportCatalogEntry(
+        report_id="full_cal_compare",
+        title="Full Calibration Set Compare Dossier (H2)",
+        category="Compare",
+        available=available,
+        reason=reason,
+        supports_md=True,
+        supports_html=True,
+    )
+
+
 def _evaluate_cdfx_import_entry(
     snapshot: ReportSessionSnapshot,
 ) -> ReportCatalogEntry:
@@ -636,6 +670,7 @@ def build_report_catalog(
         _evaluate_ab_diff_entry(snapshot),
         _evaluate_mac_diff_entry(snapshot),
         _evaluate_a2l_diff_entry(snapshot),
+        _evaluate_full_cal_compare_entry(snapshot),
         _evaluate_cdfx_import_entry(snapshot),
         _evaluate_flow_run_entry(snapshot),
     )
@@ -1379,6 +1414,20 @@ def _dispatch_single_report(
             snapshot.a2l_compare_result,
             generate_a2l_diff_report,
             generate_a2l_diff_report_html,
+            snapshot,
+            fmt,
+            dest_dir,
+            use_explicit_dest,
+            clock,
+            writers,
+            written_paths,
+        )
+    if report_id == "full_cal_compare":
+        return _generate_artifact_item(
+            "full_cal_compare",
+            snapshot.full_cal_compare_result,
+            generate_full_cal_compare_report,
+            generate_full_cal_compare_report_html,
             snapshot,
             fmt,
             dest_dir,

@@ -298,11 +298,11 @@ def test_r_rpt_hub_8_9_10_11_end_to_end(tmp_path: Path) -> None:
     assert out["after_close_workspace_visible"] is True, "#rpt_hub_close_button did not restore prior rail screen"
 
     # R-RPT-HUB.9 assertions
-    assert out["catalog_row_count"] == 7, f"Expected 7 catalog rows, got {out['catalog_row_count']}"
+    assert out["catalog_row_count"] == 8, f"Expected 8 catalog rows, got {out['catalog_row_count']}"
     ready_rows = [r for r in out["catalog_rows_text"] if "READY" in r]
     na_rows = [r for r in out["catalog_rows_text"] if "N/A" in r]
     assert len(ready_rows) == 2, f"Expected 2 READY rows (MAC & A2L), got {out['catalog_rows_text']}"
-    assert len(na_rows) == 5, f"Expected 5 N/A rows, got {out['catalog_rows_text']}"
+    assert len(na_rows) == 6, f"Expected 6 N/A rows, got {out['catalog_rows_text']}"
     assert all("[x]" in r for r in ready_rows), (
         f"Expected '[x]' selection markers on available rows: {ready_rows}"
     )

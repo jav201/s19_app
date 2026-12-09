@@ -1,0 +1,45 @@
+Inc 2 Verification Evidence — 2026-12-09-full-cal-compare (feat/full-cal-compare)
+================================================================================
+
+1. TDD RED (before implementation):
+   pytest tests/test_full_cal_compare_report.py -v --tb=line
+   Result: 4 failed, 1 passed in 0.31s (ImportError / missing full_cal_compare in REPORT_HUB_IDS)
+
+2. TDD GREEN (after implementing Option H2 HTML + MD reports & Reports Hub registration):
+   pytest tests/test_full_cal_compare_report.py -v
+   - test_r_full_cmp_9_h2_html_dossier_structure_svgs_and_refusals PASSED
+   - test_r_full_cmp_10_h2_html_zero_script_zero_cdn_and_c17_escaping PASSED
+   - test_r_full_cmp_11_markdown_report_complete_and_sanitized PASSED
+   - test_r_full_cmp_12_reports_hub_catalog_batch_and_recent_scan PASSED
+   - test_r_full_cmp_13_c7_purity_report_services PASSED
+   Result: 5 passed in 0.34s
+
+3. Semantic Negative-Control Mutants (M9..M13):
+   - M9  (test_r_full_cmp_9_h2_html_dossier_structure_svgs_and_refusals): KILLED (rc=1)
+   - M10 (test_r_full_cmp_10_h2_html_zero_script_zero_cdn_and_c17_escaping): KILLED (rc=1)
+   - M11 (test_r_full_cmp_11_markdown_report_complete_and_sanitized): KILLED (rc=1)
+   - M12 (test_r_full_cmp_12_reports_hub_catalog_batch_and_recent_scan): KILLED (rc=1)
+   - M13 (test_r_full_cmp_13_c7_purity_report_services): KILLED (rc=1)
+   TOTAL MUTANTS KILLED: 5/5
+
+4. Regression Suite & Repo Law Guards:
+   pytest tests/test_tui_report_hub.py tests/test_full_cal_compare_report.py \
+          tests/test_report_hub_service.py tests/test_id_registry.py \
+          tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete \
+          tests/test_tui_patch_json.py::test_tc079_5_magenta_hue_distance \
+          tests/test_b99_staging.py::test_tc_b99_13_no_final_name_replace_outside_placement -q
+   Result: 27 passed in 13.95s
+   pytest tests/test_mac_compare_service.py tests/test_a2l_compare_service.py tests/test_cdfx_service.py -q
+   Result: 21 passed in 0.53s
+
+5. TUI Lint:
+   python ~/.agents/skills/tui-design/scripts/tui_lint.py \
+     s19_app/tui/services/artifact_diff_report_service.py \
+     s19_app/tui/services/report_hub_service.py --strict
+   Result: tui_lint: 0 error(s), 0 warning(s)
+
+6. Trace Check (Inc 1 + Inc 2 cumulative):
+   python ~/.agents/skills/dev-flow/trace_check.py --base 62661e616 --src s19_app \
+     --req .dev-flow/2026-12-09-full-cal-compare/inc-1/01-requirements.md \
+           .dev-flow/2026-12-09-full-cal-compare/inc-2/01-requirements.md
+   Result: trace_check: 3 US, 13 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, 0 gap(s)
