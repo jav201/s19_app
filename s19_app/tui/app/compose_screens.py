@@ -16,6 +16,7 @@ from ..screens_directionb import (
 )
 from ..screens_directionb.a2l_compare import A2lComparePanel
 from ..screens_directionb.cdfx_import import CdfxImportPanel
+from ..screens_directionb.full_cal_compare import FullCalComparePanel
 from ..screens_directionb.mac_compare import DiffHubHeader, MacComparePanel
 from ..crc_designer_view import CrcDesignerPanel
 from ..issues_view import GroupedIssuesPanel
@@ -640,6 +641,7 @@ class ComposeScreensMixin:
             AbDiffPanel(check_files=self._scan_spec_files()),
             A2lComparePanel(),
             MacComparePanel(),
+            FullCalComparePanel(),
             id="screen_diff",
             classes="db-screen hidden",
         )
