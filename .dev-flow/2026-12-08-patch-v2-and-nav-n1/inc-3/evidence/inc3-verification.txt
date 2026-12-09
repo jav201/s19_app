@@ -1,0 +1,39 @@
+=== Inc 3 Verification Evidence (2026-12-08-patch-v2-and-nav-n1) ===
+Branch: feat/patch-v2-and-nav-n1 (base bc2fe3e7d)
+Source files touched (2/4):
+  - s19_app/tui/top_menu.py (new — presentational TopMenuBar, TopDropdown, NAV_GROUPS)
+  - s19_app/tui/window_help.py (added N1 top menubar navigation step in workspace help)
+
+1. TDD RED (before s19_app/tui/top_menu.py existed):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_top_menu.py -v --tb=line
+   Result:  6 failed in 0.25s (ModuleNotFoundError: No module named 's19_app.tui.top_menu')
+
+2. TDD GREEN (after implementing s19_app/tui/top_menu.py + window_help.py):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_top_menu.py -v
+   Result:  6 passed in 0.98s
+   Nodes:
+     PASSED tests/test_top_menu.py::test_r_nav_n1_1_taxonomy_matches_screen_container_ids_and_safe_glyphs
+     PASSED tests/test_top_menu.py::test_r_nav_n1_2_menubar_single_row_active_group_crumb_and_folder_chip
+     PASSED tests/test_top_menu.py::test_r_nav_n1_3_menubar_posts_presentational_messages
+     PASSED tests/test_top_menu.py::test_r_nav_n1_4_floating_dropdown_zero_reflow_and_repeated_group_switching
+     PASSED tests/test_top_menu.py::test_r_nav_n1_5_dropdown_selection_keyboard_nav_escape_and_c17_scrubbing
+     PASSED tests/test_top_menu.py::test_r_nav_n1_6_help_documentation_c7_purity_and_zero_raw_hex
+
+3. Negative-Control Mutant Battery (6/6 semantic mutants KILLED):
+   M15 (R-NAV-N1.1): KILLED -> test_r_nav_n1_1_taxonomy_matches_screen_container_ids_and_safe_glyphs, test_r_nav_n1_4_floating_dropdown_zero_reflow_and_repeated_group_switching
+   M16 (R-NAV-N1.2): KILLED -> test_r_nav_n1_2_menubar_single_row_active_group_crumb_and_folder_chip
+   M17 (R-NAV-N1.3): KILLED -> test_r_nav_n1_3_menubar_posts_presentational_messages
+   M18 (R-NAV-N1.4): KILLED -> test_r_nav_n1_4_floating_dropdown_zero_reflow_and_repeated_group_switching
+   M19 (R-NAV-N1.5): KILLED -> test_r_nav_n1_5_dropdown_selection_keyboard_nav_escape_and_c17_scrubbing
+   M20 (R-NAV-N1.6): KILLED -> test_r_nav_n1_6_help_documentation_c7_purity_and_zero_raw_hex
+
+4. Regression & Law-Guard Suites:
+   - Full help & law-guard run: 75/75 + 2 pinned-copy supersessions updated (tests/test_window_usage_help.py, tests/support/help_copy_i14.py) -> re-verified 22/22 passed in 8.90s (includes TC-707 copy/numbering, id_registry, hue census, patch help completeness, and all 6 Inc 3 tests).
+
+5. TUI Static Lint:
+   Command: tui_lint.py s19_app/tui/top_menu.py s19_app/tui/window_help.py --strict
+   Result:  tui_lint: 0 error(s), 0 warning(s)
+
+6. Traceability Gate:
+   Command: trace_check.py --base bc2fe3e7d --src s19_app --req .dev-flow/2026-12-08-patch-v2-and-nav-n1/inc-3/01-requirements.md
+   Result:  trace_check: 2 US, 6 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, 0 gap(s)

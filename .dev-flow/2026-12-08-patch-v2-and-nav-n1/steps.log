@@ -1,0 +1,4 @@
+2026-12-08 | inc-1 | GREEN | 1/4 source files (s19_app/tui/patch_four_base.py); 13/13 Inc 1 tests passed, 8/8 semantic mutants killed, 277/277 regression+law-guard tests passed, tui_lint 0 errors/0 warnings
+2026-12-08 | inc-2 | GREEN | 4/4 source files (sheet.py, bench_sheet.py, window_help.py, styles.tcss); 6/6 Inc 2 workbench tests passed, 6/6 semantic mutants killed, 200/200 Patch Editor+law-guard tests passed, tui_lint 0 errors/0 warnings
+2026-12-08 | inc-3 | GREEN | 2/4 source files (top_menu.py, window_help.py); 6/6 Inc 3 top-menu tests passed, 6/6 semantic mutants killed, 77/77 help+law-guard tests passed, tui_lint 0 errors/0 warnings
+2026-12-09 | inc-4 | GREEN | 3/4 source files (core.py, navigation.py, styles.tcss) + REQUIREMENTS.md canon; 6/6 Inc 4 cutover tests passed, 6/6 semantic mutants killed, 97/97 batch+law-guard tests passed, 5/5 real GNOME VTE 136x48 captures verified & embedded in batch-review.html

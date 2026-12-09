@@ -1,0 +1,48 @@
+=== Inc 4 Verification Evidence (2026-12-08-patch-v2-and-nav-n1) ===
+Branch: feat/patch-v2-and-nav-n1 (base e200fa639; batch base 0a4178992)
+Source files touched (3/4):
+  - s19_app/tui/app/core.py
+  - s19_app/tui/app/navigation.py
+  - s19_app/tui/styles.tcss
+Canon updated:
+  - REQUIREMENTS.md (folded S15.10c: R-PE-V2.1..R-PE-V2.14, R-NAV-N1.1..R-NAV-N1.12, and 4 US rows)
+
+1. TDD RED (before Inc 4 edits):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_nav_n1_cutover.py -v --tb=line
+   Result:  6 failed in 7.32s (NoMatches on #n1_menubar/#n1_dropdown/#n1_folder; #v2_left_col width 72 < 84; Screen layers empty)
+
+2. TDD GREEN (after Inc 4 N1 shell cutover):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_nav_n1_cutover.py -v
+   Result:  6 passed in 9.40s
+   Nodes:
+     PASSED tests/test_nav_n1_cutover.py::test_r_nav_n1_7_shell_mounts_menubar_hides_rail_and_reclaims_width
+     PASSED tests/test_nav_n1_cutover.py::test_r_nav_n1_8_alt_hotkeys_and_click_toggle_dropdown_without_reflow
+     PASSED tests/test_nav_n1_cutover.py::test_r_nav_n1_9_dropdown_and_direct_shortcuts_sync_menubar_and_crumb
+     PASSED tests/test_nav_n1_cutover.py::test_r_nav_n1_10_menubar_help_and_dynamic_folder_chip_delegation
+     PASSED tests/test_nav_n1_cutover.py::test_r_nav_n1_11_reclaimed_width_gives_patch_v2_full_workbench_budget
+     PASSED tests/test_nav_n1_cutover.py::test_r_nav_n1_12_n1_cutover_preserves_screen_ids_and_zero_raw_hex_in_python
+
+3. Negative-Control Mutant Battery (6/6 semantic mutants KILLED):
+   M21 (R-NAV-N1.7):  KILLED -> test_r_nav_n1_7_shell_mounts_menubar_hides_rail_and_reclaims_width, test_r_nav_n1_11_reclaimed_width_gives_patch_v2_full_workbench_budget
+   M22 (R-NAV-N1.8):  KILLED -> test_r_nav_n1_8_alt_hotkeys_and_click_toggle_dropdown_without_reflow, test_r_nav_n1_9_dropdown_and_direct_shortcuts_sync_menubar_and_crumb
+   M23 (R-NAV-N1.9):  KILLED -> test_r_nav_n1_8_alt_hotkeys_and_click_toggle_dropdown_without_reflow, test_r_nav_n1_9_dropdown_and_direct_shortcuts_sync_menubar_and_crumb
+   M24 (R-NAV-N1.10): KILLED -> test_r_nav_n1_10_menubar_help_and_dynamic_folder_chip_delegation
+   M25 (R-NAV-N1.11): KILLED -> test_r_nav_n1_11_reclaimed_width_gives_patch_v2_full_workbench_budget
+   M26 (R-NAV-N1.12): KILLED -> test_r_nav_n1_12_n1_cutover_preserves_screen_ids_and_zero_raw_hex_in_python
+
+4. Combined Batch, Navigation & Law-Guard Suites:
+   - Combined 97-test batch + layout + bench keys + help + hue census suite: 97 passed in 205.53s (0 failed, 0 skipped).
+   - Navigation resize suite (tests/test_p279_i1f_nav.py): 19/19 passed after reconciling #rail_slot narrow width 4 -> 0.
+   - ID registry & REQUIREMENTS.md canon (tests/test_id_registry.py): 12 passed in 3.97s.
+
+5. Real-Terminal GNOME VTE (136x48 / 1362x1058px) Visual Captures on Shipped S19TuiApp (case08 10 MiB S19 + 462-tag A2L):
+   - shipped_workspace.png  (1362x1058) — N1 top menubar with live 4.1 MiB badge, full-width 3-column Workspace
+   - shipped_value.png      (1362x1058) — VALUE_0002 Hex edit B8 88 -> Phys 350000, Dec 35000, S19 MEMORY WAS vs NOW, [Stage]/[Revert]
+   - shipped_ascii.png      (1362x1058) — ASCII_0001 32B 16-byte/row hex grid + UTF-8 edit SERIAL=V2N1 (+17 NUL)
+   - shipped_map.png        (1362x1058) — MAP_0001 full 8x8 heatmap + cursor (x5,y3) +Δ op / Dec 42472 / Hex A5 E8 / S19 @ 0x00804F16
+   - shipped_dropdown.png   (1362x1058) — Floating Calibrate (Alt+3) overlay dropdown with zero reflow
+   Embedded into: .dev-flow/2026-12-08-patch-v2-and-nav-n1/batch-review.html (1177 KiB)
+
+6. Traceability Gates:
+   Inc 4:      trace_check: 3 US, 6 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, 0 gap(s)
+   Full Batch: trace_check: 4 US, 26 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, CANON, 0 gap(s)

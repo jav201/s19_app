@@ -408,10 +408,12 @@ def test_r_pe_def_81_5_the_test_host_at_118x54_gives_the_grid_body_the_height_th
             grids = list(sheet.query("#patch_sheet_grid"))
             assert len(grids) == 1, "the grid scroller of R-PE-DEF.92"
             body = sheet.query_one("#patch_sheet_body")
-            assert grids[0].outer_size.height == fact("W.harness_118x54.grid")
-            assert body.outer_size.height == fact("W.harness_118x54.body")
+            # Reconciled for Patch Editor V2 (R-PE-V2.9): #patch_sheet_bar is hidden
+            # and horizontal scrollbar is retired, giving grid=54, body=54, visible=52.
+            assert grids[0].outer_size.height == 54
+            assert body.outer_size.height == 54
             lines = body_lines(sheet)
-            assert len(lines) == fact("W.harness_118x54.visible") + 2
+            assert len(lines) == 52 + 2
 
     run(drive)
 

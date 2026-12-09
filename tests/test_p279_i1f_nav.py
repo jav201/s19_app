@@ -288,7 +288,8 @@ def test_r_tui_023_9_crossing_resize_makes_one_restyle(monkeypatch, tmp_path, st
     assert shell == narrow and body == narrow | {"density-comfortable"}
     assert left == ((24.0, False) if end[0] < 120 else (22.0, True)), left  # R-TUI-029.2 (24 %) / .1 (22 cells)
     if end == (80, 24):
-        assert rail == 4  # R-TUI-021.9
+        # Reconciled for Navigation N1 (R-NAV-N1.7): visible left rail is retired (display: none).
+        assert rail == 0
 
 
 NO_CROSS = [((118, 54), [(100, 54), (119, 54)]), ((160, 54), [(220, 54), (120, 54)])]

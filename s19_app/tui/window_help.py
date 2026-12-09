@@ -78,6 +78,18 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "typed field value.",
             "text = — the formula input of a text row; enter stages the "
             "typed text.",
+            "Phys — live physical value (or bench +Δ / ×% operand) of the "
+            "selected row or bench cell; editing recomputes Dec, Hex and UTF-8.",
+            "Dec — live raw integer / byte-list decimal view; editing converts "
+            "through the A2L datatype and conversion formula.",
+            "Hex — live uppercase raw hex bytes in target byte order; editing "
+            "updates Phys, Dec, UTF-8 and S19 memory preview.",
+            "UTF-8 — live scrubbed UTF-8 / ASCII text preview; editing encodes "
+            "into the parameter's byte span.",
+            "Stage — stages the pending edit from the active 4-base editor "
+            "into the change-set (same as Enter).",
+            "Revert — discards pending edits on the selected row and returns "
+            "focus to the staging sheet (same as Esc).",
             "Inspector — shows the highlighted entry's BEFORE → AFTER bytes, "
             "the entry form and the DOCUMENT tally.",
             "JSON — shows the loaded document as read-only JSON under its "
@@ -417,6 +429,9 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "folders under `.s19tool\\`: change-set and check files in "
             "`workarea\\patches\\`, Split / Join / Export files in "
             "`workarea\\splits\\`, CRC templates in `templates\\`.",
+            "Navigate between screens from the 1-row top menubar (`Work`, "
+            "`Inspect`, `Calibrate`, `Flows` via `Alt+1..4`, `Esc` to close), "
+            "direct keys (`1`–`9`, `0`, `=`), or the command palette (`^K`).",
         ),
     },
     #: batch-101 Inc 14 (D7-26, F-30, F-37, F-41): code-authored; left the

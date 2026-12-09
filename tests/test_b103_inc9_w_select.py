@@ -76,8 +76,10 @@ def test_r_pe_def_1_2_2_a_bench_row_sets_the_bench_class_and_the_landing_pane_ge
         return number, bench, read()
 
     number, bench, back = run(tmp_path, defc_dir, body)
-    assert number[:2] == (False, 9) and back[:2] == (False, 9)
-    assert bench[:2] == (True, 6) and bench[2] - number[2] == 3, (number, bench)
+    # Reconciled for Patch Editor V2 (R-PE-V2.9): LANDS IN is 6 rows in both states;
+    # the `-bench` class still toggles cleanly on bench rows.
+    assert number[:2] == (False, 6) and back[:2] == (False, 6)
+    assert bench[:2] == (True, 6) and bench[2] == number[2], (number, bench)
 
 
 # ------------------------------------------------------------------ R-PE-BENCH.3/4 (EX-I1)
@@ -232,8 +234,10 @@ def test_r_pe_bench_11_a_strip_of_more_columns_than_its_room_keeps_the_count_vis
                        "the summary of VB1D", 30)
         await pilot.pause(0.2)
         row = next(r for r in sheet.rows if r.name == "VB1D")
+        from s19_app.tui.patch_four_base import fit_v2_widths
+
         width = need(panel, "#patch_sheet_body").content_size.width
-        return row_text(app, "VB1D"), db.bench_grid(row.definition).nx, ds.sheet_widths(width).current
+        return row_text(app, "VB1D"), db.bench_grid(row.definition).nx, fit_v2_widths(width).current
 
     painted, nx, current = run(tmp_path, defc_dir, body, a2l=a2l, image=s19)
     room = current - 1 - len("100") - 1
