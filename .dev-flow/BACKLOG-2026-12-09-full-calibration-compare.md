@@ -33,6 +33,9 @@ Compare two complete ECU calibration artifact sets side by side — either **Set
    - Export selected calibration deltas (A → B or B → A) directly into a reusable `s19app-changeset` v2.0 `.json` patch file (with optional Funnel `${VAR}` parameterization and strict A2L rule + cross-symbol overlap validation against the target set's A2L), and
    - Generate a standalone **Full Calibration Compare Report (Markdown + HTML)** registered in the **Reports Hub** (and eligible for Flow / chain-set review), with full `C-17` literal escaping and deterministic ordering.
 
+6. **Story 6 — Calibration & Compare Navigation Reconciliation (`Calibrate ▾` / `Inspect ▾` / `Flows ▾`):**
+   As an engineer switching between `Patch Editor`, `CDFX Import`, `Full Calibration Compare`, and `Flow Builder`, I want the N1 top menubar and breadcrumb to accurately show the active sub-view (e.g., `Calibrate ▾ | ✎ Patch Editor › CDFX Import` rather than leaving `✎ Patch Editor` while Patch Editor is hidden), expose `CDFX Import` directly under `Calibrate ▾` and `Full Calibration Compare` cleanly alongside `A2B Diff`, and provide a clear post-export handoff (`Open in Patch Editor` / `Copy Funnel & Go to Flow Builder`) so moving between CDFX/Compare exports, Patch Editor, and Flows feels cohesive.
+
 ## Key Gaps vs Current Separate Diff Tools
 1. **No paired `(Image_A, A2L_A, MAC_A)` vs `(Image_B, A2L_B, MAC_B)` model:** Today `compare_service.py` compares `mem_map_A` vs `mem_map_B` strictly by raw address (producing massive noise whenever linker addresses shift between builds), while `a2l_compare_service.py` and `mac_compare_service.py` diff metadata alone without decoding firmware values.
 2. **No relocation-aware value equivalence filter:** Engineers cannot separate genuine calibration changes from harmless linker relocations (`addr_A != addr_B` with identical decoded physical value).
