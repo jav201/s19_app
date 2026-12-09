@@ -68,6 +68,13 @@ class NavigationMixin:
         "flow_execution": "open_folder_session",
     }
 
+    _N1_DIFF_MODE_LABELS: dict[str, str] = {
+        "images": "Images (Raw)",
+        "a2l": "A2L",
+        "mac": "MAC",
+        "full_cal": "★ Full Cal Set",
+    }
+
     def _focus_activity_rail(self) -> None:
         """Move startup keyboard focus to the active menubar group (or rail if visible)."""
         try:
@@ -135,15 +142,34 @@ class NavigationMixin:
             return raw[idx:] if idx >= 0 else raw
         return None
 
+    def _n1_subview(self, screen_key: str) -> Optional[str]:
+        """Compute active sub-view label for live N1 breadcrumb reconciliation."""
+        if screen_key == "patch":
+            for panel in self.query("#cdfx_import_panel"):
+                if not panel.has_class("hidden"):
+                    return "⇩ Import CDFX"
+            return None
+        if screen_key == "diff":
+            mode = getattr(self, "_diff_hub_mode", "images") or "images"
+            return self._N1_DIFF_MODE_LABELS.get(mode, mode)
+        return None
+
     def _sync_top_menu(self) -> None:
         """Synchronize the N1 TopMenuBar and floating TopDropdown with active screen state."""
         active = getattr(self, "_active_screen_key", "workspace") or "workspace"
         open_group = getattr(self, "_n1_open_group", None)
         badges = self._n1_badges()
         folder_label = self._n1_folder_label(active)
+        subview = self._n1_subview(active)
         for bar in self.query("#n1_menubar"):
             if isinstance(bar, TopMenuBar):
-                bar.sync(active, open_group, badges=badges, folder_label=folder_label)
+                bar.sync(
+                    active,
+                    open_group,
+                    badges=badges,
+                    folder_label=folder_label,
+                    subview=subview,
+                )
         for dd in self.query("#n1_dropdown"):
             if isinstance(dd, TopDropdown):
                 if open_group:
@@ -185,6 +211,36 @@ class NavigationMixin:
     def on_top_dropdown_screen_selected(self, event: TopDropdown.ScreenSelected) -> None:
         self._n1_open_group = None
         self.action_show_screen(event.screen_key)
+        if event.screen_key == "patch":
+            set_cdfx = getattr(self, "_set_patch_cdfx_mode", None)
+            if callable(set_cdfx):
+                try:
+                    set_cdfx(False)
+                except Exception:
+                    pass
+        self._sync_top_menu()
+
+    def on_top_dropdown_action_selected(self, event: TopDropdown.ActionSelected) -> None:
+        self._n1_open_group = None
+        if event.action_id == "import_cdfx":
+            open_cdfx = getattr(self, "action_open_cdfx_import", None)
+            if callable(open_cdfx):
+                open_cdfx()
+            self._sync_top_menu()
+            return
+        if event.action_id == "full_cal_compare":
+            self.action_show_screen("diff")
+            self._diff_hub_mode = "full_cal"
+            set_mode = getattr(self, "_set_diff_hub_mode", None)
+            if callable(set_mode):
+                set_mode("full_cal")
+            for hdr in self.query("#diff_hub_header"):
+                setter = getattr(hdr, "set_active_mode", None)
+                if callable(setter):
+                    setter("full_cal")
+            self._sync_top_menu()
+            return
+        self._sync_top_menu()
 
     def on_top_dropdown_dismiss_requested(self, event: TopDropdown.DismissRequested) -> None:
         self._toggle_top_menu_group(None)

@@ -65,6 +65,17 @@ class NavGroup:
     screens: tuple[NavScreen, ...]
 
 
+@dataclass(frozen=True)
+class NavAction:
+    """Immutable metadata for a sub-view quick-action exposed in a group dropdown."""
+
+    action_id: str
+    group: str
+    glyph: str
+    label: str
+    hint: str = ""
+
+
 #: Canonical 4-group taxonomy matching S19TuiApp.SCREEN_CONTAINER_IDS 1-to-1 (R-NAV-N1.1).
 NAV_GROUPS: tuple[NavGroup, ...] = (
     NavGroup(
@@ -118,6 +129,12 @@ SCREEN_BY_KEY: dict[str, NavScreen] = {
 }
 GROUP_BY_ID: dict[str, NavGroup] = {grp.id: grp for grp in NAV_GROUPS}
 ALL_SCREENS: tuple[NavScreen, ...] = tuple(sc for grp in NAV_GROUPS for sc in grp.screens)
+
+#: Quick sub-view actions exposed inside N1 group dropdowns without altering NAV_GROUPS 1:1 parity.
+NAV_GROUP_ACTIONS: tuple[NavAction, ...] = (
+    NavAction("full_cal_compare", "inspect", "★", "Full Cal Set", "S19+A2L+MAC"),
+    NavAction("import_cdfx", "calibrate", "⇩", "Import CDFX", "CDFX->Patch"),
+)
 
 
 def group_for_screen(screen_key: str) -> NavGroup:
@@ -205,8 +222,15 @@ class TopMenuBar(Horizontal):
         open_group: Optional[str],
         badges: Optional[Mapping[str, str]] = None,
         folder_label: Optional[str] = None,
+        subview: Optional[str] = None,
     ) -> None:
-        """Synchronize active/open group highlights, breadcrumb, live badge, and folder chip."""
+        """Synchronize active/open group highlights, breadcrumb, sub-view, live badge, and folder chip."""
+        self._last_active = active_screen
+        self._last_open = open_group
+        self._last_badges = dict(badges) if badges else None
+        self._last_folder = folder_label
+        self._last_subview = subview
+
         act_grp = group_for_screen(active_screen)
         sc = SCREEN_BY_KEY.get(active_screen)
         for grp in NAV_GROUPS:
@@ -218,6 +242,10 @@ class TopMenuBar(Horizontal):
         crumb.append("│ ", style=DGRAY)
         if sc is not None:
             crumb.append(f"{sc.glyph} {sc.label}", style=f"bold {VALUE}")
+            clean_sub = _scrub_plain(subview).strip() if subview else ""
+            if clean_sub:
+                crumb.append(" › ", style=DGRAY)
+                crumb.append(clean_sub, style=f"bold {CYAN}")
             raw_badge = (badges or {}).get(sc.key, "")
             clean_badge = _scrub_plain(raw_badge).strip() if raw_badge else ""
             if clean_badge:
@@ -235,6 +263,16 @@ class TopMenuBar(Horizontal):
                 btn.display = True
             else:
                 btn.display = False
+
+    def set_subview(self, subview: Optional[str]) -> None:
+        """Update only the active sub-view segment in the live breadcrumb."""
+        self.sync(
+            getattr(self, "_last_active", "workspace"),
+            getattr(self, "_last_open", None),
+            badges=getattr(self, "_last_badges", None),
+            folder_label=getattr(self, "_last_folder", None),
+            subview=subview,
+        )
 
 
 class TopDropdown(Vertical):
@@ -271,6 +309,13 @@ class TopDropdown(Vertical):
             super().__init__()
             self.screen_key = screen_key
 
+    class ActionSelected(Message):
+        """Posted when a quick sub-view action inside the floating dropdown is pressed."""
+
+        def __init__(self, action_id: str) -> None:
+            super().__init__()
+            self.action_id = action_id
+
     class DismissRequested(Message):
         """Posted when Escape dismisses the open floating dropdown."""
 
@@ -284,12 +329,24 @@ class TopDropdown(Vertical):
                     classes="n1-drop-item n1-hidden",
                     compact=True,
                 )
+            for act in NAV_GROUP_ACTIONS:
+                if act.group == grp.id:
+                    hint_s = f"· {act.hint}" if act.hint else ""
+                    yield Button(
+                        Text(f"  {act.glyph} {act.label:<14} {hint_s}"),
+                        id=f"n1_act_{act.action_id}",
+                        classes="n1-drop-item n1-drop-action n1-hidden",
+                        compact=True,
+                    )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         bid = event.button.id or ""
         if bid.startswith("n1_go_"):
             event.stop()
             self.post_message(self.ScreenSelected(bid[len("n1_go_"):]))
+        elif bid.startswith("n1_act_"):
+            event.stop()
+            self.post_message(self.ActionSelected(bid[len("n1_act_"):]))
 
     def _visible_items(self) -> list[Button]:
         return [
@@ -355,3 +412,8 @@ class TopDropdown(Vertical):
                     clean_badge = _scrub_plain(raw_badge).strip() if raw_badge else ""
                     bdg = f" · {clean_badge}" if clean_badge else ""
                     btn.label = Text(f"{mark}{sc.glyph} {sc.label:<14} {key_s}{bdg}")
+        for act in NAV_GROUP_ACTIONS:
+            for btn in self.query(f"#n1_act_{act.action_id}"):
+                btn.set_class(act.group != group_id, "n1-hidden")
+                hint_s = f"· {act.hint}" if act.hint else ""
+                btn.label = Text(f"  {act.glyph} {act.label:<14} {hint_s}")

@@ -7,8 +7,9 @@ from ...core import S19File
 from ..changes.check import run_check_document
 from ..changes.io import read_change_document
 from ..changes.model import ChangeDocument, ChangeEntry
-from ..screens_directionb import AbDiffPanel, CheckEditorPanel
+from ..screens_directionb import AbDiffPanel, CheckEditorPanel, PatchEditorPanel
 from ..screens_directionb.a2l_compare import A2lComparePanel
+from ..screens_directionb.full_cal_compare import FullCalComparePanel
 from ..screens_directionb.mac_compare import DiffHubHeader, MacComparePanel
 from ..color_policy import css_class_for_severity
 from ...validation import ValidationSeverity
@@ -16,11 +17,18 @@ from ..services.a2l_compare_service import compare_a2l_files
 from ..services.artifact_diff_report_service import (
     generate_a2l_diff_report,
     generate_a2l_diff_report_html,
+    generate_full_cal_compare_report,
+    generate_full_cal_compare_report_html,
     generate_mac_diff_report,
     generate_mac_diff_report_html,
 )
 from ..services.compare_service import SOURCE_EXTERNAL, SOURCE_PROJECT_VARIANT, ImageSource
 from ..services.diff_report_service import flow_change_attribution
+from ..services.full_calibration_compare_service import (
+    CalibrationSetSpec,
+    compare_full_calibration_sets,
+    export_compare_deltas_to_patch_json,
+)
 from ..services.load_service import build_loaded_hex
 from ..services.mac_compare_service import compare_mac_files
 from . import deps
@@ -836,6 +844,7 @@ class ChecksDiffMixin:
             "images": "#ab_diff_panel",
             "a2l": "#a2l_compare_panel",
             "mac": "#mac_compare_panel",
+            "full_cal": "#full_cal_compare_panel",
         }
         if mode not in mode_targets:
             return
@@ -871,6 +880,24 @@ class ChecksDiffMixin:
                     )
                 except Exception:
                     pass
+        elif mode == "full_cal":
+            loaded = self.current_file
+            img_path = getattr(loaded, "path", None) if loaded is not None else None
+            a2l_path = (
+                getattr(loaded, "a2l_path", None) if loaded is not None else None
+            ) or getattr(self, "current_a2l_path", None)
+            mac_path = getattr(loaded, "mac_path", None) if loaded is not None else None
+            try:
+                self.query_one("#full_cal_compare_panel", FullCalComparePanel).prefill_set_a(
+                    img_path=str(img_path) if img_path else None,
+                    a2l_path=str(a2l_path) if a2l_path else None,
+                    mac_path=str(mac_path) if mac_path else None,
+                )
+            except Exception:
+                pass
+        sync_menu = getattr(self, "_sync_top_menu", None)
+        if callable(sync_menu):
+            sync_menu()
 
     def on_diff_hub_header_mode_selected(
         self, event: DiffHubHeader.ModeSelected
@@ -1148,4 +1175,128 @@ class ChecksDiffMixin:
         Example:
             >>> # triggered by Copy row button or ctrl+c inside #a2l_compare_panel
         """
+        self.copy_to_clipboard(event.text)
+
+    # ------------------------------------------------------------------
+    # Full Calibration Set Compare C2 Workbench (R-FULL-CMP.19..22)
+    # ------------------------------------------------------------------
+
+    def on_full_cal_compare_panel_compare_requested(
+        self, event: FullCalComparePanel.CompareRequested
+    ) -> None:
+        """Execute headless full calibration comparison and update Option C2 panel."""
+        panel = self.query_one("#full_cal_compare_panel", FullCalComparePanel)
+        result = compare_full_calibration_sets(
+            CalibrationSetSpec(
+                image_path=event.img_a,
+                a2l_path=event.a2l_a,
+                mac_path=event.mac_a or None,
+            ),
+            CalibrationSetSpec(
+                image_path=event.img_b,
+                a2l_path=event.a2l_b,
+                mac_path=event.mac_b or None,
+            ),
+            base_dir=self.base_dir,
+        )
+        if result.refused:
+            detail = "; ".join(result.diagnostics) or "Full calibration compare refused."
+            panel.set_status(f"Full Cal compare refused: {detail}", "sev-warning")
+            return
+        self._full_cal_compare_last_result = result
+        panel.render_comparison(result)
+
+    def on_full_cal_compare_panel_export_patch_requested(
+        self, event: FullCalComparePanel.ExportPatchRequested
+    ) -> None:
+        """Export selected deltas to target-A2L-validated Patch JSON (+ optional Funnel)."""
+        panel = self.query_one("#full_cal_compare_panel", FullCalComparePanel)
+        result = getattr(self, "_full_cal_compare_last_result", None)
+        if result is None or not panel.has_comparison():
+            panel.set_status("No Full Calibration comparison yet — press Compare first.", "sev-warning")
+            return
+        syms = tuple(event.selected_symbols)
+        funnel_bindings: dict[str, str] = {}
+        raw_var = event.funnel_var.strip()
+        if raw_var and syms:
+            if len(syms) == 1:
+                funnel_bindings[syms[0]] = raw_var
+            else:
+                for idx, sym in enumerate(syms, 1):
+                    funnel_bindings[sym] = f"{raw_var}_{idx}"[:32]
+        out = export_compare_deltas_to_patch_json(
+            result,
+            direction=event.direction,
+            selected_symbols=syms or None,
+            addressing="symbol",
+            funnel_bindings=funnel_bindings or None,
+            file_name=event.file_name,
+            base_dir=self.base_dir,
+        )
+        if not out.ok or out.written_path is None:
+            detail = "; ".join(out.diagnostics) or "Patch JSON export refused."
+            panel.set_status(f"Export refused: {detail}", "sev-error")
+            return
+        panel.set_exported_patch(str(out.written_path), out.funnel_snippet)
+
+    def on_full_cal_compare_panel_open_patch_requested(
+        self, event: FullCalComparePanel.OpenPatchRequested
+    ) -> None:
+        """1-click handoff: switch to Patch Editor and load the exported delta Patch JSON."""
+        self.action_show_screen("patch")
+        set_cdfx = getattr(self, "_set_patch_cdfx_mode", None)
+        if callable(set_cdfx):
+            try:
+                set_cdfx(False)
+            except Exception:
+                pass
+        try:
+            patch_panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+            loader = getattr(self, "_patch_editor_load", None)
+            if callable(loader):
+                loader(patch_panel, event.written_path)
+        except Exception:
+            pass
+        sync_menu = getattr(self, "_sync_top_menu", None)
+        if callable(sync_menu):
+            sync_menu()
+
+    def on_full_cal_compare_panel_report_requested(
+        self, event: FullCalComparePanel.ReportRequested
+    ) -> None:
+        """Export Markdown + Option H2 Print-First Release Dossier HTML reports."""
+        panel = self.query_one("#full_cal_compare_panel", FullCalComparePanel)
+        result = getattr(self, "_full_cal_compare_last_result", None)
+        if result is None or not panel.has_comparison():
+            panel.set_status("No Full Calibration comparison yet — press Compare first.", "sev-warning")
+            return
+        project_dir = self._active_project_dir()
+        dest_input = event.dest_input if project_dir is None else None
+        source_tag = f"{result.set_a.label}|{result.set_b.label}"
+        try:
+            md_out = generate_full_cal_compare_report(
+                result, project_dir=project_dir, dest_input=dest_input
+            )
+            html_out = generate_full_cal_compare_report_html(
+                result, project_dir=project_dir, dest_input=dest_input
+            )
+        except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+            panel.set_status(f"Full Cal report failed: {exc}", "sev-error")
+            self._log_report_event(
+                "full-cal-compare", source_tag, "-", f"failed: {type(exc).__name__}", ok=False
+            )
+            return
+        if md_out.refused or html_out.refused or md_out.path is None or html_out.path is None:
+            reasons = "; ".join(md_out.diagnostics or html_out.diagnostics) or "refused"
+            panel.set_status(f"Full Cal report refused: {reasons}", "sev-warning")
+            self._log_report_event("full-cal-compare", source_tag, "-", "refused", ok=False)
+            return
+        written_text = f"{md_out.path} | {html_out.path}"
+        self._log_report_event("full-cal-compare", source_tag, written_text, "ok", ok=True)
+        panel.set_status(f"Full Cal H2 reports written: {written_text}", "sev-ok")
+
+    def on_full_cal_compare_panel_copy_requested(
+        self, event: FullCalComparePanel.CopyRequested
+    ) -> None:
+        """Delegate active Full Calibration row copy to cross-platform clipboard."""
         self.copy_to_clipboard(event.text)

@@ -2269,6 +2269,9 @@ class PatchMixin:
             cdfx_panel.add_class("hidden")
             cdfx_bar.remove_class("hidden")
             patch_panel.remove_class("hidden")
+        sync_menu = getattr(self, "_sync_top_menu", None)
+        if callable(sync_menu):
+            sync_menu()
 
     def on_cdfx_import_panel_close_requested(
         self, event: CdfxImportPanel.CloseRequested
@@ -2654,6 +2657,8 @@ class PatchMixin:
                 n_exp = int(getattr(result, "exported_count", 0) or 0)
                 n_fun = len(getattr(result, "funnel_defaults", ()) or ())
                 fun_suffix = f", {n_fun} Funnel var(s)" if n_fun else ""
+                funnel_snippet = str(getattr(result, "funnel_snippet", "") or "")
+                panel.set_exported_patch(str(written_path), funnel_snippet)
                 panel.set_status(
                     f"CDFX Patch JSON written: {written_path.name} "
                     f"({n_exp} entry(ies){fun_suffix}) -> {dest_label}",
@@ -2672,6 +2677,27 @@ class PatchMixin:
             copy_fn=self.copy_to_clipboard,
         )
         self.push_screen(modal, callback=_on_dismiss)
+
+    def on_cdfx_import_panel_open_patch_requested(
+        self, event: CdfxImportPanel.OpenPatchRequested
+    ) -> None:
+        """Close CDFX Import and load the exported Patch JSON into Patch Editor."""
+        self._set_patch_cdfx_mode(False)
+        try:
+            patch_panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+            self._patch_editor_load(patch_panel, event.written_path)
+        except Exception:
+            pass
+        sync_menu = getattr(self, "_sync_top_menu", None)
+        if callable(sync_menu):
+            sync_menu()
+
+    def on_cdfx_import_panel_copy_funnel_requested(
+        self, event: CdfxImportPanel.CopyFunnelRequested
+    ) -> None:
+        """Copy exported Funnel variables to clipboard and jump to Flow Builder."""
+        self.copy_to_clipboard(event.funnel_snippet)
+        self.action_show_screen("flow")
 
     def on_cdfx_import_panel_report_requested(
         self, event: CdfxImportPanel.ReportRequested

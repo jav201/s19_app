@@ -134,22 +134,28 @@ def _build_cdfx_plan(base_dir: Path) -> CdfxImportPlan:
 
 
 def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
-    """R-RPT-HUB.1: catalog evaluates all 7 kinds, format flags, availability, and refusals."""
+    """R-RPT-HUB.1: catalog evaluates all 8 kinds, format flags, availability, and refusals."""
+    from s19_app.tui.services.full_calibration_compare_service import (
+        CalibrationSetSpec,
+        compare_full_calibration_sets,
+    )
+
     expected_ids = (
         "project",
         "before_after",
         "ab_diff",
         "mac_diff",
         "a2l_diff",
+        "full_cal_compare",
         "cdfx_import",
         "flow_run",
     )
     assert REPORT_HUB_IDS == expected_ids
 
-    # 1. Empty snapshot -> 7 entries in canonical order, all unavailable with reasons.
+    # 1. Empty snapshot -> 8 entries in canonical order, all unavailable with reasons.
     empty_catalog = build_report_catalog(ReportSessionSnapshot())
     assert isinstance(empty_catalog, tuple)
-    assert len(empty_catalog) == 7
+    assert len(empty_catalog) == 8
     assert tuple(entry.report_id for entry in empty_catalog) == REPORT_HUB_IDS
 
     for entry in empty_catalog:
@@ -163,7 +169,15 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
     for md_only_id in ("project",):
         assert by_id[md_only_id].supports_md is True
         assert by_id[md_only_id].supports_html is False
-    for dual_fmt_id in ("before_after", "ab_diff", "mac_diff", "a2l_diff", "cdfx_import", "flow_run"):
+    for dual_fmt_id in (
+        "before_after",
+        "ab_diff",
+        "mac_diff",
+        "a2l_diff",
+        "full_cal_compare",
+        "cdfx_import",
+        "flow_run",
+    ):
         assert by_id[dual_fmt_id].supports_md is True
         assert by_id[dual_fmt_id].supports_html is True
 
@@ -234,6 +248,13 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
         image_ranges=[(0x1000, 0x1001)],
     )
 
+    full_cal_res = compare_full_calibration_sets(
+        CalibrationSetSpec(orig_s19, A2L_V161),
+        CalibrationSetSpec(patched_s19, A2L_V171),
+        base_dir=tmp_path,
+    )
+    assert not full_cal_res.refused, full_cal_res.diagnostics
+
     full_snapshot = ReportSessionSnapshot(
         project_dir=proj_dir,
         workarea=tmp_path,
@@ -246,6 +267,7 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
         ab_diff_mem_map_b=dict(loaded_patched.mem_map),
         mac_compare_result=mac_res,
         a2l_compare_result=a2l_res,
+        full_cal_compare_result=full_cal_res,
         cdfx_import_plan=cdfx_plan,
         flow_run_result=flow_res,
         flow_run_name="demo_flow",
@@ -277,8 +299,14 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
             label="missing_b.s19",
         ),
     )
+    refused_full_cal = compare_full_calibration_sets(
+        CalibrationSetSpec(tmp_path / "missing_a.s19", A2L_V161),
+        CalibrationSetSpec(tmp_path / "missing_b.s19", A2L_V171),
+        base_dir=tmp_path,
+    )
     assert refused_mac.refused is True
     assert refused_a2l.refused is True
+    assert refused_full_cal.refused is True
     assert refused_cdfx.refused is True
     assert refused_ab.refused is True
 
@@ -288,12 +316,13 @@ def test_r_rpt_hub_1_catalog_availability_and_reasons(tmp_path: Path) -> None:
         ab_diff_mem_map_b={},
         mac_compare_result=refused_mac,
         a2l_compare_result=refused_a2l,
+        full_cal_compare_result=refused_full_cal,
         cdfx_import_plan=refused_cdfx,
     )
     refused_by_id = {
         entry.report_id: entry for entry in build_report_catalog(refused_snapshot)
     }
-    for rid in ("mac_diff", "a2l_diff", "cdfx_import", "ab_diff"):
+    for rid in ("mac_diff", "a2l_diff", "full_cal_compare", "cdfx_import", "ab_diff"):
         assert refused_by_id[rid].available is False
         assert refused_by_id[rid].reason.strip()
 

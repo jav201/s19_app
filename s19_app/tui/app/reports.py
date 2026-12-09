@@ -1699,6 +1699,7 @@ class ReportsMixin:
             ),
             mac_compare_result=getattr(self, "_mac_diff_last_result", None),
             a2l_compare_result=getattr(self, "_a2l_diff_last_result", None),
+            full_cal_compare_result=getattr(self, "_full_cal_compare_last_result", None),
             cdfx_import_plan=getattr(self, "_cdfx_last_plan", None),
             flow_run_result=getattr(self, "_last_flow_run", None),
             flow_run_name=flow_run_name,

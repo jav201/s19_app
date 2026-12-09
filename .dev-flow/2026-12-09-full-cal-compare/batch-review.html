@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Batch Review — 2026-12-09-full-cal-compare (feat/full-cal-compare)</title>
+<style>
+  :root {
+    --bg: #0a0e1b; --panel: #0f1525; --odd: #131a2c; --rule: #223050;
+    --fg: #e9e9e9; --muted: #969aad; --cyan: #7dd3fc; --green: #54efae;
+    --yellow: #f2c94c; --purple: #c4b5fd; --red: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; line-height: 1.5; }
+  .wrap { max-width: 1220px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 1.6rem; color: var(--cyan); }
+  h2 { margin: 26px 0 10px; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cyan); border-bottom: 1px solid var(--rule); padding-bottom: 5px; }
+  .sub { color: var(--muted); font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.85rem; margin-bottom: 18px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; }
+  .kpi .v { font-size: 1.35rem; font-weight: 800; font-family: ui-monospace, monospace; color: var(--green); }
+  .kpi .l { font-size: 0.78rem; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--rule); font-size: 0.86rem; margin-bottom: 18px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  th { background: var(--odd); color: var(--cyan); font-size: 0.78rem; text-transform: uppercase; }
+  code { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.82rem; color: var(--cyan); }
+  .shot { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; margin-bottom: 20px; }
+  .shot h3 { margin: 0 0 6px; font-size: 0.98rem; color: var(--fg); }
+  .shot p { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); }
+  .shot img { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 6px; display: block; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.76rem; font-weight: 700; font-family: ui-monospace, monospace; }
+  .p-ok { background: #123829; color: var(--green); }
+  .p-info { background: #1c2c48; color: var(--cyan); }
+  .dossier-frame { width: 100%; height: 760px; border: 1px solid var(--rule); border-radius: 6px; background: #ffffff; }
+  a { color: var(--cyan); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Batch Closeout Review — Full Calibration Set Compare &amp; Navigation Reconciliation</h1>
+  <div class="sub">Batch: 2026-12-09-full-cal-compare · Branch: feat/full-cal-compare (from main @ 62661e616) · Decisions: C2 + Nav Reconciliation YES + H2</div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">24 / 24</div><div class="l">EARS Requirements (0 gaps)</div></div>
+    <div class="kpi"><div class="v">24 / 24</div><div class="l">Semantic Mutants KILLED</div></div>
+    <div class="kpi"><div class="v">60 / 60</div><div class="l">Batch + Cross-Suite Tests</div></div>
+    <div class="kpi"><div class="v">0 / 0</div><div class="l">tui_lint (strict) &amp; Hue Census</div></div>
+    <div class="kpi"><div class="v">0</div><div class="l">Frozen Engine Files Touched</div></div>
+  </div>
+
+  <h2>Delivered Increments</h2>
+  <table>
+    <thead><tr><th>Inc</th><th>Scope</th><th>Source Budget</th><th>Key Deliverables</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>Inc 1</code></td>
+        <td>Headless Compare Engine &amp; Bidirectional Delta Export (<code>R-FULL-CMP.1..8</code>)</td>
+        <td><code>1/4</code></td>
+        <td><code>full_calibration_compare_service.py</code> — S19/HEX + A2L (+ MAC), relocation-aware 4-base diff, VAL_BLK/CURVE/MAP deltas, MAC↔A2L drift, 100% binary coverage census, target-A2L-validated A↔B Patch JSON + Funnel export.</td>
+        <td><span class="pill p-ok">8/8 PASS · 8/8 M</span></td>
+      </tr>
+      <tr>
+        <td><code>Inc 2</code></td>
+        <td>Option H2 Release Dossier HTML/MD &amp; Reports Hub (<code>R-FULL-CMP.9..13</code>)</td>
+        <td><code>2/4</code></td>
+        <td><code>artifact_diff_report_service.py</code> + <code>report_hub_service.py</code> — print-first Option H2 HTML (zero <code>&lt;script&gt;</code>, zero CDN, inline SVG coverage/limits/curve/map) + Markdown + 8th Reports Hub family.</td>
+        <td><span class="pill p-ok">5/5 PASS · 5/5 M</span></td>
+      </tr>
+      <tr>
+        <td><code>Inc 3</code></td>
+        <td>Navigation Reconciliation &amp; Compare Hub Restoration (<code>R-FULL-CMP.14..18</code>)</td>
+        <td><code>4/4</code></td>
+        <td><code>top_menu.py</code>, <code>mac_compare.py</code>, <code>navigation.py</code>, <code>styles.tcss</code> — <code>Import CDFX</code> under <code>Calibrate ▾</code>, <code>★ Full Cal Set</code> under <code>Inspect ▾</code>, live sub-view breadcrumbs, restored 1-row <code>#diff_hub_header</code>.</td>
+        <td><span class="pill p-ok">5/5 PASS · 5/5 M</span></td>
+      </tr>
+      <tr>
+        <td><code>Inc 4a</code></td>
+        <td>Option C2 Full Calibration Set Compare TUI Workbench (<code>R-FULL-CMP.19..22</code>)</td>
+        <td><code>4/4</code></td>
+        <td><code>full_cal_compare.py</code>, <code>compose_screens.py</code>, <code>checks_diff.py</code>, <code>styles.tcss</code> — Binary Diff Coverage Ribbon, 7-col Matrix, 2D Map/1D Curve/4-Base Inspector, Bidirectional Export + <code>Open Patch →</code>, H2 Report button.</td>
+        <td><span class="pill p-ok">4/4 PASS · 4/4 M</span></td>
+      </tr>
+      <tr>
+        <td><code>Inc 4b</code></td>
+        <td>Reports Hub Live Snapshot, CDFX Handoffs &amp; Canon Fold (<code>R-FULL-CMP.23..24</code>)</td>
+        <td><code>4/4</code></td>
+        <td><code>reports.py</code>, <code>cdfx_import.py</code>, <code>patch.py</code>, <code>full_cal_compare.py</code> polish, <code>REQUIREMENTS.md</code> (<code>S15.10e</code>), full-batch <code>trace_check --canon REQUIREMENTS.md</code> 0 gap(s).</td>
+        <td><span class="pill p-ok">2/2 PASS · 2/2 M</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Real GNOME VTE 136×48 Captures — Live Shipped S19TuiApp</h2>
+
+  <div class="shot">
+    <h3>1. Reconciled Top Navigation &amp; Restored 1-Row Compare Hub Mode Bar</h3>
+    <p><code>Calibrate ▾</code> exposes <code>⇩ Import CDFX · CDFX->Patch</code> directly beneath <code>CRC Designer</code>; live breadcrumb shows <code>│ ⏚ A2B Diff › ★ Full Cal Set</code>; restored 1-row Compare Hub bar displays <code>Images | A2L | MAC | ★ Full Cal Set</code> with zero layout reflow.</p>
+    <img src="evidence/live_nav_reconciled.png" alt="Live S19TuiApp reconciled navigation and Compare Hub" />
+  </div>
+
+  <div class="shot">
+    <h3>2. Option C2 Live Full Calibration Set Compare — 2D Map Delta Inspector &amp; 100% Coverage Ribbon</h3>
+    <p>All 7 columns (<code>STAT</code>, <code>SYMBOL</code>, <code>TYPE</code>, <code>PHYS A -&gt; B</code>, <code>HEX A -&gt; B</code>, <code>ADDR A -&gt; B (Δ)</code>, <code>MAC</code>) fit unclipped at 136×48 with <code>✗ DRIFT +0x4</code> and <code>✓ synced</code> visible; bottom-left card renders live <code>BOOST_MAP_2D</code> 4×4 cell deltas (<code>+10</code>, <code>+15</code>, <code>+5</code>).</p>
+    <img src="evidence/live_c2_full_cal_map.png" alt="Live S19TuiApp Option C2 Full Cal Compare with 2D Map Inspector" />
+  </div>
+
+  <div class="shot">
+    <h3>3. Option C2 Live 4-Base Scalar Inspector &amp; Validated Patch JSON + Funnel Export Handoff</h3>
+    <p>Filtered to <code>TRQ_MAX_LIM</code>: 4-base inspector displays Physical (<code>320.0 Nm -&gt; 385.0 Nm</code>), Raw Dec (<code>640 -&gt; 770</code>), Raw Hex (<code>02 80 -&gt; 03 02</code>), UTF-8, and <code>Limits B [0..500] ✓ IN LIMITS</code>; after exporting target-A2L-validated Patch JSON with Funnel <code>TRQ_PORT_LIM=02 80</code>, the green <code>Open Patch →</code> 1-click handoff button appears.</p>
+    <img src="evidence/live_c2_full_cal_scalar_export.png" alt="Live S19TuiApp Option C2 4-base scalar inspector and Patch JSON export handoff" />
+  </div>
+
+  <h2>Live Generated Option H2 Print-First Release Sign-Off Dossier (Zero &lt;script&gt;, Zero CDN)</h2>
+  <div class="shot">
+    <h3>4. Production HTML Output — <a href="evidence/live_h2_release_dossier.html" target="_blank">evidence/live_h2_release_dossier.html</a></h3>
+    <p>Generated directly by <code>artifact_diff_report_service.generate_full_cal_compare_report_html</code> on the same real Set A vs Set B comparison: light engineering print sheet with <code>@media print</code>, SHA-256 provenance, inline SVG coverage bar, scalar limits gauges, 2D Map heatmap, 1D Curve SVG overlay, MAC drift + unattributed spans, collapsed Relocated-Only appendix, and Sign-Off block.</p>
+    <iframe class="dossier-frame" src="evidence/live_h2_release_dossier.html" title="Live Option H2 Release Dossier"></iframe>
+  </div>
+</div>
+</body>
+</html>

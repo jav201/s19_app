@@ -1,0 +1,6 @@
+# Inc 4b Test Cases — Reports Hub Live Snapshot & CDFX Post-Export Handoffs
+
+| Case ID | Requirement | Test Function (`tests/test_full_cal_closeout_handoffs.py`) | Verification |
+| --- | --- | --- | --- |
+| `R-FULL-CMP.23/1` | `R-FULL-CMP.23` | `test_r_full_cmp_23_live_reports_hub_snapshot_receives_full_cal_result` | Drives live `S19TuiApp` via Pilot: verifies `"full_cal_compare"` starts `available=False`, runs live Full Cal Compare, verifies `_build_report_session_snapshot().full_cal_compare_result` is populated and `build_report_catalog` flips `"full_cal_compare"` to `available=True`, and batch-generates `.md` + Option `H2` `.html` via `generate_selected_reports`. |
+| `R-FULL-CMP.24/1` | `R-FULL-CMP.24` | `test_r_full_cmp_24_cdfx_handoff_chips_and_close_button_crumb_sync` | Drives live `S19TuiApp` via Pilot: opens CDFX Import (`#n1_crumb` shows `Import CDFX`), closes via `#cdfx_imp_close_button` (`#n1_crumb` clears `Import CDFX`), verifies `set_exported_patch` reveals `#cdfx_handoff_open_patch` & `#cdfx_handoff_copy_funnel`, verifies `Open Patch →` closes CDFX Import & loads the Patch JSON into Patch Editor, and verifies `Copy Funnel → Flow` copies the Funnel snippet and activates `#screen_flow`. |
