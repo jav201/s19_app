@@ -271,7 +271,10 @@ from tools.id_registry import (
 # batch-2026-12-08-patch-v2-and-nav-n1 Inc 4: +1 (tests/test_nav_n1_cutover.py);
 # 399 -> 400, measured.
 
-EXPECTED_SCANNED_TEST_FILES = 400
+# batch-2026-12-09-cdfx-patch-json-export Inc 1: +1 (tests/test_cdfx_patch_export.py);
+# 400 -> 401, measured.
+
+EXPECTED_SCANNED_TEST_FILES = 401
 
 """Test modules scanned, including this one.
 

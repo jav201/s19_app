@@ -1,0 +1,12 @@
+# Inc 1 Test Cases — Headless A2L-Consistent CDFX Patch JSON Export & A2L/Overlap Validator
+
+| Case ID | Requirement | Test Function (`tests/test_cdfx_patch_export.py`) | Verification |
+| --- | --- | --- | --- |
+| `R-CDFX-EXP.1/1` | `R-CDFX-EXP.1` | `test_r_cdfx_exp_1_delta_and_strict_a2l_gate_filtering` | On 8-item vCDM fixture (`4 ready, 1 warn, 1 blocked, 2 unchanged`): default `changed_only=True, strict_a2l=True` exports 4; `strict_a2l=False` exports 5; `changed_only=False` exports 6; `blocked` never exported. |
+| `R-CDFX-EXP.2/1` | `R-CDFX-EXP.2` | `test_r_cdfx_exp_2_symbol_vs_address_mode_json_emission` | `addressing="symbol"` stamps `"symbol"` + `"address"`; `addressing="address"` omits `"symbol"` and preserves `"address"` + `"bytes"`. |
+| `R-CDFX-EXP.3/1` | `R-CDFX-EXP.3` | `test_r_cdfx_exp_3_funnel_parameterization_validation_and_companion_snippet` | Valid bindings emit `"bytes": "${TRQ_MAX_BYTES}"` + companion `TRQ_MAX_BYTES=03 02`; invalid syntax (`bad-var!`) and duplicate var names refuse fail-closed. |
+| `R-CDFX-EXP.4/1` | `R-CDFX-EXP.4` | `test_r_cdfx_exp_4_round_trip_substitution_and_parse_verification` | Exported parameterized JSON passes `substitute_funnel` + `parse_change_document(..., a2l_context=a2l)` with 0 ERROR issues and exact byte fidelity. |
+| `R-CDFX-EXP.5/1` | `R-CDFX-EXP.5` | `test_r_cdfx_exp_5_validate_a2l_calibration_rules_catches_funnel_violations` | `validate_patch_document_against_a2l` passes valid substituted bytes, emits `CHG-A2L-RULE` for out-of-limits scalar (`750 Nm > 500 Nm`), soft-limit under `strict_limits=True` vs allowed under `strict_limits=False`, out-of-range VAL_BLK element, and invalid enum/NaN. |
+| `R-CDFX-EXP.6/1` | `R-CDFX-EXP.6` | `test_r_cdfx_exp_6_cross_symbol_a2l_overlap_detection` | Writing bytes that overlap a neighboring A2L symbol (symbol-addressed or address-only) emits `CHG-A2L-OVERLAP` ERROR while non-overlapping writes pass clean. |
+| `R-CDFX-EXP.7/1` | `R-CDFX-EXP.7` | `test_r_cdfx_exp_7_atomic_contained_export_to_patches_and_refusal_writes_nothing` | Writes valid standard and Funnel-parameterized `.json` files atomically under `patches/` with dedup suffixing; refused exports write 0 files; path traversal names are neutralized inside `patches/`. |
+| `R-CDFX-EXP.8/1` | `R-CDFX-EXP.8` | `test_r_cdfx_exp_8_cdfx_import_service_stays_c7_pure` | AST check confirms zero `textual`, `rich`, or `insight_style` imports in `s19_app/tui/services/cdfx_import_service.py`. |
