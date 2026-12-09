@@ -489,6 +489,13 @@ class CdfxImportPanel(Container):
             self.target = target
             self.selected_names = selected_names
 
+    class ExportJsonRequested(Message):
+        """Posted when the operator requests the validated Patch JSON export modal."""
+
+        def __init__(self, selected_names: Tuple[str, ...]) -> None:
+            super().__init__()
+            self.selected_names = selected_names
+
     class ReportRequested(Message):
         """Posted when the operator requests Markdown + HTML CDFX import reports."""
 
@@ -585,6 +592,12 @@ class CdfxImportPanel(Container):
             Button(
                 "Stage Patch",
                 id="cdfx_imp_apply_patch",
+                classes="cdfx-imp-action-btn",
+                compact=True,
+            ),
+            Button(
+                "Export JSON…",
+                id="cdfx_imp_export_json_button",
                 classes="cdfx-imp-action-btn",
                 compact=True,
             ),
@@ -1413,6 +1426,26 @@ class CdfxImportPanel(Container):
         if bid == "cdfx_imp_apply_patch":
             event.stop()
             self._emit_apply_target("patch")
+            return
+        if bid == "cdfx_imp_export_json_button":
+            event.stop()
+            if not self.has_plan():
+                self.set_status(
+                    "Load a valid .cdfx file before exporting Patch JSON.",
+                    "warning",
+                )
+                return
+            is_filtered = self._category_filter != "all" or bool(self._search_query.strip())
+            selected_names: Tuple[str, ...] = (
+                tuple(
+                    str(getattr(it, "short_name", ""))
+                    for it in self._visible_rows
+                    if getattr(it, "short_name", "")
+                )
+                if is_filtered
+                else ()
+            )
+            self.post_message(self.ExportJsonRequested(selected_names))
             return
         if bid == "cdfx_imp_apply_check":
             event.stop()

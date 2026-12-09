@@ -28,6 +28,7 @@ from ..screens_directionb import (
     PatchDocumentView,
     PatchEditorPanel,
 )
+from ..screens_directionb.cdfx_export_modal import CdfxExportPatchScreen
 from ..screens_directionb.cdfx_import import CdfxImportPanel
 from ..crc_designer_view import CrcDesignerPanel
 from ...validation import ValidationIssue
@@ -37,11 +38,16 @@ from ..services.artifact_diff_report_service import (
     generate_cdfx_import_report_html,
 )
 from ..services.cdfx_import_service import (
+    CdfxPatchExportConfig,
     build_check_change_document,
     build_patch_change_document,
     build_watchlist_symbols,
+    export_cdfx_to_patch_json,
+    plan_cdfx_patch_export,
     reconcile_cdfx_with_a2l,
 )
+from ..services.project_gather_service import PROJECT_PATCHES_DIR, scoped_home
+from ..workspace import WORKAREA_PATCHES
 from ..services.cdfx_reader import parse_cdfx_file
 from ..services.change_service import ChangeActionResult, save_back_status_suffix
 from ..services.report_service import REPORT_SOURCE_DEFAULT, REPORT_SOURCE_MANIFEST
@@ -2555,6 +2561,117 @@ class PatchMixin:
             return
 
         panel.set_status(f"CDFX target refused: unsupported target {target!r}.", "warning")
+
+    def on_cdfx_import_panel_export_json_requested(
+        self, event: CdfxImportPanel.ExportJsonRequested
+    ) -> None:
+        """Open the Option E2 validated Patch JSON export modal over CdfxImportPanel."""
+        panel = self.query_one("#cdfx_import_panel", CdfxImportPanel)
+        plan = getattr(self, "_cdfx_last_plan", None)
+        if plan is None or getattr(plan, "refused", True):
+            panel.set_status(
+                "Load a valid .cdfx file before exporting Patch JSON.",
+                "warning",
+            )
+            return
+
+        selected_names = event.selected_names if event.selected_names else None
+        if selected_names is not None:
+            selected_set = set(selected_names)
+            modal_items = tuple(
+                it for it in getattr(plan, "items", ()) if getattr(it, "short_name", "") in selected_set
+            )
+        else:
+            modal_items = tuple(getattr(plan, "items", ()))
+
+        raw_stem = Path(str(getattr(plan, "source_label", "") or "cdfx_export")).stem
+        safe_stem = (
+            "".join(ch if (ch.isalnum() or ch in ("-", "_")) else "_" for ch in raw_stem).strip("_")
+            or "cdfx_export"
+        )
+        default_filename = f"{safe_stem}.json"
+
+        project_dir = self._active_project_dir()
+        if project_dir is not None:
+            dest_dir = scoped_home(
+                project_dir, PROJECT_PATCHES_DIR, self.workarea / WORKAREA_PATCHES
+            )
+            dest_label = f"{project_dir.name}/patches/"
+        else:
+            dest_dir = None
+            dest_label = "patches/"
+
+        a2l_data = self.current_a2l_data
+
+        def _plan_cb(
+            changed_only: bool,
+            strict_a2l: bool,
+            addressing: str,
+            funnel_bindings: dict[str, str],
+            file_name: str,
+        ):
+            cfg = CdfxPatchExportConfig(
+                selected_names=selected_names,
+                changed_only=changed_only,
+                strict_a2l=strict_a2l,
+                addressing=addressing,
+                funnel_bindings=funnel_bindings,
+                file_name=file_name,
+            )
+            return plan_cdfx_patch_export(plan, a2l_data, cfg)
+
+        def _write_cb(
+            changed_only: bool,
+            strict_a2l: bool,
+            addressing: str,
+            funnel_bindings: dict[str, str],
+            file_name: str,
+        ):
+            cfg = CdfxPatchExportConfig(
+                selected_names=selected_names,
+                changed_only=changed_only,
+                strict_a2l=strict_a2l,
+                addressing=addressing,
+                funnel_bindings=funnel_bindings,
+                file_name=file_name,
+            )
+            return export_cdfx_to_patch_json(
+                plan, a2l_data, self.base_dir, cfg, dest_dir=dest_dir
+            )
+
+        def _on_dismiss(result) -> None:
+            if result is None:
+                return
+            written_path = getattr(result, "written_path", None)
+            if bool(getattr(result, "ok", False)) and written_path is not None:
+                self._prefill_patch_change_files()
+                try:
+                    from ..flow_screens import FlowBuilderPanel
+
+                    self.query_one("#flow_panel", FlowBuilderPanel).refresh_flow_ref_annotations()
+                except Exception:
+                    pass
+                n_exp = int(getattr(result, "exported_count", 0) or 0)
+                n_fun = len(getattr(result, "funnel_defaults", ()) or ())
+                fun_suffix = f", {n_fun} Funnel var(s)" if n_fun else ""
+                panel.set_status(
+                    f"CDFX Patch JSON written: {written_path.name} "
+                    f"({n_exp} entry(ies){fun_suffix}) -> {dest_label}",
+                    "ok",
+                )
+            else:
+                diags = "; ".join(getattr(result, "diagnostics", ()) or ()) or "refused"
+                panel.set_status(f"CDFX Patch JSON export refused: {diags}", "warning")
+
+        modal = CdfxExportPatchScreen(
+            modal_items,
+            default_filename=default_filename,
+            dest_label=dest_label,
+            plan_fn=_plan_cb,
+            write_fn=_write_cb,
+            copy_fn=self.copy_to_clipboard,
+        )
+        self.push_screen(modal, callback=_on_dismiss)
 
     def on_cdfx_import_panel_report_requested(
         self, event: CdfxImportPanel.ReportRequested

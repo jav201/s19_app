@@ -1,3 +1,4 @@
 2026-12-09 | inc-1 | GREEN | 1/4 source files (cdfx_import_service.py); 8/8 Inc 1 export+A2L validator tests passed, 8/8 semantic mutants killed, 29/29 repo CDFX+law-guard tests passed, trace_check 0 gap(s)
 
 2026-12-09 | inc-2 | GREEN | 2/4 source files (flow_execution_service.py, cdfx_import_service.py); 4/4 Inc 2 runtime Funnel A2L+overlap tests passed, 5/5 semantic mutants killed, 145 passed (3 Win-only skipped) + 75/75 b97 flow execution + 34/34 b102 flow edit + 16/16 CDFX + 8/8 flow report + 13/13 A2B tests passed, tui_lint 0/0, trace_check 0 gap(s)
+2026-12-09 | inc-3 | GREEN | 4/4 source files (cdfx_export_modal.py, cdfx_import.py, app/patch.py, styles.tcss); 6/6 Inc 3 modal tests + hue census passed, 6/6 semantic mutants killed, tui_lint 0/0, 12/12 ID registry passed with REQUIREMENTS.md canon fold, 131/131 combined regressions passed, 3 real GNOME VTE 136x48 captures visually verified, full-batch trace_check CANON 0 gap(s)
