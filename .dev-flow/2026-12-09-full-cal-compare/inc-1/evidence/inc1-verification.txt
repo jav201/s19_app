@@ -1,0 +1,45 @@
+Inc 1 Verification Evidence — 2026-12-09-full-cal-compare (feat/full-cal-compare)
+================================================================================
+
+1. TDD RED (before implementation):
+   pytest tests/test_full_calibration_compare.py -v --tb=line
+   Result: 8 failed in 0.25s (ImportError / FileNotFoundError as expected)
+
+2. TDD GREEN (after implementing s19_app/tui/services/full_calibration_compare_service.py):
+   pytest tests/test_full_calibration_compare.py -v
+   - test_r_full_cmp_1_paired_set_assembly_s19_hex_and_refusals PASSED
+   - test_r_full_cmp_2_relocation_aware_scalar_enum_ascii_value_diff PASSED
+   - test_r_full_cmp_3_multi_element_val_blk_curve_and_map_deltas PASSED
+   - test_r_full_cmp_4_a2l_definition_and_breaking_schema_diff PASSED
+   - test_r_full_cmp_5_mac_a2l_reconciliation_and_drift_detection PASSED
+   - test_r_full_cmp_6_unattributed_raw_byte_census_and_coverage PASSED
+   - test_r_full_cmp_7_deterministic_order_and_validated_bidirectional_patch_export PASSED
+   - test_r_full_cmp_8_c7_purity_zero_ui_imports PASSED
+   Result: 8 passed in 0.33s
+
+3. Semantic Negative-Control Mutants (M1..M8):
+   - M1 (test_r_full_cmp_1_paired_set_assembly_s19_hex_and_refusals): KILLED (rc=1)
+   - M2 (test_r_full_cmp_2_relocation_aware_scalar_enum_ascii_value_diff): KILLED (rc=1)
+   - M3 (test_r_full_cmp_3_multi_element_val_blk_curve_and_map_deltas): KILLED (rc=1)
+   - M4 (test_r_full_cmp_4_a2l_definition_and_breaking_schema_diff): KILLED (rc=1)
+   - M5 (test_r_full_cmp_5_mac_a2l_reconciliation_and_drift_detection): KILLED (rc=1)
+   - M6 (test_r_full_cmp_6_unattributed_raw_byte_census_and_coverage): KILLED (rc=1)
+   - M7 (test_r_full_cmp_7_deterministic_order_and_validated_bidirectional_patch_export): KILLED (rc=1)
+   - M8 (test_r_full_cmp_8_c7_purity_zero_ui_imports): KILLED (rc=1)
+   TOTAL MUTANTS KILLED: 8/8
+
+4. Combined Regression Suite & Repo Law Guards:
+   pytest tests/test_full_calibration_compare.py tests/test_a2l_compare_service.py \
+          tests/test_mac_compare_service.py tests/test_cdfx_patch_export.py \
+          tests/test_id_registry.py tests/test_tui_patch_json.py -k "not slow" -q
+   Result: 60 passed in 29.30s
+   pytest tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete -v
+   Result: 1 passed in 0.27s
+
+5. TUI Lint:
+   python ~/.agents/skills/tui-design/scripts/tui_lint.py s19_app/tui/services/full_calibration_compare_service.py --strict
+   Result: tui_lint: 0 error(s), 0 warning(s)
+
+6. Trace Check:
+   python ~/.agents/skills/dev-flow/trace_check.py --base 62661e616 --src s19_app --req .dev-flow/2026-12-09-full-cal-compare/inc-1/01-requirements.md
+   Result: trace_check: 2 US, 8 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, 0 gap(s)
