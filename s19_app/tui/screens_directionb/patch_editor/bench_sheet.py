@@ -39,8 +39,8 @@ from ...definition_sheet import (
     _FALLBACK_OPS,
     _KIND_OPS,
     name_echo,
-    sheet_widths,
 )
+from ...patch_four_base import fit_v2_widths as sheet_widths
 from .sheet import StagingSheet
 
 BENCH_KINDS = ("curve", "map", "array")
@@ -106,6 +106,7 @@ class ArrayBenchSheet(StagingSheet):
         self._pages: int = 0
         self._last_selected: str | None = None
         self._strip_width: int = 12
+        self._strip_widths: dict[str, int] = {}
         self._records: dict[str, tuple] = {}
         self._slot: list[tuple[str, str]] = []
         self._page: list[tuple[str, str]] = []
@@ -126,6 +127,18 @@ class ArrayBenchSheet(StagingSheet):
         row = self._bench_row()
         if row is not None:
             self._state_for(row.name)
+        cur_w = sheet_widths(self._view_width()).current
+        self._strip_width = cur_w
+        for item in self.rows:
+            st = self.states.get(item.name)
+            if st is not None and st.values is not None and st.strip is not None:
+                if self._strip_widths.get(item.name) != cur_w:
+                    grid = bench_grid(item.definition)
+                    self.states[item.name] = replace(
+                        st,
+                        strip=summary_strip(st.values, grid, cur_w - len(str(grid.count)) - 2),
+                    )
+                    self._strip_widths[item.name] = cur_w
         super()._paint()
         self._painted_at = time.monotonic()
         if self._window_timer is not None:
@@ -194,7 +207,7 @@ class ArrayBenchSheet(StagingSheet):
         if self._active_job is not None or self._held:
             return
         if self._body is not None:
-            self._strip_width = sheet_widths(self._body.content_size.width or 118).current
+            self._strip_width = sheet_widths(self._view_width()).current
         while True:
             if self._records:
                 name = next(iter(self._records))
@@ -451,8 +464,17 @@ class ArrayBenchSheet(StagingSheet):
         self.states[row.name] = replace(state, focus=False)
         self._paint()
 
+    def _on_secondary_base_changed(self, row, phys_text: str) -> None:
+        """Bench rows decode secondary-base edits as an explicit Set ('s') operand."""
+        if row.kind in BENCH_KINDS:
+            state = self._state_for(row.name)
+            if state.tool != "s":
+                self.states[row.name] = replace(state, tool="s", status=None)
+        super()._on_secondary_base_changed(row, phys_text)
+
     def _on_formula_escape(self) -> None:
         """Escape in a bench row's op input: back to the body with bench focus on."""
+        self._v2_base_error = None
         row = self._bench_row()
         if row is None:
             super()._on_formula_escape()

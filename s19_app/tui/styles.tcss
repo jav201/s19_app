@@ -4662,3 +4662,61 @@ ModalScreen {
     height: auto;
     color: $fg-base;
 }
+
+/* batch-2026-12-08-patch-v2-and-nav-n1 Inc 2 — Patch Editor V2 Split Workbench
+ *
+ * Scoped to `#patch_editor_panel` and `StagingSheet`. Reuses only existing
+ * Calm Dark variables and claimed palette literals (zero new hue entries).
+ */
+#patch_editor_panel #patch_inspector {
+    height: 6;
+}
+
+StagingSheet > #v2_right_pane {
+    border-left: solid $rule;
+    background: $bg-panel;
+}
+
+StagingSheet .v2-flbl {
+    color: #969aad;                   /* insight_style.DGRAY */
+}
+
+StagingSheet .v2-flbl.-active {
+    color: $accent-calm;
+    text-style: bold;
+}
+
+StagingSheet .v2-inp {
+    background: $rule;
+    color: $fg-base;
+}
+
+StagingSheet .v2-inp:focus {
+    background: $odd-row;
+    color: $fg-base;
+    text-style: bold;
+}
+
+StagingSheet .v2-was {
+    color: #969aad;                   /* insight_style.DGRAY */
+}
+
+StagingSheet #v2_mem {
+    border-top: solid $rule;
+}
+
+StagingSheet .v2-btn {
+    background: $rule;
+    color: $fg-base;
+}
+
+StagingSheet .v2-btn.-stage {
+    color: #54efae;                   /* insight_style.GREEN */
+    text-style: bold;
+}
+
+StagingSheet .v2-btn:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}

@@ -15,25 +15,32 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Container, Horizontal, Vertical
 from textual.message import Message
-from textual.widgets import Input, Label, Static
+from textual.widgets import Button, Input, Label, Static
 
 from ...definition_sheet import (
     GRID_WIDTH,
     StagedOverlay,
     build_row,
-    detail_lines,
+    clip,
     formula_fill,
     formula_tail,
-    header_line,
-    header_rule,
     name_echo,
     ops_for,
     plain,
-    row_line,
     row_window,
-    sheet_widths,
 )
+from ...insight_style import CYAN, DGRAY, PURPLE, RED, VALUE
 from ...os_clipboard_input import OsClipboardInput
+from ...patch_four_base import (
+    decode_base_input,
+    fit_v2_widths as sheet_widths,
+    four_base_for_row,
+    render_memory_context,
+    v2_detail_lines as detail_lines,
+    v2_header_line as header_line,
+    v2_header_rule as header_rule,
+    v2_row_line as row_line,
+)
 
 #: The longest formula text (R-PE-DEF.42); the input refuses an insert that would pass it.
 FORMULA_MAX = 4096
@@ -65,16 +72,27 @@ class StagingSheet(Vertical):
     """
 
     DEFAULT_CSS = """
-    StagingSheet { height: 1fr; }
-    StagingSheet > #patch_sheet_grid {
-        height: 1fr; overflow-x: auto; overflow-y: hidden; scrollbar-size-horizontal: 1;
+    StagingSheet { height: 1fr; layout: horizontal; }
+    StagingSheet > #v2_left_col { width: 66%; height: 1fr; }
+    StagingSheet #patch_sheet_grid {
+        height: 1fr; overflow-x: hidden; overflow-y: hidden;
     }
-    #patch_sheet_grid > #patch_sheet_body { height: 1fr; width: auto; }
-    StagingSheet > #patch_sheet_bar { height: 1; }
+    #patch_sheet_grid > #patch_sheet_body { height: 1fr; width: 100%; }
+    StagingSheet #patch_sheet_bar { display: none; height: 1; }
     StagingSheet #patch_sheet_name { width: auto; max-width: 28; }
     StagingSheet #patch_sheet_label { width: auto; padding: 0 1; }
-    StagingSheet #patch_sheet_input { width: 18; height: 1; border: none; padding: 0 1; }
+    StagingSheet #patch_sheet_input { width: 1fr; height: 1; border: none; padding: 0 1; }
     StagingSheet #patch_sheet_tail { width: 1fr; height: 1; }
+    StagingSheet > #v2_right_pane { width: 34%; height: 1fr; padding: 0 1; }
+    StagingSheet #v2_hdr { height: auto; }
+    StagingSheet .v2-field-row { height: 1; }
+    StagingSheet .v2-flbl { width: 6; height: 1; }
+    StagingSheet .v2-inp { width: 1fr; height: 1; border: none; padding: 0 1; }
+    StagingSheet .v2-was { height: 1; padding-left: 6; }
+    StagingSheet #v2_verdict { height: auto; margin-top: 1; }
+    StagingSheet #v2_mem { height: auto; margin-top: 1; }
+    StagingSheet #v2_btns { height: 1; margin-top: 1; }
+    StagingSheet .v2-btn { height: 1; min-width: 8; border: none; padding: 0 1; margin-right: 1; }
     """
 
     BINDINGS = [
@@ -121,6 +139,12 @@ class StagingSheet(Vertical):
         self._name_label: Optional[Label] = None
         self._label_label: Optional[Label] = None
         self._tail: Optional[Static] = None
+        self._v2_dec: Optional[Input] = None
+        self._v2_hex: Optional[Input] = None
+        self._v2_utf: Optional[Input] = None
+        self._v2_syncing: bool = False
+        self._v2_base_error: Optional[str] = None
+        self._v2_force_sync: bool = False
 
     # ------------------------------------------------------------------
     # Composition and lifecycle
@@ -130,15 +154,49 @@ class StagingSheet(Vertical):
         self._body = _SheetBody(Text(""), id="patch_sheet_body")
         self._name_label = Label(Text(""), id="patch_sheet_name")
         self._label_label = Label(Text(""), id="patch_sheet_label")
-        self._input = OsClipboardInput(max_length=FORMULA_MAX, id="patch_sheet_input")
-        self._tail = Static(Text(""), id="patch_sheet_tail")
+        self._input = OsClipboardInput(
+            max_length=FORMULA_MAX, id="patch_sheet_input", classes="v2-inp"
+        )
+        self._tail = Static(Text(""), id="patch_sheet_tail", markup=False)
         self._grid = Container(self._body, id="patch_sheet_grid")
-        yield self._grid
-        with Horizontal(id="patch_sheet_bar"):
-            yield self._name_label
-            yield self._label_label
-            yield self._input
-            yield self._tail
+        self._v2_dec = Input(id="v2_inp_dec", classes="v2-inp", compact=True)
+        self._v2_hex = Input(id="v2_inp_hex", classes="v2-inp", compact=True)
+        self._v2_utf = Input(id="v2_inp_utf", classes="v2-inp", compact=True)
+
+        with Vertical(id="v2_left_col"):
+            yield self._grid
+            with Horizontal(id="patch_sheet_bar"):
+                yield self._name_label
+                yield self._label_label
+                yield self._tail
+
+        with Vertical(id="v2_right_pane"):
+            yield Static("", id="v2_hdr", markup=False)
+            with Horizontal(classes="v2-field-row"):
+                yield Label("Phys", id="v2_lbl_phys", classes="v2-flbl -active")
+                yield self._input
+            yield Static("", id="v2_was_phys", classes="v2-was", markup=False)
+
+            with Horizontal(classes="v2-field-row"):
+                yield Label("Dec", id="v2_lbl_dec", classes="v2-flbl")
+                yield self._v2_dec
+            yield Static("", id="v2_was_dec", classes="v2-was", markup=False)
+
+            with Horizontal(classes="v2-field-row"):
+                yield Label("Hex", id="v2_lbl_hex", classes="v2-flbl")
+                yield self._v2_hex
+            yield Static("", id="v2_was_hex", classes="v2-was", markup=False)
+
+            with Horizontal(classes="v2-field-row"):
+                yield Label("UTF-8", id="v2_lbl_utf", classes="v2-flbl")
+                yield self._v2_utf
+            yield Static("", id="v2_was_utf", classes="v2-was", markup=False)
+
+            yield Static("", id="v2_verdict", markup=False)
+            yield Static("", id="v2_mem", markup=False)
+            with Horizontal(id="v2_btns"):
+                yield Button("Stage", id="v2_btn_stage", classes="v2-btn -stage", compact=True)
+                yield Button("Revert", id="v2_btn_revert", classes="v2-btn", compact=True)
 
     def on_mount(self) -> None:
         self._fill_input()
@@ -166,6 +224,7 @@ class StagingSheet(Vertical):
         self._image = image
         self._overlay = StagedOverlay(image, self._entries)
         self._previews = {}
+        self._v2_base_error = None
         rows = []
         if a2l_data is not None:
             for name in names:
@@ -193,6 +252,7 @@ class StagingSheet(Vertical):
         self._image = image
         self._overlay = StagedOverlay(image, self._entries)
         self._previews = {}
+        self._v2_base_error = None
         if self.rows:
             self.rows = [
                 build_row(row.definition, self.a2l_data, image, self._overlay)
@@ -226,6 +286,7 @@ class StagingSheet(Vertical):
     def _select(self, index: int) -> None:
         before = self.selected_name
         self.selected = index
+        self._v2_base_error = None
         self._fit_window()
         self._fill_input()
         self._paint()
@@ -282,23 +343,61 @@ class StagingSheet(Vertical):
 
     def on_input_changed(self, event: Input.Changed) -> None:
         event.stop()
+        if self._v2_syncing:
+            return
+        iid = event.input.id or ""
+        if iid in ("v2_inp_dec", "v2_inp_hex", "v2_inp_utf"):
+            row = self._row()
+            if row is None:
+                return
+            base = iid.replace("v2_inp_", "")
+            phys_text, err = decode_base_input(row, event.value, base)
+            if err is not None:
+                self._v2_base_error = err
+                self._paint()
+                return
+            self._v2_base_error = None
+            self._on_secondary_base_changed(row, phys_text)
+            return
         if self._programmatic and self._programmatic[0] == event.value:
             self._programmatic.popleft()
             return
         row = self._row()
         if row is None:
             return
+        self._v2_base_error = None
         self._set_formula_text(row, event.value)
         self._paint()
 
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        event.stop()
+    def _on_secondary_base_changed(self, row, phys_text: str) -> None:
+        """Apply a valid decoded secondary-base value into the row's pending formula text."""
+        self._set_formula_text(row, phys_text)
+        self._set_input_value(phys_text)
+        self._paint()
+
+    def _submit_active_row(self) -> None:
+        """Post the active row's stage/apply message unless a secondary-base decode error blocks it."""
+        if self._v2_base_error is not None:
+            return
         row = self._row()
         if row is None or self._input is None:
             return
         ops = ops_for(row.kind)
         if ops.editable(row.definition):
             self.post_message(ops.submit(row.name, self._input.value))
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        self._submit_active_row()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        bid = event.button.id or ""
+        if bid == "v2_btn_stage":
+            event.stop()
+            self._submit_active_row()
+        elif bid == "v2_btn_revert":
+            event.stop()
+            self._on_formula_escape()
 
     def on_key(self, event: events.Key) -> None:
         if event.key == "escape" and self._input_has_focus():
@@ -307,7 +406,9 @@ class StagingSheet(Vertical):
             self._on_formula_escape()
 
     def _on_formula_escape(self) -> None:
-        """Escape in the input: clear the row's pending text and give the focus to the body."""
+        """Escape in any base input or Revert button: clear pending edits and return focus to body."""
+        self._v2_base_error = None
+        self._v2_force_sync = True
         row = self._row()
         if row is not None:
             self.pending.pop(row.name, None)
@@ -339,6 +440,7 @@ class StagingSheet(Vertical):
         if row is None:
             self._body.update(Text(_NO_A2L if self.a2l_data is None else _NO_ROWS, no_wrap=True))
             self._paint_bar(None, width)
+            self._paint_v2_pane(None, None)
             return
         _, room = self._detail_geometry()
         visible = room + 1
@@ -371,6 +473,104 @@ class StagingSheet(Vertical):
         body.overflow = "crop"
         self._body.update(body)
         self._paint_bar(row, width, preview)
+        self._paint_v2_pane(row, preview)
+
+    def _paint_v2_pane(self, row, preview) -> None:
+        """Paint the right-hand V2 simultaneous 4-Base Live Editor and S19 memory context."""
+        if not self.is_mounted:
+            return
+        if row is None:
+            for w in self.query("#v2_hdr"):
+                w.update(Text("No parameter selected", style=DGRAY))
+            for qid in ("#v2_was_phys", "#v2_was_dec", "#v2_was_hex", "#v2_was_utf", "#v2_verdict", "#v2_mem"):
+                for w in self.query(qid):
+                    w.update(Text(""))
+            self._v2_syncing = True
+            try:
+                for inp in (self._v2_dec, self._v2_hex, self._v2_utf):
+                    if inp is not None and inp.is_mounted:
+                        with inp.prevent(Input.Changed):
+                            inp.value = ""
+                        inp.disabled = True
+            finally:
+                self._v2_syncing = False
+            return
+
+        state = self.states.get(row.name)
+        pair = four_base_for_row(row, preview, state)
+
+        hdr = Text()
+        hdr.append(pair.target_label, style=f"bold {VALUE}")
+        addr_s = f"0x{pair.address:08X}" if pair.address is not None else "--------"
+        hdr.append(f"\n{addr_s} · {pair.type_tag} · {pair.formula}", style=CYAN)
+        for w in self.query("#v2_hdr"):
+            w.update(hdr)
+
+        lbl1 = "Phys"
+        if pair.bench_tool == "d":
+            lbl1 = "+Δ op"
+        elif pair.bench_tool == "p":
+            lbl1 = "×% op"
+        for w in self.query("#v2_lbl_phys"):
+            w.update(lbl1)
+
+        if self._v2_base_error is None:
+            self._v2_syncing = True
+            force = self._v2_force_sync
+            self._v2_force_sync = False
+            try:
+                dec_val = pair.dec_after.split(" (")[0]
+                hex_val = pair.hex_after.split(" …")[0]
+                utf_val = pair.utf_after.split(" (")[0].strip('"')
+                focused = self.app.focused if self.is_attached else None
+                for inp, val in (
+                    (self._v2_dec, dec_val),
+                    (self._v2_hex, hex_val),
+                    (self._v2_utf, utf_val),
+                ):
+                    if inp is not None and inp.is_mounted and (force or focused is not inp) and inp.value != val:
+                        with inp.prevent(Input.Changed):
+                            inp.value = val
+            finally:
+                self._v2_syncing = False
+
+        def _was_line(before_s: str, after_s: str) -> Text:
+            t = Text("was ", style=DGRAY)
+            t.append(clip(before_s, 26), style=DGRAY)
+            if before_s != after_s:
+                t.append(" ◆", style=f"bold {PURPLE}")
+            return t
+
+        phys_was = (
+            f"{pair.phys_before} → {pair.phys_after}"
+            if pair.bench_tool in ("d", "p")
+            else pair.phys_before
+        )
+        for qid, b_s, a_s in (
+            ("#v2_was_phys", phys_was, pair.phys_after),
+            ("#v2_was_dec", pair.dec_before, pair.dec_after),
+            ("#v2_was_hex", pair.hex_before, pair.hex_after),
+            ("#v2_was_utf", pair.utf_before, pair.utf_after),
+        ):
+            for w in self.query(qid):
+                w.update(_was_line(b_s, a_s))
+
+        ver = Text()
+        if self._v2_base_error is not None:
+            ver.append(f"✗ {plain(self._v2_base_error)}", style=f"bold {RED}")
+        else:
+            ver.append(pair.verdict_text, style=f"bold {pair.verdict_style}")
+            ver.append(f" · {pair.delta_note}", style=DGRAY)
+        for w in self.query("#v2_verdict"):
+            w.update(ver)
+
+        pane_w = 40
+        for pane in self.query("#v2_right_pane"):
+            if pane.content_size.width > 10:
+                pane_w = pane.content_size.width
+        mem_lines = render_memory_context(pair, pane_w)
+        for w in self.query("#v2_mem"):
+            w.update(Text("\n").join(mem_lines))
 
     def _paint_bar(self, row, width: int, preview=None) -> None:
         if self._name_label is None or self._label_label is None or self._tail is None:
@@ -384,7 +584,7 @@ class StagingSheet(Vertical):
                 self._disable_input()
             return
         ops = ops_for(row.kind)
-        tail_width = self._tail.content_size.width or max(10, width // 3)
+        tail_width = self._tail.content_size.width or max(10, self.content_size.width or width)
         if ops.bar is not None:
             name_text, tail = ops.bar(row, self.states.get(row.name), tail_width)
         else:
@@ -432,8 +632,18 @@ class StagingSheet(Vertical):
             return self.rows[self.selected]
         return None
 
+    def _base_inputs(self) -> tuple[Input, ...]:
+        return tuple(
+            inp
+            for inp in (self._input, self._v2_dec, self._v2_hex, self._v2_utf)
+            if inp is not None
+        )
+
     def _input_has_focus(self) -> bool:
-        return self._input is not None and self.is_attached and self.app.focused is self._input
+        if not self.is_attached:
+            return False
+        focused = self.app.focused
+        return focused is not None and focused in self._base_inputs()
 
     def _fit_window(self) -> None:
         """Keep ``top`` inside the rows and the selected row painted (needs the body size)."""
@@ -460,19 +670,19 @@ class StagingSheet(Vertical):
             return
         self._set_input_value(formula_fill(row, self.pending.get(row.name)))
         if ops_for(row.kind).editable(row.definition):
-            self._input.disabled = False
+            for inp in self._base_inputs():
+                inp.disabled = False
         else:
             self._disable_input()
 
     def _disable_input(self) -> None:
-        """Disable the formula input; a focus held by it falls to the body, never to nothing, so the
-        arrow keys still reach the sheet (R-PE-DEF.45; e.g. a stage that advances onto a row with no
-        editor, R-PE-DEF.36/.60)."""
+        """Disable all four base inputs; focus held by any falls to the body (R-PE-DEF.45)."""
         if self._input is None:
             return
         if self._input_has_focus() and self._body is not None:
             self._body.focus()
-        self._input.disabled = True
+        for inp in self._base_inputs():
+            inp.disabled = True
 
     def _set_input_value(self, value: str) -> None:
         """A programmatic value: its queued Changed event is not a typed edit."""

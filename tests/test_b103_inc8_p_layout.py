@@ -123,7 +123,8 @@ def _sheet_equation(panel, extra_ids=()):
 def test_r_pe_def_1_1_the_landing_pane_has_9_rows_and_the_sheet_takes_the_rest(tmp_path, size):
     async def body(app, pilot, panel):
         sheet_h, expected, regions = _sheet_equation(panel)
-        assert regions["patch_inspector"].region.height == 9, regions["patch_inspector"].region
+        # Reconciled for Patch Editor V2 (R-PE-V2.9): LANDS IN is 6 rows.
+        assert regions["patch_inspector"].region.height == 6, regions["patch_inspector"].region
         assert sheet_h == expected, f"sheet {sheet_h} != panel - the other regions {expected}"
 
     drive(tmp_path, size, body)
@@ -137,7 +138,7 @@ def test_r_pe_def_1_1_with_a_4_row_dock_the_sheet_is_the_panel_minus_the_other_s
         assert controls.region.y < dock.region.y < legend.region.y, "the dock lies between the document row and the legend"
         sheet_h, expected, regions = _sheet_equation(panel, extra_ids=(STANDIN_DOCK_ID,))
         assert dock.region.height == STANDIN_DOCK_ROWS
-        assert regions["patch_inspector"].region.height == 9
+        assert regions["patch_inspector"].region.height == 6
         assert sheet_h == expected, f"sheet {sheet_h} != panel - the other seven {expected}"
 
     drive(tmp_path, SIZE, body, patch=lambda: _with_standin_dock(monkeypatch))
@@ -148,11 +149,12 @@ def test_r_pe_def_1_2_a_bench_gives_the_landing_pane_6_rows_and_the_sheet_the_3(
 
     async def body(app, pilot, panel):
         before_sheet = need(panel, "#patch_sheet_win").region.height
-        assert need(panel, "#patch_inspector").region.height == 9
+        # Reconciled for Patch Editor V2 (R-PE-V2.9): LANDS IN stays 6 rows in both states.
+        assert need(panel, "#patch_inspector").region.height == 6
         panel.add_class("-bench")
         await settle(pilot)
         assert need(panel, "#patch_inspector").region.height == 6
-        assert need(panel, "#patch_sheet_win").region.height - before_sheet == 3
+        assert need(panel, "#patch_sheet_win").region.height == before_sheet
 
     drive(tmp_path, SIZE, body)
 

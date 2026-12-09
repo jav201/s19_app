@@ -1,0 +1,42 @@
+=== Inc 2 Verification Evidence (2026-12-08-patch-v2-and-nav-n1) ===
+Branch: feat/patch-v2-and-nav-n1 (base 46821d408)
+Source files touched (4/4):
+  - s19_app/tui/screens_directionb/patch_editor/sheet.py
+  - s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
+  - s19_app/tui/window_help.py
+  - s19_app/tui/styles.tcss
+
+1. TDD RED (before Inc 2 source edits):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_patch_v2_workbench.py -v --tb=line
+   Result:  6 failed in 1.65s (NoMatches on #v2_left_col/#v2_hdr/#v2_inp_hex/#v2_lbl_phys; missing Phys/Dec/Hex/UTF-8/Stage/Revert in WINDOW_HELP_SECTIONS["patch"])
+
+2. TDD GREEN (after Inc 2 implementation):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_patch_v2_workbench.py -v
+   Result:  6 passed in 2.16s
+   Nodes:
+     PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_9_split_workbench_zero_hscroll_and_slimmer_lands_in
+     PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_10_four_base_fields_was_lines_and_s19_memory_context
+     PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_11_live_bidirectional_hex_dec_utf_sync_and_stage
+     PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_12_fail_closed_invalid_base_input_and_revert_recovery
+     PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_13_bench_cursor_four_base_sync_tool_labels_and_focus
+     PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_14_window_help_covers_v2_controls_and_zero_raw_hex
+
+3. Negative-Control Mutant Battery (6/6 semantic mutants KILLED):
+   M9  (R-PE-V2.9):  KILLED -> test_r_pe_v2_9_split_workbench_zero_hscroll_and_slimmer_lands_in
+   M10 (R-PE-V2.10): KILLED -> test_r_pe_v2_10_four_base_fields_was_lines_and_s19_memory_context, test_r_pe_v2_11_live_bidirectional_hex_dec_utf_sync_and_stage
+   M11 (R-PE-V2.11): KILLED -> test_r_pe_v2_11_live_bidirectional_hex_dec_utf_sync_and_stage, test_r_pe_v2_12_fail_closed_invalid_base_input_and_revert_recovery
+   M12 (R-PE-V2.12): KILLED -> test_r_pe_v2_12_fail_closed_invalid_base_input_and_revert_recovery
+   M13 (R-PE-V2.13): KILLED -> test_r_pe_v2_13_bench_cursor_four_base_sync_tool_labels_and_focus
+   M14 (R-PE-V2.14): KILLED -> test_r_pe_v2_14_window_help_covers_v2_controls_and_zero_raw_hex
+
+4. Regression & Law-Guard Suites (including hue census, window_help completeness, id_registry, batch-103 sheet & bench suites):
+   - Full 200-test regression batch: 199 passed + 1 race catch (`test_r_pe_bench_11`), fixed via `_strip_widths[row.name]` tracking -> re-verified PASS (`1 passed in 3.07s`).
+   - Final post-edit check (`test_patch_v2_workbench.py`, `test_patch_four_base.py`, `test_id_registry.py`, `test_tc079_5c_hue_census_is_complete`, `test_tc_b97_32_patch_help_names_every_label`): 33 passed in 12.84s.
+
+5. TUI Static Lint:
+   Command: tui_lint.py s19_app/tui/screens_directionb/patch_editor/sheet.py s19_app/tui/screens_directionb/patch_editor/bench_sheet.py s19_app/tui/window_help.py s19_app/tui/styles.tcss --strict
+   Result:  tui_lint: 0 error(s), 0 warning(s)
+
+6. Traceability Gate:
+   Command: trace_check.py --base 46821d408 --src s19_app --req .dev-flow/2026-12-08-patch-v2-and-nav-n1/inc-2/01-requirements.md
+   Result:  trace_check: 2 US, 6 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, 0 gap(s)

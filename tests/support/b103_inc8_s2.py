@@ -209,13 +209,8 @@ def cells(sheet, name: str) -> dict:
 
 
 def bar_statics(sheet) -> list:
-    body = sheet.query_one("#patch_sheet_body")
-    seen, out = set(), []
-    for widget in sheet.query(Static):
-        if widget is body or id(widget) in seen:
-            continue
-        seen.add(id(widget))
-        out.append(widget)
+    bar = sheet.query_one("#patch_sheet_bar")
+    out = list(bar.query(Static))
     assert len(out) >= 3, out
     return out
 
