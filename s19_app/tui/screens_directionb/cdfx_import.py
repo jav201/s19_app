@@ -516,6 +516,20 @@ class CdfxImportPanel(Container):
         def __init__(self) -> None:
             super().__init__()
 
+    class OpenPatchRequested(Message):
+        """Posted when the operator clicks the post-export ``Open Patch →`` handoff chip."""
+
+        def __init__(self, written_path: str) -> None:
+            super().__init__()
+            self.written_path = written_path
+
+    class CopyFunnelRequested(Message):
+        """Posted when the operator clicks ``Copy Funnel → Flow`` after a Funnel export."""
+
+        def __init__(self, funnel_snippet: str) -> None:
+            super().__init__()
+            self.funnel_snippet = funnel_snippet
+
     def __init__(self, *, classes: str = "") -> None:
         super().__init__(id="cdfx_import_panel", classes=classes)
         self._plan: Any = None
@@ -523,6 +537,8 @@ class CdfxImportPanel(Container):
         self._search_query: str = ""
         self._visible_rows: List[Any] = []
         self._selected_index: int = -1
+        self._last_exported_path: str = ""
+        self._last_funnel_snippet: str = ""
 
     def compose(self) -> ComposeResult:
         """
@@ -625,6 +641,18 @@ class CdfxImportPanel(Container):
                 classes="cdfx-imp-action-btn",
                 compact=True,
             ),
+            Button(
+                "Open Patch →",
+                id="cdfx_handoff_open_patch",
+                classes="cdfx-imp-action-btn",
+                compact=True,
+            ),
+            Button(
+                "Copy Funnel → Flow",
+                id="cdfx_handoff_copy_funnel",
+                classes="cdfx-imp-action-btn",
+                compact=True,
+            ),
             OsClipboardInput(
                 placeholder="report dir (optional)",
                 id="cdfx_imp_report_dest",
@@ -677,7 +705,16 @@ class CdfxImportPanel(Container):
         table = self.query_one("#cdfx_imp_table", DataTable)
         if not table.columns:
             table.add_columns("Status", "Cat", "Symbol", "Feature")
+        self.query_one("#cdfx_handoff_open_patch", Button).display = False
+        self.query_one("#cdfx_handoff_copy_funnel", Button).display = False
         self._apply_width_class(self.size.width)
+
+    def set_exported_patch(self, written_path: str, funnel_snippet: str = "") -> None:
+        """Record the last exported Patch JSON path / Funnel snippet and reveal handoff chips."""
+        self._last_exported_path = safe_text(str(written_path or "")).plain
+        self._last_funnel_snippet = str(funnel_snippet or "").strip()
+        self.query_one("#cdfx_handoff_open_patch", Button).display = bool(self._last_exported_path)
+        self.query_one("#cdfx_handoff_copy_funnel", Button).display = bool(self._last_funnel_snippet)
 
     def on_resize(self, event: events.Resize) -> None:
         """Toggle compact narrow mode below ``_CDFX_IMPORT_NARROW_COLS``."""
@@ -1463,6 +1500,16 @@ class CdfxImportPanel(Container):
         if bid == "cdfx_imp_copy_button":
             event.stop()
             self.action_copy_highlighted_row()
+            return
+        if bid == "cdfx_handoff_open_patch":
+            event.stop()
+            if self._last_exported_path:
+                self.post_message(self.OpenPatchRequested(self._last_exported_path))
+            return
+        if bid == "cdfx_handoff_copy_funnel":
+            event.stop()
+            if self._last_funnel_snippet:
+                self.post_message(self.CopyFunnelRequested(self._last_funnel_snippet))
             return
         if bid.startswith("cdfx_imp_cat_"):
             event.stop()

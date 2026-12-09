@@ -246,8 +246,8 @@ class FullCalComparePanel(Container):
             )
 
         mat = Vertical(id="fcc_matrix_box", classes="fcc-matrix-box")
-        mat.border_title = Text("FULL-WIDTH MULTI-BASE CALIBRATION DELTA MATRIX")
-        mat.border_subtitle = Text("Relocation-aware · Physical, Hex, Address Shift & MAC")
+        mat.border_title = Text("FULL-WIDTH MULTI-BASE CALIBRATION DELTA MATRIX", style=f"bold {HILITE}")
+        mat.border_subtitle = Text("Relocation-aware · Physical, Hex, Address Shift & MAC", style=DGRAY)
         with mat:
             tbl = DataTable(id="fcc_table", cursor_type="row")
             tbl.show_horizontal_scrollbar = False
@@ -255,8 +255,8 @@ class FullCalComparePanel(Container):
 
         with Horizontal(id="fcc_deck", classes="fcc-deck"):
             left = Vertical(id="fcc_inspector_card", classes="fcc-deck-left")
-            left.border_title = Text("ACTIVE INSPECTOR")
-            left.border_subtitle = Text("Select a row to inspect 2D Map / 1D Curve / 4-Base values")
+            left.border_title = Text("ACTIVE INSPECTOR", style=f"bold {HILITE}")
+            left.border_subtitle = Text("Select a row to inspect 2D Map / 1D Curve / 4-Base values", style=DGRAY)
             with left:
                 yield Static(
                     Text("Run a comparison to inspect scalar 4-base values, 2D Maps, 1D Curves, MAC drifts, and raw bytes.", style=DGRAY),
@@ -265,8 +265,8 @@ class FullCalComparePanel(Container):
                 )
 
             right = Vertical(id="fcc_port_card", classes="fcc-deck-right")
-            right.border_title = Text("3-LAYER AUDIT & PATCH PORT")
-            right.border_subtitle = Text("Target A2L rule + cross-symbol overlap guard")
+            right.border_title = Text("3-LAYER AUDIT & PATCH PORT", style=f"bold {HILITE}")
+            right.border_subtitle = Text("Target A2L rule + cross-symbol overlap guard", style=DGRAY)
             with right:
                 yield Static(
                     Text("Load Set A & Set B to compute 3-layer audit and bidirectional patch export.", style=DGRAY),
@@ -383,9 +383,10 @@ class FullCalComparePanel(Container):
             else:
                 phys_col = f"{_clip(row.phys_a or '-', 14)} -> {_clip(row.phys_b or '-', 14)}"
 
-            hex_col = f"{_clip(row.hex_a or '-', 11)} -> {_clip(row.hex_b or '-', 11)}"
+            hex_col = f"{_clip(row.hex_a or '-', 8)} -> {_clip(row.hex_b or '-', 8)}"
             off_s = _fmt_off(row.addr_offset)
-            addr_col = f"{_fmt_addr(row.addr_a)} -> {_fmt_addr(row.addr_b)} ({off_s})"
+            addr_ref = _fmt_addr(row.addr_b if row.addr_b is not None else row.addr_a)
+            addr_col = f"{addr_ref} ({off_s})"
 
             mac_st = str(getattr(row, "mac_status", "none"))
             if mac_st == "drift":
@@ -572,17 +573,18 @@ class FullCalComparePanel(Container):
             mac_style = RED if "DRIFT" in it.mac_col else (GREEN if "✓" in it.mac_col else PURPLE if "◉" in it.mac_col else DGRAY)
             tbl.add_row(
                 Text(badge_txt, style=f"bold {badge_col}"),
-                Text(it.symbol, style=sym_style),
+                Text(_clip(it.symbol, 18), style=sym_style),
                 Text(it.kind_label, style=LABEL),
-                Text(_clip(it.phys_col, 30), style=val_style),
-                Text(_clip(it.hex_col, 25), style=DGRAY),
-                Text(_clip(it.addr_col, 30), style=PURPLE if "+0x" in it.addr_col or "-0x" in it.addr_col else DGRAY),
+                Text(_clip(it.phys_col, 24), style=val_style),
+                Text(_clip(it.hex_col, 20), style=DGRAY),
+                Text(_clip(it.addr_col, 21), style=PURPLE if "+0x" in it.addr_col or "-0x" in it.addr_col else DGRAY),
                 Text(_clip(it.mac_col, 14), style=mac_style),
             )
 
         mat = self.query_one("#fcc_matrix_box", Vertical)
         mat.border_title = Text(
-            f"FULL-WIDTH MULTI-BASE CALIBRATION DELTA MATRIX ({len(self._visible_items)} / {len(self._all_items)} ITEMS)"
+            f"FULL-WIDTH MULTI-BASE CALIBRATION DELTA MATRIX ({len(self._visible_items)} / {len(self._all_items)} ITEMS)",
+            style=f"bold {HILITE}",
         )
         if self._visible_items:
             self._selected_index = 0
@@ -595,15 +597,15 @@ class FullCalComparePanel(Container):
         card = self.query_one("#fcc_inspector_card", Vertical)
         body = self.query_one("#fcc_inspector_body", Static)
         if item is None:
-            card.border_title = Text("ACTIVE INSPECTOR")
-            card.border_subtitle = Text("No matching rows")
+            card.border_title = Text("ACTIVE INSPECTOR", style=f"bold {HILITE}")
+            card.border_subtitle = Text("No matching rows", style=DGRAY)
             body.update(Text("Adjust filter chips or search query to inspect a symbol or span.", style=DGRAY))
             return
 
         if item.entry_kind == "raw":
             sp = item.payload
-            card.border_title = Text(f"ACTIVE INSPECTOR  |  UNATTRIBUTED RAW SPAN ({sp.length} B)")
-            card.border_subtitle = Text(f"{_fmt_addr(sp.start)} .. {_fmt_addr(sp.end)}")
+            card.border_title = Text(f"ACTIVE INSPECTOR  |  UNATTRIBUTED RAW SPAN ({sp.length} B)", style=f"bold {HILITE}")
+            card.border_subtitle = Text(f"{_fmt_addr(sp.start)} .. {_fmt_addr(sp.end)}", style=DGRAY)
             t = Text()
             t.append("Range     ", style=DGRAY)
             t.append(f"{_fmt_addr(sp.start)} .. {_fmt_addr(sp.end)} ({sp.length} bytes)\n", style=YELLOW)
@@ -618,8 +620,8 @@ class FullCalComparePanel(Container):
 
         if item.entry_kind == "mac_only":
             mr = item.payload
-            card.border_title = Text(f"ACTIVE INSPECTOR  |  MAC-ONLY TAG {_clean(mr.name)}")
-            card.border_subtitle = Text(f"{_fmt_addr(mr.addr_a)} -> {_fmt_addr(mr.addr_b)} ({_fmt_off(mr.offset)})")
+            card.border_title = Text(f"ACTIVE INSPECTOR  |  MAC-ONLY TAG {_clean(mr.name)}", style=f"bold {HILITE}")
+            card.border_subtitle = Text(f"{_fmt_addr(mr.addr_a)} -> {_fmt_addr(mr.addr_b)} ({_fmt_off(mr.offset)})", style=DGRAY)
             t = Text()
             t.append("Status    ", style=DGRAY)
             t.append(f"{_clean(mr.status)}\n", style=PURPLE)
@@ -635,12 +637,13 @@ class FullCalComparePanel(Container):
         row = item.payload
         multi = getattr(row, "multi", None)
         off_s = _fmt_off(row.addr_offset)
-        card.border_subtitle = Text(f"Set A {_fmt_addr(row.addr_a)} -> Set B {_fmt_addr(row.addr_b)} ({off_s})")
+        card.border_subtitle = Text(f"Set A {_fmt_addr(row.addr_a)} -> Set B {_fmt_addr(row.addr_b)} ({off_s})", style=DGRAY)
 
         if multi is not None and row.kind == "MAP" and len(multi.shape) >= 2:
             nx, ny = multi.shape[0], multi.shape[1]
             card.border_title = Text(
-                f"ACTIVE INSPECTOR  |  {_clean(row.symbol)} [MAP {nx}x{ny} · {multi.changed_cells} CELLS Δ]"
+                f"ACTIVE INSPECTOR  |  {_clean(row.symbol)} [MAP {nx}x{ny} · {multi.changed_cells} CELLS Δ]",
+                style=f"bold {HILITE}",
             )
             t = Text()
             x_hdrs = [f"{v:g}" for v in multi.x_axis_b[:nx]] if len(multi.x_axis_b) >= nx else [f"X{i}" for i in range(nx)]
@@ -674,7 +677,8 @@ class FullCalComparePanel(Container):
 
         if multi is not None and row.kind in ("CURVE", "VAL_BLK"):
             card.border_title = Text(
-                f"ACTIVE INSPECTOR  |  {_clean(row.symbol)} [{_clean(row.kind)} · {multi.changed_cells}/{multi.total_cells} Δ]"
+                f"ACTIVE INSPECTOR  |  {_clean(row.symbol)} [{_clean(row.kind)} · {multi.changed_cells}/{multi.total_cells} Δ]",
+                style=f"bold {HILITE}",
             )
             t = Text()
             n_show = min(len(multi.values_b), 8)
@@ -702,7 +706,7 @@ class FullCalComparePanel(Container):
             return
 
         # 4-Base Scalar / Enum / ASCII Inspector
-        card.border_title = Text(f"ACTIVE INSPECTOR  |  {_clean(row.symbol)} [{_clean(row.kind)}]")
+        card.border_title = Text(f"ACTIVE INSPECTOR  |  {_clean(row.symbol)} [{_clean(row.kind)}]", style=f"bold {HILITE}")
         t = Text()
         t.append("Physical  ", style=DGRAY)
         t.append(f"{_clean(row.phys_a or '-')}  ->  {_clean(row.phys_b or '-')}\n", style=f"bold {CYAN}")

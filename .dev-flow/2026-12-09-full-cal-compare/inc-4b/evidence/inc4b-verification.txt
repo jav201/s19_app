@@ -1,0 +1,54 @@
+Inc 4b Verification Evidence — 2026-12-09-full-cal-compare (feat/full-cal-compare)
+=================================================================================
+
+1. TDD RED (before implementation):
+   pytest tests/test_full_cal_closeout_handoffs.py -v --tb=line
+   Result: 2 failed in 3.65s
+
+2. TDD GREEN (after wiring Reports Hub live snapshot + CDFX handoffs + Close crumb sync):
+   pytest tests/test_full_cal_closeout_handoffs.py -v
+   - test_r_full_cmp_23_live_reports_hub_snapshot_receives_full_cal_result PASSED
+   - test_r_full_cmp_24_cdfx_handoff_chips_and_close_button_crumb_sync PASSED
+   Result: 2 passed in 4.93s
+
+3. Semantic Negative-Control Mutants (M23..M24):
+   - M23 (test_r_full_cmp_23_live_reports_hub_snapshot_receives_full_cal_result): KILLED (rc=1)
+   - M24 (test_r_full_cmp_24_cdfx_handoff_chips_and_close_button_crumb_sync): KILLED (rc=1)
+   TOTAL MUTANTS KILLED: 2/2 (Batch cumulative: 24/24 KILLED)
+
+4. Full-Batch & Cross-Suite Regression Sweep + Law Guards:
+   pytest tests/test_full_calibration_compare.py tests/test_full_cal_compare_report.py \
+          tests/test_nav_reconciliation_and_compare_hub.py tests/test_tui_full_cal_compare.py \
+          tests/test_full_cal_closeout_handoffs.py tests/test_tui_cdfx_import.py \
+          tests/test_tui_report_hub.py tests/test_report_hub_service.py \
+          tests/test_top_menu.py tests/test_nav_n1_cutover.py tests/test_id_registry.py \
+          tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete \
+          tests/test_tui_patch_json.py::test_tc079_5_magenta_hue_distance \
+          tests/test_b99_staging.py::test_tc_b99_13_no_final_name_replace_outside_placement -q
+   Result: 60 passed in 63.54s
+
+5. TUI Lint:
+   python ~/.agents/skills/tui-design/scripts/tui_lint.py \
+     s19_app/tui/app/reports.py \
+     s19_app/tui/screens_directionb/cdfx_import.py \
+     s19_app/tui/app/patch.py --strict
+   Result: tui_lint: 0 error(s), 0 warning(s)
+
+6. Strict-EARS Canon Fold (REQUIREMENTS.md S15.10e):
+   24/24 R-FULL-CMP.1..24 rows + 4/4 US-FULL-CMP-1..4 rows verified strict-EARS valid (0 offenders).
+
+7. Full-Batch Canon Trace Check:
+   python ~/.agents/skills/dev-flow/trace_check.py --base 62661e616 --src s19_app --canon REQUIREMENTS.md \
+     --req .dev-flow/2026-12-09-full-cal-compare/inc-1/01-requirements.md \
+           .dev-flow/2026-12-09-full-cal-compare/inc-2/01-requirements.md \
+           .dev-flow/2026-12-09-full-cal-compare/inc-3/01-requirements.md \
+           .dev-flow/2026-12-09-full-cal-compare/inc-4a/01-requirements.md \
+           .dev-flow/2026-12-09-full-cal-compare/inc-4b/01-requirements.md
+   Result: trace_check: 4 US, 24 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, CANON, 0 gap(s)
+
+8. Real GNOME VTE 136x48 Live App Captures & H2 HTML Output:
+   - .dev-flow/2026-12-09-full-cal-compare/evidence/live_nav_reconciled.png (1362x1058, visually verified)
+   - .dev-flow/2026-12-09-full-cal-compare/evidence/live_c2_full_cal_map.png (1362x1058, visually verified)
+   - .dev-flow/2026-12-09-full-cal-compare/evidence/live_c2_full_cal_scalar_export.png (1362x1058, visually verified)
+   - .dev-flow/2026-12-09-full-cal-compare/evidence/live_h2_release_dossier.html (21026 B, zero <script>, zero CDN)
+   - .dev-flow/2026-12-09-full-cal-compare/batch-review.html
