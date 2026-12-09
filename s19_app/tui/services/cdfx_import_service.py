@@ -1565,12 +1565,28 @@ def validate_patch_document_against_a2l(
         if isinstance(addr, int) and isinstance(length, int) and length > 0
     ]
 
-    sym_names = [e.symbol for e in document.entries if e.symbol]
+    exact_addr_symbols: Dict[int, str] = {}
+    for idx, entry in enumerate(document.entries):
+        if not entry.symbol:
+            e_start = entry.address
+            e_end = e_start + len(entry.encoded_bytes)
+            hits = [
+                (t_name, t_start, t_end)
+                for t_name, t_start, t_end in tag_spans
+                if t_start < e_end and e_start < t_end
+            ]
+            if len(hits) == 1 and hits[0][1] == e_start and hits[0][2] == e_end:
+                exact_addr_symbols[idx] = hits[0][0]
+
+    sym_names = [
+        *(e.symbol for e in document.entries if e.symbol),
+        *exact_addr_symbols.values(),
+    ]
     definitions: Dict[str, Definition] = (
         describe_definitions(sym_names, dict(a2l_data)) if sym_names else {}
     )
 
-    for entry in document.entries:
+    for idx, entry in enumerate(document.entries):
         e_start = entry.address
         e_len = len(entry.encoded_bytes)
         e_end = e_start + e_len
@@ -1584,8 +1600,9 @@ def validate_patch_document_against_a2l(
         if entry.symbol:
             bad_overlaps = [t_name for t_name, _, _ in overlapping_spans if t_name != entry.symbol]
         else:
-            # An address-only entry matching one A2L symbol's exact span is clean;
-            # spanning 2+ symbols or partially overwriting a symbol is an overlap.
+            # An address-only entry matching one A2L symbol's exact span is clean
+            # for overlap (and validated against that symbol's A2L calibration rules
+            # below); spanning 2+ symbols or partially overwriting a symbol is an overlap.
             if (
                 len(overlapping_spans) == 1
                 and overlapping_spans[0][1] == e_start
@@ -1610,20 +1627,21 @@ def validate_patch_document_against_a2l(
                 )
             )
 
-        if not entry.symbol:
+        effective_symbol = entry.symbol or exact_addr_symbols.get(idx)
+        if not effective_symbol:
             continue
 
-        # 2. A2L definition & calibration value rule check (R-CDFX-EXP.5)
-        definition = definitions.get(entry.symbol)
+        # 2. A2L definition & calibration value rule check (R-CDFX-EXP.5 / R-CDFX-EXP.9)
+        definition = definitions.get(effective_symbol)
         if definition is None:
             issues.append(
                 ValidationIssue(
                     severity=ValidationSeverity.ERROR,
                     code=CHG_A2L_RULE,
                     artifact=CHANGES_ARTIFACT,
-                    message=f"Symbol '{entry.symbol}' is not defined in the loaded A2L",
+                    message=f"Symbol '{effective_symbol}' is not defined in the loaded A2L",
                     address=e_start,
-                    symbol=entry.symbol,
+                    symbol=effective_symbol,
                 )
             )
             continue
@@ -1635,11 +1653,11 @@ def validate_patch_document_against_a2l(
                     code=CHG_A2L_OVERLAP,
                     artifact=CHANGES_ARTIFACT,
                     message=(
-                        f"Symbol '{entry.symbol}' shares memory at 0x{e_start:08X} "
+                        f"Symbol '{effective_symbol}' shares memory at 0x{e_start:08X} "
                         f"with '{definition.shared_with}'"
                     ),
                     address=e_start,
-                    symbol=entry.symbol,
+                    symbol=effective_symbol,
                 )
             )
 
@@ -1649,9 +1667,9 @@ def validate_patch_document_against_a2l(
                     severity=ValidationSeverity.ERROR,
                     code=CHG_A2L_RULE,
                     artifact=CHANGES_ARTIFACT,
-                    message=f"A2L rule refusal for '{entry.symbol}': {definition.refusal.message}",
+                    message=f"A2L rule refusal for '{effective_symbol}': {definition.refusal.message}",
                     address=e_start,
-                    symbol=entry.symbol,
+                    symbol=effective_symbol,
                 )
             )
             continue
@@ -1663,17 +1681,17 @@ def validate_patch_document_against_a2l(
                     code=CHG_A2L_RULE,
                     artifact=CHANGES_ARTIFACT,
                     message=(
-                        f"Symbol '{entry.symbol}' span mismatch: patch writes {e_len} B at "
+                        f"Symbol '{effective_symbol}' span mismatch: patch writes {e_len} B at "
                         f"0x{e_start:08X}, A2L expects {definition.byte_length} B at "
                         f"{hex(definition.address) if definition.address is not None else 'none'}"
                     ),
                     address=e_start,
-                    symbol=entry.symbol,
+                    symbol=effective_symbol,
                 )
             )
             continue
 
-        cand_mem = {e_start + idx: (b & 0xFF) for idx, b in enumerate(entry.encoded_bytes)}
+        cand_mem = {e_start + offset: (b & 0xFF) for offset, b in enumerate(entry.encoded_bytes)}
         active_limits = _active_limits_for(definition, strict_limits=strict_limits)
 
         if definition.kind in ("number", "enum", "text"):
@@ -1684,9 +1702,9 @@ def validate_patch_document_against_a2l(
                         severity=ValidationSeverity.ERROR,
                         code=CHG_A2L_RULE,
                         artifact=CHANGES_ARTIFACT,
-                        message=f"A2L decode refused for '{entry.symbol}': {decoded.message}",
+                        message=f"A2L decode refused for '{effective_symbol}': {decoded.message}",
                         address=e_start,
-                        symbol=entry.symbol,
+                        symbol=effective_symbol,
                     )
                 )
                 continue
@@ -1698,9 +1716,9 @@ def validate_patch_document_against_a2l(
                             severity=ValidationSeverity.ERROR,
                             code=CHG_A2L_RULE,
                             artifact=CHANGES_ARTIFACT,
-                            message=f"Symbol '{entry.symbol}' decoded to non-numeric value",
+                            message=f"Symbol '{effective_symbol}' decoded to non-numeric value",
                             address=e_start,
-                            symbol=entry.symbol,
+                            symbol=effective_symbol,
                         )
                     )
                 else:
@@ -1711,9 +1729,9 @@ def validate_patch_document_against_a2l(
                                 severity=ValidationSeverity.ERROR,
                                 code=CHG_A2L_RULE,
                                 artifact=CHANGES_ARTIFACT,
-                                message=f"Symbol '{entry.symbol}' violates A2L rule: {lim_err}",
+                                message=f"Symbol '{effective_symbol}' violates A2L rule: {lim_err}",
                                 address=e_start,
-                                symbol=entry.symbol,
+                                symbol=effective_symbol,
                             )
                         )
             elif definition.kind == "enum":
@@ -1725,11 +1743,11 @@ def validate_patch_document_against_a2l(
                             code=CHG_A2L_RULE,
                             artifact=CHANGES_ARTIFACT,
                             message=(
-                                f"Symbol '{entry.symbol}' raw value {decoded.stored} "
+                                f"Symbol '{effective_symbol}' raw value {decoded.stored} "
                                 "is not a valid A2L enum table entry"
                             ),
                             address=e_start,
-                            symbol=entry.symbol,
+                            symbol=effective_symbol,
                         )
                     )
             elif definition.kind == "text":
@@ -1741,9 +1759,9 @@ def validate_patch_document_against_a2l(
                             severity=ValidationSeverity.ERROR,
                             code=CHG_A2L_RULE,
                             artifact=CHANGES_ARTIFACT,
-                            message=f"Symbol '{entry.symbol}' bytes are not valid UTF-8 text",
+                            message=f"Symbol '{effective_symbol}' bytes are not valid UTF-8 text",
                             address=e_start,
-                            symbol=entry.symbol,
+                            symbol=effective_symbol,
                         )
                     )
         elif definition.kind in ("array", "curve", "map"):
@@ -1754,13 +1772,13 @@ def validate_patch_document_against_a2l(
                         severity=ValidationSeverity.ERROR,
                         code=CHG_A2L_RULE,
                         artifact=CHANGES_ARTIFACT,
-                        message=f"A2L array/curve/map decode refused for '{entry.symbol}': {decoded_vals.message}",
+                        message=f"A2L array/curve/map decode refused for '{effective_symbol}': {decoded_vals.message}",
                         address=e_start,
-                        symbol=entry.symbol,
+                        symbol=effective_symbol,
                     )
                 )
                 continue
-            for idx, elem in enumerate(decoded_vals.values):
+            for elem_idx, elem in enumerate(decoded_vals.values):
                 val = getattr(elem, "value", elem)
                 if isinstance(val, (int, float)) and not isinstance(val, bool):
                     lim_err = _value_violates_limits(float(val), active_limits, definition.datatype)
@@ -1770,9 +1788,9 @@ def validate_patch_document_against_a2l(
                                 severity=ValidationSeverity.ERROR,
                                 code=CHG_A2L_RULE,
                                 artifact=CHANGES_ARTIFACT,
-                                message=f"Symbol '{entry.symbol}'[{idx}] violates A2L rule: {lim_err}",
+                                message=f"Symbol '{effective_symbol}'[{elem_idx}] violates A2L rule: {lim_err}",
                                 address=e_start,
-                                symbol=entry.symbol,
+                                symbol=effective_symbol,
                             )
                         )
                         break

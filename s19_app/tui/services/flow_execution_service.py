@@ -58,6 +58,7 @@ from ..changes.model import DISPOSITION_APPLIED, DISPOSITION_BLOCKED
 from ..changes.verify import STATUS_VERIFIED, verify_written_image
 from ..a2l_parse import parse_a2l_file
 from .a2l_service import enrich_tags_and_render
+from .cdfx_import_service import validate_patch_document_against_a2l
 from .compare_service import SOURCE_EXTERNAL
 from .diff_report_service import generate_diff_report
 from .markdown_safety import md_code, md_safe
@@ -190,6 +191,22 @@ def _read_change_doc_with_funnel(
     substituted, missing = substitute_funnel(text, funnel)
     document = parse_change_document(substituted, a2l_context=a2l_context)
     document.source_path = path
+    if a2l_context and document.entries:
+        # R-CDFX-EXP.9 / R-CDFX-EXP.10: verify Funnel-substituted bytes against
+        # A2L calibration rules and cross-symbol overlaps before apply_change_document
+        # can mutate mem_map; deduplicate against issues already collected by parse.
+        a2l_issues = validate_patch_document_against_a2l(
+            document, a2l_context, strict_limits=True
+        )
+        seen_keys = {
+            (iss.code, iss.address, iss.symbol, iss.message)
+            for iss in document.issues
+        }
+        for iss in a2l_issues:
+            key = (iss.code, iss.address, iss.symbol, iss.message)
+            if key not in seen_keys:
+                document.issues.append(iss)
+                seen_keys.add(key)
     return document, missing
 
 
