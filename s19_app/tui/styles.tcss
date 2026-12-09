@@ -4720,3 +4720,102 @@ StagingSheet .v2-btn:focus {
     color: $bg-base;
     text-style: bold;
 }
+
+/* batch-2026-12-08-patch-v2-and-nav-n1 Inc 4 — Navigation N1 Shell Cutover
+ *
+ * Retires the visible 22-col left rail (#rail_slot) and redundant per-screen
+ * title banners (.db-screen-header), mounts the 1-row grouped TopMenuBar +
+ * overlay TopDropdown, and widens Patch Editor V2 to 67% / 33%.
+ * Uses only Calm Dark tokens and claimed palette hex literals.
+ */
+Screen {
+    layers: base overlay;
+}
+
+#rail_slot {
+    display: none;
+}
+
+.db-screen-header {
+    display: none;
+}
+
+StagingSheet > #v2_left_col {
+    width: 67%;
+}
+
+StagingSheet > #v2_right_pane {
+    width: 33%;
+}
+
+StagingSheet #v2_verdict {
+    margin-top: 0;
+}
+
+#n1_menubar {
+    background: $odd-row;
+}
+
+#n1_menubar .n1-menu-btn {
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#n1_menubar .n1-menu-btn:hover {
+    background: $rule;
+    color: $fg-base;
+}
+
+#n1_menubar .n1-menu-btn.-active-grp {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#n1_menubar .n1-menu-btn.-open-grp {
+    background: $rule;
+    color: #7dd3fc;                   /* insight_style.CYAN */
+    text-style: bold underline;
+}
+
+#n1_menubar .n1-menu-btn:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#n1_menubar .n1-util {
+    background: $odd-row;
+    color: $accent-calm;
+}
+
+#n1_menubar .n1-util:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#n1_dropdown {
+    background: $bg-panel;
+    border: round $accent-calm;
+    border-title-color: #969aad;      /* insight_style.DGRAY */
+    border-subtitle-color: #969aad;   /* insight_style.DGRAY */
+}
+
+#n1_dropdown .n1-drop-item {
+    background: $bg-panel;
+    color: $fg-base;
+}
+
+#n1_dropdown .n1-drop-item.-cur {
+    background: $rule;
+    color: #7dd3fc;                   /* insight_style.CYAN */
+    text-style: bold;
+}
+
+#n1_dropdown .n1-drop-item:hover,
+#n1_dropdown .n1-drop-item:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}

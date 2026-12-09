@@ -8,6 +8,7 @@ from textual.widget import Widget
 from textual.widgets import DataTable, Input, ListView, TextArea
 from ..command_bar import CommandBar, PaletteEntry
 from ..rail import Rail, RailItem
+from ..top_menu import TopDropdown, TopMenuBar, group_for_screen
 from ..screens import LegendScreen
 from ..flow_screens import FlowExecutionPanel
 from ..screens_directionb import EmptyStatePanel
@@ -51,8 +52,34 @@ class NavigationMixin:
             return "mac"
         return "main"
 
+    _N1_ALT_GROUPS: dict[str, str] = {
+        "alt+1": "work",
+        "alt+2": "inspect",
+        "alt+3": "calibrate",
+        "alt+4": "flows",
+    }
+
+    _N1_FOLDER_CHIPS: dict[str, str] = {
+        "patch": "open_folder_patch",
+        "check_editor": "open_folder_checks_editor",
+        "checks": "open_folder_checks",
+        "crc_designer": "open_folder_templates",
+        "flow": "open_folder_flows",
+        "flow_execution": "open_folder_session",
+    }
+
     def _focus_activity_rail(self) -> None:
-        """Move keyboard focus to the active activity-rail item, if present."""
+        """Move startup keyboard focus to the active menubar group (or rail if visible)."""
+        try:
+            rail_slot = self.query_one("#rail_slot")
+            if not rail_slot.display:
+                active = getattr(self, "_active_screen_key", "workspace") or "workspace"
+                grp_id = group_for_screen(active).id
+                for btn in self.query(f"#n1_grp_{grp_id}"):
+                    btn.focus()
+                    return
+        except Exception:
+            pass
         try:
             rail = self.query_one(Rail)
         except Exception:
@@ -61,6 +88,107 @@ class NavigationMixin:
             if item.has_class("-active"):
                 item.focus()
                 return
+
+    def _n1_badges(self) -> dict[str, str]:
+        """Compute live menubar badges from actual app state (never hardcoded)."""
+        badges: dict[str, str] = {}
+        cur = getattr(self, "current_file", None)
+        mem = getattr(cur, "mem_map", None) if cur is not None else None
+        if mem:
+            n_bytes = len(mem)
+            if n_bytes >= 1024 * 1024:
+                badges["workspace"] = f"{n_bytes / (1024 * 1024):.1f} MiB"
+            elif n_bytes >= 1024:
+                badges["workspace"] = f"{n_bytes // 1024} KiB"
+            else:
+                badges["workspace"] = f"{n_bytes} B"
+        ranges = getattr(cur, "ranges", None) if cur is not None else None
+        if ranges:
+            badges["map"] = f"{len(ranges)} segs"
+        a2l = getattr(self, "current_a2l_data", None) or (
+            getattr(cur, "a2l_data", None) if cur is not None else None
+        )
+        if isinstance(a2l, dict):
+            tags = a2l.get("tags") or a2l.get("characteristics") or ()
+            if tags:
+                badges["a2l"] = f"{len(tags)} tags"
+        issues = getattr(cur, "validation_issues", None) if cur is not None else None
+        if issues:
+            err_n = sum(1 for i in issues if str(getattr(i, "severity", "")).lower() == "error")
+            badges["issues"] = f"{err_n} err"
+        svc = getattr(self, "_change_service", None)
+        doc = getattr(svc, "document", None) if svc is not None else None
+        entries = getattr(doc, "entries", None) if doc is not None else None
+        if entries:
+            badges["patch"] = f"{len(entries)} staged"
+        return badges
+
+    def _n1_folder_label(self, screen_key: str) -> Optional[str]:
+        """Return the plain label for ``screen_key``'s OpenFolderChip, or None."""
+        chip_id = self._N1_FOLDER_CHIPS.get(screen_key)
+        if not chip_id:
+            return None
+        for chip in self.query(f"#{chip_id}"):
+            raw = str(getattr(chip, "label", "") or "").strip()
+            # Strip leading non-ASCII folder glyph if present so menubar stays 1-cell safe.
+            idx = raw.find("Open ")
+            return raw[idx:] if idx >= 0 else raw
+        return None
+
+    def _sync_top_menu(self) -> None:
+        """Synchronize the N1 TopMenuBar and floating TopDropdown with active screen state."""
+        active = getattr(self, "_active_screen_key", "workspace") or "workspace"
+        open_group = getattr(self, "_n1_open_group", None)
+        badges = self._n1_badges()
+        folder_label = self._n1_folder_label(active)
+        for bar in self.query("#n1_menubar"):
+            if isinstance(bar, TopMenuBar):
+                bar.sync(active, open_group, badges=badges, folder_label=folder_label)
+        for dd in self.query("#n1_dropdown"):
+            if isinstance(dd, TopDropdown):
+                if open_group:
+                    dd.sync_group(open_group, active, badges=badges)
+                    dd.add_class("-open")
+                else:
+                    dd.remove_class("-open")
+
+    def _toggle_top_menu_group(self, group_id: Optional[str]) -> None:
+        """Open ``group_id``'s floating dropdown or close it if already open."""
+        current = getattr(self, "_n1_open_group", None)
+        self._n1_open_group = None if (group_id is None or current == group_id) else group_id
+        self._sync_top_menu()
+        if self._n1_open_group:
+            for dd in self.query("#n1_dropdown"):
+                if isinstance(dd, TopDropdown):
+                    dd.focus_active_or_first()
+                    break
+
+    def on_top_menu_bar_group_toggled(self, event: TopMenuBar.GroupToggled) -> None:
+        self._toggle_top_menu_group(event.group_id)
+
+    def on_top_menu_bar_help_requested(self, event: TopMenuBar.HelpRequested) -> None:
+        self._toggle_top_menu_group(None)
+        self.action_show_help_panel()
+
+    def on_top_menu_bar_folder_requested(self, event: TopMenuBar.FolderRequested) -> None:
+        self._toggle_top_menu_group(None)
+        active = getattr(self, "_active_screen_key", "workspace") or "workspace"
+        chip_id = self._N1_FOLDER_CHIPS.get(active)
+        if not chip_id:
+            return
+        for chip in self.query(f"#{chip_id}"):
+            press = getattr(chip, "press", None)
+            if callable(press):
+                press()
+                return
+
+    def on_top_dropdown_screen_selected(self, event: TopDropdown.ScreenSelected) -> None:
+        self._n1_open_group = None
+        self.action_show_screen(event.screen_key)
+
+    def on_top_dropdown_dismiss_requested(self, event: TopDropdown.DismissRequested) -> None:
+        self._toggle_top_menu_group(None)
+        self._focus_activity_rail()
 
     def _build_palette_entries(self) -> tuple[PaletteEntry, ...]:
         """
@@ -195,7 +323,9 @@ class NavigationMixin:
             self.query_one("#screen_reports_hub").add_class("hidden")
         except Exception:
             pass
+        self._n1_open_group = None
         self.query_one(Rail).set_active(screen_key)
+        self._sync_top_menu()
         self._apply_empty_state()
         if screen_key == "diff":
             self._prefill_diff_variants()
@@ -1126,7 +1256,18 @@ class NavigationMixin:
         # it cannot make the palette's behaviour worse OR appear better: the
         # palette's focused widget is `#palette_input`, which is not in the
         # target set, so `escape` there is untouched -- asserted, not assumed.
+        if event.key in self._N1_ALT_GROUPS:
+            event.stop()
+            event.prevent_default()
+            self._toggle_top_menu_group(self._N1_ALT_GROUPS[event.key])
+            return
         if event.key == "escape":
+            if getattr(self, "_n1_open_group", None):
+                event.stop()
+                event.prevent_default()
+                self._toggle_top_menu_group(None)
+                self._focus_activity_rail()
+                return
             focused = self.focused
             if isinstance(focused, Input) and focused.id in self._FIND_GOTO_INPUT_IDS:
                 self.set_focus(None)

@@ -20,6 +20,7 @@ from ..changes.model import ChangeDocument
 from ..command_bar import CommandBar
 from ..models import LoadedFile, ProjectVariantSet
 from ..rail import Rail, RailEntry, RAIL_ENTRIES
+from ..top_menu import TopDropdown, TopMenuBar
 from ..screens import ConfirmQuestionScreen, LoadDialog, SavePreview, SaveProjectScreen
 from ..flow_screens import FlowExecutionPanel, fx_run_error_line
 from ..screens_directionb import PatchEditorPanel
@@ -551,6 +552,9 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         # after Patch Editor, Flow Execution after Flow Builder) — see
         # `RAIL_ENTRIES_B94`.
         narrow_class = "width-narrow" if self.size.width < 120 else ""
+        self._n1_open_group: Optional[str] = None
+        yield TopMenuBar(id="n1_menubar")
+        yield TopDropdown(id="n1_dropdown")
         yield Horizontal(
             Container(Rail(entries=RAIL_ENTRIES_B94, active="workspace"), id="rail_slot"),
             Container(
@@ -750,6 +754,7 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         # single-key bindings (rail digits 1-8, `/`, `g`, paging) fire
         # normally until the user explicitly focuses an input (LLR-004.5 —
         # suppression applies only *while* a command-bar input has focus).
+        self._sync_top_menu()
         self._focus_activity_rail()
         if self.load_path:
             self.logger.info("Startup load requested: %s", self.load_path)

@@ -268,7 +268,10 @@ from tools.id_registry import (
 # batch-2026-12-08-patch-v2-and-nav-n1 Inc 3: +1 (tests/test_top_menu.py);
 # 398 -> 399, measured.
 
-EXPECTED_SCANNED_TEST_FILES = 399
+# batch-2026-12-08-patch-v2-and-nav-n1 Inc 4: +1 (tests/test_nav_n1_cutover.py);
+# 399 -> 400, measured.
+
+EXPECTED_SCANNED_TEST_FILES = 400
 
 """Test modules scanned, including this one.
 
