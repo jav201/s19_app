@@ -4196,11 +4196,13 @@ ModalScreen {
 
 /* --- Compare Hub mode chips & MAC Compare M3 panel (Wave 1 Inc 1.2) ------ */
 #diff_hub_header {
+    display: block;
     height: 1;
     margin-bottom: 1;
 }
 
 #diff_hub_header .db-screen-title {
+    display: none;
     margin-bottom: 0;
 }
 
@@ -4790,6 +4792,16 @@ StagingSheet #v2_verdict {
 }
 
 #n1_menubar .n1-util:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#n1_dropdown .n1-drop-action {
+    color: $accent-calm;
+}
+
+#n1_dropdown .n1-drop-action:focus {
     background: $accent-calm;
     color: $bg-base;
     text-style: bold;

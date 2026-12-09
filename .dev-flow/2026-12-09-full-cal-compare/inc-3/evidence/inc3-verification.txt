@@ -1,0 +1,47 @@
+Inc 3 Verification Evidence — 2026-12-09-full-cal-compare (feat/full-cal-compare)
+================================================================================
+
+1. TDD RED (before implementation):
+   pytest tests/test_nav_reconciliation_and_compare_hub.py -v --tb=line
+   Result: 5 failed in 1.41s
+
+2. TDD GREEN (after implementing Nav Reconciliation & Compare Hub Restoration):
+   pytest tests/test_nav_reconciliation_and_compare_hub.py -v
+   - test_r_full_cmp_14_dropdown_quick_actions_and_1to1_taxonomy PASSED
+   - test_r_full_cmp_15_menubar_subview_breadcrumb_and_c17_scrub PASSED
+   - test_r_full_cmp_16_calibrate_dropdown_import_cdfx_roundtrip PASSED
+   - test_r_full_cmp_17_compare_hub_restored_with_four_modes_and_inspect_jump PASSED
+   - test_r_full_cmp_18_c7_purity_and_zero_raw_hex_nav_widgets PASSED
+   Result: 5 passed in 4.05s
+
+3. Semantic Negative-Control Mutants (M14..M18):
+   - M14 (test_r_full_cmp_14_dropdown_quick_actions_and_1to1_taxonomy): KILLED (rc=1)
+   - M15 (test_r_full_cmp_15_menubar_subview_breadcrumb_and_c17_scrub): KILLED (rc=1)
+   - M16 (test_r_full_cmp_16_calibrate_dropdown_import_cdfx_roundtrip): KILLED (rc=1)
+   - M17 (test_r_full_cmp_17_compare_hub_restored_with_four_modes_and_inspect_jump): KILLED (rc=1)
+   - M18 (test_r_full_cmp_18_c7_purity_and_zero_raw_hex_nav_widgets): KILLED (rc=1)
+   TOTAL MUTANTS KILLED: 5/5
+
+4. Combined Regression Suite & Repo Law Guards:
+   pytest tests/test_nav_reconciliation_and_compare_hub.py tests/test_top_menu.py \
+          tests/test_nav_n1_cutover.py tests/test_tui_mac_compare.py \
+          tests/test_tui_a2l_compare.py tests/test_id_registry.py \
+          tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete -q
+   Result: 36 passed in 38.64s
+   pytest tests/test_open_folder_chips.py -q
+   Result: 13 passed in 21.59s
+
+5. TUI Lint:
+   python ~/.agents/skills/tui-design/scripts/tui_lint.py \
+     s19_app/tui/top_menu.py \
+     s19_app/tui/screens_directionb/mac_compare.py \
+     s19_app/tui/app/navigation.py \
+     s19_app/tui/styles.tcss --strict
+   Result: tui_lint: 0 error(s), 0 warning(s)
+
+6. Trace Check (Inc 1 + Inc 2 + Inc 3 cumulative):
+   python ~/.agents/skills/dev-flow/trace_check.py --base 62661e616 --src s19_app \
+     --req .dev-flow/2026-12-09-full-cal-compare/inc-1/01-requirements.md \
+           .dev-flow/2026-12-09-full-cal-compare/inc-2/01-requirements.md \
+           .dev-flow/2026-12-09-full-cal-compare/inc-3/01-requirements.md
+   Result: trace_check: 4 US, 18 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, 0 gap(s)

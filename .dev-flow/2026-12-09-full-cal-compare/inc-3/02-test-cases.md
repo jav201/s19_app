@@ -1,0 +1,9 @@
+# Inc 3 Test Cases — Navigation Reconciliation & Compare Hub Restoration
+
+| Case ID | Requirement | Test Function (`tests/test_nav_reconciliation_and_compare_hub.py`) | Verification |
+| --- | --- | --- | --- |
+| `R-FULL-CMP.14/1` | `R-FULL-CMP.14` | `test_r_full_cmp_14_dropdown_quick_actions_and_1to1_taxonomy` | Verifies `NAV_GROUP_ACTIONS` declares `import_cdfx` (`Calibrate`, `⇩`) and `full_cal_compare` (`Inspect`, `★`) with 1-cell glyphs, `NAV_GROUPS` stays 1-to-1 with `SCREEN_CONTAINER_IDS`, and `TopDropdown` emits `ActionSelected` on press. |
+| `R-FULL-CMP.15/1` | `R-FULL-CMP.15` | `test_r_full_cmp_15_menubar_subview_breadcrumb_and_c17_scrub` | Verifies `TopMenuBar.sync(..., subview=...)` and `set_subview(...)` display `› <subview>` in `#n1_crumb` and strip ANSI CSI / C0 control characters (`C-17`). |
+| `R-FULL-CMP.16/1` | `R-FULL-CMP.16` | `test_r_full_cmp_16_calibrate_dropdown_import_cdfx_roundtrip` | Drives live `S19TuiApp` via Pilot: `Alt+3` -> `#n1_act_import_cdfx` opens `#cdfx_import_panel` with `Patch Editor › ⇩ Import CDFX` crumb; `Alt+3` -> `#n1_go_patch` restores `#patch_editor_panel` and clears sub-view crumb. |
+| `R-FULL-CMP.17/1` | `R-FULL-CMP.17` | `test_r_full_cmp_17_compare_hub_restored_with_four_modes_and_inspect_jump` | Drives live `S19TuiApp` via Pilot: confirms `#diff_hub_header` is visible (`height == 1`) with all 4 mode chips (`Images`, `A2L`, `MAC`, `★ Full Cal Set`) while retired `.db-screen-header` count stays `0`; `Alt+2` -> `#n1_act_full_cal_compare` activates `#screen_diff`, highlights `#diff_mode_full_cal`, and updates `#n1_crumb` to `A2B Diff › ★ Full Cal Set`. |
+| `R-FULL-CMP.18/1` | `R-FULL-CMP.18` | `test_r_full_cmp_18_c7_purity_and_zero_raw_hex_nav_widgets` | AST + regex check confirms zero `s19_app.tui.services` imports in `top_menu.py` and `mac_compare.py`, zero raw `#RRGGBB` hex literals in `top_menu.py`, and frozen shell `SCREEN_CONTAINER_IDS` / `BINDINGS` intact. |

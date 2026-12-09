@@ -168,12 +168,19 @@ def test_r_nav_n1_4_floating_dropdown_zero_reflow_and_repeated_group_switching()
     assert layer == "overlay"
     assert no_reflow is True
     assert seen_visible["work"] == ["n1_go_workspace", "n1_go_issues"]
-    assert seen_visible["inspect"] == ["n1_go_a2l", "n1_go_mac", "n1_go_map", "n1_go_diff"]
+    assert seen_visible["inspect"] == [
+        "n1_go_a2l",
+        "n1_go_mac",
+        "n1_go_map",
+        "n1_go_diff",
+        "n1_act_full_cal_compare",
+    ]
     assert seen_visible["calibrate"] == [
         "n1_go_patch",
         "n1_go_check_editor",
         "n1_go_checks",
         "n1_go_crc_designer",
+        "n1_act_import_cdfx",
     ]
     assert seen_visible["flows"] == ["n1_go_flow", "n1_go_flow_execution"]
     assert is_cur is True

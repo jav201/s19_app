@@ -47,11 +47,12 @@ from ..a2l_parameter_picker import ListFilterInput, filter_rows_by_query
 from ..os_clipboard_input import OsClipboardInput
 from .shared import TabChip
 
-#: Mode keys for :class:`DiffHubHeader` (Images | A2L | MAC).
+#: Mode keys for :class:`DiffHubHeader` (Images | A2L | MAC | Full Cal Set).
 DIFF_HUB_MODES: Tuple[Tuple[str, str, str], ...] = (
     ("images", "diff_mode_images", "Images"),
     ("a2l", "diff_mode_a2l", "A2L"),
     ("mac", "diff_mode_mac", "MAC"),
+    ("full_cal", "diff_mode_full_cal", "★ Full Cal Set"),
 )
 
 #: Panel width breakpoint below which compact borderless M3 mode activates.
@@ -139,7 +140,7 @@ class DiffHubHeader(Horizontal):
             self.mode = mode
 
     def __init__(self, initial_mode: str = "images") -> None:
-        super().__init__(id="diff_hub_header", classes="db-screen-header")
+        super().__init__(id="diff_hub_header", classes="diff-hub-bar")
         self.active_mode = initial_mode
 
     def compose(self) -> ComposeResult:
