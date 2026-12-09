@@ -1,0 +1,46 @@
+=== Inc 1 Verification Evidence (2026-12-08-patch-v2-and-nav-n1) ===
+Branch: feat/patch-v2-and-nav-n1 (base 0a4178992)
+Source files touched (1/4): s19_app/tui/patch_four_base.py
+
+1. TDD RED (before s19_app/tui/patch_four_base.py existed):
+   pytest tests/test_patch_four_base.py -v -> 13/13 FAILED (ModuleNotFoundError: No module named 's19_app.tui.patch_four_base')
+
+2. TDD GREEN (after implementing s19_app/tui/patch_four_base.py):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_patch_four_base.py -v
+   Result:  13 passed in 0.08s
+   Nodes:
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_1_scalar_enum_and_bitmask_four_base_pair
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_2_ascii_text_four_base_and_nul_padding
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_3_bench_curve_and_column_dir_map_cursor_cell
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_4_bidirectional_dec_hex_utf_transcoding
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_5_fail_closed_hostile_and_out_of_bounds_inputs
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_6_s19_memory_context_was_vs_now_and_unmapped
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[52]
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[64]
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[76]
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[88]
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[104]
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[130]
+     PASSED tests/test_patch_four_base.py::test_r_pe_v2_8_pure_c7_isolation_and_zero_raw_hex_literals
+
+3. Negative-Control Mutant Battery (8/8 semantic mutants KILLED):
+   M1 (R-PE-V2.1): KILLED -> test_r_pe_v2_1_scalar_enum_and_bitmask_four_base_pair, test_r_pe_v2_2_ascii_text_four_base_and_nul_padding
+   M2 (R-PE-V2.2): KILLED -> test_r_pe_v2_2_ascii_text_four_base_and_nul_padding
+   M3 (R-PE-V2.3): KILLED -> test_r_pe_v2_3_bench_curve_and_column_dir_map_cursor_cell
+   M4 (R-PE-V2.4): KILLED -> test_r_pe_v2_4_bidirectional_dec_hex_utf_transcoding
+   M5 (R-PE-V2.5): KILLED -> test_r_pe_v2_5_fail_closed_hostile_and_out_of_bounds_inputs
+   M6 (R-PE-V2.6): KILLED -> test_r_pe_v2_6_s19_memory_context_was_vs_now_and_unmapped
+   M7 (R-PE-V2.7): KILLED -> test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[52..130]
+   M8 (R-PE-V2.8, semantic): KILLED -> test_r_pe_v2_8_pure_c7_isolation_and_zero_raw_hex_literals
+
+4. TUI Static Lint:
+   Command: tui_lint.py s19_app/tui/patch_four_base.py --strict
+   Result:  tui_lint: 0 error(s), 0 warning(s)
+
+5. Regression + Law-Guard Suites (including hue census + id_registry + batch-103 sheet invariants):
+   Command: PYTHONDONTWRITEBYTECODE=1 pytest tests/test_patch_four_base.py tests/test_b103_inc8_s1.py tests/test_b103_inc8_s1_detail.py tests/test_tui_patch_json.py tests/test_id_registry.py tests/test_b99_staging.py tests/test_window_usage_help.py -q
+   Result:  277 passed in 273.35s (0:04:33), exit 0
+
+6. Traceability Gate:
+   Command: trace_check.py --base 0a4178992 --src s19_app --req .dev-flow/2026-12-08-patch-v2-and-nav-n1/inc-1/01-requirements.md
+   Result:  trace_check: 2 US, 8 active requirements (0 withdrawn), checks run: US, CASE, TEST, SLICE, EVID, 0 gap(s)
