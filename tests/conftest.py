@@ -18,7 +18,7 @@ import os
 import random
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Optional
 
 import pytest
@@ -203,6 +203,52 @@ def pytest_runtest_call(item):
 # ---------------------------------------------------------------------------
 
 
+def _real_recent_store_folders(
+    env, *, windows: Optional[bool] = None
+) -> tuple[Path, ...]:
+    """Return every real per-user recent-sources folder that must stay untouched (R-U2.12).
+
+    On Windows: ``LOCALAPPDATA\\s19_app`` when set.
+    On POSIX: both ``$XDG_STATE_HOME/s19_app`` (when set and valid absolute)
+    and ``$HOME/.local/state/s19_app`` (when valid absolute and distinct),
+    because ``HOME`` is intentionally left unpatched for test helpers.
+    """
+    is_win = (sys.platform == "win32") if windows is None else windows
+    if is_win:
+        lad = env.get("LOCALAPPDATA")
+        return (Path(lad) / "s19_app",) if lad else ()
+    def _clean_posix_base(value: str) -> bool:
+        if not value.startswith("/") or value.startswith("//"):
+            return False
+        parts = PurePosixPath(value).parts
+        return len(parts) >= 2 and ".." not in parts
+
+    folders: list[Path] = []
+    xdg = env.get("XDG_STATE_HOME", "")
+    if _clean_posix_base(xdg):
+        folders.append(Path(xdg) / "s19_app")
+    home = env.get("HOME", "")
+    if _clean_posix_base(home):
+        home_folder = Path(home) / ".local" / "state" / "s19_app"
+        if home_folder not in folders:
+            folders.append(home_folder)
+    return tuple(folders)
+
+
+def _real_recent_folder_snapshot(folder: Path) -> tuple[Optional[str], Optional[frozenset]]:
+    """Return ``(store_sha256_or_None, folder_names_or_None)`` without creating anything."""
+    store = folder / "recent_sources.json"
+    try:
+        digest: Optional[str] = hashlib.sha256(store.read_bytes()).hexdigest()
+    except OSError:
+        digest = None
+    try:
+        names: Optional[frozenset] = frozenset(os.listdir(folder))
+    except OSError:
+        names = None
+    return digest, names
+
+
 def _real_store_digest(localappdata: Optional[str]) -> Optional[str]:
     """SHA-256 of the real store, or None when it (or the variable) is absent."""
     if not localappdata:
@@ -269,10 +315,15 @@ def _recent_store_session_guard(tmp_path_factory: pytest.TempPathFactory):
     real = os.environ.get("LOCALAPPDATA")
     before = _real_store_digest(real)
     names_before = _real_store_folder_names(real)
+    real_recent_folders = _real_recent_store_folders(os.environ)
+    recent_before = {
+        folder: _real_recent_folder_snapshot(folder) for folder in real_recent_folders
+    }
     cache_folder = _real_cache_folder(os.environ)
     cache_before = _real_cache_snapshot(cache_folder)
     patch = pytest.MonkeyPatch()
     patch.setenv("LOCALAPPDATA", str(tmp_path_factory.mktemp("lad-session")))
+    patch.setenv("XDG_STATE_HOME", str(tmp_path_factory.mktemp("xdg-state-session")))
     patch.setenv("XDG_CACHE_HOME", str(tmp_path_factory.mktemp("xdg-session")))
     yield
     patch.undo()
@@ -291,15 +342,24 @@ def _recent_store_session_guard(tmp_path_factory: pytest.TempPathFactory):
         "the real LOCALAPPDATA\\s19_app folder was created, removed or changed its "
         f"names during the test run (C8 / SEC9-7): {names_before} -> {names_after}"
     )
+    for folder, snap_before in recent_before.items():
+        snap_after = _real_recent_folder_snapshot(folder)
+        assert snap_after == snap_before, (
+            f"the real per-user recent-sources folder {folder} changed during "
+            f"the test run (R-U2.12 / C8): {snap_before} -> {snap_after}"
+        )
 
 
 @pytest.fixture(autouse=True)
 def _recent_store_isolated(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Every test gets its own existing ``LOCALAPPDATA`` folder (outside its
-    ``tmp_path``, so no test's own folder listing changes). A test that needs
-    another value overrides it with ``monkeypatch``."""
+    """Every test gets its own existing ``LOCALAPPDATA`` and ``XDG_STATE_HOME``
+    folders (outside its ``tmp_path``, so no test's own folder listing changes;
+    ``HOME`` stays unpatched). A test that needs another value overrides it with
+    ``monkeypatch``."""
     lad = tmp_path_factory.mktemp("lad")
+    xdg_state = tmp_path_factory.mktemp("xdg-state")
     monkeypatch.setenv("LOCALAPPDATA", str(lad))
+    monkeypatch.setenv("XDG_STATE_HOME", str(xdg_state))
     return lad
 
 

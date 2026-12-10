@@ -404,6 +404,7 @@ def ab_template(tmp_path_factory) -> Path:
     root = tmp_path_factory.mktemp("ab_template")
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("LOCALAPPDATA", str(root / "absent-lad"))
+        mp.setenv("XDG_STATE_HOME", str(root / "absent-xdg"))
         base = root / "app"
         projects.save_case01_project(base, "ab", files=("firmware.s19",))
     return base
@@ -529,6 +530,7 @@ def test_tc_b100_34_unusable_localappdata_gives_no_store_path(
     used as a folder → a path is returned → RED."""
     from s19_app.tui.workspace import recent_store_path
 
+    monkeypatch.setattr(workspace_module, "_recent_is_windows", lambda: True)
     work = tmp_path / "work"
     work.mkdir()
     monkeypatch.chdir(work)
@@ -576,6 +578,7 @@ def test_tc_b100_34_no_usable_localappdata_writes_no_store(
     an ``APPDATA`` fallback → a file under ``<tmp>/roam`` → RED."""
     from s19_app.tui.workspace import record_recent_source
 
+    monkeypatch.setattr(workspace_module, "_recent_is_windows", lambda: True)
     work = tmp_path / "work"
     work.mkdir()
     roam = tmp_path / "roam"
