@@ -1,0 +1,256 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 104 items
+
+tests/test_requirements_canon.py::test_canon_is_one_file_with_rows PASSED [  0%]
+tests/test_requirements_canon.py::test_canon_rows_have_id_form_sentence PASSED [  1%]
+tests/test_requirements_canon.py::test_canon_rows_open_with_their_form PASSED [  2%]
+tests/test_requirements_canon.py::test_canon_rows_hold_the_obligation_word_once PASSED [  3%]
+tests/test_requirements_canon.py::test_canon_row_ids_are_unique PASSED   [  4%]
+tests/test_requirements_canon.py::test_canon_modules_are_s0_to_s17_in_order PASSED [  5%]
+tests/test_requirements_canon.py::test_canon_history_is_the_committed_blob PASSED [  6%]
+tests/test_requirements_canon.py::test_canon_s0_table_cites_existing_rows PASSED [  7%]
+tests/test_requirements_canon.py::test_review_files_hold_the_decisions PASSED [  8%]
+tests/test_requirements_canon.py::test_review_files_name_only_existing_tests PASSED [  9%]
+tests/test_requirements_canon.py::test_canon_rows_are_one_sentence PASSED [ 10%]
+tests/test_id_registry.py::test_tc600_g1_every_named_node_id_is_registered PASSED [ 11%]
+tests/test_id_registry.py::test_tc601_g2_live_entries_name_existing_nodes PASSED [ 12%]
+tests/test_id_registry.py::test_tc602_g3_every_citation_is_registered PASSED [ 13%]
+tests/test_id_registry.py::test_tc604_g5_grammar_holds_or_is_registered_legacy PASSED [ 14%]
+tests/test_id_registry.py::test_tc605_g6_normalized_keys_are_unique PASSED [ 15%]
+tests/test_id_registry.py::test_tc606_g7_no_stem_exceeds_the_high_water_mark PASSED [ 16%]
+tests/test_id_registry.py::test_tc607_scanned_corpus_matches_the_declared_bound PASSED [ 17%]
+tests/test_id_registry.py::test_tc608_tokenizer_and_normalizer_edge_cases PASSED [ 18%]
+tests/test_id_registry.py::test_tc609_registry_file_is_well_formed PASSED [ 19%]
+tests/test_id_registry.py::test_tc610_reservations_are_recorded_and_respected PASSED [ 20%]
+tests/test_id_registry.py::test_at280_registry_and_repository_agree_in_both_directions PASSED [ 21%]
+tests/test_id_registry.py::test_at281_every_guard_rule_can_fail PASSED   [ 22%]
+tests/test_docs_canon.py::test_at285_every_readme_named_key_exists_in_the_seat PASSED [ 23%]
+tests/test_docs_canon.py::test_at285_no_live_cdfx_or_s19tool_console_script_token PASSED [ 24%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_1_requirements_canon_zero_offenders PASSED [ 25%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_2_full_cal_reset_and_census_classification PASSED [ 25%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a PASSED [ 26%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_4_core_rail_glyph_single_cell_and_tui_lint_clean PASSED [ 27%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_5_memory_map_auto_select_focuses_owning_screen_under_modal PASSED [ 28%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces PASSED [ 29%]
+tests/test_b100_session_reset.py::test_tc_b100_08_reset_runs_once_before_the_first_install PASSED [ 30%]
+tests/test_b100_session_reset.py::test_tc_b100_08_loose_file_load_performs_no_reset PASSED [ 31%]
+tests/test_b100_session_reset.py::test_tc_b100_08_call_site_census PASSED [ 32%]
+tests/test_b100_session_reset.py::test_tc_b100_09_domain_matches_the_live_source_census PASSED [ 33%]
+tests/test_b100_session_reset.py::test_tc_b100_09_two_cold_loads_have_equal_snapshots PASSED [ 34%]
+tests/test_b100_session_reset.py::test_tc_b100_09_load_over_matches_cold_outside_the_allow_list PASSED [ 35%]
+tests/test_b100_session_reset.py::test_tc_b100_09_load_over_leaves_no_p1_state PASSED [ 36%]
+tests/test_b100_session_reset.py::test_tc_b100_10_change_service_is_rebound PASSED [ 37%]
+tests/test_b100_session_reset.py::test_tc_b100_10_outgoing_service_finishes_after_rebind PASSED [ 38%]
+tests/test_b100_session_reset.py::test_tc_b100_10_interim_discard_notice PASSED [ 39%]
+tests/test_b100_session_reset.py::test_tc_b100_10_no_discard_notice_when_nothing_unsaved PASSED [ 40%]
+tests/test_b100_session_reset.py::test_tc_b100_10_notice_names_every_discarded_entry PASSED [ 41%]
+tests/test_b100_session_reset.py::test_tc_b100_11_unload_all_clears_the_parsed_a2l PASSED [ 42%]
+tests/test_b100_session_reset.py::test_tc_b100_11_unload_a2l_alone_clears_the_parsed_a2l PASSED [ 43%]
+tests/test_b100_session_reset.py::test_tc_b100_11_bare_s19_reload_after_unload_shows_no_a2l_tags PASSED [ 44%]
+tests/test_b100_session_reset.py::test_at_b100_03_project_load_over_unsaved_work_saves_only_p2[size0] PASSED [ 45%]
+tests/test_b100_session_reset.py::test_at_b100_03_project_load_over_unsaved_work_saves_only_p2[size1] PASSED [ 46%]
+tests/test_b100_session_reset.py::test_tc_b100_10_reset_leaves_the_patch_editor_clean_for_the_next_load PASSED [ 47%]
+tests/test_b100_session_reset.py::test_tc_b100_08_the_one_reset_call_sits_in_the_install_handler PASSED [ 48%]
+tests/test_b100_session_reset.py::test_tc_b100_09_twelve_b_adds_exactly_the_quit_flag PASSED [ 49%]
+tests/test_b97_check_editor.py::test_tc_b97_08_census_rows_and_one_docked_row[size0] PASSED [ 50%]
+tests/test_b97_check_editor.py::test_tc_b97_08_census_rows_and_one_docked_row[size1] PASSED [ 50%]
+tests/test_b97_check_editor.py::test_tc_b97_08_tab_chips_nine_activations PASSED [ 51%]
+tests/test_b97_check_editor.py::test_tc_b97_09_address_column_never_truncated[size0] PASSED [ 52%]
+tests/test_b97_check_editor.py::test_tc_b97_09_address_column_never_truncated[size1] PASSED [ 53%]
+tests/test_b97_check_editor.py::test_tc_b97_10_layout_and_clip_units PASSED [ 54%]
+tests/test_b97_check_editor.py::test_tc_b97_10_clips_measure_terminal_cells PASSED [ 55%]
+tests/test_b97_check_editor.py::test_tc_b97_10_painted_names_distinct_and_full_name_line[size0] PASSED [ 56%]
+tests/test_b97_check_editor.py::test_tc_b97_10_painted_names_distinct_and_full_name_line[size1] PASSED [ 57%]
+tests/test_b97_check_editor.py::test_tc_b97_11_every_button_is_a_one_row_chip[size0] PASSED [ 58%]
+tests/test_b97_check_editor.py::test_tc_b97_11_every_button_is_a_one_row_chip[size1] PASSED [ 59%]
+tests/test_b97_check_editor.py::test_tc_b97_12_hostile_names_render_literally PASSED [ 60%]
+tests/test_b97_check_editor.py::test_tc_b97_43_fields_hold_exactly_the_included PASSED [ 61%]
+tests/test_b97_check_editor.py::test_tc_b97_43_empty_state_and_json_cap PASSED [ 62%]
+tests/test_b97_check_editor.py::test_tc_b97_43_memory_lines_name_the_address_once PASSED [ 63%]
+tests/test_b97_check_editor.py::test_tc_b97_43_counts_agree_in_number_and_the_hint_reads_whole PASSED [ 64%]
+tests/test_b97_check_editor.py::test_tc_b97_44_memory_inputs_labelled_inside_the_fields_tab[size0] PASSED [ 65%]
+tests/test_b97_check_editor.py::test_tc_b97_44_memory_inputs_labelled_inside_the_fields_tab[size1] PASSED [ 66%]
+tests/test_b97_check_editor.py::test_tc_b97_45_keyboard_order_enter_space_and_chip_states PASSED [ 67%]
+tests/test_b97_check_editor.py::test_tc_b97_45_enter_on_the_ledger_toggles_inclusion PASSED [ 68%]
+tests/test_b97_check_editor.py::test_tc_b97_46_one_filled_element PASSED [ 69%]
+tests/test_b97_check_editor.py::test_tc_b97_61_every_control_displayed_in_its_home[size0] PASSED [ 70%]
+tests/test_b97_check_editor.py::test_tc_b97_61_every_control_displayed_in_its_home[size1] PASSED [ 71%]
+tests/test_b97_check_editor.py::test_at_b97_04_engineer_reads_every_address_and_includes_one[size0] PASSED [ 72%]
+tests/test_b97_check_editor.py::test_at_b97_04_engineer_reads_every_address_and_includes_one[size1] PASSED [ 73%]
+tests/test_b97_check_editor.py::test_at_b97_04_empty_ledger_line_and_dock_inside[size0] PASSED [ 74%]
+tests/test_b97_check_editor.py::test_at_b97_04_empty_ledger_line_and_dock_inside[size1] PASSED [ 75%]
+tests/test_b97_check_editor.py::test_at_b97_05_hostile_parameter_reads_literally PASSED [ 75%]
+tests/test_b97_check_editor.py::test_at_b97_18_first_task_from_the_keyboard PASSED [ 76%]
+tests/test_b97_check_editor.py::test_at_b97_21_six_shared_address_fields_and_the_written_file PASSED [ 77%]
+tests/test_b97_check_editor.py::test_tc_b97_10_full_name_line_keeps_address_and_name_tail PASSED [ 78%]
+tests/test_b97_check_editor.py::test_tc_b97_10_parameter_floor_at_the_wide_breakpoint[size0] PASSED [ 79%]
+tests/test_b97_check_editor.py::test_tc_b97_10_parameter_floor_at_the_wide_breakpoint[size1] PASSED [ 80%]
+tests/test_b97_check_editor.py::test_tc_b97_10_parameter_floor_at_the_wide_breakpoint[size2] PASSED [ 81%]
+tests/test_b97_check_editor.py::test_tc_b97_10_parameter_floor_at_the_wide_breakpoint[size3] PASSED [ 82%]
+tests/test_b97_check_editor.py::test_tc_b97_10_parameter_floor_at_the_wide_breakpoint[size4] PASSED [ 83%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_9_split_workbench_zero_hscroll_and_slimmer_lands_in PASSED [ 84%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_10_four_base_fields_was_lines_and_s19_memory_context PASSED [ 85%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_11_live_bidirectional_hex_dec_utf_sync_and_stage PASSED [ 86%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_12_fail_closed_invalid_base_input_and_revert_recovery PASSED [ 87%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_13_bench_cursor_four_base_sync_tool_labels_and_focus PASSED [ 88%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_14_window_help_covers_v2_controls_and_zero_raw_hex PASSED [ 89%]
+tests/test_b103_clipboard_core.py::test_r_tui_044_1_18_every_single_line_box_is_os_clipboard_input PASSED [ 90%]
+tests/test_b103_clipboard_core.py::test_r_paste_18_8_every_multi_line_box_is_capped_text_area PASSED [ 91%]
+tests/test_b103_clipboard_core.py::test_r_paste_19_1_and_33_1_every_text_box_is_the_two_classes PASSED [ 92%]
+tests/test_b103_clipboard_core.py::test_r_paste_21_4_outside_clipboard_files_fails_before_open PASSED [ 93%]
+tests/test_tui_directionb.py::test_tc001_rail_composes_nine_ordered_items PASSED [ 94%]
+tests/test_tui_directionb.py::test_tc035_unicode_glyphs_match_normative_mapping PASSED [ 95%]
+tests/test_b100_focus.py::test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it FAILED [ 96%]
+tests/test_b100_focus.py::test_tc_b100_12_hidden_map_row_is_rehomed PASSED [ 97%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards PASSED [ 98%]
+tests/test_u1_inc3_palette_nav.py::test_r_u1_17_search_esc_returns_live_focus_and_law_guards PASSED [ 99%]
+tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity PASSED [100%]
+
+=================================== FAILURES ===================================
+_______ test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it ________
+tests/test_b100_focus.py:587: in test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it
+    asyncio.run(_drive())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_b100_focus.py:563: in _drive
+    await _wait_for_map_row_landing(pilot, app)
+tests/test_b100_focus.py:218: in _wait_for_map_row_landing
+    raise AssertionError(
+E   AssertionError: timed out waiting for the LLR-116.5 landing: the focus on the auto-selected region row (region_start = the panel's resolved selection); last painted focus: MemoryMapPanel#memory_map_panel, region Region(x=1, y=2, width=78, height=18)
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-529/test_tc_b100_12_map_load_keeps0 workarea=/tmp/pytest-of-javiergranados/pytest-529/test_tc_b100_12_map_load_keeps0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/home/javiergranados/Github/s19_app/examples/case_02_gaps_and_patch_targets/firmware.s19'
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_02_gaps_and_patch_targets/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_02_gaps_and_patch_targets/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.001s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_02_gaps_and_patch_targets/firmware.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-529/test_tc_b100_12_map_load_keeps0/.s19tool/workarea/temp/firmware.s19 size_bytes=310 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-529/test_tc_b100_12_map_load_keeps0/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-529/test_tc_b100_12_map_load_keeps0/.s19tool/workarea/temp/firmware.s19 addresses=82 range_count=3 range_bytes=82 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=6
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=3
+INFO     s19tui:workspace_view.py:334 Sections updated. count=3 rendered_ranges=3 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-529/test_tc_b100_12_map_load_keeps0/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.172 has_mac=False precomputed=True
+=========================== short test summary info ============================
+FAILED tests/test_b100_focus.py::test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it
+================== 1 failed, 103 passed in 282.78s (0:04:42) ===================
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 0 items
+
+============================ no tests ran in 0.00s =============================
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 18 items
+
+tests/test_b100_focus.py::test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it PASSED [  5%]
+tests/test_b100_focus.py::test_tc_b100_12_hidden_map_row_is_rehomed PASSED [ 11%]
+tests/test_map_click_chain.py::test_ac3_single_click_inspects_and_does_not_navigate PASSED [ 16%]
+tests/test_map_click_chain.py::test_ac4_double_click_navigates_to_the_region_start PASSED [ 22%]
+tests/test_map_click_chain.py::test_ac5_the_old_single_click_navigates_contract_is_now_false PASSED [ 27%]
+tests/test_map_click_chain.py::test_ac6_band_segment_single_click_inspects_its_own_run FAILED [ 33%]
+tests/test_map_click_chain.py::test_ac6_band_segment_double_click_opens_its_run_in_hex FAILED [ 38%]
+tests/test_map_click_chain.py::test_ac6_band_segments_do_not_widen_region_row_queries PASSED [ 44%]
+tests/test_map_click_chain.py::test_ac6_gap_hatch_segments_are_not_clickable FAILED [ 50%]
+tests/test_tui_hostile_map.py::test_b77_hostile_symbol_is_literal_and_carries_no_span[size0-click] PASSED [ 55%]
+tests/test_tui_hostile_map.py::test_b77_hostile_symbol_is_literal_and_carries_no_span[size0-autoselect] PASSED [ 61%]
+tests/test_tui_hostile_map.py::test_b77_hostile_symbol_is_literal_and_carries_no_span[size1-click] PASSED [ 66%]
+tests/test_tui_hostile_map.py::test_b77_hostile_symbol_is_literal_and_carries_no_span[size1-autoselect] PASSED [ 72%]
+tests/test_tui_hostile_map.py::test_b77_hostile_symbol_emits_no_control_byte_into_the_strip[size0-click] PASSED [ 77%]
+tests/test_tui_hostile_map.py::test_b77_hostile_symbol_emits_no_control_byte_into_the_strip[size0-autoselect] PASSED [ 83%]
+tests/test_tui_hostile_map.py::test_b77_hostile_symbol_emits_no_control_byte_into_the_strip[size1-click] PASSED [ 88%]
+tests/test_tui_hostile_map.py::test_b77_hostile_symbol_emits_no_control_byte_into_the_strip[size1-autoselect] PASSED [ 94%]
+tests/test_tui_hostile_map.py::test_b77_safe_text_scrubs_the_control_byte_class_without_damaging_identity PASSED [100%]
+
+=================================== FAILURES ===================================
+___________ test_ac6_band_segment_single_click_inspects_its_own_run ____________
+tests/test_map_click_chain.py:340: in test_ac6_band_segment_single_click_inspects_its_own_run
+    assert f"0x{seg_start:08X}" in detail, (
+E   AssertionError: the inspector must show the CLICKED segment's own run 0x80010000; got detail='Status   VALID\nRegion   0x80000000-0x800000FF\nSize     256 B\nBand     · constant/padding\nSymbols  0\nPeek\n80000000  FF FF FF FF FF FF FF FF\n80000008  FF FF FF FF FF FF FF FF\n80000010  FF FF FF FF FF FF FF FF\n80000018  FF FF FF FF FF FF FF FF\n80000020  FF FF FF FF FF FF FF FF\n80000028  FF FF FF FF FF FF FF FF\n80000030  FF FF FF FF FF FF FF FF\n80000038  FF FF FF FF FF FF FF FF\n80000040  FF FF FF FF FF FF FF FF'
+E   assert '0x80010000' in 'Status   VALID\nRegion   0x80000000-0x800000FF\nSize     256 B\nBand     · constant/padding\nSymbols  0\nPeek\n80000000  FF FF FF FF FF FF FF FF\n80000008  FF FF FF FF FF FF FF FF\n80000010  FF FF FF FF FF FF FF FF\n80000018  FF FF FF FF FF FF FF FF\n80000020  FF FF FF FF FF FF FF FF\n80000028  FF FF FF FF FF FF FF FF\n80000030  FF FF FF FF FF FF FF FF\n80000038  FF FF FF FF FF FF FF FF\n80000040  FF FF FF FF FF FF FF FF'
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-550/test_ac6_band_segment_single_c0 workarea=/tmp/pytest-of-javiergranados/pytest-550/test_ac6_band_segment_single_c0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+___________ test_ac6_band_segment_double_click_opens_its_run_in_hex ____________
+tests/test_map_click_chain.py:376: in test_ac6_band_segment_double_click_opens_its_run_in_hex
+    assert posted == [seg_start], (
+E   AssertionError: a double click on a band segment must post exactly one OpenInHexRequested at 0x80010000; posted=[]
+E   assert [] == [2147549184]
+E     
+E     Right contains one more item: 2147549184
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     + []
+E     - [
+E     -     2147549184,
+E     - ]
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-550/test_ac6_band_segment_double_c0 workarea=/tmp/pytest-of-javiergranados/pytest-550/test_ac6_band_segment_double_c0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+________________ test_ac6_gap_hatch_segments_are_not_clickable _________________
+tests/test_map_click_chain.py:443: in test_ac6_gap_hatch_segments_are_not_clickable
+    assert nav_count == 0, (
+E   AssertionError: clicking an unmapped gap hatch must never navigate; 1 gap segment(s) produced 1 navigation message(s)
+E   assert 1 == 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-550/test_ac6_gap_hatch_segments_ar0 workarea=/tmp/pytest-of-javiergranados/pytest-550/test_ac6_gap_hatch_segments_ar0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:hex_view.py:296 Hex view focused at 0x80000000
+=========================== short test summary info ============================
+FAILED tests/test_map_click_chain.py::test_ac6_band_segment_single_click_inspects_its_own_run
+FAILED tests/test_map_click_chain.py::test_ac6_band_segment_double_click_opens_its_run_in_hex
+FAILED tests/test_map_click_chain.py::test_ac6_gap_hatch_segments_are_not_clickable
+======================== 3 failed, 15 passed in 44.68s =========================

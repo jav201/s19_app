@@ -492,7 +492,7 @@ def test_tc037_scaffold_screens_carry_empty_state(tmp_path: Path) -> None:
 # batch-94 (LLR-002.1): Check Editor inserted after Patch Editor on the
 # `=` binding; Flow Execution inserted after Flow Builder on the `]` binding
 # (the digit row was exhausted at 10 surfaces — R-1 closure). The glyph/ascii
-# pairs are the Phase-3 chrome census (✔ / K — C is Checks; ▶ / > — the fx_a
+# pairs are the Phase-3 chrome census (✓ / K — C is Checks; ▶ / > — the fx_a
 # run glyph).
 EXPECTED_RAIL = [
     ("workspace", "◫", "#"),
@@ -501,7 +501,7 @@ EXPECTED_RAIL = [
     ("map", "▤", "M"),
     ("issues", "!", "!"),
     ("patch", "✎", "P"),
-    ("check_editor", "✔", "K"),
+    ("check_editor", "✓", "K"),
     ("diff", "⏚", "D"),
     ("flow", "✦", "F"),
     ("flow_execution", "▶", ">"),

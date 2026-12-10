@@ -36,8 +36,8 @@ examples: (R-HYG.3/1) mount Patch Editor V2 -> #v2_inp_dec, #v2_inp_hex, #v2_inp
 
 memory_map.owning_screen_auto_select_focus
 req: R-HYG.5, R-HYG.6
-in: MemoryMapPanel._apply_auto_selection
-out: RegionRow focus assigned to MemoryMapPanel's owning screen (self.screen) rather than active modal screen (self.app.screen)
-func: Replace self.app.screen.set_focus(row) with self.screen.set_focus(row) inside MemoryMapPanel._apply_auto_selection() under the existing row.focusable and self._is_displayed() guard and try/except block. When an overlying ModalScreen (such as LoadDialog) is concurrently dismissing on app.screen_stack, self.screen targets the default Screen owning MemoryMapPanel so modal focus is untouched while open and RegionRow immediately holds live focus when the modal pops.
+in: MemoryMapPanel._apply_auto_selection, MemoryMapPanel._reassert_row_focus_after_layout
+out: RegionRow focus assigned to MemoryMapPanel's owning screen (self.screen) and deterministically restored after layout paints row geometry
+func: Replace self.app.screen.set_focus(row) with self.screen.set_focus(row) inside MemoryMapPanel._apply_auto_selection() under the existing row.focusable and self._is_displayed() guard and try/except block. When row.region.area <= 0 at focus time, schedule bounded post-layout helper _reassert_row_focus_after_layout(row, generation, waits=3) via call_after_refresh so if an intervening _rehome_focus_after_load() mistakes the freshly mounted 0x0 RegionRow for a hidden widget and resets focus to MemoryMapPanel (self), focus restores onto the painted RegionRow once row.region.area > 0 (guarded on matching _render_generation, _is_displayed(), matching _selected_cell_start, and screen.focused in (self, None) so hidden maps and operator focus are never stomped).
 module: s19_app/tui/screens_directionb/memory_map.py
-examples: (R-HYG.5/1) open ModalScreen over visible #screen_map, run _apply_auto_selection(), dismiss ModalScreen -> app.focused is the auto-selected RegionRow
+examples: (R-HYG.5/1) open ModalScreen over visible #screen_map, run _apply_auto_selection(), dismiss ModalScreen -> app.focused is the auto-selected RegionRow; pre-layout 0x0 RegionRow clobbered by _rehome_focus_after_load() -> post-layout re-assertion restores RegionRow with area > 0

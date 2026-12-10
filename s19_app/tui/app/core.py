@@ -130,14 +130,14 @@ class _RightGesture:
 #: freeze). Built HERE (the sole rail/routing/scan site) rather than in
 #: ``rail.py`` so the rework stays inside the increment's four-file SOURCE
 #: budget; ``rail.py``'s ``RAIL_ENTRIES`` stays the batch-93 record. The
-#: glyph/ascii pairs are the Phase-3 chrome census: ``✔``/``K`` — CHECK-family
+#: glyph/ascii pairs are the Phase-3 chrome census: ``✓``/``K`` — CHECK-family
 #: glyph, ``K`` free in the ASCII table (``C`` belongs to Checks); ``▶``/``>``
 #: — the fx_a run glyph (▶ is the spike's running-status glyph), ``>`` free.
 #: The guard-host census constants move with this increment (test-side,
 #: LLR-002.2 — never before).
 RAIL_ENTRIES_B94: tuple[RailEntry, ...] = (
     RAIL_ENTRIES[:6]
-    + (RailEntry("check_editor", "✔", "K", "Check Editor"),)
+    + (RailEntry("check_editor", "✓", "K", "Check Editor"),)
     + RAIL_ENTRIES[6:8]
     + (RailEntry("flow_execution", "▶", ">", "Flow Execution"),)
     + RAIL_ENTRIES[8:]
@@ -253,6 +253,11 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
     #: so the TC-B100-09 source census of ``self.<name> =`` assignments
     #: stays unchanged; the counter is K1-like — monotonic, never reset.
     _a2l_view_generation: int = 0
+    #: Most recent Full Calibration Set Compare result (Batch A R-HYG.2, E3 F1).
+    #: Declared at class level so cold instances read ``None`` without adding a
+    #: ``self.*`` assignment inside ``core.py``; cleared on project load-over by
+    #: ``ProjectLoadMixin._reset_project_session``.
+    _full_cal_compare_last_result: Optional[Any] = None
     last_search_text: Optional[str] = None
     last_search_address: Optional[int] = None
     log_lines: deque[str]

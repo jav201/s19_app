@@ -134,6 +134,9 @@ SNAPSHOT_EXCLUSIONS: dict[str, str] = {
     # batch-2026-12-07-compare-cdfx-reports (Inc 2b/4): Compare Hub active tab mode ("ab"/"a2l"/"mac"),
     # pure UI view-switch state like _active_screen_key, not project session data.
     "_diff_hub_mode": "Compare Hub active mode chip ('ab'/'a2l'/'mac'); UI navigation state, not project session state",
+    # batch-2026-12-08-patch-v2-and-nav-n1 / Batch A (R-HYG.2): currently open N1 top menubar dropdown group;
+    # transient UI chrome state like _diff_hub_mode, not project session data.
+    "_n1_open_group": "currently open N1 top menubar dropdown group; transient UI navigation state, not project session state",
 }
 
 # The K1/K2 allow-list (ARQ §2.2): names a load-over may differ in BY
@@ -213,6 +216,7 @@ def _seed_p1_derived_state(app: S19TuiApp, workarea: Path) -> None:
     project_dir = workarea / P1_NAME
     app._last_template_path = project_dir / "templates" / "crc.tpl"
     app._diff_last_result = ("p1-comparison", 1)
+    app._full_cal_compare_last_result = ("p1-full-cal-compare", 1)
     app._diff_check_spec = ("p1-check-spec", 2)
     app._diff_check_spec_name = "p1-check-spec"
     app._last_flow_run = ("p1-flow-run", 3)
@@ -470,6 +474,7 @@ def test_tc_b100_09_load_over_leaves_no_p1_state(tmp_path: Path) -> None:
     assert app._declared_regions == (), "LEAK declared_regions"
     assert app._last_template_path is None, "LEAK last_template_path"
     assert app._diff_last_result is None, "LEAK diff_last_result"
+    assert app._full_cal_compare_last_result is None, "LEAK full_cal_compare_last_result"
     assert app._diff_check_spec is None, "LEAK diff_check_spec"
     assert app._diff_check_spec_name == "", "LEAK diff_check_spec_name"
     assert app._last_flow_run is None, "LEAK last_flow_run"
@@ -1104,6 +1109,7 @@ _CENSUS_AT_12B_BASE = frozenset({
     '_diff_hub_mode',
     '_diff_last_result',
     '_focus_landing_fallback',
+    '_full_cal_compare_last_result',
     '_goto_focus_address',
     '_hex_view_rows_cache',
     '_hex_window_start',
@@ -1126,6 +1132,7 @@ _CENSUS_AT_12B_BASE = frozenset({
     '_mac_view_cache_summary',
     '_mac_view_cache_widths',
     '_mac_window_start',
+    '_n1_open_group',
     '_parsed_paste_text',
     '_pending_variant_id',
     '_report_filter_path',

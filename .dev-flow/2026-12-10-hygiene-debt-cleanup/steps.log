@@ -2,3 +2,6 @@ E0-plan | Gemini-4-Neon | OK (PLAN.md written for Batch A 2026-12-10-hygiene-deb
 E1-inc-1-requirements | Gemini-4-Neon | OK (R-HYG.1..R-HYG.6 strict EARS + 02-test-cases.md written; 4/4 source files)
 E2-inc-1-graph | Gemini-4-Neon | OK (graph.md written)
 E3-inc-1-review | research-subagent | OK (GO WITH RULINGS: 1 BLOCKER F1, 2 MAJORs F2-F3, 2 MINORs F4-F5 all folded into E3-rulings.md, PLAN.md, 01-requirements.md, 02-test-cases.md, and graph.md before E4)
+E4-inc-1-build-and-tests | Gemini-4-Neon | OK (4/4 source files: project_load.py, core.py, sheet.py, memory_map.py; 6/6 RED -> 6/6 GREEN; 9/9 semantic mutants KILLED 0 CRASH; 10/10 map focus stress runs OK; 105 targeted regressions + canon + id_registry GREEN)
+E5-inc-1-review-and-validate | research-subagent | OK (PASS WITH MINORS: 0 BLOCKER, 0 MAJOR, 4 MINOR M-1..M-4 all fixed & re-verified; 61/61 independent run + 4 live _reassert_row_focus_after_layout probes; tui_lint --strict 0E/0W)
+E6-closeout | Gemini-4-Neon | OK (REQUIREMENTS.md S15.10g 6 active R-HYG + US-HYG-1 folded; test_requirements_canon 11/11 0 offenders; test_id_registry 12/12 413 files; trace_check --canon REQUIREMENTS.md 0 gap(s); e6-closeout.md written)

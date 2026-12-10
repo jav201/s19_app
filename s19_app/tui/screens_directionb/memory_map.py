@@ -1896,10 +1896,49 @@ class MemoryMapPanel(Container):
         # the same frame.
         if row.focusable and self._is_displayed():
             try:
-                self.app.screen.set_focus(row)
+                self.screen.set_focus(row)
+                if row.region.area <= 0:
+                    self.call_after_refresh(
+                        self._reassert_row_focus_after_layout, row, generation_now
+                    )
             except Exception:
                 # NoScreen and friends: the map is not the painted screen —
                 # the selection still applied; focus follows the next render.
+                pass
+
+    def _reassert_row_focus_after_layout(
+        self, row: RegionRow, generation: int, waits: int = 3
+    ) -> None:
+        """Re-assert owning-screen focus on ``row`` once layout paints its region.
+
+        When ``_apply_auto_selection`` focuses a freshly mounted ``RegionRow``
+        before layout computes its geometry (``row.region.area == 0``), an
+        intervening load-tail ``_rehome_focus_after_load`` treats the zero-area
+        widget as hidden and resets focus onto ``MemoryMapPanel`` (``self``).
+        This bounded post-layout hook restores ``row`` only if the render and
+        selection are still current, the panel is displayed, and focus sits on
+        ``self`` or ``None`` (never stomping operator focus on another widget).
+        """
+        if generation != self._render_generation:
+            return
+        if not self._is_displayed() or not row.is_mounted or not row.focusable:
+            return
+        if self._selected_cell_start != row.region_start:
+            return
+        if row.region.area <= 0:
+            if waits > 0:
+                self.call_after_refresh(
+                    self._reassert_row_focus_after_layout, row, generation, waits - 1
+                )
+            return
+        try:
+            screen = self.screen
+        except Exception:
+            return
+        if screen.focused in (self, None):
+            try:
+                screen.set_focus(row)
+            except Exception:
                 pass
 
     def _is_displayed(self) -> bool:

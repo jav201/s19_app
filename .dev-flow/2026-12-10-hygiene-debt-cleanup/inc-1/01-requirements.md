@@ -44,11 +44,11 @@
 - **Negative control (`M4`):** Restore `'✔'` (`U+2714`) on `RAIL_ENTRIES_B94`'s `"check_editor"` entry so `tui_lint.py s19_app/tui/app/core.py` fails with `TUI-GLYPH-01`.
 - **Statement:** The system shall use 1-cell glyph `'✓'` (`U+2713`) with ASCII fallback `'K'` on the `"check_editor"` entry of `RAIL_ENTRIES_B94` in `s19_app/tui/app/core.py` so `tui_lint.py` reports `0` errors and `0` warnings on `s19_app/tui/app/core.py` while preserving the 12-entry rail order and `EXPECTED_RAIL` parity.
 
-### R-HYG.5 — Target owning screen (`self.screen`) in `MemoryMapPanel._apply_auto_selection` to prevent modal focus race
+### R-HYG.5 — Owning-screen focus (`self.screen`) and bounded post-layout re-assertion in `MemoryMapPanel._apply_auto_selection`
 - **Story:** `US-HYG-1`
 - **Pass threshold:** `3/3`
-- **Negative control (`M5`):** Keep `self.app.screen.set_focus(row)` in `s19_app/tui/screens_directionb/memory_map.py` so triggering `_apply_auto_selection` while an overlying `ModalScreen` (such as `LoadDialog`) sits on top of `app.screen_stack` mis-assigns focus onto the modal screen and drops `RegionRow` focus when the modal pops.
-- **Statement:** When `MemoryMapPanel._apply_auto_selection` focuses the resolved `RegionRow` while `row.focusable` and `self._is_displayed()` hold, the system shall invoke `self.screen.set_focus(row)` on the panel's owning `Screen` rather than `self.app.screen.set_focus(row)` so an active overlying modal neither steals nor discards the `RegionRow` focus landing upon modal dismissal.
+- **Negative control (`M5a` / `M5b`):** (`M5a`) Keep `self.app.screen.set_focus(row)` in `s19_app/tui/screens_directionb/memory_map.py` so triggering `_apply_auto_selection` while an overlying `ModalScreen` sits on top of `app.screen_stack` steals modal focus and drops `RegionRow` focus when the modal pops; (`M5b`) omit `_reassert_row_focus_after_layout` when `row.region.area <= 0` so an intervening `_rehome_focus_after_load()` leaves focus stranded on `MemoryMapPanel` after layout paints `row`.
+- **Statement:** When `MemoryMapPanel._apply_auto_selection` focuses the resolved `RegionRow` while `row.focusable` and `self._is_displayed()` hold, the system shall invoke `self.screen.set_focus(row)` on the panel's owning `Screen` rather than `self.app.screen.set_focus(row)` and schedule bounded post-layout re-assertion (`_reassert_row_focus_after_layout`) whenever `row.region.area <= 0` (re-focusing `row` only if the render/selection is still current, the panel is displayed, `row.region.area > 0`, and owning-screen focus sits on `self` or `None`) so neither an overlying modal nor a pre-layout `_rehome_focus_after_load` clobber drops `RegionRow` focus.
 
 ### R-HYG.6 — Reconcile N1/U1 Check Editor test drift and preserve repository law guards
 - **Story:** `US-HYG-1`
