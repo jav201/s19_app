@@ -32,10 +32,9 @@ from tests.b97_probes import painted_rows, painted_style, settle, settled
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZES = ((118, 54), (220, 60))
-#: Inc 12a re-pin (census B1, LLR-173.2m): `^l Load` (was `^l Load file`).
+#: Batch U1 Inc 4 (E0 R2 / R-U1.18): curated 7 globals, duplicate `^p palette` removed.
 GLOBAL_TEXTS = (
     "^k Palette", "^d Density", "^l Load", "^s Save project", "x Operations", "? Help", "q Quit",
-    "^p palette",
 )
 #: The `.db-screen-title` pair and the accent (styles.tcss token block).
 TAG_FG, TAG_BG, ACCENT = "#0a0e1b", "#91abec", "#91abec"
@@ -44,11 +43,9 @@ RESERVED = {"#e8ad3d", "#c9562b", "#f6ff8f"}
 #: The `main` container height at 118x54 (P-68) and at 220x60 (Inc-8's RED run
 #: on 9793fcd, `evidence/inc-8/red.txt`).
 MAIN_CONTAINER_ROWS = {(118, 54): 42, (220, 60): 48}
-#: Row 1 at 80x24 (re-measured Batch U1 Inc 1, E0 Ruling R2 / R-U1.1):
-#: removing Screen horizontal padding reclaimed 2 cols (78 -> 80), so
-#: `q Quit` now fits whole on row 1 alongside `? Help`; only `^p palette`
-#: drops whole, and row 1 still never paints `? more` (LLR-150.2).
-GLOBAL_TEXTS_80 = GLOBAL_TEXTS[:7]
+#: Row 1 at 80x24 (Batch U1 Inc 4, E0 Ruling R2 / R-U1.18):
+#: all 7 curated global tokens fit whole at 80x24 with zero dropped tokens.
+GLOBAL_TEXTS_80 = GLOBAL_TEXTS
 #: Rows that bound the repaint after a state change: no timer can meet it.
 REPAINT_PAUSES = 3
 
@@ -183,7 +180,8 @@ def test_tc_b97_66_table_covers_the_13_windows_and_resolves(tmp_path: Path) -> N
             if token.owner is None:
                 assert token.label == by_key[token.key].description, (window, token)
     rendered = ("workspace", "patch", "check_editor", "flow", "flow_execution")
-    assert sum(len(resolved[w][0]) for w in rendered) >= 15
+    # Batch U1 Inc 4 (E0 R2 / R-U1.19): Workspace drops Shift-required U (15 -> 14).
+    assert sum(len(resolved[w][0]) for w in rendered) >= 14
     assert sum(len(resolved[w][1]) for w in rendered) >= 9
 
 
@@ -312,14 +310,15 @@ def test_tc_b97_66_table_stores_no_labels() -> None:
     source = (ROOT / "s19_app" / "tui" / "window_help.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     allowed = {b.key for b in _bindings()} | {"has_image", "patch_history", "has_variants"}
-    for owner in ("#check_param_table", "#ab_diff_panel", "#screen_split_join"):
+    for owner in ("#check_param_table", "#ab_diff_panel", "#screen_split_join", "#report_hub_panel"):
         allowed.add(owner)
     from s19_app.tui.screens_directionb import AbDiffPanel, IncludeTable
+    from s19_app.tui.screens_directionb.report_hub import ReportHubPanel
     from s19_app.tui.segment_split_view import SplitJoinWindow
 
-    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow):
+    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow, ReportHubPanel):
         allowed |= {b.key for b in cls.BINDINGS}
-    table_names = {"GLOBAL_KEYS", "WINDOW_KEYS", "WINDOW_GO_KEYS"}
+    table_names = {"GLOBAL_KEYS", "WINDOW_KEYS", "WINDOW_GO_KEYS", "SUBVIEW_KEYS"}
     strings = []
     for node in ast.walk(tree):
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
@@ -330,14 +329,14 @@ def test_tc_b97_66_table_stores_no_labels() -> None:
                     if isinstance(c, ast.Constant) and isinstance(c.value, str)
                 ]
     assert strings, "the table literals were found"
-    stray = sorted(set(strings) - allowed - set(wh.WINDOW_KEYS))
+    stray = sorted(set(strings) - allowed - set(wh.WINDOW_KEYS) - set(wh.SUBVIEW_KEYS))
     assert stray == [], f"strings in the table that are no key name: {stray}"
     labels = sorted(
         kw.value.value for node in ast.walk(tree) if isinstance(node, ast.Call)
         for kw in node.keywords
         if kw.arg == "label" and isinstance(kw.value, ast.Constant)
     )
-    assert labels == ["more", "palette"], labels
+    assert labels == ["more"], labels
 
 
 # --------------------------------------------------------------------------- #
@@ -822,21 +821,21 @@ def test_tc_b97_69_dimmed_entries_follow_their_condition(tmp_path: Path) -> None
             await settle(pilot)
             assert len(bar_regions(app)) == 2, "the key bar has two rows"
             await show(app, pilot, "workspace")
-            out["no_image"] = dims(app, ", Hex-", ". Hex+", "U Unload all")
+            out["no_image"] = dims(app, ", Hex-", ". Hex+")
             app.load_from_path(EXAMPLES_DIR / "prg.s19")
             await settled(pilot, lambda: app.current_file is not None, "image loaded", 200)
             await settled(
-                pilot, lambda: dims(app, ", Hex-", ". Hex+", "U Unload all") == (False,) * 3,
+                pilot, lambda: dims(app, ", Hex-", ". Hex+") == (False,) * 2,
                 "image keys lit", attempts=REPAINT_PAUSES,
             )
-            out["image"] = dims(app, ", Hex-", ". Hex+", "U Unload all")
+            out["image"] = dims(app, ", Hex-", ". Hex+")
             app.action_unload_all()
             await settled(pilot, lambda: app.current_file is None, "image unloaded", 200)
             await settled(
-                pilot, lambda: dims(app, ", Hex-", ". Hex+", "U Unload all") == (True,) * 3,
+                pilot, lambda: dims(app, ", Hex-", ". Hex+") == (True,) * 2,
                 "image keys dimmed after the unload", attempts=REPAINT_PAUSES,
             )
-            out["unloaded"] = dims(app, ", Hex-", ". Hex+", "U Unload all")
+            out["unloaded"] = dims(app, ", Hex-", ". Hex+")
             panel = await open_patch_editor(app, pilot, image=False)
             out["no_variants"] = dims(app, "v Select variant")
             await load_change_file(app, pilot, panel, calib_hotfix(tmp_path))
@@ -862,9 +861,9 @@ def test_tc_b97_69_dimmed_entries_follow_their_condition(tmp_path: Path) -> None
         return out
 
     out = asyncio.run(_drive())
-    assert out["no_image"] == (True, True, True), out
-    assert out["image"] == (False, False, False), out
-    assert out["unloaded"] == (True, True, True), out
+    assert out["no_image"] == (True, True), out
+    assert out["image"] == (False, False), out
+    assert out["unloaded"] == (True, True), out
     assert out["no_variants"] == (True,), out
     assert out["file_backed"] == (False, False), out
     assert out["pasted"] == (False, False), out
@@ -1131,9 +1130,9 @@ def test_tc_b97_70_every_painted_row_is_whole_tokens(tmp_path: Path, size) -> No
         if size == (220, 60):
             assert not any("? more" in row for row in rows), (window, rows)
         if size == (118, 54) and window == "workspace":
-            # Batch U1 Inc 1 (E0 R2 / R-U1.1): Screen padding=0 reclaimed 2 cols
-            # (116 -> 118), so `U Unload all` now fits whole on Workspace row 2.
-            assert "U Unload all" in rows[1] and "? more" not in rows[1], rows
+            # Batch U1 Inc 4 (E0 R2 / R-U1.19): Shift-required `U Unload all` removed
+            # from visible Workspace Row 2; all 8 curated Workspace tokens fit whole.
+            assert "U Unload all" not in rows[1] and "? more" not in rows[1], rows
 
 
 # --------------------------------------------------------------------------- #
@@ -1480,7 +1479,7 @@ def test_at_b97_25_two_rows_on_every_window_and_clicks(tmp_path: Path, monkeypat
             if size == (220, 60):
                 assert "? more" not in rows[1], (window, rows[1])
         if size == (118, 54):
-            assert "U Unload all" in out["workspace"][0][1] and "? more" not in out["workspace"][0][1]
+            assert "U Unload all" not in out["workspace"][0][1] and "? more" not in out["workspace"][0][1]
         else:
             assert out["click"] == ("checks", ""), out["click"]
         assert pieces(out["crc_designer"][0][1]) == [_tag("crc_designer")]

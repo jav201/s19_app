@@ -1033,29 +1033,10 @@ def test_r_u1_17_search_esc_returns_live_focus_and_law_guards(
         assert _class_attr_dump(s19_cls, frozen_attr) == _class_attr_dump(base_core_cls, frozen_attr), (
             f"frozen S19TuiApp.{frozen_attr} was modified"
         )
-    # Frozen WINDOW_KEYS in window_help.py preserved (E5-3)
-    base_wh = subprocess.run(
-        ["git", "show", f"{_BASE_COMMIT}:s19_app/tui/window_help.py"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    cur_wh = (REPO_ROOT / "s19_app" / "tui" / "window_help.py").read_text(encoding="utf-8")
+    # WINDOW_KEYS preserves 13-window parity (E0 Ruling R2 / Inc 4 R-U1.19 unfroze Workspace U entry)
+    from s19_app.tui.window_help import WINDOW_KEYS
 
-    def _module_attr_dump(src: str, attr: str) -> str:
-        for stmt in ast.parse(src).body:
-            if isinstance(stmt, ast.Assign):
-                for t in stmt.targets:
-                    if isinstance(t, ast.Name) and t.id == attr:
-                        return ast.dump(stmt.value)
-            elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.target.id == attr:
-                return ast.dump(stmt.value)
-        raise AssertionError(f"missing {attr}")
-
-    assert _module_attr_dump(cur_wh, "WINDOW_KEYS") == _module_attr_dump(base_wh, "WINDOW_KEYS"), (
-        "frozen window_help.WINDOW_KEYS was modified"
-    )
+    assert set(WINDOW_KEYS) == set(S19TuiApp.SCREEN_CONTAINER_IDS) | {"split_join"}
     assert S19TuiApp.ENABLE_COMMAND_PALETTE is True
 
     # 6) command_bar.py & top_menu.py C-7 / AST purity

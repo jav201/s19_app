@@ -643,6 +643,36 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "```",
         ),
     },
+    "mac": {
+        "title": "MAC View",
+        "steps": (
+            "Inspect memory allocation records parsed from a MAC file alongside the loaded S19 or HEX image. Load an image first (`^L`) and attach a matching MAC file from the load dialog or workarea so address coverage and alignment checks populate live.",
+            "Browse symbol records in the left table and select any row to jump the right hex pane directly to that record's address window. Use the inline search input (`/`) to filter records by name or address, or jump directly to an address with go-to (`g`).",
+            "Step through large MAC record tables using the page controls (`+` and `-`) in the compact table footer bar. Records that fall outside loaded image ranges or fail alignment checks are flagged immediately in the status column.",
+            "Open the colour and status Legend (`k`) to decode every MAC record badge without leaving the screen. When comparing two calibration builds, switch to Compare Hub from the Inspect menu or command palette (`^K`) and choose MAC Compare.",
+            "All loaded MAC coverage diagnostics also feed Memory Map, Issues Report, and Unified Reports Hub automatically whenever a MAC artifact is attached to the active session.",
+        ),
+    },
+    "issues": {
+        "title": "Issues Report",
+        "steps": (
+            "Review all firmware, A2L, and MAC validation diagnostics collected from the active session in one read-only screen. Load an S19 or HEX image (`^L`) and any companion A2L or MAC files so validation findings populate automatically.",
+            "Use the compact filter bar at the top to narrow the list to All findings, Errors only, or Warnings only, and inspect the live severity strip directly underneath to see total counts across categories.",
+            "Move between grouped diagnostic pages using page keys (`pgdn` and `pgup`) and open the colour Legend (`k`) whenever you need the exact meaning of a severity or issue classification marker.",
+            "Select any validation finding row in the left list to inspect its surrounding byte window in the right hex context pane so you can verify address boundaries, overlaps, or out-of-range tags immediately.",
+            "Switch to Workspace, A2L Explorer, or MAC View from the top menubar or command palette (`^K`) to inspect the underlying record, or export a full summary dossier through Reports Hub.",
+        ),
+    },
+    "diff": {
+        "title": "Compare Hub",
+        "steps": (
+            "Compare two firmware images or full calibration sets from one unified workspace. Use the top Compare Hub mode bar to switch between Images (Raw), A2L, MAC, and Full Cal Set views without losing your current session state.",
+            "In Images (Raw) mode, choose side A and side B from loaded variants or explicit file paths, then run Compare to inspect changed byte runs side by side. Use the run list and window pagination controls shown in the key bar below when stepping through large spans.",
+            "In A2L and MAC modes, compare two symbol definitions or memory-allocation tables to spot added, removed, relocated, or value-changed calibration parameters with relocation awareness across physical and raw bases.",
+            "In Full Cal Set mode, load two paired S19/HEX, A2L, and optional MAC sets to reconcile symbol value deltas, relocated-only symbols, MAC drift, and unattributed raw byte coverage in one view, then export validated deltas to a Patch JSON file.",
+            "Open the colour Legend (`k`) to decode diff highlight hues, or open Unified Reports Hub from the Flows menu or command palette (`^K`) to generate a print-first Markdown and HTML comparison report.",
+        ),
+    },
 }
 
 #: The shipped surfaces that seat an affordance (the ninth section,
@@ -890,23 +920,20 @@ class KeyEntry:
     owner: Optional[str] = None
 
 
-#: Row 1, in display order; Textual's command-palette token follows them.
+#: Row 1, in display order (curated 7 globals, fitting whole at 80x24; E0 R2 / R-U1.18).
 GLOBAL_KEYS: Tuple[str, ...] = (
     "ctrl+k", "ctrl+d", "ctrl+l", "ctrl+s", "x", "question_mark", "q",
 )
 
 #: Row 2 per window, in display order. The rows of workspace, patch,
 #: check_editor, flow and flow_execution are the ones the prototype round
-#: rendered (frozen at the 2026-10-20 delta). The other eight are derived from
-#: each action's own guard: a key belongs to a window when its action changes
-#: something on that window and it is not global (PC-26; the guards' file:line
-#: are held by tests/test_b97_key_bar.py, which asserts each still holds).
+#: rendered (unfrozen under E0 Ruling R2 / R-U1.19 to drop Shift-required ``U``
+#: from visible Workspace row 2 while keeping ``U`` bound in ``BINDINGS``).
 WINDOW_KEYS: Mapping[str, Tuple[KeyEntry, ...]] = {
     "workspace": (
         KeyEntry("slash"), KeyEntry("g"),
         KeyEntry("comma", when="has_image"), KeyEntry("period", when="has_image"),
         KeyEntry("k"), KeyEntry("p"), KeyEntry("o"), KeyEntry("r"),
-        KeyEntry("U", when="has_image"),
     ),
     "a2l": (
         KeyEntry("slash"), KeyEntry("g"), KeyEntry("plus"), KeyEntry("minus"),
@@ -970,6 +997,26 @@ HELP_KEY_WINDOW: Mapping[str, Optional[str]] = {
 #: The action that opens a window with no rail binding (its tag reads the
 #: palette entry naming that action).
 _OPEN_ACTIONS: Mapping[str, str] = {"split_join": "open_split_join_export"}
+
+#: Mode-aware Row 2 key tables for active sub-views (E0 Ruling R2 / R-U1.20).
+#: Every tag resolves via ``_SUBVIEW_OPEN_ACTIONS`` from ``EXTRA_PALETTE_ENTRIES``
+#: and every key label resolves from live ``BINDINGS`` (zero hardcoded labels).
+SUBVIEW_KEYS: Mapping[str, Tuple[KeyEntry, ...]] = {
+    "reports_hub": (KeyEntry("space", owner="#report_hub_panel"),),
+    "diff_a2l": (KeyEntry("k"),),
+    "diff_mac": (KeyEntry("k"),),
+    "diff_full_cal": (KeyEntry("k"),),
+    "patch_cdfx": (),
+}
+
+#: Palette action id that supplies the display tag for each sub-view surface.
+_SUBVIEW_OPEN_ACTIONS: Mapping[str, str] = {
+    "reports_hub": "open_reports_hub",
+    "diff_a2l": "open_a2l_compare",
+    "diff_mac": "open_mac_compare",
+    "diff_full_cal": "open_full_cal_compare",
+    "patch_cdfx": "open_cdfx_import",
+}
 
 
 @dataclass(frozen=True)
@@ -1065,16 +1112,36 @@ def resolve_window_tokens(app, window: str) -> Tuple[Tuple[KeyToken, ...], Tuple
     return tuple(tokens), go
 
 
-def global_tokens(app) -> Tuple[KeyToken, ...]:
-    """Row 1: the global keys, then Textual's command palette (``palette``)."""
+def resolve_subview_tokens(app, surface: str) -> Tuple[KeyToken, ...]:
+    """Resolve ``surface``'s sub-view entries against live bindings (R-U1.20)."""
     app_bindings = _class_bindings(type(app))
-    tokens = [
+    tokens = []
+    for entry in SUBVIEW_KEYS[surface]:
+        if entry.owner is None:
+            binding = _binding_for(app_bindings, entry.key, "S19TuiApp.BINDINGS")
+        else:
+            widget = owner_widget(app, surface, entry.owner)
+            binding = _binding_for(_class_bindings(type(widget)), entry.key, entry.owner)
+        tokens.append(_token(app, binding, owner=entry.owner, when=entry.when))
+    return tuple(tokens)
+
+
+def subview_tag(app, surface: str) -> str:
+    """Resolve ``surface``'s display tag from ``EXTRA_PALETTE_ENTRIES`` (R-U1.20)."""
+    action = _SUBVIEW_OPEN_ACTIONS[surface]
+    for label, entry_action in getattr(app, "EXTRA_PALETTE_ENTRIES", ()):
+        if entry_action == action:
+            return label
+    raise KeyError(f"no palette entry opens sub-view {surface!r}")
+
+
+def global_tokens(app) -> Tuple[KeyToken, ...]:
+    """Row 1: the 7 curated global keys (E0 R2 / R-U1.18, no duplicate ``^p palette``)."""
+    app_bindings = _class_bindings(type(app))
+    return tuple(
         _token(app, _binding_for(app_bindings, key, "S19TuiApp.BINDINGS"))
         for key in GLOBAL_KEYS
-    ]
-    palette = Binding(app.COMMAND_PALETTE_BINDING, "command_palette", "palette")
-    tokens.append(_token(app, palette, label="palette"))
-    return tuple(tokens)
+    )
 
 
 def more_token(app) -> KeyToken:
@@ -1237,6 +1304,8 @@ class KeyBar(Vertical):
         self._globals: Tuple[KeyToken, ...] = ()
         self._windows: Dict[str, Tuple[Tuple[KeyToken, ...], Tuple[KeyToken, ...]]] = {}
         self._tags: Dict[str, str] = {}
+        self._subviews: Dict[str, Tuple[KeyToken, ...]] = {}
+        self._subview_tags: Dict[str, str] = {}
         self._more: Optional[KeyToken] = None
 
     def compose(self) -> ComposeResult:
@@ -1249,7 +1318,26 @@ class KeyBar(Vertical):
         for window in WINDOW_KEYS:
             self._windows[window] = resolve_window_tokens(self.app, window)
             self._tags[window] = window_tag(self.app, window)
+        for surface in SUBVIEW_KEYS:
+            self._subviews[surface] = resolve_subview_tokens(self.app, surface)
+            self._subview_tags[surface] = subview_tag(self.app, surface)
         self.screen.bindings_updated_signal.subscribe(self, self._bindings_changed)
+
+    def _active_surface(self) -> Tuple[str, bool]:
+        """Return ``(surface_key, is_subview)`` for mode-aware Row 2 (R-U1.20)."""
+        for rh in self.app.query("#screen_reports_hub"):
+            if not rh.has_class("hidden"):
+                return ("reports_hub", True)
+        window = self.app._active_screen_key
+        if window == "diff":
+            mode = getattr(self.app, "_diff_hub_mode", "images") or "images"
+            if mode in ("a2l", "mac", "full_cal"):
+                return (f"diff_{mode}", True)
+        elif window == "patch":
+            for panel in self.app.query("#cdfx_import_panel"):
+                if not panel.has_class("hidden"):
+                    return ("patch_cdfx", True)
+        return (window, False)
 
     def on_unmount(self) -> None:
         self.screen.bindings_updated_signal.unsubscribe(self)
@@ -1278,12 +1366,18 @@ class KeyBar(Vertical):
         if row == "global":
             keep = frozenset(i for i, t in enumerate(self._globals) if t.key == "question_mark")
             return list(self._globals), keep, None
-        window = self.app._active_screen_key
-        entries, go = self._windows[window]
+        surface, is_subview = self._active_surface()
+        if is_subview:
+            entries = self._subviews[surface]
+            go: Tuple[KeyToken, ...] = ()
+            tag_label = self._subview_tags[surface]
+        else:
+            entries, go = self._windows[surface]
+            tag_label = self._tags[surface]
         tokens = []
         for token in entries:
             if token.owner is not None:
-                tokens.append(replace(token, enabled=self._owner_live(window, token)))
+                tokens.append(replace(token, enabled=self._owner_live(surface, token)))
                 continue
             allowed = self._app_check(token)
             if allowed is False:
@@ -1295,7 +1389,7 @@ class KeyBar(Vertical):
         go_tokens = [token for token in go if self._app_check(token) is not False]
         if go_tokens:
             go_tokens[0] = replace(go_tokens[0], lead=" · go" if tokens else " go")
-        tag = KeyToken("", "", self._tags[window], "", tag=True)
+        tag = KeyToken("", "", tag_label, "", tag=True)
         return [tag, *tokens, *go_tokens], frozenset({0}), self._more
 
     async def run_token(self, token: KeyToken) -> None:
@@ -1304,5 +1398,6 @@ class KeyBar(Vertical):
         if token.owner is None:
             await self.app.run_action(token.action)
         else:
-            widget = owner_widget(self.app, self.app._active_screen_key, token.owner)
+            surface, _ = self._active_surface()
+            widget = owner_widget(self.app, surface, token.owner)
             await widget.run_action(token.action)

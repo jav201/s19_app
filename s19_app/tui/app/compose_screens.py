@@ -211,7 +211,8 @@ class ComposeScreensMixin:
             deps.Label("", id="validation_issues_summary"),
             id="issues_content",
         )
-        return Container(
+        return WindowSection(
+            "issues",
             deps.Label("Issues Report", classes="db-screen-title"),
             _issues_content,
             EmptyStatePanel(),
@@ -631,7 +632,8 @@ class ComposeScreensMixin:
         Example:
             >>> # screen = app._compose_screen_diff()
         """
-        return Container(
+        return WindowSection(
+            "diff",
             DiffHubHeader(initial_mode="images"),
             # batch-94 P4 fix (RC-2): the compose-time patches-folder listing
             # decides whether the panel composes its check-spec row at all —
@@ -863,8 +865,8 @@ class ComposeScreensMixin:
             _hex_pane,
             id="mac_panes",
         )
-        return Container(
-            _panes, id="screen_mac", classes="db-screen hidden"
+        return WindowSection(
+            "mac", _panes, id="screen_mac", classes="db-screen hidden"
         )
 
     def _setup_datatable_columns(self) -> None:

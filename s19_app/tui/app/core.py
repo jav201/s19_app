@@ -30,7 +30,7 @@ from ...validation import ValidationIssue, ValidationReport
 from ..services.change_service import ChangeService
 from ..services.report_addendum import DeclaredRegion
 from ..services.manifest_writer import ManifestVerifyResult
-from ..window_help import KeyBar
+from ..window_help import KeyBar, WindowSection
 from ..segment_split_view import SplitJoinWindow
 from ..services.variant_execution_service import LoadAnnouncement, VariantExecutionResult
 from ..workspace import ensure_workarea, setup_logging
@@ -572,7 +572,8 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
                 self._compose_screen_checks(),
                 self._compose_screen_crc_designer(),
                 self._compose_screen_split_join(),
-                Container(
+                WindowSection(
+                    "reports",
                     ReportHubPanel(),
                     id="screen_reports_hub",
                     classes="db-screen hidden",

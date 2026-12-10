@@ -248,11 +248,17 @@ def test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable(tmp_path: Pat
             bar.query_one("#n1_folder", Button).press()
             await pilot.pause(0.08)
 
-            # .press() on #n1_help opens HelpPanel
+            # .press() on #n1_help opens per-window WindowHelpScreen("patch") (Batch U1 Inc 4, R-U1.21)
+            from s19_app.tui.window_help import WindowHelpScreen
+
             help_before = len(app.query(HelpPanel))
             bar.query_one("#n1_help", Button).press()
             await pilot.pause(0.08)
             help_after = len(app.query(HelpPanel))
+            help_modal = (
+                isinstance(app.screen, WindowHelpScreen),
+                getattr(app.screen, "section_key", None),
+            )
 
             return (
                 btn_focus_flags,
@@ -263,6 +269,7 @@ def test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable(tmp_path: Pat
                 folder_pressed,
                 help_before,
                 help_after,
+                help_modal,
             )
 
     (
@@ -274,6 +281,7 @@ def test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable(tmp_path: Pat
         folder_ok,
         help_before,
         help_after,
+        help_modal,
     ) = asyncio.run(_drive())
     expected_ids = {
         "n1_grp_work",
@@ -290,7 +298,8 @@ def test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable(tmp_path: Pat
     assert open_click is True
     assert open_toggle is False
     assert folder_ok is True, "#n1_folder.press() must delegate to #open_folder_patch"
-    assert help_after > help_before, "#n1_help.press() must open HelpPanel"
+    assert help_before == 0 and help_after == 0, "menubar ? Help must open WindowHelpScreen, not HelpPanel"
+    assert help_modal == (True, "patch"), f"#n1_help.press() must open WindowHelpScreen('patch'): {help_modal}"
 
 
 def test_r_u1_8_2_top_menubar_responsive_80_col_crumb_folder_and_dropdown(tmp_path: Path, monkeypatch) -> None:

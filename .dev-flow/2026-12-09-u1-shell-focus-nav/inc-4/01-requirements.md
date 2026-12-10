@@ -18,7 +18,8 @@
     4. `tests/test_tui_diff_screen.py` (E3 F1): remove `"^p"` from `_B97_DIFF_BAR_KEYS`, and test stock `HelpPanel` via `action_show_help_panel()` / `app.set_focus(None)` in `test_at_b78_28`, `test_tc_b78_38`, and `test_tc_b78_39` now that `#screen_diff` is a `WindowSection`.
     5. `tests/test_tui_directionb.py` (E3 F1): remove `"^p"` from `_GLOBAL_FOOTER_KEYS`, and allowlist `"WindowSection"` + `"FullCalComparePanel"` in `_compose_screen_diff` (`test_tc028`).
     6. `tests/test_window_usage_help.py`, `tests/test_changes_file_notation_help.py`, and `tests/test_b101_help_legend_docs.py` (named supersession): extend `_ALL_SECTION_KEYS`/`_PINNED_STEP_COUNTS`, `_ALL_KEYS`, and `SECTION_KEYS`/`_SECTION_WINDOW` with `"mac"`, `"issues"`, `"diff"`; in `test_tc706_stock_help_panel_untouched` (and Inc 2 startup-focus `?` siblings `test_discoverability.py:67`, `test_help_toggle_and_a2l_panel.py:58`, `test_tui_check_editor.py:285`), call `app.set_focus(None)` before `?` so the no-window-focused stock `HelpPanel` contract stays non-vacuously tested.
-    7. `tests/test_id_registry.py`: bump measured `EXPECTED_SCANNED_TEST_FILES` `411 -> 412` for `tests/test_u1_inc4_keybar_help_bracket.py`.
+    7. `tests/test_b101_reach_and_reports_escape.py:186-201` (`_toolkit_binding_actions`): recognize Textual's built-in `App.ENABLE_COMMAND_PALETTE` → `"command_palette"` toolkit binding (previously masked by the removed `window_help.py:1075` `"^p palette"` literal).
+    8. `tests/test_id_registry.py`: bump measured `EXPECTED_SCANNED_TEST_FILES` `411 -> 412` for `tests/test_u1_inc4_keybar_help_bracket.py`.
 
 ## EARS Requirements
 

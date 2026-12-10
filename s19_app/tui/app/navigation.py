@@ -13,6 +13,7 @@ from ..screens import LegendScreen
 from ..flow_screens import FlowExecutionPanel
 from ..screens_directionb import EmptyStatePanel
 from ..segment_split_view import SplitJoinWindow
+from ..window_help import WINDOW_HELP_SECTIONS, open_window_help
 from . import deps
 from .shared import (A2LDetailCard)
 
@@ -229,6 +230,11 @@ class NavigationMixin:
                     dd.add_class("-open")
                 else:
                     dd.remove_class("-open")
+        if not self._load_tree_gone():
+            try:
+                self.refresh_bindings()
+            except Exception:
+                pass
         if rehome_subview and not open_group and not self._load_tree_gone():
             self.call_after_refresh(self._rehome_hidden_focus_after_subview)
 
@@ -254,8 +260,21 @@ class NavigationMixin:
     def on_top_menu_bar_group_toggled(self, event: TopMenuBar.GroupToggled) -> None:
         self._toggle_top_menu_group(event.group_id)
 
+    def _active_window_help_key(self) -> Optional[str]:
+        """Resolve the authored ``WINDOW_HELP_SECTIONS`` key for the active surface (R-U1.21)."""
+        for rh in self.query("#screen_reports_hub"):
+            if not rh.has_class("hidden"):
+                return "reports"
+        active = getattr(self, "_active_screen_key", "workspace") or "workspace"
+        if active == "split_join":
+            return "split_join_export"
+        return active if active in WINDOW_HELP_SECTIONS else None
+
     def on_top_menu_bar_help_requested(self, event: TopMenuBar.HelpRequested) -> None:
         self._toggle_top_menu_group(None)
+        help_key = self._active_window_help_key()
+        if help_key is not None and open_window_help(self, help_key):
+            return
         self.action_show_help_panel()
 
     def on_top_menu_bar_folder_requested(self, event: TopMenuBar.FolderRequested) -> None:
@@ -1489,6 +1508,22 @@ class NavigationMixin:
             return False
         return focused in command_bar.query(Input)
 
+    def _diff_ab_panel_claims_bracket(self) -> bool:
+        """Return True iff ``#ab_diff_panel`` in ``images`` mode actively handles ``]`` (R-U1.22, E3 F2)."""
+        mode = getattr(self, "_diff_hub_mode", "images") or "images"
+        if mode != "images":
+            return False
+        try:
+            ab = self.query_one("#ab_diff_panel")
+        except Exception:
+            return False
+        if ab.has_class("hidden") or not ab.display or ab.region.area <= 0:
+            return False
+        focused = self.focused
+        if focused is None or (focused is not ab and ab not in focused.ancestors):
+            return False
+        return ab.check_action("page_window_down", ()) is True
+
     def on_key(self, event: events.Key) -> None:
         """
         Summary:
@@ -1541,6 +1576,19 @@ class NavigationMixin:
         # ``#n1_dropdown`` and ``_FIND_GOTO_INPUT_IDS`` (all guarded on
         # ``len(self.screen_stack) == 1``).
         if len(self.screen_stack) == 1:
+            if (
+                event.key == "right_square_bracket"
+                and self._active_screen_key == "diff"
+                and not isinstance(self.focused, (Input, TextArea))
+            ):
+                try:
+                    diff_visible = self._is_layout_visible("#screen_diff")
+                except Exception:
+                    diff_visible = False
+                if diff_visible and not self._diff_ab_panel_claims_bracket():
+                    event.stop()
+                    event.prevent_default()
+                    return
             if event.key in self._N1_ALT_GROUPS:
                 event.stop()
                 event.prevent_default()

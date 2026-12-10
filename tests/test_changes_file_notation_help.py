@@ -45,7 +45,7 @@ from s19_app.tui.window_help import WINDOW_HELP_SECTIONS, section_body_text
 #: is in no clone, and no test reads it any more. The set is empty.
 _MD_AUTHORED_KEYS: frozenset = frozenset()
 
-#: The twelve keys of the data home, all code-authored (R-WHELP.7).
+#: The fifteen keys of the data home, all code-authored (R-WHELP.7 + Batch U1 Inc 4 R-U1.21).
 _ALL_KEYS = frozenset(
     {
         "patch",
@@ -60,6 +60,9 @@ _ALL_KEYS = frozenset(
         "flow_execution",
         "check_editor",
         "changes_file_notation",
+        "mac",
+        "issues",
+        "diff",
     }
 )
 

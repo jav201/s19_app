@@ -44,6 +44,10 @@ def test_help_panel_toggle_hides_on_second_press(tmp_path: Path) -> None:
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(120, 30)) as pilot:
             await pilot.pause()
+            # Batch U1 Inc 2 (R-U1.9) lands startup focus inside #screen_workspace
+            # WindowSection; clear focus so global `?` toggles stock HelpPanel.
+            app.set_focus(None)
+            await pilot.pause()
             start = len(app.query(HelpPanel))
             await pilot.press("question_mark")
             await pilot.pause()

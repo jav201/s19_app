@@ -3627,8 +3627,9 @@ _B79_COMMITTED_SHOWN_KEYS: tuple[str, ...] = (
 #: window's keys from ``window_help.WINDOW_KEYS["diff"]`` (the panel's own
 #: run-list and window-page keys, now painted where they act). Frozen as a
 #: constant so the clause stays SET-EQUALITY, never containment.
+# Batch U1 Inc 4 (E0 R2 / R-U1.18): duplicate "^p" removed from Row 1 globals.
 _B97_DIFF_BAR_KEYS: tuple[str, ...] = (
-    "?", "[", "]", "^d", "^k", "^l", "^p", "^s", "esc", "f", "k", "q", "x",
+    "?", "[", "]", "^d", "^k", "^l", "^s", "esc", "f", "k", "q", "x",
 )
 
 
@@ -3780,7 +3781,10 @@ def test_at_b78_28_run_list_keys_are_discoverable(tmp_path: Path) -> None:
         list_text = _b78_run_list_text(app)
         shown_before = _b97_painted_bar_keys(app)
 
-        await pilot.press("question_mark")
+        # Batch U1 Inc 4 (R-U1.21): #screen_diff is now a WindowSection so `?` opens
+        # WindowHelpScreen("diff"); invoke stock HelpPanel directly while keeping
+        # #diff_range_list focused so HelpPanel's focused-widget section stays tested.
+        app.action_show_help_panel()
         await pilot.pause()
         from textual.widgets import HelpPanel
 
@@ -3975,7 +3979,8 @@ def test_tc_b78_38_help_panel_before_any_comparison_does_not_raise(
             await pilot.pause()
             _b78_run_list(app).focus()
             await pilot.pause()
-            await pilot.press("question_mark")
+            # Batch U1 Inc 4 (R-U1.21): invoke stock HelpPanel while keeping #diff_range_list focused.
+            app.action_show_help_panel()
             await pilot.pause()
             panel = app.screen.query_one(HelpPanel)
             return _b79_painted_text(app, panel), _b97_painted_bar_keys(app)
@@ -4007,6 +4012,9 @@ def test_tc_b78_39_help_panel_toggles_closed_and_reopens(tmp_path: Path) -> None
         async with app.run_test(size=(160, 40)) as pilot:
             await pilot.pause()
             app.action_show_screen("diff")
+            await pilot.pause()
+            # Batch U1 Inc 4 (R-U1.21): clear focus outside WindowSection("diff") so global `?` toggles HelpPanel.
+            app.set_focus(None)
             await pilot.pause()
             counts = []
             for _ in range(3):

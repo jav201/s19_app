@@ -283,7 +283,10 @@ from tools.id_registry import (
 # batch-2026-12-09-u1-shell-focus-nav Inc 3: +1 (tests/test_u1_inc3_palette_nav.py);
 # 410 -> 411, measured.
 
-EXPECTED_SCANNED_TEST_FILES = 411
+# batch-2026-12-09-u1-shell-focus-nav Inc 4: +1 (tests/test_u1_inc4_keybar_help_bracket.py);
+# 411 -> 412, measured.
+
+EXPECTED_SCANNED_TEST_FILES = 412
 
 """Test modules scanned, including this one.
 

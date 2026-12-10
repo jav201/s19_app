@@ -58,7 +58,7 @@ ROOT = Path(__file__).resolve().parents[1]
 IMAGE_F = ROOT / "examples" / "case_07_stress_smoke" / "firmware.s19"
 A2L_F = ROOT / "examples" / "case_07_stress_smoke" / "firmware.a2l"
 
-#: The twelve help sections (R-WHELP.7 pins their keys).
+#: The fifteen help sections (R-WHELP.7 + Batch U1 Inc 4 R-U1.21 mac/issues/diff).
 SECTION_KEYS = (
     "patch",
     "checks",
@@ -72,6 +72,9 @@ SECTION_KEYS = (
     "flow_execution",
     "check_editor",
     "changes_file_notation",
+    "mac",
+    "issues",
+    "diff",
 )
 
 
@@ -153,6 +156,9 @@ _SECTION_WINDOW = {
     "flow_execution": "flow_execution",
     "check_editor": "check_editor",
     "changes_file_notation": None,
+    "mac": "mac",
+    "issues": "issues",
+    "diff": "diff",
 }
 
 

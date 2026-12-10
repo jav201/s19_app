@@ -1,0 +1,110 @@
+=== INC 4 TARGETED REGRESSION SWEEP ===
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..............................................................F......... [ 56%]
+.......................................................                  [100%]
+=================================== FAILURES ===================================
+________________ test_r_shell_keys_3_1_every_action_has_a_reach ________________
+tests/test_b101_reach_and_reports_escape.py:556: in test_r_shell_keys_3_1_every_action_has_a_reach
+    assert tree_census.actions_without_reach == [], tree_census.actions_without_reach
+E   AssertionError: ['S19TuiApp.action_command_palette']
+E   assert ['S19TuiApp.a...mand_palette'] == []
+E     
+E     Left contains one more item: 'S19TuiApp.action_command_palette'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_b101_reach_and_reports_escape.py::test_r_shell_keys_3_1_every_action_has_a_reach
+1 failed, 126 passed in 515.29s (0:08:35)
+PART1_RC=1
+=== INC 4 KEYBAR & HELP/DIFF TARGETED SUITE ===
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.....................................                                    [100%]
+37 passed, 1 deselected in 229.30s (0:03:49)
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+...........................                                              [100%]
+27 passed, 49 deselected in 48.03s
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.                                                                        [100%]
+1 passed, 244 deselected in 2.09s
+ALL_RCS=1,0,0,0
+=== RE-VERIFY REACH CENSUS + DIFF/DIRECTIONB/CHECK_EDITOR TARGETED TESTS ===
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... ERROR: not found: /home/javiergranados/Github/s19_app/tests/test_tui_diff_screen.py::test_tc_b78_56_window_pagination_moves_both_windows_and_clamps
+(no match in any of [<Module test_tui_diff_screen.py>])
+
+collected 7 items
+
+============================ no tests ran in 0.07s =============================
+REVERIFY_RC=4
+=== RE-VERIFY REACH CENSUS + 8 DIFF/DIRECTIONB/CHECK_EDITOR TARGETED TESTS ===
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 34 items
+
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_14_1_every_dialog_has_an_opener PASSED [  2%]
+tests/test_b101_reach_and_reports_escape.py::test_r_shell_keys_3_1_every_action_has_a_reach PASSED [  5%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_1_escape_on_the_report_list_closes_reports PASSED [  8%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_2_escape_on_the_report_view_closes_reports PASSED [ 11%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_3_escape_in_the_regions_box_closes_and_keeps_nothing PASSED [ 14%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_4_escape_on_the_closed_dropdown_closes_reports PASSED [ 17%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_5_escape_in_the_filter_path_box_applies_nothing PASSED [ 20%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_6_escape_in_the_context_box_closes_reports PASSED [ 23%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_7_escape_on_generate_writes_no_report PASSED [ 26%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_8_escape_on_close_closes_reports PASSED [ 29%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_9_escape_on_the_folder_chip_opens_no_folder PASSED [ 32%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_10_escape_on_the_help_chip_opens_no_help PASSED [ 35%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_11_escape_closes_the_empty_reports_dialog PASSED [ 38%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_12_escape_in_its_help_window_keeps_reports_open PASSED [ 41%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_15_1_escape_with_the_dropdown_open_closes_only_the_list PASSED [ 44%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_15_2_escape_with_the_gating_dropdown_open_closes_only_the_list PASSED [ 47%]
+tests/test_b101_reach_and_reports_escape.py::test_at_i12_1_escape_closes_reports_from_list_box_and_dropdown PASSED [ 50%]
+tests/test_b101_reach_and_reports_escape.py::test_at_i12_2_rail_keys_and_issue_peek_after_the_aliases_go PASSED [ 52%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_13_escape_does_what_cancel_does[EntryJsonScreen] PASSED [ 55%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_13_escape_does_what_cancel_does[SaveFlowScreen] PASSED [ 58%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_13_escape_does_what_cancel_does[LoadFlowScreen] PASSED [ 61%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_13_escape_does_what_cancel_does[ConfirmDiscardScreen] PASSED [ 64%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_13_escape_does_what_cancel_does[SelectVariantScreen] PASSED [ 67%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_13_escape_does_what_cancel_does[ConfirmWriteScreen] PASSED [ 70%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_13_escape_does_what_cancel_does[OperationsScreen] PASSED [ 73%]
+tests/test_b101_reach_and_reports_escape.py::test_r_dlg_2_14_escape_in_save_flow_saves_nothing PASSED [ 76%]
+tests/test_tui_diff_screen.py::test_at_b78_28_run_list_keys_are_discoverable PASSED [ 79%]
+tests/test_tui_diff_screen.py::test_tc_b78_38_help_panel_before_any_comparison_does_not_raise PASSED [ 82%]
+tests/test_tui_diff_screen.py::test_tc_b78_39_help_panel_toggles_closed_and_reopens PASSED [ 85%]
+tests/test_tui_diff_screen.py::test_tc_b78_52_pagination_reaches_bytes_past_the_pane PASSED [ 88%]
+tests/test_tui_directionb.py::test_tc028_diff_renderer_invokes_no_diff_logic PASSED [ 91%]
+tests/test_tui_directionb.py::test_tc030_global_footer_set_present_on_every_screen PASSED [ 94%]
+tests/test_tui_directionb.py::test_tc030_per_screen_paging_bindings_in_footer PASSED [ 97%]
+tests/test_tui_check_editor.py::test_tc_b94_07b_help_panel_lists_check_editor_binding PASSED [100%]
+
+======================== 34 passed in 154.23s (0:02:34) ========================
+REVERIFY_RC=0
