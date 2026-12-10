@@ -15,7 +15,7 @@
 
 ## 2. Semantic Negative-Control Mutants (`14/14 KILLED`)
 
-Evidence file: [e4-mutants.txt](evidence/e4-mutants.txt)
+Evidence file: `evidence/e4-mutants.txt`
 
 - `M19a` (`Select.NULL` → `Select.BLANK` in `crc_designer_view.py:649`): **KILLED**
 - `M19b_verdict` (`WARN Cannot compute:` → `⚠ Cannot compute:` in `_verdict_text`): **KILLED**
