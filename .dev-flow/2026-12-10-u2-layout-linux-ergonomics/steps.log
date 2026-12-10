@@ -1,0 +1,4 @@
+E0-plan | Gemini-4-Neon | OK (PLAN.md written for Batch B 2026-12-10-u2-layout-linux-ergonomics, branch feat/u2-layout-linux-ergonomics from main @ a2188388c, operator approved)
+E1-inc-1-requirements | Gemini-4-Neon | OK (R-U2.1..R-U2.6 strict EARS + 02-test-cases.md written; 4/4 source files)
+E2-inc-1-graph | Gemini-4-Neon | OK (graph.md written)
+E3-inc-1-review | research-subagent | OK (GO WITH RULINGS: R1a/R1b, R2a-R2c, R3a/R3b, R4a/R4b, R5 verified PASS, R6 doc fix — all folded into E3-rulings.md, 01-requirements.md, 02-test-cases.md, and graph.md before E4)
