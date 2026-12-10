@@ -75,24 +75,73 @@ class NavigationMixin:
         "full_cal": "★ Full Cal Set",
     }
 
-    def _focus_activity_rail(self) -> None:
-        """Move startup keyboard focus to the active menubar group (or rail if visible)."""
+    def _focus_activity_rail(self, *, layout_waits: int = 3) -> None:
+        """Move startup or dropdown-dismiss keyboard focus to the active window's
+        visible landing target (N1 active), or the visible RailItem when the legacy
+        rail is shown (R-U1.9, E3 F1). Retries via ``call_after_refresh`` when invoked
+        during ``on_mount()`` before first layout gives widgets non-zero area."""
+        if self._load_tree_gone() or getattr(self, "_n1_open_group", None):
+            return
         try:
             rail_slot = self.query_one("#rail_slot")
-            if not rail_slot.display:
-                active = getattr(self, "_active_screen_key", "workspace") or "workspace"
-                grp_id = group_for_screen(active).id
-                for btn in self.query(f"#n1_grp_{grp_id}"):
-                    btn.focus()
-                    return
+            rail_visible = bool(rail_slot.display and rail_slot.region.area > 0)
         except Exception:
-            pass
+            rail_visible = False
+        if not rail_visible:
+            try:
+                focused = self.default_screen.focused
+            except Exception:
+                focused = None
+            if focused is not None and not self._focus_needs_rehome(focused):
+                return
+            if focused is not None:
+                try:
+                    self.default_screen.set_focus(None)
+                except Exception:
+                    pass
+            target = self._resolve_focus_target()
+            if (
+                target is None
+                or not target.focusable
+                or target.region.area <= 0
+                or self._focus_needs_rehome(target)
+            ):
+                # During on_mount() before first layout (region.area == 0), claim focus
+                # synchronously on the active screen's non-hidden EmptyStatePanel (if any)
+                # so Textual's Screen.AUTO_FOCUS never falls onto hidden #palette_input
+                # and swallows immediate frame-0 single-key shortcuts (e.g. "6").
+                active_cid = self.SCREEN_CONTAINER_IDS.get(
+                    getattr(self, "_active_screen_key", "workspace") or "workspace"
+                )
+                if active_cid:
+                    try:
+                        win = self.query_one(f"#{active_cid}")
+                        for ep in win.query(EmptyStatePanel):
+                            if not ep.has_class("hidden") and ep.display:
+                                ep.can_focus = True
+                                ep.screen.set_focus(ep)
+                                self._note_focus_landing(ep)
+                                break
+                    except Exception:
+                        pass
+                if layout_waits > 0:
+                    self.call_after_refresh(
+                        self._focus_activity_rail,
+                        layout_waits=layout_waits - 1,
+                    )
+                return
+            try:
+                target.screen.set_focus(target)
+            except Exception:
+                return
+            self._note_focus_landing(target)
+            return
         try:
             rail = self.query_one(Rail)
         except Exception:
             return
         for item in rail.query(RailItem):
-            if item.has_class("-active"):
+            if item.has_class("-active") and item.region.area > 0:
                 item.focus()
                 return
 
@@ -154,7 +203,7 @@ class NavigationMixin:
             return self._N1_DIFF_MODE_LABELS.get(mode, mode)
         return None
 
-    def _sync_top_menu(self) -> None:
+    def _sync_top_menu(self, *, rehome_subview: bool = True) -> None:
         """Synchronize the N1 TopMenuBar and floating TopDropdown with active screen state."""
         active = getattr(self, "_active_screen_key", "workspace") or "workspace"
         open_group = getattr(self, "_n1_open_group", None)
@@ -177,12 +226,14 @@ class NavigationMixin:
                     dd.add_class("-open")
                 else:
                     dd.remove_class("-open")
+        if rehome_subview and not open_group and not self._load_tree_gone():
+            self.call_after_refresh(self._rehome_hidden_focus_after_subview)
 
     def _toggle_top_menu_group(self, group_id: Optional[str]) -> None:
         """Open ``group_id``'s floating dropdown or close it if already open."""
         current = getattr(self, "_n1_open_group", None)
         self._n1_open_group = None if (group_id is None or current == group_id) else group_id
-        self._sync_top_menu()
+        self._sync_top_menu(rehome_subview=not bool(self._n1_open_group))
         if self._n1_open_group:
             for dd in self.query("#n1_dropdown"):
                 if isinstance(dd, TopDropdown):
@@ -381,7 +432,7 @@ class NavigationMixin:
             pass
         self._n1_open_group = None
         self.query_one(Rail).set_active(screen_key)
-        self._sync_top_menu()
+        self._sync_top_menu(rehome_subview=False)
         self._apply_empty_state()
         if screen_key == "diff":
             self._prefill_diff_variants()
@@ -759,11 +810,16 @@ class NavigationMixin:
             Used by:
                 - ``_rehome_focus_after_load``
         """
-        if widget.region.area <= 0:
+        if (
+            widget.region.area <= 0
+            or not widget.focusable
+            or widget.has_class("hidden")
+            or not widget.display
+        ):
             return True
         for ancestor in widget.ancestors:
-            if ancestor.id in self._WINDOW_CONTAINER_IDS:
-                return ancestor.has_class("hidden")
+            if ancestor.has_class("hidden") or not ancestor.display:
+                return True
         return False
 
     def _fallback_focus_target(self, target: Widget) -> Widget:
@@ -819,25 +875,113 @@ class NavigationMixin:
                     candidate.focusable
                     and candidate.region.area > 0
                     and not isinstance(candidate, (Input, TextArea))
+                    and not self._focus_needs_rehome(candidate)
                 ):
                     return candidate
+            for empty_panel in window.query(EmptyStatePanel):
+                if (
+                    empty_panel.region.area > 0
+                    and not empty_panel.has_class("hidden")
+                    and empty_panel.display
+                ):
+                    empty_panel.can_focus = True
+                    return empty_panel
         try:
-            rail = self.query_one(Rail)
+            rail_slot = self.query_one("#rail_slot")
+            if rail_slot.display and rail_slot.region.area > 0:
+                rail = self.query_one(Rail)
+                for item in rail.query(RailItem):
+                    if item.has_class("-active") and item.region.area > 0:
+                        return item
         except Exception:
-            # Inc 10a (E5, SE5-5): a landing that runs during teardown finds
-            # no rail; it must not raise at exit.
-            return target
-        for item in rail.query(RailItem):
-            if item.has_class("-active"):
-                return item
+            pass
         return target
+
+    def _resolve_subview_focus_target(self) -> "Widget | None":
+        """Return a visible focusable widget inside the active Compare Hub or Patch
+        CDFX subview when one is shown, preferring non-Input controls first so
+        single-key bindings stay live (R-U1.9, E3 F2)."""
+        panel_selector: Optional[str] = None
+        if self._active_screen_key == "diff":
+            mode = getattr(self, "_diff_hub_mode", "images") or "images"
+            if mode != "images":
+                panel_selector = {
+                    "full_cal": "#full_cal_compare_panel",
+                    "a2l": "#a2l_compare_panel",
+                    "mac": "#mac_compare_panel",
+                }.get(mode)
+        elif self._active_screen_key == "patch":
+            try:
+                cdfx = self.query_one("#cdfx_import_panel")
+                if not cdfx.has_class("hidden") and cdfx.display:
+                    panel_selector = "#cdfx_import_panel"
+            except Exception:
+                panel_selector = None
+        if panel_selector is None:
+            return None
+        try:
+            panel = self.query_one(panel_selector)
+        except Exception:
+            return None
+        if panel.has_class("hidden") or not panel.display or panel.region.area <= 0:
+            return None
+        first_any: Optional[Widget] = None
+        for candidate in panel.query(Widget):
+            if (
+                candidate.focusable
+                and candidate.region.area > 0
+                and not self._focus_needs_rehome(candidate)
+            ):
+                if not isinstance(candidate, (Input, TextArea)):
+                    return candidate
+                if first_any is None:
+                    first_any = candidate
+        if first_any is not None:
+            return first_any
+        if panel.focusable and panel.region.area > 0:
+            return panel
+        return None
+
+    def _rehome_hidden_focus_after_subview(self, *, layout_waits: int = 2) -> None:
+        """Re-home focus off any widget hidden by a Compare Hub or Patch CDFX subview
+        switch without stealing focus from modals or an open ``#n1_dropdown`` (R-U1.9, E3 F2)."""
+        if self._load_tree_gone() or getattr(self, "_n1_open_group", None):
+            return
+        try:
+            for dd in self.query("#n1_dropdown"):
+                if dd.has_class("-open"):
+                    return
+            focused = self.default_screen.focused
+        except Exception:
+            return
+        if focused is not None and not self._focus_needs_rehome(focused):
+            return
+        target = self._resolve_focus_target()
+        if (
+            target is None
+            or not target.focusable
+            or target.region.area <= 0
+            or self._focus_needs_rehome(target)
+        ):
+            if layout_waits > 0:
+                self.call_after_refresh(
+                    self._rehome_hidden_focus_after_subview,
+                    layout_waits=layout_waits - 1,
+                )
+            return
+        try:
+            target.screen.set_focus(target)
+        except Exception:
+            return
+        self._note_focus_landing(target)
 
     def _resolve_focus_target(self) -> "Widget | None":
         """
         Summary:
-            Resolve the active window's focus landing widget: the declared
+            Resolve the active window's focus landing widget: active subview
+            control when a subview panel is shown (R-U1.9), else the declared
             target (``_FOCUS_TARGETS``) when it is focusable and paints a
-            region, else the empty-state fallback
+            visible region, else the empty-state fallback
             (``_fallback_focus_target``).
 
         Args:
@@ -849,10 +993,15 @@ class NavigationMixin:
 
         Dependencies:
             Uses:
-                - ``_FOCUS_TARGETS`` / ``_fallback_focus_target``
+                - ``_resolve_subview_focus_target`` / ``_FOCUS_TARGETS`` /
+                  ``_fallback_focus_target``
             Used by:
-                - ``_rehome_focus_after_load``
+                - ``_rehome_focus_after_load`` / ``_land_focus`` /
+                  ``_focus_activity_rail`` / ``_rehome_hidden_focus_after_subview``
         """
+        sub_target = self._resolve_subview_focus_target()
+        if sub_target is not None:
+            return sub_target
         target_id = self._FOCUS_TARGETS.get(self._active_screen_key)
         if target_id is None:
             return None
@@ -862,10 +1011,10 @@ class NavigationMixin:
             # Before mount there is no tree to focus into (TC-B78-41's
             # no-op shape, matching `_focus_local_input`).
             return None
-        if not target.focusable or target.region.area <= 0:
+        if not target.focusable or target.region.area <= 0 or self._focus_needs_rehome(target):
             # R2-4: a target that is painted but not focusable (a disabled
-            # widget) would still be a silent ``set_focus`` no-op — fall
-            # back exactly like a zero-area (empty-state) target.
+            # widget) or sits inside a hidden subview would still be a silent
+            # ``set_focus`` no-op — fall back to a visible control or EmptyStatePanel.
             target = self._fallback_focus_target(target)
         return target
 
@@ -1026,7 +1175,10 @@ class NavigationMixin:
             return
         if focused is None:
             return
-        if not isinstance(focused, RailItem) and focused is not self._focus_landing_fallback:
+        if (
+            not isinstance(focused, (RailItem, EmptyStatePanel))
+            and focused is not self._focus_landing_fallback
+        ):
             return
         try:
             target = self.query_one(f"#{self._FOCUS_TARGETS[switch]}")

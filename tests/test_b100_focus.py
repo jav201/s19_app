@@ -395,8 +395,9 @@ def test_tc_b100_12_first_load_from_the_startup_rail_focus_lands_on_the_target(
             await _wait_for(
                 pilot,
                 lambda: app.focused is not None
-                and app.focused.id == "rail_item_workspace",
-                "the startup focus on the Workspace rail item",
+                and app.focused.id == "empty_state_panel"
+                and app.focused.region.area > 0,
+                "the startup focus on the visible Workspace EmptyStatePanel (Batch U1 Inc 2, E3 F5)",
             )
             app.load_selected_file(CASE01_DIR / "firmware.s19")
             await _flush(pilot)
@@ -820,7 +821,7 @@ def test_tc_b100_12_empty_state_target_falls_back(tmp_path: Path) -> None:
                 lambda: "A2L loaded:" in _status_text(app),
                 "the A2L loaded status",
             )
-            await _wait_for_focus_on_target(pilot, app, "window_help_workspace")
+            await _wait_for_focus_on_target(pilot, app, "empty_state_panel")
             await _assert_p_opens_the_project_dialog(app, pilot)
 
     asyncio.run(_drive())

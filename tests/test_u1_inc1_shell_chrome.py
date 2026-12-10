@@ -368,9 +368,11 @@ def test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence(tmp_pat
             # 2b) Open N1 dropdown with focus moved outside dropdown still takes Esc precedence
             await pilot.press("alt+1")
             await pilot.pause(0.1)
-            assert app.query_one("#n1_dropdown").has_class("-open") is True
-            app.query_one("#n1_grp_work").focus()
+            dd = app.query_one("#n1_dropdown")
+            assert dd.has_class("-open") is True
+            app.set_focus(None)
             await pilot.pause(0.05)
+            assert app.focused is None or dd not in app.focused.ancestors
             await pilot.press("escape")
             await pilot.pause(0.1)
             dd_after_unfocused_esc = app.query_one("#n1_dropdown").has_class("-open")

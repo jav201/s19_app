@@ -1,0 +1,26 @@
+ID     | Req      | Verdict  | Mutation
+--------------------------------------------------------------------------------------------------------
+M7     | R-U1.7   | KILLED   | [s19_app/tui/os_clipboard_input.py] Drop Binding('ctrl+a', 'select_all', ...) on OsClipboardInput
+M8a    | R-U1.8.1 | KILLED   | [s19_app/tui/top_menu.py] Leave TopMenuBar group buttons can_focus=True (pollutes Tab ring)
+M8b_w  | R-U1.8.2 | KILLED   | [s19_app/tui/top_menu.py] Use padded self.size.width instead of self.outer_size.width (breaks 100-col boundary)
+M8b_dd | R-U1.8.2 | KILLED   | [s19_app/tui/top_menu.py] Disable TopDropdown 80-col horizontal clamp (Alt+4 clips right edge)
+M9a    | R-U1.9   | KILLED   | [s19_app/tui/app/navigation.py] Skip EmptyStatePanel fallback so empty screens leak focus to hidden RailItem
+M9b    | R-U1.9   | KILLED   | [s19_app/tui/app/navigation.py] Skip subview re-home scheduling in _sync_top_menu (strands focus on 0x0 diff_report_button)
+M10a   | R-U1.10  | KILLED   | [s19_app/tui/styles.tcss] Remove .map-region-row:focus rule (reintroduces invisible RegionRow focus)
+M10b   | R-U1.10  | KILLED   | [s19_app/tui/styles.tcss] Revert #mac_page_controls to vertical layout (clips Page Next & Legend)
+M11a   | R-U1.11  | KILLED   | [s19_app/tui/top_menu.py] Drop C1 U+0080-U+009F scrub in top_menu._scrub_plain (C-17 regression)
+M11b   | R-U1.11  | KILLED   | [s19_app/tui/app/navigation.py] Add forbidden new self._u1_inc2_leak attribute in navigation.py (TC-B100-09)
+--------------------------------------------------------------------------------------------------------
+Failure Excerpts:
+  M7 (R-U1.7) -> E   AssertionError: base_inp ctrl+a failed: ('', Selection(start=0, end=0))
+  M8a (R-U1.8.1) -> E   AssertionError: TopMenuBar buttons must have can_focus=False: {'n1_grp_work': True, 'n1_grp_inspect': True, 'n1_grp_calibrate': True, 'n1_grp_flows': True, 
+  M8b_w (R-U1.8.2) -> E   AssertionError: width=100 must remain wide without oscillation
+  M8b_dd (R-U1.8.2) -> E   AssertionError: Alt+4 dropdown clipped at 80x24: Region(x=43, y=1, width=44, height=4)
+  M9a (R-U1.9) -> E   AssertionError: ('map', ('MemoryMapPanel', 'memory_map_panel', 0, False))
+  M9b (R-U1.9) -> E   AssertionError: full_cal stranded focus: ('Button', 'diff_compare_button', 0, False)
+  M10a (R-U1.10) -> E   AssertionError: Direct focus deltas failed: {'RegionRow': False, '#memory_map_panel': True, '#mac_records_list': True, '#hex_scroll': True, '#a2l_scroll': T
+  M10b (R-U1.10) -> E   AssertionError: ('mac_page_next_button', Region(x=2, y=5, width=13, height=1), False)
+  M11a (R-U1.11) -> E   AssertionError: _scrub_plain leaked control chars: 'Open patches/\x85'
+  M11b (R-U1.11) -> E   AssertionError: Inc 2 added forbidden self.* attributes in navigation.py: ['_u1_inc2_leak']
+--------------------------------------------------------------------------------------------------------
+SUMMARY: 10/10 KILLED

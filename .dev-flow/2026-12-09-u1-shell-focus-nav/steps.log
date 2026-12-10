@@ -7,3 +7,5 @@ E5-inc-1-review-and-validate | research-subagent | OK (initial NEEDS FIX F1-F7 a
 E1-inc-2-requirements | Gemini-4-Neon | OK (R-U1.7..R-U1.11 strict EARS + 02-test-cases.md written; 4/4 source files; Esc-from-Search core.py cleanup noted for Inc 3)
 E2-inc-2-graph | Gemini-4-Neon | OK (graph.md linted: not read=0 nodes=13)
 E3-inc-2-review | research-subagent | OK (4 BLOCKERs + 3 MAJORs + 3 MINORs found via live Textual 8.2.8 probes & all 10 ruled/folded in E3-rulings.md before E4)
+E4-inc-2-build-and-tests | Gemini-4-Neon | OK (4/4 source files: os_clipboard_input.py, top_menu.py, navigation.py, styles.tcss; 6/6 RED -> 6/6 GREEN; 10/10 semantic mutants KILLED; 3 real GNOME VTE PNGs ready=True)
+E5-inc-2-review-and-validate | research-subagent | OK (PASS WITH MINORS: 0 BLOCKER, 0 MAJOR, 5 MINOR; E5-1..E5-4 fixed & re-verified; 68/68 Part 1 + 39/39 test_b100_focus + tui_lint 0E/0W + 6/6 full GREEN)

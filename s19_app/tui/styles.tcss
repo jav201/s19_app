@@ -5272,3 +5272,108 @@ Header {
     border: none;
     padding: 0 1;
 }
+
+/* ============================================================================
+ * Batch U1 Inc 2 — Focus Architecture, Dual-Channel Cues & Compact Menubar
+ * (R-U1.8.2, R-U1.10, R-U1.11; appended strictly after Inc 1, Calm Dark tokens
+ * only, zero raw hex literals, zero unscoped global Button:focus override)
+ * ============================================================================ */
+
+TopMenuBar.-compact {
+    padding: 0;
+}
+
+TopMenuBar.-compact .n1-menu-btn {
+    min-width: 0;
+    padding: 0 1;
+    margin-right: 0;
+}
+
+TopMenuBar.-compact .n1-util {
+    min-width: 0;
+    padding: 0 1;
+    margin-left: 0;
+}
+
+#mac_page_controls {
+    layout: horizontal;
+    height: 1;
+    width: 100%;
+}
+
+#mac_page_controls Button {
+    height: 1;
+    min-height: 1;
+    min-width: 0;
+    border: none;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#mac_page_controls Button:focus,
+#validation_issues_filters Button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#empty_state_panel:focus,
+EmptyStatePanel:focus {
+    background: $odd-row;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+#patch_editor_panel:focus,
+#check_editor_panel:focus,
+#flow_panel:focus,
+#fx_panel:focus,
+#memory_map_panel:focus {
+    border-left: thick $accent-calm;
+}
+
+#checks_grouped:focus {
+    border: heavy $accent-calm;
+    background: $bg-panel;
+}
+
+#validation_issues_groups:focus,
+#patch_sheet_body:focus,
+#mac_records_list:focus,
+#hex_scroll:focus,
+#a2l_scroll:focus,
+#alt_hex_scroll:focus,
+#mac_hex_scroll:focus,
+#check_pane_json:focus,
+.map-region-scroll:focus {
+    background: $odd-row;
+    background-tint: $accent-calm 10%;
+}
+
+.map-region-row:focus,
+.map-region-row.map-region-selected:focus {
+    background: $odd-row;
+    text-style: bold underline;
+}
+
+.issue-row:focus,
+.issue-row:focus Static {
+    background: $odd-row;
+    text-style: bold underline;
+}
+
+#ws_left:focus-within,
+#ws_center:focus-within,
+#ws_right:focus-within {
+    border: tall $accent-calm;
+    border-title-color: $accent-calm;
+}
+
+#issues_list_stack:focus-within,
+#patch_editor_panel #patch_sheet_win:focus-within,
+#patch_editor_panel #patch_inspector:focus-within,
+#check_left_column:focus-within,
+#check_right_column:focus-within {
+    border: heavy $accent-calm;
+    border-title-color: $accent-calm;
+}

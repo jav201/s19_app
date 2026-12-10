@@ -1,0 +1,1048 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved FAILED [ 16%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable FAILED [ 33%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_8_2_top_menubar_responsive_80_col_crumb_folder_and_dropdown FAILED [ 50%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_9_no_hidden_rail_or_zero_area_subview_focus_leaks FAILED [ 66%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls FAILED [ 83%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_11_css_append_only_c7_c17_and_zero_new_attrs FAILED [100%]
+
+=================================== FAILURES ===================================
+_____ test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved ______
+
+self = _InputHost(title='_InputHost', classes={'-dark-mode'}, pseudo_classes={'focus', 'dark'})
+
+    def compose(self) -> ComposeResult:
+        yield OsClipboardInput(id="base_inp")
+        yield ListFilterInput(id="flt_inp")
+>       yield ListAwareFilterInput(id="la_inp")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: ListAwareFilterInput.__init__() missing 3 required keyword-only arguments: 'suggest', 'list_enabled', and 'placeholder'
+
+tests/test_u1_inc2_focus_chrome.py:107: TypeError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a14ff313080>
+
+    def test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved(monkeypatch) -> None:
+        """R-U1.7: Ctrl+A selects all text in OsClipboardInput and all subclasses
+        (ListFilterInput, ListAwareFilterInput, AddNameInput), Home keeps start-of-line
+        move, and Ctrl+C/X/V + subclass Escape bindings stay intact."""
+        monkeypatch.setattr("s19_app.tui.os_clipboard_input.read_os_clipboard", lambda: None)
+    
+        class _InputHost(App):
+            def compose(self) -> ComposeResult:
+                yield OsClipboardInput(id="base_inp")
+                yield ListFilterInput(id="flt_inp")
+                yield ListAwareFilterInput(id="la_inp")
+                yield AddNameInput(id="add_inp")
+    
+        async def _drive():
+            app = _InputHost()
+            results = {}
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause(0.05)
+                for wid in ("base_inp", "flt_inp", "la_inp", "add_inp"):
+                    inp = app.query_one(f"#{wid}", Input)
+                    inp.focus()
+                    inp.value = "firmware.s19"
+                    inp.cursor_position = 4
+                    await pilot.pause(0.03)
+    
+                    await pilot.press("ctrl+a")
+                    await pilot.pause(0.03)
+                    sel_after_ctrl_a = (inp.selected_text, inp.selection)
+    
+                    # Typing after ctrl+a overwrites entire value
+                    await pilot.press("x")
+                    await pilot.pause(0.03)
+                    val_after_overwrite = inp.value
+    
+                    # Home moves cursor to 0 without selecting
+                    inp.value = "alpha_beta"
+                    inp.cursor_position = 6
+                    await pilot.pause(0.03)
+                    await pilot.press("home")
+                    await pilot.pause(0.03)
+                    home_state = (inp.cursor_position, inp.selected_text)
+    
+                    # Binding preservation: ctrl+c / ctrl+x / ctrl+v remain bound
+                    bmap = inp._bindings.key_to_bindings
+                    binds = {
+                        k: [b.action for b in bmap.get(k, ())]
+                        for k in ("ctrl+a", "home", "ctrl+c", "ctrl+x", "ctrl+v")
+                    }
+    
+                    # Internal clipboard paste via ctrl+v replaces ctrl+a selection
+                    app.clipboard = "pasted_ok"
+                    await pilot.press("ctrl+a")
+                    await pilot.pause(0.03)
+                    await pilot.press("ctrl+v")
+                    await pilot.pause(0.08)
+                    val_after_paste = inp.value
+    
+                    results[wid] = (
+                        sel_after_ctrl_a,
+                        val_after_overwrite,
+                        home_state,
+                        binds,
+                        val_after_paste,
+                    )
+    
+                # Subclass ListFilterInput Escape binding still clears value
+                flt = app.query_one("#flt_inp", ListFilterInput)
+                flt.focus()
+                flt.value = "SYM_A, SYM_B"
+                await pilot.pause(0.03)
+                await pilot.press("escape")
+                await pilot.pause(0.05)
+                flt_after_esc = flt.value
+                return results, flt_after_esc
+    
+>       results, flt_after_esc = asyncio.run(_drive())
+                                 ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_u1_inc2_focus_chrome.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_u1_inc2_focus_chrome.py:113: in _drive
+    async with app.run_test(size=(80, 24)) as pilot:
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/contextlib.py:231: in __aexit__
+    await self.gen.athrow(value)
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py:2218: in run_test
+    raise self._exception
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py:3493: in _process_messages
+    await run_process_messages()
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py:3432: in run_process_messages
+    await self._dispatch_message(events.Compose())
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/message_pump.py:727: in _dispatch_message
+    await self.on_event(message)
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py:4065: in on_event
+    await super().on_event(event)
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/message_pump.py:808: in on_event
+    await self._on_message(event)
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/message_pump.py:829: in _on_message
+    await invoke(method, message)
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/_callback.py:96: in invoke
+    return await _invoke(callback, *params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/_callback.py:58: in _invoke
+    result = await result
+             ^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = _InputHost(title='_InputHost', classes={'-dark-mode'}, pseudo_classes={'focus', 'dark'})
+
+    async def _on_compose(self) -> None:
+        _rich_traceback_omit = True
+        self._compose_screen = self.screen
+        try:
+            widgets = [*self.screen._nodes, *compose(self)]
+        except TypeError as error:
+>           raise TypeError(
+                f"{self!r} compose() method returned an invalid result; {error}"
+            ) from error
+E           TypeError: _InputHost(title='_InputHost', classes={'-dark-mode'}, pseudo_classes={'focus', 'dark'}) compose() method returned an invalid result; ListAwareFilterInput.__init__() missing 3 required keyword-only arguments: 'suggest', 'list_enabled', and 'placeholder'
+
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py:3550: TypeError
+----------------------------- Captured stderr call -----------------------------
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /home/javiergranados/Github/s19_app/tests/test_u1_inc2_focus_chrome.py:107   │
+│ in compose                                                                   │
+│                                                                              │
+│   104 │   │   def compose(self) -> ComposeResult:                            │
+│   105 │   │   │   yield OsClipboardInput(id="base_inp")                      │
+│   106 │   │   │   yield ListFilterInput(id="flt_inp")                        │
+│ ❱ 107 │   │   │   yield ListAwareFilterInput(id="la_inp")                    │
+│   108 │   │   │   yield AddNameInput(id="add_inp")                           │
+│   109 │                                                                      │
+│   110 │   async def _drive():                                                │
+│                                                                              │
+│ ╭────────────────── locals ───────────────────╮                              │
+│ │ self = _InputHost(                          │                              │
+│ │        │   title='_InputHost',              │                              │
+│ │        │   classes={'-dark-mode'},          │                              │
+│ │        │   pseudo_classes={                 │                              │
+│ │        │   │   'focus',                     │                              │
+│ │        │   │   'dark'                       │                              │
+│ │        │   }                                │                              │
+│ │        )                                    │                              │
+│ ╰─────────────────────────────────────────────╯                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+TypeError: ListAwareFilterInput.__init__() missing 3 required keyword-only 
+arguments: 'suggest', 'list_enabled', and 'placeholder'
+
+The above exception was the direct cause of the following exception:
+
+TypeError: _InputHost(title='_InputHost', classes={'-dark-mode'}, 
+pseudo_classes={'focus', 'dark'}) compose() method returned an invalid result; 
+ListAwareFilterInput.__init__() missing 3 required keyword-only arguments: 
+'suggest', 'list_enabled', and 'placeholder'
+________ test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable ________
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_8_1_top_menubar_excl0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a14ff1cf3e0>
+
+    def test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable(tmp_path: Path, monkeypatch) -> None:
+        """R-U1.8.1: All 6 TopMenuBar buttons have can_focus=False so Tab never stops in
+        #n1_menubar, while Alt+1..4, clicks, and .press() on group/help/folder still work."""
+        monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path / "tabring")
+            async with app.run_test(size=(136, 48)) as pilot:
+                await pilot.pause(0.15)
+                case1 = REPO_ROOT / "examples" / "case_01_basic_valid"
+                app.load_from_path(case1 / "firmware.s19")
+                await _wait_idle(app, pilot)
+    
+                bar = app.query_one("#n1_menubar", TopMenuBar)
+                btn_focus_flags = {b.id: b.can_focus for b in bar.query(Button)}
+    
+                tab_visited: list[str] = []
+                for screen_key in ("workspace", "patch"):
+                    app.action_show_screen(screen_key)
+                    await pilot.pause(0.12)
+                    for _ in range(16):
+                        await pilot.press("tab")
+                        await pilot.pause(0.02)
+                        f = app.focused
+                        if f is not None and bar.is_ancestor_of(f):
+                            tab_visited.append(f"{screen_key}:{f.id}")
+    
+                # Alt+2 opens dropdown
+                await pilot.press("alt+2")
+                await pilot.pause(0.08)
+                open_after_alt2 = app.query_one("#n1_dropdown", TopDropdown).has_class("-open")
+                await pilot.press("escape")
+                await pilot.pause(0.08)
+    
+                # Mouse click on #n1_grp_calibrate opens dropdown
+                await pilot.click("#n1_grp_calibrate")
+                await pilot.pause(0.08)
+                open_after_click = app.query_one("#n1_dropdown", TopDropdown).has_class("-open")
+    
+                # .press() on #n1_grp_calibrate closes dropdown
+                bar.query_one("#n1_grp_calibrate", Button).press()
+                await pilot.pause(0.08)
+                open_after_press_toggle = app.query_one("#n1_dropdown", TopDropdown).has_class("-open")
+    
+                # .press() on #n1_folder delegates cleanly when on patch screen
+                folder_pressed = False
+                patch_chip = app.query_one("#open_folder_patch", Button)
+                orig_press = patch_chip.press
+    
+                def _spy_press():
+                    nonlocal folder_pressed
+                    folder_pressed = True
+                    return orig_press()
+    
+                monkeypatch.setattr(patch_chip, "press", _spy_press)
+                bar.query_one("#n1_folder", Button).press()
+                await pilot.pause(0.08)
+    
+                # .press() on #n1_help opens HelpPanel
+                help_before = len(app.query(HelpPanel))
+                bar.query_one("#n1_help", Button).press()
+                await pilot.pause(0.08)
+                help_after = len(app.query(HelpPanel))
+    
+                return (
+                    btn_focus_flags,
+                    tab_visited,
+                    open_after_alt2,
+                    open_after_click,
+                    open_after_press_toggle,
+                    folder_pressed,
+                    help_before,
+                    help_after,
+                )
+    
+        (
+            btn_flags,
+            tab_visited,
+            open_alt2,
+            open_click,
+            open_toggle,
+            folder_ok,
+            help_before,
+            help_after,
+>       ) = asyncio.run(_drive())
+            ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_u1_inc2_focus_chrome.py:270: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path / "tabring")
+        async with app.run_test(size=(136, 48)) as pilot:
+            await pilot.pause(0.15)
+            case1 = REPO_ROOT / "examples" / "case_01_basic_valid"
+            app.load_from_path(case1 / "firmware.s19")
+            await _wait_idle(app, pilot)
+    
+            bar = app.query_one("#n1_menubar", TopMenuBar)
+            btn_focus_flags = {b.id: b.can_focus for b in bar.query(Button)}
+    
+            tab_visited: list[str] = []
+            for screen_key in ("workspace", "patch"):
+                app.action_show_screen(screen_key)
+                await pilot.pause(0.12)
+                for _ in range(16):
+                    await pilot.press("tab")
+                    await pilot.pause(0.02)
+                    f = app.focused
+>                   if f is not None and bar.is_ancestor_of(f):
+                                         ^^^^^^^^^^^^^^^^^^
+E                   AttributeError: 'TopMenuBar' object has no attribute 'is_ancestor_of'
+
+tests/test_u1_inc2_focus_chrome.py:210: AttributeError
+____ test_r_u1_8_2_top_menubar_responsive_80_col_crumb_folder_and_dropdown _____
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_8_2_top_menubar_resp0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a14fe012540>
+
+    def test_r_u1_8_2_top_menubar_responsive_80_col_crumb_folder_and_dropdown(tmp_path: Path, monkeypatch) -> None:
+        """R-U1.8.2: At < 100 cols (80x24 and 99x24) TopMenuBar uses compact group labels,
+        preserves #n1_crumb width >= 12 without Alt+1..4 suffix, shows folder basename
+        (patches/, never truncated 'Open'), and clamps Alt+4 dropdown <= 80 at y=1;
+        at >= 100 cols (100x24 and 136x48) wide labels stay stable across repeated sync()
+        and live resize."""
+        monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    
+        async def _probe_size(size: tuple[int, int]):
+            app = S19TuiApp(base_dir=tmp_path / f"mb_{size[0]}x{size[1]}")
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.12)
+                bar = app.query_one("#n1_menubar", TopMenuBar)
+                dd = app.query_one("#n1_dropdown", TopDropdown)
+    
+                # Switch to Patch Editor (has Open patches/ folder chip)
+                app.action_show_screen("patch")
+                await pilot.pause(0.12)
+                # Repeat sync() twice to catch width 100/101 oscillation (E3 F3)
+                app._sync_top_menu()
+                await pilot.pause(0.05)
+                compact_1 = bar.has_class("-compact")
+                app._sync_top_menu()
+                await pilot.pause(0.05)
+                compact_2 = bar.has_class("-compact")
+    
+                grp_labels = [
+                    str(bar.query_one(f"#n1_grp_{gid}", Button).label)
+                    for gid in ("work", "inspect", "calibrate", "flows")
+                ]
+                crumb_w = bar.query_one("#n1_crumb", Static)
+                crumb_txt = str(crumb_w.render())
+                crumb_painted = _painted_rows(app, crumb_w)
+                crumb_reg = crumb_w.region
+                help_lbl = str(bar.query_one("#n1_help", Button).label)
+                folder_btn = bar.query_one("#n1_folder", Button)
+                folder_lbl = str(folder_btn.label)
+                folder_painted = _painted_rows(app, folder_btn)
+    
+                # Switch to Issues at 80x24 to confirm short breadcrumb fits
+                app.action_show_screen("issues")
+                await pilot.pause(0.1)
+                issues_crumb = _painted_rows(app, bar.query_one("#n1_crumb", Static))
+    
+                # Open Alt+4 Flows dropdown to check right-edge clamping and y=1
+                await pilot.press("alt+4")
+                await pilot.pause(0.1)
+                dd_reg = dd.region
+                await pilot.press("escape")
+                await pilot.pause(0.05)
+    
+                return (
+                    compact_1,
+                    compact_2,
+                    grp_labels,
+                    crumb_txt,
+                    crumb_painted,
+                    crumb_reg,
+                    help_lbl,
+                    folder_lbl,
+                    folder_painted,
+                    issues_crumb,
+                    dd_reg,
+                )
+    
+        # 80x24 compact
+        c1, c2, gl, ctxt, cp, creg, hlbl, flbl, fp, ic, dd80 = asyncio.run(_probe_size((80, 24)))
+>       assert c1 is True and c2 is True
+E       assert (False is True)
+
+tests/test_u1_inc2_focus_chrome.py:356: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_8_2_top_menubar_resp0/mb_80x24 workarea=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_8_2_top_menubar_resp0/mb_80x24/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+_________ test_r_u1_9_no_hidden_rail_or_zero_area_subview_focus_leaks __________
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a14fe17b740>
+
+    def test_r_u1_9_no_hidden_rail_or_zero_area_subview_focus_leaks(tmp_path: Path, monkeypatch) -> None:
+        """R-U1.9: Startup, empty screens, dropdown dismiss, Compare Hub subviews (full_cal,
+        a2l, mac, images), and Patch CDFX subview always land visible focus (area > 0),
+        never None, hidden RailItem, unfocusable #n1_grp_*, or hidden 0x0 #diff_report_button."""
+        monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path / "focus_land")
+            async with app.run_test(size=(136, 48)) as pilot:
+                await pilot.pause(0.2)
+                # 1) Empty startup + empty screens -> visible EmptyStatePanel, never RailItem/#n1_grp_*
+                empty_landings = {}
+                f0 = app.focused
+                empty_landings["startup"] = (
+                    type(f0).__name__ if f0 else None,
+                    getattr(f0, "id", None),
+                    f0.region.area if f0 else 0,
+                )
+                for key in ("workspace", "map", "issues", "checks"):
+                    app.action_show_screen(key)
+                    await pilot.pause(0.15)
+                    f = app.focused
+                    empty_landings[key] = (
+                        type(f).__name__ if f else None,
+                        getattr(f, "id", None),
+                        f.region.area if f else 0,
+                        isinstance(f, RailItem),
+                    )
+    
+                # 2) Loading firmware re-homes EmptyStatePanel fallback onto #files_list
+                app.action_show_screen("workspace")
+                await pilot.pause(0.12)
+                case1 = REPO_ROOT / "examples" / "case_01_basic_valid"
+                app.load_from_path(case1 / "firmware.s19")
+                await _wait_idle(app, pilot)
+                await pilot.pause(0.12)
+                f_loaded = app.focused
+                loaded_ws = (getattr(f_loaded, "id", None), f_loaded.region.area if f_loaded else 0)
+    
+                # 3) Opening #n1_dropdown via Alt+1 then Esc lands visible focus (area > 0)
+                await pilot.press("alt+1")
+                await pilot.pause(0.1)
+                assert app.query_one("#n1_dropdown", TopDropdown).has_class("-open") is True
+                await pilot.press("escape")
+                await pilot.pause(0.12)
+                f_esc = app.focused
+                after_dd_esc = (
+                    type(f_esc).__name__ if f_esc else None,
+                    getattr(f_esc, "id", None),
+                    f_esc.region.area if f_esc else 0,
+                    isinstance(f_esc, RailItem),
+                )
+    
+                # 4) Compare Hub subviews: focus #diff_report_button then switch full_cal/a2l/mac/images
+                app.action_show_screen("diff")
+                await pilot.pause(0.15)
+                rep_btn = app.query_one("#diff_report_button", Button)
+                rep_btn.focus()
+                await pilot.pause(0.05)
+                assert app.focused is rep_btn
+    
+                subview_landings = {}
+                for mode, panel_sel in (
+                    ("full_cal", "#full_cal_compare_panel"),
+                    ("a2l", "#a2l_compare_panel"),
+                    ("mac", "#mac_compare_panel"),
+                    ("images", "#ab_diff_panel"),
+                ):
+                    app._set_diff_hub_mode(mode)
+                    await pilot.pause(0.15)
+                    f = app.focused
+                    panel = app.query_one(panel_sel)
+                    subview_landings[mode] = (
+                        type(f).__name__ if f else None,
+                        getattr(f, "id", None),
+                        f.region.area if f else 0,
+                        bool(f is not None and (f is panel or panel.is_ancestor_of(f))),
+                        isinstance(f, Input),
+                    )
+    
+                # E3 F2 race check: Alt+2 while on full_cal keeps focus inside #n1_dropdown
+                app._set_diff_hub_mode("full_cal")
+                await pilot.pause(0.12)
+                await pilot.press("alt+2")
+                await pilot.pause(0.12)
+                dd = app.query_one("#n1_dropdown", TopDropdown)
+                f_dd = app.focused
+                dd_on_full_cal = (
+                    dd.has_class("-open"),
+                    bool(f_dd is not None and dd.is_ancestor_of(f_dd)),
+                )
+                await pilot.press("escape")
+                await pilot.pause(0.1)
+    
+                # 5) Patch CDFX subview open & close never strands focus on 0x0 widget
+                app.action_show_screen("patch")
+                await pilot.pause(0.15)
+                app.action_open_cdfx_import()
+                await pilot.pause(0.15)
+                f_cdfx = app.focused
+                cdfx_panel = app.query_one("#cdfx_import_panel")
+                cdfx_open = (
+                    getattr(f_cdfx, "id", None),
+                    f_cdfx.region.area if f_cdfx else 0,
+                    bool(f_cdfx is not None and (f_cdfx is cdfx_panel or cdfx_panel.is_ancestor_of(f_cdfx))),
+                )
+                app._set_patch_cdfx_mode(False)
+                await pilot.pause(0.15)
+                f_cdfx_closed = app.focused
+                cdfx_closed = (
+                    getattr(f_cdfx_closed, "id", None),
+                    f_cdfx_closed.region.area if f_cdfx_closed else 0,
+                )
+    
+                return (
+                    empty_landings,
+                    loaded_ws,
+                    after_dd_esc,
+                    subview_landings,
+                    dd_on_full_cal,
+                    cdfx_open,
+                    cdfx_closed,
+                )
+    
+        (
+            empty_landings,
+            loaded_ws,
+            after_dd_esc,
+            subview_landings,
+            dd_on_full_cal,
+            cdfx_open,
+            cdfx_closed,
+>       ) = asyncio.run(_drive())
+            ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_u1_inc2_focus_chrome.py:534: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path / "focus_land")
+        async with app.run_test(size=(136, 48)) as pilot:
+            await pilot.pause(0.2)
+            # 1) Empty startup + empty screens -> visible EmptyStatePanel, never RailItem/#n1_grp_*
+            empty_landings = {}
+            f0 = app.focused
+            empty_landings["startup"] = (
+                type(f0).__name__ if f0 else None,
+                getattr(f0, "id", None),
+                f0.region.area if f0 else 0,
+            )
+            for key in ("workspace", "map", "issues", "checks"):
+                app.action_show_screen(key)
+                await pilot.pause(0.15)
+                f = app.focused
+                empty_landings[key] = (
+                    type(f).__name__ if f else None,
+                    getattr(f, "id", None),
+                    f.region.area if f else 0,
+                    isinstance(f, RailItem),
+                )
+    
+            # 2) Loading firmware re-homes EmptyStatePanel fallback onto #files_list
+            app.action_show_screen("workspace")
+            await pilot.pause(0.12)
+            case1 = REPO_ROOT / "examples" / "case_01_basic_valid"
+            app.load_from_path(case1 / "firmware.s19")
+            await _wait_idle(app, pilot)
+            await pilot.pause(0.12)
+            f_loaded = app.focused
+            loaded_ws = (getattr(f_loaded, "id", None), f_loaded.region.area if f_loaded else 0)
+    
+            # 3) Opening #n1_dropdown via Alt+1 then Esc lands visible focus (area > 0)
+            await pilot.press("alt+1")
+            await pilot.pause(0.1)
+            assert app.query_one("#n1_dropdown", TopDropdown).has_class("-open") is True
+            await pilot.press("escape")
+            await pilot.pause(0.12)
+            f_esc = app.focused
+            after_dd_esc = (
+                type(f_esc).__name__ if f_esc else None,
+                getattr(f_esc, "id", None),
+                f_esc.region.area if f_esc else 0,
+                isinstance(f_esc, RailItem),
+            )
+    
+            # 4) Compare Hub subviews: focus #diff_report_button then switch full_cal/a2l/mac/images
+            app.action_show_screen("diff")
+            await pilot.pause(0.15)
+            rep_btn = app.query_one("#diff_report_button", Button)
+            rep_btn.focus()
+            await pilot.pause(0.05)
+            assert app.focused is rep_btn
+    
+            subview_landings = {}
+            for mode, panel_sel in (
+                ("full_cal", "#full_cal_compare_panel"),
+                ("a2l", "#a2l_compare_panel"),
+                ("mac", "#mac_compare_panel"),
+                ("images", "#ab_diff_panel"),
+            ):
+                app._set_diff_hub_mode(mode)
+                await pilot.pause(0.15)
+                f = app.focused
+                panel = app.query_one(panel_sel)
+                subview_landings[mode] = (
+                    type(f).__name__ if f else None,
+                    getattr(f, "id", None),
+                    f.region.area if f else 0,
+>                   bool(f is not None and (f is panel or panel.is_ancestor_of(f))),
+                                                          ^^^^^^^^^^^^^^^^^^^^
+                    isinstance(f, Input),
+                )
+E               AttributeError: 'FullCalComparePanel' object has no attribute 'is_ancestor_of'
+
+tests/test_u1_inc2_focus_chrome.py:478: AttributeError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land workarea=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.001s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.005s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.139 has_mac=False precomputed=True
+________ test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls ________
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a14fd5d36e0>
+
+    def test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls(tmp_path: Path, monkeypatch) -> None:
+        """R-U1.10: Dual-channel focus cues produce non-zero compositor delta across all
+        previously failing TUI-RUN-FOC-02 targets (loaded and empty), preserve RegionRow
+        entropy foreground hue, fix #mac_page_controls to 1 horizontal row with all 3 buttons
+        visible, and pass tui_audit.check_focus_and_tab with 0 FOC-01/FOC-02 errors."""
+        monkeypatch.delenv("LOCALAPPDATA", raising=False)
+        if str(_TUI_AUDIT_DIR) not in sys.path:
+            sys.path.insert(0, str(_TUI_AUDIT_DIR))
+        import tui_audit
+    
+        async def _check_delta(app: S19TuiApp, pilot, widget) -> tuple[bool, tuple[int, int, int] | None, tuple[int, int, int] | None]:
+            app.set_focus(None)
+            await pilot.pause(0.04)
+            unfocused = _widget_strips(app, widget)
+            fg_unfocused = _first_fg_rgb(app, widget)
+            widget.focus()
+            await pilot.pause(0.04)
+            focused = _widget_strips(app, widget)
+            fg_focused = _first_fg_rgb(app, widget)
+            return focused != unfocused, fg_unfocused, fg_focused
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path / "foc_vis")
+            async with app.run_test(size=(136, 48)) as pilot:
+                await pilot.pause(0.2)
+    
+                # 1) Empty screens audit + EmptyStatePanel visible focus delta
+                empty_foc_findings = {}
+                empty_deltas = {}
+                for key in ("workspace", "map", "issues", "checks"):
+                    app.action_show_screen(key)
+                    await pilot.pause(0.14)
+                    win = app.query_one(f"#{S19TuiApp.SCREEN_CONTAINER_IDS[key]}")
+                    ep = next(w for w in win.query(EmptyStatePanel) if w.region.area > 0)
+                    d, _, _ = await _check_delta(app, pilot, ep)
+                    empty_deltas[key] = d
+                    findings = await tui_audit.check_focus_and_tab(
+                        app, pilot, "136x48", max_tabs=12, max_delta_samples=12
+                    )
+                    empty_foc_findings[key] = [(x.rule, x.target) for x in findings if "FOC" in x.rule]
+    
+                # 2) Load case_04_bad_checksums (.s19 + .a2l) so IssueRow mounts (E3 F10)
+                case4 = REPO_ROOT / "examples" / "case_04_bad_checksums"
+                app.load_from_path(case4 / "firmware.s19")
+                await _wait_idle(app, pilot)
+                app.load_a2l_from_path(case4 / "firmware.a2l")
+                await _wait_idle(app, pilot)
+                assert app.current_a2l_data is not None
+    
+                app.action_show_screen("issues")
+                await pilot.pause(0.15)
+                issue_rows = list(app.query(".issue-row"))
+                assert len(issue_rows) >= 1, "case_04 .s19+.a2l must mount at least 1 IssueRow"
+                issue_row_delta, _, _ = await _check_delta(app, pilot, issue_rows[0])
+                issues_grp_delta, _, _ = await _check_delta(app, pilot, app.query_one("#validation_issues_groups"))
+    
+                # 3) Load case_01_basic_valid (.s19 + .a2l) for full 12-screen + subview_full_cal sweep
+                case1 = REPO_ROOT / "examples" / "case_01_basic_valid"
+                app.load_from_path(case1 / "firmware.s19")
+                await _wait_idle(app, pilot)
+                app.load_a2l_from_path(case1 / "firmware.a2l")
+                await _wait_idle(app, pilot)
+                assert app.current_a2l_data is not None
+    
+                # Direct delta checks for key widgets & RegionRow entropy fg hue preservation
+                direct_deltas = {}
+                app.action_show_screen("map")
+                await pilot.pause(0.14)
+                rr = list(app.query(".map-region-row"))[0]
+                rr_delta, rr_fg_u, rr_fg_f = await _check_delta(app, pilot, rr)
+                direct_deltas["RegionRow"] = rr_delta
+                mmp_d, _, _ = await _check_delta(app, pilot, app.query_one("#memory_map_panel"))
+                direct_deltas["#memory_map_panel"] = mmp_d
+    
+                app.action_show_screen("mac")
+                await pilot.pause(0.14)
+                mac_bar = app.query_one("#mac_page_controls")
+                mac_bar_reg = mac_bar.region
+                mac_btns = {}
+                for bid in ("mac_page_prev_button", "mac_page_next_button", "mac_legend_button"):
+                    b = app.query_one(f"#{bid}", Button)
+                    bd, _, _ = await _check_delta(app, pilot, b)
+                    mac_btns[bid] = (b.region, bd)
+                ml_d, _, _ = await _check_delta(app, pilot, app.query_one("#mac_records_list"))
+                direct_deltas["#mac_records_list"] = ml_d
+    
+                for skey, wid in (
+                    ("workspace", "#hex_scroll"),
+                    ("a2l", "#a2l_scroll"),
+                    ("patch", "#patch_editor_panel"),
+                    ("patch", "#patch_sheet_body"),
+                    ("check_editor", "#check_editor_panel"),
+                    ("flow", "#flow_panel"),
+                    ("flow_execution", "#fx_panel"),
+                    ("checks", "#checks_grouped"),
+                ):
+                    app.action_show_screen(skey)
+                    await pilot.pause(0.12)
+                    w = app.query_one(wid)
+                    d, _, _ = await _check_delta(app, pilot, w)
+                    direct_deltas[wid] = d
+    
+                # Full tui_audit.check_focus_and_tab sweep across all 12 screens + subview_full_cal
+                audit_findings = {}
+                for key in S19TuiApp.SCREEN_CONTAINER_IDS:
+                    app.action_show_screen(key)
+                    await pilot.pause(0.14)
+                    findings = await tui_audit.check_focus_and_tab(
+                        app, pilot, "136x48", max_tabs=20, max_delta_samples=20
+                    )
+                    focs = [(x.rule, x.target) for x in findings if "FOC" in x.rule]
+                    if focs:
+                        audit_findings[key] = focs
+    
+                app.action_show_screen("diff")
+                await pilot.pause(0.12)
+                app._set_diff_hub_mode("full_cal")
+                await pilot.pause(0.15)
+                findings = await tui_audit.check_focus_and_tab(
+                    app, pilot, "136x48", max_tabs=20, max_delta_samples=20
+                )
+                focs = [(x.rule, x.target) for x in findings if "FOC" in x.rule]
+                if focs:
+                    audit_findings["subview_full_cal"] = focs
+    
+                return (
+                    empty_deltas,
+                    empty_foc_findings,
+                    issue_row_delta,
+                    issues_grp_delta,
+                    direct_deltas,
+                    rr_fg_u,
+                    rr_fg_f,
+                    mac_bar_reg,
+                    mac_btns,
+                    audit_findings,
+                )
+    
+        (
+            empty_deltas,
+            empty_focs,
+            issue_row_d,
+            issues_grp_d,
+            direct_deltas,
+            rr_fg_u,
+            rr_fg_f,
+            mac_bar_reg,
+            mac_btns,
+            audit_findings,
+        ) = asyncio.run(_drive())
+    
+>       assert all(empty_deltas.values()), f"EmptyStatePanel focus delta missing: {empty_deltas}"
+E       AssertionError: EmptyStatePanel focus delta missing: {'workspace': False, 'map': False, 'issues': False, 'checks': False}
+E       assert False
+E        +  where False = all(dict_values([False, False, False, False]))
+E        +    where dict_values([False, False, False, False]) = <built-in method values of dict object at 0x7a14ff157b00>()
+E        +      where <built-in method values of dict object at 0x7a14ff157b00> = {'workspace': False, 'map': False, 'issues': False, 'checks': False}.values
+
+tests/test_u1_inc2_focus_chrome.py:705: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis workarea=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.000s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 size_bytes=198 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 addresses=48 range_count=1 range_bytes=48 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 sample=line=3 segment=validation error=Checksum mismatch: expected DF, found D0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=3
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.231 has_mac=False precomputed=True
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l size_bytes=1023 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l size_bytes=1023
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1023 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2509 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l a2l_generation=1 image_generation=1 mem_size=48 names=1
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.002 sections=1 tags=1 errors=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=1 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=1 total=1 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=1 total=1 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware_1.s19 elapsed=0.001s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=3
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 size_bytes=358 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware_1.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware_1.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l size_bytes=1023
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware_1.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware_1.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware_1.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware_1.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l a2l_generation=2 image_generation=2 mem_size=97 names=1
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=1
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=2 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=2
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware_1.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware_1.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware_1.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=2 total=2 elapsed=0.006
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=1 total=1 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware_1.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware_1.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 file_type=s19 elapsed_seconds=0.275 has_mac=False precomputed=True
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l size_bytes=1444 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l size_bytes=1444
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1444 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=4004 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l a2l_generation=3 image_generation=2 mem_size=97 names=3
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=4
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l elapsed_seconds=0.002 sections=1 tags=3 errors=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=3 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=3 total=3 elapsed=0.006
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=3 total=3 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l elapsed_seconds=0.041
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l
+____________ test_r_u1_11_css_append_only_c7_c17_and_zero_new_attrs ____________
+
+    def test_r_u1_11_css_append_only_c7_c17_and_zero_new_attrs() -> None:
+        """R-U1.11: styles.tcss appends strictly after Inc 1 (648d4f1d6) with 0 raw hexes;
+        top_menu.py stays C-7 pure and scrubs 7-bit/8-bit CSI, OSC, C0/DEL/C1 in compact 80-col
+        mode; navigation.py adds 0 new self.* attributes."""
+        # 1) CSS append-only vs Inc 1 commit 648d4f1d6 + 0 raw hex literals in Inc 2 block
+        styles_text = (REPO_ROOT / "s19_app" / "tui" / "styles.tcss").read_text(encoding="utf-8")
+        inc1_prefix = subprocess.run(
+            ["git", "show", "648d4f1d6:s19_app/tui/styles.tcss"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.replace("\r\n", "\n").rstrip()
+        cur_norm = styles_text.replace("\r\n", "\n")
+        assert cur_norm.startswith(inc1_prefix), "styles.tcss must append strictly after Inc 1 prefix"
+        appended = cur_norm[len(inc1_prefix):]
+        assert not re.search(r"#[0-9a-fA-F]{6}\b", appended), f"new raw hex in Inc 2 CSS: {appended}"
+    
+        # 2) top_menu.py C-7 purity (no engine/service imports, no raw hex literals)
+        tm_src = (REPO_ROOT / "s19_app" / "tui" / "top_menu.py").read_text(encoding="utf-8")
+        assert not re.search(r"#[0-9a-fA-F]{6}\b", tm_src), "top_menu.py must contain zero raw hex literals"
+        tree = ast.parse(tm_src)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                assert "services" not in node.module and "core" not in node.module and "hexfile" not in node.module, (
+                    f"C-7 violation in top_menu.py import: {node.module}"
+                )
+    
+        # 3) Hardened C-17 scrubbing (7-bit CSI, 8-bit C1 CSI \x9b, OSC \x1b]...\x07, DEL \x7f)
+        hostile = "\x9b31m\x1b]0;evil\x07\x1b[1mOpen patches/\x7f\x85"
+        scrubbed = _scrub_plain(hostile)
+>       assert not _CTRL_RE.search(scrubbed), f"_scrub_plain leaked control chars: {scrubbed!r}"
+E       AssertionError: _scrub_plain leaked control chars: '\x9b31m]0;evilOpen patches/\x85'
+E       assert not <re.Match object; span=(0, 1), match='\x9b'>
+E        +  where <re.Match object; span=(0, 1), match='\x9b'> = <built-in method search of re.Pattern object at 0x7a14ff0132a0>('\x9b31m]0;evilOpen patches/\x85')
+E        +    where <built-in method search of re.Pattern object at 0x7a14ff0132a0> = re.compile('[\\x00-\\x1f\\x7f-\\x9f]').search
+
+tests/test_u1_inc2_focus_chrome.py:750: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved
+FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable
+FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_8_2_top_menubar_responsive_80_col_crumb_folder_and_dropdown
+FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_9_no_hidden_rail_or_zero_area_subview_focus_leaks
+FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls
+FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_11_css_append_only_c7_c17_and_zero_new_attrs
+========================= 6 failed in 72.91s (0:01:12) =========================
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items / 5 deselected / 1 selected
+
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved FAILED [100%]
+
+=================================== FAILURES ===================================
+_____ test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved ______
+tests/test_u1_inc2_focus_chrome.py:179: in test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved
+    results, flt_after_esc = asyncio.run(_drive())
+                             ^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_u1_inc2_focus_chrome.py:154: in _drive
+    app.clipboard = "pasted_ok"
+    ^^^^^^^^^^^^^
+E   AttributeError: property 'clipboard' of 'test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved.<locals>._InputHost' object has no setter
+=========================== short test summary info ============================
+FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved
+======================= 1 failed, 5 deselected in 0.66s ========================
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items / 5 deselected / 1 selected
+
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved FAILED [100%]
+
+=================================== FAILURES ===================================
+_____ test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved ______
+tests/test_u1_inc2_focus_chrome.py:181: in test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved
+    assert sel_a == ("firmware.s19", Selection(0, 12)), f"{wid} ctrl+a failed: {sel_a}"
+E   AssertionError: base_inp ctrl+a failed: ('', Selection(start=0, end=0))
+E   assert ('', Selectio...art=0, end=0)) == ('firmware.s1...rt=0, end=12))
+E     
+E     At index 0 diff: '' != 'firmware.s19'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       (
+E     -     'firmware.s19',
+E     +     '',...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved
+======================= 1 failed, 5 deselected in 2.61s ========================
