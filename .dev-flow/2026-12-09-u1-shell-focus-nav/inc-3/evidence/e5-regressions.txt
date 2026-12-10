@@ -1,0 +1,198 @@
+=== REGRESSION SUITE PART 1 ===
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 33%]
+.....................................................F.................. [ 67%]
+..................................................F...................   [100%]
+=================================== FAILURES ===================================
+_____ test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence _____
+tests/test_u1_inc1_shell_chrome.py:462: in test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence
+    assert (
+E   AssertionError: Find/goto Esc must return live visible focus before drawer (foc=EmptyStatePanel(id='empty_state_panel'), drawer=True)
+E   assert (EmptyStatePanel(id='empty_state_panel') is not None and 'empty_state_panel' not in frozenset({'alt_goto_input', 'alt_search_input', 'goto_input', 'mac_goto_input', 'mac_search_input', 'search_input'}) and 0 > 0)
+E    +  where 'empty_state_panel' = EmptyStatePanel(id='empty_state_panel').id
+E    +  and   frozenset({'alt_goto_input', 'alt_search_input', 'goto_input', 'mac_goto_input', 'mac_search_input', 'search_input'}) = S19TuiApp._FIND_GOTO_INPUT_IDS
+E    +  and   0 = Region(x=0, y=0, width=0, height=0).area
+E    +    where Region(x=0, y=0, width=0, height=0) = EmptyStatePanel(id='empty_state_panel').region
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-407/test_r_u1_3_2_escape_collapses0/esc_prec workarea=/tmp/pytest-of-javiergranados/pytest-407/test_r_u1_3_2_escape_collapses0/esc_prec/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:227 Load file action triggered.
+_______ test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it ________
+tests/test_b100_focus.py:587: in test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it
+    asyncio.run(_drive())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_b100_focus.py:563: in _drive
+    await _wait_for_map_row_landing(pilot, app)
+tests/test_b100_focus.py:218: in _wait_for_map_row_landing
+    raise AssertionError(
+E   AssertionError: timed out waiting for the LLR-116.5 landing: the focus on the auto-selected region row (region_start = the panel's resolved selection); last painted focus: MemoryMapPanel#memory_map_panel, region Region(x=1, y=2, width=78, height=18)
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-407/test_tc_b100_12_map_load_keeps0 workarea=/tmp/pytest-of-javiergranados/pytest-407/test_tc_b100_12_map_load_keeps0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/home/javiergranados/Github/s19_app/examples/case_02_gaps_and_patch_targets/firmware.s19'
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_02_gaps_and_patch_targets/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_02_gaps_and_patch_targets/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.001s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_02_gaps_and_patch_targets/firmware.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-407/test_tc_b100_12_map_load_keeps0/.s19tool/workarea/temp/firmware.s19 size_bytes=310 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-407/test_tc_b100_12_map_load_keeps0/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-407/test_tc_b100_12_map_load_keeps0/.s19tool/workarea/temp/firmware.s19 addresses=82 range_count=3 range_bytes=82 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=6
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=3
+INFO     s19tui:workspace_view.py:334 Sections updated. count=3 rendered_ranges=3 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-407/test_tc_b100_12_map_load_keeps0/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.146 has_mac=False precomputed=True
+=========================== short test summary info ============================
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence
+FAILED tests/test_b100_focus.py::test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it
+2 failed, 212 passed in 886.53s (0:14:46)
+PART1_RC=1
+=== REGRESSION SUITE PART 2 (B100 MODAL GUARDS) ===
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.                                                                        [100%]
+1 passed, 158 deselected in 4.37s
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.                                                                        [100%]
+1 passed, 162 deselected in 6.65s
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.                                                                        [100%]
+1 passed, 58 deselected in 6.02s
+PART2_RCS=0,0,0
+=== TUI_LINT ON 4 EDITED SOURCE FILES ===
+s19_app/tui/app/core.py:140: [ERR ] TUI-GLYPH-01 Glyph '✔' (U+2714) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✓' (U+2713).
+tui_lint: 1 error(s), 0 warning(s)
+TUI_LINT_RC=1
+ALL_RCS=1,0,0,0,1
+=== RE-VERIFY FIXED test_u1_inc1_shell_chrome.py + 3x test_tc_b100_12_map_load ===
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 9 items
+
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_1_zero_screen_padding_and_hidden_header PASSED [ 11%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_1_idle_status_ribbon_is_one_row_bar_hidden PASSED [ 22%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_2_busy_inline_bar_fits_80_cols_zero_jump PASSED [ 33%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_3_last_end_busy_hides_bar_overlap_and_stale_guarded PASSED [ 44%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_1_log_drawer_click_and_ctrl_j_toggle_and_input_safe PASSED [ 55%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence PASSED [ 66%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_4_hostile_log_text_scrubbed_on_compositor_and_count_toggle PASSED [ 77%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_5_issues_80x24_compact_filters_and_visible_rows PASSED [ 88%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards PASSED [100%]
+
+============================== 9 passed in 25.56s ==============================
+--- map_load run 1/3 ---
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.                                                                        [100%]
+1 passed in 9.00s
+RUN_1_RC=0
+--- map_load run 2/3 ---
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it ________
+tests/test_b100_focus.py:587: in test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it
+    asyncio.run(_drive())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_b100_focus.py:563: in _drive
+    await _wait_for_map_row_landing(pilot, app)
+tests/test_b100_focus.py:218: in _wait_for_map_row_landing
+    raise AssertionError(
+E   AssertionError: timed out waiting for the LLR-116.5 landing: the focus on the auto-selected region row (region_start = the panel's resolved selection); last painted focus: MemoryMapPanel#memory_map_panel, region Region(x=1, y=2, width=78, height=18)
+=========================== short test summary info ============================
+FAILED tests/test_b100_focus.py::test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it
+1 failed in 15.45s
+RUN_2_RC=1
+--- map_load run 3/3 ---
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it ________
+tests/test_b100_focus.py:587: in test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it
+    asyncio.run(_drive())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_b100_focus.py:563: in _drive
+    await _wait_for_map_row_landing(pilot, app)
+tests/test_b100_focus.py:218: in _wait_for_map_row_landing
+    raise AssertionError(
+E   AssertionError: timed out waiting for the LLR-116.5 landing: the focus on the auto-selected region row (region_start = the panel's resolved selection); last painted focus: MemoryMapPanel#memory_map_panel, region Region(x=1, y=2, width=78, height=18)
+=========================== short test summary info ============================
+FAILED tests/test_b100_focus.py::test_tc_b100_12_map_load_keeps_the_region_row_and_down_walks_it
+1 failed in 15.22s
+RUN_3_RC=1
+INC1_RC=0

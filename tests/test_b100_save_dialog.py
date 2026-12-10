@@ -1871,6 +1871,12 @@ def test_tc_b100_49_priority_keys_are_inert_while_the_dialog_is_open(tmp_path: P
         out["ctrl+d same"] = _density(app) == density
         await pilot.press("ctrl+p")
         await _settle(pilot, 10)
+        out["ctrl+p"] = _stack(app)
+        out["ctrl+p palette open"] = app.screen_stack[0].query_one(CommandBar).palette_is_open
+        # Batch U1 Inc 3 (R-U1.12, E3 F1): ctrl+p stays inert over modals; push
+        # a 3rd modal explicitly to preserve the non-vacuous S9b-1 depth-3 guard.
+        app.action_show_legend()
+        await _settle(pilot, 10)
         out["palette"] = _stack(app)
         await pilot.press("ctrl+s")
         await _settle(pilot, 10)
@@ -1901,7 +1907,9 @@ def test_tc_b100_49_priority_keys_are_inert_while_the_dialog_is_open(tmp_path: P
     assert len(out["ctrl+s"]) == 2 and out["ctrl+s"].count("SaveProjectScreen") == 1, out
     assert out["ctrl+k inside"] is True and out["ctrl+k palette open"] is False, out
     assert out["ctrl+d same"] is True, out
-    assert out["palette"][-1] == "CommandPalette", out
+    assert len(out["ctrl+p"]) == 2 and out["ctrl+p"][-1] == "SaveProjectScreen", out
+    assert out["ctrl+p palette open"] is False, out
+    assert len(out["palette"]) == 3 and out["palette"][-1] == "LegendScreen", out
     assert out["after palette"].count("SaveProjectScreen") == 1, out
     assert not any("Load" in name for name in out["after palette"]), out
     assert len(out["closed"]) == 1, out

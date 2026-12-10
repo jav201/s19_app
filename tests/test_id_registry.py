@@ -280,7 +280,10 @@ from tools.id_registry import (
 # batch-2026-12-09-u1-shell-focus-nav Inc 2: +1 (tests/test_u1_inc2_focus_chrome.py);
 # 409 -> 410, measured.
 
-EXPECTED_SCANNED_TEST_FILES = 410
+# batch-2026-12-09-u1-shell-focus-nav Inc 3: +1 (tests/test_u1_inc3_palette_nav.py);
+# 410 -> 411, measured.
+
+EXPECTED_SCANNED_TEST_FILES = 411
 
 """Test modules scanned, including this one.
 

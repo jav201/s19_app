@@ -147,8 +147,12 @@ ALL_SCREENS: tuple[NavScreen, ...] = tuple(sc for grp in NAV_GROUPS for sc in gr
 
 #: Quick sub-view actions exposed inside N1 group dropdowns without altering NAV_GROUPS 1:1 parity.
 NAV_GROUP_ACTIONS: tuple[NavAction, ...] = (
+    NavAction("operations", "work", "◈", "Operations", "Bulk ops"),
+    NavAction("viewer_settings", "work", "≡", "Viewer settings", "Page sizes"),
     NavAction("full_cal_compare", "inspect", "★", "Full Cal Set", "S19+A2L+MAC"),
     NavAction("import_cdfx", "calibrate", "⇩", "Import CDFX", "CDFX->Patch"),
+    NavAction("split_join", "calibrate", "⊞", "Split / Join", "Export ranges"),
+    NavAction("reports_hub", "flows", "▤", "Reports Hub", "7 reports"),
 )
 
 
@@ -302,7 +306,13 @@ class TopMenuBar(Horizontal):
         compact = self._is_compact_width(_width_override)
         self.set_class(compact, "-compact")
 
-        act_grp = group_for_screen(active_screen)
+        clean_sub = _scrub_plain(subview).strip() if subview else ""
+        if clean_sub == "Reports Hub":
+            act_grp = GROUP_BY_ID["flows"]
+        elif active_screen == "split_join":
+            act_grp = GROUP_BY_ID["calibrate"]
+        else:
+            act_grp = group_for_screen(active_screen)
         sc = SCREEN_BY_KEY.get(active_screen)
         for grp in NAV_GROUPS:
             grp_lbl = (
@@ -317,10 +327,14 @@ class TopMenuBar(Horizontal):
 
         crumb = Text()
         crumb.append("│ ", style=DGRAY)
-        if sc is not None:
+        if clean_sub == "Reports Hub":
+            crumb.append("▤ Reports Hub", style=f"bold {VALUE}")
+        elif active_screen == "split_join":
+            sj_name = "Split / Join" if compact else "Split / Join / Export"
+            crumb.append(f"⊞ {sj_name}", style=f"bold {VALUE}")
+        elif sc is not None:
             sc_name = sc.short if compact else sc.label
             crumb.append(f"{sc.glyph} {sc_name}", style=f"bold {VALUE}")
-            clean_sub = _scrub_plain(subview).strip() if subview else ""
             if clean_sub:
                 crumb.append(" › ", style=DGRAY)
                 crumb.append(clean_sub, style=f"bold {CYAN}")

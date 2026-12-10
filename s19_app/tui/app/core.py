@@ -922,6 +922,9 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         ("Split / Join / Export", "open_split_join_export"),
         ("Import CDFX...", "open_cdfx_import"),
         ("Reports Hub", "open_reports_hub"),
+        ("Full Cal Set Compare", "open_full_cal_compare"),
+        ("A2L Compare", "open_a2l_compare"),
+        ("MAC Compare", "open_mac_compare"),
     )
 
     def check_action(self, action: str, parameters: tuple) -> Optional[bool]:
@@ -1303,33 +1306,23 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
                     self.copy_to_clipboard(candidate.text)
         await super().on_event(event)
 
-    def on_key(self, event: events.Key) -> None:
-        """Prevent a find/go-to input ``Escape`` blur from falling through
-        ``NavigationMixin.on_key`` into ``App._on_key -> key_escape`` (R-U1.3.2).
-        Textual's ``_get_dispatch_methods`` walks the MRO automatically, so all
-        other keys proceed directly to ``NavigationMixin.on_key`` and then
-        ``App._on_key`` without calling ``super().on_key``.
-        """
-        if (
-            event.key == "escape"
-            and len(self.screen_stack) == 1
-            and not getattr(self, "_n1_open_group", None)
-            and isinstance(self.focused, Input)
-            and self.focused.id in self._FIND_GOTO_INPUT_IDS
-        ):
-            self.set_focus(None)
-            event.stop()
-            event.prevent_default()
+    def action_command_palette(self) -> None:
+        """Route Textual's ``ctrl+p`` command-palette binding into the single unified
+        ``#command_palette`` (Design B, R-U1.12, E3 F11) while staying inert under modals."""
+        if len(self.screen_stack) == 1:
+            self.action_focus_palette()
 
     def key_escape(self, event: events.Key) -> None:
-        """Collapse an open ``#status_log_drawer`` on ``Escape`` after all
-        higher-precedence modals, widget ``on_key`` handlers,
-        ``NavigationMixin.on_key`` (``#n1_dropdown`` & find/go-to inputs), and
-        ``App._on_key -> _check_bindings("escape")`` widget ``BINDINGS``
-        (``ListFilterInput``, ``ABDiffPanel``, ``BenchSheet``, ``StagingSheet``)
-        have declined it (R-U1.3.2).
-        """
+        """Dismiss visible ``#screen_reports_hub`` (R-U1.16) or collapse an open
+        ``#status_log_drawer`` (R-U1.3.2) on ``Escape`` after all higher-precedence
+        modals, ``#command_palette``, ``#n1_dropdown``, find/go-to inputs, and
+        widget ``Escape`` ``BINDINGS`` have declined the key."""
         if len(self.screen_stack) != 1 or getattr(self, "_n1_open_group", None):
+            return
+        reports_hub = self.query_one_optional("#screen_reports_hub")
+        if reports_hub is not None and not reports_hub.has_class("hidden"):
+            event.stop()
+            self._close_reports_hub()
             return
         drawer = self.query_one_optional("#status_log_drawer")
         if drawer is not None and drawer.has_class("-open"):

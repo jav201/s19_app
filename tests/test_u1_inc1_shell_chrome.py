@@ -385,7 +385,10 @@ def test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence(tmp_pat
             assert app.focused is search_inp
             await pilot.press("escape")
             await pilot.pause(0.08)
-            focused_after_find_esc = app.focused
+            focused_after_find_esc = (
+                getattr(app.focused, "id", None),
+                app.focused.region.area if app.focused else 0,
+            )
             drawer_after_find_esc = drawer.has_class("-open")
 
             # 4a) ListFilterInput widget Escape binding (R-LIST-FLT.3) clears filter, leaves drawer open
@@ -459,7 +462,12 @@ def test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence(tmp_pat
     assert dd_u is False and drw_dd_u is True, (
         "Unfocused open dropdown must still take Esc precedence over log drawer"
     )
-    assert foc_find is None and drw_find is True, "Find/goto Esc must blur input before drawer"
+    assert (
+        foc_find[0] is not None
+        and foc_find[0] not in S19TuiApp._FIND_GOTO_INPUT_IDS
+        and foc_find[1] > 0
+        and drw_find is True
+    ), f"Find/goto Esc must return live visible focus before drawer (foc={foc_find!r}, drawer={drw_find})"
     assert flt_val == "" and drw_flt is True, (
         f"ListFilterInput Esc binding must clear filter before drawer (val={flt_val!r}, drawer={drw_flt})"
     )

@@ -1,0 +1,129 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_u1_inc3_palette_nav.py::test_r_u1_12_unified_palette_ctrl_k_and_ctrl_p_no_second_modal FAILED [ 16%]
+tests/test_u1_inc3_palette_nav.py::test_r_u1_13_palette_fuzzy_arrows_empty_state_and_esc_dismiss FAILED [ 33%]
+tests/test_u1_inc3_palette_nav.py::test_r_u1_14_deduped_palette_labels_and_compare_hub_entries FAILED [ 50%]
+tests/test_u1_inc3_palette_nav.py::test_r_u1_15_reconciled_n1_dropdown_actions_and_taxonomy_parity FAILED [ 66%]
+tests/test_u1_inc3_palette_nav.py::test_r_u1_16_reports_hub_esc_close_and_live_breadcrumbs FAILED [ 83%]
+tests/test_u1_inc3_palette_nav.py::test_r_u1_17_search_esc_returns_live_focus_and_law_guards FAILED [100%]
+
+=================================== FAILURES ===================================
+________ test_r_u1_12_unified_palette_ctrl_k_and_ctrl_p_no_second_modal ________
+tests/test_u1_inc3_palette_nav.py:231: in test_r_u1_12_unified_palette_ctrl_k_and_ctrl_p_no_second_modal
+    assert after_esc_open is False, "Escape must dismiss #command_palette"
+E   AssertionError: Escape must dismiss #command_palette
+E   assert True is False
+________ test_r_u1_13_palette_fuzzy_arrows_empty_state_and_esc_dismiss _________
+tests/test_u1_inc3_palette_nav.py:452: in test_r_u1_13_palette_fuzzy_arrows_empty_state_and_esc_dismiss
+    assert "Full Cal Set Compare" in flc_labels, f"'flc' must match Full Cal Set Compare: {flc_labels}"
+E   AssertionError: 'flc' must match Full Cal Set Compare: []
+E   assert 'Full Cal Set Compare' in []
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_13_palette_fuzzy_arr0 workarea=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_13_palette_fuzzy_arr0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:a2l_view.py:298 A2L export requested with no data.
+_________ test_r_u1_14_deduped_palette_labels_and_compare_hub_entries __________
+tests/test_u1_inc3_palette_nav.py:518: in test_r_u1_14_deduped_palette_labels_and_compare_hub_entries
+    assert len(labels) == len(set(labels)), (
+E   AssertionError: duplicate palette labels found: ['Page+', 'Page-', 'Page+', 'Page-']
+E   assert 44 == 42
+E    +  where 44 = len(['Palette', 'Density', 'Load', 'Save project', 'Find', 'Go-to', ...])
+E    +  and   42 = len({'A2B Diff', 'A2L Explorer', 'Before/After report', 'CRC Designer', 'Check Editor', 'Checks', ...})
+E    +    where {'A2B Diff', 'A2L Explorer', 'Before/After report', 'CRC Designer', 'Check Editor', 'Checks', ...} = set(['Palette', 'Density', 'Load', 'Save project', 'Find', 'Go-to', ...])
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_14_deduped_palette_l0 workarea=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_14_deduped_palette_l0/.s19tool/workarea
+_______ test_r_u1_15_reconciled_n1_dropdown_actions_and_taxonomy_parity ________
+tests/test_u1_inc3_palette_nav.py:611: in test_r_u1_15_reconciled_n1_dropdown_actions_and_taxonomy_parity
+    assert set(expected_groups).issubset(set(by_id)), f"missing NAV_GROUP_ACTIONS: {set(expected_groups) - set(by_id)}"
+E   AssertionError: missing NAV_GROUP_ACTIONS: {'reports_hub', 'viewer_settings', 'split_join', 'operations'}
+E   assert False
+E    +  where False = <built-in method issubset of set object at 0x757ca88bd380>({'full_cal_compare', 'import_cdfx'})
+E    +    where <built-in method issubset of set object at 0x757ca88bd380> = {'full_cal_compare', 'import_cdfx', 'operations', 'reports_hub', 'split_join', 'viewer_settings'}.issubset
+E    +      where {'full_cal_compare', 'import_cdfx', 'operations', 'reports_hub', 'split_join', 'viewer_settings'} = set({'full_cal_compare': 'inspect', 'import_cdfx': 'calibrate', 'split_join': 'calibrate', 'operations': 'work', ...})
+E    +    and   {'full_cal_compare', 'import_cdfx'} = set({'full_cal_compare': NavAction(action_id='full_cal_compare', group='inspect', glyph='★', label='Full Cal Set', hint='S19+A2L+MAC'), 'import_cdfx': NavAction(action_id='import_cdfx', group='calibrate', glyph='⇩', label='Import CDFX', hint='CDFX->Patch')})
+___________ test_r_u1_16_reports_hub_esc_close_and_live_breadcrumbs ____________
+tests/test_u1_inc3_palette_nav.py:826: in test_r_u1_16_reports_hub_esc_close_and_live_breadcrumbs
+    assert "Reports Hub" in rh_crumb and "Patch Editor" not in rh_crumb, rh_crumb
+E   AssertionError:  │ ✎ Patch Editor   Alt+1..4 · ^K           
+E   assert ('Reports Hub' in ' │ ✎ Patch Editor   Alt+1..4 · ^K           ')
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_16_reports_hub_esc_c0 workarea=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_16_reports_hub_esc_c0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+__________ test_r_u1_17_search_esc_returns_live_focus_and_law_guards ___________
+tests/test_u1_inc3_palette_nav.py:925: in test_r_u1_17_search_esc_returns_live_focus_and_law_guards
+    assert empty_ws[0] not in (None, *S19TuiApp._FIND_GOTO_INPUT_IDS) and empty_ws[1] > 0, empty_ws
+E   AssertionError: (None, 0, True)
+E   assert (None not in (None, 'mac_goto_input', 'goto_input', 'alt_search_input', 'alt_goto_input', 'mac_search_input', ...))
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0 workarea=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.001s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.005s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.126 has_mac=False precomputed=True
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.a2l size_bytes=1444 copy_seconds=0.002
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.a2l size_bytes=1444
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1444 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=4004 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.a2l a2l_generation=1 image_generation=1 mem_size=97 names=3
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.a2l'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.002 sections=1 tags=3 errors=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=3 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=3 total=3 elapsed=0.006
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=3 total=3 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.043
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-401/test_r_u1_17_search_esc_return0/.s19tool/workarea/temp/firmware.a2l
+=========================== short test summary info ============================
+FAILED tests/test_u1_inc3_palette_nav.py::test_r_u1_12_unified_palette_ctrl_k_and_ctrl_p_no_second_modal
+FAILED tests/test_u1_inc3_palette_nav.py::test_r_u1_13_palette_fuzzy_arrows_empty_state_and_esc_dismiss
+FAILED tests/test_u1_inc3_palette_nav.py::test_r_u1_14_deduped_palette_labels_and_compare_hub_entries
+FAILED tests/test_u1_inc3_palette_nav.py::test_r_u1_15_reconciled_n1_dropdown_actions_and_taxonomy_parity
+FAILED tests/test_u1_inc3_palette_nav.py::test_r_u1_16_reports_hub_esc_close_and_live_breadcrumbs
+FAILED tests/test_u1_inc3_palette_nav.py::test_r_u1_17_search_esc_returns_live_focus_and_law_guards
+============================== 6 failed in 24.41s ==============================

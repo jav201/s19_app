@@ -167,7 +167,12 @@ def test_r_nav_n1_4_floating_dropdown_zero_reflow_and_repeated_group_switching()
     layer, seen_visible, is_cur, patch_lbl, no_reflow = asyncio.run(_drive())
     assert layer == "overlay"
     assert no_reflow is True
-    assert seen_visible["work"] == ["n1_go_workspace", "n1_go_issues"]
+    assert seen_visible["work"] == [
+        "n1_go_workspace",
+        "n1_go_issues",
+        "n1_act_operations",
+        "n1_act_viewer_settings",
+    ]
     assert seen_visible["inspect"] == [
         "n1_go_a2l",
         "n1_go_mac",
@@ -181,8 +186,13 @@ def test_r_nav_n1_4_floating_dropdown_zero_reflow_and_repeated_group_switching()
         "n1_go_checks",
         "n1_go_crc_designer",
         "n1_act_import_cdfx",
+        "n1_act_split_join",
     ]
-    assert seen_visible["flows"] == ["n1_go_flow", "n1_go_flow_execution"]
+    assert seen_visible["flows"] == [
+        "n1_go_flow",
+        "n1_go_flow_execution",
+        "n1_act_reports_hub",
+    ]
     assert is_cur is True
     assert patch_lbl.startswith("▸ ") and "3 staged" in patch_lbl
 

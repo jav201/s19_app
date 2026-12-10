@@ -1194,12 +1194,23 @@ def test_tc_b100_45_priority_keys_are_inert_under_the_question(tmp_path: Path) -
         ran_under = list(ran)
         await pilot.press("ctrl+p")
         await _settle(pilot, 6)
-        palette_open = not is_question(app.screen)
+        from s19_app.tui.command_bar import CommandBar
+
+        ctrl_p_inert = (
+            is_question(app.screen)
+            and len(app.screen_stack) == depth
+            and not app.screen_stack[0].query_one(CommandBar).palette_is_open
+        )
+        # Batch U1 Inc 3 (R-U1.12, E3 F1): ctrl+p stays inert over modals; push
+        # a 3rd modal explicitly to preserve the non-vacuous S9b-1 depth-3 guard.
+        app.action_show_legend()
+        await _settle(pilot, 6)
+        palette_open = not is_question(app.screen) and len(app.screen_stack) == depth + 1
         await pilot.press("ctrl+s")
         await _settle(pilot, 4)
         await pilot.press("ctrl+l")
         await _settle(pilot, 4)
-        over_palette = (list(ran), _stack(app))
+        over_palette = (ctrl_p_inert, palette_open, list(ran), _stack(app))
         if palette_open:
             await pilot.press("escape")
             await _settle(pilot, 6)
@@ -1218,7 +1229,9 @@ def test_tc_b100_45_priority_keys_are_inert_under_the_question(tmp_path: Path) -
     assert all(d == depth and on_top for _, _, d, on_top in arms), arms
     assert [focus for _, focus, _, _ in arms] == ["confirm_no"] * 4 + ["confirm_yes"] * 4, arms
     assert ran_under == [], ran_under
-    ran_palette, stack_palette = over_palette
+    ctrl_p_inert, third_modal_open, ran_palette, stack_palette = over_palette
+    assert ctrl_p_inert is True, "ctrl+p must stay inert over ConfirmQuestionScreen (R-U1.12)"
+    assert third_modal_open is True, "3rd modal must be active for non-vacuous S9b-1 depth-3 guard"
     assert ran_palette == [], ran_palette
     assert "SaveProjectScreen" not in stack_palette and "LoadDialog" not in stack_palette, stack_palette
     assert dialogs == 1

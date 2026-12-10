@@ -1,0 +1,13 @@
+M12: KILLED (E   AssertionError: Ctrl+P must open the unified #command_palette)
+M13a: KILLED (E   AssertionError: CommandBar.on_key must post PaletteDismissed on focused Esc, got 0)
+M13b: KILLED (E   AssertionError: reopen same-tick down was wiped: idx=0)
+M13c: KILLED (E   AssertionError: (True, False, None, 0))
+M13d: KILLED (E   AssertionError: ['MAC Compare', 'Memory Map'])
+M14a: KILLED (E   AssertionError: duplicate palette labels found: ['Page+', 'Page-', 'Page+', 'Page-'])
+M14b: KILLED (E   AssertionError: (('Viewer settings', 'open_settings_menu'), ('Split / Join / Export', 'open_split_join_exp)
+M15: KILLED (E   AssertionError: missing NAV_GROUP_ACTIONS: {'reports_hub'})
+M16a: KILLED (E   AssertionError: (False, False, ' │ ▤ Reports Hub   Alt+1..4 · ^K                              ', 'rpt_hub_)
+M16b: KILLED (E   AssertionError:  │ ✎ Patch Editor › Reports Hub   Alt+1..4 · ^K)
+M17a: KILLED (E   AssertionError: (None, 0, True))
+M17b: KILLED (E   AssertionError: empty Workspace Search-Esc must NOT collapse #status_log_drawer)
+SUMMARY: 12/12 KILLED, 0 non-killed

@@ -193,6 +193,9 @@ class NavigationMixin:
 
     def _n1_subview(self, screen_key: str) -> Optional[str]:
         """Compute active sub-view label for live N1 breadcrumb reconciliation."""
+        for rh in self.query("#screen_reports_hub"):
+            if not rh.has_class("hidden"):
+                return "Reports Hub"
         if screen_key == "patch":
             for panel in self.query("#cdfx_import_panel"):
                 if not panel.has_class("hidden"):
@@ -208,8 +211,8 @@ class NavigationMixin:
         active = getattr(self, "_active_screen_key", "workspace") or "workspace"
         open_group = getattr(self, "_n1_open_group", None)
         badges = self._n1_badges()
-        folder_label = self._n1_folder_label(active)
         subview = self._n1_subview(active)
+        folder_label = None if subview == "Reports Hub" else self._n1_folder_label(active)
         for bar in self.query("#n1_menubar"):
             if isinstance(bar, TopMenuBar):
                 bar.sync(
@@ -232,7 +235,15 @@ class NavigationMixin:
     def _toggle_top_menu_group(self, group_id: Optional[str]) -> None:
         """Open ``group_id``'s floating dropdown or close it if already open."""
         current = getattr(self, "_n1_open_group", None)
-        self._n1_open_group = None if (group_id is None or current == group_id) else group_id
+        next_group = None if (group_id is None or current == group_id) else group_id
+        if next_group:
+            try:
+                bar = self.query_one(CommandBar)
+                if bar.palette_is_open:
+                    bar.close_palette()
+            except Exception:
+                pass
+        self._n1_open_group = next_group
         self._sync_top_menu(rehome_subview=not bool(self._n1_open_group))
         if self._n1_open_group:
             for dd in self.query("#n1_dropdown"):
@@ -271,6 +282,31 @@ class NavigationMixin:
                     pass
         self._sync_top_menu()
 
+    def _open_compare_hub_mode(self, mode: str) -> None:
+        """Activate Compare Hub (``diff``) in ``mode`` and sync header + N1 crumb (R-U1.14)."""
+        self.action_show_screen("diff")
+        self._diff_hub_mode = mode
+        set_mode = getattr(self, "_set_diff_hub_mode", None)
+        if callable(set_mode):
+            set_mode(mode)
+        for hdr in self.query("#diff_hub_header"):
+            setter = getattr(hdr, "set_active_mode", None)
+            if callable(setter):
+                setter(mode)
+        self._sync_top_menu()
+
+    def action_open_full_cal_compare(self) -> None:
+        """Open Compare Hub in Full Cal Set mode (R-U1.14)."""
+        self._open_compare_hub_mode("full_cal")
+
+    def action_open_a2l_compare(self) -> None:
+        """Open Compare Hub in A2L Compare mode (R-U1.14)."""
+        self._open_compare_hub_mode("a2l")
+
+    def action_open_mac_compare(self) -> None:
+        """Open Compare Hub in MAC Compare mode (R-U1.14)."""
+        self._open_compare_hub_mode("mac")
+
     def on_top_dropdown_action_selected(self, event: TopDropdown.ActionSelected) -> None:
         self._n1_open_group = None
         if event.action_id == "import_cdfx":
@@ -280,15 +316,22 @@ class NavigationMixin:
             self._sync_top_menu()
             return
         if event.action_id == "full_cal_compare":
-            self.action_show_screen("diff")
-            self._diff_hub_mode = "full_cal"
-            set_mode = getattr(self, "_set_diff_hub_mode", None)
-            if callable(set_mode):
-                set_mode("full_cal")
-            for hdr in self.query("#diff_hub_header"):
-                setter = getattr(hdr, "set_active_mode", None)
-                if callable(setter):
-                    setter("full_cal")
+            self._open_compare_hub_mode("full_cal")
+            return
+        if event.action_id == "reports_hub":
+            self.action_open_reports_hub()
+            return
+        if event.action_id == "split_join":
+            self.action_open_split_join_export()
+            return
+        if event.action_id == "operations":
+            open_ops = getattr(self, "action_operations_view", None)
+            if callable(open_ops):
+                open_ops()
+            self._sync_top_menu()
+            return
+        if event.action_id == "viewer_settings":
+            self.action_open_settings_menu()
             self._sync_top_menu()
             return
         self._sync_top_menu()
@@ -343,6 +386,12 @@ class NavigationMixin:
             seen_actions.add(action)
             if action == "help_quit":
                 entries.append(PaletteEntry("Quit", "quit"))
+                continue
+            if action == "page_down_context":
+                entries.append(PaletteEntry("Page+ (PgDn)", action))
+                continue
+            if action == "page_up_context":
+                entries.append(PaletteEntry("Page- (PgUp)", action))
                 continue
             entries.append(PaletteEntry(description, action))
         for label, action in self.EXTRA_PALETTE_ENTRIES:
@@ -533,7 +582,8 @@ class NavigationMixin:
                 - The ``^K`` palette entry "Split / Join / Export"
                 - ``action_show_screen`` (the reverse hide on any rail key)
         """
-        self._split_join_return_screen = self._active_screen_key
+        if self._active_screen_key in self.SCREEN_CONTAINER_IDS:
+            self._split_join_return_screen = self._active_screen_key
         for container_id in self.SCREEN_CONTAINER_IDS.values():
             self.query_one(f"#{container_id}").add_class("hidden")
         try:
@@ -544,6 +594,7 @@ class NavigationMixin:
         window.remove_class("hidden")
         self._active_screen_key = "split_join"
         window.refresh_window()
+        self._sync_top_menu(rehome_subview=False)
         self.refresh_bindings()
 
     def action_open_reports_hub(self) -> None:
@@ -595,10 +646,20 @@ class NavigationMixin:
         except Exception:
             pass
         self._refresh_reports_hub()
+        self._sync_top_menu(rehome_subview=False)
         try:
             self.query_one("#rpt_hub_table").focus()
         except Exception:
             pass
+
+    def _close_reports_hub(self) -> None:
+        """Close ``#screen_reports_hub`` back to the prior rail screen (R-U1.16, E3 F3)."""
+        target = (
+            self._active_screen_key
+            if self._active_screen_key in self.SCREEN_CONTAINER_IDS
+            else "workspace"
+        )
+        self.action_show_screen(target)
 
     def action_show_legend(self) -> None:
         """
@@ -700,8 +761,16 @@ class NavigationMixin:
         self.action_show_screen(event.key)
 
     def action_focus_palette(self) -> None:
-        """Open and focus the command-bar palette (``Ctrl+K`` — LLR-004.3)."""
+        """Open and focus the unified command palette (``Ctrl+K`` / ``Ctrl+P`` — R-U1.12)."""
+        if len(self.screen_stack) != 1:
+            return
+        if getattr(self, "_n1_open_group", None):
+            self._toggle_top_menu_group(None)
         self.query_one(CommandBar).open_palette()
+
+    def on_command_bar_palette_dismissed(self, event: CommandBar.PaletteDismissed) -> None:
+        """Restore live visible focus when Escape dismisses ``#command_palette`` (R-U1.13)."""
+        self._focus_activity_rail()
 
     def action_focus_find(self) -> None:
         """Focus the ACTIVE screen's own find input (``/`` — LLR-119.1)."""
@@ -898,11 +967,27 @@ class NavigationMixin:
         return target
 
     def _resolve_subview_focus_target(self) -> "Widget | None":
-        """Return a visible focusable widget inside the active Compare Hub or Patch
-        CDFX subview when one is shown, preferring non-Input controls first so
-        single-key bindings stay live (R-U1.9, E3 F2)."""
+        """Return a visible focusable widget inside Reports Hub, Compare Hub, or Patch
+        CDFX subviews when shown, preferring non-Input controls first so single-key
+        bindings stay live (R-U1.9, R-U1.16, E3 F2/F6)."""
         panel_selector: Optional[str] = None
-        if self._active_screen_key == "diff":
+        try:
+            rh = self.query_one("#screen_reports_hub")
+            if not rh.has_class("hidden") and rh.display and rh.region.area > 0:
+                try:
+                    tbl = self.query_one("#rpt_hub_table")
+                    if (
+                        tbl.focusable
+                        and tbl.region.area > 0
+                        and not self._focus_needs_rehome(tbl)
+                    ):
+                        return tbl
+                except Exception:
+                    pass
+                panel_selector = "#report_hub_panel"
+        except Exception:
+            pass
+        if panel_selector is None and self._active_screen_key == "diff":
             mode = getattr(self, "_diff_hub_mode", "images") or "images"
             if mode != "images":
                 panel_selector = {
@@ -910,7 +995,7 @@ class NavigationMixin:
                     "a2l": "#a2l_compare_panel",
                     "mac": "#mac_compare_panel",
                 }.get(mode)
-        elif self._active_screen_key == "patch":
+        elif panel_selector is None and self._active_screen_key == "patch":
             try:
                 cdfx = self.query_one("#cdfx_import_panel")
                 if not cdfx.has_class("hidden") and cdfx.display:
@@ -1448,39 +1533,56 @@ class NavigationMixin:
         # in the application. Gating on the id set makes the handler narrow by
         # PREDICATE rather than by placement — it cannot fire anywhere else.
         #
-        # PALETTE DISPOSITION, written rather than inherited, as LLR-119.3
-        # requires. The palette has NO `escape`-to-close: `command_bar.py`
-        # declares no `BINDINGS` and handles no `escape`; re-executed at this
-        # increment, `ctrl+k` then `escape` leaves `palette_is_open` True. The
-        # spec's own suggested justification for deferring -- "the bar is being
-        # deleted anyway" -- is FALSE: `HLR-118` deletes `#command_bar_row`,
-        # while `#command_bar_slot` and `#command_bar` SURVIVE to host the
-        # palette, so the gap outlives Lane 1 rather than dissolving with it.
-        #
-        # Deferred anyway, for the reason that does hold: closing it is a new
-        # capability on a DIFFERENT widget, outside HLR-119's statement, and it
-        # needs its own requirement rather than being smuggled in beside this
-        # one. Registered as a carry. What this handler does guarantee is that
-        # it cannot make the palette's behaviour worse OR appear better: the
-        # palette's focused widget is `#palette_input`, which is not in the
-        # target set, so `escape` there is untouched -- asserted, not assumed.
-        if event.key in self._N1_ALT_GROUPS:
-            event.stop()
-            event.prevent_default()
-            self._toggle_top_menu_group(self._N1_ALT_GROUPS[event.key])
-            return
-        if event.key == "escape":
-            if getattr(self, "_n1_open_group", None):
+        # PALETTE DISPOSITION (Batch U1 Inc 3, R-U1.13, E3 F5, E5-4):
+        # The batch-79 carry is now closed under Design B: ``CommandBar.on_key``
+        # closes ``#command_palette`` on ``escape`` and posts ``PaletteDismissed``
+        # while focused inside the palette, and the first ``escape`` branch below
+        # handles an open-but-unfocused ``#command_palette`` ahead of
+        # ``#n1_dropdown`` and ``_FIND_GOTO_INPUT_IDS`` (all guarded on
+        # ``len(self.screen_stack) == 1``).
+        if len(self.screen_stack) == 1:
+            if event.key in self._N1_ALT_GROUPS:
                 event.stop()
                 event.prevent_default()
-                self._toggle_top_menu_group(None)
-                self._focus_activity_rail()
+                self._toggle_top_menu_group(self._N1_ALT_GROUPS[event.key])
                 return
-            focused = self.focused
-            if isinstance(focused, Input) and focused.id in self._FIND_GOTO_INPUT_IDS:
-                self.set_focus(None)
-                event.stop()
-            return
+            if event.key == "escape":
+                try:
+                    bar = self.query_one(CommandBar)
+                except Exception:
+                    bar = None
+                if bar is not None and bar.palette_is_open:
+                    event.stop()
+                    event.prevent_default()
+                    bar.close_palette()
+                    self._focus_activity_rail()
+                    return
+                if getattr(self, "_n1_open_group", None):
+                    event.stop()
+                    event.prevent_default()
+                    self._toggle_top_menu_group(None)
+                    self._focus_activity_rail()
+                    return
+                focused = self.focused
+                if isinstance(focused, Input) and focused.id in self._FIND_GOTO_INPUT_IDS:
+                    event.stop()
+                    event.prevent_default()
+                    target = self._resolve_focus_target()
+                    if (
+                        target is not None
+                        and target.focusable
+                        and target.region.area > 0
+                        and target.id not in self._FIND_GOTO_INPUT_IDS
+                        and not self._focus_needs_rehome(target)
+                    ):
+                        try:
+                            target.screen.set_focus(target)
+                            self._note_focus_landing(target)
+                        except Exception:
+                            self.set_focus(None)
+                    else:
+                        self.set_focus(None)
+                return
 
         if event.key not in self._COMMAND_BAR_SUPPRESSED_KEYS:
             return

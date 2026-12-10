@@ -12,3 +12,5 @@ E5-inc-2-review-and-validate | research-subagent | OK (PASS WITH MINORS: 0 BLOCK
 E1-inc-3-requirements | Gemini-4-Neon | OK (R-U1.12..R-U1.17 strict EARS + 02-test-cases.md written; Design B single-palette unification, 4/4 source files)
 E2-inc-3-graph | Gemini-4-Neon | OK (graph.md linted: not read=0 nodes=14)
 E3-inc-3-review | research-subagent | OK (GO WITH RULINGS: 4 BLOCKERs F1-F4, 5 MAJORs F5-F9, 3 MINORs F10-F12 + 6 Full/Partial test upgrades all folded into E3-rulings.md, 01-requirements.md, 02-test-cases.md, and graph.md before E4)
+E4-inc-3-build-and-tests | Gemini-4-Neon | OK (4/4 source files: command_bar.py, core.py, navigation.py, top_menu.py; 6/6 RED -> 6/6 GREEN; 12/12 semantic mutants KILLED; 3 real GNOME VTE PNGs ready=True)
+E5-inc-3-review-and-validate | research-subagent | OK (initial NEEDS FIX E5-1..E5-4 all fixed & re-verified; Final Verdict PASS: 0 BLOCKER, 0 MAJOR, 0 MINOR; 6/6 full; regressions & law guards verified; trace_check 0 gap(s))
