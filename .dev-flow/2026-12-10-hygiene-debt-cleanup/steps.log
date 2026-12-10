@@ -1,0 +1,4 @@
+E0-plan | Gemini-4-Neon | OK (PLAN.md written for Batch A 2026-12-10-hygiene-debt-cleanup, branch fix/hygiene-debt-cleanup from main @ c55c1b2e2, operator approved)
+E1-inc-1-requirements | Gemini-4-Neon | OK (R-HYG.1..R-HYG.6 strict EARS + 02-test-cases.md written; 4/4 source files)
+E2-inc-1-graph | Gemini-4-Neon | OK (graph.md written)
+E3-inc-1-review | research-subagent | OK (GO WITH RULINGS: 1 BLOCKER F1, 2 MAJORs F2-F3, 2 MINORs F4-F5 all folded into E3-rulings.md, PLAN.md, 01-requirements.md, 02-test-cases.md, and graph.md before E4)
