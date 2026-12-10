@@ -6,6 +6,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 from textual import events
+from rich.text import Text
 from textual.actions import SkipAction
 from textual.app import App, ComposeResult
 from textual.geometry import Offset
@@ -602,25 +603,24 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
             # clobber the context on their next write.
             Horizontal(
                 deps.Label("Ready.", id="status_text", markup=False),
+                # OBS-12a-1 + Batch U1 Inc 1 (R-U1.2.1/R-U1.2.2): inline busy-only
+                # progress bar inside #status_line; hidden while idle.
+                ProgressBar(total=100, id="progress_bar", show_eta=False),
                 # LLR-120.4: written only via `safe_text`, so this constructor
                 # arg is the sentinel, never file-derived text.
                 deps.Label("", id="status_context", markup=False),
+                self._make_log_toggle_button(),
                 id="status_line",
             ),
-            # OBS-12a-1: no Textual ETA beside the seam's elapsed time.
-            ProgressBar(total=100, id="progress_bar", show_eta=False),
-            # batch-33 (LLR-051.8, C-17): the log lines render FILE-DERIVED
-            # text (issue messages embedding verbatim {kind!r}/{fmt!r}/... ,
-            # check reasons) — markup=False at CONSTRUCTION is the single
-            # funnel scrub, applied AFTER the 50-char cap in
-            # `_append_log_line` (never pre-escape: the cap would bisect
-            # escape sequences). Closes the pre-existing CHG-KIND-UNKNOWN
-            # class (five sibling messages). No caller uses intended markup
-            # (repo-wide grep: zero Rich tags reach set_status).
-            deps.Label("", id="log_line_1", markup=False),
-            deps.Label("", id="log_line_2", markup=False),
-            deps.Label("", id="log_line_3", markup=False),
-            deps.Label("", id="log_line_4", markup=False),
+            # Batch U1 Inc 1 (R-U1.3.1/R-U1.4): collapsible log drawer; #log_line_1..4
+            # remain mounted with markup=False so log history stays intact at 0 idle rows.
+            Container(
+                deps.Label("", id="log_line_1", markup=False),
+                deps.Label("", id="log_line_2", markup=False),
+                deps.Label("", id="log_line_3", markup=False),
+                deps.Label("", id="log_line_4", markup=False),
+                id="status_log_drawer",
+            ),
             id="workspace_status_bar",
         )
         # batch-97 Inc-8 (HLR-150, D26): the two-row key bar replaces the
@@ -1101,9 +1101,22 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
     #:
     #: `TC-B79-02` asserts this inset against the live tree at all three sizes,
     #: so a layout change reddens instead of silently re-clipping.
-    _CONTEXT_BAR_INSET = 4
+    #: Batch U1 Inc 1 (R-U1.1/R-U1.6): `Screen { padding: 0; }` reduces inset from 4 to 2
+    #: (only `#workspace_status_bar`'s own 2-col horizontal padding remains).
+    _CONTEXT_BAR_INSET = 2
+
+    @staticmethod
+    def _make_log_toggle_button() -> Button:
+        """Build the non-focusable compact status-ribbon log drawer toggle (R-U1.3.1)."""
+        toggle = Button(Text("Log (0) ▴"), id="status_log_toggle", compact=True)
+        toggle.can_focus = False
+        return toggle
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "status_log_toggle":
+            event.stop()
+            self.action_toggle_log_drawer()
+            return
         # The Direction B restyle retires the `#view_bar` button bar
         # (view_hex/a2l/mac_button, settings_button) — rail items 1-3
         # supersede the view-toggle buttons (LLR-004.4 / A-07).
@@ -1231,7 +1244,8 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
               before a possible copy; a valid button-3 release with the same
               offset/screen/widget and non-empty text calls
               ``copy_to_clipboard`` once.
-            - Every path ends with exactly one ``await super().on_event``.
+            - Every path except the default-screen non-forwarded ``ctrl+j``
+              log-drawer shortcut ends with exactly one ``await super().on_event``.
 
         Dependencies:
             Uses:
@@ -1241,6 +1255,16 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
             Used by:
                 - Textual driver event dispatch
         """
+        if (
+            isinstance(event, events.Key)
+            and len(self.screen_stack) == 1
+            and not event.is_forwarded
+            and event.key == "ctrl+j"
+        ):
+            event.stop()
+            event.prevent_default()
+            self.action_toggle_log_drawer()
+            return
         if isinstance(event, events.MouseDown) and not event.is_forwarded:
             self._right_gesture = None
             if event.button == 3:
@@ -1278,6 +1302,39 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
                 if widget is candidate.widget:
                     self.copy_to_clipboard(candidate.text)
         await super().on_event(event)
+
+    def on_key(self, event: events.Key) -> None:
+        """Prevent a find/go-to input ``Escape`` blur from falling through
+        ``NavigationMixin.on_key`` into ``App._on_key -> key_escape`` (R-U1.3.2).
+        Textual's ``_get_dispatch_methods`` walks the MRO automatically, so all
+        other keys proceed directly to ``NavigationMixin.on_key`` and then
+        ``App._on_key`` without calling ``super().on_key``.
+        """
+        if (
+            event.key == "escape"
+            and len(self.screen_stack) == 1
+            and not getattr(self, "_n1_open_group", None)
+            and isinstance(self.focused, Input)
+            and self.focused.id in self._FIND_GOTO_INPUT_IDS
+        ):
+            self.set_focus(None)
+            event.stop()
+            event.prevent_default()
+
+    def key_escape(self, event: events.Key) -> None:
+        """Collapse an open ``#status_log_drawer`` on ``Escape`` after all
+        higher-precedence modals, widget ``on_key`` handlers,
+        ``NavigationMixin.on_key`` (``#n1_dropdown`` & find/go-to inputs), and
+        ``App._on_key -> _check_bindings("escape")`` widget ``BINDINGS``
+        (``ListFilterInput``, ``ABDiffPanel``, ``BenchSheet``, ``StagingSheet``)
+        have declined it (R-U1.3.2).
+        """
+        if len(self.screen_stack) != 1 or getattr(self, "_n1_open_group", None):
+            return
+        drawer = self.query_one_optional("#status_log_drawer")
+        if drawer is not None and drawer.has_class("-open"):
+            event.stop()
+            self.action_toggle_log_drawer(open_state=False)
 
     def action_help_quit(self) -> None:
         """

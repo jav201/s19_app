@@ -1199,28 +1199,35 @@ def test_tc_b100_50_begin_busy_is_called_only_from_the_one_label_helper() -> Non
     assert sites == ["_busy_begin_action"], sites
 
 
-@pytest.mark.parametrize("size, log_y", [((118, 54), 47), ((80, 24), 17)])
-def test_tc_b100_50_the_bar_keeps_its_row_when_idle(tmp_path: Path, size: tuple, log_y: int) -> None:
-    """LLR-176.1s (A12-25): at 118×54 and 80×24, idle and during a held run,
-    the ``#progress_bar`` region height and the ``#log_line_1`` ``y`` are
-    equal (1 / 1 and 47 / 47, 1 / 1 and 17 / 17).
-
-    Why: a status area that jumps when an action starts moves the log the
-    user is reading. Declared (E1): base holds the geometry; the base RED is
-    the missing seam (a held run cannot be made), and the requirement's own
-    RED is the hide-when-idle mutant."""
+@pytest.mark.parametrize("size", [(118, 54), (80, 24)])
+def test_tc_b100_50_the_bar_keeps_its_row_when_idle(tmp_path: Path, size: tuple) -> None:
+    """LLR-176.1s (superseded by Batch U1 Inc 1 R-U1.2.1/R-U1.2.2, E3 Ruling #7):
+    at 118x54 and 80x24, idle and during a held run, ``#workspace_status_bar``
+    stays exactly 1 row tall and ``#workspace_shell`` keeps identical height
+    (zero vertical jump when an action starts), while ``#progress_bar`` hides
+    when idle (height 0) and displays inline at height 1 while busy."""
 
     async def scenario(app, pilot, log):
         await _settle(pilot, 3)
-        idle = (app.query_one("#progress_bar").region.height, app.query_one("#log_line_1").region.y)
+        idle = (
+            app.query_one("#workspace_status_bar").region.height,
+            app.query_one("#workspace_shell").region.height,
+            app.query_one("#progress_bar").region.height,
+        )
         gen = app.begin_busy("report", "R", REPORT_STEPS)
         await _settle(pilot, 3)
-        busy = (app.query_one("#progress_bar").region.height, app.query_one("#log_line_1").region.y)
+        busy = (
+            app.query_one("#workspace_status_bar").region.height,
+            app.query_one("#workspace_shell").region.height,
+            app.query_one("#progress_bar").region.height,
+        )
         app.end_busy("report", gen, "")
         return idle, busy
 
     idle, busy = _run(tmp_path / "app", scenario, size=size)
-    assert idle == busy == (1, log_y), (idle, busy)
+    assert idle[0] == busy[0] == 1, (idle, busy)
+    assert idle[1] == busy[1], f"shell jumped vertically: {idle} -> {busy}"
+    assert idle[2] == 0 and busy[2] == 1, (idle, busy)
 
 
 def test_tc_b100_50_running_line_paints_in_the_accent(tmp_path: Path) -> None:

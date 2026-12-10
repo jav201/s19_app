@@ -1,0 +1,254 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 9 items
+
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_1_zero_screen_padding_and_hidden_header FAILED [ 11%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_1_idle_status_ribbon_is_one_row_bar_hidden FAILED [ 22%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_2_busy_inline_bar_fits_80_cols_zero_jump FAILED [ 33%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_3_last_end_busy_hides_bar_overlap_and_stale_guarded FAILED [ 44%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_1_log_drawer_click_and_ctrl_j_toggle_and_input_safe FAILED [ 55%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence FAILED [ 66%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_4_hostile_log_text_scrubbed_on_compositor_and_count_toggle FAILED [ 77%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_5_issues_80x24_compact_filters_and_visible_rows FAILED [ 88%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards FAILED [100%]
+
+=================================== FAILURES ===================================
+______________ test_r_u1_1_zero_screen_padding_and_hidden_header _______________
+tests/test_u1_inc1_shell_chrome.py:50: in test_r_u1_1_zero_screen_padding_and_hidden_header
+    assert hdr_reg.height == 0, f"Header must be hidden at {size}, got {hdr_reg}"
+E   AssertionError: Header must be hidden at (80, 24), got Region(x=1, y=1, width=78, height=1)
+E   assert 1 == 0
+E    +  where 1 = Region(x=1, y=1, width=78, height=1).height
+____________ test_r_u1_2_1_idle_status_ribbon_is_one_row_bar_hidden ____________
+tests/test_u1_inc1_shell_chrome.py:73: in test_r_u1_2_1_idle_status_ribbon_is_one_row_bar_hidden
+    bar_reg, pb_reg, pb_disp, ctx_reg, tog_reg, tog_focus = asyncio.run(_drive(size))
+                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_u1_inc1_shell_chrome.py:69: in _drive
+    tog = app.query_one("#status_log_toggle", Button)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#status_log_toggle' on Screen(id='_default')
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:490 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_2_1_idle_status_ribb0/idle_80x24 workarea=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_2_1_idle_status_ribb0/idle_80x24/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+_____________ test_r_u1_2_2_busy_inline_bar_fits_80_cols_zero_jump _____________
+tests/test_u1_inc1_shell_chrome.py:108: in test_r_u1_2_2_busy_inline_bar_fits_80_cols_zero_jump
+    sh_idle, sh_busy, bar_reg, st_reg, pb_reg, pb_rows, ctx_reg, tog_reg = asyncio.run(_drive(size))
+                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_u1_inc1_shell_chrome.py:101: in _drive
+    tog_reg = app.query_one("#status_log_toggle").region
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#status_log_toggle' on Screen(id='_default')
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:490 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_2_2_busy_inline_bar_0/busy_80x24 workarea=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_2_2_busy_inline_bar_0/busy_80x24/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+_______ test_r_u1_2_3_last_end_busy_hides_bar_overlap_and_stale_guarded ________
+tests/test_u1_inc1_shell_chrome.py:167: in test_r_u1_2_3_last_end_busy_hides_bar_overlap_and_stale_guarded
+    assert pb_stale is True
+E   assert False is True
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:490 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_2_3_last_end_busy_hi0/overlap workarea=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_2_3_last_end_busy_hi0/overlap/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+_______ test_r_u1_3_1_log_drawer_click_and_ctrl_j_toggle_and_input_safe ________
+tests/test_u1_inc1_shell_chrome.py:254: in test_r_u1_3_1_log_drawer_click_and_ctrl_j_toggle_and_input_safe
+    ) = asyncio.run(_drive())
+        ^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_u1_inc1_shell_chrome.py:184: in _drive
+    drawer = app.query_one("#status_log_drawer")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#status_log_drawer' on Screen(id='_default')
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:490 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_3_1_log_drawer_click0/drawer workarea=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_3_1_log_drawer_click0/drawer/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+_____ test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence _____
+tests/test_u1_inc1_shell_chrome.py:312: in test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence
+    stack_m, drw_m, dd_e, drw_dd, drw_plain, lbl_e = asyncio.run(_drive())
+                                                     ^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_u1_inc1_shell_chrome.py:275: in _drive
+    drawer = app.query_one("#status_log_drawer")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#status_log_drawer' on Screen(id='_default')
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:490 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_3_2_escape_collapses0/esc_prec workarea=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_3_2_escape_collapses0/esc_prec/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+_____ test_r_u1_4_hostile_log_text_scrubbed_on_compositor_and_count_toggle _____
+tests/test_u1_inc1_shell_chrome.py:338: in test_r_u1_4_hostile_log_text_scrubbed_on_compositor_and_count_toggle
+    log4_rows, tog_rows, tog_lbl = asyncio.run(_drive())
+                                   ^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_u1_inc1_shell_chrome.py:330: in _drive
+    await pilot.click("#status_log_toggle")
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/pilot.py:238: in click
+    return await self._post_mouse_events(
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/pilot.py:429: in _post_mouse_events
+    target_widget = screen.query_one(widget)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#status_log_toggle' on Screen(id='_default')
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:490 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_4_hostile_log_text_s0/c17 workarea=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_4_hostile_log_text_s0/c17/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+__________ test_r_u1_5_issues_80x24_compact_filters_and_visible_rows ___________
+tests/test_u1_inc1_shell_chrome.py:381: in test_r_u1_5_issues_80x24_compact_filters_and_visible_rows
+    assert filt_reg.height == 1, f"#validation_issues_filters must be 1 row: {filt_reg}"
+E   AssertionError: #validation_issues_filters must be 1 row: Region(x=1, y=5, width=78, height=4)
+E   assert 4 == 1
+E    +  where 4 = Region(x=1, y=5, width=78, height=4).height
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:490 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_5_issues_80x24_compa0/iss80 workarea=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_5_issues_80x24_compa0/iss80/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.001s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_5_issues_80x24_compa0/iss80/.s19tool/workarea/temp/firmware.s19 size_bytes=198 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_5_issues_80x24_compa0/iss80/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_5_issues_80x24_compa0/iss80/.s19tool/workarea/temp/firmware.s19 addresses=48 range_count=1 range_bytes=48 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_5_issues_80x24_compa0/iss80/.s19tool/workarea/temp/firmware.s19 sample=line=3 segment=validation error=Checksum mismatch: expected DF, found D0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.003s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=3
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_5_issues_80x24_compa0/iss80/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.200 has_mac=False precomputed=True
+INFO     s19tui:shell.py:446 Request refused while busy: Loading firmware.s19
+________ test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards ________
+tests/test_u1_inc1_shell_chrome.py:409: in test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards
+    assert ws_h >= 34, f"Workspace #ws_center did not reclaim height: {ws_h} < 34"
+E   AssertionError: Workspace #ws_center did not reclaim height: 26 < 34
+E   assert 26 >= 34
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:490 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_6_workspace_136x48_r0/ws136 workarea=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_6_workspace_136x48_r0/ws136/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.001s
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_6_workspace_136x48_r0/ws136/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_6_workspace_136x48_r0/ws136/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_6_workspace_136x48_r0/ws136/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.004s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-279/test_r_u1_6_workspace_136x48_r0/ws136/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.204 has_mac=False precomputed=True
+INFO     s19tui:shell.py:446 Request refused while busy: Loading firmware.s19
+=========================== short test summary info ============================
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_1_zero_screen_padding_and_hidden_header
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_1_idle_status_ribbon_is_one_row_bar_hidden
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_2_busy_inline_bar_fits_80_cols_zero_jump
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_3_last_end_busy_hides_bar_overlap_and_stale_guarded
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_1_log_drawer_click_and_ctrl_j_toggle_and_input_safe
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_4_hostile_log_text_scrubbed_on_compositor_and_count_toggle
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_5_issues_80x24_compact_filters_and_visible_rows
+FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards
+============================== 9 failed in 11.98s ==============================

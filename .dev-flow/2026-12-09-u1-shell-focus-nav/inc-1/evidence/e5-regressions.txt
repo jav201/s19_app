@@ -1,0 +1,76 @@
+..........                                                               [100%]
+10 passed, 74 deselected in 21.11s
+....F...............F............F..................................F... [ 73%]
+...............F........F.                                               [100%]
+=================================== FAILURES ===================================
+____________ test_tc_b100_09_domain_matches_the_live_source_census _____________
+tests/test_b100_session_reset.py:358: in test_tc_b100_09_domain_matches_the_live_source_census
+    assert not unclassified, f"unclassified census names: {sorted(unclassified)}"
+E   AssertionError: unclassified census names: ['_full_cal_compare_last_result', '_n1_open_group']
+E   assert not {'_full_cal_compare_last_result', '_n1_open_group'}
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b100_09_domain_matches0 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b100_09_domain_matches0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+_____________ test_tc_b100_09_twelve_b_adds_exactly_the_quit_flag ______________
+tests/test_b100_session_reset.py:1204: in test_tc_b100_09_twelve_b_adds_exactly_the_quit_flag
+    assert census - _CENSUS_AT_12B_BASE == {"_quit_pending"}, sorted(census - _CENSUS_AT_12B_BASE)
+E   AssertionError: ['_full_cal_compare_last_result', '_n1_open_group', '_quit_pending']
+E   assert {'_full_cal_c...quit_pending'} == {'_quit_pending'}
+E     
+E     Extra items in the left set:
+E     '_full_cal_compare_last_result'
+E     '_n1_open_group'
+E     Use -v to get more diff
+_____________ test_tc607_scanned_corpus_matches_the_declared_bound _____________
+tests/test_id_registry.py:622: in test_tc607_scanned_corpus_matches_the_declared_bound
+    assert actual == EXPECTED_SCANNED_TEST_FILES, (
+E   AssertionError: the guard scanned 409 test modules, not the declared 408. If tests/ legitimately grew, bump EXPECTED_SCANNED_TEST_FILES in the same PR so the bound stays a decision rather than a rubber stamp.
+E   assert 409 == 408
+_____________ test_tc_b97_67_row_one_at_80x24_drops_palette_whole ______________
+tests/test_b97_key_bar.py:431: in test_tc_b97_67_row_one_at_80x24_drops_palette_whole
+    assert row == list(GLOBAL_TEXTS_80), (window, row)
+E   AssertionError: ('workspace', ['^k Palette', '^d Density', '^l Load', '^s Save project', 'x Operations', '? Help', ...])
+E   assert ['^k Palette'...'? Help', ...] == ['^k Palette'...ns', '? Help']
+E     
+E     Left contains one more item: 'q Quit'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b97_67_row_one_at_80x20 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b97_67_row_one_at_80x20/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+___________ test_tc_b97_70_every_painted_row_is_whole_tokens[118x54] ___________
+tests/test_b97_key_bar.py:1133: in test_tc_b97_70_every_painted_row_is_whole_tokens
+    assert pieces(rows[1])[-1] == "? more" and "U Unload all" not in rows[1], rows
+E   AssertionError: [' ^k Palette  ^d Density  ^l Load  ^s Save project  x Operations  ? Help  q Quit  ^p palette                         ...Workspace  / Find  g Go-to  , Hex-  . Hex+  k Legend  p Projects  o Open workarea  r Refresh workarea  U Unload all  ']
+E   assert ('U Unload all' == '? more'
+E     
+E     - ? more
+E     + U Unload all)
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b97_70_every_painted_r0 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b97_70_every_painted_r0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+______________ test_at_b97_25_two_rows_on_every_window_and_clicks ______________
+tests/test_b97_key_bar.py:1473: in test_at_b97_25_two_rows_on_every_window_and_clicks
+    assert height == MAIN_CONTAINER_ROWS[size] - 1, (size, window, height)
+E   AssertionError: ((118, 54), 'workspace', 50)
+E   assert 50 == (42 - 1)
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_at_b97_25_two_rows_on_eve0 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_at_b97_25_two_rows_on_eve0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+=========================== short test summary info ============================
+FAILED tests/test_b100_session_reset.py::test_tc_b100_09_domain_matches_the_live_source_census
+FAILED tests/test_b100_session_reset.py::test_tc_b100_09_twelve_b_adds_exactly_the_quit_flag
+FAILED tests/test_id_registry.py::test_tc607_scanned_corpus_matches_the_declared_bound
+FAILED tests/test_b97_key_bar.py::test_tc_b97_67_row_one_at_80x24_drops_palette_whole
+FAILED tests/test_b97_key_bar.py::test_tc_b97_70_every_painted_row_is_whole_tokens[118x54]
+FAILED tests/test_b97_key_bar.py::test_at_b97_25_two_rows_on_every_window_and_clicks
+6 failed, 92 passed in 319.09s (0:05:19)
+................................                                         [100%]
+32 passed, 13 deselected in 215.93s (0:03:35)
+........................................................................ [ 66%]
+.....................................                                    [100%]
+109 passed, 8 deselected in 234.69s (0:03:54)
+tui_lint: 0 error(s), 0 warning(s)

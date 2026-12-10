@@ -274,7 +274,10 @@ from tools.id_registry import (
 # batch-2026-12-09-cdfx-patch-json-export Inc 1: +1 (tests/test_cdfx_patch_export.py);
 # 400 -> 401, measured.
 
-EXPECTED_SCANNED_TEST_FILES = 408
+# batch-2026-12-09-u1-shell-focus-nav Inc 1: +1 (tests/test_u1_inc1_shell_chrome.py);
+# 408 -> 409, measured.
+
+EXPECTED_SCANNED_TEST_FILES = 409
 
 """Test modules scanned, including this one.
 

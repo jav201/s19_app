@@ -5182,3 +5182,93 @@ StagingSheet #v2_verdict {
 #cdfx_exp_footer Button.cdfx-exp-foot-btn:focus {
     text-style: bold underline;
 }
+
+/* Batch U1 Inc 1 — Variant B Balanced Workbench shell chrome (R-U1.1..R-U1.6)
+ * Appended strictly after the b514b07 guarded prefix; uses Calm Dark variables only
+ * (zero new raw #RRGGBB literals). */
+Screen {
+    padding: 0;
+}
+
+Header {
+    display: none;
+}
+
+#workspace_status_bar {
+    border-top: none;
+    height: auto;
+    background: $bg-panel;
+    padding: 0 1;
+}
+
+#status_line {
+    height: 1;
+    width: 100%;
+}
+
+#status_line.-busy #status_context {
+    display: none;
+}
+
+#progress_bar {
+    display: none;
+    width: auto;
+    height: 1;
+    margin-top: 0;
+    padding: 0 1;
+}
+
+#progress_bar.-busy {
+    display: block;
+}
+
+#progress_bar Bar {
+    width: 12;
+}
+
+#status_log_toggle {
+    width: auto;
+    min-width: 0;
+    height: 1;
+    border: none;
+    padding: 0 1;
+    margin-left: 1;
+    background: $odd-row;
+    color: $accent-calm;
+}
+
+#status_log_toggle:hover {
+    background: $rule;
+    color: $fg-base;
+}
+
+#status_log_drawer {
+    display: none;
+    height: auto;
+    width: 100%;
+    background: $odd-row;
+}
+
+#status_log_drawer.-open {
+    display: block;
+}
+
+#status_log_drawer Label {
+    height: 1;
+    width: 100%;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#validation_issues_filters {
+    padding-top: 0;
+    height: 1;
+}
+
+#validation_issues_filters Button {
+    height: 1;
+    min-height: 1;
+    min-width: 0;
+    border: none;
+    padding: 0 1;
+}

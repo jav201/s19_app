@@ -1,0 +1,6 @@
+E0-audit-and-prototypes | Gemini-4-Neon | OK (read-only ISO 9241-210 audit 18 findings + 15 real GNOME VTE prototype PNGs Variants A/B/C; operator locked Variant B + unfreeze R1/R2/R3)
+E1-inc-1-requirements | Gemini-4-Neon | OK (R-U1.1..R-U1.6 strict EARS + 02-test-cases.md written)
+E2-inc-1-graph | Gemini-4-Neon | OK (graph.md linted: not read=0)
+E3-inc-1-review | research-subagent | OK (6 BLOCKERs + 3 MAJORs + 1 MINOR found & all 10 ruled/folded in E3-rulings.md before E4)
+E4-inc-1-build-and-tests | Gemini-4-Neon | OK (3/4 source files: core.py, shell.py, styles.tcss; 9/9 RED -> 9/9 GREEN; 13/13 semantic mutants KILLED; 3 real GNOME VTE PNGs ready=True)
+E5-inc-1-review-and-validate | research-subagent | OK (initial NEEDS FIX F1-F7 all fixed & synced in req/graph/tests; re-verification PASS; 9/9 full; regressions & law guards GREEN)

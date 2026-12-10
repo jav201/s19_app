@@ -44,11 +44,11 @@ RESERVED = {"#e8ad3d", "#c9562b", "#f6ff8f"}
 #: The `main` container height at 118x54 (P-68) and at 220x60 (Inc-8's RED run
 #: on 9793fcd, `evidence/inc-8/red.txt`).
 MAIN_CONTAINER_ROWS = {(118, 54): 42, (220, 60): 48}
-#: Row 1 at 80x24 (operator decision at the Inc-8 gate, LED-…97.38; re-measured
-#: at Inc 12a, B12-02 / E2 P-B2): with `^s Save project` still on row 1,
-#: `q Quit` and `^p palette` drop even after `^l Load` got shorter;
-#: row 1 never paints `? more` (LLR-150.2) — `? Help` lists every binding.
-GLOBAL_TEXTS_80 = GLOBAL_TEXTS[:6]
+#: Row 1 at 80x24 (re-measured Batch U1 Inc 1, E0 Ruling R2 / R-U1.1):
+#: removing Screen horizontal padding reclaimed 2 cols (78 -> 80), so
+#: `q Quit` now fits whole on row 1 alongside `? Help`; only `^p palette`
+#: drops whole, and row 1 still never paints `? more` (LLR-150.2).
+GLOBAL_TEXTS_80 = GLOBAL_TEXTS[:7]
 #: Rows that bound the repaint after a state change: no timer can meet it.
 REPAINT_PAUSES = 3
 
@@ -412,8 +412,9 @@ def test_tc_b97_67_row_one_is_the_eight_globals_whatever_the_focus(tmp_path: Pat
 
 def test_tc_b97_67_row_one_at_80x24_drops_palette_whole(tmp_path: Path) -> None:
     """TC-B97-67 boundary: at 80x24 (the 97-cell row is wider than the bar)
-    row 1 paints the first 6 tokens in order — ``? Help`` kept, mandatory —
-    with ``q Quit`` and ``^p palette`` dropped whole and no ``? more``.
+    row 1 paints the first 7 tokens in order — ``? Help`` and ``q Quit`` kept
+    after Batch U1 Inc 1 reclaimed 2 cols (``Screen { padding: 0; }``) — with
+    only ``^p palette`` dropped whole and no ``? more``.
 
     RED on main: the Footer crops a token (``perio▏``)."""
 
@@ -1130,7 +1131,9 @@ def test_tc_b97_70_every_painted_row_is_whole_tokens(tmp_path: Path, size) -> No
         if size == (220, 60):
             assert not any("? more" in row for row in rows), (window, rows)
         if size == (118, 54) and window == "workspace":
-            assert pieces(rows[1])[-1] == "? more" and "U Unload all" not in rows[1], rows
+            # Batch U1 Inc 1 (E0 R2 / R-U1.1): Screen padding=0 reclaimed 2 cols
+            # (116 -> 118), so `U Unload all` now fits whole on Workspace row 2.
+            assert "U Unload all" in rows[1] and "? more" not in rows[1], rows
 
 
 # --------------------------------------------------------------------------- #
@@ -1140,10 +1143,10 @@ def test_tc_b97_70_every_painted_row_is_whole_tokens(tmp_path: Path, size) -> No
 
 @pytest.mark.parametrize("size", SIZES, ids=["118x54", "220x60"])
 def test_tc_b97_71_the_bar_replaces_the_footer_and_costs_one_row(tmp_path: Path, size) -> None:
-    """TC-B97-71 (LLR-150.6): no ``Footer`` is mounted; the key bar is 2 rows
-    high and ends on the row above the screen's bottom padding row (where the
-    Footer sat); every window's container is exactly 1 row shorter than on
-    ``main`` (42 at 118x54, P-68).
+    """TC-B97-71 (LLR-150.6, updated Batch U1 Inc 1): no ``Footer`` is mounted;
+    the key bar is 2 rows high and sits flush on the viewport bottom row
+    (``Screen { padding: 0; }``); every window's container reclaims +8 rows over
+    ``MAIN_CONTAINER_ROWS`` (9 rows over the pre-U1 ``- 1`` baseline).
 
     RED on main: one Footer of height 1, containers 42. Mutation: a key bar of
     height 3."""
@@ -1162,11 +1165,14 @@ def test_tc_b97_71_the_bar_replaces_the_footer_and_costs_one_row(tmp_path: Path,
             return heights, footers, regions, app.size.height
 
     heights, footers, regions, height = asyncio.run(_drive())
-    expected = MAIN_CONTAINER_ROWS[size] - 1
+    # Batch U1 Inc 1 (R-U1.1/R-U1.2.1/R-U1.6, E3 Ruling #7): Screen padding=0,
+    # retired Header, and 1-row collapsed status ribbon reclaim +9 rows over old
+    # MAIN_CONTAINER_ROWS - 1, and #key_bar row 2 reaches height - 1.
+    expected = MAIN_CONTAINER_ROWS[size] + 8
     assert heights == {w: expected for w in _windows()}, heights
     assert footers == 0, "the Footer is replaced"
     assert len(regions) == 2 and all(r.height == 1 for r in regions), regions
-    assert regions[1].y == regions[0].y + 1 and regions[1].y == height - 2, (regions, height)
+    assert regions[1].y == regions[0].y + 1 and regions[1].y == height - 1, (regions, height)
 
 
 # --------------------------------------------------------------------------- #
@@ -1467,11 +1473,14 @@ def test_at_b97_25_two_rows_on_every_window_and_clicks(tmp_path: Path, monkeypat
             assert [p for p in pieces(rows[1]) if p not in allowed] == [], (size, window, rows[1])
             assert not any("perio" in r for r in rows)
             assert tag_cell == (TAG_FG, TAG_BG), (size, window, tag_cell)
-            assert height == MAIN_CONTAINER_ROWS[size] - 1, (size, window, height)
+            # Batch U1 Inc 1 (R-U1.1/R-U1.2.1/R-U1.6, E0 R2 / E3 Ruling #7):
+            # Screen padding=0, 1-row Header, and 1-row idle status ribbon add
+            # +9 rows over MAIN_CONTAINER_ROWS - 1.
+            assert height == MAIN_CONTAINER_ROWS[size] + 8, (size, window, height)
             if size == (220, 60):
                 assert "? more" not in rows[1], (window, rows[1])
         if size == (118, 54):
-            assert pieces(out["workspace"][0][1])[-1] == "? more"
+            assert "U Unload all" in out["workspace"][0][1] and "? more" not in out["workspace"][0][1]
         else:
             assert out["click"] == ("checks", ""), out["click"]
         assert pieces(out["crc_designer"][0][1]) == [_tag("crc_designer")]

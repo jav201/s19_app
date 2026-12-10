@@ -48,8 +48,8 @@
 ### R-U1.3.2 — Collapse open `#status_log_drawer` on `Escape` without stealing modal or overlay `Escape`
 - **Story:** `US-U1-1`
 - **Pass threshold:** `3/3`
-- **Negative control (`M3b`):** Ignore `escape` when `#status_log_drawer` is open on the default screen, or intercept `escape` before an active modal, `#n1_dropdown`, or find/go-to input handles it.
-- **Statement:** While `#status_log_drawer` is open on the default screen with no modal, open `#n1_dropdown`, or focused find/go-to input claiming the key, when the operator presses `escape`, the system shall collapse `#status_log_drawer` and update `#status_log_toggle` to `Log (<n>) ▴`.
+- **Negative control (`M3b`):** Ignore `escape` when `#status_log_drawer` is open on the default screen, or intercept `escape` in `on_event` before widget `BINDINGS` (`ListFilterInput`, `ABDiffPanel`, `BenchSheet`), an active modal, `#n1_dropdown`, or a focused find/go-to input handle it.
+- **Statement:** While `#status_log_drawer` is open on the default screen and no active modal, widget `Escape` binding (`ListFilterInput`, `ABDiffPanel`, `BenchSheet`, `StagingSheet`), open `#n1_dropdown`, or focused find/go-to input claims the key, when the operator presses `escape`, the system shall collapse `#status_log_drawer` via `S19TuiApp.key_escape` (invoked by `App._on_key -> dispatch_key` only after `_check_bindings` returns `False`) and update `#status_log_toggle` to `Log (<n>) ▴`.
 
 ### R-U1.4 — Hostile-input C-17 scrubbing on log drawer and count-only toggle label
 - **Story:** `US-U1-1`
