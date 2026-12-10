@@ -1,0 +1,32 @@
+ID     | Req      | Verdict  | Mutation
+----------------------------------------------------------------------------------------------------
+M1     | R-U1.1   | KILLED   | [s19_app/tui/styles.tcss] Show redundant Header (display: block)
+M2a    | R-U1.2.1 | KILLED   | [s19_app/tui/styles.tcss] Keep idle #progress_bar displayed (display: block)
+M2b    | R-U1.2.2 | KILLED   | [s19_app/tui/styles.tcss] Keep #status_context displayed while busy (overflows 80 cols)
+M2c    | R-U1.2.3 | KILLED   | [s19_app/tui/app/shell.py] Leave -busy latched True after last end_busy
+M3a    | R-U1.3.1 | KILLED   | [s19_app/tui/app/core.py] Disable ctrl+j log-drawer shortcut in on_event
+M3a_h  | R-U1.3.1 | KILLED   | [s19_app/tui/styles.tcss] Reintroduce border-top on #status_log_drawer (pushes bar to 6 rows)
+M3b_fg | R-U1.3.2 | KILLED   | [s19_app/tui/app/core.py] Drop prevent_default() on find/go-to blur in S19TuiApp.on_key (cascades to drawer)
+M3b_ev | R-U1.3.2 | KILLED   | [s19_app/tui/app/core.py] Intercept escape in on_event before App._on_key._check_bindings (F1 regression)
+M4_tog | R-U1.4   | KILLED   | [s19_app/tui/app/shell.py] Interpolate raw log text into #status_log_toggle.label
+M4_rnd | R-U1.4   | KILLED   | [s19_app/tui/app/shell.py] Drop safe_text defense-in-depth scrub in _render_log_lines
+M5     | R-U1.5   | KILLED   | [s19_app/tui/styles.tcss] Inflate #validation_issues_filters height to 12 (collapses 80x24 Issues)
+M6_ins | R-U1.6   | KILLED   | [s19_app/tui/app/core.py] Leave _CONTEXT_BAR_INSET at 4 instead of 2
+M6_att | R-U1.6   | KILLED   | [s19_app/tui/app/shell.py] Add forbidden new self._u1_leak attribute in shell.py (TC-B100-09)
+----------------------------------------------------------------------------------------------------
+Failure Excerpts:
+  M1 (R-U1.1) -> E   AssertionError: Header must be hidden at (80, 24), got Region(x=0, y=0, width=80, height=1)
+  M2a (R-U1.2.1) -> E   AssertionError: idle #progress_bar must hide at (80, 24): Region(x=29, y=21, width=19, height=1) disp=True
+  M2b (R-U1.2.2) -> E   AssertionError: #status_context must yield while busy: Region(x=48, y=21, width=17, height=1)
+  M2c (R-U1.2.3) -> FAILED tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_3_last_end_busy_hides_bar_overlap_and_stale_guarded
+  M3a (R-U1.3.1) -> E   AssertionError: ctrl+j in Input must toggle drawer closed (no double-toggle)
+  M3a_h (R-U1.3.1) -> E   AssertionError: #status_log_drawer open height exceeded 4: 5
+  M3b_fg (R-U1.3.2) -> E   AssertionError: Find/goto Esc must blur input before drawer
+  M3b_ev (R-U1.3.2) -> E   AssertionError: Find/goto Esc must blur input before drawer
+  M4_tog (R-U1.4) -> E   textual.markup.MarkupError: auto closing tag ('[/]') has nothing to close
+  M4_rnd (R-U1.4) -> E   AssertionError: direct _render_log_lines leaked control char: '\x1b[31m[red]raw[/]\x7f                                                                      
+  M5 (R-U1.5) -> E   AssertionError: #validation_issues_filters must be 1 row: Region(x=0, y=3, width=80, height=12)
+  M6_ins (R-U1.6) -> E   AssertionError: expected _CONTEXT_BAR_INSET=2, got 4
+  M6_att (R-U1.6) -> E   AssertionError: Inc 1 added forbidden self.* attributes in s19_app/tui/app/shell.py: ['_u1_leak']
+----------------------------------------------------------------------------------------------------
+SUMMARY: 13/13 KILLED

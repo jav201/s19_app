@@ -1,0 +1,87 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_18_keybar_row1_seven_globals_no_dup_palette_fits_80x24 FAILED [ 16%]
+tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_19_workspace_row2_omits_shift_unload_keeps_binding_and_palette FAILED [ 33%]
+tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_20_mode_aware_keybar_row2_reports_compare_and_cdfx FAILED [ 50%]
+tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_21_window_help_all_14_surfaces_menubar_and_question_key FAILED [ 66%]
+tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_22_right_bracket_guard_on_compare_hub_preserves_paging_and_routes FAILED [ 83%]
+tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity FAILED [100%]
+
+=================================== FAILURES ===================================
+_______ test_r_u1_18_keybar_row1_seven_globals_no_dup_palette_fits_80x24 _______
+tests/test_u1_inc4_keybar_help_bracket.py:125: in test_r_u1_18_keybar_row1_seven_globals_no_dup_palette_fits_80x24
+    assert tok_strs == EXPECTED_ROW1_TOKENS, (size, tok_strs)
+E   AssertionError: ((80, 24), ['^k Palette', '^d Density', '^l Load', '^s Save project', 'x Operations', '? Help', ...])
+E   assert ['^k Palette'...'? Help', ...] == ['^k Palette'...'? Help', ...]
+E     
+E     Left contains one more item: '^p palette'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       [
+E           '^k Palette',
+E           '^d Density',...
+E     
+E     ...Full output truncated, use '-vv' to show
+___ test_r_u1_19_workspace_row2_omits_shift_unload_keeps_binding_and_palette ___
+tests/test_u1_inc4_keybar_help_bracket.py:143: in test_r_u1_19_workspace_row2_omits_shift_unload_keeps_binding_and_palette
+    assert "U" not in ws_keys, f"Shift-required 'U' must be omitted from WINDOW_KEYS['workspace']: {ws_keys}"
+E   AssertionError: Shift-required 'U' must be omitted from WINDOW_KEYS['workspace']: ['slash', 'g', 'comma', 'period', 'k', 'p', 'o', 'r', 'U']
+E   assert 'U' not in ['slash', 'g', 'comma', 'period', 'k', 'p', ...]
+_________ test_r_u1_20_mode_aware_keybar_row2_reports_compare_and_cdfx _________
+tests/test_u1_inc4_keybar_help_bracket.py:263: in test_r_u1_20_mode_aware_keybar_row2_reports_compare_and_cdfx
+    assert "Reports Hub" in rh_row2 and "space Toggle selection" in rh_row2, rh_row2
+E   AssertionError:  Patch Editor  ^z Undo  ^y Redo  v Select variant  k Legend  · go = Check Editor  9 Checks                                              
+E   assert ('Reports Hub' in ' Patch Editor  ^z Undo  ^y Redo  v Select variant  k Legend  · go = Check Editor  9 Checks                                              ')
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-469/test_r_u1_20_mode_aware_keybar0 workarea=/tmp/pytest-of-javiergranados/pytest-469/test_r_u1_20_mode_aware_keybar0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+______ test_r_u1_21_window_help_all_14_surfaces_menubar_and_question_key _______
+tests/test_u1_inc4_keybar_help_bracket.py:297: in test_r_u1_21_window_help_all_14_surfaces_menubar_and_question_key
+    assert key in WINDOW_HELP_SECTIONS, f"missing authored help section {key!r}"
+E   AssertionError: missing authored help section 'mac'
+E   assert 'mac' in {'patch': {'title': 'Patch Editor', 'steps': ("Edit a change-set: the filter row narrows the loaded A2L's parameters, the STAGING SHEET lists them one row each to stage an edit, and LANDS IN holds the Patch script, Inspector, JSON and Checks tabs. Load an S19/HEX image first (`^L`) to see the bytes an entry replaces.", "Patch script — the ledger of the document's entries, one row each, with the highlighted entry's BEFORE → AFTER bytes.", 'STAGING SHEET — ↑↓ select a row, enter moves to the formula input, ←→ choose an enum entry, home end scroll the grid to its first and last columns, esc returns from the formula input to the sheet.', 'new = — the formula input of a number row; enter stages the typed value.', 'field = — the formula input of a bit mask row; enter stages the typed field value.', 'text = — the formula input of a text row; enter stages the typed text.', ...)}, 'checks': {'title': 'Checks', 'steps': ('Checks run in the Patch Editor (Run checks on its Checks tab); this window shows the last run, read-only.', 'The top line tallies Pass / Fail / Uncheck. The list groups the entries by outcome: failed, then uncheckable, then passed, each under a header with its count.', 'C...`x`) writes CRCs from a CRC config.', "Save writes the algorithm as a template, `<Name>.crc.json`, into the project's `templates\\` folder, or without a project into the common `.s19tool\\templates\\` folder; Load reads the template typed in Load path.", 'Open templates/ opens the folder Save writes to.')}, 'reports': {'title': 'Reports', 'steps': ('Reports belong to a project — load or save one first (`p` / `^S`).', "The list shows the project's `reports\\*.md` files, its generated reports newest first; pick one to view it.", "Filter picks a filter file from the project's `filters\\` folder, or takes a typed filter path, to write only part of a report; blank means the full report.", 'Declared regions starts with the regions saved with the open project (empty when it has none) and keeps the lines of your last Generate; Save project stores them with the project. Add `name,start,end` lines to annotate region coverage in the generated report.', 'Context bytes sets how many bytes of surrounding memory accompany each change in the report.', "Generate new report writes one Markdown file, `<time>-report.md`, into the project's `reports\\` folder; Open reports/ opens that folder.")}, ...}
+_ test_r_u1_22_right_bracket_guard_on_compare_hub_preserves_paging_and_routes __
+tests/test_u1_inc4_keybar_help_bracket.py:445: in test_r_u1_22_right_bracket_guard_on_compare_hub_preserves_paging_and_routes
+    assert notice_after == "diff", f"] in diff-notice regime ejected to {notice_after!r}"
+E   AssertionError: ] in diff-notice regime ejected to 'flow_execution'
+E   assert 'flow_execution' == 'diff'
+E     
+E     - diff
+E     + flow_execution
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-469/test_r_u1_22_right_bracket_gua0 workarea=/tmp/pytest-of-javiergranados/pytest-469/test_r_u1_22_right_bracket_gua0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+____ test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity _____
+tests/test_u1_inc4_keybar_help_bracket.py:667: in test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity
+    assert labels == ["more"], f"window_help.py must have only label='more', got {labels}"
+E   AssertionError: window_help.py must have only label='more', got ['more', 'palette']
+E   assert ['more', 'palette'] == ['more']
+E     
+E     Left contains one more item: 'palette'
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       [
+E           'more',
+E     +     'palette',
+E       ]
+=========================== short test summary info ============================
+FAILED tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_18_keybar_row1_seven_globals_no_dup_palette_fits_80x24
+FAILED tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_19_workspace_row2_omits_shift_unload_keeps_binding_and_palette
+FAILED tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_20_mode_aware_keybar_row2_reports_compare_and_cdfx
+FAILED tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_21_window_help_all_14_surfaces_menubar_and_question_key
+FAILED tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_22_right_bracket_guard_on_compare_hub_preserves_paging_and_routes
+FAILED tests/test_u1_inc4_keybar_help_bracket.py::test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity
+============================== 6 failed in 8.15s ===============================

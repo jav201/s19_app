@@ -25,8 +25,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from textual import events
 from textual.app import ComposeResult
 from textual.containers import Vertical
+from textual.fuzzy import Matcher
 from textual.message import Message
 from textual.widgets import Input, Label, ListItem, ListView
 
@@ -95,8 +97,9 @@ class CommandBar(Vertical):
     Data Flow:
         - ``compose`` yields the hidden palette dropdown (trigger input +
           list). The bar row it used to yield is deleted (Inc-10).
-        - Typing in the palette trigger filters the listed commands to the
-          substring matches (LLR-003.3) — pure view-side string matching.
+        - Typing in the palette trigger filters the listed commands via tiered
+          fuzzy matching (exact/prefix/substring ahead of looser subsequence
+          hits, LLR-003.3 / R-U1.13) — pure view-side string matching.
         - Selecting or submitting a palette command posts
           ``CommandBar.PaletteAction``; the app does the routing.
 
@@ -118,6 +121,9 @@ class CommandBar(Vertical):
         def __init__(self, action: str) -> None:
             super().__init__()
             self.action = action
+
+    class PaletteDismissed(Message):
+        """Posted when Escape dismisses ``#command_palette`` (R-U1.13)."""
 
     def __init__(self, palette_entries: tuple[PaletteEntry, ...]) -> None:
         super().__init__(id="command_bar")
@@ -145,7 +151,7 @@ class CommandBar(Vertical):
         # ABOVE the span and stay.
         with Vertical(id="command_palette", classes="hidden"):
             yield OsClipboardInput(
-                placeholder="Command palette  (Ctrl+K)", id="palette_input"
+                placeholder="Command palette  (Ctrl+K / Ctrl+P)", id="palette_input"
             )
             yield ListView(id="palette_list")
 
@@ -154,7 +160,7 @@ class CommandBar(Vertical):
         self._render_palette(self._palette_entries)
 
     def _render_palette(self, entries: tuple[PaletteEntry, ...]) -> None:
-        """Rebuild the palette ``ListView`` rows from ``entries``.
+        """Rebuild the palette ``ListView`` rows synchronously from ``entries`` (R-U1.13, E3 F2).
 
         Args:
             entries (tuple[PaletteEntry, ...]): The (already filtered)
@@ -164,23 +170,60 @@ class CommandBar(Vertical):
             None
 
         Data Flow:
-            - Clears the list, then appends one ``ListItem`` per entry,
-              stashing the entry's action id on ``ListItem.data`` so a
-              selection can dispatch it.
+            - Builds ``new_items`` first with row 0 highlighted when non-empty,
+              or one disabled non-dispatchable ``"No matching commands"`` item
+              when empty; clears and extends ``#palette_list``, then schedules
+              ``_sync_palette_highlight`` after refresh so Textual's async
+              ``AwaitRemove`` leaves row 0 highlighted cleanly.
         """
         palette_list = self.query_one("#palette_list", ListView)
+        new_items: list[ListItem] = []
+        if entries:
+            for idx, entry in enumerate(entries):
+                item = ListItem(Label(entry.label, markup=False))
+                item.data = entry.action
+                if idx == 0:
+                    item.highlighted = True
+                new_items.append(item)
+        else:
+            empty_item = ListItem(
+                Label("No matching commands", markup=False),
+                disabled=True,
+            )
+            empty_item.data = None
+            new_items.append(empty_item)
         palette_list.clear()
-        for entry in entries:
-            item = ListItem(Label(entry.label, markup=False))
-            item.data = entry.action
-            palette_list.append(item)
+        palette_list.extend(new_items)
         self._visible_entries = entries
+        self.call_after_refresh(self._sync_palette_highlight)
+
+    def _sync_palette_highlight(self, waits: int = 4) -> None:
+        """Reconcile ``#palette_list`` index and visual highlight after async clear (E3 F2)."""
+        try:
+            palette_list = self.query_one("#palette_list", ListView)
+        except Exception:
+            return
+        if not self._visible_entries:
+            palette_list.index = None
+            return
+        nodes = [n for n in palette_list.children if not n.disabled]
+        if len(nodes) != len(self._visible_entries):
+            if waits > 0:
+                self.call_after_refresh(self._sync_palette_highlight, waits - 1)
+            return
+        idx = palette_list.index
+        if idx is None or idx < 0 or idx >= len(nodes):
+            idx = 0
+            palette_list.index = 0
+        for i, node in enumerate(nodes):
+            node.highlighted = i == idx
 
     def open_palette(self) -> None:
-        """Show the palette dropdown and focus its filter input (LLR-004.3)."""
+        """Show the palette dropdown and focus its filter input (LLR-004.3, E5-2)."""
         self.query_one("#command_palette").remove_class("hidden")
         palette_input = self.query_one("#palette_input", Input)
-        palette_input.value = ""
+        with palette_input.prevent(Input.Changed):
+            palette_input.value = ""
         self._render_palette(self._palette_entries)
         palette_input.focus()
 
@@ -201,24 +244,43 @@ class CommandBar(Vertical):
         """Return the action ids currently listed in the palette (post-filter)."""
         return [entry.action for entry in self._visible_entries]
 
+    def on_key(self, event: events.Key) -> None:
+        """Handle Escape dismiss and Down/Up list highlight stepping while open (R-U1.13, E3 F9)."""
+        if not self.palette_is_open:
+            return
+        if event.key == "escape":
+            event.stop()
+            event.prevent_default()
+            self.close_palette()
+            self.post_message(self.PaletteDismissed())
+            return
+        if event.key in ("down", "up"):
+            event.stop()
+            event.prevent_default()
+            count = len(self._visible_entries)
+            if count == 0:
+                return
+            palette_list = self.query_one("#palette_list", ListView)
+            cur = palette_list.index
+            if cur is None or cur < 0 or cur >= count:
+                cur = 0
+            step = 1 if event.key == "down" else -1
+            nxt = (cur + step) % count
+            palette_list.index = nxt
+            nodes = [n for n in palette_list.children if not n.disabled]
+            if len(nodes) == count:
+                for i, node in enumerate(nodes):
+                    node.highlighted = i == nxt
+
     def on_input_changed(self, event: Input.Changed) -> None:
-        """Filter the palette command list as the user types (LLR-003.3)."""
+        """Filter the palette command list as the user types (LLR-003.3 / R-U1.13)."""
         if event.input.id != "palette_input":
             return
         event.stop()
-        needle = event.value.strip().lower()
-        if not needle:
-            self._render_palette(self._palette_entries)
-            return
-        matches = tuple(
-            entry
-            for entry in self._palette_entries
-            if needle in entry.label.lower()
-        )
-        self._render_palette(matches)
+        self._render_palette(self._current_filtered_entries(event.value))
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        """Route a submitted palette input to an app message.
+        """Route a submitted palette input to an app message (R-U1.13, E3 F8).
 
         batch-79 Inc-11 (``HLR-121``): the ``#find_input`` and
         ``#cmdbar_goto_input`` branches are gone with the inputs themselves
@@ -228,8 +290,14 @@ class CommandBar(Vertical):
         if event.input.id == "palette_input":
             event.stop()
             visible = self._current_filtered_entries(event.value)
-            if visible:
-                self._dispatch_palette_entry(visible[0])
+            if not visible:
+                return
+            idx = 0
+            if visible == self._visible_entries:
+                cur = self.query_one("#palette_list", ListView).index
+                if isinstance(cur, int) and 0 <= cur < len(visible):
+                    idx = cur
+            self._dispatch_palette_entry(visible[idx])
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         """Dispatch the chosen palette command via a ``PaletteAction`` message."""
@@ -243,16 +311,40 @@ class CommandBar(Vertical):
             self.close_palette()
             self.post_message(self.PaletteAction(action))
 
+    @staticmethod
+    def _score_palette_entry(
+        needle_low: str,
+        matcher: Matcher,
+        entry: PaletteEntry,
+        index: int,
+    ) -> tuple[int, float, int] | None:
+        """Score one palette entry deterministically by (tier, -score, index) (E3 F7/F8/F12)."""
+        lbl_low = entry.label.lower()
+        if lbl_low == needle_low:
+            return (0, 0.0, index)
+        if lbl_low.startswith(needle_low):
+            return (1, 0.0, index)
+        if needle_low in lbl_low:
+            return (2, 0.0, index)
+        score = matcher.match(entry.label)
+        if score > 0:
+            return (3, -float(score), index)
+        return None
+
     def _current_filtered_entries(self, filter_text: str) -> tuple[PaletteEntry, ...]:
-        """Return the palette entries matching ``filter_text`` (substring)."""
-        needle = filter_text.strip().lower()
+        """Return palette entries matching ``filter_text`` via tiered fuzzy ranking (E3 F7/F12)."""
+        needle = filter_text.strip()
         if not needle:
             return self._palette_entries
-        return tuple(
-            entry
-            for entry in self._palette_entries
-            if needle in entry.label.lower()
-        )
+        needle_low = needle.lower()
+        matcher = Matcher(needle, case_sensitive=False)
+        ranked: list[tuple[tuple[int, float, int], PaletteEntry]] = []
+        for idx, entry in enumerate(self._palette_entries):
+            key = self._score_palette_entry(needle_low, matcher, entry, idx)
+            if key is not None:
+                ranked.append((key, entry))
+        ranked.sort(key=lambda pair: pair[0])
+        return tuple(entry for _, entry in ranked)
 
     def _dispatch_palette_entry(self, entry: PaletteEntry) -> None:
         """Close the palette and post the entry's action for the app to run."""

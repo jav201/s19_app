@@ -280,6 +280,10 @@ def test_tc_b94_07b_help_panel_lists_check_editor_binding(
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(120, 60)) as pilot:
             await pilot.pause()
+            # Batch U1 Inc 2 (R-U1.9) lands startup focus inside #screen_workspace
+            # WindowSection; clear focus so global `?` toggles stock HelpPanel.
+            app.set_focus(None)
+            await pilot.pause()
             await pilot.press("question_mark")
             await pilot.pause()
             panel = app.query_one(HelpPanel)

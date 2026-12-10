@@ -1,0 +1,11 @@
+M18: KILLED (E   AssertionError: ((80, 24), ['^k Palette', '^d Density', '^l Load', '^s Save project', 'x Operations', '? H)
+M19: KILLED (E   AssertionError: Shift-required 'U' must be omitted from WINDOW_KEYS['workspace']: ['slash', 'g', 'comma', )
+M20a: KILLED (E   AssertionError:  Patch Editor  ^z Undo  ^y Redo  v Select variant  k Legend  · go = Check Editor  9 Checks)
+M20b: KILLED (E   AssertionError: ('a2l', ' A2B Diff  k Legend  f Run list  esc Close the run list  ] Window page +  [ Windo)
+M21a: KILLED (E   AssertionError: ('workspace', False, None, 'workspace', 1))
+M21b: KILLED (E   AssertionError: ('mac', False, None, 'mac'))
+M22a: KILLED (E   AssertionError: ] in diff-notice regime ejected to 'flow_execution')
+M22b: KILLED (E   AssertionError: active AbDiffPanel ] must page_window_down without ejecting: (True, 0, 'diff'))
+M23a: KILLED (E   AssertionError: Inc 4 added forbidden self.* attributes in s19_app/tui/app/navigation.py: ['_mutant_forbid)
+M23b: KILLED (E   AssertionError: raw hex literal(s) in window_help.py: ['#ff00aa'])
+SUMMARY: 10/10 KILLED, 0 non-killed

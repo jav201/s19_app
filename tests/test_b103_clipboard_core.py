@@ -1885,6 +1885,8 @@ def test_r_paste_21_4_outside_clipboard_files_fails_before_open(pytester) -> Non
         "    async def _d():\n"
         "        app = S19TuiApp(base_dir=None)\n"
         "        async with app.run_test() as pilot:\n"
+        "            app.action_focus_palette()\n"
+        "            await pilot.pause()\n"
         "            box = app.query_one(OsClipboardInput)\n"
         "            box.value = 'AAAA'\n"
         "            box.selection = (0, 4)\n"

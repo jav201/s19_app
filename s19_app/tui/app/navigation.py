@@ -13,6 +13,7 @@ from ..screens import LegendScreen
 from ..flow_screens import FlowExecutionPanel
 from ..screens_directionb import EmptyStatePanel
 from ..segment_split_view import SplitJoinWindow
+from ..window_help import WINDOW_HELP_SECTIONS, open_window_help
 from . import deps
 from .shared import (A2LDetailCard)
 
@@ -75,24 +76,73 @@ class NavigationMixin:
         "full_cal": "★ Full Cal Set",
     }
 
-    def _focus_activity_rail(self) -> None:
-        """Move startup keyboard focus to the active menubar group (or rail if visible)."""
+    def _focus_activity_rail(self, *, layout_waits: int = 3) -> None:
+        """Move startup or dropdown-dismiss keyboard focus to the active window's
+        visible landing target (N1 active), or the visible RailItem when the legacy
+        rail is shown (R-U1.9, E3 F1). Retries via ``call_after_refresh`` when invoked
+        during ``on_mount()`` before first layout gives widgets non-zero area."""
+        if self._load_tree_gone() or getattr(self, "_n1_open_group", None):
+            return
         try:
             rail_slot = self.query_one("#rail_slot")
-            if not rail_slot.display:
-                active = getattr(self, "_active_screen_key", "workspace") or "workspace"
-                grp_id = group_for_screen(active).id
-                for btn in self.query(f"#n1_grp_{grp_id}"):
-                    btn.focus()
-                    return
+            rail_visible = bool(rail_slot.display and rail_slot.region.area > 0)
         except Exception:
-            pass
+            rail_visible = False
+        if not rail_visible:
+            try:
+                focused = self.default_screen.focused
+            except Exception:
+                focused = None
+            if focused is not None and not self._focus_needs_rehome(focused):
+                return
+            if focused is not None:
+                try:
+                    self.default_screen.set_focus(None)
+                except Exception:
+                    pass
+            target = self._resolve_focus_target()
+            if (
+                target is None
+                or not target.focusable
+                or target.region.area <= 0
+                or self._focus_needs_rehome(target)
+            ):
+                # During on_mount() before first layout (region.area == 0), claim focus
+                # synchronously on the active screen's non-hidden EmptyStatePanel (if any)
+                # so Textual's Screen.AUTO_FOCUS never falls onto hidden #palette_input
+                # and swallows immediate frame-0 single-key shortcuts (e.g. "6").
+                active_cid = self.SCREEN_CONTAINER_IDS.get(
+                    getattr(self, "_active_screen_key", "workspace") or "workspace"
+                )
+                if active_cid:
+                    try:
+                        win = self.query_one(f"#{active_cid}")
+                        for ep in win.query(EmptyStatePanel):
+                            if not ep.has_class("hidden") and ep.display:
+                                ep.can_focus = True
+                                ep.screen.set_focus(ep)
+                                self._note_focus_landing(ep)
+                                break
+                    except Exception:
+                        pass
+                if layout_waits > 0:
+                    self.call_after_refresh(
+                        self._focus_activity_rail,
+                        layout_waits=layout_waits - 1,
+                    )
+                return
+            try:
+                target.screen.set_focus(target)
+            except Exception:
+                return
+            self._note_focus_landing(target)
+            return
         try:
             rail = self.query_one(Rail)
         except Exception:
             return
         for item in rail.query(RailItem):
-            if item.has_class("-active"):
+            if item.has_class("-active") and item.region.area > 0:
                 item.focus()
                 return
 
@@ -144,6 +194,9 @@ class NavigationMixin:
 
     def _n1_subview(self, screen_key: str) -> Optional[str]:
         """Compute active sub-view label for live N1 breadcrumb reconciliation."""
+        for rh in self.query("#screen_reports_hub"):
+            if not rh.has_class("hidden"):
+                return "Reports Hub"
         if screen_key == "patch":
             for panel in self.query("#cdfx_import_panel"):
                 if not panel.has_class("hidden"):
@@ -154,13 +207,13 @@ class NavigationMixin:
             return self._N1_DIFF_MODE_LABELS.get(mode, mode)
         return None
 
-    def _sync_top_menu(self) -> None:
+    def _sync_top_menu(self, *, rehome_subview: bool = True) -> None:
         """Synchronize the N1 TopMenuBar and floating TopDropdown with active screen state."""
         active = getattr(self, "_active_screen_key", "workspace") or "workspace"
         open_group = getattr(self, "_n1_open_group", None)
         badges = self._n1_badges()
-        folder_label = self._n1_folder_label(active)
         subview = self._n1_subview(active)
+        folder_label = None if subview == "Reports Hub" else self._n1_folder_label(active)
         for bar in self.query("#n1_menubar"):
             if isinstance(bar, TopMenuBar):
                 bar.sync(
@@ -177,12 +230,27 @@ class NavigationMixin:
                     dd.add_class("-open")
                 else:
                     dd.remove_class("-open")
+        if not self._load_tree_gone():
+            try:
+                self.refresh_bindings()
+            except Exception:
+                pass
+        if rehome_subview and not open_group and not self._load_tree_gone():
+            self.call_after_refresh(self._rehome_hidden_focus_after_subview)
 
     def _toggle_top_menu_group(self, group_id: Optional[str]) -> None:
         """Open ``group_id``'s floating dropdown or close it if already open."""
         current = getattr(self, "_n1_open_group", None)
-        self._n1_open_group = None if (group_id is None or current == group_id) else group_id
-        self._sync_top_menu()
+        next_group = None if (group_id is None or current == group_id) else group_id
+        if next_group:
+            try:
+                bar = self.query_one(CommandBar)
+                if bar.palette_is_open:
+                    bar.close_palette()
+            except Exception:
+                pass
+        self._n1_open_group = next_group
+        self._sync_top_menu(rehome_subview=not bool(self._n1_open_group))
         if self._n1_open_group:
             for dd in self.query("#n1_dropdown"):
                 if isinstance(dd, TopDropdown):
@@ -192,8 +260,21 @@ class NavigationMixin:
     def on_top_menu_bar_group_toggled(self, event: TopMenuBar.GroupToggled) -> None:
         self._toggle_top_menu_group(event.group_id)
 
+    def _active_window_help_key(self) -> Optional[str]:
+        """Resolve the authored ``WINDOW_HELP_SECTIONS`` key for the active surface (R-U1.21)."""
+        for rh in self.query("#screen_reports_hub"):
+            if not rh.has_class("hidden"):
+                return "reports"
+        active = getattr(self, "_active_screen_key", "workspace") or "workspace"
+        if active == "split_join":
+            return "split_join_export"
+        return active if active in WINDOW_HELP_SECTIONS else None
+
     def on_top_menu_bar_help_requested(self, event: TopMenuBar.HelpRequested) -> None:
         self._toggle_top_menu_group(None)
+        help_key = self._active_window_help_key()
+        if help_key is not None and open_window_help(self, help_key):
+            return
         self.action_show_help_panel()
 
     def on_top_menu_bar_folder_requested(self, event: TopMenuBar.FolderRequested) -> None:
@@ -220,6 +301,31 @@ class NavigationMixin:
                     pass
         self._sync_top_menu()
 
+    def _open_compare_hub_mode(self, mode: str) -> None:
+        """Activate Compare Hub (``diff``) in ``mode`` and sync header + N1 crumb (R-U1.14)."""
+        self.action_show_screen("diff")
+        self._diff_hub_mode = mode
+        set_mode = getattr(self, "_set_diff_hub_mode", None)
+        if callable(set_mode):
+            set_mode(mode)
+        for hdr in self.query("#diff_hub_header"):
+            setter = getattr(hdr, "set_active_mode", None)
+            if callable(setter):
+                setter(mode)
+        self._sync_top_menu()
+
+    def action_open_full_cal_compare(self) -> None:
+        """Open Compare Hub in Full Cal Set mode (R-U1.14)."""
+        self._open_compare_hub_mode("full_cal")
+
+    def action_open_a2l_compare(self) -> None:
+        """Open Compare Hub in A2L Compare mode (R-U1.14)."""
+        self._open_compare_hub_mode("a2l")
+
+    def action_open_mac_compare(self) -> None:
+        """Open Compare Hub in MAC Compare mode (R-U1.14)."""
+        self._open_compare_hub_mode("mac")
+
     def on_top_dropdown_action_selected(self, event: TopDropdown.ActionSelected) -> None:
         self._n1_open_group = None
         if event.action_id == "import_cdfx":
@@ -229,15 +335,22 @@ class NavigationMixin:
             self._sync_top_menu()
             return
         if event.action_id == "full_cal_compare":
-            self.action_show_screen("diff")
-            self._diff_hub_mode = "full_cal"
-            set_mode = getattr(self, "_set_diff_hub_mode", None)
-            if callable(set_mode):
-                set_mode("full_cal")
-            for hdr in self.query("#diff_hub_header"):
-                setter = getattr(hdr, "set_active_mode", None)
-                if callable(setter):
-                    setter("full_cal")
+            self._open_compare_hub_mode("full_cal")
+            return
+        if event.action_id == "reports_hub":
+            self.action_open_reports_hub()
+            return
+        if event.action_id == "split_join":
+            self.action_open_split_join_export()
+            return
+        if event.action_id == "operations":
+            open_ops = getattr(self, "action_operations_view", None)
+            if callable(open_ops):
+                open_ops()
+            self._sync_top_menu()
+            return
+        if event.action_id == "viewer_settings":
+            self.action_open_settings_menu()
             self._sync_top_menu()
             return
         self._sync_top_menu()
@@ -292,6 +405,12 @@ class NavigationMixin:
             seen_actions.add(action)
             if action == "help_quit":
                 entries.append(PaletteEntry("Quit", "quit"))
+                continue
+            if action == "page_down_context":
+                entries.append(PaletteEntry("Page+ (PgDn)", action))
+                continue
+            if action == "page_up_context":
+                entries.append(PaletteEntry("Page- (PgUp)", action))
                 continue
             entries.append(PaletteEntry(description, action))
         for label, action in self.EXTRA_PALETTE_ENTRIES:
@@ -381,7 +500,7 @@ class NavigationMixin:
             pass
         self._n1_open_group = None
         self.query_one(Rail).set_active(screen_key)
-        self._sync_top_menu()
+        self._sync_top_menu(rehome_subview=False)
         self._apply_empty_state()
         if screen_key == "diff":
             self._prefill_diff_variants()
@@ -482,7 +601,8 @@ class NavigationMixin:
                 - The ``^K`` palette entry "Split / Join / Export"
                 - ``action_show_screen`` (the reverse hide on any rail key)
         """
-        self._split_join_return_screen = self._active_screen_key
+        if self._active_screen_key in self.SCREEN_CONTAINER_IDS:
+            self._split_join_return_screen = self._active_screen_key
         for container_id in self.SCREEN_CONTAINER_IDS.values():
             self.query_one(f"#{container_id}").add_class("hidden")
         try:
@@ -493,6 +613,7 @@ class NavigationMixin:
         window.remove_class("hidden")
         self._active_screen_key = "split_join"
         window.refresh_window()
+        self._sync_top_menu(rehome_subview=False)
         self.refresh_bindings()
 
     def action_open_reports_hub(self) -> None:
@@ -544,10 +665,20 @@ class NavigationMixin:
         except Exception:
             pass
         self._refresh_reports_hub()
+        self._sync_top_menu(rehome_subview=False)
         try:
             self.query_one("#rpt_hub_table").focus()
         except Exception:
             pass
+
+    def _close_reports_hub(self) -> None:
+        """Close ``#screen_reports_hub`` back to the prior rail screen (R-U1.16, E3 F3)."""
+        target = (
+            self._active_screen_key
+            if self._active_screen_key in self.SCREEN_CONTAINER_IDS
+            else "workspace"
+        )
+        self.action_show_screen(target)
 
     def action_show_legend(self) -> None:
         """
@@ -649,8 +780,16 @@ class NavigationMixin:
         self.action_show_screen(event.key)
 
     def action_focus_palette(self) -> None:
-        """Open and focus the command-bar palette (``Ctrl+K`` — LLR-004.3)."""
+        """Open and focus the unified command palette (``Ctrl+K`` / ``Ctrl+P`` — R-U1.12)."""
+        if len(self.screen_stack) != 1:
+            return
+        if getattr(self, "_n1_open_group", None):
+            self._toggle_top_menu_group(None)
         self.query_one(CommandBar).open_palette()
+
+    def on_command_bar_palette_dismissed(self, event: CommandBar.PaletteDismissed) -> None:
+        """Restore live visible focus when Escape dismisses ``#command_palette`` (R-U1.13)."""
+        self._focus_activity_rail()
 
     def action_focus_find(self) -> None:
         """Focus the ACTIVE screen's own find input (``/`` — LLR-119.1)."""
@@ -759,11 +898,16 @@ class NavigationMixin:
             Used by:
                 - ``_rehome_focus_after_load``
         """
-        if widget.region.area <= 0:
+        if (
+            widget.region.area <= 0
+            or not widget.focusable
+            or widget.has_class("hidden")
+            or not widget.display
+        ):
             return True
         for ancestor in widget.ancestors:
-            if ancestor.id in self._WINDOW_CONTAINER_IDS:
-                return ancestor.has_class("hidden")
+            if ancestor.has_class("hidden") or not ancestor.display:
+                return True
         return False
 
     def _fallback_focus_target(self, target: Widget) -> Widget:
@@ -819,25 +963,129 @@ class NavigationMixin:
                     candidate.focusable
                     and candidate.region.area > 0
                     and not isinstance(candidate, (Input, TextArea))
+                    and not self._focus_needs_rehome(candidate)
                 ):
                     return candidate
+            for empty_panel in window.query(EmptyStatePanel):
+                if (
+                    empty_panel.region.area > 0
+                    and not empty_panel.has_class("hidden")
+                    and empty_panel.display
+                ):
+                    empty_panel.can_focus = True
+                    return empty_panel
         try:
-            rail = self.query_one(Rail)
+            rail_slot = self.query_one("#rail_slot")
+            if rail_slot.display and rail_slot.region.area > 0:
+                rail = self.query_one(Rail)
+                for item in rail.query(RailItem):
+                    if item.has_class("-active") and item.region.area > 0:
+                        return item
         except Exception:
-            # Inc 10a (E5, SE5-5): a landing that runs during teardown finds
-            # no rail; it must not raise at exit.
-            return target
-        for item in rail.query(RailItem):
-            if item.has_class("-active"):
-                return item
+            pass
         return target
+
+    def _resolve_subview_focus_target(self) -> "Widget | None":
+        """Return a visible focusable widget inside Reports Hub, Compare Hub, or Patch
+        CDFX subviews when shown, preferring non-Input controls first so single-key
+        bindings stay live (R-U1.9, R-U1.16, E3 F2/F6)."""
+        panel_selector: Optional[str] = None
+        try:
+            rh = self.query_one("#screen_reports_hub")
+            if not rh.has_class("hidden") and rh.display and rh.region.area > 0:
+                try:
+                    tbl = self.query_one("#rpt_hub_table")
+                    if (
+                        tbl.focusable
+                        and tbl.region.area > 0
+                        and not self._focus_needs_rehome(tbl)
+                    ):
+                        return tbl
+                except Exception:
+                    pass
+                panel_selector = "#report_hub_panel"
+        except Exception:
+            pass
+        if panel_selector is None and self._active_screen_key == "diff":
+            mode = getattr(self, "_diff_hub_mode", "images") or "images"
+            if mode != "images":
+                panel_selector = {
+                    "full_cal": "#full_cal_compare_panel",
+                    "a2l": "#a2l_compare_panel",
+                    "mac": "#mac_compare_panel",
+                }.get(mode)
+        elif panel_selector is None and self._active_screen_key == "patch":
+            try:
+                cdfx = self.query_one("#cdfx_import_panel")
+                if not cdfx.has_class("hidden") and cdfx.display:
+                    panel_selector = "#cdfx_import_panel"
+            except Exception:
+                panel_selector = None
+        if panel_selector is None:
+            return None
+        try:
+            panel = self.query_one(panel_selector)
+        except Exception:
+            return None
+        if panel.has_class("hidden") or not panel.display or panel.region.area <= 0:
+            return None
+        first_any: Optional[Widget] = None
+        for candidate in panel.query(Widget):
+            if (
+                candidate.focusable
+                and candidate.region.area > 0
+                and not self._focus_needs_rehome(candidate)
+            ):
+                if not isinstance(candidate, (Input, TextArea)):
+                    return candidate
+                if first_any is None:
+                    first_any = candidate
+        if first_any is not None:
+            return first_any
+        if panel.focusable and panel.region.area > 0:
+            return panel
+        return None
+
+    def _rehome_hidden_focus_after_subview(self, *, layout_waits: int = 2) -> None:
+        """Re-home focus off any widget hidden by a Compare Hub or Patch CDFX subview
+        switch without stealing focus from modals or an open ``#n1_dropdown`` (R-U1.9, E3 F2)."""
+        if self._load_tree_gone() or getattr(self, "_n1_open_group", None):
+            return
+        try:
+            for dd in self.query("#n1_dropdown"):
+                if dd.has_class("-open"):
+                    return
+            focused = self.default_screen.focused
+        except Exception:
+            return
+        if focused is not None and not self._focus_needs_rehome(focused):
+            return
+        target = self._resolve_focus_target()
+        if (
+            target is None
+            or not target.focusable
+            or target.region.area <= 0
+            or self._focus_needs_rehome(target)
+        ):
+            if layout_waits > 0:
+                self.call_after_refresh(
+                    self._rehome_hidden_focus_after_subview,
+                    layout_waits=layout_waits - 1,
+                )
+            return
+        try:
+            target.screen.set_focus(target)
+        except Exception:
+            return
+        self._note_focus_landing(target)
 
     def _resolve_focus_target(self) -> "Widget | None":
         """
         Summary:
-            Resolve the active window's focus landing widget: the declared
+            Resolve the active window's focus landing widget: active subview
+            control when a subview panel is shown (R-U1.9), else the declared
             target (``_FOCUS_TARGETS``) when it is focusable and paints a
-            region, else the empty-state fallback
+            visible region, else the empty-state fallback
             (``_fallback_focus_target``).
 
         Args:
@@ -849,10 +1097,15 @@ class NavigationMixin:
 
         Dependencies:
             Uses:
-                - ``_FOCUS_TARGETS`` / ``_fallback_focus_target``
+                - ``_resolve_subview_focus_target`` / ``_FOCUS_TARGETS`` /
+                  ``_fallback_focus_target``
             Used by:
-                - ``_rehome_focus_after_load``
+                - ``_rehome_focus_after_load`` / ``_land_focus`` /
+                  ``_focus_activity_rail`` / ``_rehome_hidden_focus_after_subview``
         """
+        sub_target = self._resolve_subview_focus_target()
+        if sub_target is not None:
+            return sub_target
         target_id = self._FOCUS_TARGETS.get(self._active_screen_key)
         if target_id is None:
             return None
@@ -862,10 +1115,10 @@ class NavigationMixin:
             # Before mount there is no tree to focus into (TC-B78-41's
             # no-op shape, matching `_focus_local_input`).
             return None
-        if not target.focusable or target.region.area <= 0:
+        if not target.focusable or target.region.area <= 0 or self._focus_needs_rehome(target):
             # R2-4: a target that is painted but not focusable (a disabled
-            # widget) would still be a silent ``set_focus`` no-op — fall
-            # back exactly like a zero-area (empty-state) target.
+            # widget) or sits inside a hidden subview would still be a silent
+            # ``set_focus`` no-op — fall back to a visible control or EmptyStatePanel.
             target = self._fallback_focus_target(target)
         return target
 
@@ -1026,7 +1279,10 @@ class NavigationMixin:
             return
         if focused is None:
             return
-        if not isinstance(focused, RailItem) and focused is not self._focus_landing_fallback:
+        if (
+            not isinstance(focused, (RailItem, EmptyStatePanel))
+            and focused is not self._focus_landing_fallback
+        ):
             return
         try:
             target = self.query_one(f"#{self._FOCUS_TARGETS[switch]}")
@@ -1252,6 +1508,22 @@ class NavigationMixin:
             return False
         return focused in command_bar.query(Input)
 
+    def _diff_ab_panel_claims_bracket(self) -> bool:
+        """Return True iff ``#ab_diff_panel`` in ``images`` mode actively handles ``]`` (R-U1.22, E3 F2)."""
+        mode = getattr(self, "_diff_hub_mode", "images") or "images"
+        if mode != "images":
+            return False
+        try:
+            ab = self.query_one("#ab_diff_panel")
+        except Exception:
+            return False
+        if ab.has_class("hidden") or not ab.display or ab.region.area <= 0:
+            return False
+        focused = self.focused
+        if focused is None or (focused is not ab and ab not in focused.ancestors):
+            return False
+        return ab.check_action("page_window_down", ()) is True
+
     def on_key(self, event: events.Key) -> None:
         """
         Summary:
@@ -1296,39 +1568,69 @@ class NavigationMixin:
         # in the application. Gating on the id set makes the handler narrow by
         # PREDICATE rather than by placement — it cannot fire anywhere else.
         #
-        # PALETTE DISPOSITION, written rather than inherited, as LLR-119.3
-        # requires. The palette has NO `escape`-to-close: `command_bar.py`
-        # declares no `BINDINGS` and handles no `escape`; re-executed at this
-        # increment, `ctrl+k` then `escape` leaves `palette_is_open` True. The
-        # spec's own suggested justification for deferring -- "the bar is being
-        # deleted anyway" -- is FALSE: `HLR-118` deletes `#command_bar_row`,
-        # while `#command_bar_slot` and `#command_bar` SURVIVE to host the
-        # palette, so the gap outlives Lane 1 rather than dissolving with it.
-        #
-        # Deferred anyway, for the reason that does hold: closing it is a new
-        # capability on a DIFFERENT widget, outside HLR-119's statement, and it
-        # needs its own requirement rather than being smuggled in beside this
-        # one. Registered as a carry. What this handler does guarantee is that
-        # it cannot make the palette's behaviour worse OR appear better: the
-        # palette's focused widget is `#palette_input`, which is not in the
-        # target set, so `escape` there is untouched -- asserted, not assumed.
-        if event.key in self._N1_ALT_GROUPS:
-            event.stop()
-            event.prevent_default()
-            self._toggle_top_menu_group(self._N1_ALT_GROUPS[event.key])
-            return
-        if event.key == "escape":
-            if getattr(self, "_n1_open_group", None):
+        # PALETTE DISPOSITION (Batch U1 Inc 3, R-U1.13, E3 F5, E5-4):
+        # The batch-79 carry is now closed under Design B: ``CommandBar.on_key``
+        # closes ``#command_palette`` on ``escape`` and posts ``PaletteDismissed``
+        # while focused inside the palette, and the first ``escape`` branch below
+        # handles an open-but-unfocused ``#command_palette`` ahead of
+        # ``#n1_dropdown`` and ``_FIND_GOTO_INPUT_IDS`` (all guarded on
+        # ``len(self.screen_stack) == 1``).
+        if len(self.screen_stack) == 1:
+            if (
+                event.key == "right_square_bracket"
+                and self._active_screen_key == "diff"
+                and not isinstance(self.focused, (Input, TextArea))
+            ):
+                try:
+                    diff_visible = self._is_layout_visible("#screen_diff")
+                except Exception:
+                    diff_visible = False
+                if diff_visible and not self._diff_ab_panel_claims_bracket():
+                    event.stop()
+                    event.prevent_default()
+                    return
+            if event.key in self._N1_ALT_GROUPS:
                 event.stop()
                 event.prevent_default()
-                self._toggle_top_menu_group(None)
-                self._focus_activity_rail()
+                self._toggle_top_menu_group(self._N1_ALT_GROUPS[event.key])
                 return
-            focused = self.focused
-            if isinstance(focused, Input) and focused.id in self._FIND_GOTO_INPUT_IDS:
-                self.set_focus(None)
-                event.stop()
-            return
+            if event.key == "escape":
+                try:
+                    bar = self.query_one(CommandBar)
+                except Exception:
+                    bar = None
+                if bar is not None and bar.palette_is_open:
+                    event.stop()
+                    event.prevent_default()
+                    bar.close_palette()
+                    self._focus_activity_rail()
+                    return
+                if getattr(self, "_n1_open_group", None):
+                    event.stop()
+                    event.prevent_default()
+                    self._toggle_top_menu_group(None)
+                    self._focus_activity_rail()
+                    return
+                focused = self.focused
+                if isinstance(focused, Input) and focused.id in self._FIND_GOTO_INPUT_IDS:
+                    event.stop()
+                    event.prevent_default()
+                    target = self._resolve_focus_target()
+                    if (
+                        target is not None
+                        and target.focusable
+                        and target.region.area > 0
+                        and target.id not in self._FIND_GOTO_INPUT_IDS
+                        and not self._focus_needs_rehome(target)
+                    ):
+                        try:
+                            target.screen.set_focus(target)
+                            self._note_focus_landing(target)
+                        except Exception:
+                            self.set_focus(None)
+                    else:
+                        self.set_focus(None)
+                return
 
         if event.key not in self._COMMAND_BAR_SUPPRESSED_KEYS:
             return

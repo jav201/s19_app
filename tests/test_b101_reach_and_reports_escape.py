@@ -198,6 +198,10 @@ def _toolkit_binding_actions(name: str) -> frozenset:
                 match = _ACTION_STRING.fullmatch(action.strip())
                 if match:
                     found.add(match.group(1))
+    # Textual's App injects COMMAND_PALETTE_BINDING -> "command_palette" via
+    # ENABLE_COMMAND_PALETTE rather than App.BINDINGS (Batch U1 Inc 4, R-U1.18).
+    if getattr(cls, "ENABLE_COMMAND_PALETTE", False) and hasattr(cls, "action_command_palette"):
+        found.add("command_palette")
     return frozenset(found)
 
 

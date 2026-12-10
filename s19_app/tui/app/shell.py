@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import time
 from typing import Mapping, Optional, Sequence
-from textual.widgets import ProgressBar, TextArea
+from textual.widgets import Button, ProgressBar, TextArea
 from rich.text import Text
 from ...utils import safe_text
 from ..os_clipboard_input import OsClipboardInput
@@ -160,17 +160,43 @@ class ShellMixin:
         self._render_log_lines()
 
     def _render_log_lines(self) -> None:
-        lines = list(self.log_lines)
+        lines = [safe_text(entry).plain for entry in self.log_lines]
         while len(lines) < 4:
             lines.insert(0, "")
         self.query_one("#log_line_1", deps.Label).update(lines[-4])
         self.query_one("#log_line_2", deps.Label).update(lines[-3])
         self.query_one("#log_line_3", deps.Label).update(lines[-2])
         self.query_one("#log_line_4", deps.Label).update(lines[-1])
+        self._sync_log_toggle_label()
+
+    def _sync_log_toggle_label(self) -> None:
+        """Sync #status_log_toggle plain Text label with buffered log count and chevron (R-U1.3.1/R-U1.4)."""
+        toggle = self.query_one_optional("#status_log_toggle", Button)
+        if toggle is None:
+            return
+        drawer = self.query_one_optional("#status_log_drawer")
+        is_open = bool(drawer is not None and drawer.has_class("-open"))
+        count = sum(1 for entry in self.log_lines if safe_text(str(entry)).plain.strip())
+        toggle.label = Text(f"Log ({count}) {'▾' if is_open else '▴'}")
+
+    def action_toggle_log_drawer(self, open_state: Optional[bool] = None) -> bool:
+        """Toggle or set the collapsible #status_log_drawer state via CSS class only (R-U1.3.1/R-U1.3.2)."""
+        drawer = self.query_one_optional("#status_log_drawer")
+        if drawer is None:
+            return False
+        target = (not drawer.has_class("-open")) if open_state is None else bool(open_state)
+        drawer.set_class(target, "-open")
+        self._sync_log_toggle_label()
+        return target
 
     def set_progress(self, value: int, message: Optional[str] = None) -> None:
         bar = self.query_one("#progress_bar", ProgressBar)
         bar.update(total=100, progress=max(0, min(100, value)))
+        is_busy = bool(self._busy.runs)
+        bar.set_class(is_busy, "-busy")
+        status_line = self.query_one_optional("#status_line")
+        if status_line is not None:
+            status_line.set_class(is_busy, "-busy")
         if message:
             self.set_status(message)
 

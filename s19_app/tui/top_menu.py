@@ -24,7 +24,19 @@ from textual.widgets import Button, Static
 
 from .insight_style import CYAN, DGRAY, GREEN, VALUE
 
-_ANSI_CSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-9;?]*[ -/]*[@-~]")
+
+#: Compact menubar threshold (viewport columns; < 100 switches to 80-col compact layout).
+_COMPACT_WIDTH_THRESHOLD = 100
+
+#: Compact group button labels used below ``_COMPACT_WIDTH_THRESHOLD`` cols (R-U1.8.2).
+_COMPACT_GROUP_LABELS: dict[str, str] = {
+    "work": "Work",
+    "inspect": "Inspect",
+    "calibrate": "Calib",
+    "flows": "Flows",
+}
 
 #: Horizontal offset (columns) for anchoring each group's floating dropdown.
 GROUP_DROPDOWN_OFFSETS: dict[str, int] = {
@@ -36,9 +48,12 @@ GROUP_DROPDOWN_OFFSETS: dict[str, int] = {
 
 
 def _scrub_plain(raw: str) -> str:
-    """Strip ANSI CSI sequences and C0/C1 control characters (C-17)."""
-    cleaned = _ANSI_CSI_RE.sub("", str(raw))
-    return "".join(ch for ch in cleaned if ord(ch) >= 32 and ord(ch) != 127)
+    """Strip ANSI OSC, 7-bit/8-bit CSI sequences, and C0/DEL/C1 controls (C-17)."""
+    cleaned = _ANSI_OSC_RE.sub("", str(raw))
+    cleaned = _ANSI_CSI_RE.sub("", cleaned)
+    return "".join(
+        ch for ch in cleaned if ord(ch) >= 32 and ord(ch) != 127 and not (0x80 <= ord(ch) <= 0x9F)
+    )
 
 
 @dataclass(frozen=True)
@@ -132,8 +147,12 @@ ALL_SCREENS: tuple[NavScreen, ...] = tuple(sc for grp in NAV_GROUPS for sc in gr
 
 #: Quick sub-view actions exposed inside N1 group dropdowns without altering NAV_GROUPS 1:1 parity.
 NAV_GROUP_ACTIONS: tuple[NavAction, ...] = (
+    NavAction("operations", "work", "◈", "Operations", "Bulk ops"),
+    NavAction("viewer_settings", "work", "≡", "Viewer settings", "Page sizes"),
     NavAction("full_cal_compare", "inspect", "★", "Full Cal Set", "S19+A2L+MAC"),
     NavAction("import_cdfx", "calibrate", "⇩", "Import CDFX", "CDFX->Patch"),
+    NavAction("split_join", "calibrate", "⊞", "Split / Join", "Export ranges"),
+    NavAction("reports_hub", "flows", "▤", "Reports Hub", "7 reports"),
 )
 
 
@@ -166,6 +185,8 @@ class TopMenuBar(Horizontal):
         width: 1fr;
         height: 1;
         padding: 0 1;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
     }
     TopMenuBar .n1-util {
         width: auto;
@@ -174,6 +195,19 @@ class TopMenuBar(Horizontal):
         border: none;
         padding: 0 1;
         margin-left: 1;
+    }
+    TopMenuBar.-compact {
+        padding: 0;
+    }
+    TopMenuBar.-compact .n1-menu-btn {
+        min-width: 0;
+        padding: 0 1;
+        margin-right: 0;
+    }
+    TopMenuBar.-compact .n1-util {
+        min-width: 0;
+        padding: 0 1;
+        margin-left: 0;
     }
     """
 
@@ -192,17 +226,53 @@ class TopMenuBar(Horizontal):
 
     def compose(self) -> ComposeResult:
         for grp in NAV_GROUPS:
-            yield Button(
+            btn = Button(
                 Text(f"{grp.glyph} {grp.label} ▾"),
                 id=f"n1_grp_{grp.id}",
                 classes="n1-menu-btn",
                 compact=True,
             )
+            btn.can_focus = False
+            yield btn
         yield Static("", id="n1_crumb", markup=False)
-        yield Button(Text("? Help"), id="n1_help", classes="n1-util", compact=True)
+        help_btn = Button(Text("? Help"), id="n1_help", classes="n1-util", compact=True)
+        help_btn.can_focus = False
+        yield help_btn
         folder_btn = Button(Text(""), id="n1_folder", classes="n1-util", compact=True)
+        folder_btn.can_focus = False
         folder_btn.display = False
         yield folder_btn
+
+    def _is_compact_width(self, width_override: Optional[int] = None) -> bool:
+        """Return True when padding-invariant bar width is strictly below 100 cols (E3 F3)."""
+        width = width_override if (width_override is not None and width_override > 0) else self.outer_size.width
+        if width <= 0 and self.is_attached:
+            width = self.app.size.width
+        return 0 < width < _COMPACT_WIDTH_THRESHOLD
+
+    def on_resize(self, event: events.Resize) -> None:
+        """Re-sync compact vs wide labels when crossing the 100-col threshold (E3 F3)."""
+        if not hasattr(self, "_last_active"):
+            return
+        open_grp = getattr(self, "_last_open", None)
+        if open_grp and self.is_attached and event.size.width > 0:
+            base_x = min(
+                GROUP_DROPDOWN_OFFSETS.get(open_grp, 1),
+                max(0, event.size.width - 44),
+            )
+            for dd in self.app.query("#n1_dropdown"):
+                if dd.has_class("-open"):
+                    dd.styles.offset = (base_x, 1)
+        want_compact = self._is_compact_width(event.size.width)
+        if want_compact != self.has_class("-compact"):
+            self.sync(
+                self._last_active,
+                getattr(self, "_last_open", None),
+                badges=getattr(self, "_last_badges", None),
+                folder_label=getattr(self, "_last_folder", None),
+                subview=getattr(self, "_last_subview", None),
+                _width_override=event.size.width,
+            )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         bid = event.button.id or ""
@@ -223,6 +293,8 @@ class TopMenuBar(Horizontal):
         badges: Optional[Mapping[str, str]] = None,
         folder_label: Optional[str] = None,
         subview: Optional[str] = None,
+        *,
+        _width_override: Optional[int] = None,
     ) -> None:
         """Synchronize active/open group highlights, breadcrumb, sub-view, live badge, and folder chip."""
         self._last_active = active_screen
@@ -231,32 +303,60 @@ class TopMenuBar(Horizontal):
         self._last_folder = folder_label
         self._last_subview = subview
 
-        act_grp = group_for_screen(active_screen)
+        compact = self._is_compact_width(_width_override)
+        self.set_class(compact, "-compact")
+
+        clean_sub = _scrub_plain(subview).strip() if subview else ""
+        if clean_sub == "Reports Hub":
+            act_grp = GROUP_BY_ID["flows"]
+        elif active_screen == "split_join":
+            act_grp = GROUP_BY_ID["calibrate"]
+        else:
+            act_grp = group_for_screen(active_screen)
         sc = SCREEN_BY_KEY.get(active_screen)
         for grp in NAV_GROUPS:
+            grp_lbl = (
+                _COMPACT_GROUP_LABELS.get(grp.id, grp.label)
+                if compact
+                else f"{grp.glyph} {grp.label} ▾"
+            )
             for btn in self.query(f"#n1_grp_{grp.id}"):
+                btn.label = Text(grp_lbl)
                 btn.set_class(grp.id == act_grp.id and open_group != grp.id, "-active-grp")
                 btn.set_class(open_group == grp.id, "-open-grp")
 
         crumb = Text()
         crumb.append("│ ", style=DGRAY)
-        if sc is not None:
-            crumb.append(f"{sc.glyph} {sc.label}", style=f"bold {VALUE}")
-            clean_sub = _scrub_plain(subview).strip() if subview else ""
+        if clean_sub == "Reports Hub":
+            crumb.append("▤ Reports Hub", style=f"bold {VALUE}")
+        elif active_screen == "split_join":
+            sj_name = "Split / Join" if compact else "Split / Join / Export"
+            crumb.append(f"⊞ {sj_name}", style=f"bold {VALUE}")
+        elif sc is not None:
+            sc_name = sc.short if compact else sc.label
+            crumb.append(f"{sc.glyph} {sc_name}", style=f"bold {VALUE}")
             if clean_sub:
                 crumb.append(" › ", style=DGRAY)
                 crumb.append(clean_sub, style=f"bold {CYAN}")
-            raw_badge = (badges or {}).get(sc.key, "")
-            clean_badge = _scrub_plain(raw_badge).strip() if raw_badge else ""
-            if clean_badge:
-                badge_style = GREEN if "staged" in clean_badge.lower() else CYAN
-                crumb.append("  · ", style=DGRAY)
-                crumb.append(clean_badge, style=badge_style)
-        crumb.append("   Alt+1..4 · ^K", style=DGRAY)
+            if not compact:
+                raw_badge = (badges or {}).get(sc.key, "")
+                clean_badge = _scrub_plain(raw_badge).strip() if raw_badge else ""
+                if clean_badge:
+                    badge_style = GREEN if "staged" in clean_badge.lower() else CYAN
+                    crumb.append("  · ", style=DGRAY)
+                    crumb.append(clean_badge, style=badge_style)
+        if not compact:
+            crumb.append("   Alt+1..4 · ^K", style=DGRAY)
         for c in self.query("#n1_crumb"):
             c.update(crumb)
 
+        help_lbl = "?" if compact else "? Help"
+        for btn in self.query("#n1_help"):
+            btn.label = Text(help_lbl)
+
         clean_folder = _scrub_plain(folder_label).strip() if folder_label else ""
+        if compact and clean_folder:
+            clean_folder = clean_folder.removeprefix("Open ").strip() or clean_folder
         for btn in self.query("#n1_folder"):
             if clean_folder:
                 btn.label = Text(clean_folder)
@@ -285,7 +385,7 @@ class TopDropdown(Vertical):
         width: 44;
         height: auto;
         padding: 0 1;
-        offset: 1 2;
+        offset: 1 1;
     }
     TopDropdown.-open {
         display: block;
@@ -396,7 +496,10 @@ class TopDropdown(Vertical):
     ) -> None:
         """Update visible items, anchor offset, title, and live badges for ``group_id``."""
         grp = GROUP_BY_ID[group_id]
-        self.styles.offset = (GROUP_DROPDOWN_OFFSETS.get(group_id, 1), 2)
+        base_x = GROUP_DROPDOWN_OFFSETS.get(group_id, 1)
+        if self.is_attached and self.app.size.width > 0:
+            base_x = min(base_x, max(0, self.app.size.width - 44))
+        self.styles.offset = (base_x, 1)
         self.border_title = f"{grp.glyph} {grp.label.upper()} ({grp.hotkey})"
         self.border_subtitle = "Esc close · 1..0 direct"
         for g in NAV_GROUPS:

@@ -5182,3 +5182,198 @@ StagingSheet #v2_verdict {
 #cdfx_exp_footer Button.cdfx-exp-foot-btn:focus {
     text-style: bold underline;
 }
+
+/* Batch U1 Inc 1 — Variant B Balanced Workbench shell chrome (R-U1.1..R-U1.6)
+ * Appended strictly after the b514b07 guarded prefix; uses Calm Dark variables only
+ * (zero new raw #RRGGBB literals). */
+Screen {
+    padding: 0;
+}
+
+Header {
+    display: none;
+}
+
+#workspace_status_bar {
+    border-top: none;
+    height: auto;
+    background: $bg-panel;
+    padding: 0 1;
+}
+
+#status_line {
+    height: 1;
+    width: 100%;
+}
+
+#status_line.-busy #status_context {
+    display: none;
+}
+
+#progress_bar {
+    display: none;
+    width: auto;
+    height: 1;
+    margin-top: 0;
+    padding: 0 1;
+}
+
+#progress_bar.-busy {
+    display: block;
+}
+
+#progress_bar Bar {
+    width: 12;
+}
+
+#status_log_toggle {
+    width: auto;
+    min-width: 0;
+    height: 1;
+    border: none;
+    padding: 0 1;
+    margin-left: 1;
+    background: $odd-row;
+    color: $accent-calm;
+}
+
+#status_log_toggle:hover {
+    background: $rule;
+    color: $fg-base;
+}
+
+#status_log_drawer {
+    display: none;
+    height: auto;
+    width: 100%;
+    background: $odd-row;
+}
+
+#status_log_drawer.-open {
+    display: block;
+}
+
+#status_log_drawer Label {
+    height: 1;
+    width: 100%;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#validation_issues_filters {
+    padding-top: 0;
+    height: 1;
+}
+
+#validation_issues_filters Button {
+    height: 1;
+    min-height: 1;
+    min-width: 0;
+    border: none;
+    padding: 0 1;
+}
+
+/* ============================================================================
+ * Batch U1 Inc 2 — Focus Architecture, Dual-Channel Cues & Compact Menubar
+ * (R-U1.8.2, R-U1.10, R-U1.11; appended strictly after Inc 1, Calm Dark tokens
+ * only, zero raw hex literals, zero unscoped global Button:focus override)
+ * ============================================================================ */
+
+TopMenuBar.-compact {
+    padding: 0;
+}
+
+TopMenuBar.-compact .n1-menu-btn {
+    min-width: 0;
+    padding: 0 1;
+    margin-right: 0;
+}
+
+TopMenuBar.-compact .n1-util {
+    min-width: 0;
+    padding: 0 1;
+    margin-left: 0;
+}
+
+#mac_page_controls {
+    layout: horizontal;
+    height: 1;
+    width: 100%;
+}
+
+#mac_page_controls Button {
+    height: 1;
+    min-height: 1;
+    min-width: 0;
+    border: none;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#mac_page_controls Button:focus,
+#validation_issues_filters Button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#empty_state_panel:focus,
+EmptyStatePanel:focus {
+    background: $odd-row;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+#patch_editor_panel:focus,
+#check_editor_panel:focus,
+#flow_panel:focus,
+#fx_panel:focus,
+#memory_map_panel:focus {
+    border-left: thick $accent-calm;
+}
+
+#checks_grouped:focus {
+    border: heavy $accent-calm;
+    background: $bg-panel;
+}
+
+#validation_issues_groups:focus,
+#patch_sheet_body:focus,
+#mac_records_list:focus,
+#hex_scroll:focus,
+#a2l_scroll:focus,
+#alt_hex_scroll:focus,
+#mac_hex_scroll:focus,
+#check_pane_json:focus,
+.map-region-scroll:focus {
+    background: $odd-row;
+    background-tint: $accent-calm 10%;
+}
+
+.map-region-row:focus,
+.map-region-row.map-region-selected:focus {
+    background: $odd-row;
+    text-style: bold underline;
+}
+
+.issue-row:focus,
+.issue-row:focus Static {
+    background: $odd-row;
+    text-style: bold underline;
+}
+
+#ws_left:focus-within,
+#ws_center:focus-within,
+#ws_right:focus-within {
+    border: tall $accent-calm;
+    border-title-color: $accent-calm;
+}
+
+#issues_list_stack:focus-within,
+#patch_editor_panel #patch_sheet_win:focus-within,
+#patch_editor_panel #patch_inspector:focus-within,
+#check_left_column:focus-within,
+#check_right_column:focus-within {
+    border: heavy $accent-calm;
+    border-title-color: $accent-calm;
+}

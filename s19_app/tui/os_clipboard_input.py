@@ -76,6 +76,7 @@ from typing import Callable, Optional
 from textual import events
 from textual.actions import SkipAction
 from textual.app import App
+from textual.binding import Binding
 from textual.widgets import Input
 
 from s19_app.utils import _CONTROL_SCRUB
@@ -1170,6 +1171,10 @@ class OsClipboardInput(Input):
         Used by:
             - :class:`s19_app.tui.screens.LoadDialog` (``#load_path``)
     """
+
+    BINDINGS = [
+        Binding("ctrl+a", "select_all", "Select all", show=False),
+    ]
 
     # The cursor at a press that gave this box the focus (written by
     # ``focus_on_click``, read and cleared by ``_on_mouse_down``): ``None``

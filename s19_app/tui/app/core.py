@@ -6,6 +6,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 from textual import events
+from rich.text import Text
 from textual.actions import SkipAction
 from textual.app import App, ComposeResult
 from textual.geometry import Offset
@@ -29,7 +30,7 @@ from ...validation import ValidationIssue, ValidationReport
 from ..services.change_service import ChangeService
 from ..services.report_addendum import DeclaredRegion
 from ..services.manifest_writer import ManifestVerifyResult
-from ..window_help import KeyBar
+from ..window_help import KeyBar, WindowSection
 from ..segment_split_view import SplitJoinWindow
 from ..services.variant_execution_service import LoadAnnouncement, VariantExecutionResult
 from ..workspace import ensure_workarea, setup_logging
@@ -571,7 +572,8 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
                 self._compose_screen_checks(),
                 self._compose_screen_crc_designer(),
                 self._compose_screen_split_join(),
-                Container(
+                WindowSection(
+                    "reports",
                     ReportHubPanel(),
                     id="screen_reports_hub",
                     classes="db-screen hidden",
@@ -602,25 +604,24 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
             # clobber the context on their next write.
             Horizontal(
                 deps.Label("Ready.", id="status_text", markup=False),
+                # OBS-12a-1 + Batch U1 Inc 1 (R-U1.2.1/R-U1.2.2): inline busy-only
+                # progress bar inside #status_line; hidden while idle.
+                ProgressBar(total=100, id="progress_bar", show_eta=False),
                 # LLR-120.4: written only via `safe_text`, so this constructor
                 # arg is the sentinel, never file-derived text.
                 deps.Label("", id="status_context", markup=False),
+                self._make_log_toggle_button(),
                 id="status_line",
             ),
-            # OBS-12a-1: no Textual ETA beside the seam's elapsed time.
-            ProgressBar(total=100, id="progress_bar", show_eta=False),
-            # batch-33 (LLR-051.8, C-17): the log lines render FILE-DERIVED
-            # text (issue messages embedding verbatim {kind!r}/{fmt!r}/... ,
-            # check reasons) — markup=False at CONSTRUCTION is the single
-            # funnel scrub, applied AFTER the 50-char cap in
-            # `_append_log_line` (never pre-escape: the cap would bisect
-            # escape sequences). Closes the pre-existing CHG-KIND-UNKNOWN
-            # class (five sibling messages). No caller uses intended markup
-            # (repo-wide grep: zero Rich tags reach set_status).
-            deps.Label("", id="log_line_1", markup=False),
-            deps.Label("", id="log_line_2", markup=False),
-            deps.Label("", id="log_line_3", markup=False),
-            deps.Label("", id="log_line_4", markup=False),
+            # Batch U1 Inc 1 (R-U1.3.1/R-U1.4): collapsible log drawer; #log_line_1..4
+            # remain mounted with markup=False so log history stays intact at 0 idle rows.
+            Container(
+                deps.Label("", id="log_line_1", markup=False),
+                deps.Label("", id="log_line_2", markup=False),
+                deps.Label("", id="log_line_3", markup=False),
+                deps.Label("", id="log_line_4", markup=False),
+                id="status_log_drawer",
+            ),
             id="workspace_status_bar",
         )
         # batch-97 Inc-8 (HLR-150, D26): the two-row key bar replaces the
@@ -922,6 +923,9 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         ("Split / Join / Export", "open_split_join_export"),
         ("Import CDFX...", "open_cdfx_import"),
         ("Reports Hub", "open_reports_hub"),
+        ("Full Cal Set Compare", "open_full_cal_compare"),
+        ("A2L Compare", "open_a2l_compare"),
+        ("MAC Compare", "open_mac_compare"),
     )
 
     def check_action(self, action: str, parameters: tuple) -> Optional[bool]:
@@ -1101,9 +1105,22 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
     #:
     #: `TC-B79-02` asserts this inset against the live tree at all three sizes,
     #: so a layout change reddens instead of silently re-clipping.
-    _CONTEXT_BAR_INSET = 4
+    #: Batch U1 Inc 1 (R-U1.1/R-U1.6): `Screen { padding: 0; }` reduces inset from 4 to 2
+    #: (only `#workspace_status_bar`'s own 2-col horizontal padding remains).
+    _CONTEXT_BAR_INSET = 2
+
+    @staticmethod
+    def _make_log_toggle_button() -> Button:
+        """Build the non-focusable compact status-ribbon log drawer toggle (R-U1.3.1)."""
+        toggle = Button(Text("Log (0) ▴"), id="status_log_toggle", compact=True)
+        toggle.can_focus = False
+        return toggle
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "status_log_toggle":
+            event.stop()
+            self.action_toggle_log_drawer()
+            return
         # The Direction B restyle retires the `#view_bar` button bar
         # (view_hex/a2l/mac_button, settings_button) — rail items 1-3
         # supersede the view-toggle buttons (LLR-004.4 / A-07).
@@ -1231,7 +1248,8 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
               before a possible copy; a valid button-3 release with the same
               offset/screen/widget and non-empty text calls
               ``copy_to_clipboard`` once.
-            - Every path ends with exactly one ``await super().on_event``.
+            - Every path except the default-screen non-forwarded ``ctrl+j``
+              log-drawer shortcut ends with exactly one ``await super().on_event``.
 
         Dependencies:
             Uses:
@@ -1241,6 +1259,16 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
             Used by:
                 - Textual driver event dispatch
         """
+        if (
+            isinstance(event, events.Key)
+            and len(self.screen_stack) == 1
+            and not event.is_forwarded
+            and event.key == "ctrl+j"
+        ):
+            event.stop()
+            event.prevent_default()
+            self.action_toggle_log_drawer()
+            return
         if isinstance(event, events.MouseDown) and not event.is_forwarded:
             self._right_gesture = None
             if event.button == 3:
@@ -1278,6 +1306,29 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
                 if widget is candidate.widget:
                     self.copy_to_clipboard(candidate.text)
         await super().on_event(event)
+
+    def action_command_palette(self) -> None:
+        """Route Textual's ``ctrl+p`` command-palette binding into the single unified
+        ``#command_palette`` (Design B, R-U1.12, E3 F11) while staying inert under modals."""
+        if len(self.screen_stack) == 1:
+            self.action_focus_palette()
+
+    def key_escape(self, event: events.Key) -> None:
+        """Dismiss visible ``#screen_reports_hub`` (R-U1.16) or collapse an open
+        ``#status_log_drawer`` (R-U1.3.2) on ``Escape`` after all higher-precedence
+        modals, ``#command_palette``, ``#n1_dropdown``, find/go-to inputs, and
+        widget ``Escape`` ``BINDINGS`` have declined the key."""
+        if len(self.screen_stack) != 1 or getattr(self, "_n1_open_group", None):
+            return
+        reports_hub = self.query_one_optional("#screen_reports_hub")
+        if reports_hub is not None and not reports_hub.has_class("hidden"):
+            event.stop()
+            self._close_reports_hub()
+            return
+        drawer = self.query_one_optional("#status_log_drawer")
+        if drawer is not None and drawer.has_class("-open"):
+            event.stop()
+            self.action_toggle_log_drawer(open_state=False)
 
     def action_help_quit(self) -> None:
         """

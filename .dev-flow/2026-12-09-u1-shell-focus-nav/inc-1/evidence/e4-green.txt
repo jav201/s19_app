@@ -1,0 +1,20 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 9 items
+
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_1_zero_screen_padding_and_hidden_header PASSED [ 11%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_1_idle_status_ribbon_is_one_row_bar_hidden PASSED [ 22%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_2_busy_inline_bar_fits_80_cols_zero_jump PASSED [ 33%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_3_last_end_busy_hides_bar_overlap_and_stale_guarded PASSED [ 44%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_1_log_drawer_click_and_ctrl_j_toggle_and_input_safe PASSED [ 55%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence PASSED [ 66%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_4_hostile_log_text_scrubbed_on_compositor_and_count_toggle PASSED [ 77%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_5_issues_80x24_compact_filters_and_visible_rows PASSED [ 88%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards PASSED [100%]
+
+============================== 9 passed in 23.73s ==============================

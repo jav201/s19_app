@@ -156,7 +156,7 @@ async def _open_via_chip(app: S19TuiApp, pilot, screen_key: str, chip_id: str):
 # --------------------------------------------------------------------------- #
 
 
-#: The twelve section keys of the data home (R-WHELP.7).
+#: The fifteen section keys of the data home (Batch U1 Inc 4, R-U1.21 adds mac/issues/diff).
 _ALL_SECTION_KEYS = frozenset(
     {
         "patch",
@@ -171,6 +171,9 @@ _ALL_SECTION_KEYS = frozenset(
         "flow_execution",
         "check_editor",
         "changes_file_notation",
+        "mac",
+        "issues",
+        "diff",
     }
 )
 
@@ -181,6 +184,7 @@ _ALL_SECTION_KEYS = frozenset(
 #: batch-2026-12-07-compare-cdfx-reports Inc 6b (R-CDFX.23): the Import CDFX step, Patch 50 -> 51.
 #: batch-2026-12-08-patch-v2-and-nav-n1 Inc 2 (R-PE-V2.14): +6 V2 workbench steps, Patch 51 -> 57.
 #: batch-2026-12-08-patch-v2-and-nav-n1 Inc 3 (R-NAV-N1.6): +1 N1 top menubar step, Workspace 5 -> 6.
+#: batch-2026-12-09-u1-shell-focus-nav Inc 4 (R-U1.21): +mac (5), +issues (5), +diff (5).
 _PINNED_STEP_COUNTS = {
     "patch": 57,
     "checks": 6,
@@ -194,6 +198,9 @@ _PINNED_STEP_COUNTS = {
     "flow_execution": 36,
     "check_editor": 25,
     "changes_file_notation": 4,
+    "mac": 5,
+    "issues": 5,
+    "diff": 5,
 }
 
 
@@ -524,6 +531,10 @@ def test_tc706_stock_help_panel_untouched(tmp_path: Path) -> None:
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(120, 36)) as pilot:
             await _pilot_pause(pilot)
+            # Batch U1 Inc 2 (R-U1.9) lands startup focus inside #screen_workspace
+            # WindowSection; clear focus explicitly to exercise the no-window-focused path.
+            app.set_focus(None)
+            await pilot.pause()
             start = len(app.query(HelpPanel))
             await pilot.press("question_mark")
             await _pilot_pause(pilot)

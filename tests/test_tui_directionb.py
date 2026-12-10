@@ -6499,12 +6499,14 @@ def test_tc028_diff_renderer_invokes_no_diff_logic() -> None:
     }
     assert calls <= {
         "Container",
+        "WindowSection",
         "Label",
         "Static",
         "AbDiffPanel",
         "A2lComparePanel",
         "DiffHubHeader",
         "MacComparePanel",
+        "FullCalComparePanel",
     }, (
         f"_compose_screen_diff must build only the view shell, "
         f"found calls {sorted(calls)}"
@@ -6974,8 +6976,8 @@ def test_tc029_single_keys_suppressed_during_input_focus(tmp_path: Path) -> None
 # read the painted key bar (the compositor strips), never ``active_bindings``.
 # ---------------------------------------------------------------------------
 
-#: Row 1 of the key bar — the batch-97 global set (LLR-150.2), as painted keys.
-_GLOBAL_FOOTER_KEYS: frozenset[str] = frozenset({"^k", "^d", "^l", "^s", "x", "?", "q", "^p"})
+#: Row 1 of the key bar — curated 7 globals (Batch U1 Inc 4, E0 R2 / R-U1.18).
+_GLOBAL_FOOTER_KEYS: frozenset[str] = frozenset({"^k", "^d", "^l", "^s", "x", "?", "q"})
 
 #: The per-window paging keys of the superseded keymap §3, as row 2 paints
 #: them now (HLR-150 / D28): each screen's paging keys and nowhere else.

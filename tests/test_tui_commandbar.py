@@ -122,6 +122,9 @@ def test_tc007_palette_lists_every_bindings_action(tmp_path: Path) -> None:
         "open_split_join_export",
         "open_cdfx_import",
         "open_reports_hub",
+        "open_full_cal_compare",
+        "open_a2l_compare",
+        "open_mac_compare",
     }, (
         f"palette carries unexpected non-BINDINGS actions: {sorted(extra)}"
     )
@@ -2368,14 +2371,12 @@ def test_at_b78_07_escape_releases_a_focused_input(tmp_path: Path) -> None:
             f"on {key!r}, `escape` must move focus OFF {before!r}; it stayed"
         )
 
-    # The palette is untouched -- neither shadowed nor accidentally improved.
+    # Batch U1 Inc 3 (R-U1.13, E0 Ruling R1 / Design B): Escape now dismisses
+    # `#command_palette` directly via CommandBar.on_key.
     assert palette_before is True, "the palette must be open before the escape"
-    assert palette_after is True, (
-        "this handler must leave the palette exactly as it found it. The "
-        "palette has no `escape`-to-close (command_bar.py declares no BINDINGS), "
-        "so `escape` there is a no-op both before and after this increment; a "
-        "CLOSED palette here would mean the handler reached a widget it has no "
-        "requirement to touch."
+    assert palette_after is False, (
+        "Batch U1 Inc 3 (R-U1.13): Escape dismisses the open unified "
+        "#command_palette cleanly."
     )
 
 
@@ -2730,6 +2731,9 @@ def test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact(
         "confirm_attention",
         "open_cdfx_import",
         "open_reports_hub",
+        "open_full_cal_compare",
+        "open_a2l_compare",
+        "open_mac_compare",
     ]
     for added in live_deltas:
         assert added in observed, (

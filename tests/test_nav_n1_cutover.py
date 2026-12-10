@@ -155,17 +155,24 @@ def test_r_nav_n1_10_menubar_help_and_dynamic_folder_chip_delegation(tmp_path: P
             patch_folder_disp = patch_folder_btn.display
             patch_folder_lbl = str(patch_folder_btn.label)
 
+            from s19_app.tui.window_help import WindowHelpScreen
+
             help_before = len(app.query(HelpPanel))
             app.query_one("#n1_help", Button).press()
             await pilot.pause()
             help_after = len(app.query(HelpPanel))
-            return ws_folder_disp, patch_folder_disp, patch_folder_lbl, help_before, help_after
+            help_modal = (
+                isinstance(app.screen, WindowHelpScreen),
+                getattr(app.screen, "section_key", None),
+            )
+            return ws_folder_disp, patch_folder_disp, patch_folder_lbl, help_before, help_after, help_modal
 
-    ws_disp, patch_disp, patch_lbl, h_before, h_after = asyncio.run(_drive())
+    ws_disp, patch_disp, patch_lbl, h_before, h_after, h_modal = asyncio.run(_drive())
     assert ws_disp is False
     assert patch_disp is True
     assert "patches" in patch_lbl.lower()
-    assert h_before == 0 and h_after == 1
+    assert h_before == 0 and h_after == 0
+    assert h_modal == (True, "patch")
 
 
 def test_r_nav_n1_11_reclaimed_width_gives_patch_v2_full_workbench_budget(tmp_path: Path) -> None:
