@@ -5,11 +5,15 @@ from dataclasses import dataclass, field
 import logging
 import re
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, Mapping, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, Literal, Mapping, Optional, Tuple
 from textual import events
 from textual.message import Message
+from textual.strip import Strip
 from textual.widgets import DataTable, RichLog
+from rich.segment import Segment
+from rich.style import Style
 from rich.text import Text
+from ..a2l_parameter_picker import _clip_to_cells
 from ...core import S19_INTEGRITY_NOTICE_CODES
 from ...hexfile import HEX_INTEGRITY_NOTICE_CODES
 from ...utils import safe_text
@@ -420,7 +424,9 @@ class _CopyRowTable(DataTable):
     Summary:
         Shared row-copy table base (Inc 1b, R-COPY.21 / R-COPY.22): the one
         base for both copy-able tables — ``A2LTagTable`` and the MAC records
-        table. It owns only the non-left click policy: a button-3 (or any
+        table. It owns the non-left click policy and an optional context-aware
+        guided empty-state hint painted inside ``render_line`` when
+        ``row_count == 0`` (R-U2.16). A button-3 (or any
         non-left) click on a valid in-bounds row moves the cursor/highlight
         and suppresses the toolkit's ``RowSelected`` / hex-jump route, while
         left clicks keep the toolkit default and ``out_of_bounds=True``
@@ -434,14 +440,49 @@ class _CopyRowTable(DataTable):
           (``_compose_screen_mac``).
         - ``on_click`` runs before ``DataTable._on_click`` in the MRO; a
           ``prevent_default()`` there stops the toolkit default route.
+        - ``render_line`` paints one clipped ``DGRAY`` hint strip below the
+          header when ``row_count == 0`` and ``empty_hint`` is provided,
+          delegating directly to ``DataTable.render_line`` whenever rows exist.
 
     Dependencies:
         Uses:
-            - textual.widgets.DataTable ; textual.events.Click
+            - textual.widgets.DataTable ; textual.events.Click ; textual.strip.Strip
+            - rich.segment.Segment ; rich.style.Style ; _clip_to_cells ; safe_text ; DGRAY
         Used by:
             - ``A2LTagTable`` (subclass)
             - ``S19TuiApp._compose_screen_mac``
     """
+
+    def __init__(
+        self,
+        *args,
+        empty_hint: Optional[Callable[[], str]] = None,
+        **kwargs,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self._empty_hint_fn = empty_hint
+
+    def render_line(self, y: int) -> Strip:
+        """Render a single clipped empty-state hint strip when ``row_count == 0`` (R-U2.16)."""
+        if self.row_count == 0 and self._empty_hint_fn is not None:
+            header_rows = self.header_height if self.show_header else 0
+            width = self.size.width
+            if self.size.height > header_rows and width > 0:
+                hint_y = header_rows + 1 if self.size.height >= header_rows + 2 else header_rows
+                if y == hint_y:
+                    hint = self._empty_hint_fn()
+                    if hint:
+                        text = _clip_to_cells(f"  {safe_text(hint).plain}", width)
+                        base_style = self.rich_style
+                        hint_style = Style(
+                            color=DGRAY,
+                            bgcolor=base_style.bgcolor,
+                            meta={"out_of_bounds": True},
+                        )
+                        return Strip([Segment(text, hint_style)]).adjust_cell_length(
+                            width, hint_style
+                        )
+        return super().render_line(y)
 
     def on_click(self, event: events.Click) -> None:
         """

@@ -82,6 +82,7 @@ class StagingSheet(Vertical):
     StagingSheet #patch_sheet_name { width: auto; max-width: 28; }
     StagingSheet #patch_sheet_label { width: auto; padding: 0 1; }
     StagingSheet #patch_sheet_input { width: 1fr; height: 1; border: none; padding: 0 1; }
+    #patch_sheet_input > .input--placeholder { color: $text-muted; }
     StagingSheet #patch_sheet_tail { width: 1fr; height: 1; }
     StagingSheet > #v2_right_pane { width: 34%; height: 1fr; padding: 0 1; }
     StagingSheet #v2_hdr { height: auto; }
@@ -487,6 +488,8 @@ class StagingSheet(Vertical):
                     w.update(Text(""))
             self._v2_syncing = True
             try:
+                if self._input is not None and self._input.is_mounted and self._input.placeholder != "":
+                    self._input.placeholder = ""
                 for inp in (self._v2_dec, self._v2_hex, self._v2_utf):
                     if inp is not None and inp.is_mounted:
                         with inp.prevent(Input.Changed):
@@ -507,12 +510,17 @@ class StagingSheet(Vertical):
             w.update(hdr)
 
         lbl1 = "Phys"
+        phys_hint = pair.phys_after
         if pair.bench_tool == "d":
             lbl1 = "+Δ op"
+            phys_hint = f"+Δ operand ({pair.phys_after})"
         elif pair.bench_tool == "p":
             lbl1 = "×% op"
+            phys_hint = f"×% operand ({pair.phys_after})"
         for w in self.query("#v2_lbl_phys"):
             w.update(lbl1)
+        if self._input is not None and self._input.is_mounted and self._input.placeholder != phys_hint:
+            self._input.placeholder = phys_hint
 
         if self._v2_base_error is None:
             self._v2_syncing = True

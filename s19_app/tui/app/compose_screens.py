@@ -648,6 +648,19 @@ class ComposeScreensMixin:
             classes="db-screen hidden",
         )
 
+    def _a2l_empty_hint(self) -> str:
+        """Context-aware empty-table hint for ``#a2l_tags_list`` (R-U2.16)."""
+        if not self.current_a2l_data:
+            return "No A2L loaded — press Ctrl+L to load an .a2l file (or p to open a project)."
+        return "No matching A2L tags — edit or clear FILTER (Esc) to show all tags."
+
+    def _mac_empty_hint(self) -> str:
+        """Context-aware empty-table hint for ``#mac_records_list`` (R-U2.16)."""
+        loaded = self.current_file
+        if loaded is not None and (loaded.mac_path is not None or loaded.file_type == "mac"):
+            return "No MAC records parsed — inspect the loaded .mac file or load another (Ctrl+L)."
+        return "No MAC loaded — press Ctrl+L to load a .mac file (or p to open a project)."
+
     def _compose_screen_a2l(self) -> Container:
         """
         Summary:
@@ -713,6 +726,7 @@ class ComposeScreensMixin:
                 cursor_type="row",
                 cell_padding=1,
                 fixed_columns=2,
+                empty_hint=self._a2l_empty_hint,
             ),
             deps.Label("", id="a2l_tags_summary"),
             id="a2l_tags_pane",
@@ -844,7 +858,10 @@ class ComposeScreensMixin:
             Static("", id="mac_coverage_strip", markup=False),
             Container(
                 _CopyRowTable(
-                    id="mac_records_list", zebra_stripes=True, cursor_type="row"
+                    id="mac_records_list",
+                    zebra_stripes=True,
+                    cursor_type="row",
+                    empty_hint=self._mac_empty_hint,
                 ),
                 deps.Label("", id="mac_records_summary"),
                 id="mac_scroll",

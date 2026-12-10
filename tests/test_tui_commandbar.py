@@ -232,6 +232,7 @@ def test_tc008_slash_focuses_find_from_every_screen(tmp_path: Path) -> None:
         "workspace": "search_input",
         "a2l": "alt_search_input",
         "mac": "mac_search_input",
+        "patch": "patch_param_filter",
     }
     for key, before, focused_id in seen:
         if key in expected:
@@ -2256,7 +2257,20 @@ def test_at_b78_05_the_seven_non_owning_screens_notice_exactly_once(
         f"every non-owning screen must have been exercised; got {sorted(observed)}"
     )
     # The GATE: exactly one notice per key, on every non-owning screen.
+    # Batch B U2 Inc 3 (R-U2.13): Patch Editor now routes `/` to `#patch_param_filter`
+    # (0 notices, focuses `patch_param_filter`) while `g` still has no go-to input (1 notice).
     for key, (slash_delta, g_delta, focused) in observed.items():
+        if key == "patch":
+            assert slash_delta == 0, (
+                f"on 'patch', `/` must focus #patch_param_filter with 0 notices; emitted {slash_delta}"
+            )
+            assert g_delta == 1, (
+                f"on 'patch', `g` must emit EXACTLY ONE notice; emitted {g_delta}"
+            )
+            assert focused is None, (
+                f"on 'patch' `g` should not take focus; focused={focused!r}"
+            )
+            continue
         assert slash_delta == 1, (
             f"on {key!r}, `/` must emit EXACTLY ONE notice; emitted {slash_delta}"
         )
