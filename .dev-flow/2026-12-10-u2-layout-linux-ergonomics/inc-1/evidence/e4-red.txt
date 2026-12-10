@@ -1,0 +1,110 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_1_a2l_compact_two_row_filter_bar_zero_clip FAILED [ 16%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_2_cdfx_two_row_actions_zero_clip_and_path_focus FAILED [ 33%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_3_full_cal_scrollable_80x24_and_path_tail_cursor FAILED [ 50%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_4_disabled_pagination_chips_meet_wcag_contrast FAILED [ 66%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_5_memory_map_focus_zero_shift_and_band_clicks FAILED [ 83%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_6_css_append_only_c7_zero_hex_and_tui_lint FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_r_u2_1_a2l_compact_two_row_filter_bar_zero_clip _____________
+tests/test_u2_inc1_layout_contrast_map.py:198: in test_r_u2_1_a2l_compact_two_row_filter_bar_zero_clip
+    assert wide["subrow_count"] == 2, wide
+E   AssertionError: {'bar_h': 4, 'pane_right': 134, 'subrow_count': 0, 'subrows_allow_hscroll': True, ...}
+E   assert 0 == 2
+__________ test_r_u2_2_cdfx_two_row_actions_zero_clip_and_path_focus ___________
+tests/test_u2_inc1_layout_contrast_map.py:284: in test_r_u2_2_cdfx_two_row_actions_zero_clip_and_path_focus
+    assert res["focused_on_open"] == "cdfx_imp_path", f"{label}: {res}"
+E   AssertionError: 80x24: {'focused_on_open': 'cdfx_imp_load_button', 'focused_area': 6, 'has_primary': False, 'has_secondary': False, 'dest_reg_default': Region(x=83, y=3, width=1, height=1), 'geo02_default': ['OsClipboardInput#cdfx_imp_report_dest: Interactive widget at (83,3 1x1) is clipped outside viewport (80x24) with no scrollable ancestor.'], 'dest_reg_handoff': Region(x=119, y=3, width=1, height=1), 'geo02_handoff': ['Button#cdfx_handoff_open_patch: Interactive widget at (83,3 14x1) is clipped outside viewport (80x24) with no scrollable ancestor.', 'Button#cdfx_handoff_copy_funnel: Interactive widget at (98,3 20x1) is clipped outside viewport (80x24) with no scrollable ancestor.', 'OsClipboardInput#cdfx_imp_report_dest: Interactive widget at (119,3 1x1) is clipped outside viewport (80x24) with no scrollable ancestor.'], 'dd_focused_in_dropdown': True}
+E   assert 'cdfx_imp_load_button' == 'cdfx_imp_path'
+E     
+E     - cdfx_imp_path
+E     + cdfx_imp_load_button
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_2_cdfx_two_row_actio0/cdfx_80x24 workarea=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_2_cdfx_two_row_actio0/cdfx_80x24/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_2_cdfx_two_row_actio0/cdfx_136x48 workarea=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_2_cdfx_two_row_actio0/cdfx_136x48/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+__________ test_r_u2_3_full_cal_scrollable_80x24_and_path_tail_cursor __________
+tests/test_u2_inc1_layout_contrast_map.py:346: in test_r_u2_3_full_cal_scrollable_80x24_and_path_tail_cursor
+    assert narrow["allow_vscroll"] is True, narrow
+E   AssertionError: {'allow_vscroll': False, 'geo02': ['TabChip#fcc_dir_a2b: Interactive widget at (48,24 13x1) is clipped outside viewport (80x24) with no scrollable ancestor.', 'TabChip#fcc_dir_b2a: Interactive widget at (62,24 13x1) is clipped outside viewport (80x24) with no scrollable ancestor.', 'OsClipboardInput#fcc_funnel_input: Interactive widget at (76,24 2x1) is clipped outside viewport (80x24) with no scrollable ancestor.', 'Button#fcc_export_json_btn: Interactive widget at (48,26 17x1) is clipped outside viewport (80x24) with no scrollable ancestor.'], 'search_reg': Region(x=78, y=8, width=18, height=1), 'funnel_content_w': 0, ...}
+E   assert False is True
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_3_full_cal_scrollabl0/fcc_80x24 workarea=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_3_full_cal_scrollabl0/fcc_80x24/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_3_full_cal_scrollabl0/fcc_136x48 workarea=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_3_full_cal_scrollabl0/fcc_136x48/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+___________ test_r_u2_4_disabled_pagination_chips_meet_wcag_contrast ___________
+tests/test_u2_inc1_layout_contrast_map.py:433: in test_r_u2_4_disabled_pagination_chips_meet_wcag_contrast
+    assert warns == [], f"{label} {scr} TUI-RUN-VIS-01 warnings: {warns}"
+E   AssertionError: 136x48 check_editor TUI-RUN-VIS-01 warnings: ["#435074 on #0c101f: Low painted contrast CR=2.38:1 on readable text 'Prev' (8 chars; target >= 3.0:1, AA body >= 4.5:1)."]
+E   assert ['#435074 on ...y >= 4.5:1).'] == []
+E     
+E     Left contains one more item: "#435074 on #0c101f: Low painted contrast CR=2.38:1 on readable text 'Prev' (8 chars; target >= 3.0:1, AA body >= 4.5:1)."
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     '#435074 on #0c101f: Low painted contrast CR=2.38:1 on readable text '
+E     +     "'Prev' (8 chars; target >= 3.0:1, AA body >= 4.5:1).",
+E     + ]
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_4_disabled_paginatio0/vis_136x48 workarea=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_4_disabled_paginatio0/vis_136x48/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:1689 Loading file: path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19 suffix=.s19 project=None
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=False
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19 file_type=s19 elapsed_seconds=0.300 has_mac=False precomputed=False
+INFO     s19tui:file_load.py:1689 Loading file: path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.a2l suffix=.a2l project=None
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.a2l suffix=.a2l
+WARNING  s19tui:file_load.py:1624 Unsupported file type in loader: .a2l
+___________ test_r_u2_5_memory_map_focus_zero_shift_and_band_clicks ____________
+tests/test_u2_inc1_layout_contrast_map.py:511: in test_r_u2_5_memory_map_focus_zero_shift_and_band_clicks
+    assert out["bar_x_before"] == out["bar_x_after"], f"BandBar shifted x: {out}"
+E   AssertionError: BandBar shifted x: {'bar_x_before': 5, 'bar_x_after': 6, 'seg_xs_before': [5, 38], 'seg_xs_after': [6, 39], 'strip_delta': True, 'target_hex': '0x80010000', 'detail': 'Status   VALID\nRegion   0x80010000-0x800100FF\nSize     256 B\nBand     ▓ high/random\nSymbols  0\nPeek\n80010000  C3 F0 0F F4 3C 6D 66 DF\n80010008  FD F2 93 42 1E 53 D2 30\n80010010  7D C9 CE A7 BA BC C5 8F\n80010018  83 1B D7 FB 68 2B 9E A2\n80010020  29 84 E2 32 65 98 AD BB\n80010028  6B 70 38 14 FE 72 6F 88\n80010030  C0 3B 58 36 61 97 C2 80\n80010038  1C 81 A5 4F 2C 35 E3 B3\n80010040  EF C4 6E B0 B8 BD F5 52', 'strips_nonempty': True}
+E   assert 5 == 6
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_5_memory_map_focus_z0 workarea=/tmp/pytest-of-javiergranados/pytest-556/test_r_u2_5_memory_map_focus_z0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+_____________ test_r_u2_6_css_append_only_c7_zero_hex_and_tui_lint _____________
+tests/test_u2_inc1_layout_contrast_map.py:542: in test_r_u2_6_css_append_only_c7_zero_hex_and_tui_lint
+    assert tail_css.strip(), "expected appended Inc 1 CSS block"
+E   AssertionError: expected appended Inc 1 CSS block
+E   assert ''
+E    +  where '' = <built-in method strip of str object at 0x5e0969a184d0>()
+E    +    where <built-in method strip of str object at 0x5e0969a184d0> = ''.strip
+=========================== short test summary info ============================
+FAILED tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_1_a2l_compact_two_row_filter_bar_zero_clip
+FAILED tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_2_cdfx_two_row_actions_zero_clip_and_path_focus
+FAILED tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_3_full_cal_scrollable_80x24_and_path_tail_cursor
+FAILED tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_4_disabled_pagination_chips_meet_wcag_contrast
+FAILED tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_5_memory_map_focus_zero_shift_and_band_clicks
+FAILED tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_6_css_append_only_c7_zero_hex_and_tui_lint
+============================== 6 failed in 22.33s ==============================

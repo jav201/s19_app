@@ -735,26 +735,36 @@ class ComposeScreensMixin:
         )
 
     def _compose_a2l_filter_row(self, suggest: LabelSuggestBox) -> Container:
-        """Build the A2L Explorer filter row (``#a2l_tags_filters``)."""
+        """Build the compact 2-row A2L Explorer filter bar (``#a2l_tags_filters``, R-U2.1)."""
         return Container(
-            deps.Label("FILTER", id="a2l_filter_mode_tag"),
-            ListAwareFilterInput(
-                suggest=suggest,
-                list_enabled=lambda: self.a2l_tags_filter_field in ("name", "all"),
-                placeholder="type part of a name — or paste a list (new line , ; space)",
-                id="a2l_tags_filter_input",
+            Horizontal(
+                deps.Label("FILTER", id="a2l_filter_mode_tag"),
+                ListAwareFilterInput(
+                    suggest=suggest,
+                    list_enabled=lambda: self.a2l_tags_filter_field in ("name", "all"),
+                    placeholder="type part of a name — or paste a list (new line , ; space)",
+                    id="a2l_tags_filter_input",
+                ),
+                Button("Paste list…  alt+p", id="a2l_paste_list_button", compact=True),
+                Button("Field: name", id="a2l_filter_field", compact=True),
+                id="a2l_filter_row_primary",
+                classes="a2l-filter-subrow",
             ),
-            Button("Paste list…  alt+p", id="a2l_paste_list_button"),
-            Button("Field: name", id="a2l_filter_field"),
-            Button("All", id="a2l_filter_all"),
-            Button("Invalid", id="a2l_filter_invalid"),
-            Button("In-Memory", id="a2l_filter_inmem"),
-            OsClipboardInput(
-                placeholder="Find in tag table", id="a2l_tag_find_input"
+            Horizontal(
+                Button("All", id="a2l_filter_all", compact=True),
+                Button("Invalid", id="a2l_filter_invalid", compact=True),
+                Button("In-Memory", id="a2l_filter_inmem", compact=True),
+                OsClipboardInput(
+                    placeholder="Find in tag table",
+                    id="a2l_tag_find_input",
+                    compact=True,
+                ),
+                Button("Find next", id="a2l_tag_find_next", compact=True),
+                Button("Page Prev", id="a2l_page_prev_button", compact=True),
+                Button("Page Next", id="a2l_page_next_button", compact=True),
+                id="a2l_filter_row_secondary",
+                classes="a2l-filter-subrow",
             ),
-            Button("Find next", id="a2l_tag_find_next"),
-            Button("Page Prev", id="a2l_page_prev_button"),
-            Button("Page Next", id="a2l_page_next_button"),
             id="a2l_tags_filters",
         )
 

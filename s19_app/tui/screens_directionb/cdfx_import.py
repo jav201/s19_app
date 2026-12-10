@@ -30,13 +30,13 @@ refs, or history remarks can never inject Rich markup or ``@click`` actions.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Self, Sequence, Tuple
 
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, Horizontal, VerticalScroll
+from textual.containers import Container, Horizontal, Vertical, VerticalScroll
 from textual.message import Message
 from textual.widgets import Button, DataTable, Label, Static
 
@@ -276,10 +276,17 @@ class CdfxImportPanel(Container):
 
     CdfxImportPanel #cdfx_imp_path_row,
     CdfxImportPanel #cdfx_imp_filter_row,
-    CdfxImportPanel #cdfx_imp_action_row {
+    CdfxImportPanel #cdfx_imp_action_row_primary,
+    CdfxImportPanel #cdfx_imp_action_row_secondary {
         height: 1;
         width: 100%;
         background: #0f1525;
+        margin-bottom: 0;
+    }
+
+    CdfxImportPanel #cdfx_imp_action_row {
+        height: auto;
+        width: 100%;
         margin-bottom: 0;
     }
 
@@ -604,59 +611,65 @@ class CdfxImportPanel(Container):
             ),
             id="cdfx_imp_filter_row",
         )
-        yield Horizontal(
-            Button(
-                "Stage Patch",
-                id="cdfx_imp_apply_patch",
-                classes="cdfx-imp-action-btn",
-                compact=True,
+        yield Vertical(
+            Horizontal(
+                Button(
+                    "Stage Patch",
+                    id="cdfx_imp_apply_patch",
+                    classes="cdfx-imp-action-btn",
+                    compact=True,
+                ),
+                Button(
+                    "Export JSON…",
+                    id="cdfx_imp_export_json_button",
+                    classes="cdfx-imp-action-btn",
+                    compact=True,
+                ),
+                Button(
+                    "Create Check",
+                    id="cdfx_imp_apply_check",
+                    classes="cdfx-imp-action-btn",
+                    compact=True,
+                ),
+                Button(
+                    "Watchlist",
+                    id="cdfx_imp_apply_watchlist",
+                    classes="cdfx-imp-action-btn",
+                    compact=True,
+                ),
+                id="cdfx_imp_action_row_primary",
             ),
-            Button(
-                "Export JSON…",
-                id="cdfx_imp_export_json_button",
-                classes="cdfx-imp-action-btn",
-                compact=True,
-            ),
-            Button(
-                "Create Check",
-                id="cdfx_imp_apply_check",
-                classes="cdfx-imp-action-btn",
-                compact=True,
-            ),
-            Button(
-                "Watchlist",
-                id="cdfx_imp_apply_watchlist",
-                classes="cdfx-imp-action-btn",
-                compact=True,
-            ),
-            Button(
-                "Export Report",
-                id="cdfx_imp_report_button",
-                classes="cdfx-imp-action-btn",
-                compact=True,
-            ),
-            Button(
-                "Copy Row",
-                id="cdfx_imp_copy_button",
-                classes="cdfx-imp-action-btn",
-                compact=True,
-            ),
-            Button(
-                "Open Patch →",
-                id="cdfx_handoff_open_patch",
-                classes="cdfx-imp-action-btn",
-                compact=True,
-            ),
-            Button(
-                "Copy Funnel → Flow",
-                id="cdfx_handoff_copy_funnel",
-                classes="cdfx-imp-action-btn",
-                compact=True,
-            ),
-            OsClipboardInput(
-                placeholder="report dir (optional)",
-                id="cdfx_imp_report_dest",
-                compact=True,
+            Horizontal(
+                Button(
+                    "Export Report",
+                    id="cdfx_imp_report_button",
+                    classes="cdfx-imp-action-btn",
+                    compact=True,
+                ),
+                Button(
+                    "Copy Row",
+                    id="cdfx_imp_copy_button",
+                    classes="cdfx-imp-action-btn",
+                    compact=True,
+                ),
+                Button(
+                    "Open Patch →",
+                    id="cdfx_handoff_open_patch",
+                    classes="cdfx-imp-action-btn",
+                    compact=True,
+                ),
+                Button(
+                    "Copy Funnel → Flow",
+                    id="cdfx_handoff_copy_funnel",
+                    classes="cdfx-imp-action-btn",
+                    compact=True,
+                ),
+                OsClipboardInput(
+                    placeholder="report dir (optional)",
+                    id="cdfx_imp_report_dest",
+                    compact=True,
+                ),
+                id="cdfx_imp_action_row_secondary",
             ),
             id="cdfx_imp_action_row",
         )
@@ -725,6 +738,46 @@ class CdfxImportPanel(Container):
         if width <= 0:
             return
         self.set_class(width < _CDFX_IMPORT_NARROW_COLS, "cdfx-imp-narrow")
+
+    def remove_class(self, *class_names: str, update: bool = True) -> Self:
+        """Focus ``#cdfx_imp_path`` when revealed with no loaded CDFX plan (R-U2.2)."""
+        was_hidden = self.has_class("hidden")
+        result = super().remove_class(*class_names, update=update)
+        if was_hidden and not self.has_class("hidden") and self.is_mounted and self._plan is None:
+            self.call_after_refresh(self._focus_path_on_open, 1)
+        return result
+
+    def _focus_path_on_open(self, waits: int = 1) -> None:
+        """Land focus directly on ``#cdfx_imp_path`` without stealing modal/dropdown focus."""
+        if not self.is_mounted or self.has_class("hidden") or not self.display:
+            return
+        if self._plan is not None:
+            return
+        try:
+            app = self.app
+            if app.screen is not app.default_screen:
+                return
+            if getattr(app, "_n1_open_group", None):
+                return
+            for dd in app.query("#n1_dropdown.-open"):
+                if dd.display:
+                    return
+            for pal in app.query("#command_palette"):
+                if not pal.has_class("hidden") and pal.display:
+                    return
+            inp = self.query_one("#cdfx_imp_path", OsClipboardInput)
+        except Exception:
+            return
+        if not inp.focusable:
+            return
+        if inp.region.area <= 0:
+            if waits > 0:
+                self.call_after_refresh(self._focus_path_on_open, waits - 1)
+            return
+        try:
+            app.default_screen.set_focus(inp)
+        except Exception:
+            pass
 
     def has_plan(self) -> bool:
         """
