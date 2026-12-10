@@ -1,0 +1,63 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_1_requirements_canon_zero_offenders FAILED [ 16%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_2_full_cal_reset_and_census_classification FAILED [ 33%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a FAILED [ 50%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_4_core_rail_glyph_single_cell_and_tui_lint_clean FAILED [ 66%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_5_memory_map_auto_select_focuses_owning_screen_under_modal FAILED [ 83%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces FAILED [100%]
+
+=================================== FAILURES ===================================
+________________ test_r_hyg_1_requirements_canon_zero_offenders ________________
+tests/test_hygiene_debt_cleanup.py:113: in test_r_hyg_1_requirements_canon_zero_offenders
+    assert not bad_open, f"R-DOC-CANON.3 offenders ({len(bad_open)}): {bad_open[:10]}"
+E   AssertionError: R-DOC-CANON.3 offenders (11): ["line 9051 R-NAV-N1.5 (When): 'When `TopDropdown` is open, pressing a visible screen item shall post '", "line 9056 R-NAV-N1.10 (When): 'When the active screen owns an `OpenFolderChip` (`patch`, `check_edito'", "line 9073 R-CDFX-EXP.10 (When): 'When `run_flow` executes a `PatchBlock` with a non-empty `flow.funnel`'", "line 9074 R-CDFX-EXP.11 (When): 'When an exported CDFX Funnel Patch JSON executes across multiple ECU v'", "line 9075 R-CDFX-EXP.12 (When): 'When `flow.funnel` is empty or no A2L context is declared for a `Patch'", "line 9076 R-CDFX-EXP.13 (When): '`CdfxImportPanel` shall render an `Export JSON…` button (`#cdfx_imp_ex'", "line 9077 R-CDFX-EXP.14 (When): 'When `CdfxExportPatchScreen` mounts, the modal shall render the A2L Ga'", "line 9078 R-CDFX-EXP.15 (When): 'When the operator toggles Funnel parameterization on a highlighted eli'", "line 9079 R-CDFX-EXP.16 (When): 'When the operator activates `#cdfx_exp_write_btn` (or submits `#cdfx_e'", "line 9080 R-CDFX-EXP.17 (U): 'Every CDFX-derived or filename-derived string rendered in `CdfxExportP'"]
+E   assert not ["line 9051 R-NAV-N1.5 (When): 'When `TopDropdown` is open, pressing a visible screen item shall post '", "line 9056 R-NAV-N1.10 (When): 'When the active screen owns an `OpenFolderChip` (`patch`, `check_edito'", "line 9073 R-CDFX-EXP.10 (When): 'When `run_flow` executes a `PatchBlock` with a non-empty `flow.funnel`'", "line 9074 R-CDFX-EXP.11 (When): 'When an exported CDFX Funnel Patch JSON executes across multiple ECU v'", "line 9075 R-CDFX-EXP.12 (When): 'When `flow.funnel` is empty or no A2L context is declared for a `Patch'", "line 9076 R-CDFX-EXP.13 (When): '`CdfxImportPanel` shall render an `Export JSON…` button (`#cdfx_imp_ex'", ...]
+____________ test_r_hyg_2_full_cal_reset_and_census_classification _____________
+tests/test_hygiene_debt_cleanup.py:129: in test_r_hyg_2_full_cal_reset_and_census_classification
+    assert hasattr(S19TuiApp, "_full_cal_compare_last_result")
+E   AssertionError: assert False
+E    +  where False = hasattr(S19TuiApp, '_full_cal_compare_last_result')
+________ test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a ________
+tests/test_hygiene_debt_cleanup.py:191: in test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a
+    assert counts["Input"] == 0, counts
+E   AssertionError: {'OsClipboardInput': 65, 'CappedTextArea': 7, 'JsonHighlightTextArea': 1, 'Input': 3, ...}
+E   assert 3 == 0
+_________ test_r_hyg_4_core_rail_glyph_single_cell_and_tui_lint_clean __________
+tests/test_hygiene_debt_cleanup.py:237: in test_r_hyg_4_core_rail_glyph_single_cell_and_tui_lint_clean
+    assert ce.glyph == "✓", f"expected U+2713 '✓', got {ce.glyph!r}"
+E   AssertionError: expected U+2713 '✓', got '✔'
+E   assert '✔' == '✓'
+E     
+E     - ✓
+E     + ✔
+____ test_r_hyg_5_memory_map_auto_select_focuses_owning_screen_under_modal _____
+tests/test_hygiene_debt_cleanup.py:335: in test_r_hyg_5_memory_map_auto_select_focuses_owning_screen_under_modal
+    assert out["modal_btn_preserved"], out
+E   AssertionError: {'modal_btn_preserved': False, 'default_row_set_under_modal': False, 'focus_after_pop_is_expected': False, 'down_walked_next_row': False}
+E   assert False
+__________ test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces ___________
+tests/test_hygiene_debt_cleanup.py:405: in test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces
+    assert proc.returncode == 0, f"tui_lint --strict failed:\n{proc.stdout}\n{proc.stderr}"
+E   AssertionError: tui_lint --strict failed:
+E     /home/javiergranados/Github/s19_app/s19_app/tui/app/core.py:140: [ERR ] TUI-GLYPH-01 Glyph '✔' (U+2714) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✓' (U+2713).
+E     tui_lint: 1 error(s), 0 warning(s)
+E     
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/javiergranados/miniforge3/envs/deskenv/bin/python', '/home/javiergranados/.agents/skills/tui-design/scripts/tui_lint.py', '--strict', '/home/javiergranados/Github/s19_app/s19_app/tui/app/project_load.py', '/home/javiergranados/Github/s19_app/s19_app/tui/app/core.py', '/home/javiergranados/Github/s19_app/s19_app/tui/screens_directionb/patch_editor/sheet.py', '/home/javiergranados/Github/s19_app/s19_app/tui/screens_directionb/memory_map.py'], returncode=1, stdout="/home/javiergranados/Github/s19_app/s19_app/tui/app/core.py:140: [ERR ] TUI-GLYPH-01 Glyph '✔' (U+2714) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✓' (U+2713).\ntui_lint: 1 error(s), 0 warning(s)\n", stderr='').returncode
+=========================== short test summary info ============================
+FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_1_requirements_canon_zero_offenders
+FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_2_full_cal_reset_and_census_classification
+FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a
+FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_4_core_rail_glyph_single_cell_and_tui_lint_clean
+FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_5_memory_map_auto_select_focuses_owning_screen_under_modal
+FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces
+============================== 6 failed in 5.37s ===============================

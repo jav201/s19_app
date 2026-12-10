@@ -264,6 +264,7 @@ _SESSION_SNAPSHOT_NAMES: Tuple[str, ...] = (
     "_diff_check_spec_name",
     "_diff_compare_generation",
     "_diff_last_result",
+    "_full_cal_compare_last_result",
     "_goto_focus_address",
     "_hex_view_rows_cache",
     "_hex_window_start",
@@ -1001,6 +1002,7 @@ class ProjectLoadMixin:
         self._diff_check_spec_name = ""
         self._mac_diff_last_result = None
         self._a2l_diff_last_result = None
+        self._full_cal_compare_last_result = None
         self._cdfx_last_plan = None
         # S9/S10: the last flow run and execution.
         self._last_flow_run = None

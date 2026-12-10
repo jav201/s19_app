@@ -1,0 +1,42 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 31 items
+
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_1_requirements_canon_zero_offenders PASSED [  3%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_2_full_cal_reset_and_census_classification PASSED [  6%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a PASSED [  9%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_4_core_rail_glyph_single_cell_and_tui_lint_clean PASSED [ 12%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_5_memory_map_auto_select_focuses_owning_screen_under_modal PASSED [ 16%]
+tests/test_hygiene_debt_cleanup.py::test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces PASSED [ 19%]
+tests/test_requirements_canon.py::test_canon_is_one_file_with_rows PASSED [ 22%]
+tests/test_requirements_canon.py::test_canon_rows_have_id_form_sentence PASSED [ 25%]
+tests/test_requirements_canon.py::test_canon_rows_open_with_their_form PASSED [ 29%]
+tests/test_requirements_canon.py::test_canon_rows_hold_the_obligation_word_once PASSED [ 32%]
+tests/test_requirements_canon.py::test_canon_row_ids_are_unique PASSED   [ 35%]
+tests/test_requirements_canon.py::test_canon_modules_are_s0_to_s17_in_order PASSED [ 38%]
+tests/test_requirements_canon.py::test_canon_history_is_the_committed_blob PASSED [ 41%]
+tests/test_requirements_canon.py::test_canon_s0_table_cites_existing_rows PASSED [ 45%]
+tests/test_requirements_canon.py::test_review_files_hold_the_decisions PASSED [ 48%]
+tests/test_requirements_canon.py::test_review_files_name_only_existing_tests PASSED [ 51%]
+tests/test_requirements_canon.py::test_canon_rows_are_one_sentence PASSED [ 54%]
+tests/test_id_registry.py::test_tc600_g1_every_named_node_id_is_registered PASSED [ 58%]
+tests/test_id_registry.py::test_tc601_g2_live_entries_name_existing_nodes PASSED [ 61%]
+tests/test_id_registry.py::test_tc602_g3_every_citation_is_registered PASSED [ 64%]
+tests/test_id_registry.py::test_tc604_g5_grammar_holds_or_is_registered_legacy PASSED [ 67%]
+tests/test_id_registry.py::test_tc605_g6_normalized_keys_are_unique PASSED [ 70%]
+tests/test_id_registry.py::test_tc606_g7_no_stem_exceeds_the_high_water_mark PASSED [ 74%]
+tests/test_id_registry.py::test_tc607_scanned_corpus_matches_the_declared_bound PASSED [ 77%]
+tests/test_id_registry.py::test_tc608_tokenizer_and_normalizer_edge_cases PASSED [ 80%]
+tests/test_id_registry.py::test_tc609_registry_file_is_well_formed PASSED [ 83%]
+tests/test_id_registry.py::test_tc610_reservations_are_recorded_and_respected PASSED [ 87%]
+tests/test_id_registry.py::test_at280_registry_and_repository_agree_in_both_directions PASSED [ 90%]
+tests/test_id_registry.py::test_at281_every_guard_rule_can_fail PASSED   [ 93%]
+tests/test_docs_canon.py::test_at285_every_readme_named_key_exists_in_the_seat PASSED [ 96%]
+tests/test_docs_canon.py::test_at285_no_live_cdfx_or_s19tool_console_script_token PASSED [100%]
+
+============================= 31 passed in 19.87s ==============================

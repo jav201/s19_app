@@ -139,9 +139,9 @@ class StagingSheet(Vertical):
         self._name_label: Optional[Label] = None
         self._label_label: Optional[Label] = None
         self._tail: Optional[Static] = None
-        self._v2_dec: Optional[Input] = None
-        self._v2_hex: Optional[Input] = None
-        self._v2_utf: Optional[Input] = None
+        self._v2_dec: Optional[OsClipboardInput] = None
+        self._v2_hex: Optional[OsClipboardInput] = None
+        self._v2_utf: Optional[OsClipboardInput] = None
         self._v2_syncing: bool = False
         self._v2_base_error: Optional[str] = None
         self._v2_force_sync: bool = False
@@ -159,9 +159,9 @@ class StagingSheet(Vertical):
         )
         self._tail = Static(Text(""), id="patch_sheet_tail", markup=False)
         self._grid = Container(self._body, id="patch_sheet_grid")
-        self._v2_dec = Input(id="v2_inp_dec", classes="v2-inp", compact=True)
-        self._v2_hex = Input(id="v2_inp_hex", classes="v2-inp", compact=True)
-        self._v2_utf = Input(id="v2_inp_utf", classes="v2-inp", compact=True)
+        self._v2_dec = OsClipboardInput(id="v2_inp_dec", classes="v2-inp", compact=True)
+        self._v2_hex = OsClipboardInput(id="v2_inp_hex", classes="v2-inp", compact=True)
+        self._v2_utf = OsClipboardInput(id="v2_inp_utf", classes="v2-inp", compact=True)
 
         with Vertical(id="v2_left_col"):
             yield self._grid

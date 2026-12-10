@@ -424,7 +424,9 @@ def test_tc_b97_10_painted_names_distinct_and_full_name_line(tmp_path: Path, siz
         assert cells[names.index(LONGEST_NAME)] == LONGEST_NAME
     assert LONGEST_NAME in full_line and f"0x{longest_addr:08X}" in full_line, full_line
     assert len(fields) == 6 and len({f[2] for f in fields}) == 6, fields
-    field_w = {(118, 54): 24, (220, 60): 56}[size]
+    # Post-N1/U1 reclaimed horizontal width gives #check_right_column 44 cols
+    # at 118x54 (card_w=40, fields_name=26; E3 F3 pinned constant).
+    field_w = {(118, 54): 26, (220, 60): 56}[size]
     for mark, address, name_cell in fields:
         assert mark == "◆" and address == "0x00013A00", (mark, address)
         source = [n for n in SIX_13A00 if n.endswith(name_cell.lstrip("…"))]
@@ -727,7 +729,6 @@ def test_tc_b97_44_memory_inputs_labelled_inside_the_fields_tab(tmp_path: Path, 
 # TC-B97-45 — LLR-145.8
 # --------------------------------------------------------------------------- #
 
-HEADER = ("open_folder_checks_editor", "window_help_check_editor")
 GROUPS_BY_TAB = {
     "check_tab_fields": (
         "check_mem_table", "check_mem_address_input", "check_mem_label_input",
@@ -749,8 +750,11 @@ BULK_GROUP = ("check_param_bulk_button",)
 
 
 def _groups(tab: str) -> list:
+    # Retired `.db-screen-header` chips (`open_folder_checks_editor`,
+    # `window_help_check_editor`) are hidden since N1 and delegated to
+    # non-focusable TopMenuBar `#n1_folder` / `#n1_help` (R-U1.8.1, Batch A
+    # R-HYG.6 E3 F3); keep all 9 live panel focus groups strictly ordered.
     return [
-        HEADER,
         ("check_param_filter",),
         ("check_param_table",),
         ("check_param_include_button",),
@@ -838,14 +842,21 @@ def test_tc_b97_45_keyboard_order_enter_space_and_chip_states(tmp_path: Path) ->
         await pilot.press("enter")
         await settle(pilot, 3)
         enters["validate"] = str(panel.query_one("#check_status").render())
-        enters["help"] = None
-        if app.query("#window_help_check_editor"):
-            app.query_one("#window_help_check_editor").focus()
-            await pilot.press("enter")
-            await settle(pilot, 2)
-            enters["help"] = type(app.screen).__name__
-            await pilot.press("escape")
-            await settle(pilot, 2)
+        # Verify visible N1 TopMenuBar delegation replacing retired .db-screen-header
+        # chips (E3 F3): #n1_folder carries Check Editor's folder chip label, and
+        # pressing visible #n1_help opens WindowHelpScreen("check_editor").
+        n1_folder = app.query_one("#n1_folder", Button)
+        n1_help = app.query_one("#n1_help", Button)
+        assert is_displayed(n1_folder) and str(n1_folder.label).strip(), str(n1_folder.label)
+        assert is_displayed(n1_help)
+        n1_help.press()
+        await settle(pilot, 2)
+        enters["help"] = (
+            type(app.screen).__name__,
+            getattr(app.screen, "section_key", None),
+        )
+        await pilot.press("escape")
+        await settle(pilot, 2)
         # space on a highlighted ledger row, twice
         table.focus()
         table.move_cursor(row=3)
@@ -905,7 +916,7 @@ def test_tc_b97_45_keyboard_order_enter_space_and_chip_states(tmp_path: Path) ->
     assert enters["tab"] == "check_pane_json", enters
     assert enters["add"] == 1, enters
     assert enters["validate"], enters
-    assert enters["help"] == "WindowHelpScreen", enters
+    assert enters["help"] == ("WindowHelpScreen", "check_editor"), enters
     counts = [int(s.split(" ")[0]) for s in spaces]
     assert counts == [counts[0], counts[0] + 1, counts[0]], spaces
     for chip_id, styles in states.items():
