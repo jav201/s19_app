@@ -226,6 +226,7 @@ class CappedTextArea(TextArea):
                     _PASTE_FAIL_NOTIFICATION,
                     severity="warning",
                     timeout=6.0,
+                    markup=False,
                 )
             except Exception:  # pragma: no cover — notify is best-effort.
                 pass

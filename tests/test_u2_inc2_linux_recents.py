@@ -627,7 +627,7 @@ def test_r_u2_12_conftest_isolation_crlf_c7_and_lint_guards() -> None:
                 bad_imports.append(node.module)
     assert bad_imports == [], f"C-7 violation in workspace.py: {bad_imports}"
 
-    # 5. tui_lint.py gate: workspace.py 0E/0W; screens.py only pre-existing line 3891 TUI-PY-02.
+    # 5. tui_lint.py gate: workspace.py and screens.py both pass --strict 0E/0W (upgraded in U2 Inc 4).
     if TUI_LINT.is_file():
         proc_ws = subprocess.run(
             [sys.executable, str(TUI_LINT), "--strict", str(REPO_ROOT / "s19_app" / "tui" / "workspace.py")],
@@ -638,13 +638,14 @@ def test_r_u2_12_conftest_isolation_crlf_c7_and_lint_guards() -> None:
         assert proc_ws.returncode == 0, proc_ws.stdout + proc_ws.stderr
 
         proc_scr = subprocess.run(
-            [sys.executable, str(TUI_LINT), str(REPO_ROOT / "s19_app" / "tui" / "screens.py")],
+            [sys.executable, str(TUI_LINT), "--strict", str(REPO_ROOT / "s19_app" / "tui" / "screens.py")],
             capture_output=True,
             text=True,
             check=False,
         )
+        assert proc_scr.returncode == 0, proc_scr.stdout + proc_scr.stderr
         findings = [
             line for line in (proc_scr.stdout + proc_scr.stderr).splitlines()
             if line.startswith("s19_app/") or "s19_app/tui/screens.py:" in line
         ]
-        assert len(findings) == 1 and "TUI-PY-02" in findings[0] and ".notify(" in findings[0], findings
+        assert findings == [], findings

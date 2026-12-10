@@ -3896,7 +3896,7 @@ class ReportViewerScreen(ModalScreen[None]):
             if skipped >= 1:
                 # Count-only (LLR-029.3 / carry C-P3b): never interpolate the
                 # offending line text — it renders pre-scrub in the toast.
-                self.notify(f"{skipped} region line(s) skipped")
+                self.notify(f"{skipped} region line(s) skipped", markup=False)
             # Posted straight to the app's queue (not bubbled) so the
             # immediately following dismiss can never drop it.
             self.app.post_message(

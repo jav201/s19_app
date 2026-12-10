@@ -646,7 +646,7 @@ class CrcDesignerPanel(ScrollableContainer):
         """
         if event.select.id == "crc_preset_select":
             value = event.value
-            if value is not None and value is not Select.BLANK:
+            if value is not None and value is not Select.NULL:
                 algo = preset_by_name(str(value))
                 if algo is not None:
                     try:
@@ -879,7 +879,7 @@ class CrcDesignerPanel(ScrollableContainer):
             / ``None`` tri-state to the glyph-primary tokens ``✓ MATCH`` (GREEN)
             / ``✗ MISMATCH`` (RED) / ``○ NO-EXPECTED`` (DGRAY) — glyph first,
             severity colour second (the app's MAC/Issues convention, C-10). A
-            compute fault (width ∉ [8, 64]) renders a ``⚠ Cannot compute`` YELLOW
+            compute fault (width ∉ [8, 64]) renders a ``WARN Cannot compute`` YELLOW
             warning rather than propagating. Built with :class:`~rich.text.Text`
             ``append`` (never ``Text.from_markup``) so the ``markup=False`` sink
             stays injection-safe (C-17); the ``.plain`` still substring-matches
@@ -889,7 +889,7 @@ class CrcDesignerPanel(ScrollableContainer):
             algo (CrcAlgorithm): The current algorithm.
 
         Returns:
-            Text: The styled glyph-primary verdict, or a ``⚠ Cannot compute``
+            Text: The styled glyph-primary verdict, or a ``WARN Cannot compute``
             warning.
 
         Dependencies:
@@ -901,7 +901,7 @@ class CrcDesignerPanel(ScrollableContainer):
         try:
             ok = algo.kat_ok()
         except ValueError as exc:
-            return Text(f"⚠ Cannot compute: {exc}", style=YELLOW)
+            return Text(f"WARN Cannot compute: {exc}", style=YELLOW)
         token, color = _VERDICT_TOKENS[ok]
         return Text(token, style=f"bold {color}")
 
@@ -970,7 +970,7 @@ class CrcDesignerPanel(ScrollableContainer):
 
         Summary:
             The two form-computable warnings that do not need the loaded image,
-            each rendered independently on its own ``⚠``-prefixed YELLOW line
+            each rendered independently on its own ``WARN``-prefixed YELLOW line
             (LLR-V5.4, M4); when neither holds the tile shows a ``✓ none`` GREEN
             confirmation (realign R7 — a positive clean state, not a blank):
 
@@ -989,7 +989,7 @@ class CrcDesignerPanel(ScrollableContainer):
             algo (CrcAlgorithm): The current algorithm.
 
         Returns:
-            Text: The ``⚠``-prefixed warning lines, or a ``✓ none`` confirmation
+            Text: The ``WARN``-prefixed warning lines, or a ``✓ none`` confirmation
             when neither condition holds.
 
         Dependencies:
@@ -1024,7 +1024,7 @@ class CrcDesignerPanel(ScrollableContainer):
         for index, warning in enumerate(warnings):
             if index:
                 rendered.append("\n")
-            rendered.append(f"⚠ {warning}", style=YELLOW)
+            rendered.append(f"WARN {warning}", style=YELLOW)
         return rendered
 
     def _parse_ranges(self, raw: str) -> list[tuple[int, int]]:
