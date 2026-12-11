@@ -1,0 +1,4 @@
+E0 | Opus | Batch C plan & 2-increment split approved by operator
+E1 Inc1 | Opus | R-BC.1..R-BC.4 strict EARS authored; R-E1-1 recorded (styles.tcss preserved)
+E2 Inc1 | Opus | Code-Wire v3.2 delta graph authored (codewire_lint exit 0)
+E3 Inc1 | research-subagent | NO-GO (1 BLOCKER, 4 MAJOR, 3 MINOR, 3 PASS) -> R-E3-1..R-E3-8 folded (2/4 source files: core.py + navigation.py; FlowBlockEditScreen AST allowlist; R-BC.3a/3b & R-BC.5 split)
