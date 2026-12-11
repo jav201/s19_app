@@ -1,0 +1,16 @@
+# E3 Rulings — Batch D Inc 1 (`2026-12-11-batch-d-tier1-hardening/inc-1`)
+
+Reviewer: `d322a355-9f1c-4a75-84fa-56a66ad0d09c` (independent E3 `research` subagent).
+Initial Verdict: `NO-GO (1 BLOCKER, 4 MAJOR, 4 MINOR, 6 PASS)` → **All 9 findings accepted and folded** (`R-E3-1`..`R-E3-9`).
+
+| Ruling | Finding | Severity | Resolution Folded Into E1/E2 |
+|---|---|---|---|
+| `R-E3-1` | `B-1` | BLOCKER | Do NOT set `self._active_job = None` in `ArrayBenchSheet.on_unmount()` (preserves 5-tuple unpack in `tests/test_p279_i1f_bench.py:554`). Track `self._active_box: list \| None = None`, clear+null it in `_job_done` and `on_unmount()`, strip only element `[3]` (`definition`) to `None` in `on_unmount()` (`(*self._active_job[:3], None, self._active_job[4])`), and guard `if kind == "record":` in `_job_done` on `running[3] is None or not self.is_attached`. |
+| `R-E3-2` | `M-1` | MAJOR | Pop `definition_box` atomically inside `try/except IndexError` in `_run_job`, initialize `result, derived = None, {}` before `if definition is not None:`, clear `definition_box` in `finally:`, and never clear `_active_box` in `show_page()` (keeps in-flight `"record"` jobs valid across page turns). |
+| `R-E3-3` | `M-2` | MAJOR | Expand B1 test-isolation teardown beyond `test_p279_i1_definition_context.py` (`_corpus`, `_context`) to also clear `_page`/`_parsed` on module teardown in `tests/test_p279_i1f_bench.py` and downgrade `Definition`-holding fixtures in `tests/support/b103_inc8_s1.py:149,160` and `tests/support/b103_inc8_s2.py:283,288,293` from `scope="session"` to `scope="module"` so `pytest -n auto` workers release all fixture `Definition`s between modules. |
+| `R-E3-4` | `M-3` | MAJOR | Implement `_FsSpy` in `tests/test_p279_i3_cache_load.py` with `self._lock = threading.Lock()` (released before `real(...)` so stacked `_FsSpy` in `test_r_a2l_cache_001` never deadlocks), `os.close` discard **before** `real_close(fd)`, `isinstance(v, int) and not isinstance(v, bool)`, and non-cache `open` discard for both `int` and `res.fileno()`. |
+| `R-E3-5` | `M-4` | MAJOR | Keep `tui_lint.py` cleanly skipped when absent on GitHub Actions CI runners (run strictly locally in E4/E5); keep pure-LF check CI-portable (LF git blobs + LF on POSIX); rewrite `01-requirements.md` into 7 strict single-obligation EARS rows (`R-BD.1a`, `R-BD.1b`, `R-BD.2a`, `R-BD.2b`, `R-BD.3a`, `R-BD.3b`, `R-BD.4`) conforming to `REQUIREMENTS.md` E1–E3. |
+| `R-E3-6` | `m-1` | MINOR | Clamp `span = max(0, d.byte_length or 0)` in `s19_app/tui/patch_four_base.py:242,316` so negative `byte_length` never prints `"0 of -4 B differ"`. |
+| `R-E3-7` | `m-2` | MINOR | Align `M2b` negative-control test name to `test_r_bd_2_zero_read_missing_length_and_positive_span_lead_trail` across `01-requirements.md` and `02-test-cases.md`. |
+| `R-E3-8` | `m-3` | MINOR | Add `mp.delenv("XDG_STATE_HOME", raising=False)` in `_make_env` (`tests/test_p279_i3_cache_load.py:209`) so Linux recents stay isolated under `env.home/.local/state`. |
+| `R-E3-9` | `m-4` | MINOR | Preserve existing disk EOLs on all edited test files and keep `tests/test_batch_d_inc1_hardening.py` free of unregistered `AT-*`/`TC-*` tokens (`test_id_registry.py` G3). |
