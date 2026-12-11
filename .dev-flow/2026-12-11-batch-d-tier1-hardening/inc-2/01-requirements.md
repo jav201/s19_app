@@ -8,11 +8,12 @@
   - `s19_app/tui/screens_directionb/patch_editor/panel.py` (`PatchEditorPanel._show_tab`: inside `if selected:`, toggle `"-expanded"` on `#patch_inspector` via `set_class(tab_id != "patch_tab_script", "-expanded")`)
   - `s19_app/tui/styles.tcss` (strictly append-only after line `5510`: `#patch_editor_panel #patch_inspector.-expanded { height: 13; }`; zero 6-hex tokens even in comments; zero `light` word)
   - `s19_app/tui/flow_screens.py` (`FlowBuilderPanel.render_result` lines `2405-2412`: wrap `cap_static`'s `Static(...)` arg directly in `safe_text(("after: " if grown else "") + _ribbon_caption(after_ranges) + auto_rpt_suffix)` with `# SINK: auto report path`)
-- **Target Test Files (`10` files scanned by `R-BD.8`):**
+- **Target Test Files (`11` files scanned by `R-BD.8`):**
   - `tests/test_batch_d_inc2_hardening.py` (new acceptance + negative-control + static-hygiene guard; zero unregistered `AT-*`/`TC-*` tokens; bumps `EXPECTED_SCANNED_TEST_FILES` `421 -> 422` in `tests/test_id_registry.py`)
   - `tests/test_id_registry.py` (`EXPECTED_SCANNED_TEST_FILES: 421 -> 422`)
   - `tests/test_batch_c_focus_and_css.py` (**Named supersession `R-E3-1`:** convert whole-file `styles.tcss == base` at `L317` to append-only prefix guard `cur_norm.startswith(base_norm)` + zero 6-hex literals in appended tail, preserving `#flow_edit_rpt_*` CSS isolation checks)
   - `tests/test_batch_d_inc1_hardening.py` (**Named supersession `R-E3-1`:** convert whole-file `styles.tcss == base` at `L504` to append-only prefix guard `cur_norm.startswith(base_norm)` + zero 6-hex literals in appended tail)
+  - `tests/test_b103_clipboard_matrix.py` (select `patch_tab_inspector` via `show_tab(pilot, "patch_tab_inspector")` before right-click hit-testing `#patch_entry_address_input` in `test_r_tui_044_1_walk_single_line_round_trip[patch]`)
   - `tests/test_tui_patch_editor_b94.py` (refresh `home = app.query_one("#patch_inspector").region` after `show_tab(pilot, "patch_tab_json")` at `L222` so `editor_visible` reads the live expanded tab home)
   - `tests/test_tui_patch_layout.py` & `tests/test_tui_patch_card.py` (add `"v2_right_pane"` to `_BUTTON_HOMES`)
   - `tests/test_tui_patch_chips.py` (recognize `_V2_BTN_CLASS = "v2-btn"` alongside `_CHIP_CLASS` / `_TAB_CHIP_CLASS` in `test_at076a` and register `"v2_btns"` in `_NO_GROUP_CONTAINERS`; `test_tc076_1` `chip_selectors` stays untouched)
@@ -22,7 +23,7 @@
   - `s19_app/tui/styles.tcss` lines `1..5510` remain byte-identical to `main @ 81eb6c201` (preserving all three `1..5379` append-only prefix guards, U2 `5380..5510` rules, and the updated Batch C / Batch D Inc 1 prefix guards), zero 6-hex literals anywhere in appended lines (including comments), `#patch_editor_panel` root scoping preserved (`TC-B97-04` clean), and hue census unchanged.
   - Default `patch_tab_script` retains `insp.region.height == 6` (`test_patch_v2_workbench.py::test_r_pe_v2_9`, `test_nav_n1_cutover.py::test_r_nav_n1_11`, and all `29/29` CI SVG baselines stay byte-identical).
   - `s19_app/tui/screens_directionb/patch_editor/sheet.py` stays untouched (preserving `#v2_btn_stage`/`#v2_btn_revert` visual styling and zero SVG drift).
-  - Single consistent EOL on `panel.py` (preserving CRLF locally, pure LF in git blob), pure LF on `styles.tcss`/`flow_screens.py` on non-Windows; Python 3.11 AST + `0` PEP 701 hazards across all 12 Inc 2 Python files; `tui_lint.py --strict s19_app/tui` `0E/0W` locally (guarded in pytest when untracked on CI).
+  - Single consistent EOL on `panel.py` (preserving CRLF locally, pure LF in git blob), pure LF on `styles.tcss`/`flow_screens.py` on non-Windows; Python 3.11 AST + `0` PEP 701 hazards across all 13 Inc 2 Python files; `tui_lint.py --strict s19_app/tui` `0E/0W` locally (guarded in pytest when untracked on CI).
 
 ## EARS Requirements (Strict E1–E3)
 
@@ -66,7 +67,7 @@
 - **Story:** `US-BD-3`
 - **Pass threshold:** `3/3`
 - **Negative control (`M8`):** Modify any byte in `s19_app/tui/styles.tcss` lines `1..5510` or inject a 6-hex literal in the appended CSS block and verify `tests/test_batch_d_inc2_hardening.py::test_r_bd_8_inc2_static_hygiene_and_append_only_tcss` fails RED.
-- **Statement:** The system shall preserve `s19_app/tui/styles.tcss` lines `1..5510` byte-identical to `main @ 81eb6c201` with zero 6-hex literals and zero `light` tokens in appended lines, maintain single consistent EOLs and Python 3.11 AST plus zero PEP 701 hazards across all 12 Inc 2 Python files, maintain `tests/test_id_registry.py` (`EXPECTED_SCANNED_TEST_FILES = 422`), and pass `tui_lint.py --strict s19_app/tui` with `0` errors and `0` warnings.
+- **Statement:** The system shall preserve `s19_app/tui/styles.tcss` lines `1..5510` byte-identical to `main @ 81eb6c201` with zero 6-hex literals and zero `light` tokens in appended lines, maintain single consistent EOLs and Python 3.11 AST plus zero PEP 701 hazards across all 13 Inc 2 Python files, maintain `tests/test_id_registry.py` (`EXPECTED_SCANNED_TEST_FILES = 422`), and pass `tui_lint.py --strict s19_app/tui` with `0` errors and `0` warnings.
 
 ## Slice of Functions / Declarations Changed
 

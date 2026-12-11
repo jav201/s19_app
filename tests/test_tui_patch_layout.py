@@ -116,6 +116,9 @@ _BUTTON_HOMES = (
     # Inc 10 (I-10.4, R-PE-EXPORT.1): the save-back prompt and the before/after control ride the
     # export dock, a sibling of the document row; never a tab pane, never a scroll body.
     "patch_export_dock",
+    # Patch V2 (R-PE-V2.9, Batch D Inc 2 R-BD.6a): V2 right-pane staging controls live in
+    # a non-scrollable sibling of the split sheet, outside #patch_win_script_body.
+    "v2_right_pane",
 )
 # batch-97: the tab chip that shows each tab-resident home.
 # batch-102 Inc 5 (E3 ruling 8): the A2L tab's pane joins the map — on the

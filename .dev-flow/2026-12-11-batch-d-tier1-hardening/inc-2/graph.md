@@ -6,7 +6,7 @@ Stage E2 (updated with E3 rulings `R-E3-1`..`R-E3-10`). Base `feat/batch-d-tier1
 - `s19_app/tui/styles.tcss` lines `1..5510` remain byte-identical to `main @ 81eb6c201` (preserving all three `1..5379` append-only prefix guards, U2 rules `5380..5510`, and named supersession `R-E3-1` converting `test_batch_c_focus_and_css.py:317` and `test_batch_d_inc1_hardening.py:504` to append-only prefix guards); appended CSS uses `#patch_editor_panel` root prefix (`TC-B97-04` clean), zero 6-hex literals even in comments (`R-E3-8`), and zero `light` word.
 - Default `patch_tab_script` keeps `"-expanded"` absent and renders `#patch_inspector` at `height: 6` (preserving `test_patch_v2_workbench.py::test_r_pe_v2_9`, `test_nav_n1_cutover.py::test_r_nav_n1_11`, and all 29/29 CI SVG baselines).
 - `s19_app/tui/screens_directionb/patch_editor/sheet.py` stays untouched (zero `#v2_btn_stage`/`#v2_btn_revert` visual drift).
-- Zero new `self.*` attributes on `S19TuiApp`, pure Python 3.11 AST + `0` PEP 701 hazards across all 12 Inc 2 Python files, single consistent EOL on `panel.py`, pure LF on `styles.tcss`/`flow_screens.py` (POSIX), and `tui_lint.py --strict s19_app/tui` `0E/0W` locally.
+- Zero new `self.*` attributes on `S19TuiApp`, pure Python 3.11 AST + `0` PEP 701 hazards across all 13 Inc 2 Python files, single consistent EOL on `panel.py`, pure LF on `styles.tcss`/`flow_screens.py` (POSIX), and `tui_lint.py --strict s19_app/tui` `0E/0W` locally.
 
 ## Nodes
 

@@ -296,7 +296,9 @@ from tools.id_registry import (
 # 419 -> 420, measured.
 # batch-2026-12-11-batch-d-tier1-hardening Inc 1: +1 (tests/test_batch_d_inc1_hardening.py);
 # 420 -> 421, measured.
-EXPECTED_SCANNED_TEST_FILES = 421
+# batch-2026-12-11-batch-d-tier1-hardening Inc 2: +1 (tests/test_batch_d_inc2_hardening.py);
+# 421 -> 422, measured.
+EXPECTED_SCANNED_TEST_FILES = 422
 
 """Test modules scanned, including this one.
 

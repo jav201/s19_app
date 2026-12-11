@@ -2404,9 +2404,11 @@ class FlowBuilderPanel(ScrollableContainer):
         auto_rpt_suffix = ""
         if result.report_paths and not explicit_rpt_shown:
             rpt_names = ", ".join(f"reports/{p.name}" for p in result.report_paths)
-            auto_rpt_suffix = f" · report: {safe_text(rpt_names).plain}"
+            auto_rpt_suffix = f" · report: {rpt_names}"
         cap_static = Static(
-            (("after: " if grown else "") + _ribbon_caption(after_ranges) + auto_rpt_suffix),
+            safe_text(
+                ("after: " if grown else "") + _ribbon_caption(after_ranges) + auto_rpt_suffix
+            ),  # SINK: auto report path
             markup=False,
             classes="flow-ribbon-cap sev-neutral",
         )

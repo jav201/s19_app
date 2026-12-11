@@ -376,6 +376,13 @@ def test_at088b_every_render_sink_renders_hostile_literally(tmp_path: Path) -> N
     # (the markup chars — brackets + ANSI — still survive, so the spans==[]
     # neutralisation is what that sink proves).
     hostile_path = Path(_HOSTILE)
+    # Batch D Inc 2 (R-BD.7a, R-E3-2): `Path(_HOSTILE).name` strips every
+    # hostile byte because `_HOSTILE` contains `/`. Use a slash-free and
+    # backslash-free filename so `.name` carries live ANSI + markup tokens.
+    hostile_report_path = Path(_HOSTILE.replace("/", "_").replace("\\", "_"))
+    assert "\x1b" in hostile_report_path.name and "[bold red]" in hostile_report_path.name, (
+        hostile_report_path.name
+    )
     expected = {
         "summary": _HOSTILE_SCRUBBED,
         "finding": _HOSTILE_SCRUBBED,
@@ -385,6 +392,7 @@ def test_at088b_every_render_sink_renders_hostile_literally(tmp_path: Path) -> N
         # it is wider than the result area; this payload fits).
         "written-path": "wrote " + _scrub(str(hostile_path)),
         "flow-diagnostic": _HOSTILE_SCRUBBED,
+        "auto-report": "no image loaded · report: reports/" + _scrub(hostile_report_path.name),
     }
     # The expectation must not be able to degenerate to "" — an empty expected
     # would make the per-sink equality below a tautology.
@@ -403,6 +411,7 @@ def test_at088b_every_render_sink_renders_hostile_literally(tmp_path: Path) -> N
         ],
         written_paths=[hostile_path],  # SINK: written path
         diagnostics=[_HOSTILE],  # SINK: flow-diagnostic
+        report_paths=[hostile_report_path],  # SINK: auto report path
     )
 
     async def _drive():
@@ -421,6 +430,7 @@ def test_at088b_every_render_sink_renders_hostile_literally(tmp_path: Path) -> N
                 "diagnostic": ".flow-diag",
                 "written-path": ".flow-wrote",
                 "flow-diagnostic": ".flow-run-diag",
+                "auto-report": ".flow-ribbon-cap",
             }
             out = {}
             for name, selector in sinks.items():
@@ -466,8 +476,8 @@ def test_at088b_every_render_sink_renders_hostile_literally(tmp_path: Path) -> N
     #     diagnostic(s)) or the `path`/`diagnostic` loop names; enum/int-derived
     #     args (banner text, `head`, the ribbon calls over `image_ranges`) are
     #     correctly NOT flagged.
-    risky_attrs = {"summary", "message", "diagnostics"}
-    risky_names = {"path", "diagnostic"}
+    risky_attrs = {"summary", "message", "diagnostics", "report_paths"}
+    risky_names = {"path", "diagnostic", "auto_rpt_suffix", "rpt_names"}
     static_calls = [
         n
         for n in ast.walk(render_fn)

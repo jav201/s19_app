@@ -77,11 +77,22 @@ def _drive(tmp_path: Path, body, *, builder: bool = False):
     return asyncio.run(_run())
 
 
-def _painted_status(app) -> str:
-    """The status line as painted in ``#log_line_4`` (read once, after the
-    action's own sign was waited for through ``StatusLog.since``)."""
-    label = app.query_one("#log_line_4", Label)
-    return " ".join(row.strip() for row in painted_rows(app, label) if row.strip())
+async def _painted_status(app, pilot) -> str:
+    """The status line as painted in ``#log_line_4`` inside the collapsible
+    ``#status_log_drawer`` (Batch D Inc 2 R-BD.7b: open the drawer, settle,
+    read live painted rows, and restore prior drawer state in ``finally``)."""
+    drawer = app.query_one("#status_log_drawer")
+    was_open = drawer.has_class("-open")
+    if not was_open:
+        app.action_toggle_log_drawer(True)
+        await settle(pilot, 2)
+    try:
+        label = app.query_one("#log_line_4", Label)
+        return " ".join(row.strip() for row in painted_rows(app, label) if row.strip())
+    finally:
+        if not was_open:
+            app.action_toggle_log_drawer(False)
+            await settle(pilot, 2)
 
 
 def _painted(app, widget) -> str:
@@ -434,7 +445,7 @@ def test_r_fb_save_8_1_refused_home_status(tmp_path: Path) -> None:
         )
         await settle(pilot, 2)
         return (
-            _painted_status(app),
+            await _painted_status(app, pilot),
             _entries(outside),
             _painted(app, panel.query_one("#flow_result")),
         )
@@ -468,7 +479,7 @@ def test_r_fx_set_15_1_refused_home_status(tmp_path: Path) -> None:
         )
         await settle(pilot, 2)
         return (
-            _painted_status(app),
+            await _painted_status(app, pilot),
             _entries(outside),
             _painted(app, panel.query_one("#fx_name_strip")),
         )
@@ -585,7 +596,7 @@ def test_at_i9_2_resaved_flow_and_long_set_keep_own_names(tmp_path: Path) -> Non
             reports,
             set_saved,
             _painted(app, notice),
-            _painted_status(app),
+            await _painted_status(app, pilot),
             fx_panel.lane_names(),
         )
 
@@ -633,7 +644,7 @@ def test_at_i9_3_linked_homes_refuse_saves(tmp_path: Path) -> None:
             "the Builder refusal is painted, or the file landed (base)",
         )
         await settle(pilot, 2)
-        flow_status = _painted_status(app)
+        flow_status = await _painted_status(app, pilot)
         await open_flow_execution(app, pilot)
         mark = len(log.messages)
         fx_panel.query_one("#fx_set_name", Input).value = "s"
@@ -644,7 +655,7 @@ def test_at_i9_3_linked_homes_refuse_saves(tmp_path: Path) -> None:
             "the Save Set refusal is painted, or the file landed (base)",
         )
         await settle(pilot, 2)
-        return flow_status, _painted_status(app), _entries(outside_flows), _entries(outside_sets)
+        return flow_status, await _painted_status(app, pilot), _entries(outside_flows), _entries(outside_sets)
 
     flow_status, set_status, flows_files, sets_files = _drive(tmp_path, body)
     problems = []

@@ -21,6 +21,7 @@ from __future__ import annotations
 import ast
 import io
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -468,7 +469,7 @@ def test_r_bd_3_fs_spy_catches_cache_dir_fd_and_ignores_outside_dir_fd(
 def test_r_bd_4_static_hygiene_and_py311_ast() -> None:
     """R-BD.4/1: Python 3.11 AST + zero PEP 701 hazards on all Inc 1 files,
     C-7 purity on patch_four_base.py, pure LF on runtime source files, and
-    s19_app/tui/styles.tcss unchanged from main @ 81eb6c201."""
+    s19_app/tui/styles.tcss preserves 81eb6c201 as an append-only prefix."""
     for rel in INC1_RUNTIME_FILES + INC1_TEST_FILES:
         path = REPO_ROOT / rel
         src = path.read_text(encoding="utf-8")
@@ -491,7 +492,8 @@ def test_r_bd_4_static_hygiene_and_py311_ast() -> None:
             raw = (REPO_ROOT / rel).read_bytes()
             assert b"\n" in raw and b"\r" not in raw, f"Expected pure LF on {rel}"
 
-    # styles.tcss must remain byte-identical to Batch D base 81eb6c201
+    # styles.tcss lines 1..5510 remain byte-identical to Batch D base 81eb6c201
+    # (Batch D Inc 2 named supersession R-E3-1: append-only tail with zero 6-hex literals)
     proc = subprocess.run(
         ["git", "-C", str(REPO_ROOT), "show", "81eb6c201:s19_app/tui/styles.tcss"],
         capture_output=True,
@@ -501,4 +503,10 @@ def test_r_bd_4_static_hygiene_and_py311_ast() -> None:
         pytest.fail(f"git show 81eb6c201:s19_app/tui/styles.tcss failed: {proc.stderr.decode(errors='replace')}")
     current_tcss = (REPO_ROOT / "s19_app/tui/styles.tcss").read_bytes().replace(b"\r\n", b"\n")
     base_tcss = proc.stdout.replace(b"\r\n", b"\n")
-    assert current_tcss == base_tcss, "Batch D Inc 1 must not modify s19_app/tui/styles.tcss"
+    assert current_tcss.startswith(base_tcss), (
+        "s19_app/tui/styles.tcss lines 1..5510 must remain byte-identical to 81eb6c201"
+    )
+    appended_tcss = current_tcss[len(base_tcss) :].decode("utf-8")
+    assert re.search(r"#[0-9a-fA-F]{6}\b", appended_tcss) is None, (
+        f"Raw 6-hex literal in styles.tcss tail appended after 81eb6c201: {appended_tcss!r}"
+    )

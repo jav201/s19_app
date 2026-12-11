@@ -1,0 +1,10 @@
+[KILLED]   M5a_drop_expanded_toggle (rc=1): 1 failed in 4.84s
+[KILLED]   M5b_unconditional_height_13 (rc=1): 1 failed in 1.77s
+[KILLED]   M6a_remove_v2_right_pane_home (rc=1): 1 failed in 7.39s
+[KILLED]   M6b_strip_v2_btn_class (rc=1): 1 failed in 3.23s
+[KILLED]   M7a_drop_sink_marker (rc=1): 1 failed in 1.89s
+[KILLED]   M7a_drop_safe_text_wrap (rc=1): 1 failed in 1.90s
+[KILLED]   M7b_skip_drawer_open (rc=1): 1 failed in 3.62s
+[KILLED]   M8_inject_hex_in_tcss_tail (rc=1): 1 failed in 0.33s
+
+SUMMARY: 8/8 KILLED, 0 SURVIVED
