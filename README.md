@@ -1,458 +1,413 @@
-# s19_app — S19 / Intel HEX / A2L / MAC workbench
-
-An **offline terminal workbench for automotive firmware artefacts**. It parses a
-flash image (Motorola S-record or Intel HEX), the ASAM **A2L** file that
-describes the calibration symbols inside it, and the **MAC** (`TAG=hexaddr`)
-symbol map — then cross-checks all three against one another and shows you every
-place they disagree.
-
-No GUI, no daemon, no network calls, no external services. Everything runs
-locally in a terminal against files on disk.
-
-Distribution name `s19tool`; the terminal UI is `s19tui`.
-
 <p align="center">
-  <img src="docs/images/s19tui-rail-tour.gif" alt="s19tui cycling through the Workspace, A2L Explorer, MAC View, Memory Map and Issues Report screens" width="900">
+  <img src="docs/images/s19tui-logo.png" width="168" alt="s19tui logo — dark obsidian die badge with electric-cyan terminal chevron and memory-map grid" />
 </p>
 
-<sub>Real capture: each frame is a native Textual SVG export from a headless
-`S19TuiApp` loaded with `examples/case_07_stress_smoke/`. Regenerate with
-`python docs/images/capture_readme_media.py`.</sub>
+<h1 align="center">s19tui</h1>
+
+<p align="center">
+  <strong>Offline terminal workbench for automotive ECU firmware, A2L/MAC cross-validation, calibration patching, and relocation-aware diffing.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/jav201/s19_app/actions/workflows/tui-ci.yml"><img src="https://github.com/jav201/s19_app/actions/workflows/tui-ci.yml/badge.svg" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-0ea5e9?style=flat" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/license-MIT-f59e0b?style=flat" alt="MIT License" />
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-22d3ee?style=flat" alt="Windows and Linux" />
+</p>
 
 ---
 
-## Why it exists
+`s19tui` is a keyboard-first terminal user interface (TUI) built with [Textual](https://textual.textualize.io/) and [Rich](https://rich.readthedocs.io/). It unifies three automotive embedded workflows inside one offline terminal window:
 
-An ECU flash image, its A2L description and its MAC symbol map are produced by
-different tools at different times. They routinely drift apart: a symbol moves,
-an A2L is regenerated against a build that never shipped, a MAC is hand-edited.
-Individually each file looks fine. The damage only shows up when you fuse them
-into one address space and ask which claims actually hold.
+1. **Cross-Artefact Validation** — parse a flash image (Motorola S-record or Intel HEX), an ASAM **A2L** calibration description, and a **MAC** (`TAG=hexaddr`) symbol map into one address space and surface every disagreement.
+2. **Calibration Patching & CDFX Exchange** — edit scalar, array, curve, and 2D map parameters with live A2L limit checks, import ASAM **CDF 2.0 / 2.1 (`.cdfx`)** files, export calibration-consistent v2.0 change-set JSON, and write verified patched images.
+3. **Relocation-Aware Comparison & Repeatable Flows** — compare firmware images, A2L files, MAC maps, and full calibration sets across relocated addresses, generate self-contained HTML engineering dossiers, and run multi-step calibration flows across variants.
 
-That fusion is what this tool does.
+No GUI, no daemon, no network calls, and no external services. Everything runs locally against files on disk on **Windows** and **Linux / POSIX** (XDG state/cache paths, native folder openers, clipboard integration, and 1-cell terminal glyphs). Distribution name `s19tool`; the installed terminal command is `s19tui`.
 
-![How the cross-artefact validation works](docs/images/cross-artefact-pipeline.png)
-
-<sub>Open the image full size to read it. Every name, address, issue code and
-count above is taken from running the code over
-`examples/case_07_stress_smoke/`.</sub>
-
-The three parsers each collect failures rather than aborting, so a malformed
-record never costs you the rest of the file. The results converge on
-`s19_app/validation/engine.py::validate_artifact_consistency`, which returns a
-`ValidationReport` of `ValidationIssue` records. Issue codes
-(`CROSS_MAC_S19_OUT_OF_RANGE`, `TRIPLE_NAME_ADDRESS_MISMATCH`, …) are a public
-contract — the test suite asserts on them.
+> **Writing convention:** Procedures in this document follow **ASD-STE100** structural rules (active voice, short imperative steps, one term per concept) while retaining standard embedded and CLI technical terms (`S-record`, `A2L`, `MAC`, `CDFX`, `CRC`, `endianness`, `TUI`, `CLI`).
 
 ---
 
-## Install
+<p align="center">
+  <img src="docs/images/s19tui-rail-tour.gif" alt="s19tui cycling through Workspace, A2L Explorer, MAC View, Memory Map, Issues Report, Patch Editor, and A2B Diff" width="920" />
+</p>
 
-Requires **Python 3.11 or newer** — that is what CI runs, and it is the only
-version the suite is verified on. `pyproject.toml` declares
-`requires-python = ">=3.11"` to match. (The packaged tree's *mechanical* floor
-is 3.10: 39 `@dataclass(slots=True)` sites and the PEP 604 union at
-`s19_app/cli.py:220`. Nothing in CI exercises 3.10, so the declared floor stays
-at the tested version.)
+<p align="center">
+  <sub>Real capture: native Textual SVG exports from a headless `S19TuiApp` loaded strictly with public synthetic fixtures under `examples/`. Regenerate with `python docs/images/capture_readme_media.py`.</sub>
+</p>
+
+---
+
+## Why It Exists
+
+An ECU flash image, its A2L description, and its MAC symbol map are produced by different toolchains at different stages of a release. They routinely drift apart: a symbol relocates in flash, an A2L stays pinned to an earlier build, or a MAC file is hand-edited. Individually each file parses cleanly; the mismatch appears only when you fuse all three into one address space.
+
+![How cross-artefact validation works](docs/images/cross-artefact-pipeline.png)
+
+<sub>Every symbol name, address, issue code, and count above comes from running the validation engine on `examples/case_07_stress_smoke/`.</sub>
+
+All three parsers collect errors instead of aborting on the first malformed record. Parsed artefacts converge in `s19_app/validation/engine.py::validate_artifact_consistency`, which returns a `ValidationReport` of structured `ValidationIssue` records. Issue codes (`CROSS_MAC_S19_OUT_OF_RANGE`, `TRIPLE_NAME_ADDRESS_MISMATCH`, and peers) are a stable, test-verified contract.
+
+---
+
+## Core Terminology
+
+| Term | Meaning |
+|------|---------|
+| **Flash image** | Motorola S-record (`.s19`, `.s28`, `.s37`, `.srec`, `.mot`, etc.) or Intel HEX (`.hex`, `.ihex`) binary image parsed by record structure rather than filename extension. |
+| **A2L** | Open **ASAM MCD-2 MC** (ASAP2) calibration description defining symbol addresses, record layouts, conversion formulas, units, limits, curves, and 2D maps. |
+| **MAC symbol map** | Plain-text `TAG=hexaddr` symbol-to-address listing cross-checked against both the flash image and the A2L. |
+| **CDFX** | Open **ASAM CDF 2.0 / 2.1** (`.cdfx`) calibration exchange XML parsed with strict XXE, symlink, size, and depth guards and reconciled against the loaded A2L. |
+| **Change-set (v2.0)** | Versioned JSON document (`"format": "s19app-changeset"`, `"version": "2.0"`) storing address- or symbol-keyed edits with undo/redo, live check verification, and A2L limit/overlap guards. |
+| **Check spec (`.chk.json`)** | Non-mutating verification document asserting expected bytes at specific addresses or A2L parameters, attached to Patch Editor runs or A2B Diff reports. |
+| **Project & Variants** | Saved workarea directory containing a `project.json` manifest that groups one or more named image/A2L/MAC assignments (`v` switches the active variant). |
+| **Flow & Flow Set** | Ordered chain of typed blocks (`flows/<name>.json`) executed interactively in Flow Builder or across parallel/sequential lanes (`flowsets/<name>.json`) in Flow Execution. |
+| **Workarea (`.s19tool/`)** | On-disk workspace holding transient loads, saved projects, change-sets, check specs, split outputs, CRC templates, and rotating logs. |
+
+---
+
+## Requirements
+
+- **Python 3.11 or newer** — verified in GitHub Actions CI (`requires-python = ">=3.11"` in `pyproject.toml`).
+- **Runtime packages** (installed automatically): `rich>=13.0`, `textual>=8.2.8,<9`, `markdown-it-py>=3`.
+- **Supported terminals:** Windows Terminal, GNOME Terminal / VTE, Kitty, Alacritty, WezTerm, tmux, and SSH sessions (`>= 80x24` minimum; `>= 120x34` recommended for full multi-pane layouts).
+
+---
+
+## Quick Start
+
+### 1. Install
 
 ```bash
 git clone https://github.com/jav201/s19_app.git
 cd s19_app
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1      # Windows;  source .venv/bin/activate on Linux/macOS
+source .venv/bin/activate         # Linux / macOS
+# .\.venv\Scripts\Activate.ps1    # Windows PowerShell
 pip install -e .
 ```
 
-This installs one console script, **`s19tui`**. For the snapshot-testing extra:
+This installs one console script: **`s19tui`**. Optional extras:
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev]"       # pinned pytest-textual-snapshot + textual==8.2.8
+pip install -e ".[evidence]"  # pillow>=10 for example GIF evidence tests
 ```
+
+### 2. Launch
+
+```bash
+# Open an empty workbench
+s19tui
+
+# Load a synthetic example image immediately
+s19tui --load examples/case_07_stress_smoke/firmware.s19
+
+# Clear the per-user A2L disk parse cache and exit
+s19tui --clear-a2l-cache
+```
+
+### 3. Essential First-Minute Flow
+
+1. Press `Ctrl+L` (or `l`) to open the Load dialog and select a flash image, A2L file, MAC file, or saved project.
+2. Inspect memory sections, hex bytes, and coverage statistics in **Workspace** (`1`), then jump to **Issues Report** (`5`) to review cross-artefact errors and warnings.
+3. Press `Alt+1` through `Alt+4` (or click **Work ▾**, **Inspect ▾**, **Calibrate ▾**, **Flows ▾**) to browse grouped screens and sub-views, or press `Ctrl+K` to jump anywhere from the fuzzy command palette.
+4. Press `?` inside any screen for step-by-step window help and active shortcuts.
 
 ---
 
-## The TUI — `s19tui`
+## Navigation & Keymap Reference
 
-```bash
-s19tui
-s19tui --load examples/case_07_stress_smoke/firmware.s19
-```
+`s19tui` uses a compact 3-row shell chrome so content panes keep maximum vertical space:
+- **Top menu bar:** 4 navigation groups — **Work ▾** (`Alt+1`), **Inspect ▾** (`Alt+2`), **Calibrate ▾** (`Alt+3`), and **Flows ▾** (`Alt+4`) — plus active screen breadcrumb, size/tag badge, and `? Help`.
+- **Unified fuzzy command palette (`Ctrl+K`):** instant search across all screens, quick actions (`Full Cal Set`, `Import CDFX`, `Split / Join`, `Reports Hub`, `Operations`, `Viewer settings`), and commands.
+- **Curated 2-row KeyBar (bottom):** row 1 shows global actions (`^k` Palette, `^d` Density, `^l` Load, `^s` Save project, `x` Operations, `?` Help, `q` Quit); row 2 shows context shortcuts for the active window.
 
-A left activity rail switches between twelve windows, one key each. Split / Join
-/ Export has no rail item and no key: open it from the command palette
-(`Ctrl+K`).
+### Windows
 
-| Key | Window |
-|----|--------|
-| `1` | Workspace — sections · hex · context |
-| `2` | A2L Explorer — tag table + hex pane |
-| `3` | MAC View — record table + hex pane |
-| `4` | Memory Map — coverage + entropy bands |
-| `5` | Issues Report — validation findings |
-| `6` | Patch Editor — change-set authoring, checks, patched-image write |
-| `=` | Check Editor — check specs for the A2B diff report |
-| `7` | A2B Diff — compare two images, write a diff report |
-| `8` | Flow Builder — chains of blocks run on the loaded image |
-| `]` | Flow Execution — saved flows run as lanes |
-| `9` | Checks — the last check run, grouped by outcome |
-| `0` | CRC Designer — parametric CRC authoring + known-answer proof |
+Direct hotkeys switch between the twelve primary workbench screens. **Split / Join / Export** has no direct number key: open it from the command palette (`Ctrl+K`) or the **Calibrate ▾** menu.
 
-The global keys (the full set lives in `S19TuiApp.BINDINGS`,
-`s19_app/tui/app/core.py`; `Ctrl+Q` and `Ctrl+P` come from Textual):
+| Key | Window | Navigation Group |
+|-----|--------|------------------|
+| `1` | Workspace — sections, hex dump, coverage stats, and A2L context | Work (`Alt+1`) |
+| `2` | A2L Explorer — searchable tag table, list filter, detail card, and hex pane | Inspect (`Alt+2`) |
+| `3` | MAC View — cross-checked MAC table with parse diagnostics and hex pane | Inspect (`Alt+2`) |
+| `4` | Memory Map — coverage layout, entropy bands, and region inspector | Inspect (`Alt+2`) |
+| `5` | Issues Report — cross-artefact findings grouped by severity with hex peek | Work (`Alt+1`) |
+| `6` | Patch Editor — live staging sheet, CDFX import, checks, and patched-image write | Calibrate (`Alt+3`) |
+| `=` | Check Editor — author `.chk.json` check specs for Patch and A2B Diff runs | Calibrate (`Alt+3`) |
+| `7` | A2B Diff — unified Images, A2L, MAC, and Full Cal Set compare workbench | Inspect (`Alt+2`) |
+| `8` | Flow Builder — compose and run multi-block calibration chains | Flows (`Alt+4`) |
+| `]` | Flow Execution — run saved flows as sequential or parallel lanes | Flows (`Alt+4`) |
+| `9` | Checks — read-only grouped results from the latest check run | Calibrate (`Alt+3`) |
+| `0` | CRC Designer — parametric Rocksoft CRC authoring and known-answer verification | Calibrate (`Alt+3`) |
+
+### Global & Context Keybindings
+
+All bindings below live in `S19TuiApp.BINDINGS` (`s19_app/tui/app/core.py`), with `Ctrl+Q` and `Ctrl+P` inherited from Textual:
 
 | Key | Action |
 |-----|--------|
-| `Ctrl+K` | command palette |
-| `Ctrl+P` | Textual's own command palette |
-| `Ctrl+D` | cycle layout density |
-| `Ctrl+L` / `l` | load a file |
-| `Ctrl+S` / `s` | save project |
-| `p` | load project |
-| `U` | unload everything (images, A2L, MAC) |
-| `r` | refresh the workarea file list |
-| `o` | open the workarea folder |
-| `v` | select the active variant |
-| `x` | Operations dialog |
-| `j` | write the parsed A2L as JSON into `.s19tool/workarea/temp/` |
-| `d` | describe the highlighted A2L tag (A2L Explorer) |
-| `t` | report viewer |
-| `b` | before/after report for the applied change-set |
-| `c` | confirm the lane waiting at an external step (Flow Execution) |
-| `/` | the window's find box (Workspace, A2L Explorer, MAC View) |
-| `g` | the window's go-to box (Workspace, A2L Explorer, MAC View) |
-| `k` | legend (scoped to the shown window) |
-| `?` | help (see below) |
-| `+` / `-` | page the A2L or MAC table forward / back |
-| `PgDn` / `PgUp` | page forward / back (Issues Report, A2L Explorer, MAC View) |
-| `,` / `.` | page the Workspace hex view back / forward |
-| `Ctrl+Z` / `Ctrl+Y` | undo / redo the Patch Editor change-set |
-| `q` / `Ctrl+Q` | quit |
+| `Ctrl+K` | Open the unified fuzzy command palette |
+| `Ctrl+P` | Open Textual's built-in command palette |
+| `Ctrl+D` | Cycle layout density (`comfortable` / `compact`) |
+| `Ctrl+L` / `l` | Open the Load dialog (image, A2L, MAC, or project) |
+| `Ctrl+S` / `s` | Save current artefacts as a project or variant |
+| `p` | Open the Load Project picker |
+| `U` | Unload all artefacts (image, A2L, MAC) |
+| `r` | Refresh the workarea file list |
+| `o` | Open the active workarea folder in the OS file manager |
+| `v` | Select the active project variant |
+| `x` | Open the Operations modal |
+| `j` | Write parsed A2L metadata as JSON into `.s19tool/workarea/temp/` |
+| `d` | Describe the highlighted A2L symbol (A2L Explorer) |
+| `t` | Open the Reports Hub / report viewer |
+| `b` | Generate a before/after report for the applied change-set |
+| `c` | Confirm a lane waiting at an external step (Flow Execution) |
+| `/` | Focus the window's find / filter box (Workspace, A2L Explorer, MAC View) |
+| `g` | Focus the window's go-to-address box (Workspace, A2L Explorer, MAC View) |
+| `k` | Open the colour and glyph legend scoped to the active window |
+| `?` | Open window-scoped step-by-step help (or global keymap when outside a window) |
+| `+` / `-` | Page the A2L or MAC table forward / backward |
+| `PgDn` / `PgUp` | Page forward / backward (Issues Report, A2L Explorer, MAC View) |
+| `,` / `.` | Page the Workspace hex viewer backward / forward |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo edits in the Patch Editor change-set |
+| `q` / `Ctrl+Q` | Quit `s19tui` |
 
-Two rows at the bottom of every window show the keys: row 1 the global keys
-(`^k` Palette · `^d` Density · `^l` Load · `^s` Save project · `x` Operations ·
-`?` Help · `q` Quit · `^p` palette), row 2 the shown window's own keys. `?`
-opens the help of the window that has the focus — its numbered steps, then its
-keys; with the focus outside a window that has help, it opens the panel that
-lists every active key.
+---
+
+## Workbench Screens & Capabilities
 
 ### Workspace
 
-Sections list with per-range validity, the hex/ASCII view, and live coverage
-stats.
+Displays loaded artefacts, data sections with per-range validity bars, syntax-coloured hex/ASCII bytes, an interactive entropy strip, coverage statistics, and an A2L hierarchy summary.
 
 ![Workspace screen](docs/images/workspace.png)
 
 ### A2L Explorer
 
-Each A2L symbol resolved against the loaded image. Green rows are present in
-memory; grey rows are not — here `MEAS_000000` at `0x08001400` falls outside
-every S19 range, so it reads `no` under **InMem**.
+Resolves every A2L symbol against the loaded flash image. In-memory rows carry green `✓` indicators; symbols outside mapped flash ranges read `no` under **InMem**. Supports substring search, pasted multi-symbol list filtering (`Alt+P`), paging (`+`/`-`), tag description cards (`d`), and synchronized hex navigation.
 
 ![A2L Explorer screen](docs/images/a2l-explorer.png)
 
 ### MAC View
 
-The MAC map cross-checked against both the image and the A2L. Note
-`MEAS_000000` appearing twice with two different addresses, and the malformed
-lines flagged rather than dropped.
+Cross-checks every MAC line against both the flash image and the loaded A2L. Duplicate symbols (`MEAS_000000`, `MEAS_000005`), address mismatches (`A2L_ADDR_MISMATCH`), and malformed lines (`ERR_PARSE`) are flagged inline rather than silently dropped.
 
 ![MAC View screen](docs/images/mac-view.png)
 
 ### Memory Map
 
-Region coverage with entropy banding — a quick read on which regions look like
-code, calibration data or padding.
+Visualizes mapped flash regions with proportional entropy banding so you can distinguish executable code, calibration tables, and blank padding at a glance, paired with a live region inspector and hex peek.
 
 ![Memory Map screen](docs/images/memory-map.png)
 
 ### Issues Report
 
-Everything the validation engine found, grouped by severity. For this fixture:
-32 issues, 8 errors, 24 warnings.
+Aggregates every parser diagnostic and cross-artefact finding grouped by severity (`Errors`, `Warnings`, `Info`) with filter tabs and live hex peek. On `examples/case_07_stress_smoke/`, the engine reports **31 issues (8 errors, 23 warnings)**.
 
 ![Issues Report screen](docs/images/issues-report.png)
 
 ### Patch Editor
 
-Authors a **change-set**: address-keyed entries of new bytes, validated
-against the loaded image's ranges, checkable, undoable (`Ctrl+Z`/`Ctrl+Y`).
-The change-set saves and loads as a versioned JSON document
-(`"format": "s19app-changeset"`, `"version": "2.0"` — the v2 change-set
-engine in `s19_app/tui/changes/`); the retired v1 envelope is recognised
-only to be rejected with a `CHG-V1-FORMAT` finding. **Apply loaded changes**
-writes the entries into the loaded image, and **Write file** (under **Save
-patched image as**) writes the result as a new `.s19` / `.hex` file; in a
-project the file becomes a new variant. The change-set JSON and the written
-image are the shipped hand-off.
+Provides an interactive two-pane calibration staging sheet and v2.0 change-set engine (`s19_app/tui/changes/`). Inspect decoded physical, decimal, hex, and UTF-8 values with inline A2L limit gauges, stage scalar or array/curve/map bench edits, undo/redo (`Ctrl+Z`/`Ctrl+Y`), import `.cdfx` calibrations via **Import CDFX**, and save/load versioned change-sets (`"format": "s19app-changeset"`, `"version": "2.0"` — retired v1 envelopes are rejected with `CHG-V1-FORMAT`). **Apply loaded changes** updates the loaded image in memory, and **Write file** (under **Save patched image as**) emits a new `.s19` / `.hex` file (becoming a new variant when inside a project).
+
+![Patch Editor screen](docs/images/patch-editor.png)
+
+### CDFX Calibration Import & Patch Export
+
+Open **Import CDFX** from Patch Editor (or **Calibrate ▾**) to parse ASAM **CDF 2.0 / 2.1 (`.cdfx`)** files through a hardened single-pass XML parser (`s19_app/tui/services/cdfx_reader.py`) that rejects `<!DOCTYPE`/`<!ENTITY` XXE payloads, symlinks, oversized files, and excessive nesting. The reconciler (`s19_app/tui/services/cdfx_import_service.py`) encodes physical values (`VALUE`, `BOOLEAN`, `ASCII`, `VAL_BLK`, `CURVE`, `MAP`) against the loaded A2L, classifies every symbol (`ready`, `warning`, `blocked`, `unchanged`), and lets you:
+- Stage selected entries directly into **Patch Editor**, write a **Check Spec**, or populate an **A2L Watchlist**.
+- Export a calibration-consistent v2.0 **Patch JSON** with optional symbol addressing, Funnel `${VAR}` parameter bindings, and full round-trip A2L limit and overlap verification (`CHG-A2L-RULE` / `CHG-A2L-OVERLAP`).
+- Generate Markdown and self-contained HTML CDFX import reports.
 
 ### Check Editor
 
-Collects A2L parameters and memory rows into a **check spec** (`.chk.json`):
-addresses with their expected bytes. A check spec is never applied; the A2B Diff
-report lists its fields in a `## Checks` section. **Write .chk.json** writes the
-spec into the check home: the project's `checks/` folder with a project open,
-or the common `.s19tool/workarea/patches/` folder without one; the common
-folder's specs stay reachable in the Spec list as `library/<n>`.
+Collects A2L parameters and raw memory ranges into a non-mutating **check spec** (`.chk.json`) asserting expected bytes. A check spec is never applied to an image; its assertions render in Checks (`9`) and in the `## Checks` section of A2B Diff reports. **Write .chk.json** writes the spec into the check home: the project's `checks/` folder with a project open, or the common `.s19tool/workarea/patches/` folder without one; the common folder's specs stay reachable in the Spec list as `library/<name>`.
 
 ### A2B Diff
 
-Compares two images (project variants or files) into classified runs (`changed`
-/ `only_a` / `only_b`), then writes a diff report as a Markdown file and a
-self-contained HTML file side by side, with a `## Checks` section when a check
-spec is chosen.
+Unifies four comparison modes under one workbench (`Images`, `A2L`, `MAC`, and `★ Full Cal Set`). In raw image mode, two images (project variants or external files) are compared into classified runs (`changed`, `only_a`, `only_b`) with synchronized dual hex panes, then exported as a Markdown file and a self-contained HTML file side by side (including `## Checks` when a check spec is attached).
+
+![A2B Diff screen](docs/images/a2b-diff.png)
+
+### Full Calibration Compare & Engineering Dossier
+
+Under `A2B Diff › ★ Full Cal Set` (or **Inspect ▾ → Full Cal Set**), compare two complete calibration releases (Set A vs Set B: S19/HEX + A2L + optional MAC) with relocation awareness (`s19_app/tui/services/full_calibration_compare_service.py`). Symbols that merely shifted in flash are separated from true value changes, 2D calibration maps render cell-by-cell delta grids inside the inspector, and one click emits a self-contained HTML engineering dossier alongside Markdown output.
 
 ### Flow Builder
 
-Composes an ordered chain of typed blocks — LOAD, PATCH, CHECK, CRC, WRITE-OUT,
-A2B-DIFF and EXT-STEP (a step a human runs outside the app) — and runs it on the
-loaded image. Flows belong to a project and are saved as `flows/<name>.json` in
-the project folder.
+Composes an ordered chain of typed blocks — `LOAD`, `PATCH`, `CHECK`, `CRC`, `WRITE-OUT`, `A2B-DIFF`, `REPORT`, and `EXT-STEP` (an external step executed by the operator outside `s19tui`) — with Funnel variable substitution and runs it on the loaded image. Flows belong to a project and save under `flows/<name>.json`.
 
 ### Flow Execution
 
-Runs saved flows as lanes, one lane per flow, one after another or in parallel.
-A lane that reaches an external step waits until you confirm it (`c`). Each run
-writes a chain-set report, `reports/<time>-chain-set-report.md`, in the project;
-a set of lanes saves as `flowsets/<name>.json`. The command or instruction of an
-external step is text from the flow file, and the app never runs it: read it
-before you run it, and import flows only from sources you trust.
+Executes saved flows as named lanes sequentially or in parallel (`s19_app/tui/services/flow_execution_service.py`). A lane paused at an external step waits until you confirm completion (`c`). Each execution writes `reports/<time>-chain-set-report.md` in the project, and reusable lane groups save under `flowsets/<name>.json`.
+
+> **Security invariant:** The text of an external step comes from the flow file and is **never auto-executed** by `s19tui`. Read every external instruction before running it yourself, and import flows only from trusted sources.
+
+### Reports Hub
+
+Press `t` (or choose **Flows ▾ → Reports Hub**) to browse, filter, preview (with linkify and raw HTML disabled via `markdown-it-py`), and generate the workbench's unified Markdown and self-contained HTML reports from one desk (`s19_app/tui/screens_directionb/report_hub.py`).
 
 ### Checks
 
-A read-only rail mirror of the Patch Editor's check results: every entry of
-the last check run, grouped by outcome (fail → uncheckable → pass) with
-per-group counts.
+A read-only grouped view of the most recent check run, ordered `fail → uncheckable → pass` with per-group totals so failing bytes stand out immediately.
 
 ### CRC Designer
 
-Tailors a CRC from the parametric (Rocksoft) building blocks — width 8–64,
-polynomial, init, reflection, final XOR — seeded from a catalogue of named
-presets. A live known-answer verdict (`MATCH` / `MISMATCH` / `NO-EXPECTED`)
-recomputes 150 ms after the last keystroke in a text field (at once on a
-toggle or a dropdown), and the algorithm saves/loads as a `*.crc.json`
-template.
+Authors parametric Rocksoft CRC definitions (width 8–64 bits, polynomial, init, input/output reflection, final XOR) starting from named industry presets (`s19_app/tui/operations/crc_designer_model.py`). Computes live known-answer verdicts (`MATCH`, `MISMATCH`, `NO-EXPECTED`) as you edit and saves reusable `*.crc.json` templates.
 
 ### Split / Join / Export
 
-No rail item and no key: open it from the command palette (`Ctrl+K`, Split /
-Join / Export). It exports ranges of the loaded image — the A2L's memory
-segments, the image's own ranges, or ranges you type — as one file per range
-(split) or one file holding them all (join), in S19, Intel HEX or binary, into
-the project's `splits/` folder or the common `.s19tool/workarea/splits/`.
+Open from the command palette (`Ctrl+K`) or **Calibrate ▾ → Split / Join**. Exports ranges from the loaded image — selected from A2L memory segments, image data ranges, or manual hex bounds — either split into one file per range or joined into a single output in Motorola S-record, Intel HEX, or raw binary under the project's `splits/` folder or `.s19tool/workarea/splits/`.
 
-### Operations modal
+### Operations
 
-`x` opens the Operations dialog, which lists the registered operations
-(`s19_app/tui/operations/registry.py`). `crc` checks or writes CRCs over the
-loaded image from a CRC config. `extract` and `split_by_segment` are listed but
-not implemented yet: they answer `placeholder: <name> not yet implemented` and
-change nothing.
+Press `x` (or **Work ▾ → Operations**) to open the Operations dialog listing all entries registered in `s19_app/tui/operations/registry.py`. `crc` checks or writes CRCs over the loaded image from a CRC config. `extract` and `split_by_segment` are listed but not implemented yet: they answer `placeholder: <name> not yet implemented` and change nothing.
 
-### Projects and variants
+### Projects & Variants
 
-A saved project is a directory under the workarea holding a `project.json`
-manifest. The manifest can declare **variants** — named image/A2L/MAC
-assignments — with one active variant (`v` switches it). The Patch Editor's
-**Execute scope** applies a change-set over the chosen variants: each variant's
-image is parsed in isolation, one failing variant never aborts the rest, and
-Reports → **Generate new report** writes the project report of that run.
-
-### Workarea
-
-The TUI keeps its own on-disk area next to where you launched it:
-
-| Path | Holds |
-|------|-------|
-| `.s19tool/workarea/temp/` | transient loads, and the A2L JSON that `j` writes |
-| `.s19tool/workarea/patches/` | change-sets and check specs saved without a project |
-| `.s19tool/workarea/splits/` | Split / Join / Export output without a project |
-| `.s19tool/workarea/<project>/` | saved projects — a `project.json` manifest plus the image / MAC / A2L artefacts it references, optionally per-variant, and the `patches/`, `checks/`, `templates/`, `flows/`, `flowsets/`, `reports/`, `splits/`, `external/` folders as they are used, and `filters/` (report filter files you place there; read, not created — `REPORT_FILTERS_DIR_NAME`, `app.py:866`) |
-| `.s19tool/templates/` | CRC Designer templates saved without a project |
-| `.s19tool/logs/s19tui.log` | TUI log, 5 MB rotating |
+A saved project is a directory under `.s19tool/workarea/<project>/` containing a `project.json` manifest. The manifest can declare **variants** — named image/A2L/MAC triples — with one active variant switched via `v`. When running a change-set across selected variants, each variant image parses in isolation so one failing variant never aborts the rest.
 
 ---
 
-## The CLI — legacy, module-only
+## Workarea, Cache & Platform State
 
-> **This is not the interface to build on. `s19tui` — the TUI — is the product
-> surface.** The CLI is the library's legacy command line and is **slated for
-> removal**: its console script was deleted from `pyproject.toml`, so there is no
-> `s19tool` command — what remains runs only as a module. It is documented here so
-> that anyone who finds a reference to it knows what it is and what replaced it —
-> not as a supported surface.
+`s19tui` keeps project state inside a local `.s19tool/` workarea next to the launch directory and keeps per-user caches in OS-standard user directories:
 
-```bash
-python -m s19_app.cli <subcommand> <file>
-```
-
-The subcommand comes *before* the file path — the reverse of what older docs show.
-
-<details>
-<summary>Remaining subcommands, for reference</summary>
-
-```bash
-# General info
-python -m s19_app.cli info examples/case_01_basic_valid/firmware.s19
-
-# Checksums, overlaps, record ordering
-python -m s19_app.cli verify examples/case_01_basic_valid/firmware.s19
-
-# Memory layout
-python -m s19_app.cli layout examples/case_01_basic_valid/firmware.s19
-python -m s19_app.cli ranges examples/case_01_basic_valid/firmware.s19
-python -m s19_app.cli gaps   examples/case_01_basic_valid/firmware.s19
-
-# Hex dump
-python -m s19_app.cli dump examples/case_01_basic_valid/firmware.s19 --start 0x80000000 --length 48
-python -m s19_app.cli dump-all      examples/case_01_basic_valid/firmware.s19
-python -m s19_app.cli dump-by-range examples/case_01_basic_valid/firmware.s19 --output memory.txt
-
-# Patching
-python -m s19_app.cli patch-str examples/case_01_basic_valid/firmware.s19 \
-    --addr 0x80000000 --text "HELLO" --save-as modified.s19
-python -m s19_app.cli patch-hex examples/case_02_gaps_and_patch_targets/firmware.s19 \
-    --addr 0x80010080 --bytes "DE AD BE EF" --save-as modified.s19
-
-# Version
-python -m s19_app.cli version
-```
-
-`dump` produces:
-
-```
-0x80000000  53 31 39 54 4F 4F 4C 5F 42 41 53 49 43 00 01 02  | S19TOOL_BASIC...
-0x80000010  03 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E  | ................
-0x80000020  0F                                               | .
-```
-
-Full subcommand list: `info`, `layout`, `ranges`, `gaps`, `version`, `verify`,
-`update-checksums`, `dump`, `dump-by-range`, `dump-all`, `patch-str`,
-`patch-hex`, `save`.
-
-</details>
-
-Every one of these has an equivalent in the TUI, which is where the work has gone.
+| Path | Purpose |
+|------|---------|
+| `.s19tool/workarea/temp/` | Transient file loads and A2L JSON exports written by `j` |
+| `.s19tool/workarea/patches/` | Standalone change-sets and check specs saved without an open project |
+| `.s19tool/workarea/splits/` | Standalone Split / Join / Export outputs without an open project |
+| `.s19tool/workarea/<project>/` | Saved project (`project.json`, referenced artefacts, plus `patches/`, `checks/`, `templates/`, `flows/`, `flowsets/`, `reports/`, `splits/`, `external/`, and optional user-supplied `filters/`) |
+| `.s19tool/templates/` | Standalone `*.crc.json` CRC Designer templates |
+| `.s19tool/logs/s19tui.log` | Rotating application log (5 MB) |
+| `$XDG_STATE_HOME/s19_app/recent_sources.json` | Per-user recent-sources store on Linux / POSIX (defaults to `~/.local/state/s19_app/recent_sources.json`; `%LOCALAPPDATA%\s19_app\recent_sources.json` on Windows) |
+| Per-user A2L parse cache | Validated binary parse cache keyed by source hash; wipe anytime with `s19tui --clear-a2l-cache` |
 
 ---
 
-## Formats
+## Supported Formats & Provenance
 
-All open, publicly specified formats. None of them is vendor-private.
+Every format supported by `s19tui` is open and publicly specified. No vendor-private or encrypted format is read.
 
-| Format | Owner / standard | Also seen as | Parser |
-|--------|------------------|--------------|--------|
-| Motorola S-record | Motorola, mid-1970s | `.s19` `.s28` `.s37` `.s` `.s1` `.s2` `.s3` `.sx` `.srec` `.mot` `.exo` `.mxt` | `s19_app/core.py` |
+| Format | Standard / Origin | Common Extensions | Parser |
+|--------|-------------------|-------------------|--------|
+| Motorola S-record | Motorola (16/24/32-bit `S19`/`S28`/`S37`) | `.s19` `.s28` `.s37` `.s` `.s1` `.s2` `.s3` `.sx` `.srec` `.mot` `.exo` `.mxt` | `s19_app/core.py` |
 | Intel HEX | Intel | `.hex` `.ihex` | `s19_app/hexfile.py` |
-| A2L | **ASAM MCD-2 MC**, also called ASAP2 | `.a2l`, plus its `.aml` companion | `s19_app/tui/a2l.py` |
-| MAC symbol map | no branded standard — see below | `.mac` and equivalents | `s19_app/tui/mac.py` |
-| Change-set JSON (v2) | this project | `"format": "s19app-changeset"`, `"version": "2.0"` | `s19_app/tui/changes/io.py` |
+| A2L | **ASAM MCD-2 MC** (ASAP2) | `.a2l` (with `.aml` companion) | `s19_app/tui/a2l.py` |
+| MAC symbol map | Plain-text `TAG=hexaddr` convention | `.mac` and equivalents | `s19_app/tui/mac.py` |
+| CDFX | **ASAM CDF 2.0 / 2.1** calibration XML | `.cdfx` | `s19_app/tui/services/cdfx_reader.py` |
+| Change-set JSON (v2.0) | This project (`s19app-changeset` `2.0`) | `.json` / `.chk.json` | `s19_app/tui/changes/io.py` |
 
-The earlier CDF 2.0 (ASAM MCD-2 CAL, `.cdfx`) import/export was **removed** —
-the `s19_app/tui/cdfx/` package no longer exists. The shipped replacement for
-the calibration-change hand-off is the v2 change-set JSON above plus the
-patched S19/HEX image emit from the Patch Editor.
-
-**On the S-record family.** `S19`, `S28` and `S37` are the same format at three
-address widths — 16-bit (up to 64 KB), 24-bit (16 MB) and 32-bit (4 GB). The many
-extensions above are conventions, not different formats.
-
-**Extensions do not gate anything here.** Neither `core.py` nor the load service
-inspects the filename; the parsers key on record structure. A `.mot` or `.srec`
-file loads exactly like a `.s19`.
-
-**On MAC.** This is the one entry that is a *shape* rather than a named standard:
-a flat text listing of `TAG=hexaddr` lines. Different toolchains emit an
-equivalent symbol→address map under different names and extensions, and the
-parser reads the shape rather than claiming a particular vendor's format.
-
-*Not to be confused with a tuning "map pack".* The aftermarket world has richer,
-vendor-owned equivalents — EVC Electronic's WinOLS uses `.kp` / `.olsx`, and the
-Bosch-lineage DAMOS files appear as `.damos` / `.kp` / `.dcm`. Those carry
-conversion factors, axis definitions and folder structure, and are proprietary.
-**This tool does not read any of them.** What it reads is the plain
-`TAG=hexaddr` text form and nothing more.
-
-**A2L belongs to ASAM, not to any tool vendor.** ASAM MCD-2 MC has been public
-since 1999 (current revision 1.7.1, 2018). Vendor tools such as Vector CANape
-and vCDM *consume* A2L; they do not own it, and this project is written
-against the published standards rather than against any vendor's implementation.
+- **Extension-agnostic flash parsing:** `s19_app/core.py` and the load service inspect record structure rather than filename extension — `.mot` and `.srec` load identically to `.s19`.
+- **MAC vs proprietary map packs:** `s19tui` reads only plain-text `TAG=hexaddr` files. It does **not** read proprietary aftermarket formats such as WinOLS `.kp`/`.olsx` or Bosch `.damos`/`.dcm`.
+- **Open ASAM standards:** ASAM MCD-2 MC (A2L) and ASAM CDF 2.0/2.1 (CDFX) are published open standards independent of any tool vendor.
 
 ### Provenance
 
-This tool was built from **public specifications and public documentation only**.
-Every fixture under `examples/` is synthetic and generated in-repo, and the
-screenshots and GIF in this README are rendered from those fixtures — see
-[`docs/images/capture_readme_media.py`](docs/images/capture_readme_media.py),
-whose stated policy is that it may only ever read from `examples/`.
-
-**No employer, customer or otherwise proprietary artefact appears anywhere in
-this repository**, and none was used to build it.
-
-One clarification, since the wording invites misreading: the batch records under
-`.dev-flow/` repeatedly discuss keeping "client artefacts" and "operator
-firmware" out of the repository. That language is **preventive, not
-confessional** — it states what a *user* of this tool must never commit, and
-documents the controls that enforce it, such as the rule that snapshot baselines
-may render only from the public synthetic fixtures. It is not a record of
-proprietary data having been used here.
+This project is built exclusively from **public specifications and public documentation**. Every fixture under `examples/` is synthetic and committed in-repo, and every screenshot, GIF, and CI SVG snapshot baseline renders strictly from `examples/` (enforced by [`docs/images/capture_readme_media.py`](docs/images/capture_readme_media.py) and `tests/test_tui_snapshot.py`). **No employer, customer, or proprietary artefact exists anywhere in this repository**, and none was used to develop or test it.
 
 ---
 
-## Example fixtures
+## Example Fixtures
 
-`examples/` carries synthetic S19 / A2L / MAC triples, each built to exercise a
-different failure mode. They are also the inputs the test suite and the
-screenshots above use.
+All synthetic test fixtures under `examples/` are safe to load and experiment with immediately:
 
-| Case | Exercises |
-|------|-----------|
-| `case_01_basic_valid` | clean baseline — verify passes, no overlaps |
-| `case_02_gaps_and_patch_targets` | gaps plus explicit patch targets |
-| `case_03_overlapping_records` | records writing the same addresses |
-| `case_04_bad_checksums` | checksum failures |
-| `case_05_dense_mixed_content` | dense mixed content |
-| `case_06_large_nested_a2l` | deeply nested / large A2L |
-| `case_07_stress_smoke` | the full end-to-end pipeline — every cross-artefact rule |
-| `case_00_public` | public A2L samples (ASAP2 demo files) + `MANIFEST.md` |
-
-`examples/professional_validation/` holds a second suite of seven cases
-(baseline, patch targets, overlaps, bad checksums, out-of-order records,
-cross-reference inconsistencies, heavy fragmentation).
+| Fixture | Purpose |
+|---------|---------|
+| `examples/case_00_public` | Public ASAP2 A2L samples + `MANIFEST.md` |
+| `examples/case_01_basic_valid` | Clean baseline — checksum verification passes, zero overlaps |
+| `examples/case_02_gaps_and_patch_targets` | Memory gaps plus calibratable A2L patch targets |
+| `examples/case_03_overlapping_records` | Records writing overlapping address ranges |
+| `examples/case_04_bad_checksums` | Deliberate S-record checksum failures |
+| `examples/case_05_dense_mixed_content` | Dense mixed memory layout and records |
+| `examples/case_06_large_nested_a2l` | Deeply nested / large A2L performance fixture |
+| `examples/case_07_stress_smoke` | End-to-end triple exercising cross-artefact validation rules |
+| `examples/case_08_release_demo` | Release walkthrough scenario notes |
+| `examples/professional_validation` | 7 structured cases (baseline, patch targets, overlaps, bad checksums, out-of-order records, cross-reference inconsistencies, heavy fragmentation) |
 
 ---
 
-## Tests
+## Architecture
 
-```bash
-pytest -q                    # everything
-pytest -q -m "not slow"      # skip the perf smoke tests
-pytest -q -m "not snapshot"  # skip the layout-drift SVG baselines
+```text
+s19_app/
+├── core.py                     # Motorola S-record parser, verifier, range builder
+├── hexfile.py                  # Intel HEX parser and serializer
+├── compare.py                  # Low-level byte-range image comparison
+├── range_index.py              # Fast address-interval indexing
+├── segment_ops.py              # Split / join / export range transformations
+├── cli.py                      # Legacy module-only CLI (python -m s19_app.cli)
+├── render/
+│   ├── format.py               # Address/byte formatting utilities
+│   └── hexview.py              # Shared hex/ASCII memory renderer
+├── validation/
+│   ├── engine.py               # Cross-artefact validation engine (S19/HEX + A2L + MAC)
+│   ├── model.py                # ValidationReport & ValidationIssue contracts
+│   └── rules.py                # Deterministic consistency rules & issue codes
+└── tui/
+    ├── app/                    # S19TuiApp shell, navigation, loading, projects, state
+    ├── changes/                # v2.0 change-set engine (model, io, validate, apply, check)
+    ├── operations/             # Parametric Rocksoft CRC kernel, designer model, registry
+    ├── screens_directionb/     # Patch Editor V2, A2B Diff, Full Cal Compare, CDFX Import/Export, Reports Hub, Memory Map
+    ├── services/               # Pure business services (CDFX, full cal compare, flow execution, HTML/MD reports)
+    ├── a2l*.py                 # A2L parser, binary disk cache, definition encoder/decoder, label picker
+    ├── top_menu.py             # Compact 4-group Variant B top bar & sub-view dropdowns
+    ├── command_bar.py          # Unified fuzzy command palette
+    └── rail.py                 # Screen taxonomy & status glyphs
 ```
 
-`pytest --collect-only -q` reports **2760 collected tests** (measured
-2026-10-11). CI
-(`.github/workflows/tui-ci.yml`) runs the lean suite on pull requests and the
-full suite on pushes to `main` / `main-tui`, on Python 3.11.
+---
+
+## Legacy Module-Only CLI
+
+> **Not the primary interface.** `s19tui` is the supported product surface. There is **no `s19tool` console script** in `pyproject.toml`; the legacy CLI runs only as a Python module (`python -m s19_app.cli <subcommand> <file>`) and is slated for removal.
+
+<details>
+<summary>Module-only CLI subcommands and known rough edges</summary>
+
+```bash
+python -m s19_app.cli info   examples/case_01_basic_valid/firmware.s19
+python -m s19_app.cli verify examples/case_01_basic_valid/firmware.s19
+python -m s19_app.cli layout examples/case_01_basic_valid/firmware.s19
+python -m s19_app.cli dump   examples/case_01_basic_valid/firmware.s19 --start 0x80000000 --length 48
+python -m s19_app.cli patch-hex examples/case_02_gaps_and_patch_targets/firmware.s19 \
+    --addr 0x80010080 --bytes "DE AD BE EF" --save-as modified.s19
+```
+
+Subcommands: `info`, `layout`, `ranges`, `gaps`, `version`, `verify`, `update-checksums`, `dump`, `dump-by-range`, `dump-all`, `patch-str`, `patch-hex`, `save`.
+
+Known rough edges of the legacy CLI (not TUI defects):
+- No `s19tool` console script — run via `python -m s19_app.cli`.
+- `verify` writes UTF-8 status glyphs; set `PYTHONIOENCODING=utf-8` on legacy Windows `cp1252` consoles.
+- `dump` at an unmapped address prints blank rows — check `ranges` first.
+- `dump-by-range --output` writes ANSI colour escapes into the file.
+
+</details>
 
 ---
 
-## Known rough edges
+## Development & Testing
 
-Things you will hit if you follow this README, stated plainly rather than
-papered over:
+```bash
+# Run the test suite
+pytest tests -q
 
-**On the deprecated CLI**, kept here for anyone who still runs it. These are not
-TUI defects and are not being fixed — the surface is going away:
+# Skip slow performance smoke tests
+pytest tests -q -m "not slow"
 
-- **No `s19tool` console script.** `pyproject.toml` registers only `s19tui`
-  (deliberately — commit `3a55416`). Use `python -m s19_app.cli`.
-- **`verify` crashes on a non-UTF-8 console when it has failures to print.**
-  `cli.py` writes a `❌` and Windows `cp1252` consoles raise
-  `UnicodeEncodeError` — so it fails exactly when it has something to tell you.
-  Workaround: `PYTHONIOENCODING=utf-8`.
-- **`dump` at an unmapped address prints blank rows** instead of saying nothing
-  is mapped there. Check `ranges` first.
-- **`dump-by-range --output` writes ANSI colour escapes into the file.**
+# Skip layout-drift SVG snapshot baselines
+pytest tests -q -m "not snapshot"
+
+# Regenerate README screenshots and tour GIF from synthetic examples/
+python docs/images/capture_readme_media.py
+```
+
+- **CI (`.github/workflows/tui-ci.yml`):** runs the lean suite on pull requests and the full suite on pushes to `main` and `main-tui` on Ubuntu / Python 3.11.
+- **Canonical snapshot baselines (`.github/workflows/snapshot-regen.yml`):** regenerates `tests/__snapshots__/` exclusively on the canonical Ubuntu / Python 3.11 runner using public synthetic fixtures.
 
 ---
 
@@ -460,17 +415,17 @@ TUI defects and are not being fixed — the surface is going away:
 
 | Document | Covers |
 |----------|--------|
-| [docs/overview.md](docs/overview.md) | what it is, who it is for, current capabilities |
-| [docs/architecture.md](docs/architecture.md) | the three layers, TUI shell, `changes/` + `operations/` packages, safety contracts |
-| [REQUIREMENTS.md](REQUIREMENTS.md) | the requirements: strict EARS rows per module S0–S17 (rationale in [docs/requirements/review/](docs/requirements/review/), earlier canon in [docs/requirements/history/](docs/requirements/history/)) |
-| [CLAUDE.md](CLAUDE.md) | conventions, commands, layer rules |
-| [PROJECT_RULES.md](PROJECT_RULES.md) | docstring and function-design contract |
-| [SECURITY.md](SECURITY.md) | how to report a vulnerability, supported versions |
-| [CHANGELOG.md](CHANGELOG.md) | release notes |
+| [docs/overview.md](docs/overview.md) | Product scope, target users, and workbench capabilities |
+| [docs/architecture.md](docs/architecture.md) | Layered architecture, TUI shell, `changes/` and `operations/` engines, and safety contracts |
+| [docs/user-guide/DOSSIER.md](docs/user-guide/DOSSIER.md) | Complete illustrated chapter-by-chapter operator guide |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | Strict EARS requirements canon per module (`S0`–`S17`) |
+| [CLAUDE.md](CLAUDE.md) | Engineering conventions, commands, and layer rules |
+| [PROJECT_RULES.md](PROJECT_RULES.md) | Docstring and function-design contract |
+| [SECURITY.md](SECURITY.md) | Private vulnerability reporting policy and supported versions |
+| [CHANGELOG.md](CHANGELOG.md) | Release notes |
 
 ---
 
-## Licence
+## License
 
-MIT, declared in `pyproject.toml`. There is no `LICENSE` file in the repository
-yet.
+MIT — declared in `pyproject.toml`.

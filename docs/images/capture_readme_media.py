@@ -35,26 +35,33 @@ import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 OUT_DIR = Path(__file__).resolve().parent
 SVG_DIR = OUT_DIR / "svg"
 CASE_DIR = REPO_ROOT / "examples" / "case_07_stress_smoke"
+PATCH_CASE_DIR = REPO_ROOT / "examples" / "case_02_gaps_and_patch_targets"
+DIFF_A_PATH = REPO_ROOT / "examples" / "case_01_basic_valid" / "firmware.s19"
+DIFF_B_PATH = REPO_ROOT / "examples" / "case_02_gaps_and_patch_targets" / "firmware.s19"
 
 # Terminal geometry. 160x46 sits in the "fixed" layout regime (the >= 120
 # column breakpoint), which is the layout the README screenshots should show,
 # and is tall enough that the content panes are not clipped to two rows.
 TERM_SIZE = (160, 46)
 
-# (rail key, output stem, caption used as the SVG export title)
+# (window key, output stem, caption used as the SVG export title)
 FRAMES = [
     ("1", "workspace", "Workspace"),
     ("2", "a2l-explorer", "A2L Explorer"),
     ("3", "mac-view", "MAC View"),
     ("4", "memory-map", "Memory Map"),
     ("5", "issues-report", "Issues Report"),
+    ("6", "patch-editor", "Patch Editor"),
+    ("7", "a2b-diff", "A2B Diff"),
 ]
 
 
-def _install_triple(app) -> None:
+def _install_triple(app, case_dir: Path = CASE_DIR) -> None:
     """Parse the S19 + A2L + MAC triple and install it through the real load path.
 
     The triple is built with the same load/parse services the interactive ``L``
@@ -71,9 +78,9 @@ def _install_triple(app) -> None:
     from s19_app.tui.app import PreparedLoad
     from s19_app.tui.services.load_service import build_loaded_s19
 
-    s19_path = CASE_DIR / "firmware.s19"
-    a2l_path = CASE_DIR / "firmware.a2l"
-    mac_path = CASE_DIR / "firmware.mac"
+    s19_path = case_dir / "firmware.s19"
+    a2l_path = case_dir / "firmware.a2l"
+    mac_path = case_dir / "firmware.mac"
 
     a2l_data = parse_a2l_file(a2l_path)
     s19 = S19File(str(s19_path))
@@ -92,6 +99,7 @@ def _install_triple(app) -> None:
 
 
 async def _capture(tmp_workspace: Path) -> list[Path]:
+    from textual.widgets import Input
     from s19_app.tui.app import S19TuiApp
 
     SVG_DIR.mkdir(parents=True, exist_ok=True)
@@ -100,14 +108,26 @@ async def _capture(tmp_workspace: Path) -> list[Path]:
     app = S19TuiApp(base_dir=tmp_workspace)
     async with app.run_test(size=TERM_SIZE) as pilot:
         await pilot.pause()
-        _install_triple(app)
+        _install_triple(app, CASE_DIR)
         for _ in range(12):
             await pilot.pause()
 
         for key, stem, caption in FRAMES:
+            if stem == "patch-editor" and PATCH_CASE_DIR.is_dir():
+                _install_triple(app, PATCH_CASE_DIR)
+                for _ in range(8):
+                    await pilot.pause()
             await pilot.press(key)
             for _ in range(6):
                 await pilot.pause()
+            if stem == "a2b-diff" and DIFF_A_PATH.is_file() and DIFF_B_PATH.is_file():
+                rel_a = DIFF_A_PATH.relative_to(REPO_ROOT).as_posix()
+                rel_b = DIFF_B_PATH.relative_to(REPO_ROOT).as_posix()
+                app.query_one("#diff_path_a", Input).value = rel_a
+                app.query_one("#diff_path_b", Input).value = rel_b
+                await pilot.click("#diff_compare_button")
+                for _ in range(10):
+                    await pilot.pause()
             svg_path = SVG_DIR / f"{stem}.svg"
             svg_path.write_text(
                 app.export_screenshot(title=f"s19tui - {caption}"), encoding="utf-8"
@@ -118,12 +138,80 @@ async def _capture(tmp_workspace: Path) -> list[Path]:
     return written
 
 
+def _find_chromium_binary() -> str | None:
+    """Locate a local Chromium / Chrome executable for SVG rasterisation."""
+    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable"):
+        found = shutil.which(name)
+        if found:
+            return found
+    cache_root = Path.home() / ".cache" / "ms-playwright"
+    if cache_root.is_dir():
+        for candidate in sorted(cache_root.glob("chromium-*/chrome-linux*/chrome"), reverse=True):
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
+def _svg_dimensions(svg_path: Path) -> tuple[int, int]:
+    """Read intrinsic ``viewBox`` width/height from a Textual SVG export."""
+    import math
+    import re
+
+    head = svg_path.read_text(encoding="utf-8")[:2048]
+    match = re.search(r'viewBox="0 0 ([0-9.]+) ([0-9.]+)"', head)
+    if match:
+        return math.ceil(float(match.group(1))), math.ceil(float(match.group(2)))
+    return 1960, 1140
+
+
+def _rasterise_with_chromium(chrome_bin: str, svg_paths: list[Path]) -> list[Path]:
+    """Render each SVG to a crisp 2x HiDPI PNG using a local headless Chromium."""
+    pngs: list[Path] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        for svg_path in svg_paths:
+            w, h = _svg_dimensions(svg_path)
+            wrapper = tmp_dir / f"{svg_path.stem}.html"
+            svg_markup = svg_path.read_text(encoding="utf-8")
+            wrapper.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent;}"
+                "svg{display:block;}</style></head>"
+                f"<body>{svg_markup}</body></html>",
+                encoding="utf-8",
+            )
+            png_path = OUT_DIR / f"{svg_path.stem}.png"
+            subprocess.run(
+                [
+                    chrome_bin,
+                    "--headless=new",
+                    "--no-sandbox",
+                    "--disable-gpu",
+                    "--hide-scrollbars",
+                    "--default-background-color=00000000",
+                    "--force-device-scale-factor=2",
+                    f"--window-size={w},{h}",
+                    f"--screenshot={png_path}",
+                    wrapper.resolve().as_uri(),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            pngs.append(png_path)
+            print(f"  rendered {png_path.relative_to(REPO_ROOT)}")
+    return pngs
+
+
 def _rasterise(svg_paths: list[Path]) -> list[Path]:
-    """Render each SVG to PNG with headless Chromium."""
+    """Render each SVG to PNG with headless Chromium (Playwright or binary)."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        print("! playwright not installed - skipping PNG raster stage")
+        chrome_bin = _find_chromium_binary()
+        if chrome_bin is not None:
+            return _rasterise_with_chromium(chrome_bin, svg_paths)
+        print("! playwright/chromium not installed - skipping PNG raster stage")
         return []
 
     pngs: list[Path] = []

@@ -5,10 +5,13 @@ Two arms:
    (`S19TuiApp._merged_bindings` plus the palette key while the palette is on) —
    a documented key that leaves the keymap reddens here,
    so the docs cannot drift from the app again;
-2. no unmarked `CDFX` token and no `s19tool` presented as a runnable command in
-   README.md or docs/ — `s19tool` is the DISTRIBUTION name (paths, "Distribution
-   name", and the honest module-only negations are its live truth), so the arm
-   excuses those shapes and historic-marked lines, and forbids the rest.
+2. no `s19tool` presented as a runnable console command in README.md or docs/ —
+   `s19tool` is the DISTRIBUTION name (paths, "Distribution name", and the
+   honest module-only negations are its live truth), so the arm excuses those
+   shapes and historic-marked lines, and forbids the rest. The pre-Dec-2026
+   unmarked-CDFX prohibition (`R-DOC-REF.6`) was retired when ASAM CDF 2.0/2.1
+   `.cdfx` calibration import (`S10.13`, `R-CDFX.*`) and calibration-consistent
+   Patch JSON export (`S15.10d`, `R-CDFX-EXP.*`) shipped.
 
 RED on base: any of these was true of the pre-batch-91 docs.
 """
@@ -129,13 +132,10 @@ def _repository_documents() -> list[str]:
 
 
 def _live_token_findings(line: str) -> list[str]:
-    """Findings for one line: an unmarked CDFX / CDF 2.0 token, or `s19tool`
-    outside an allowed shape (matched case-sensitively, as AT-285 does)."""
+    """Findings for one line: `s19tool` presented outside an allowed shape
+    (matched case-sensitively, as AT-285 / R-DOC-REF.5 specify)."""
     if _HISTORIC.search(line):
         return []
-    if re.search(r"\bCDFX\b|CDF 2\.0", line, re.I):
-        # only a removal mark excuses CDFX (R-DOC-REF.6); the s19tool shapes do not
-        return ["unmarked CDFX"]
     rest = _S19TOOL_OCCURRENCE.sub("", line)
     if re.search(r"\bs19tool\b", rest) and not _S19TOOL_OK.search(rest):
         return ["s19tool as a live command"]
@@ -143,9 +143,12 @@ def _live_token_findings(line: str) -> list[str]:
 
 
 def test_at285_no_live_cdfx_or_s19tool_console_script_token():
-    """AT-285 arm 2, widened to every repository document (R-DOC-REF.5,
-    R-DOC-REF.6): no unmarked CDFX / CDF 2.0 token and no `s19tool` outside an
-    allowed shape in any tracked .md/.txt/.rst document.
+    """AT-285 arm 2 (R-DOC-REF.5): no `s19tool` outside an allowed shape in
+    any tracked .md/.txt/.rst document.
+
+    R-DOC-REF.6 (the earlier unmarked-CDFX ban) was retired when S10.13
+    (R-CDFX.*) and S15.10d (R-CDFX-EXP.*) shipped live ASAM CDF 2.0/2.1
+    `.cdfx` import and Patch JSON export; CDFX mentions are now permitted.
 
     Instrument check first: the allowed shapes pass and a command is caught.
     """
@@ -157,10 +160,10 @@ def test_at285_no_live_cdfx_or_s19tool_console_script_token():
         (f"Distribution name `{tool}`", 0),
         (f"{tool} firmware.s19 info", 1),
         (f"`.{tool}/` is created by `{tool} firmware.s19 info`", 1),
-        ("the " + "CD" + "FX exporter", 1),
-        ("the " + "CD" + "FX exporter was removed", 0),
-        ("ASAM " + "CDF 2" + ".0 for vCDM", 1),
-        ("Distribution name " + f"`{tool}`; ASAM " + "CD" + "FX exchange", 1),
+        ("the live CDFX importer and Patch JSON export", 0),
+        ("ASAM CDF 2.0 / 2.1 `.cdfx` calibration exchange", 0),
+        (f"Distribution name `{tool}`; ASAM CDFX exchange", 0),
+        (f"Run `{tool} export.cdfx` to patch", 1),
     ]
     wrong = [(l, n, len(_live_token_findings(l))) for l, n in controls if len(_live_token_findings(l)) != n]
     assert not wrong, f"negative-control lines misjudged (line, expected, got): {wrong}"
@@ -176,4 +179,4 @@ def test_at285_no_live_cdfx_or_s19tool_console_script_token():
         for i, line in enumerate(text.splitlines(), 1):
             for finding in _live_token_findings(line):
                 bad.append(f"{rel}:{i}: {finding}: {line.strip()[:90]}")
-    assert not bad, "live CDFX / s19tool-console-script tokens:\n" + "\n".join(bad)
+    assert not bad, "live s19tool-console-script tokens:\n" + "\n".join(bad)

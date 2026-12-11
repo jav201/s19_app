@@ -556,6 +556,7 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 | R-TUI-042 | **absorbed** · S2: R-TUI-042a.1 … R-TUI-042a.8; S3: R-TUI-042b.1 … R-TUI-042b.6; S4: R-TUI-067.1 … R-TUI-067.6; S5: R-TUI-066.1, R-TUI-066.8, R-TUI-066.9, R-TUI-066.10 | Batch 2026-07-07-batch-28's row of the earlier canon, split by S3 D3-2: (a) the A2L tag table's density, (b) the grouped Issues view, (c) the Workspace memory strip and stats pane. (c)'s per-range coverage micro-bar is the third line of CTX-WORKSPACE's section row (R-TUI-066.1) (I10-D5). |
 | R-TUI-050 | **retired** | Batch 2026-07-11-batch-37's row of the earlier canon: the entropy viewer modal. Retired by batch-45 Inc 5 and S4 D4-36; the Memory Map's band view took its function, and AT-075 checks that the modal is gone (I10-D5). |
 | R-TUI-051 | **retired** | Batch 2026-07-11-batch-37's row of the earlier canon: the band legend and clickable strip of the entropy viewer modal. Retired with R-TUI-050 (S4 D4-36) (I10-D5). |
+| R-DOC-REF.6 | **retired** | Batch-101 Inc 16's removal-mark guard for the earlier deleted CDFX package; superseded when ASAM CDF 2.0/2.1 `.cdfx` calibration import (S10.13, `R-CDFX.1` … `R-CDFX.24`) and vCDM CDFX Patch JSON export (S15.10d, `R-CDFX-EXP.1` …) shipped in Dec 2026. |
 
 
 #### S0.3 · The requirements file (CTX-CANON; from batch-101 Inc 1)
@@ -618,7 +619,6 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 | R-DOC-REF.3 | U | The system shall name a retired-folder path in no tracked text file, except on an exempt line. |
 | R-DOC-REF.4 | U | The system shall name the retired fast-dev-flow workflow in a tracked text file only on a line that carries a removal mark, except on an exempt line. |
 | R-DOC-REF.5 | U | The system shall present `s19tool` in its repository documents only in an s19tool shape. |
-| R-DOC-REF.6 | U | The system shall name CDFX in its repository documents only on a line that carries a removal mark. |
 
 #### S0.8 · The developer documents (from batch-101 Inc 16)
 
