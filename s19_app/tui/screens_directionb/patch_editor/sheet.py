@@ -13,7 +13,7 @@ from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, Horizontal, Vertical
+from textual.containers import Container, Horizontal, Vertical, VerticalScroll
 from textual.message import Message
 from textual.widgets import Button, Input, Label, Static
 
@@ -171,7 +171,7 @@ class StagingSheet(Vertical):
                 yield self._label_label
                 yield self._tail
 
-        with Vertical(id="v2_right_pane"):
+        with VerticalScroll(id="v2_right_pane", can_focus=False):
             yield Static("", id="v2_hdr", markup=False)
             with Horizontal(classes="v2-field-row"):
                 yield Label("Phys", id="v2_lbl_phys", classes="v2-flbl -active")
@@ -226,6 +226,7 @@ class StagingSheet(Vertical):
         self._overlay = StagedOverlay(image, self._entries)
         self._previews = {}
         self._v2_base_error = None
+        self._v2_force_sync = True
         rows = []
         if a2l_data is not None:
             for name in names:
@@ -254,6 +255,7 @@ class StagingSheet(Vertical):
         self._overlay = StagedOverlay(image, self._entries)
         self._previews = {}
         self._v2_base_error = None
+        self._v2_force_sync = True
         if self.rows:
             self.rows = [
                 build_row(row.definition, self.a2l_data, image, self._overlay)
@@ -288,6 +290,7 @@ class StagingSheet(Vertical):
         before = self.selected_name
         self.selected = index
         self._v2_base_error = None
+        self._v2_force_sync = True
         self._fit_window()
         self._fill_input()
         self._paint()
@@ -352,13 +355,7 @@ class StagingSheet(Vertical):
             if row is None:
                 return
             base = iid.replace("v2_inp_", "")
-            phys_text, err = decode_base_input(row, event.value, base)
-            if err is not None:
-                self._v2_base_error = err
-                self._paint()
-                return
-            self._v2_base_error = None
-            self._on_secondary_base_changed(row, phys_text)
+            self._on_secondary_base_input(row, event.value, base)
             return
         if self._programmatic and self._programmatic[0] == event.value:
             self._programmatic.popleft()
@@ -369,6 +366,16 @@ class StagingSheet(Vertical):
         self._v2_base_error = None
         self._set_formula_text(row, event.value)
         self._paint()
+
+    def _on_secondary_base_input(self, row, value: str, base: str) -> None:
+        """Decode secondary-base input for a scalar/text row (overridden on ArrayBenchSheet)."""
+        phys_text, err = decode_base_input(row, value, base)
+        if err is not None:
+            self._v2_base_error = err
+            self._paint()
+            return
+        self._v2_base_error = None
+        self._on_secondary_base_changed(row, phys_text)
 
     def _on_secondary_base_changed(self, row, phys_text: str) -> None:
         """Apply a valid decoded secondary-base value into the row's pending formula text."""
@@ -387,6 +394,25 @@ class StagingSheet(Vertical):
         if ops.editable(row.definition):
             self.post_message(ops.submit(row.name, self._input.value))
 
+    def _stage_button_pressed(self) -> None:
+        """Handle clicking ``#v2_btn_stage`` (overridden on ArrayBenchSheet for bench staging)."""
+        self._submit_active_row()
+
+    def _revert_button_pressed(self) -> None:
+        """Handle clicking ``#v2_btn_revert`` (overridden on ArrayBenchSheet to clear bench edits)."""
+        self._on_formula_escape()
+
+    def _v2_pane_has_focus(self) -> bool:
+        """True when focus sits inside ``#v2_right_pane`` (buttons or base inputs, R-BE.6b)."""
+        if not self.is_attached:
+            return False
+        focused = self.app.focused
+        if focused is None:
+            return False
+        if focused.id == "v2_right_pane":
+            return True
+        return any(getattr(anc, "id", None) == "v2_right_pane" for anc in focused.ancestors)
+
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
         self._submit_active_row()
@@ -395,10 +421,10 @@ class StagingSheet(Vertical):
         bid = event.button.id or ""
         if bid == "v2_btn_stage":
             event.stop()
-            self._submit_active_row()
+            self._stage_button_pressed()
         elif bid == "v2_btn_revert":
             event.stop()
-            self._on_formula_escape()
+            self._revert_button_pressed()
 
     def on_key(self, event: events.Key) -> None:
         if event.key == "escape" and self._input_has_focus():
@@ -527,9 +553,13 @@ class StagingSheet(Vertical):
             force = self._v2_force_sync
             self._v2_force_sync = False
             try:
-                dec_val = pair.dec_after.split(" (")[0]
-                hex_val = pair.hex_after.split(" …")[0]
-                utf_val = pair.utf_after.split(" (")[0].strip('"')
+                dec_val = pair.dec_input if pair.dec_input else pair.dec_after.split(" (")[0]
+                hex_val = pair.hex_input if pair.hex_input else pair.hex_after.split(" …")[0]
+                utf_val = (
+                    pair.utf_input
+                    if (row.kind == "text" or pair.utf_input)
+                    else pair.utf_after.split(" (")[0].strip('"')
+                )
                 focused = self.app.focused if self.is_attached else None
                 for inp, val in (
                     (self._v2_dec, dec_val),

@@ -18,7 +18,7 @@ import re
 from array import array
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Mapping
+from typing import Mapping, Sequence
 
 from rich.text import Text
 
@@ -371,12 +371,47 @@ def undo(state: BenchState) -> BenchState:
 
 
 def _set_edit(definition: Definition, state: BenchState, grid: Grid, values: BenchValues, operand: str) -> BenchState:
-    """Set: the operand text for every selected cell whose shown text differs."""
-    new_edit: dict[Position, str] = {}
+    """Set: merge the operand text for every selected cell into existing edits (R-BE.7a)."""
+    new_edit: dict[Position, str] = dict(state.edit)
     for position in selection_cells(state, grid):
         index = _element_index(grid, position)
         if operand != _current_text(definition, values, index):
             new_edit[position] = operand
+        else:
+            new_edit.pop(position, None)
+    return _finish_apply(state, new_edit)
+
+
+def apply_multi_set(
+    definition: Definition,
+    state: BenchState,
+    grid: Grid,
+    values: BenchValues,
+    start_index: int,
+    operands: Sequence[str],
+) -> BenchState:
+    """Set contiguous elements ``start_index .. start_index + len(operands) - 1`` into ``state.edit`` (R-BE.6a, R-BE.7a)."""
+    if not operands:
+        return _refuse(state, "Set needs at least one value.")
+    if grid.nx <= 0 or start_index < 0 or start_index + len(operands) > grid.count:
+        return _refuse(
+            state,
+            f"Multi-value span ({len(operands)} from #{start_index}) exceeds {grid.count} elements.",
+        )
+    new_edit: dict[Position, str] = dict(state.edit)
+    for offset, operand in enumerate(operands):
+        index = start_index + offset
+        if grid.mode == "chart":
+            position = (index,)
+        elif grid.layout == "2d":
+            r, c = divmod(index, grid.nx)
+            position = _position_of(grid, r, c)
+        else:
+            position = (index,)
+        if operand != _current_text(definition, values, index):
+            new_edit[position] = operand
+        else:
+            new_edit.pop(position, None)
     return _finish_apply(state, new_edit)
 
 
@@ -418,7 +453,7 @@ def apply_tool(
     operand_number, message = _precheck(definition, state, grid, values, operand)
     if message is not None:
         return _refuse(state, message)
-    new_edit: dict[Position, str] = {}
+    new_edit: dict[Position, str] = dict(state.edit)
     for position, number in _tool_results(state.tool, grid, values, operand_number, state).items():
         if not math.isfinite(number):
             label = _TOOL_LABELS.get(state.tool, "Set")
@@ -426,6 +461,8 @@ def apply_tool(
             return _refuse(state, f"{label} gives a value that is not finite for {name}.")
         if number != values.numbers[_element_index(grid, position)]:
             new_edit[position] = result_text(definition, number)
+        else:
+            new_edit.pop(position, None)
     return _finish_apply(state, new_edit)
 
 

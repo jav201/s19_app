@@ -12,6 +12,7 @@ from ...a2l_definition import Definition, Refusal, decode_values, encode_values
 from ...definition_bench import (
     BenchState,
     BenchValues,
+    apply_multi_set,
     apply_tool,
     bench_cells,
     bench_grid,
@@ -40,7 +41,11 @@ from ...definition_sheet import (
     _KIND_OPS,
     name_echo,
 )
-from ...patch_four_base import fit_v2_widths as sheet_widths
+from ...patch_four_base import (
+    _bench_cell_index,
+    decode_bench_base_input,
+    fit_v2_widths as sheet_widths,
+)
 from .sheet import StagingSheet
 
 BENCH_KINDS = ("curve", "map", "array")
@@ -120,6 +125,8 @@ class ArrayBenchSheet(StagingSheet):
         self._busy_idle_title = None
         self._painted_at: float = 0.0
         self._window_timer = None
+        self._pending_bench_operands: dict[str, tuple[int, list[str]]] = {}
+        self._bench_input_dirty: set[str] = set()
 
     def on_mount(self) -> None:
         self._busy_timer = self.set_interval(BUSY_TICK_S, self._busy_tick, pause=True)
@@ -343,7 +350,12 @@ class ArrayBenchSheet(StagingSheet):
             )
             return
         state = self._state_for(name)
+        if kind == "preview" and tuple(state.edit.items()) != running[4]:
+            self._start_next()
+            return
         self.states[name] = self._assign_result(kind, state, result, derived)
+        if kind == "decode" and name == self.selected_name:
+            self._v2_force_sync = True
         if kind in ("summary", "staged"):
             self._start_next()
             self._paint_after_page_result()
@@ -400,7 +412,11 @@ class ArrayBenchSheet(StagingSheet):
         if action == "stage_record":
             return bool(
                 row is not None
-                and ((state is not None and state.focus) or self._input_has_focus())
+                and (
+                    (state is not None and state.focus)
+                    or self._input_has_focus()
+                    or self._v2_pane_has_focus()
+                )
             )
         return True
 
@@ -412,6 +428,8 @@ class ArrayBenchSheet(StagingSheet):
 
     def _reveal(self, name, state, grid) -> None:
         """Move the window so the cursor shows, store the state and repaint."""
+        self._pending_bench_operands.pop(name, None)
+        self._bench_input_dirty.discard(name)
         rows_shown, cols_shown = self._bench_geometry(state, grid)
         origin = window_for(state, grid, rows_shown, cols_shown)
         self.states[name] = replace(state, origin=origin)
@@ -489,6 +507,41 @@ class ArrayBenchSheet(StagingSheet):
         self.states[row.name] = replace(state, focus=False)
         self._paint()
 
+    def _on_secondary_base_input(self, row, value: str, base: str) -> None:
+        """Decode multi-byte/multi-element secondary-base input on bench rows (R-BE.6a)."""
+        if row.kind not in BENCH_KINDS:
+            super()._on_secondary_base_input(row, value, base)
+            return
+        state = self._state_for(row.name)
+        grid = bench_grid(row.definition)
+        elem_idx, _elem_sz = _bench_cell_index(row.definition, state)
+        operands, err = decode_bench_base_input(row, value, base, elem_idx, grid.count)
+        if err is not None:
+            self._v2_base_error = err
+            self._pending_bench_operands.pop(row.name, None)
+            self._paint()
+            return
+        self._v2_base_error = None
+        if len(operands) > 1:
+            self._pending_bench_operands[row.name] = (elem_idx, operands)
+            self._bench_input_dirty.add(row.name)
+            self._on_secondary_base_changed(row, ", ".join(operands))
+        else:
+            self._pending_bench_operands.pop(row.name, None)
+            self._bench_input_dirty.add(row.name)
+            self._on_secondary_base_changed(row, operands[0])
+
+    def on_input_changed(self, event) -> None:
+        iid = event.input.id or ""
+        if iid == "patch_sheet_input" and not self._v2_syncing:
+            is_prog = bool(self._programmatic and self._programmatic[0] == event.value)
+            if not is_prog:
+                row = self._bench_row()
+                if row is not None:
+                    self._pending_bench_operands.pop(row.name, None)
+                    self._bench_input_dirty.add(row.name)
+        super().on_input_changed(event)
+
     def _on_secondary_base_changed(self, row, phys_text: str) -> None:
         """Bench rows decode secondary-base edits as an explicit Set ('s') operand."""
         if row.kind in BENCH_KINDS:
@@ -504,11 +557,88 @@ class ArrayBenchSheet(StagingSheet):
         if row is None:
             super()._on_formula_escape()
             return
+        self._pending_bench_operands.pop(row.name, None)
+        self._bench_input_dirty.discard(row.name)
         if self._body is not None:
             self._body.focus()
         state = self._state_for(row.name)
         self.states[row.name] = replace(state, focus=True)
         self._paint()
+
+    def _revert_button_pressed(self) -> None:
+        """Revert button on a bench row: clear bench edits, preview, runs, and pending operands (R-BE.7a)."""
+        self._v2_base_error = None
+        row = self._bench_row()
+        if row is None:
+            super()._revert_button_pressed()
+            return
+        self._pending_bench_operands.pop(row.name, None)
+        self._bench_input_dirty.discard(row.name)
+        self.pending.pop(row.name, None)
+        self._slot = [item for item in self._slot if item != ("preview", row.name)]
+        state = self._state_for(row.name)
+        self.states[row.name] = replace(
+            state, edit={}, preview=None, runs=(), status=None, job=None if state.job == "preview" else state.job
+        )
+        self._v2_force_sync = True
+        self._fill_input()
+        if self._body is not None:
+            self._body.focus()
+        self._paint()
+
+    def _apply_bench_input(self, row, state: BenchState, text: str) -> BenchState | None:
+        """Apply pending multi-element operands or single/multi-token operand into ``state.edit``."""
+        grid = bench_grid(row.definition)
+        pending_multi = self._pending_bench_operands.pop(row.name, None)
+        self._bench_input_dirty.discard(row.name)
+        if pending_multi is not None:
+            start_idx, operands = pending_multi
+            new = apply_multi_set(row.definition, state, grid, state.values, start_idx, operands)
+        elif (
+            state.tool == "s"
+            and state.values.texts is None
+            and len([t for t in text.strip().replace(",", " ").split() if t]) > 1
+        ):
+            elem_idx, _ = _bench_cell_index(row.definition, state)
+            operands, err = decode_bench_base_input(row, text, "phys", elem_idx, grid.count)
+            if err is not None:
+                self._v2_base_error = err
+                self._status(f"Patch Editor: {err}")
+                self._paint()
+                return None
+            new = apply_multi_set(row.definition, state, grid, state.values, elem_idx, operands)
+        else:
+            new = apply_tool(row.definition, state, grid, state.values, text)
+        if new.status:
+            self._status(new.status)
+        self._edit_changed(row.name, state, new)
+        return self.states.get(row.name, new)
+
+    def _stage_button_pressed(self) -> None:
+        """Stage button on a bench row: apply dirty/pending input then stage the record (R-BE.6b)."""
+        if self._v2_base_error is not None:
+            return
+        row = self._bench_row()
+        if row is None:
+            super()._stage_button_pressed()
+            return
+        state = self._state_for(row.name)
+        if state.values is None or state.job == "decode":
+            self._status(
+                f"Patch Editor: {name_echo(row.name)} is still decoding — "
+                "try again when its values show."
+            )
+            return
+        has_dirty = (row.name in self._bench_input_dirty) or (row.name in self._pending_bench_operands)
+        if has_dirty and self._input is not None:
+            applied = self._apply_bench_input(row, state, self._input.value)
+            if applied is None or applied.status:
+                return
+            state = applied
+        if state.edit:
+            self.action_stage_record()
+        else:
+            self._status(f"Patch Editor: {name_echo(row.name)} has no bench edit to stage.")
 
     def action_tool(self, key) -> None:
         """s/d/p/i/m: pick the tool; u: undo; a refusal shows in the status line."""
@@ -518,6 +648,8 @@ class ArrayBenchSheet(StagingSheet):
         state = self._state_for(row.name)
         if not state.focus:
             return
+        self._pending_bench_operands.pop(row.name, None)
+        self._bench_input_dirty.discard(row.name)
         new = undo(state) if key == "u" else replace(state, tool=key, status=None)
         if new.status is not None:
             self._status(new.status)
@@ -531,7 +663,9 @@ class ArrayBenchSheet(StagingSheet):
                 self.states[name] = new
                 self._enqueue("preview", name)
             else:
-                self.states[name] = replace(new, preview=None, runs=())
+                self.states[name] = replace(
+                    new, preview=None, runs=(), job=None if new.job == "preview" else new.job
+                )
         else:
             self.states[name] = new
         self._paint()
@@ -549,10 +683,7 @@ class ArrayBenchSheet(StagingSheet):
                 "try again when its values show."
             )
             return
-        new = apply_tool(row.definition, state, bench_grid(row.definition), state.values, event.text)
-        if new.status:
-            self._status(new.status)
-        self._edit_changed(event.name, state, new)
+        self._apply_bench_input(row, state, event.text)
 
     def action_stage_record(self) -> None:
         """alt+s on a bench row: stage the encoded record of its edit."""
@@ -573,6 +704,8 @@ class ArrayBenchSheet(StagingSheet):
 
     def record_staged(self, name, edit) -> None:
         """The record of ``name`` is staged: drop its edit when it still matches."""
+        self._pending_bench_operands.pop(name, None)
+        self._bench_input_dirty.discard(name)
         state = self.states.get(name)
         if state is None:
             return
@@ -664,8 +797,15 @@ class ArrayBenchSheet(StagingSheet):
                 self._enqueue("preview", name)
         self._paint()
 
+    def _select(self, index: int) -> None:
+        self._pending_bench_operands.clear()
+        self._bench_input_dirty.clear()
+        super()._select(index)
+
     def show_page(self, names, definitions, a2l_data, image) -> None:
         """Rebuild the page rows and queue the bench rows' summary decodes."""
+        self._pending_bench_operands.clear()
+        self._bench_input_dirty.clear()
         super().show_page(names, definitions, a2l_data, image)
         self._view += 1
         self._pages += 1
@@ -682,6 +822,8 @@ class ArrayBenchSheet(StagingSheet):
 
     def set_document(self, entries, image) -> None:
         """Rebuild the rows over the new document and requeue the changed bench work."""
+        self._pending_bench_operands.clear()
+        self._bench_input_dirty.clear()
         image_changed = image is not self._image
         super().set_document(entries, image)
         self.generation += 1
