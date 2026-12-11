@@ -72,7 +72,7 @@ SEVERITY_LABELS: Dict[ValidationSeverity, str] = {
 #: fixed author constants (never file-derived — C-17).
 _SEVERITY_GLYPH: Dict[ValidationSeverity, str] = {
     ValidationSeverity.ERROR: "✗",
-    ValidationSeverity.WARNING: "⚠",
+    ValidationSeverity.WARNING: "!",
     ValidationSeverity.INFO: "•",
 }
 

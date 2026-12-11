@@ -251,12 +251,12 @@ def _severity_style(severity: ValidationSeverity) -> str:
 #: Leading MAC status glyph + Rich style (batch-47, LLR-070.1). Derived from the
 #: record's precomputed ``Status`` + ``InMem`` cells so the render layer never
 #: re-runs validation. Per LLR-070.1 and the sev-* convention (green = memory-
-#: checked + present): ``✗`` red = parse-error; ``⚠`` orange = parse-ok +
+#: checked + present): ``✗`` red = parse-error; ``!`` orange = parse-ok +
 #: out-of-image (the existing MAC-warning orange); ``✓`` green = parse-ok +
 #: in-image; ``·`` grey = NOT image-checked (MAC-only load / no address → the
 #: "not yet checked" state — must NOT read as a green "verified present").
 _MAC_GLYPH_PARSE_ERROR: tuple[str, str] = ("✗", "red")
-_MAC_GLYPH_OUT_OF_IMAGE: tuple[str, str] = ("⚠", "orange3")
+_MAC_GLYPH_OUT_OF_IMAGE: tuple[str, str] = ("!", "orange3")
 _MAC_GLYPH_IN_IMAGE: tuple[str, str] = ("✓", "green")
 _MAC_GLYPH_UNCHECKED: tuple[str, str] = ("·", "grey50")
 

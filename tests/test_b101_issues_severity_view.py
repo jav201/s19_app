@@ -38,7 +38,7 @@ E, W, I = ValidationSeverity.ERROR, ValidationSeverity.WARNING, ValidationSeveri
 UNRECOGNIZED = "A2L_UNRECOGNIZED_BLOCK"
 
 HDR_ERRORS = "✗ ERRORS  ({n})"
-HDR_WARNINGS = "⚠ WARNINGS  ({n})"
+HDR_WARNINGS = "! WARNINGS  ({n})"
 HDR_INFO = "• INFO  ({n})"
 
 

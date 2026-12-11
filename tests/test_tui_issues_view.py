@@ -362,13 +362,13 @@ def test_tc082_3_group_header_glyph_and_attrs_preserved() -> None:
     """TC-082.3 / LLR-082.3 — each header leads with its severity glyph; attrs unchanged.
 
     Intent: ``IssueGroupHeader`` prepends the mapped author glyph
-    (``✗``/``⚠``/``•``) while the ``.severity_label`` / ``.issue_count`` attributes
+    (``✗``/``!``/``•``) while the ``.severity_label`` / ``.issue_count`` attributes
     existing tests read stay exactly as before. The glyph map is closed over
     ``SEVERITY_ORDER`` (one glyph per member, no extras).
     """
     expected = {
         ValidationSeverity.ERROR: "✗",
-        ValidationSeverity.WARNING: "⚠",
+        ValidationSeverity.WARNING: "!",
         ValidationSeverity.INFO: "•",
     }
     for severity in SEVERITY_ORDER:
@@ -561,7 +561,7 @@ def test_at082c_group_headers_lead_with_severity_glyph(tmp_path: Path) -> None:
             ]
 
     headers = asyncio.run(_drive())
-    glyphs = {"ERRORS": "✗", "WARNINGS": "⚠", "INFO": "•"}
+    glyphs = {"ERRORS": "✗", "WARNINGS": "!", "INFO": "•"}
     assert headers, "grouped headers must be mounted"
     for label, plain in headers:
         assert plain.startswith(glyphs[label]), (label, plain)

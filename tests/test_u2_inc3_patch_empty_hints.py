@@ -698,13 +698,14 @@ def test_r_u2_18_crlf_zero_self_attrs_frozen_surfaces_zero_hex_and_tui_lint() ->
         assert proc.returncode == 0, proc.stdout + proc.stderr
 
         proc_shared = subprocess.run(
-            [sys.executable, str(TUI_LINT), str(REPO_ROOT / "s19_app" / "tui" / "app" / "shared.py")],
+            [sys.executable, str(TUI_LINT), "--strict", str(REPO_ROOT / "s19_app" / "tui" / "app" / "shared.py")],
             capture_output=True,
             text=True,
             check=False,
         )
+        assert proc_shared.returncode == 0, proc_shared.stdout + proc_shared.stderr
         findings = [
             line for line in (proc_shared.stdout + proc_shared.stderr).splitlines()
             if "s19_app/tui/app/shared.py:" in line
         ]
-        assert len(findings) == 1 and "TUI-GLYPH-01" in findings[0], findings
+        assert findings == [], findings

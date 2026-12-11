@@ -124,7 +124,7 @@ def build_loader_facts_text(
     """
     Summary:
         Compose the Workspace loader-facts line
-        ``Loader N err · ⚠K OOO · Entry <hex-or-—>`` as a markup-safe
+        ``Loader N err · !K OOO · Entry <hex-or-—>`` as a markup-safe
         ``rich.text.Text`` (batch-47, LLR-066.4 / LLR-066.6). Carries only
         numeric counts and a formatted hex entry address — never any
         file-derived free text — so the line is C-17-inert by construction.
@@ -156,16 +156,16 @@ def build_loader_facts_text(
 
     Example:
         >>> build_loader_facts_text(0, 4, 0x0).plain
-        'Loader 0 err · ⚠4 OOO · Entry 0x00000000'
+        'Loader 0 err · !4 OOO · Entry 0x00000000'
         >>> build_loader_facts_text(0, 0, None).plain
-        'Loader 0 err · ⚠0 OOO · Entry —'
+        'Loader 0 err · !0 OOO · Entry —'
     """
     entry = f"0x{entry_point:08X}" if entry_point is not None else "—"
     text = Text()
     text.append("Loader ")
     text.append(f"{error_count} err", style=RED if error_count else VALUE)
     text.append(" · ")
-    text.append(f"⚠{ooo_count} OOO", style=YELLOW if ooo_count else VALUE)
+    text.append(f"!{ooo_count} OOO", style=YELLOW if ooo_count else VALUE)
     text.append(" · ")
     text.append("Entry ")
     text.append(entry, style=CYAN)
@@ -362,7 +362,7 @@ class WorkspaceViewMixin:
               ``ranges`` / ``range_validity`` and the pre-computed
               ``_validation_issues``, tally ERROR / WARNING counts, and render
               the markup-safe stat text into ``#ws_stats``, followed by the
-              loader-facts line (``Loader N err · ⚠K OOO · Entry <hex-or-—>``,
+              loader-facts line (``Loader N err · !K OOO · Entry <hex-or-—>``,
               batch-47 LLR-066.4) built from the derived ``LoadedFile`` fields.
 
         Dependencies:

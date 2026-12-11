@@ -552,14 +552,14 @@ def test_r_copy_4_full_row_names(tmp_path: Path, clipboard, case: int) -> None:
                 await _activate(session, "mac")
                 table = _table(session, "#mac_records_list")
                 cell = table.get_row_at(2)[0]
-                assert isinstance(cell, Text) and cell.plain == "⚠ Curve_ExternalAxis"
+                assert isinstance(cell, Text) and cell.plain == "! Curve_ExternalAxis"
                 _arm(session)
                 await _right_click(session, table, _row_offset(table, 2), out_of_bounds=False, expected_row=2)
                 _assert_writer(session, MAC_ROW_3)
 
-                table.update_cell_at(Coordinate(2, 0), Text("⚠ " + MAC_LONG))
+                table.update_cell_at(Coordinate(2, 0), Text("! " + MAC_LONG))
                 changed = table.get_row_at(2)[0]
-                assert isinstance(changed, Text) and changed.plain == "⚠ " + MAC_LONG
+                assert isinstance(changed, Text) and changed.plain == "! " + MAC_LONG
                 _arm(session)
                 await _right_click(session, table, _row_offset(table, 2), out_of_bounds=False, expected_row=2)
                 _assert_writer(session, MAC_LONG)
