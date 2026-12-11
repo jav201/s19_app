@@ -239,7 +239,7 @@ def four_base_for_row(
         grid = bench_grid(d)
         where = where_text(state, grid)
         elem_idx, elem_sz = _bench_cell_index(d, state)
-        span = d.byte_length or 0
+        span = max(0, d.byte_length or 0)
 
         orig_val: Optional[float] = None
         if state.values is not None and elem_idx < len(state.values.numbers):
@@ -268,8 +268,17 @@ def four_base_for_row(
                         rel_off = run_off + sub
                         break
         cell_addr = (d.address + rel_off) if d.address is not None else None
-        lead = _read(row.image, (cell_addr - 2) if cell_addr is not None and cell_addr >= 2 else None, 2)
-        trail = _read(row.image, (cell_addr + elem_sz) if cell_addr is not None else None, 2)
+        bench_readable = state.values is not None and span > 0 and elem_sz > 0
+        lead = (
+            _read(row.image, (cell_addr - 2) if cell_addr is not None and cell_addr >= 2 else None, 2)
+            if bench_readable
+            else ()
+        )
+        trail = (
+            _read(row.image, (cell_addr + elem_sz) if cell_addr is not None else None, 2)
+            if bench_readable
+            else ()
+        )
 
         phys_b = f"{orig_val:g}{unit_sfx}" if orig_val is not None else "--"
         phys_a = f"{plain(cand_txt)}{unit_sfx}" if cand_txt is not None else phys_b
@@ -313,11 +322,19 @@ def four_base_for_row(
             bench_tool=state.tool,
         )
 
-    span = d.byte_length or 0
-    before_b = _read(row.image, d.address, min(span, 32))
-    after_b = _after_bytes(row, preview, min(span, 32))
-    lead = _read(row.image, (d.address - 2) if d.address is not None and d.address >= 2 else None, 2)
-    trail = _read(row.image, (d.address + span) if d.address is not None else None, 2)
+    span = max(0, d.byte_length or 0)
+    before_b = _read(row.image, d.address, min(span, 32)) if span > 0 else ()
+    after_b = _after_bytes(row, preview, min(span, 32)) if span > 0 else ()
+    lead = (
+        _read(row.image, (d.address - 2) if d.address is not None and d.address >= 2 else None, 2)
+        if span > 0
+        else ()
+    )
+    trail = (
+        _read(row.image, (d.address + span) if d.address is not None else None, 2)
+        if span > 0
+        else ()
+    )
 
     cur_dec = row.current if isinstance(row.current, Decoded) else None
     refused = preview is not None and isinstance(preview.result, Refusal)

@@ -1,0 +1,10 @@
+M1a_direct_def_to_worker: KILLED (rc=1) | FAILED tests/test_p279_i1_load_stage.py::test_r_a2l_refresh_068_2_settled_load_keeps_only_the_shown_page[V171] // 1 failed in 19.14s
+M1b_skip_unmount_box_clear: KILLED (rc=1) | FAILED tests/test_batch_d_inc1_hardening.py::test_r_bd_1_bench_worker_releases_definition_box // 1 failed in 0.25s
+M1b_null_active_job_on_unmount: KILLED (rc=1) | FAILED tests/test_p279_i1f_bench.py::test_r_pe_bench_111_3_a_result_after_unmount_arms_no_timer // 1 failed in 0.53s
+M2a_missing_len_reads_lead_trail: KILLED (rc=1) | FAILED tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/1] // 1 failed in 2.77s
+M2b_drop_positive_lead_read: KILLED (rc=1) | FAILED tests/test_batch_d_inc1_hardening.py::test_r_bd_2_zero_read_missing_length_and_positive_span_lead_trail // 1 failed in 0.25s
+M3a_skip_corpus_cache_clear: KILLED (rc=1) | FAILED tests/test_p279_i1_load_stage.py::test_r_a2l_refresh_068_2_settled_load_keeps_only_the_shown_page[V171] // 1 failed, 1 passed in 20.55s
+M3b_weaken_fs_spy_rel_false: KILLED (rc=1) | FAILED tests/test_batch_d_inc1_hardening.py::test_r_bd_3_fs_spy_catches_cache_dir_fd_and_ignores_outside_dir_fd // 1 failed in 0.65s
+M4_inject_textual_import_c7: KILLED (rc=1) | FAILED tests/test_batch_d_inc1_hardening.py::test_r_bd_4_static_hygiene_and_py311_ast // 1 failed in 0.35s
+
+SUMMARY: 8/8 KILLED, 0 SURVIVED

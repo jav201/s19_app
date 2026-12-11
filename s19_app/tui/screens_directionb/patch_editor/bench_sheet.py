@@ -111,6 +111,7 @@ class ArrayBenchSheet(StagingSheet):
         self._slot: list[tuple[str, str]] = []
         self._page: list[tuple[str, str]] = []
         self._active_job: tuple | None = None
+        self._active_box: list | None = None
         self._held: bool = False
         self._busy_asked: dict[tuple[str, str], float] = {}
         self._stage_name: str | None = None
@@ -169,6 +170,11 @@ class ArrayBenchSheet(StagingSheet):
         if self._window_timer is not None:
             self._window_timer.stop()
             self._window_timer = None
+        if self._active_box is not None:
+            self._active_box.clear()
+            self._active_box = None
+        if self._active_job is not None:
+            self._active_job = (*self._active_job[:3], None, self._active_job[4])
 
     def _status(self, text: str) -> None:
         if self.is_attached:
@@ -230,51 +236,64 @@ class ArrayBenchSheet(StagingSheet):
                 edit = tuple(self.states[name].edit.items())
             snapshot = tuple((address, tuple(data)) for address, data in self._entries)
             self._active_job = (kind, name, token, definition, edit)
+            box = [definition]
+            self._active_box = box
             generation = self.generation
-            self._run_job(kind, name, generation, definition, snapshot, edit)
+            self._run_job(kind, name, generation, box, snapshot, edit)
             return
 
     @work(thread=True, group="bench", exit_on_error=False)
-    def _run_job(self, kind, name, generation, definition, snapshot, edit):
+    def _run_job(self, kind, name, generation, definition_box, snapshot, edit):
+        if isinstance(definition_box, list):
+            try:
+                definition = definition_box.pop()
+            except IndexError:
+                definition = None
+        else:
+            definition = definition_box
+        result, derived = None, {}
         try:
-            overlay = StagedOverlay(self._image, snapshot)
-            derived = {}
-            if kind == "summary":
-                decoded = decode_values(definition, self.a2l_data, self._image)
-                if isinstance(decoded, Refusal):
-                    result = decoded
+            if definition is not None:
+                overlay = StagedOverlay(self._image, snapshot)
+                if kind == "summary":
+                    decoded = decode_values(definition, self.a2l_data, self._image)
+                    if isinstance(decoded, Refusal):
+                        result = decoded
+                    else:
+                        result = BenchValues.from_decoded(decoded)
+                        derived = self._derive(definition, decoded, result)
+                elif kind == "staged":
+                    decoded = decode_values(definition, self.a2l_data, overlay)
+                    result = decoded if isinstance(decoded, Refusal) else BenchValues.from_decoded(decoded)
+                    values = getattr(self.states.get(name), "values", None)
+                    if values is not None and isinstance(result, BenchValues):
+                        derived = {"staged_delta": staged_delta(values, result)}
+                elif kind == "decode":
+                    current = decode_values(definition, self.a2l_data, self._image)
+                    cur = current if isinstance(current, Refusal) else BenchValues.from_decoded(current)
+                    result = (cur, self._staged_pair(definition, overlay, snapshot, cur))
+                    if not isinstance(current, Refusal):
+                        derived = self._derive(definition, current, cur)
+                        if isinstance(result[1], BenchValues):
+                            derived["staged_delta"] = staged_delta(cur, result[1])
                 else:
-                    result = BenchValues.from_decoded(decoded)
-                    derived = self._derive(definition, decoded, result)
-            elif kind == "staged":
-                decoded = decode_values(definition, self.a2l_data, overlay)
-                result = decoded if isinstance(decoded, Refusal) else BenchValues.from_decoded(decoded)
-                values = getattr(self.states.get(name), "values", None)
-                if values is not None and isinstance(result, BenchValues):
-                    derived = {"staged_delta": staged_delta(values, result)}
-            elif kind == "decode":
-                current = decode_values(definition, self.a2l_data, self._image)
-                cur = current if isinstance(current, Refusal) else BenchValues.from_decoded(current)
-                result = (cur, self._staged_pair(definition, overlay, snapshot, cur))
-                if not isinstance(current, Refusal):
-                    derived = self._derive(definition, current, cur)
-                    if isinstance(result[1], BenchValues):
-                        derived["staged_delta"] = staged_delta(cur, result[1])
-            else:
-                result = encode_values(definition, self.a2l_data, dict(edit), overlay)
-                if kind == "preview" and not isinstance(result, Refusal):
-                    old = tuple(overlay.get(definition.address + i, 0) for i in range(definition.byte_length))
-                    runs = []
-                    for i, (o, n) in enumerate(zip(old, result.data)):
-                        if o != n:
-                            if runs and runs[-1][0] + len(runs[-1][1]) == i:
-                                off, po, pn = runs[-1]
-                                runs[-1] = (off, po + bytes((o,)), pn + bytes((n,)))
-                            else:
-                                runs.append((i, bytes((o,)), bytes((n,))))
-                    derived = {"runs": tuple(runs)}
+                    result = encode_values(definition, self.a2l_data, dict(edit), overlay)
+                    if kind == "preview" and not isinstance(result, Refusal):
+                        old = tuple(overlay.get(definition.address + i, 0) for i in range(definition.byte_length))
+                        runs = []
+                        for i, (o, n) in enumerate(zip(old, result.data)):
+                            if o != n:
+                                if runs and runs[-1][0] + len(runs[-1][1]) == i:
+                                    off, po, pn = runs[-1]
+                                    runs[-1] = (off, po + bytes((o,)), pn + bytes((n,)))
+                                else:
+                                    runs.append((i, bytes((o,)), bytes((n,))))
+                        derived = {"runs": tuple(runs)}
         except Exception:
             result, derived = None, {}
+        finally:
+            if isinstance(definition_box, list):
+                definition_box.clear()
         self.app.call_from_thread(self._job_done, kind, name, generation, result, derived)
 
     def _staged_pair(self, definition, overlay, snapshot, current):
@@ -290,6 +309,9 @@ class ArrayBenchSheet(StagingSheet):
     def _job_done(self, kind, name, generation, result, derived):
         running = self._active_job
         self._active_job = None
+        if self._active_box is not None:
+            self._active_box.clear()
+            self._active_box = None
         if running is None or running[0] != kind or running[1] != name:
             self._start_next()
             return
@@ -310,6 +332,9 @@ class ArrayBenchSheet(StagingSheet):
             self._start_next()
             return
         if kind == "record":
+            if running[3] is None or not self.is_attached:
+                self._start_next()
+                return
             edit = running[4]
             self._held = True
             self._stage_name = name

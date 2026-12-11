@@ -205,6 +205,7 @@ def _make_env(tpf, mp) -> SimpleNamespace:
     mp.setenv("XDG_CACHE_HOME", str(base))
     mp.setenv("HOME", str(home))
     mp.setenv("LOCALAPPDATA", str(lad))
+    mp.delenv("XDG_STATE_HOME", raising=False)
     mp.delenv("S19_A2L_CACHE", raising=False)
     mp.delenv("S19_A2L_CACHE_MAX_MB", raising=False)
     return SimpleNamespace(base=base, home=home, lad=lad, outside=outside, folder=base / "s19_app" / "a2l", tpf=tpf, mp=mp)
@@ -318,12 +319,17 @@ class _FsSpy:
     def __init__(self, mp, base: Path) -> None:
         self.events: list = []
         self.fds: set = set()
+        self._lock = threading.Lock()
         prefixes = {str(base), os.path.realpath(base)}
         spy = self
 
+        def _is_fd(val) -> bool:
+            return isinstance(val, int) and not isinstance(val, bool)
+
         def under(p) -> bool:
-            if isinstance(p, int):
-                return p in spy.fds
+            if _is_fd(p):
+                with spy._lock:
+                    return p in spy.fds
             try:
                 s = os.fsdecode(os.fspath(p))
             except TypeError:
@@ -334,17 +340,48 @@ class _FsSpy:
             real = getattr(owner, name)
 
             def w(path, *a, **k):
-                rel = any(k.get(x) is not None for x in ("dir_fd", "src_dir_fd", "dst_dir_fd"))
+                with spy._lock:
+                    rel = any(
+                        _is_fd(k.get(x)) and k.get(x) in spy.fds
+                        for x in ("dir_fd", "src_dir_fd", "dst_dir_fd")
+                    )
                 hit = rel or under(path)
                 if hit:
-                    spy.events.append((label, threading.get_ident()))
+                    with spy._lock:
+                        spy.events.append((label, threading.get_ident()))
                 res = real(path, *a, **k)
-                if hit and label == "open" and isinstance(res, int):
-                    spy.fds.add(res)
+                if label == "open":
+                    fd_val = None
+                    if _is_fd(res):
+                        fd_val = res
+                    else:
+                        fileno_fn = getattr(res, "fileno", None)
+                        if callable(fileno_fn):
+                            try:
+                                cand = fileno_fn()
+                                if _is_fd(cand):
+                                    fd_val = cand
+                            except (OSError, ValueError):
+                                fd_val = None
+                    if fd_val is not None:
+                        with spy._lock:
+                            if hit:
+                                spy.fds.add(fd_val)
+                            else:
+                                spy.fds.discard(fd_val)
                 return res
 
             mp.setattr(owner, name, w)
 
+        real_close = os.close
+
+        def w_close(fd, *a, **k):
+            if _is_fd(fd):
+                with spy._lock:
+                    spy.fds.discard(fd)
+            return real_close(fd, *a, **k)
+
+        mp.setattr(os, "close", w_close)
         for label, name in (("open", "open"), ("replace", "replace"), ("replace", "rename"), ("delete", "unlink"),
                             ("delete", "remove"), ("mkdir", "mkdir"), ("list", "scandir"), ("list", "listdir"),
                             ("utime", "utime"), ("stat", "stat"), ("stat", "lstat"), ("read", "read"), ("write", "write")):
@@ -353,10 +390,12 @@ class _FsSpy:
         wrap(io, "open", "open")
 
     def threads(self) -> set:
-        return {t for _l, t in self.events}
+        with self._lock:
+            return {t for _l, t in self.events}
 
     def labels(self) -> set:
-        return {l for l, _t in self.events}
+        with self._lock:
+            return {l for l, _t in self.events}
 
 
 def _set_utime_ns(path: Path, ns: int) -> None:

@@ -1,3 +1,5 @@
 E0 | Opus | Batch D plan (Tier 1 real bugs B1-B6 + Tier 3 CI) authored on feat/batch-d-tier1-hardening (base main @ 81eb6c201)
 E1-E2 Inc1 | Opus | R-BD.1..R-BD.4 strict EARS, test cases, and Code-Wire v3.2 delta graph authored (2/4 runtime source files: bench_sheet.py, patch_four_base.py)
 E3 Inc1 | research-subagent | NO-GO (1 BLOCKER, 4 MAJOR, 4 MINOR, 6 PASS) -> R-E3-1..R-E3-9 folded (preserve _active_job 5-tuple in on_unmount + track _active_box, atomic pop in _run_job, clear all 4 Definition test caches, lock + discard-before-close in _FsSpy, strict EARS split R-BD.1a..R-BD.4)
+E4 Inc1 | Opus | RED 8F/1P -> GREEN 71/71 + codewire_lint 0 + tui_lint 0E/0W -> 8/8 semantic mutants KILLED (0 SURVIVED)
+E5 Inc1 | research-subagent | Final Verdict: PASS (0B/0M/4m/12P); folded minor polish (dropped unused asyncio import, added test_id_registry.py to Py3.11 scan, tightened R-BD.2a wording)

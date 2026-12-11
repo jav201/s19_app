@@ -37,13 +37,13 @@
 - **Story:** `US-BD-2`
 - **Pass threshold:** `3/3`
 - **Negative control (`M2a`):** Remove the `if span > 0` guard on `lead`/`trail` in `s19_app/tui/patch_four_base.py` and verify `tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/1]` fails RED reading `[4094, 4095, 4096, 4097]`.
-- **Statement:** When `four_base_for_row` formats a `SheetRow` with clamped `span = max(0, d.byte_length or 0)` equal to `0` (or `elem_sz <= 0` in bench mode), the system shall return empty tuples for `before_b`, `after_b`, `lead`, and `trail` with zero calls to `row.image.get` and `row.overlay.get`.
+- **Statement:** When `four_base_for_row` formats a `SheetRow` with clamped `span = max(0, d.byte_length or 0)` equal to `0` (or in bench mode with `state.values is None`, `span <= 0`, or `elem_sz <= 0`), the system shall perform zero calls to `row.image.get` and `row.overlay.get` (returning `()` for scalar `before_b`/`after_b`/`lead`/`trail` and `()` for bench `lead`/`trail`).
 
 ### R-BD.2b — `four_base_for_row` preserves 2-byte `lead` and `trail` context reads for positive-span definitions
 - **Story:** `US-BD-2`
 - **Pass threshold:** `3/3`
 - **Negative control (`M2b`):** Force `lead = ()` unconditionally in `s19_app/tui/patch_four_base.py` even when `span > 0` and verify `test_r_bd_2_zero_read_missing_length_and_positive_span_lead_trail` fails RED.
-- **Statement:** When `four_base_for_row` formats a `SheetRow` with `span > 0` (and `elem_sz > 0` in bench mode), the system shall read the 2-byte `lead` and `trail` image context windows around the parameter address using the existing address bounds.
+- **Statement:** When `four_base_for_row` formats a `SheetRow` with `span > 0` (and `state.values is not None` and `elem_sz > 0` in bench mode), the system shall read the 2-byte `lead` and `trail` image context windows around the parameter address using the existing address bounds.
 
 ### R-BD.3a — Cross-module test fixtures release cached `Definition` objects on module teardown
 - **Story:** `US-BD-1`
