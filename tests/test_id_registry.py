@@ -294,7 +294,13 @@ from tools.id_registry import (
 # 418 -> 419, measured.
 # batch-2026-12-11-batch-c-n1-u1-focus-debt Inc 1: +1 (tests/test_batch_c_focus_and_css.py);
 # 419 -> 420, measured.
-EXPECTED_SCANNED_TEST_FILES = 420
+# batch-2026-12-11-batch-d-tier1-hardening Inc 1: +1 (tests/test_batch_d_inc1_hardening.py);
+# 420 -> 421, measured.
+# batch-2026-12-11-batch-d-tier1-hardening Inc 2: +1 (tests/test_batch_d_inc2_hardening.py);
+# 421 -> 422, measured.
+# batch-2026-12-11-batch-d-tier1-hardening Inc 3: +1 (tests/test_batch_d_inc3_hardening.py);
+# 422 -> 423, measured.
+EXPECTED_SCANNED_TEST_FILES = 423
 
 """Test modules scanned, including this one.
 

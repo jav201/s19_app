@@ -1,0 +1,192 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 9 items
+
+tests/test_batch_d_inc1_hardening.py::test_r_bd_1_bench_worker_releases_definition_box FAILED [ 11%]
+tests/test_batch_d_inc1_hardening.py::test_r_bd_2_zero_read_missing_length_and_positive_span_lead_trail FAILED [ 22%]
+tests/test_batch_d_inc1_hardening.py::test_r_bd_3_fs_spy_catches_cache_dir_fd_and_ignores_outside_dir_fd FAILED [ 33%]
+tests/test_batch_d_inc1_hardening.py::test_r_bd_4_static_hygiene_and_py311_ast PASSED [ 44%]
+tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/1] FAILED [ 55%]
+tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/2] FAILED [ 66%]
+tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/3] FAILED [ 77%]
+tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/4] FAILED [ 88%]
+tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/5] FAILED [100%]
+
+=================================== FAILURES ===================================
+_______________ test_r_bd_1_bench_worker_releases_definition_box _______________
+tests/test_batch_d_inc1_hardening.py:161: in test_r_bd_1_bench_worker_releases_definition_box
+    assert hasattr(sheet, "_active_box"), "R-BD.1a requires tracked _active_box on ArrayBenchSheet"
+E   AssertionError: R-BD.1a requires tracked _active_box on ArrayBenchSheet
+E   assert False
+E    +  where False = hasattr(ArrayBenchSheet(), '_active_box')
+______ test_r_bd_2_zero_read_missing_length_and_positive_span_lead_trail _______
+tests/test_batch_d_inc1_hardening.py:287: in test_r_bd_2_zero_read_missing_length_and_positive_span_lead_trail
+    assert img_spy.calls == [], (bad_len, img_spy.calls)
+E   AssertionError: (None, [4094, 4095, 4096, 4097])
+E   assert [4094, 4095, 4096, 4097] == []
+E     
+E     Left contains 4 more items, first extra item: 4094
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     4094,...
+E     
+E     ...Full output truncated, use '-vv' to show
+______ test_r_bd_3_fs_spy_catches_cache_dir_fd_and_ignores_outside_dir_fd ______
+tests/test_batch_d_inc1_hardening.py:390: in test_r_bd_3_fs_spy_catches_cache_dir_fd_and_ignores_outside_dir_fd
+    assert marker is not None and marker.scope == "module", (
+E   AssertionError: tests.support.b103_inc8_s1.defc must have scope='module', got None
+E   assert (None is not None)
+_ test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/1] _
+tests/test_b103_picker_model.py:497: in test_r005_use_parameter_refuses_missing_length_without_reads
+    assert reads == []
+E   AssertionError: assert [4094, 4095, 4096, 4097] == []
+E     
+E     Left contains 4 more items, first extra item: 4094
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     4094,...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/2] _
+tests/test_b103_picker_model.py:497: in test_r005_use_parameter_refuses_missing_length_without_reads
+    assert reads == []
+E   AssertionError: assert [4094, 4095, ...94, 4095, ...] == []
+E     
+E     Left contains 8 more items, first extra item: 4094
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     4094,...
+E     
+E     ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse1 workarea=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse1/.s19tool/workarea/temp/R2.a2l size_bytes=1422 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse1/.s19tool/workarea/temp/R2.a2l size_bytes=1422
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1422 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=3251 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse1/.s19tool/workarea/temp/R2.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=1
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse1/.s19tool/workarea/temp/R2.a2l elapsed_seconds=0.002 sections=1 tags=1 errors=1
+WARNING  s19tui:a2l_view.py:702 A2L parse reported structural errors: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse1/.s19tool/workarea/temp/R2.a2l sample=Line 43: CHARACTERISTIC R2 declares the sizes 4 and 5
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=1 total=1 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse1/.s19tool/workarea/temp/R2.a2l elapsed_seconds=0.041
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse1/.s19tool/workarea/temp/R2.a2l
+_ test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/3] _
+tests/test_b103_picker_model.py:497: in test_r005_use_parameter_refuses_missing_length_without_reads
+    assert reads == []
+E   AssertionError: assert [4094, 4095, 4096, 4097] == []
+E     
+E     Left contains 4 more items, first extra item: 4094
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     4094,...
+E     
+E     ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse2 workarea=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse2/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse2/.s19tool/workarea/temp/R3.a2l size_bytes=1406 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse2/.s19tool/workarea/temp/R3.a2l size_bytes=1406
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1406 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=3226 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse2/.s19tool/workarea/temp/R3.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=1
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse2/.s19tool/workarea/temp/R3.a2l elapsed_seconds=0.002 sections=1 tags=1 errors=1
+WARNING  s19tui:a2l_view.py:702 A2L parse reported structural errors: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse2/.s19tool/workarea/temp/R3.a2l sample=Line 43: CHARACTERISTIC R3 declares the sizes 0 and 2
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=1 total=1 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse2/.s19tool/workarea/temp/R3.a2l elapsed_seconds=0.041
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse2/.s19tool/workarea/temp/R3.a2l
+_ test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/4] _
+tests/test_b103_picker_model.py:497: in test_r005_use_parameter_refuses_missing_length_without_reads
+    assert reads == []
+E   AssertionError: assert [4094, 4095, 4096, 4097] == []
+E     
+E     Left contains 4 more items, first extra item: 4094
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     4094,...
+E     
+E     ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse3 workarea=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse3/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse3/.s19tool/workarea/temp/R4.a2l size_bytes=1413 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse3/.s19tool/workarea/temp/R4.a2l size_bytes=1413
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1413 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=3218 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse3/.s19tool/workarea/temp/R4.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=1
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse3/.s19tool/workarea/temp/R4.a2l elapsed_seconds=0.002 sections=1 tags=1 errors=1
+WARNING  s19tui:a2l_view.py:702 A2L parse reported structural errors: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse3/.s19tool/workarea/temp/R4.a2l sample=Line 45: MATRIX_DIM x is not a number
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=1 total=1 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse3/.s19tool/workarea/temp/R4.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse3/.s19tool/workarea/temp/R4.a2l
+_ test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/5] _
+tests/test_b103_picker_model.py:497: in test_r005_use_parameter_refuses_missing_length_without_reads
+    assert reads == []
+E   AssertionError: assert [4094, 4095, 4096, 4097] == []
+E     
+E     Left contains 4 more items, first extra item: 4094
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     - []
+E     + [
+E     +     4094,...
+E     
+E     ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse4 workarea=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse4/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse4/.s19tool/workarea/temp/R5.a2l size_bytes=1419 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse4/.s19tool/workarea/temp/R5.a2l size_bytes=1419
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1419 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=3231 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse4/.s19tool/workarea/temp/R5.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=1
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse4/.s19tool/workarea/temp/R5.a2l elapsed_seconds=0.001 sections=1 tags=1 errors=1
+WARNING  s19tui:a2l_view.py:702 A2L parse reported structural errors: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse4/.s19tool/workarea/temp/R5.a2l sample=Line 43: MEASUREMENT R5 declares the sizes 2 and 99999999999
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=1 total=1 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse4/.s19tool/workarea/temp/R5.a2l elapsed_seconds=0.040
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-874/test_r005_use_parameter_refuse4/.s19tool/workarea/temp/R5.a2l
+=========================== short test summary info ============================
+FAILED tests/test_batch_d_inc1_hardening.py::test_r_bd_1_bench_worker_releases_definition_box
+FAILED tests/test_batch_d_inc1_hardening.py::test_r_bd_2_zero_read_missing_length_and_positive_span_lead_trail
+FAILED tests/test_batch_d_inc1_hardening.py::test_r_bd_3_fs_spy_catches_cache_dir_fd_and_ignores_outside_dir_fd
+FAILED tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/1]
+FAILED tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/2]
+FAILED tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/3]
+FAILED tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/4]
+FAILED tests/test_b103_picker_model.py::test_r005_use_parameter_refuses_missing_length_without_reads[R-PICKER-CORRECT.005/5]
+========================= 8 failed, 1 passed in 14.81s =========================

@@ -65,10 +65,14 @@ INC6_CRLF_FILES = (
 INC6_LF_FILE = REPO_ROOT / "s19_app" / "tui" / "services" / "flow_report_service.py"
 
 
-def _has_pure_crlf(path: Path) -> bool:
+def _has_single_consistent_eol(path: Path) -> bool:
     raw = path.read_bytes()
-    stripped = raw.replace(b"\r\n", b"")
-    return b"\r\n" in raw and b"\n" not in stripped and b"\r" not in stripped
+    crlf_count = raw.count(b"\r\n")
+    bare_lf_count = raw.count(b"\n") - crlf_count
+    bare_cr_count = raw.count(b"\r") - crlf_count
+    if bare_cr_count > 0:
+        return False
+    return (crlf_count > 0) ^ (bare_lf_count > 0)
 
 
 def _has_pure_lf(path: Path) -> bool:
@@ -287,10 +291,13 @@ def test_r_u2_32_flow_report_error_glyph_is_single_cell_ballot_x() -> None:
 def test_r_u2_33_repo_wide_tui_lint_strict_zero_and_eols() -> None:
     """R-U2.33/1: Unconditional pure CRLF/LF and test_id_registry >= 419 checks,
     followed by repo-wide tui_lint --strict s19_app/tui == 0 errors, 0 warnings."""
-    # 1. Pure EOLs (unconditional, E3 R4).
+    # 1. Single consistent EOLs (unconditional, CI-portable; Batch D Inc 3 R-BD.9b).
     for path in INC6_CRLF_FILES:
-        assert _has_pure_crlf(path), f"Expected pure CRLF on {path}"
-    assert _has_pure_lf(INC6_LF_FILE), f"Expected pure LF on {INC6_LF_FILE}"
+        assert _has_single_consistent_eol(path), f"Expected single consistent EOL on {path}"
+    if sys.platform != "win32":
+        assert _has_pure_lf(INC6_LF_FILE), f"Expected pure LF on {INC6_LF_FILE}"
+    else:
+        assert _has_single_consistent_eol(INC6_LF_FILE), f"Mixed EOLs on {INC6_LF_FILE}"
 
     # 2. test_id_registry tracks the new Inc 6 test module (unconditional).
     reg_tree = ast.parse((REPO_ROOT / "tests" / "test_id_registry.py").read_text(encoding="utf-8"))

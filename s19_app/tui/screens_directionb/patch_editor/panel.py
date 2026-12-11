@@ -787,7 +787,9 @@ class PatchEditorPanel(
             self.query_one(f"#{tab_id}").set_class(selected, "chip-selected")
             if selected:
                 self.query_one("#patch_tab_switcher", ContentSwitcher).current = pane
-                self.query_one("#patch_inspector").border_title = title
+                inspector = self.query_one("#patch_inspector")
+                inspector.border_title = title
+                inspector.set_class(tab_id != "patch_tab_script", "-expanded")
         self._refresh_inspector_subtitle()
 
     class DirtyLoadRequested(Message):

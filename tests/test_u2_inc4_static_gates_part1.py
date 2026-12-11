@@ -46,9 +46,14 @@ INC4_FILES = (
 )
 
 
-def _has_pure_crlf(path: Path) -> bool:
+def _has_single_consistent_eol(path: Path) -> bool:
     raw = path.read_bytes()
-    return b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")
+    crlf_count = raw.count(b"\r\n")
+    bare_lf_count = raw.count(b"\n") - crlf_count
+    bare_cr_count = raw.count(b"\r") - crlf_count
+    if bare_cr_count > 0:
+        return False
+    return (crlf_count > 0) ^ (bare_lf_count > 0)
 
 
 def _has_pure_lf(path: Path) -> bool:
@@ -325,10 +330,14 @@ def test_r_u2_23_crlf_lf_and_screens_module_freeze() -> None:
     """R-U2.23/1: Pure CRLF on crc_designer_view.py & capped_text_area.py,
     pure LF on screens.py & flow_screens.py, SCREENS_MODULES_AT_BASE preserved,
     and Inc 2 screens.py lint check upgraded to --strict 0E/0W."""
-    assert _has_pure_crlf(REPO_ROOT / "s19_app" / "tui" / "crc_designer_view.py")
-    assert _has_pure_crlf(REPO_ROOT / "s19_app" / "tui" / "capped_text_area.py")
-    assert _has_pure_lf(REPO_ROOT / "s19_app" / "tui" / "screens.py")
-    assert _has_pure_lf(REPO_ROOT / "s19_app" / "tui" / "flow_screens.py")
+    assert _has_single_consistent_eol(REPO_ROOT / "s19_app" / "tui" / "crc_designer_view.py")
+    assert _has_single_consistent_eol(REPO_ROOT / "s19_app" / "tui" / "capped_text_area.py")
+    for lf_rel in ("s19_app/tui/screens.py", "s19_app/tui/flow_screens.py"):
+        lf_path = REPO_ROOT / lf_rel
+        if sys.platform != "win32":
+            assert _has_pure_lf(lf_path), f"Expected pure LF on {lf_rel}"
+        else:
+            assert _has_single_consistent_eol(lf_path), f"Mixed EOLs on {lf_rel}"
 
     # Verify screens.py stays strictly within SCREENS_MODULES_AT_BASE (E5 MINOR-1).
     screens_tree = ast.parse(

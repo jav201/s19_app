@@ -65,9 +65,14 @@ def _seed_store_file(store: Path, sources: list[dict]) -> None:
     store.write_bytes(payload)
 
 
-def _has_pure_crlf(path: Path) -> bool:
+def _has_single_consistent_eol(path: Path) -> bool:
     raw = path.read_bytes()
-    return b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")
+    crlf_count = raw.count(b"\r\n")
+    bare_lf_count = raw.count(b"\n") - crlf_count
+    bare_cr_count = raw.count(b"\r") - crlf_count
+    if bare_cr_count > 0:
+        return False
+    return (crlf_count > 0) ^ (bare_lf_count > 0)
 
 
 # ---------------------------------------------------------------------------
@@ -606,13 +611,13 @@ def test_r_u2_12_conftest_isolation_crlf_c7_and_lint_guards() -> None:
     # HOME must NOT be monkeypatched inside _recent_store_isolated or _recent_store_session_guard.
     assert 'setenv("HOME"' not in conftest_src
 
-    # 3. CRLF line endings preserved on workspace.py, conftest.py, test_b100_recents.py.
+    # 3. Single consistent EOL preserved on workspace.py, conftest.py, test_b100_recents.py (Batch D Inc 3 R-BD.9b).
     for rel in (
         "s19_app/tui/workspace.py",
         "tests/conftest.py",
         "tests/test_b100_recents.py",
     ):
-        assert _has_pure_crlf(REPO_ROOT / rel), f"{rel} lost CRLF line endings"
+        assert _has_single_consistent_eol(REPO_ROOT / rel), f"{rel} has mixed or invalid line endings"
 
     # 4. C-7 purity on s19_app/tui/workspace.py: zero textual/rich imports.
     ws_tree = ast.parse((REPO_ROOT / "s19_app" / "tui" / "workspace.py").read_text(encoding="utf-8"))

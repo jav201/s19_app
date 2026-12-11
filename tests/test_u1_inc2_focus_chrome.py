@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import importlib.util
 import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from textual.app import App, ComposeResult
 from textual.widgets import Button, HelpPanel, Input, Static
@@ -23,7 +25,24 @@ from s19_app.tui.top_menu import TopDropdown, TopMenuBar, _scrub_plain
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 _CTRL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
-_TUI_AUDIT_DIR = Path("/home/javiergranados/.agents/skills/tui-design/scripts")
+_TUI_AUDIT_DIR = Path.home() / ".agents" / "skills" / "tui-design" / "scripts"
+
+
+def _load_tui_audit() -> Any | None:
+    """Load local-only ``tui_audit.py`` if present; return ``None`` on CI runners."""
+    audit_path = _TUI_AUDIT_DIR / "tui_audit.py"
+    if not audit_path.is_file():
+        return None
+    name = "_u1_inc2_tui_audit"
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, audit_path)
+    if spec is None or spec.loader is None:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
 
 
 async def _wait_idle(app: S19TuiApp, pilot, max_ticks: int = 80) -> None:
@@ -573,9 +592,7 @@ def test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls(tmp_path: Pat
     entropy foreground hue, fix #mac_page_controls to 1 horizontal row with all 3 buttons
     visible, and pass tui_audit.check_focus_and_tab with 0 FOC-01/FOC-02 errors."""
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
-    if str(_TUI_AUDIT_DIR) not in sys.path:
-        sys.path.insert(0, str(_TUI_AUDIT_DIR))
-    import tui_audit
+    tui_audit = _load_tui_audit()
 
     async def _check_delta(app: S19TuiApp, pilot, widget) -> tuple[bool, tuple[int, int, int] | None, tuple[int, int, int] | None]:
         app.set_focus(None)
@@ -603,10 +620,13 @@ def test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls(tmp_path: Pat
                 ep = next(w for w in win.query(EmptyStatePanel) if w.region.area > 0)
                 d, _, _ = await _check_delta(app, pilot, ep)
                 empty_deltas[key] = d
-                findings = await tui_audit.check_focus_and_tab(
-                    app, pilot, "136x48", max_tabs=12, max_delta_samples=12
-                )
-                empty_foc_findings[key] = [(x.rule, x.target) for x in findings if "FOC" in x.rule]
+                if tui_audit is not None:
+                    findings = await tui_audit.check_focus_and_tab(
+                        app, pilot, "136x48", max_tabs=12, max_delta_samples=12
+                    )
+                    empty_foc_findings[key] = [(x.rule, x.target) for x in findings if "FOC" in x.rule]
+                else:
+                    empty_foc_findings[key] = []
 
             # 2) Load case_04_bad_checksums (.s19 + .a2l) so IssueRow mounts (E3 F10)
             case4 = REPO_ROOT / "examples" / "case_04_bad_checksums"
@@ -695,26 +715,27 @@ def test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls(tmp_path: Pat
 
             # Full tui_audit.check_focus_and_tab sweep across all 12 screens + subview_full_cal
             audit_findings = {}
-            for key in S19TuiApp.SCREEN_CONTAINER_IDS:
-                app.action_show_screen(key)
-                await pilot.pause(0.14)
+            if tui_audit is not None:
+                for key in S19TuiApp.SCREEN_CONTAINER_IDS:
+                    app.action_show_screen(key)
+                    await pilot.pause(0.14)
+                    findings = await tui_audit.check_focus_and_tab(
+                        app, pilot, "136x48", max_tabs=20, max_delta_samples=20
+                    )
+                    focs = [(x.rule, x.target) for x in findings if "FOC" in x.rule]
+                    if focs:
+                        audit_findings[key] = focs
+
+                app.action_show_screen("diff")
+                await pilot.pause(0.12)
+                app._set_diff_hub_mode("full_cal")
+                await pilot.pause(0.15)
                 findings = await tui_audit.check_focus_and_tab(
                     app, pilot, "136x48", max_tabs=20, max_delta_samples=20
                 )
                 focs = [(x.rule, x.target) for x in findings if "FOC" in x.rule]
                 if focs:
-                    audit_findings[key] = focs
-
-            app.action_show_screen("diff")
-            await pilot.pause(0.12)
-            app._set_diff_hub_mode("full_cal")
-            await pilot.pause(0.15)
-            findings = await tui_audit.check_focus_and_tab(
-                app, pilot, "136x48", max_tabs=20, max_delta_samples=20
-            )
-            focs = [(x.rule, x.target) for x in findings if "FOC" in x.rule]
-            if focs:
-                audit_findings["subview_full_cal"] = focs
+                    audit_findings["subview_full_cal"] = focs
 
             return (
                 empty_deltas,

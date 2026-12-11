@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import gc
 import hashlib
 import importlib
 import random
@@ -79,6 +80,15 @@ def _bundle(a2l: dict) -> dict:
 def _context(key: str):
     data = _corpus(key)
     return _definition_module().build_describe_context(data["a2l"], data["names"])
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _clear_definition_caches():
+    """R-BD.3a: release cached bulk Definitions at module teardown for shared workers."""
+    yield
+    _context.cache_clear()
+    _corpus.cache_clear()
+    gc.collect()
 
 
 def _fallback_fixtures() -> list:

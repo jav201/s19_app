@@ -304,18 +304,25 @@ def test_r_bc_3a_and_3b_burst_and_unload_all_rehome(tmp_path: Path) -> None:
 
 
 def test_r_bc_4_flow_css_isolation_and_prefix_guards() -> None:
-    """R-BC.4/1: ``styles.tcss`` is byte-identical to ``ba22a9f6a`` (fail-loud, no skip)
-    and ``_stray_flow_selectors`` admits only AST-verified ``FlowBlockEditScreen`` modal IDs
-    while rejecting unscoped, invented, compound, and prefix-collision selectors (M4a/M4b/M4c)."""
+    """R-BC.4/1: ``styles.tcss`` preserves ``ba22a9f6a`` as an append-only prefix
+    (Batch D Inc 2 named supersession R-E3-1; zero raw 6-hex literals in any
+    appended tail; fail-loud, no skip) and ``_stray_flow_selectors`` admits only
+    AST-verified ``FlowBlockEditScreen`` modal IDs while rejecting unscoped,
+    invented, compound, and prefix-collision selectors (M4a/M4b/M4c)."""
     base_bytes = subprocess.run(
         ["git", "show", f"{BASE_STYLES_COMMIT}:s19_app/tui/styles.tcss"],
         cwd=REPO_ROOT,
         capture_output=True,
         check=True,
     ).stdout
-    cur_bytes = STYLES_PATH.read_bytes()
-    assert cur_bytes.replace(b"\r\n", b"\n") == base_bytes.replace(b"\r\n", b"\n"), (
-        f"s19_app/tui/styles.tcss drifted from {BASE_STYLES_COMMIT}"
+    cur_norm = STYLES_PATH.read_bytes().replace(b"\r\n", b"\n")
+    base_norm = base_bytes.replace(b"\r\n", b"\n")
+    assert cur_norm.startswith(base_norm), (
+        f"s19_app/tui/styles.tcss lines 1..5510 drifted from {BASE_STYLES_COMMIT}"
+    )
+    appended = cur_norm[len(base_norm) :].decode("utf-8")
+    assert re.search(r"#[0-9a-fA-F]{6}\b", appended) is None, (
+        f"Raw 6-hex literal in styles.tcss tail appended after {BASE_STYLES_COMMIT}: {appended!r}"
     )
 
     modal_ids = _extract_flow_edit_rpt_modal_ids()

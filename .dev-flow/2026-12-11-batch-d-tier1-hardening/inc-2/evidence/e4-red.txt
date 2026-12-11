@@ -1,0 +1,438 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+_ test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls __
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-897/test_r_bd_5_patch_inspector_ex0')
+
+    def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
+        tmp_path: Path,
+    ) -> None:
+        """R-BD.5a/1 & R-BD.5b/1: `#patch_inspector` keeps `-expanded` absent at
+        height 6 on `patch_tab_script` (and ignores unknown chip IDs), expands to
+        `-expanded` / height 13 on JSON, Inspector, and Checks tabs, unclips
+        `#patch_json_view`, `#patch_paste_text`, and `#patch_entry_add_button` at
+        118x54 and 120x30, and collapses back to height 6 on `patch_tab_script`."""
+    
+        async def _drive(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause()
+                await pilot.press("6")
+                await pilot.pause()
+                await pilot.pause()
+                panel = app.query_one("#patch_editor_panel", PatchEditorPanel)
+                insp = panel.query_one("#patch_inspector")
+    
+                initial_expanded = insp.has_class("-expanded")
+                initial_height = insp.region.height
+    
+                # Unknown chip_id must be a safe no-op (R-E3-7).
+                panel._show_tab("patch_tab_unknown")
+                await pilot.pause()
+                unknown_expanded = insp.has_class("-expanded")
+                unknown_height = insp.region.height
+    
+                # JSON tab: expanded height 13, #patch_json_view clickable, #patch_paste_text unclipped.
+                await pilot.click("#patch_tab_json")
+                await pilot.pause()
+                await pilot.pause()
+                json_expanded = insp.has_class("-expanded")
+                json_height = insp.region.height
+                json_view = panel.query_one("#patch_json_view", ReadOnlyJsonView)
+                paste_text = panel.query_one("#patch_paste_text")
+                json_view_area = json_view.region.area
+                paste_inside = paste_text.region.y < insp.region.bottom
+                await pilot.click("#patch_json_view", offset=(0, 1))
+                await pilot.pause()
+                json_click_focused = app.focused is json_view
+    
+                # Inspector tab: expanded height 13, #patch_entry_add_button unclipped and clickable.
+                await pilot.click("#patch_tab_inspector")
+                await pilot.pause()
+                await pilot.pause()
+                insp_tab_expanded = insp.has_class("-expanded")
+                insp_tab_height = insp.region.height
+                add_btn = panel.query_one("#patch_entry_add_button")
+                add_btn_visible = (
+                    add_btn.region.area > 0
+                    and add_btn.region.y >= insp.content_region.y
+                    and add_btn.region.bottom <= insp.content_region.bottom
+                )
+                await pilot.click("#patch_entry_add_button")
+                await pilot.pause()
+    
+                # Checks tab: expanded height 13.
+                await pilot.click("#patch_tab_checks")
+                await pilot.pause()
+                await pilot.pause()
+                checks_expanded = insp.has_class("-expanded")
+                checks_height = insp.region.height
+    
+                # Return to Patch script tab: back to height 6 without -expanded.
+                await pilot.click("#patch_tab_script")
+                await pilot.pause()
+                await pilot.pause()
+                return_expanded = insp.has_class("-expanded")
+                return_height = insp.region.height
+    
+                return {
+                    "initial": (initial_expanded, initial_height),
+                    "unknown": (unknown_expanded, unknown_height),
+                    "json": (json_expanded, json_height, json_view_area, paste_inside, json_click_focused),
+                    "inspector": (insp_tab_expanded, insp_tab_height, add_btn_visible),
+                    "checks": (checks_expanded, checks_height),
+                    "returned": (return_expanded, return_height),
+                }
+    
+        for size in ((118, 54), (120, 30)):
+            res = asyncio.run(_drive(size))
+            assert res["initial"] == (False, 6), (size, res["initial"])
+            assert res["unknown"] == (False, 6), (size, res["unknown"])
+>           assert res["json"] == (True, 13, res["json"][2], True, True), (size, res["json"])
+E           AssertionError: ((118, 54), (False, 6, 336, False, False))
+E           assert (False, 6, 336, False, False) == (True, 13, 336, True, True)
+E             
+E             At index 0 diff: False != True
+E             Use -v to get more diff
+
+tests/test_batch_d_inc2_hardening.py:192: AssertionError
+__________ test_r_bd_6_v2_button_homes_and_chip_guards_remain_active ___________
+
+    def test_r_bd_6_v2_button_homes_and_chip_guards_remain_active() -> None:
+        """R-BD.6a/1 & R-BD.6b/1: `#v2_right_pane` is in `_BUTTON_HOMES` while
+        `#patch_win_script_body` stays rejected; `.v2-btn` and `#v2_btns` are
+        registered in `test_tui_patch_chips.py` without altering `_CHIP_CLASS`."""
+        import tests.test_tui_patch_card as card_mod
+        import tests.test_tui_patch_chips as chips_mod
+        import tests.test_tui_patch_layout as layout_mod
+    
+        for name, mod in (("layout", layout_mod), ("card", card_mod)):
+            homes = tuple(mod._BUTTON_HOMES)
+>           assert "v2_right_pane" in homes, f"{name}: v2_right_pane missing from _BUTTON_HOMES"
+E           AssertionError: layout: v2_right_pane missing from _BUTTON_HOMES
+E           assert 'v2_right_pane' in ('patch_tabs', 'patch_filter_row', 'patch_pane_inspector', 'patch_win_json', 'patch_win_checks', 'patch_doc_file_row', ...)
+
+tests/test_batch_d_inc2_hardening.py:209: AssertionError
+_________ test_r_bd_7_flow_cap_static_sink_and_drawer_status_contracts _________
+
+    def test_r_bd_7_flow_cap_static_sink_and_drawer_status_contracts() -> None:
+        """R-BD.7a/1 & R-BD.7b/1: `FlowBuilderPanel.render_result` passes direct
+        `safe_text(...)` to `cap_static` with `# SINK: auto report path` (6 total
+        markers == 6 `safe_text` calls), and `tests/test_b101_flow_names_ui.py`
+        defines `async def _painted_status` opening/restoring `#status_log_drawer`
+        in a `try...finally` block."""
+        src = inspect.getsource(FlowBuilderPanel.render_result)
+>       assert "# SINK: auto report path" in src
+E       assert '# SINK: auto report path' in '    def render_result(self, result: FlowRunResult) -> None:\n        """Paint the ``#flow_result`` pane as the Direct...           classes="flow-run-diag sev-error",\n                )\n            )\n\n        container.mount(*widgets)\n'
+
+tests/test_batch_d_inc2_hardening.py:226: AssertionError
+_____________ test_r_bd_8_inc2_static_hygiene_and_append_only_tcss _____________
+
+    def test_r_bd_8_inc2_static_hygiene_and_append_only_tcss() -> None:
+        """R-BD.8/1: `styles.tcss` lines 1..5510 are byte-identical to `81eb6c201`,
+        appended lines have 0 6-hex literals (even in comments), 0 `light` tokens,
+        and `#patch_editor_panel` scoping; all 12 Inc 2 Python files pass Py3.11
+        AST + 0 PEP 701 hazards; single consistent EOLs; strict `tui_lint` when
+        installed locally."""
+        for rel in INC2_RUNTIME_PY_FILES + INC2_TEST_FILES:
+            path = REPO_ROOT / rel
+            src = path.read_text(encoding="utf-8")
+            ast.parse(src, filename=rel, feature_version=(3, 11))
+            hazards = _pep701_fstring_hazards(src)
+            assert hazards == [], f"Python 3.11 PEP 701 hazard(s) in {rel}: {hazards}"
+    
+        panel_raw = (REPO_ROOT / "s19_app/tui/screens_directionb/patch_editor/panel.py").read_bytes()
+        assert _has_single_consistent_eol(panel_raw), "panel.py has mixed line endings"
+    
+        if sys.platform != "win32":
+            for rel in ("s19_app/tui/styles.tcss", "s19_app/tui/flow_screens.py"):
+                raw = (REPO_ROOT / rel).read_bytes()
+                assert b"\n" in raw and b"\r" not in raw, f"Expected pure LF on {rel}"
+    
+        proc = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "show", f"{BASE_STYLES_COMMIT}:s19_app/tui/styles.tcss"],
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            pytest.fail(
+                f"git show {BASE_STYLES_COMMIT}:s19_app/tui/styles.tcss failed: "
+                f"{proc.stderr.decode(errors='replace')}"
+            )
+        base_norm = proc.stdout.decode("utf-8").replace("\r\n", "\n")
+        cur_norm = STYLES_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
+        assert cur_norm.startswith(base_norm), (
+            f"s19_app/tui/styles.tcss lines 1..5510 must remain byte-identical to {BASE_STYLES_COMMIT}"
+        )
+    
+        tail = cur_norm[len(base_norm) :]
+>       assert "#patch_editor_panel #patch_inspector.-expanded" in tail, (
+            "Appended styles.tcss tail missing #patch_editor_panel #patch_inspector.-expanded rule"
+        )
+E       AssertionError: Appended styles.tcss tail missing #patch_editor_panel #patch_inspector.-expanded rule
+E       assert '#patch_editor_panel #patch_inspector.-expanded' in ''
+
+tests/test_batch_d_inc2_hardening.py:314: AssertionError
+___________ test_at088b_every_render_sink_renders_hostile_literally ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-897/test_at088b_every_render_sink_0')
+
+    def test_at088b_every_render_sink_renders_hostile_literally(tmp_path: Path) -> None:
+        """AT-088b (black-box, US-088, C-17): a hostile bracket/ANSI payload placed
+        in EACH file-derived render sink renders literally — every NON-CONTROL
+        character of ``plain`` verbatim AND ``spans == []`` per sink. The sink set
+        is CODE-DERIVED (C-31): the number of ``# SINK:`` call-site markers in
+        ``render_result`` must equal the number of sink categories this test
+        exercises, so a new unswept sink fails the count.
+    
+        **PORTED, batch-77 Inc-2 (LLR-116.7).** This node asserted
+        ``plain == _HOSTILE`` — the ANSI bytes preserved *verbatim* alongside the
+        brackets. ``LLR-116.7`` supersedes the ANSI half and **removes** the C0/C1
+        class; the bracket half is untouched. Every observable survives: each sink's
+        plain is still compared character-for-character (against the non-control
+        projection), ``spans == []`` is unchanged, and the three C-31 sink-set
+        guards are unchanged. The absence claim added below is paired with that
+        equality, which is the positive co-assertion — "no control byte" alone is
+        green on an empty render.
+        """
+        # crafted result carrying the payload in every file-derived sink at once.
+        # The written-path sink renders ``str(Path(...))``; on Windows ``Path``
+        # normalises the separators, so its EXPECTED plain is the stringified path
+        # (the markup chars — brackets + ANSI — still survive, so the spans==[]
+        # neutralisation is what that sink proves).
+        hostile_path = Path(_HOSTILE)
+        expected = {
+            "summary": _HOSTILE_SCRUBBED,
+            "finding": _HOSTILE_SCRUBBED,
+            "diagnostic": _HOSTILE_SCRUBBED,
+            # batch-97 named supersession (LED-2026-10-19-batch-97.25, ux M1): the
+            # written-path line reads ``wrote <path>`` on one row (tail kept when
+            # it is wider than the result area; this payload fits).
+            "written-path": "wrote " + _scrub(str(hostile_path)),
+            "flow-diagnostic": _HOSTILE_SCRUBBED,
+        }
+        # The expectation must not be able to degenerate to "" — an empty expected
+        # would make the per-sink equality below a tautology.
+        assert all(len(v) > 20 for v in expected.values()), expected
+        result = FlowRunResult(
+            status=FLOW_STATUS_ISSUES,
+            block_results=[
+                BlockResult(
+                    index=0,
+                    kind="check",
+                    status=BLOCK_STATUS_NOTICES,
+                    summary=_HOSTILE,  # SINK: summary (the CHECK-report node)
+                    diagnostics=[_HOSTILE],  # SINK: diagnostic
+                    findings=[Finding("warn", _HOSTILE)],  # SINK: finding message
+                )
+            ],
+            written_paths=[hostile_path],  # SINK: written path
+            diagnostics=[_HOSTILE],  # SINK: flow-diagnostic
+        )
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause()
+                await pilot.press("8")
+                await pilot.pause()
+                panel = app.query_one("#flow_panel", FlowBuilderPanel)
+                panel.render_result(result)
+                await pilot.pause()
+                await pilot.pause()
+                sinks = {
+                    "summary": ".flow-node-summary",
+                    "finding": ".flow-finding",
+                    "diagnostic": ".flow-diag",
+                    "written-path": ".flow-wrote",
+                    "flow-diagnostic": ".flow-run-diag",
+                }
+                out = {}
+                for name, selector in sinks.items():
+                    widget = app.query_one(f"#flow_result {selector}", Static)
+                    out[name] = (widget.render().plain, list(widget.render().spans))
+                return out
+    
+        rendered = asyncio.run(_drive())
+    
+        # C-31 sink-completeness — THREE guards so NEITHER a marked-but-untested sink
+        # NOR an unmarked-AND-unwrapped injection sink can ship (the batch-33/43/48
+        # miss). Guard A alone (count of markers) misses a future
+        # `Static(block_result.summary)` added with no marker AND no safe_text — the
+        # count stays 5, A stays green, an injection sink ships. Guards B+C close it.
+        src = inspect.getsource(FlowBuilderPanel.render_result)
+        tree = ast.parse(textwrap.dedent(src))
+        render_fn = tree.body[0]
+    
+        # (A) every MARKED sink is exercised by this test.
+        assert src.count("# SINK:") == len(rendered), (
+            src.count("# SINK:"),
+            len(rendered),
+        )
+        # (B) every real `safe_text(...)` CALL carries a `# SINK:` marker. Count the
+        #     CALLS via AST (which ignores the docstring's prose `safe_text(...)`
+        #     reference — a raw string count would over-count it) and compare with
+        #     the marker count in the raw source; a wrapped-but-unmarked sink fails.
+        safe_text_calls = [
+            n
+            for n in ast.walk(render_fn)
+            if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Name)
+            and n.func.id == "safe_text"
+        ]
+>       assert len(safe_text_calls) == src.count("# SINK:"), (
+            len(safe_text_calls),
+            src.count("# SINK:"),
+        )
+E       AssertionError: (6, 5)
+E       assert 6 == 5
+E        +  where 6 = len([<ast.Call object at 0x77612847f990>, <ast.Call object at 0x776128050790>, <ast.Call object at 0x7761270dd990>, <ast.Call object at 0x77612888b990>, <ast.Call object at 0x776126cea7d0>, <ast.Call object at 0x7761289110d0>])
+E        +  and   5 = <built-in method count of str object at 0x5b84e1c33600>('# SINK:')
+E        +    where <built-in method count of str object at 0x5b84e1c33600> = '    def render_result(self, result: FlowRunResult) -> None:\n        """Paint the ``#flow_result`` pane as the Direct...           classes="flow-run-diag sev-error",\n                )\n            )\n\n        container.mount(*widgets)\n'.count
+
+tests/test_flow_builder_render.py:458: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-897/test_at088b_every_render_sink_0 workarea=/tmp/pytest-of-javiergranados/pytest-897/test_at088b_every_render_sink_0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+________________ test_at_b94_03_expanded_editor_primary_surface ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-897/test_at_b94_03_expanded_editor0')
+
+    def test_at_b94_03_expanded_editor_primary_surface(tmp_path: Path) -> None:
+        """AT-B94-03 — table and editor on sequential tabs; reachable at 80x24.
+    
+        The current composition puts them on Patch script and JSON respectively.
+        Each is measured inside the landing pane at 120x30 and reached by scroll at
+        80x24; neither observation reads a hidden tab's stale region.
+        """
+    
+        async def _drive(size) -> dict:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause()
+                await pilot.press("6")
+                await pilot.pause()
+                service = app._change_service
+                service.add_entry("0x100", "", "DE AD BE EF")
+                service.add_entry("0x200", "", "DE AD BE EF")
+                panel = app.query_one("#patch_editor_panel", PatchEditorPanel)
+                panel.refresh_entries(service.rows(None), mem_map=None)
+                await pilot.pause()
+                table = app.query_one("#patch_doc_entries_table", DataTable)
+                editor = app.query_one("#patch_paste_text", TextArea)
+                home = app.query_one("#patch_inspector").region
+                await show_tab(pilot, "patch_tab_script")
+                visible = {
+                    "table_visible": table.region.y >= home.y
+                    and table.region.y + table.region.height <= home.bottom,
+                }
+                if size == (80, 24):
+                    table.scroll_visible(animate=False)
+                    await pilot.pause()
+                    visible["table_reachable"] = table.region.y < home.bottom
+                await show_tab(pilot, "patch_tab_json")
+                visible["editor_visible"] = editor.region.y < home.bottom
+                if size == (80, 24):
+                    editor.scroll_visible(animate=False)
+                    await pilot.pause()
+                    visible["editor_reachable"] = (
+                        editor.region.y < app.screen.region.height
+                    )
+                return visible
+    
+        at_120 = asyncio.run(_drive((120, 30)))
+        assert at_120["table_visible"], "the table is visible at 120x30"
+>       assert at_120["editor_visible"], (
+            "the expanded editor is visible on the JSON tab at 120x30"
+        )
+E       AssertionError: the expanded editor is visible on the JSON tab at 120x30
+E       assert False
+
+tests/test_tui_patch_editor_b94.py:234: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-897/test_at_b94_03_expanded_editor0 workarea=/tmp/pytest-of-javiergranados/pytest-897/test_at_b94_03_expanded_editor0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+____________________ test_r_fb_save_8_1_refused_home_status ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0')
+
+    def test_r_fb_save_8_1_refused_home_status(tmp_path: Path) -> None:
+        """R-FB-SAVE.8 (case /1): with ``flows/`` replaced by a link to a folder
+        outside the work area, Save... under ``x`` paints exactly
+        ``Flow not saved - the project's flows folder is a link or is outside the
+        work area.`` on the status line, writes nothing outside, and the result
+        area shows no ``saved`` line.
+    
+        RED on base: the file lands in the outside folder and the result shows
+        ``saved flows/x.json``.
+        """
+    
+        async def body(app, pilot, project_dir, log):
+            panel = await open_flow_builder(app, pilot)
+            outside = _link_home(tmp_path, project_dir, "flows")
+            await _add_load_block(app, pilot, panel)
+            mark = len(log.messages)
+            await _open_save_dialog(app, pilot, panel, "x")
+            await settled(
+                pilot,
+                lambda: FLOW_REFUSED in log.since(mark)
+                or bool(_entries(outside))
+                or "saved flows/" in _painted(app, panel.query_one("#flow_result")),
+                "the refusal status is painted, or the file landed (base)",
+            )
+            await settle(pilot, 2)
+            return (
+                _painted_status(app),
+                _entries(outside),
+                _painted(app, panel.query_one("#flow_result")),
+            )
+    
+        status, outside_files, result = _drive(tmp_path, body, builder=True)
+>       assert status == FLOW_REFUSED, status
+E       AssertionError: 
+E       assert '' == 'Flow not sav...he work area.'
+E         
+E         - Flow not saved - the project's flows folder is a link or is outside the work area.
+
+tests/test_b101_flow_names_ui.py:443: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0 workarea=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.463 has_mac=False precomputed=True
+=========================== short test summary info ============================
+FAILED tests/test_batch_d_inc2_hardening.py::test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls
+FAILED tests/test_batch_d_inc2_hardening.py::test_r_bd_6_v2_button_homes_and_chip_guards_remain_active
+FAILED tests/test_batch_d_inc2_hardening.py::test_r_bd_7_flow_cap_static_sink_and_drawer_status_contracts
+FAILED tests/test_batch_d_inc2_hardening.py::test_r_bd_8_inc2_static_hygiene_and_append_only_tcss
+FAILED tests/test_flow_builder_render.py::test_at088b_every_render_sink_renders_hostile_literally
+FAILED tests/test_tui_patch_editor_b94.py::test_at_b94_03_expanded_editor_primary_surface
+FAILED tests/test_b101_flow_names_ui.py::test_r_fb_save_8_1_refused_home_status
+7 failed in 12.55s

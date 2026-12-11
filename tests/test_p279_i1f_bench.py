@@ -25,6 +25,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import functools
+import gc
 import importlib
 import threading
 from contextlib import asynccontextmanager
@@ -91,6 +92,15 @@ def _page(path: Path, index: int, size: int = PAGE):
         if isinstance(start, int) and isinstance(size, int) and 0 < size <= 1 << 16:
             image.update({start + i: 0 for i in range(size)})
     return a2l, names, defs, image
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _clear_bench_caches():
+    """R-BD.3a: release cached page Definitions at module teardown for shared workers."""
+    yield
+    _page.cache_clear()
+    _parsed.cache_clear()
+    gc.collect()
 
 
 def _expected_results(sheet) -> int:

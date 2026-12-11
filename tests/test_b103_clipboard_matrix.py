@@ -232,6 +232,10 @@ def test_r_tui_044_1_walk_single_line_round_trip(tmp_path: Path, place: tuple) -
                 for _ in range(4):
                     await pilot.pause()
             await _activate(app, pilot, screen_key)
+            if widget_id == "#patch_entry_address_input":
+                from tests.support.b103_inc8_p import show_tab
+
+                await show_tab(pilot, "patch_tab_inspector")
             widget = app.query_one(widget_id, Input)
             widget.focus()
             await pilot.pause()

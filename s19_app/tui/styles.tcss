@@ -5508,3 +5508,8 @@ EmptyStatePanel:focus {
     background: $odd-row;
     background-tint: $accent-calm 12%;
 }
+
+/* R-BD.5a/R-BD.5b: Expand #patch_inspector on non-script tabs (JSON/Inspector/Checks) */
+#patch_editor_panel #patch_inspector.-expanded {
+    height: 13;
+}

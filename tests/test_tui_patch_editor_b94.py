@@ -220,6 +220,7 @@ def test_at_b94_03_expanded_editor_primary_surface(tmp_path: Path) -> None:
                 await pilot.pause()
                 visible["table_reachable"] = table.region.y < home.bottom
             await show_tab(pilot, "patch_tab_json")
+            home = app.query_one("#patch_inspector").region
             visible["editor_visible"] = editor.region.y < home.bottom
             if size == (80, 24):
                 editor.scroll_visible(animate=False)

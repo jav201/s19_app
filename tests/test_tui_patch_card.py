@@ -427,6 +427,7 @@ _BUTTON_HOMES = (
     "patch_doc_file_row",
     "patch_doc_controls",
     "patch_export_dock",
+    "v2_right_pane",
 )
 
 

@@ -146,7 +146,8 @@ def widen(definition: Definition, length: int) -> Definition:
     return replace(definition, byte_length=length)
 
 
-@pytest.fixture(scope="session")
+# R-BD.3a: module-scoped so Definition objects tear down between modules in shared workers.
+@pytest.fixture(scope="module")
 def defc(tmp_path_factory) -> dict:
     """DEFC: its A2L payload, the S19 image as a dict and the definitions by name."""
     folder = tmp_path_factory.mktemp("b103_inc8_s1_defc")
@@ -157,7 +158,7 @@ def defc(tmp_path_factory) -> dict:
     return {"a2l": a2l, "image": image, "defs": describe_definitions(names, a2l)}
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def v171() -> dict:
     """V171: the payload, the ASCII object's definition and the hand image."""
     a2l = parse_a2l_file(V171_FILE)

@@ -133,7 +133,7 @@ _GROUP_BY_CONTAINER = {
 # label on line 2), so the two LINES are the live button-bearing containers
 # enumerated here — the row itself holds no button directly anymore.
 _NO_GROUP_CONTAINERS = frozenset(
-    {"patch_doc_file_line1", "patch_doc_file_line2", "patch_tabs"}
+    {"patch_doc_file_line1", "patch_doc_file_line2", "patch_tabs", "v2_btns"}
 )
 # batch-97 Inc-4 (named supersession, HLR-144 / LLR-144.10): ``#patch_tabs``
 # holds the inspector's three TAB chips — navigation, not an action group —
@@ -141,6 +141,9 @@ _NO_GROUP_CONTAINERS = frozenset(
 # carries no group class and its buttons carry ``tab-chip``, not the action
 # chip class.
 _TAB_CHIP_CLASS = "tab-chip"
+# Patch V2 (R-PE-V2.9, Batch D Inc 2 R-BD.6b): ``#v2_btns`` holds the V2 split
+# sheet's Stage/Revert buttons styled by ``.v2-btn``.
+_V2_BTN_CLASS = "v2-btn"
 
 _GROUP_CLASSES = frozenset(_GROUP_BY_CONTAINER.values())
 
@@ -202,7 +205,9 @@ def test_at076a_docked_buttons_are_grouped_chips() -> None:
             naked = [
                 b.id
                 for b in buttons
-                if _CHIP_CLASS not in b.classes and _TAB_CHIP_CLASS not in b.classes
+                if _CHIP_CLASS not in b.classes
+                and _TAB_CHIP_CLASS not in b.classes
+                and _V2_BTN_CLASS not in b.classes
             ]
             # One button from each of the three groups, through the REAL tree.
             # MEASURED (batch-94): the entry probe rides

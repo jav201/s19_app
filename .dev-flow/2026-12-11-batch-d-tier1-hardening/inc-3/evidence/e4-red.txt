@@ -1,0 +1,107 @@
+/home/<user>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFF.......F.....                                                         [100%]
+=================================== FAILURES ===================================
+_______ test_r_bd_9_u1_u2_ci_portability_without_local_tools_and_pure_lf _______
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-914/test_r_bd_9_u1_u2_ci_portabili0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x718ef2b83980>
+
+    def test_r_bd_9_u1_u2_ci_portability_without_local_tools_and_pure_lf(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """R-BD.9a/1 & R-BD.9b/1: U1/U2 tests contain zero hardcoded user-home
+        paths, return `None` from `_load_tui_audit()` before `sys.modules` when
+        optional `tui_audit.py` is absent while still running live behavioral
+        assertions, and validate single consistent EOLs across pure-LF/pure-CRLF
+        while rejecting mixed or CR-only files."""
+        u1_inc2_path = REPO_ROOT / "tests/test_u1_inc2_focus_chrome.py"
+        u1_inc2_src = u1_inc2_path.read_text(encoding="utf-8")
+>       assert HARDCODED_HOME_RE.search(u1_inc2_src) is None, (
+            "Hardcoded user-home path remains in tests/test_u1_inc2_focus_chrome.py"
+        )
+E       AssertionError: Hardcoded user-home path remains in tests/test_u1_inc2_focus_chrome.py
+E       assert <re.Match object; span=(963, 984), match='/home/<user>/'> is None
+E        +  where <re.Match object; span=(963, 984), match='/home/<user>/'> = <built-in method search of re.Pattern object at 0x617103e63ee0>('"""Batch U1 Inc 2 tests — Focus Architecture, Dual-Channel Cues & Ctrl+A Select-All\n(R-U1.7, R-U1.8.1, R-U1.8.2, R-U...n    assert added_attrs == set(), f"Inc 2 added forbidden self.* attributes in navigation.py: {sorted(added_attrs)}"\n')
+E        +    where <built-in method search of re.Pattern object at 0x617103e63ee0> = re.compile('/home/(?!runner/)[A-Za-z0-9._-]+/|/Users/[A-Za-z0-9._-]+/|[A-Za-z]:\\\\\\\\Users\\\\\\\\').search
+
+tests/test_batch_d_inc3_hardening.py:164: AssertionError
+_________ test_r_bd_10_winci_held_clipboard_acquire_and_poll_contract __________
+
+    def test_r_bd_10_winci_held_clipboard_acquire_and_poll_contract() -> None:
+        """R-BD.10a/1 & R-BD.10b/1: All 9 S19TuiApp held-clipboard WinCI tests
+        acquire `_hold_clipboard(8.0)` inside `_drive()` with `try...finally:
+        _release_clipboard(...)`, poll with bounded deadlines, and match warning
+        notices strictly; the WinCI manifest validates (`260` testcases)."""
+        win_path = REPO_ROOT / "tests/test_b103_clipboard_windows.py"
+        tree = ast.parse(win_path.read_text(encoding="utf-8"))
+        funcs = {
+            node.name: node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+        }
+    
+        for fn_name in HELD_CLIPBOARD_S19_TESTS:
+            assert fn_name in funcs, f"Missing expected WinCI test {fn_name}"
+            outer = funcs[fn_name]
+            outer_holds = _direct_calls(outer, "_hold_clipboard", skip_nested_defs=True)
+>           assert outer_holds == [], (
+                f"{fn_name}: _hold_clipboard must be acquired inside _drive(), not before S19TuiApp boot"
+            )
+E           AssertionError: test_r_tui_043_10_2_1_2_held_clipboard_paste_ends_within_2_5: _hold_clipboard must be acquired inside _drive(), not before S19TuiApp boot
+E           assert [<ast.Call ob...718ef2bf5ed0>] == []
+E             
+E             Left contains one more item: <ast.Call object at 0x718ef2bf5ed0>
+E             Use -v to get more diff
+
+tests/test_batch_d_inc3_hardening.py:252: AssertionError
+___________ test_r_bd_11_ci_workflow_concurrency_and_security_guards ___________
+
+    def test_r_bd_11_ci_workflow_concurrency_and_security_guards() -> None:
+        """R-BD.11/1: Both `tui-ci.yml` and `clipboard-windows.yml` declare a
+        top-level `concurrency:` block after `permissions:` and before `jobs:`
+        keyed on `${{ github.workflow }}-${{ github.ref }}` with
+        `cancel-in-progress: true`, parsed strictly with Python stdlib."""
+        for rel in WORKFLOW_FILES:
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            perm_idx, _ = _extract_top_level_block(text, "permissions")
+            conc_idx, conc_body = _extract_top_level_block(text, "concurrency")
+            jobs_idx, _ = _extract_top_level_block(text, "jobs")
+    
+            assert perm_idx >= 0, f"{rel}: missing top-level permissions:"
+>           assert conc_idx >= 0, f"{rel}: missing top-level concurrency:"
+E           AssertionError: .github/workflows/tui-ci.yml: missing top-level concurrency:
+E           assert -1 >= 0
+
+tests/test_batch_d_inc3_hardening.py:336: AssertionError
+_____________ test_tc607_scanned_corpus_matches_the_declared_bound _____________
+
+corpus = <tests.test_id_registry._Corpus object at 0x718ef2f17b00>
+
+    def test_tc607_scanned_corpus_matches_the_declared_bound(corpus: _Corpus) -> None:
+        """TC-607 — the guard's corpus is bounded by a declared, executable constant.
+    
+        Asserting *how many files the guard opens* is deterministic where a
+        wall-clock budget would be flaky. Widening the scan — most obviously to
+        ``.dev-flow/``, which would make the guard's verdict depend on batch prose —
+        moves this count and turns the threshold red immediately.
+        """
+        actual = len(corpus.test_files)
+>       assert actual == EXPECTED_SCANNED_TEST_FILES, (
+            f"the guard scanned {actual} test modules, not the declared "
+            f"{EXPECTED_SCANNED_TEST_FILES}. If tests/ legitimately grew, bump "
+            f"EXPECTED_SCANNED_TEST_FILES in the same PR so the bound stays a "
+            f"decision rather than a rubber stamp."
+        )
+E       AssertionError: the guard scanned 423 test modules, not the declared 422. If tests/ legitimately grew, bump EXPECTED_SCANNED_TEST_FILES in the same PR so the bound stays a decision rather than a rubber stamp.
+E       assert 423 == 422
+
+tests/test_id_registry.py:646: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_batch_d_inc3_hardening.py::test_r_bd_9_u1_u2_ci_portability_without_local_tools_and_pure_lf
+FAILED tests/test_batch_d_inc3_hardening.py::test_r_bd_10_winci_held_clipboard_acquire_and_poll_contract
+FAILED tests/test_batch_d_inc3_hardening.py::test_r_bd_11_ci_workflow_concurrency_and_security_guards
+FAILED tests/test_id_registry.py::test_tc607_scanned_corpus_matches_the_declared_bound
+4 failed, 12 passed in 5.56s

@@ -352,7 +352,6 @@ def test_r_tui_043_10_2_1_2_held_clipboard_paste_ends_within_2_5(
     tmp_path: Path, os_clipboard_ready, box_kind: str
 ) -> None:
     """R-TUI-043.10.2/1-2 (WinCI): a held clipboard paste ends ≤ 2.5 s."""
-    _held = _hold_clipboard(8.0)
 
     async def _drive() -> float:
         app = S19TuiApp(base_dir=tmp_path)
@@ -371,22 +370,23 @@ def test_r_tui_043_10_2_1_2_held_clipboard_paste_ends_within_2_5(
                 widget = app.query_one("#patch_paste_text", TextArea)
             widget.focus()
             await pilot.pause()
-            start = time.monotonic()
-            await pilot.press("ctrl+v")
-            elapsed = await _wait_for_box(pilot, widget, "APP-TEXT")
-            if box_kind == "a":
-                # C5: settle the _apply_filter debounce (0.15 s) while the a2l
-                # screen is still mounted, so its timer callback cannot fire
-                # during teardown against the unmounted #a2l_tags_list
-                # (NoMatches on Screen('_default')).
-                await asyncio.sleep(0.25)
-                await pilot.pause()
-            return elapsed
+            _held = _hold_clipboard(8.0)
+            try:
+                start = time.monotonic()
+                await pilot.press("ctrl+v")
+                elapsed = await _wait_for_box(pilot, widget, "APP-TEXT")
+                if box_kind == "a":
+                    # C5: settle the _apply_filter debounce (0.15 s) while the a2l
+                    # screen is still mounted, so its timer callback cannot fire
+                    # during teardown against the unmounted #a2l_tags_list
+                    # (NoMatches on Screen('_default')).
+                    await asyncio.sleep(0.25)
+                    await pilot.pause()
+                return elapsed
+            finally:
+                _release_clipboard(_held)
 
-    try:
-        elapsed = asyncio.run(_drive())
-    finally:
-        _release_clipboard(_held)
+    elapsed = asyncio.run(_drive())
     bound = timing_bound(2.5)
     assert elapsed <= report_margin(f"r_tui_043_10_2_{box_kind}", elapsed, bound), elapsed
 
@@ -1041,7 +1041,6 @@ def test_r_tui_043_6_2_held_clipboard_pastes_app_clipboard(
     tmp_path: Path, os_clipboard_ready, box_kind: str
 ) -> None:
     """R-TUI-043.6/2 (WinCI): a held clipboard pastes the app clipboard."""
-    _held = _hold_clipboard(8.0)
 
     async def _drive() -> str:
         app = S19TuiApp(base_dir=tmp_path)
@@ -1061,14 +1060,15 @@ def test_r_tui_043_6_2_held_clipboard_pastes_app_clipboard(
                 widget.text = ""
             widget.focus()
             await pilot.pause()
-            await pilot.press("ctrl+v")
-            await pilot.pause()
-            return _box(widget)
+            _held = _hold_clipboard(8.0)
+            try:
+                await pilot.press("ctrl+v")
+                await _wait_for_box(pilot, widget, "APP-TEXT", timeout=5.0)
+                return _box(widget)
+            finally:
+                _release_clipboard(_held)
 
-    try:
-        value = asyncio.run(_drive())
-    finally:
-        _release_clipboard(_held)
+    value = asyncio.run(_drive())
     _assert_content_equal(value, "APP-TEXT", "app clipboard fallback")
 
 
@@ -1236,37 +1236,38 @@ def test_r_tui_043_12_2_held_clipboard_logs_warning(tmp_path: Path, os_clipboard
     """R-TUI-043.12/2 (WinCI): a held clipboard read logs ≥ 1 WARNING."""
     from tests.support.b103_clipboard import install_log_capture, remove_log_capture
 
-    _held = _hold_clipboard(8.0)
-
     async def _drive() -> int:
         app = S19TuiApp(base_dir=tmp_path)
         app._clipboard = "APP-TEXT"
         async with app.run_test(size=(160, 48)) as pilot:
             await pilot.pause()
             records = install_log_capture()
-            app.action_show_screen("a2l")
-            for _ in range(4):
+            _held = None
+            try:
+                app.action_show_screen("a2l")
+                for _ in range(4):
+                    await pilot.pause()
+                box = app.query_one("#a2l_tag_find_input", Input)
+                box.focus()
                 await pilot.pause()
-            box = app.query_one("#a2l_tag_find_input", Input)
-            box.focus()
-            await pilot.pause()
-            await pilot.press("ctrl+v")
-            await pilot.pause()
-            deadline = time.monotonic() + 5.0
-            n = 0
-            while time.monotonic() < deadline:
-                n = sum(1 for r in records if r[0] == "s19_app.tui.os_clipboard_input" and r[1] == "WARNING")
-                if n >= 1:
-                    break
-                await asyncio.sleep(0.005)
+                _held = _hold_clipboard(8.0)
+                await pilot.press("ctrl+v")
                 await pilot.pause()
-            remove_log_capture(records)
-            return n
+                deadline = time.monotonic() + 5.0
+                n = 0
+                while time.monotonic() < deadline:
+                    n = sum(1 for r in records if r[0] == "s19_app.tui.os_clipboard_input" and r[1] == "WARNING")
+                    if n >= 1:
+                        break
+                    await asyncio.sleep(0.005)
+                    await pilot.pause()
+                return n
+            finally:
+                remove_log_capture(records)
+                if _held is not None:
+                    _release_clipboard(_held)
 
-    try:
-        n = asyncio.run(_drive())
-    finally:
-        _release_clipboard(_held)
+    n = asyncio.run(_drive())
     assert n >= 1
 
 
@@ -1584,7 +1585,6 @@ def test_r_paste_9_2_held_clipboard_write_warning(
     tmp_path: Path, os_clipboard_ready, box_kind: str
 ) -> None:
     """R-PASTE.9/2 (WinCI): a held clipboard copy shows the write failure warning."""
-    _held = _hold_clipboard(8.0)
 
     async def _drive() -> list:
         async for app, pilot, widget in (_box_a(tmp_path) if box_kind == "a" else _box_m(tmp_path)):
@@ -1596,15 +1596,22 @@ def test_r_paste_9_2_held_clipboard_write_warning(
                 widget.selection = ((0, 0), (0, 4))
             widget.focus()
             await pilot.pause()
-            await pilot.press("ctrl+c")
-            await pilot.pause()
-            await pilot.pause()
-            return [n for n in notices if n[0] == "warning"]
+            _held = _hold_clipboard(8.0)
+            try:
+                await pilot.press("ctrl+c")
+                deadline = time.monotonic() + 5.0
+                warnings: list = []
+                while time.monotonic() < deadline:
+                    warnings = [n for n in notices if n[0] == "warning"]
+                    if warnings:
+                        break
+                    await asyncio.sleep(0.005)
+                    await pilot.pause()
+                return warnings
+            finally:
+                _release_clipboard(_held)
 
-    try:
-        warnings = asyncio.run(_drive())
-    finally:
-        _release_clipboard(_held)
+    warnings = asyncio.run(_drive())
     assert warnings, "held clipboard write produced no warning"
     _assert_content_equal(warnings[-1][1], WRITE_FAIL_WARNING, "R-PASTE.9/2 warning")
 
@@ -1665,7 +1672,6 @@ def test_r_paste_13_1_2_held_clipboard_copy_ends_within_2_5(
     tmp_path: Path, os_clipboard_ready, box_kind: str
 ) -> None:
     """R-PASTE.13/1-2 (WinCI): a held clipboard copy warns ≤ 2.5 s."""
-    _held = _hold_clipboard(8.0)
 
     async def _drive() -> float:
         async for app, pilot, widget in (_box_a(tmp_path) if box_kind == "a" else _box_m(tmp_path)):
@@ -1677,21 +1683,22 @@ def test_r_paste_13_1_2_held_clipboard_copy_ends_within_2_5(
                 widget.selection = ((0, 0), (0, 4))
             widget.focus()
             await pilot.pause()
-            before = len(notices)
-            start = time.monotonic()
-            await pilot.press("ctrl+c")
-            deadline = time.monotonic() + 10.0
-            while time.monotonic() < deadline:
-                await asyncio.sleep(0.005)
-                await pilot.pause()
-                if len(notices) > before:
-                    return time.monotonic() - start
-            return 999.0
+            _held = _hold_clipboard(8.0)
+            try:
+                before = len(notices)
+                start = time.monotonic()
+                await pilot.press("ctrl+c")
+                deadline = time.monotonic() + 10.0
+                while time.monotonic() < deadline:
+                    await asyncio.sleep(0.005)
+                    await pilot.pause()
+                    if any(n[0] == "warning" for n in notices[before:]):
+                        return time.monotonic() - start
+                return 999.0
+            finally:
+                _release_clipboard(_held)
 
-    try:
-        elapsed = asyncio.run(_drive())
-    finally:
-        _release_clipboard(_held)
+    elapsed = asyncio.run(_drive())
     bound = timing_bound(2.5)
     assert elapsed <= report_margin(f"r_paste_13_{box_kind}", elapsed, bound), elapsed
 
@@ -1963,7 +1970,6 @@ def test_r_paste_28_1_2_held_right_click_copy_ends_within_2_5(
     tmp_path: Path, os_clipboard_ready, box_kind: str
 ) -> None:
     """R-PASTE.28/1-2 (WinCI): a held right-click copy warns ≤ 2.5 s."""
-    _held = _hold_clipboard(8.0)
 
     async def _drive() -> float:
         async for app, pilot, widget in (_box_a(tmp_path) if box_kind == "a" else _box_m(tmp_path)):
@@ -1975,21 +1981,22 @@ def test_r_paste_28_1_2_held_right_click_copy_ends_within_2_5(
                 widget.selection = ((0, 0), (0, 4))
             widget.focus()
             await pilot.pause()
-            before = len(notices)
-            start = time.monotonic()
-            await right_click_app_route(app, pilot, widget)
-            deadline = time.monotonic() + 10.0
-            while time.monotonic() < deadline:
-                await asyncio.sleep(0.005)
-                await pilot.pause()
-                if len(notices) > before:
-                    return time.monotonic() - start
-            return 999.0
+            _held = _hold_clipboard(8.0)
+            try:
+                before = len(notices)
+                start = time.monotonic()
+                await right_click_app_route(app, pilot, widget)
+                deadline = time.monotonic() + 10.0
+                while time.monotonic() < deadline:
+                    await asyncio.sleep(0.005)
+                    await pilot.pause()
+                    if any(n[0] == "warning" for n in notices[before:]):
+                        return time.monotonic() - start
+                return 999.0
+            finally:
+                _release_clipboard(_held)
 
-    try:
-        elapsed = asyncio.run(_drive())
-    finally:
-        _release_clipboard(_held)
+    elapsed = asyncio.run(_drive())
     bound = timing_bound(2.5)
     assert elapsed <= report_margin(f"r_paste_28_{box_kind}", elapsed, bound), elapsed
 
@@ -2101,7 +2108,6 @@ def test_r_paste_32_1_2_held_right_click_paste_ends_within_2_5(
     tmp_path: Path, os_clipboard_ready, box_kind: str
 ) -> None:
     """R-PASTE.32/1-2 (WinCI): a held right-click paste ends ≤ 2.5 s."""
-    _held = _hold_clipboard(8.0)
 
     async def _drive() -> float:
         app = S19TuiApp(base_dir=tmp_path)
@@ -2118,21 +2124,22 @@ def test_r_paste_32_1_2_held_right_click_paste_ends_within_2_5(
                 widget = app.query_one("#patch_paste_text", TextArea)
             widget.focus()
             await pilot.pause()
-            start = time.monotonic()
-            await right_click_app_route(
-                app,
-                pilot,
-                widget,
-                offset=(2, 1 if box_kind == "m" else 0),
-                wait_for_hit=True,
-            )
-            elapsed = await _wait_for_box(pilot, widget, "APP-TEXT")
-            return elapsed
+            _held = _hold_clipboard(8.0)
+            try:
+                start = time.monotonic()
+                await right_click_app_route(
+                    app,
+                    pilot,
+                    widget,
+                    offset=(2, 1 if box_kind == "m" else 0),
+                    wait_for_hit=True,
+                )
+                elapsed = await _wait_for_box(pilot, widget, "APP-TEXT")
+                return elapsed
+            finally:
+                _release_clipboard(_held)
 
-    try:
-        elapsed = asyncio.run(_drive())
-    finally:
-        _release_clipboard(_held)
+    elapsed = asyncio.run(_drive())
     bound = timing_bound(2.5)
     assert elapsed <= report_margin(f"r_paste_32_{box_kind}", elapsed, bound), elapsed
 
@@ -2191,37 +2198,38 @@ def test_r_tui_043_12_3_win_right_click_held_logs_warning(tmp_path: Path, os_cli
     """R-TUI-043.12/3 (WinCI arm): a held right-click read logs ≥ 1 WARNING."""
     from tests.support.b103_clipboard import install_log_capture, remove_log_capture
 
-    _held = _hold_clipboard(8.0)
-
     async def _drive() -> int:
         app = S19TuiApp(base_dir=tmp_path)
         app._clipboard = "APP-TEXT"
         async with app.run_test(size=(160, 48)) as pilot:
             await pilot.pause()
             records = install_log_capture()
-            app.action_show_screen("a2l")
-            for _ in range(4):
+            _held = None
+            try:
+                app.action_show_screen("a2l")
+                for _ in range(4):
+                    await pilot.pause()
+                box = app.query_one("#a2l_tag_find_input", Input)
+                box.focus()
                 await pilot.pause()
-            box = app.query_one("#a2l_tag_find_input", Input)
-            box.focus()
-            await pilot.pause()
-            await right_click_app_route(app, pilot, box)
-            await pilot.pause()
-            deadline = time.monotonic() + 5.0
-            n = 0
-            while time.monotonic() < deadline:
-                n = sum(1 for r in records if r[0] == "s19_app.tui.os_clipboard_input" and r[1] == "WARNING")
-                if n >= 1:
-                    break
-                await asyncio.sleep(0.005)
+                _held = _hold_clipboard(8.0)
+                await right_click_app_route(app, pilot, box)
                 await pilot.pause()
-            remove_log_capture(records)
-            return n
+                deadline = time.monotonic() + 5.0
+                n = 0
+                while time.monotonic() < deadline:
+                    n = sum(1 for r in records if r[0] == "s19_app.tui.os_clipboard_input" and r[1] == "WARNING")
+                    if n >= 1:
+                        break
+                    await asyncio.sleep(0.005)
+                    await pilot.pause()
+                return n
+            finally:
+                remove_log_capture(records)
+                if _held is not None:
+                    _release_clipboard(_held)
 
-    try:
-        n = asyncio.run(_drive())
-    finally:
-        _release_clipboard(_held)
+    n = asyncio.run(_drive())
     assert n >= 1
 
 
@@ -2294,26 +2302,32 @@ def test_r_paste_10_2_win_right_click_copy_logs_warning(tmp_path: Path, os_clipb
     """R-PASTE.10/2 (WinCI arm): a failed right-click copy logs ≥ 1 WARNING."""
     from tests.support.b103_clipboard import install_log_capture, remove_log_capture
 
-    _held = _hold_clipboard(8.0)
-
     async def _drive() -> int:
         async for app, pilot, widget in _box_a(tmp_path):
             records = install_log_capture()
-            widget.value = "SECRET-RC-44"
-            widget.selection = (0, len(widget.value))
-            widget.focus()
-            await pilot.pause()
-            await right_click_app_route(app, pilot, widget)
-            await pilot.pause()
-            await pilot.pause()
-            n = sum(1 for r in records if r[1] == "WARNING")
-            remove_log_capture(records)
-            return n
+            _held = None
+            try:
+                widget.value = "SECRET-RC-44"
+                widget.selection = (0, len(widget.value))
+                widget.focus()
+                await pilot.pause()
+                _held = _hold_clipboard(8.0)
+                await right_click_app_route(app, pilot, widget)
+                deadline = time.monotonic() + 5.0
+                n = 0
+                while time.monotonic() < deadline:
+                    n = sum(1 for r in records if r[1] == "WARNING")
+                    if n >= 1:
+                        break
+                    await asyncio.sleep(0.005)
+                    await pilot.pause()
+                return n
+            finally:
+                remove_log_capture(records)
+                if _held is not None:
+                    _release_clipboard(_held)
 
-    try:
-        n = asyncio.run(_drive())
-    finally:
-        _release_clipboard(_held)
+    n = asyncio.run(_drive())
     assert n >= 1
 
 

@@ -280,17 +280,18 @@ def no_os_clipboard(monkeypatch):
     monkeypatch.setattr(mod, "_mirror_and_write_os_clipboard", _arefuse)
 
 
-@pytest.fixture(scope="session")
+# R-BD.3a: module-scoped so Definition objects tear down between modules in shared workers.
+@pytest.fixture(scope="module")
 def defc(tmp_path_factory) -> Case:
     return build_defc(tmp_path_factory.mktemp("s2_defc"))
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def v171() -> Case:
     return build_v171()
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def softa_page():
     from s19_app.tui.a2l_definition import describe_definitions
     from s19_app.tui.a2l_parse import parse_a2l_file
