@@ -5377,3 +5377,134 @@ EmptyStatePanel:focus {
     border: heavy $accent-calm;
     border-title-color: $accent-calm;
 }
+
+/* =========================================================================
+ * Batch B U2 Inc 1 (2026-12-10-u2-layout-linux-ergonomics, R-U2.1..R-U2.6)
+ * Append-only strictly after line 5379; Calm Dark tokens only (0 raw hex).
+ * ========================================================================= */
+
+/* R-U2.1: Compact 2-row A2L Explorer #a2l_tags_filters toolbar (E3 R1a/R1b) */
+#a2l_tags_filters {
+    layout: vertical;
+    height: auto;
+    padding-bottom: 0;
+}
+
+#a2l_tags_filters .a2l-filter-subrow {
+    layout: horizontal;
+    height: 1;
+    width: 100%;
+}
+
+#a2l_tags_filters #a2l_filter_mode_tag {
+    height: 1;
+    width: auto;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#a2l_tags_filters Button {
+    height: 1;
+    min-width: 0;
+    width: auto;
+    border: none;
+    padding: 0 1;
+    margin-right: 1;
+    background: $bg-panel;
+    color: $fg-base;
+}
+
+#a2l_tags_filters Button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#a2l_tags_filters Input {
+    height: 1;
+    min-height: 1;
+    min-width: 10;
+    border: none;
+    padding: 0 1;
+    margin-right: 1;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#a2l_tags_filters Input:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+#a2l_panes.-short #a2l_tags_filters .a2l-filter-subrow {
+    overflow-x: auto;
+    scrollbar-size-horizontal: 0;
+}
+
+#a2l_panes.-short #a2l_tags_filters #a2l_tags_filter_input {
+    min-width: 8;
+}
+
+#a2l_panes.-short #a2l_tags_filters #a2l_tag_find_input {
+    min-width: 6;
+}
+
+/* R-U2.3: Vertically scrollable Full Cal Set Compare + narrow 80x24 reflow (E3 R3b) */
+#full_cal_compare_panel {
+    overflow-y: auto;
+}
+
+#workspace_body.width-narrow #full_cal_compare_panel .fcc-mac-input {
+    width: 1fr;
+    min-width: 10;
+}
+
+#workspace_body.width-narrow #full_cal_compare_panel .fcc-chip {
+    padding: 0;
+    min-width: 0;
+}
+
+#workspace_body.width-narrow #full_cal_compare_panel .fcc-search {
+    min-width: 10;
+}
+
+#workspace_body.width-narrow #full_cal_compare_panel .fcc-deck {
+    layout: vertical;
+    height: auto;
+}
+
+#workspace_body.width-narrow #full_cal_compare_panel .fcc-deck-left,
+#workspace_body.width-narrow #full_cal_compare_panel .fcc-deck-right {
+    width: 100%;
+    height: 9;
+    margin-right: 0;
+}
+
+/* R-U2.4: Disabled pagination chip & dim KeyBar contrast >= 3.0:1 (E3 R4a/R4b) */
+#check_param_page_prev_button:disabled,
+#check_param_page_next_button:disabled,
+#patch_editor_panel #patch_param_page_prev_button:disabled,
+#patch_editor_panel #patch_param_page_next_button:disabled,
+#a2l_page_prev_button:disabled,
+#a2l_page_next_button:disabled,
+#mac_page_prev_button:disabled,
+#mac_page_next_button:disabled {
+    opacity: 1.0;
+    text-opacity: 0.62;
+    color: $fg-base;
+    background: $bg-panel;
+    text-style: none;
+}
+
+#key_bar KeyRow > .key-bar--dim {
+    color: $fg-base;
+    text-opacity: 0.65;
+}
+
+/* R-U2.5: Zero-shift #memory_map_panel:focus dual-channel cue (E3 R5) */
+#memory_map_panel:focus {
+    border-left: none;
+    outline-left: thick $accent-calm;
+    background: $odd-row;
+    background-tint: $accent-calm 12%;
+}

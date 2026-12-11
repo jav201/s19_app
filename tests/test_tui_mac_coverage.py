@@ -6,7 +6,7 @@ installed — idiom: ``tests/test_tui_a2l_detail.py``) and asserts the observed
 rendered content:
 
 - ``AT-070`` — the records table carries a leading status glyph, showing BOTH a
-  ``✓`` (parse-ok + in-image) row AND a ``⚠`` (parse-ok + out-of-image) row for
+  ``✓`` (parse-ok + in-image) row AND a ``!`` (parse-ok + out-of-image) row for
   the mixed public ``case_02`` fixture (C-10 both branches by content).
 - ``AT-070b`` ★ (gate-blocking C-17) — a hostile MAC record NAME renders
   **verbatim** in the table cell ``Text.plain`` with no payload-derived style
@@ -124,7 +124,7 @@ def _drive_mac(
 
 
 # ---------------------------------------------------------------------------
-# AT-070 — status-glyph column shows BOTH ✓ (in-image) AND ⚠ (out-of-image)
+# AT-070 — status-glyph column shows BOTH ✓ (in-image) AND ! (out-of-image)
 # by content on the mixed case_02 fixture (C-10 both branches), both sizes.
 # ---------------------------------------------------------------------------
 
@@ -137,8 +137,8 @@ def test_at070_glyph_branches() -> None:
             assert any(p.startswith("✓") for p in plains), (
                 f"expected an in-image ✓ row; got {plains!r}"
             )
-            assert any(p.startswith("⚠") for p in plains), (
-                f"expected an out-of-image ⚠ row; got {plains!r}"
+            assert any(p.startswith("!") for p in plains), (
+                f"expected an out-of-image ! row; got {plains!r}"
             )
 
         _drive_mac(size, lambda app, _tmp: _load_case_02(app), _observe)

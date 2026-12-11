@@ -1581,7 +1581,9 @@ class FlowBuilderPanel(ScrollableContainer):
     def _refresh_name_strip(self) -> None:
         strip = self.query_one("#flow_name_strip", Static)
         strip.update(self._name_strip_text())
-        strip.set_classes(self._name_strip_class())
+        strip.add_class("flow-name-strip", "nowrap-ribbon")
+        strip.set_class(self._dirty, "sev-warning")
+        strip.set_class(not self._dirty, "sev-neutral")
 
     def _mark_dirty(self) -> None:
         """Flag unsaved edits and repaint the name strip; a chain edit also
@@ -1989,7 +1991,7 @@ class FlowBuilderPanel(ScrollableContainer):
         if message:
             notice.update(safe_text(message))  # SINK: file-derived ref text
             notice.display = True
-            notice.set_classes("sev-warning")
+            notice.add_class("sev-warning")
         else:
             notice.update("")
             notice.display = False
@@ -3020,7 +3022,9 @@ class FlowExecutionPanel(ScrollableContainer):
     def _refresh_name_strip(self) -> None:
         strip = self.query_one("#fx_name_strip", Static)
         strip.update(self._name_strip_text())
-        strip.set_classes(self._name_strip_class())
+        strip.add_class("flow-name-strip", "nowrap-ribbon")
+        strip.set_class(self._dirty, "sev-warning")
+        strip.set_class(not self._dirty, "sev-neutral")
 
     def _mark_dirty(self) -> None:
         self._dirty = True
@@ -3447,7 +3451,7 @@ class FlowExecutionPanel(ScrollableContainer):
         if message:
             notice.update(safe_text(message))  # SINK: file-derived notice text
             notice.display = True
-            notice.set_classes("sev-warning")
+            notice.add_class("sev-warning")
         else:
             notice.update("")
             notice.display = False

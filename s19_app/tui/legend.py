@@ -586,7 +586,7 @@ def _workspace_lines() -> List[LegendLine]:
         ),
         LegendLine(
             ROLE_LINE,
-            "Loader 0 err · ⚠4 OOO · Entry 0x00000000",
+            "Loader 0 err · !4 OOO · Entry 0x00000000",
         ),
         LegendLine(
             ROLE_CAPTION,
@@ -714,7 +714,7 @@ def _mac_lines() -> List[LegendLine]:
         LegendLine(ROLE_SUB, "Tag status glyphs (glyph is the primary cue)"),
         LegendLine(
             ROLE_LINE,
-            "✗ parse error(red) · ⚠ out-of-image(orange) · "
+            "✗ parse error(red) · ! out-of-image(orange) · "
             "✓ in image(green) · · not checked(grey)",
         ),
         LegendLine(
@@ -749,17 +749,17 @@ def _mac_lines() -> List[LegendLine]:
         ),
         LegendLine(
             ROLE_WARNING_SAMPLE,
-            "⚠ VVT_TEMP  0x80041234  yes  no  NOT_IN_A2L  17   ← what "
+            "! VVT_TEMP  0x80041234  yes  no  NOT_IN_A2L  17   ← what "
             "a warning row looks like",
         ),
         LegendLine(
             ROLE_CAPTION,
-            "the MAC table paints this row inline orange3 (the MAC cue: ⚠ "
+            "the MAC table paints this row inline orange3 (the MAC cue: ! "
             "glyph, hex overlay, Sections labels)",
         ),
         LegendLine(
             ROLE_CAPTION,
-            "two pipelines, one severity — trust the glyph (✗ ⚠ "
+            "two pipelines, one severity — trust the glyph (✗ ! "
             "✓ ·) and the Status column, not the hue",
         ),
     ]
@@ -793,7 +793,7 @@ def _issues_lines() -> List[LegendLine]:
         LegendLine(
             ROLE_CAPTION,
             "= code chip · detail(symbol · 0xADDR · message) "
-            "· related artifacts · ⚠/• head W/I groups",
+            "· related artifacts · !/• head W/I groups",
         ),
         LegendLine(ROLE_SUB, "Issue-code families (E = error, W = warning)"),
         LegendLine(

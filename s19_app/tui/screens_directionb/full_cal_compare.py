@@ -336,6 +336,14 @@ class FullCalComparePanel(Container):
             if not inp.value.strip():
                 inp.value = _clean(val)
 
+                def _scroll_tail(w: OsClipboardInput = inp) -> None:
+                    if not w.is_mounted:
+                        return
+                    w.cursor_position = len(w.value)
+                    w.scroll_to(x=w.max_scroll_x, animate=False)
+
+                inp.call_after_refresh(_scroll_tail)
+
     def set_status(self, message: str, severity_class: str = "sev-info") -> None:
         st = self.query_one("#fcc_status", Static)
         color = {

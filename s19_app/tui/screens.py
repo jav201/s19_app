@@ -50,6 +50,7 @@ from .window_help import WindowHelpChip, open_window_help
 from .os_clipboard_input import OsClipboardInput, _CLIPBOARD_CAP_CHARS
 from .workspace import (
     ExternalImportRefusal,
+    _recent_is_windows,
     import_external_ref,
     sanitize_project_name,
 )
@@ -319,6 +320,13 @@ LOAD_NOTHING_SELECTED = ("nothing selected", "pick a row or type a path")
 LOAD_MARK = "● "
 
 
+def _load_dialog_path_placeholder() -> str:
+    """Return an OS-appropriate path placeholder for ``LoadDialog`` (R-U2.11)."""
+    if _recent_is_windows():
+        return r"C:\path\to\file.s19, .hex, .mac, .a2l, or a project folder"
+    return "/path/to/file.s19, .hex, .mac, .a2l, or a project folder"
+
+
 class LoadDialog(ModalScreen[Optional[LoadChoice]]):
     """Modal Load dialog: pick a project / work-area / recent row or type a path.
 
@@ -413,7 +421,7 @@ class LoadDialog(ModalScreen[Optional[LoadChoice]]):
             Horizontal(
                 Container(
                     OsClipboardInput(
-                        placeholder=r"C:\path\to\file.s19, .hex, .mac, .a2l, or a project folder",
+                        placeholder=_load_dialog_path_placeholder(),
                         id="load_path",
                         restrict=r"[^\x00-\x1f\x7f]*",
                         max_length=4096,
@@ -3888,7 +3896,7 @@ class ReportViewerScreen(ModalScreen[None]):
             if skipped >= 1:
                 # Count-only (LLR-029.3 / carry C-P3b): never interpolate the
                 # offending line text — it renders pre-scrub in the toast.
-                self.notify(f"{skipped} region line(s) skipped")
+                self.notify(f"{skipped} region line(s) skipped", markup=False)
             # Posted straight to the app's queue (not bubbled) so the
             # immediately following dismiss can never drop it.
             self.app.post_message(

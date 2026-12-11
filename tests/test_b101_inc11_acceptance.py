@@ -238,7 +238,7 @@ def test_at_i11_1_clean_demo_issues_without_standard_blocks(tmp_path: Path, demo
             assert "Errors 0" in strip and "Warnings 262" in strip and "Info 0" in strip, strip
             assert [i.code for i in app._validation_issues if i.code == UNRECOGNIZED] == []
             async for n, headers, groups in _pages(pilot, app, 7):
-                assert headers == ["⚠ WARNINGS  (262)"], (n, headers)
+                assert headers == ["! WARNINGS  (262)"], (n, headers)
                 codes = {r.issue.code for _, rows in groups for r in rows}
                 assert UNRECOGNIZED not in codes, (n, codes)
                 assert "Cambio4" not in _screen_text(app), n
@@ -260,7 +260,7 @@ def test_at_i11_2_faulty_demo_errors_first(tmp_path: Path, demo_dir: Path) -> No
             )
             async for n, headers, groups in _pages(pilot, app, 8):
                 if n == 1:
-                    assert headers == ["✗ ERRORS  (8)", "⚠ WARNINGS  (277)"], headers
+                    assert headers == ["✗ ERRORS  (8)", "! WARNINGS  (277)"], headers
                     assert [len(rows) for _, rows in groups] == [8, 32], [len(r) for _, r in groups]
                 else:
                     assert not any("ERRORS" in h for h in headers), (n, headers)

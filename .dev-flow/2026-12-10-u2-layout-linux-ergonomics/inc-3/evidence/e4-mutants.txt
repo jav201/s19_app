@@ -1,0 +1,14 @@
+KILLED  M13a_drop_patch_slash_route: E   AssertionError: {'focused_after_slash': 'patch_editor_panel', 'slash_notices': ['This screen has no find input. Use Ctrl+K or the menu bar to switch to Workspace, A2L, MAC, or Patch.'], 'typed_protected': '', 'still_running': True, ...}
+KILLED  M13b_block_multi_item_esc_clear: E   AssertionError: TAG_ALPHA, TAG_BETA
+KILLED  M13c_omit_patch_filter_esc_release: E   AssertionError: {'focused_after_slash': 'patch_param_filter', 'slash_notices': [], 'typed_protected': 'g/q.,+-', 'still_running': True, ...}
+KILLED  M13d_omit_patch_filter_from_command_bar_input_focused: E   AssertionError: g/q,+-
+KILLED  M14_restore_use_the_rail_copy: E   AssertionError: stale 'Use the rail' copy remains in: ['s19_app/tui/app/navigation.py']
+KILLED  M15a_omit_phys_placeholder_sync: E   AssertionError: {'arrival_placeholder': '', 'arrival_value': '', 'arrival_dec': '34719', 'typed_value': '25.5', ...}
+KILLED  M15b_write_phys_to_value_breaking_r_pe_def_39: E   AssertionError: R-PE-DEF.39: unedited scalar input value must remain empty
+KILLED  M15c_drop_placeholder_text_muted_contrast: E   AssertionError: disabled read-only placeholder failed contrast: [AuditFinding(rule='TUI-RUN-VIS-01', severity='warn', size=(120, 36), target='#525664 on #141b2e', message="Low painted contrast CR=2.34:1 on readable text '--' (2 chars; target >= 3.0:1, AA body >= 4.5:1).")]
+KILLED  M16a_omit_empty_hint_render_line: E   AssertionError:  Address  Length  Tag  Source  Raw  Physical  InMem  Region  Limits  Unit  Bits  Endian  Virt  Func  Access  Dtype
+KILLED  M16b_drop_out_of_bounds_meta_on_hint: E   AssertionError: empty hint Strip must carry meta={'out_of_bounds': True}
+KILLED  M17_low_contrast_empty_hint_color: E   AssertionError: ((136, 48), 'a2l', [('TUI-RUN-VIS-01', '#2d3345 on #272727', "Low painted contrast CR=1.19:1 on readable text 'No A2L loaded — press Ct' (75 chars; target >= 3.0:1, AA body >= 4.5:1).")])
+KILLED  M18_inject_raw_hex_in_sheet_css: E   AssertionError: ['#9ea8c7']
+
+SUMMARY: 12/12 KILLED, 0 SURVIVED, 0 CRASH

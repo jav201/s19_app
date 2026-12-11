@@ -803,8 +803,9 @@ class AbDiffPanel(Container):
                 - ``S19TuiApp.on_ab_diff_panel_report_requested``
         """
         status = self.query_one("#diff_status", Static)
-        status.set_classes(css_class)
-        status.update(message)
+        for cls in ("sev-info", "sev-ok", "sev-warning", "sev-error", "sev-neutral"):
+            status.set_class(cls == css_class, cls)
+        status.update(safe_text(message).plain)
 
     def _selected_variant(self, select_id: str) -> Optional[str]:
         """Return the chosen variant id, or ``None`` for the external option

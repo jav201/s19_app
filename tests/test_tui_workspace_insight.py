@@ -11,11 +11,11 @@ working (LLR-066.5 / MN-6):
 Inc-3 (Layer-B, black-box): the shipped Workspace render ATs, each driven
 through ``App.run_test`` at BOTH 80×24 and 120×30 (per the 01b crosswalk),
 asserting the observed content in the mounted widgets:
-    - AT-066a — ``#ws_stats`` shows ``⚠4 OOO`` for ``prg.s19``.
+    - AT-066a — ``#ws_stats`` shows ``!4 OOO`` for ``prg.s19``.
     - AT-066b — ``#ws_stats`` shows ``Entry 0x80000000`` (present) for ``case_01``;
       the ``0x0`` note-case renders ``0x00000000`` (PRESENT, not ``—``).
     - AT-066c — inline Intel-HEX load → ``#ws_stats`` shows ``Entry —`` (absent).
-    - AT-066d — S19 (OOO=4) → attach MAC → ``#ws_stats`` STILL shows ``⚠4 OOO`` +
+    - AT-066d — S19 (OOO=4) → attach MAC → ``#ws_stats`` STILL shows ``!4 OOO`` +
       entry preserved (the MJ-1 merge-carry counterfactual, LLR-066.7).
     - AT-067 — gapped fixture → ``#ws_memstrip`` shows ≥2 distinct entropy-band
       glyphs from ``· ░ ▒ ▓`` AND ≥1 ``╱`` gap glyph.
@@ -166,7 +166,7 @@ def test_fields_default_on_bare_construction() -> None:
 
 @pytest.mark.parametrize("size", PILOT_SIZES)
 def test_at066a_ooo(tmp_path: Path, size: tuple[int, int]) -> None:
-    """AT-066a — ``#ws_stats`` renders ``⚠4 OOO`` for ``prg.s19`` (OOO == 4).
+    """AT-066a — ``#ws_stats`` renders ``!4 OOO`` for ``prg.s19`` (OOO == 4).
 
     WHY: the out-of-order count is a load-health fact the analyst must read at a
     glance; the AT asserts the CONTENT (the number 4), not "some OOO text", so a
@@ -182,7 +182,7 @@ def test_at066a_ooo(tmp_path: Path, size: tuple[int, int]) -> None:
             await pilot.pause()
             return _stats_plain(app)
 
-    assert "⚠4 OOO" in asyncio.run(_drive())
+    assert "!4 OOO" in asyncio.run(_drive())
 
 
 @pytest.mark.parametrize("size", PILOT_SIZES)
@@ -249,7 +249,7 @@ def test_at066d_merge_preserves_facts(tmp_path: Path, size: tuple[int, int]) -> 
     """AT-066d (MJ-1) — attaching a MAC preserves the loader facts.
 
     WHY: the counterfactual is the pre-carry merge dropping the derived fields to
-    their dataclass defaults (``⚠0 OOO · Entry —``). This drives the real
+    their dataclass defaults (``!0 OOO · Entry —``). This drives the real
     ``_merge_mac_with_existing_primary`` handler over an already-loaded S19
     (OOO=4, S9 entry ``0x0``) and asserts the CONTENT survives the merge
     (LLR-066.7).
@@ -282,7 +282,7 @@ def test_at066d_merge_preserves_facts(tmp_path: Path, size: tuple[int, int]) -> 
             return _stats_plain(app)
 
     stats = asyncio.run(_drive())
-    assert "⚠4 OOO" in stats  # NOT reset to ⚠0 OOO by the merge
+    assert "!4 OOO" in stats  # NOT reset to !0 OOO by the merge
     assert "Entry 0x00000000" in stats  # present-but-zero entry preserved
 
 

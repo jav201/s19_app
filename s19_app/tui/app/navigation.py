@@ -6,6 +6,7 @@ from textual import events
 from textual.binding import Binding
 from textual.widget import Widget
 from textual.widgets import DataTable, Input, ListView, TextArea
+from ..a2l_parameter_picker import parse_parameter_list
 from ..command_bar import CommandBar, PaletteEntry
 from ..rail import Rail, RailItem
 from ..top_menu import TopDropdown, TopMenuBar, group_for_screen
@@ -16,6 +17,9 @@ from ..segment_split_view import SplitJoinWindow
 from ..window_help import WINDOW_HELP_SECTIONS, open_window_help
 from . import deps
 from .shared import (A2LDetailCard)
+
+
+_PATCH_FIND_INPUT_ID = "patch_param_filter"
 
 
 class NavigationMixin:
@@ -799,14 +803,24 @@ class NavigationMixin:
         """Focus the ACTIVE screen's own go-to input (``g`` — LLR-119.1)."""
         self._focus_local_input("goto")
 
+    def _find_target_id(self, kind: str) -> Optional[str]:
+        """Resolve the active screen's find/go-to input id (LLR-119.1, R-U2.13)."""
+        if self._active_screen_key == "patch" and kind == "find":
+            return _PATCH_FIND_INPUT_ID
+        targets = self._FIND_GOTO_INPUTS.get(self._active_screen_key)
+        if targets is None:
+            return None
+        return targets[0] if kind == "find" else targets[1]
+
     def _focus_local_input(self, kind: str) -> None:
-        """Move focus to the active screen's find or go-to input (LLR-119.1/.2).
+        """Move focus to the active screen's find or go-to input (LLR-119.1/.2, R-U2.13/.14).
 
         Summary:
             Resolve the target from ``_active_screen_key`` through
-            ``_FIND_GOTO_INPUTS`` and focus it; when the active screen owns no
-            such input, append exactly one line to the log tail and return
-            without raising.
+            ``_find_target_id`` (``#patch_param_filter`` for ``/`` on Patch
+            Editor, else ``_FIND_GOTO_INPUTS``) and focus it; when the active
+            screen owns no such input, append exactly one line to the log tail
+            and return without raising.
 
         Args:
             kind (str): ``"find"`` or ``"goto"`` — selects which half of the
@@ -820,29 +834,34 @@ class NavigationMixin:
                 target all degrade to a notice or a no-op.
 
         Data Flow:
-            - Read ``_active_screen_key``, look it up in ``_FIND_GOTO_INPUTS``,
+            - Read ``_active_screen_key``, look it up via ``_find_target_id``,
               and focus the resolved id. **Never queries which inputs exist**:
-              all eight resolve on every screen because ``action_show_screen``
+              all inputs resolve on every screen because ``action_show_screen``
               only toggles a ``hidden`` class, so a presence-based resolution
               would be green while writing into another pane.
-            - No entry -> ``set_status`` (the LOG TAIL, not ``#status_text``)
-              with exactly one line naming the absence. That is the majority
-              path: 7 of the 10 screens.
+            - No target -> ``set_status`` (the LOG TAIL, not ``#status_text``)
+              with exactly one line naming the absence and pointing to
+              ``Ctrl+K`` or the menu bar.
 
         Dependencies:
             Uses:
-                - ``_FIND_GOTO_INPUTS`` / ``_active_screen_key`` / ``set_status``
+                - ``_find_target_id`` / ``_FIND_GOTO_INPUTS`` / ``_active_screen_key`` / ``set_status``
             Used by:
                 - ``action_focus_find`` / ``action_focus_goto``
         """
-        targets = self._FIND_GOTO_INPUTS.get(self._active_screen_key)
-        if targets is None:
-            self.set_status(
-                f"This screen has no {'find' if kind == 'find' else 'go-to'} "
-                f"input. Use the rail to switch to Workspace, A2L or MAC."
-            )
+        target_id = self._find_target_id(kind)
+        if target_id is None:
+            if kind == "find":
+                self.set_status(
+                    "This screen has no find input. "
+                    "Use Ctrl+K or the menu bar to switch to Workspace, A2L, MAC, or Patch."
+                )
+            else:
+                self.set_status(
+                    "This screen has no go-to input. "
+                    "Use Ctrl+K or the menu bar to switch to Workspace, A2L, or MAC."
+                )
             return
-        target_id = targets[0] if kind == "find" else targets[1]
         try:
             self.query_one(f"#{target_id}", Input).focus()
         except Exception:
@@ -1500,7 +1519,7 @@ class NavigationMixin:
         focused = self.focused
         if not isinstance(focused, Input):
             return False
-        if focused.id in self._FIND_GOTO_INPUT_IDS:
+        if focused.id in self._FIND_GOTO_INPUT_IDS or focused.id == _PATCH_FIND_INPUT_ID:
             return True
         try:
             command_bar = self.query_one(CommandBar)
@@ -1623,6 +1642,41 @@ class NavigationMixin:
                         and target.id not in self._FIND_GOTO_INPUT_IDS
                         and not self._focus_needs_rehome(target)
                     ):
+                        try:
+                            target.screen.set_focus(target)
+                            self._note_focus_landing(target)
+                        except Exception:
+                            self.set_focus(None)
+                    else:
+                        self.set_focus(None)
+                elif isinstance(focused, Input) and focused.id == _PATCH_FIND_INPUT_ID:
+                    if len(parse_parameter_list(focused.value)) >= 2:
+                        return
+                    event.stop()
+                    event.prevent_default()
+                    target = None
+                    try:
+                        body = self.query_one("#patch_sheet_body")
+                        if (
+                            body.is_mounted
+                            and body.focusable
+                            and body.region.area > 0
+                            and not self._focus_needs_rehome(body)
+                        ):
+                            target = body
+                    except Exception:
+                        target = None
+                    if target is None:
+                        fallback = self._resolve_focus_target()
+                        if (
+                            fallback is not None
+                            and fallback.focusable
+                            and fallback.region.area > 0
+                            and fallback.id != _PATCH_FIND_INPUT_ID
+                            and not self._focus_needs_rehome(fallback)
+                        ):
+                            target = fallback
+                    if target is not None:
                         try:
                             target.screen.set_focus(target)
                             self._note_focus_landing(target)

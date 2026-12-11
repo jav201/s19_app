@@ -1,0 +1,14 @@
+KILLED  M7a_ignore_xdg_on_posix: E   AssertionError: assert None == PosixPath('/tmp/pytest-of-javiergranados/pytest-603/test_r_u2_7_posix_and_windows_0/xdg_state/s19_app/recent_sources.json')
+KILLED  M7b_invalid_xdg_falls_back_to_home: E   AssertionError: expected None for XDG_STATE_HOME='relative/state'
+KILLED  M7c_allow_root_and_dotdot_in_base: E   AssertionError: expected None for XDG_STATE_HOME='/'
+KILLED  M8a_drop_posix_entries_in_recent_entry_ok: E   AssertionError: ('/tmp/x/fw.s19', 's19', None)
+KILLED  M8b1_accept_double_slash_entry: E   AssertionError: expected refusal for {'path': '//host/share/x.s19', 'kind': 's19'}
+KILLED  M8b2_accept_trailing_slash_entry: E   AssertionError: expected refusal for {'path': '/tmp/x/fw.s19/', 'kind': 's19'}
+KILLED  M8b3_accept_posix_on_windows: E   AssertionError: assert RecentEntry(path='/tmp/x/fw.s19', kind='s19') is None
+KILLED  M9a_create_absent_xdg_base: E   AssertionError: assert True is False
+KILLED  M9b_skip_intermediate_symlink_check: E   AssertionError: assert None == 'could not be read'
+KILLED  M10_disable_record_on_posix: E   AssertionError: no #load_list row painted 'ecu_fw.s19 (s19)'; rows: ['Projects', 'no projects — ctrl+s saves a project', 'Work area', 'ecu_fw.s19', 'Recent', 'no recent sources']
+KILLED  M11_hardcode_windows_placeholder: E   AssertionError: assert 'C:\\path\\to...roject folder' == '/path/to/fil...roject folder'
+KILLED  M12_drop_conftest_xdg_state_isolation: E   AssertionError: /tmp/pytest-of-javiergranados/pytest-614/xdg-state-session0
+
+SUMMARY: 12/12 KILLED, 0 SURVIVED, 0 CRASH

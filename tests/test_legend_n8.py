@@ -213,7 +213,7 @@ def test_tc_n8_08_mac_example_data_and_glyphs():
     text = _text("mac")
     for needle in ("Coverage strip", "8 columns", "status glyph", "Status"):
         assert needle in text, f"mac card missing {needle!r}"
-    for glyph in ("✗", "⚠", "✓", "·"):
+    for glyph in ("✗", "!", "✓", "·"):
         assert glyph in text, f"mac card missing status glyph {glyph!r}"
 
 

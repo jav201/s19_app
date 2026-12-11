@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_1_a2l_compact_two_row_filter_bar_zero_clip PASSED [ 16%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_2_cdfx_two_row_actions_zero_clip_and_path_focus PASSED [ 33%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_3_full_cal_scrollable_80x24_and_path_tail_cursor PASSED [ 50%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_4_disabled_pagination_chips_meet_wcag_contrast PASSED [ 66%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_5_memory_map_focus_zero_shift_and_band_clicks PASSED [ 83%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_6_css_append_only_c7_zero_hex_and_tui_lint PASSED [100%]
+
+============================== 6 passed in 28.86s ==============================

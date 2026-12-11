@@ -27,7 +27,7 @@ exactly the bytes the engine's ``on_gap_conflict="abort"`` law would refuse
 so the band shows the abort before ``e`` names it.
 
 The span guard (LLR-135.5): ``join=fill`` with span >= 1 MiB and fill >= 50%
-of span renders the ``⚠ GUARD`` chip and arms a two-step confirm — the first
+of span renders the ``! GUARD`` chip and arms a two-step confirm — the first
 ``e`` writes NOTHING; any state change (selection, mode, gap, pad, format,
 destination) disarms; the second ``e`` while armed exports. Zero-coverage
 files join the same confirm (LLR-136.6) — one arming naming every reason.
@@ -1846,12 +1846,12 @@ class SplitJoinWindow(WindowSection):
         t = Text()
         if plan.conflicts:
             t.append(
-                f"⚠ {fmtB(plan.conflicts)} would clobber source — abort on export",
+                f"! {fmtB(plan.conflicts)} would clobber source — abort on export",
                 style=S_WARN_B,
             )
             return t, False
         if plan.guard:
-            t.append(f"⚠ GUARD  {fmtB(plan.span)} span", style=S_WARN_B)
+            t.append(f"! GUARD  {fmtB(plan.span)} span", style=S_WARN_B)
             t.append(
                 " — e again to confirm" if self._armed else " — e will ask",
                 style=S_DIM,
@@ -1859,7 +1859,7 @@ class SplitJoinWindow(WindowSection):
             return t, True
         if plan.empty_files:
             t.append(
-                f"⚠ {plan.empty_files} empty file"
+                f"! {plan.empty_files} empty file"
                 f"{'s' if plan.empty_files > 1 else ''} — 0 B of source",
                 style=S_WARN_B,
             )

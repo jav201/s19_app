@@ -648,6 +648,19 @@ class ComposeScreensMixin:
             classes="db-screen hidden",
         )
 
+    def _a2l_empty_hint(self) -> str:
+        """Context-aware empty-table hint for ``#a2l_tags_list`` (R-U2.16)."""
+        if not self.current_a2l_data:
+            return "No A2L loaded — press Ctrl+L to load an .a2l file (or p to open a project)."
+        return "No matching A2L tags — edit or clear FILTER (Esc) to show all tags."
+
+    def _mac_empty_hint(self) -> str:
+        """Context-aware empty-table hint for ``#mac_records_list`` (R-U2.16)."""
+        loaded = self.current_file
+        if loaded is not None and (loaded.mac_path is not None or loaded.file_type == "mac"):
+            return "No MAC records parsed — inspect the loaded .mac file or load another (Ctrl+L)."
+        return "No MAC loaded — press Ctrl+L to load a .mac file (or p to open a project)."
+
     def _compose_screen_a2l(self) -> Container:
         """
         Summary:
@@ -713,6 +726,7 @@ class ComposeScreensMixin:
                 cursor_type="row",
                 cell_padding=1,
                 fixed_columns=2,
+                empty_hint=self._a2l_empty_hint,
             ),
             deps.Label("", id="a2l_tags_summary"),
             id="a2l_tags_pane",
@@ -735,26 +749,36 @@ class ComposeScreensMixin:
         )
 
     def _compose_a2l_filter_row(self, suggest: LabelSuggestBox) -> Container:
-        """Build the A2L Explorer filter row (``#a2l_tags_filters``)."""
+        """Build the compact 2-row A2L Explorer filter bar (``#a2l_tags_filters``, R-U2.1)."""
         return Container(
-            deps.Label("FILTER", id="a2l_filter_mode_tag"),
-            ListAwareFilterInput(
-                suggest=suggest,
-                list_enabled=lambda: self.a2l_tags_filter_field in ("name", "all"),
-                placeholder="type part of a name — or paste a list (new line , ; space)",
-                id="a2l_tags_filter_input",
+            Horizontal(
+                deps.Label("FILTER", id="a2l_filter_mode_tag"),
+                ListAwareFilterInput(
+                    suggest=suggest,
+                    list_enabled=lambda: self.a2l_tags_filter_field in ("name", "all"),
+                    placeholder="type part of a name — or paste a list (new line , ; space)",
+                    id="a2l_tags_filter_input",
+                ),
+                Button("Paste list…  alt+p", id="a2l_paste_list_button", compact=True),
+                Button("Field: name", id="a2l_filter_field", compact=True),
+                id="a2l_filter_row_primary",
+                classes="a2l-filter-subrow",
             ),
-            Button("Paste list…  alt+p", id="a2l_paste_list_button"),
-            Button("Field: name", id="a2l_filter_field"),
-            Button("All", id="a2l_filter_all"),
-            Button("Invalid", id="a2l_filter_invalid"),
-            Button("In-Memory", id="a2l_filter_inmem"),
-            OsClipboardInput(
-                placeholder="Find in tag table", id="a2l_tag_find_input"
+            Horizontal(
+                Button("All", id="a2l_filter_all", compact=True),
+                Button("Invalid", id="a2l_filter_invalid", compact=True),
+                Button("In-Memory", id="a2l_filter_inmem", compact=True),
+                OsClipboardInput(
+                    placeholder="Find in tag table",
+                    id="a2l_tag_find_input",
+                    compact=True,
+                ),
+                Button("Find next", id="a2l_tag_find_next", compact=True),
+                Button("Page Prev", id="a2l_page_prev_button", compact=True),
+                Button("Page Next", id="a2l_page_next_button", compact=True),
+                id="a2l_filter_row_secondary",
+                classes="a2l-filter-subrow",
             ),
-            Button("Find next", id="a2l_tag_find_next"),
-            Button("Page Prev", id="a2l_page_prev_button"),
-            Button("Page Next", id="a2l_page_next_button"),
             id="a2l_tags_filters",
         )
 
@@ -834,7 +858,10 @@ class ComposeScreensMixin:
             Static("", id="mac_coverage_strip", markup=False),
             Container(
                 _CopyRowTable(
-                    id="mac_records_list", zebra_stripes=True, cursor_type="row"
+                    id="mac_records_list",
+                    zebra_stripes=True,
+                    cursor_type="row",
+                    empty_hint=self._mac_empty_hint,
                 ),
                 deps.Label("", id="mac_records_summary"),
                 id="mac_scroll",

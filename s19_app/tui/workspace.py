@@ -14,7 +14,7 @@ import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from logging.handlers import RotatingFileHandler
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Iterator, Optional, Sequence, Tuple
 
 from .models import ProjectVariantSet, VariantDescriptor
@@ -2364,41 +2364,162 @@ class RecentSources:
     problem: Optional[str]
 
 
+def _recent_is_windows() -> bool:
+    """Return True on Windows hosts (seam for cross-platform recents tests)."""
+    return sys.platform == "win32"
+
+
+def _posix_abs_text_ok(text: str) -> bool:
+    """Return True when ``text`` is a clean POSIX absolute non-root base path.
+
+    Rejects empty strings, relative paths, leading ``//`` network roots,
+    ``/`` or ``/.``, any ``..`` path segment (preventing symlink traversal
+    bypasses such as ``/bin/..``), C0/DEL/C1 control characters, and Unicode
+    Cf/Zl/Zp/Cs characters. Pure — touches no filesystem.
+    """
+    if not text or not text.startswith("/") or text.startswith("//"):
+        return False
+    if any(ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F for ch in text):
+        return False
+    if any(unicodedata.category(ch) in ("Cf", "Zl", "Zp", "Cs") for ch in text):
+        return False
+    parts = PurePosixPath(text).parts
+    if len(parts) < 2 or ".." in parts:
+        return False
+    return True
+
+
+def _recent_store_parts() -> Optional[tuple[Path, tuple[str, ...]]]:
+    """Return ``(base_dir, relative_subdirs)`` for the recent-sources store, or ``None``.
+
+    Pure — reads environment variables at call time and touches no filesystem.
+    On Windows (``_recent_is_windows()``), preserves drive-rooted ``LOCALAPPDATA``
+    resolution verbatim. On POSIX, resolves ``XDG_STATE_HOME`` (failing closed to
+    ``None`` when non-empty and invalid, never falling back silently to ``HOME``)
+    or ``HOME/.local/state`` when ``XDG_STATE_HOME`` is unset or empty.
+    """
+    if _recent_is_windows():
+        value = os.environ.get("LOCALAPPDATA")
+        if not value:
+            return None
+        if _DRIVE_ROOTED_RE.match(value) is None:
+            return None
+        return Path(value), (RECENT_STORE_DIRNAME,)
+    xdg = os.environ.get("XDG_STATE_HOME")
+    if xdg:
+        if not _posix_abs_text_ok(xdg):
+            return None
+        return Path(xdg), (RECENT_STORE_DIRNAME,)
+    home = os.environ.get("HOME")
+    if not home or not _posix_abs_text_ok(home):
+        return None
+    return Path(home), (".local", "state", RECENT_STORE_DIRNAME)
+
+
+def _recent_store_symlink_blocked(store: Path) -> bool:
+    """Return True if the store file, store folder, or (on POSIX) base/intermediate dir is linked."""
+    if _is_reparse_point(store.parent) or _is_reparse_point(store):
+        return True
+    if not _recent_is_windows():
+        parts_info = _recent_store_parts()
+        if parts_info is not None:
+            base, rel_parts = parts_info
+            if store == base.joinpath(*rel_parts, RECENT_STORE_FILENAME):
+                if _is_reparse_point(base) or _path_traverses_reparse_point(
+                    store, stop_at=base
+                ):
+                    return True
+    return False
+
+
+def _ensure_recent_store_folder(store: Path, logger: logging.Logger) -> bool:
+    """Ensure the store directory exists without creating missing bases or crossing symlinks."""
+    if not _recent_is_windows():
+        parts_info = _recent_store_parts()
+        if parts_info is not None:
+            base, rel_parts = parts_info
+            if store == base.joinpath(*rel_parts, RECENT_STORE_FILENAME):
+                if _is_reparse_point(base) or not base.is_dir():
+                    logger.debug(
+                        "recent_sources record: skipped (missing or linked base dir)"
+                    )
+                    return False
+                current = base
+                for part in rel_parts:
+                    current = current / part
+                    if _is_reparse_point(current):
+                        logger.debug(
+                            "recent_sources record: skipped (linked store folder)"
+                        )
+                        return False
+                    try:
+                        current.mkdir(mode=0o700, parents=False, exist_ok=True)
+                    except OSError as exc:
+                        logger.debug(
+                            "recent_sources record: failed at mkdir: %s",
+                            type(exc).__name__,
+                        )
+                        return False
+                    if _is_reparse_point(current):
+                        logger.debug(
+                            "recent_sources record: skipped (linked store folder)"
+                        )
+                        return False
+                return True
+    folder = store.parent
+    if _is_reparse_point(folder):
+        logger.debug("recent_sources record: skipped (linked store folder)")
+        return False
+    try:
+        folder.mkdir(mode=0o700, parents=False, exist_ok=True)
+    except OSError as exc:
+        logger.debug(
+            "recent_sources record: failed at mkdir: %s",
+            type(exc).__name__,
+        )
+        return False
+    if _is_reparse_point(folder):
+        logger.debug("recent_sources record: skipped (linked store folder)")
+        return False
+    return True
+
+
 def recent_store_path() -> Optional[Path]:
     """
     Summary:
-        The recent-sources store path ``%LOCALAPPDATA%\\s19_app\\
-        recent_sources.json`` (LLR-172.1), or ``None`` when
-        ``LOCALAPPDATA`` is missing, empty or not drive-rooted (LLR-172.1f).
-        ``None`` means "no store" to every caller (seam S4).
+        The per-user recent-sources store path: ``%LOCALAPPDATA%\\s19_app\\
+        recent_sources.json`` on Windows (LLR-172.1 / .1f), or
+        ``$XDG_STATE_HOME/s19_app/recent_sources.json`` /
+        ``$HOME/.local/state/s19_app/recent_sources.json`` on POSIX (R-U2.7),
+        or ``None`` when the platform environment variable is missing or
+        unusable. ``None`` means "no store" to every caller (seam S4).
 
     Returns:
-        Optional[Path]: The store path, or ``None`` when the variable is
-            unusable.
+        Optional[Path]: The store path, or ``None`` when no usable base is set.
 
     Raises:
         None: Pure — touches no file and creates no folder.
 
     Data Flow:
-        - Read ``os.environ.get("LOCALAPPDATA")`` once per call, at call
-          time (never at import, seam S9).
-        - Refuse a value that does not match ``^[A-Za-z]:[\\/]`` on every
-          platform (the same drive-rooted test as LLR-172.2e, decision D-1).
+        - Delegate to :func:`_recent_store_parts` at call time (never cached at
+          import, seam S9).
+        - On Windows: refuse any ``LOCALAPPDATA`` not matching ``^[A-Za-z]:[\\/]``.
+        - On POSIX: accept valid ``XDG_STATE_HOME`` (fail closed if non-empty
+          and invalid), else valid ``HOME`` with ``.local/state``.
 
     Dependencies:
         Uses:
-            - _DRIVE_ROOTED_RE
-            - RECENT_STORE_DIRNAME / RECENT_STORE_FILENAME
+            - _recent_store_parts
+            - RECENT_STORE_FILENAME
         Used by:
             - record_recent_source
             - read_recent_sources
     """
-    value = os.environ.get("LOCALAPPDATA")
-    if not value:
+    resolved = _recent_store_parts()
+    if resolved is None:
         return None
-    if _DRIVE_ROOTED_RE.match(value) is None:
-        return None
-    return Path(value) / RECENT_STORE_DIRNAME / RECENT_STORE_FILENAME
+    base, rel_parts = resolved
+    return base.joinpath(*rel_parts, RECENT_STORE_FILENAME)
 
 
 def recent_kind(path: Path) -> Optional[str]:
@@ -2464,19 +2585,21 @@ def _recent_entry_ok(raw: object) -> Optional[RecentEntry]:
         - (LLR-172.2i) ``raw`` is a dict whose ``path`` and ``kind`` are
           ``str`` (``type(...) is str``); extra keys are ignored.
         - (LLR-172.2g) the path holds no control character (U+0000-U+001F
-          or U+007F-U+009F, the ``_CONTROL_SCRUB`` range).
-        - (LLR-172.2e) the path is drive-rooted (``_DRIVE_ROOTED_RE``).
-        - (LLR-172.2k) no ``<>:"|?*`` after the 2-character drive prefix
-          (streams, ``CON:``, the NT-prefix form) and no character of
-          Unicode category Cf, Zl, Zp or Cs.
-        - (LLR-172.2f) no component after the drive is a Windows device
-          name.
+          or U+007F-U+009F, the ``_CONTROL_SCRUB`` range) and no character
+          of Unicode category Cf, Zl, Zp or Cs.
+        - (LLR-172.2e / LLR-172.2f / LLR-172.2k / R-U2.8) either the path
+          is drive-rooted (``_DRIVE_ROOTED_RE``) with no ``<>:"|?*`` after
+          the drive prefix and no Windows device-name component, OR (on
+          non-Windows hosts via ``not _recent_is_windows()``) it is a POSIX
+          absolute file path starting with ``/``, not ``//``, and not
+          ending with ``/``.
         - (LLR-172.2h) ``kind`` equals :func:`recent_kind` of the path and
           that kind is not ``None``.
 
     Dependencies:
         Uses:
             - _DRIVE_ROOTED_RE
+            - _recent_is_windows
             - PureWindowsPath
             - is_windows_device_name
             - recent_kind
@@ -2492,15 +2615,23 @@ def _recent_entry_ok(raw: object) -> Optional[RecentEntry]:
         return None
     if any(ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F for ch in path):
         return None
-    if _DRIVE_ROOTED_RE.match(path) is None:
-        return None
-    if any(ch in '<>:"|?*' for ch in path[2:]):
-        return None
     if any(unicodedata.category(ch) in ("Cf", "Zl", "Zp", "Cs") for ch in path):
         return None
-    for component in PureWindowsPath(path).parts[1:]:
-        if is_windows_device_name(component):
+    if _DRIVE_ROOTED_RE.match(path) is not None:
+        if any(ch in '<>:"|?*' for ch in path[2:]):
             return None
+        for component in PureWindowsPath(path).parts[1:]:
+            if is_windows_device_name(component):
+                return None
+    elif (
+        not _recent_is_windows()
+        and path.startswith("/")
+        and not path.startswith("//")
+        and not path.endswith("/")
+    ):
+        pass
+    else:
+        return None
     expected_kind = recent_kind(Path(path))
     if expected_kind is None or kind != expected_kind:
         return None
@@ -2543,7 +2674,7 @@ def read_recent_sources() -> RecentSources:
     Dependencies:
         Uses:
             - recent_store_path
-            - _is_reparse_point
+            - _recent_store_symlink_blocked
             - _recent_entry_ok
             - RECENT_STORE_MAX_BYTES / RECENT_LIMIT / RECENT_PROBLEM_*
         Used by:
@@ -2553,7 +2684,7 @@ def read_recent_sources() -> RecentSources:
     if store is None:
         return RecentSources((), None)
     try:
-        if _is_reparse_point(store.parent) or _is_reparse_point(store):
+        if _recent_store_symlink_blocked(store):
             return RecentSources((), RECENT_PROBLEM_UNREADABLE)
         try:
             handle = open(store, "rb")
@@ -2687,10 +2818,12 @@ def record_recent_source(path: Path) -> bool:
         - ``text = os.path.abspath(str(path))`` (R1: lexical); ``ValueError``
           or ``OSError`` -> False.
         - ``_recent_entry_ok``; ``None`` -> False (LLR-172.1l).
-        - ``folder.mkdir(parents=False, exist_ok=True)`` (R7: only
-          ``s19_app``); a missing ``LOCALAPPDATA`` folder raises
-          ``FileNotFoundError`` -> False. Then ``_is_reparse_point(folder)``
-          -> False (LLR-172.1g).
+        - ``_recent_store_symlink_blocked(store)`` before any ``mkdir`` ->
+          False (LLR-172.1g / R-U2.9).
+        - ``_ensure_recent_store_folder(store, logger)``: requires an
+          existing non-symlink base (never creates an absent base, R7) and
+          creates missing subdirectories one level at a time with
+          ``mode=0o700`` and ``parents=False``.
         - ``read_recent_sources()``; "could not be read" -> False, store
           unchanged (LLR-172.1k).
         - ``[new] + existing entries`` de-duplicated by ``normcase`` and cut
@@ -2705,10 +2838,11 @@ def record_recent_source(path: Path) -> bool:
             - recent_store_path
             - recent_kind
             - _recent_entry_ok
-            - _is_reparse_point
+            - _recent_store_symlink_blocked
+            - _ensure_recent_store_folder
             - read_recent_sources
             - _encode_recent_store
-            - tempfile.mkstemp / os.replace
+            - tempfile.mkstemp / os.replace / os.unlink
         Used by:
             - s19_app.tui.app.S19TuiApp (after the copy, seam S1)
     """
@@ -2736,18 +2870,12 @@ def record_recent_source(path: Path) -> bool:
                 "recent_sources record: skipped (entry would be dropped on read)"
             )
             return False
+        if _recent_store_symlink_blocked(store):
+            logger.debug("recent_sources record: skipped (linked store path)")
+            return False
+        if not _ensure_recent_store_folder(store, logger):
+            return False
         folder = store.parent
-        try:
-            folder.mkdir(parents=False, exist_ok=True)
-        except OSError as exc:
-            logger.debug(
-                "recent_sources record: failed at mkdir: %s",
-                type(exc).__name__,
-            )
-            return False
-        if _is_reparse_point(folder):
-            logger.debug("recent_sources record: skipped (linked store folder)")
-            return False
         current = read_recent_sources()
         if current.problem == RECENT_PROBLEM_UNREADABLE:
             logger.debug(
