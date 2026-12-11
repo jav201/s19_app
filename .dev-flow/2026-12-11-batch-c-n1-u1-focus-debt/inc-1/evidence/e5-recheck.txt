@@ -1,0 +1,35 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 19 items
+
+tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev PASSED [  5%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev_narrow PASSED [ 10%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_2_a2l_pgdn_pgup_immediate_paging PASSED [ 15%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_3a_and_3b_burst_and_unload_all_rehome PASSED [ 21%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_4_flow_css_isolation_and_prefix_guards PASSED [ 26%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_5_static_hygiene_and_py311_ast PASSED [ 31%]
+tests/test_b97_flow_builder.py::test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped PASSED [ 36%]
+tests/test_id_registry.py::test_tc600_g1_every_named_node_id_is_registered PASSED [ 42%]
+tests/test_id_registry.py::test_tc601_g2_live_entries_name_existing_nodes PASSED [ 47%]
+tests/test_id_registry.py::test_tc602_g3_every_citation_is_registered PASSED [ 52%]
+tests/test_id_registry.py::test_tc604_g5_grammar_holds_or_is_registered_legacy PASSED [ 57%]
+tests/test_id_registry.py::test_tc605_g6_normalized_keys_are_unique PASSED [ 63%]
+tests/test_id_registry.py::test_tc606_g7_no_stem_exceeds_the_high_water_mark PASSED [ 68%]
+tests/test_id_registry.py::test_tc607_scanned_corpus_matches_the_declared_bound PASSED [ 73%]
+tests/test_id_registry.py::test_tc608_tokenizer_and_normalizer_edge_cases PASSED [ 78%]
+tests/test_id_registry.py::test_tc609_registry_file_is_well_formed PASSED [ 84%]
+tests/test_id_registry.py::test_tc610_reservations_are_recorded_and_respected PASSED [ 89%]
+tests/test_id_registry.py::test_at280_registry_and_repository_agree_in_both_directions PASSED [ 94%]
+tests/test_id_registry.py::test_at281_every_guard_rule_can_fail PASSED   [100%]
+
+============================= 19 passed in 22.59s ==============================
+tui_lint: 0 error(s), 0 warning(s)

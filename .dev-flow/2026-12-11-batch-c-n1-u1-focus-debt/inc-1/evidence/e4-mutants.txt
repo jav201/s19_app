@@ -1,0 +1,16 @@
+| Mutant | Req | Target | Substs | Exit | Verdict | Test Node |
+|---|---|---|---:|---:|---|---|
+| M1a | R-BC.1 | `s19_app/tui/app/core.py` | 1 | 1 | **KILLED** | `tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev` |
+| M1b | R-BC.1/2 | `s19_app/tui/app/navigation.py` | 1 | 1 | **KILLED** | `tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev_narrow` |
+| M2 | R-BC.2 | `s19_app/tui/app/core.py` | 1 | 1 | **KILLED** | `tests/test_batch_c_focus_and_css.py::test_r_bc_2_a2l_pgdn_pgup_immediate_paging` |
+| M3a | R-BC.3a | `s19_app/tui/app/core.py` | 1 | 1 | **KILLED** | `tests/test_batch_c_focus_and_css.py::test_r_bc_3a_and_3b_burst_and_unload_all_rehome` |
+| M3b | R-BC.3b | `s19_app/tui/app/navigation.py` | 1 | 1 | **KILLED** | `tests/test_batch_c_focus_and_css.py::test_r_bc_3a_and_3b_burst_and_unload_all_rehome` |
+| M4a | R-BC.4 | `s19_app/tui/styles.tcss` | 1 | 1 | **KILLED** | `tests/test_b97_flow_builder.py::test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped` |
+| M4b | R-BC.4 | `s19_app/tui/styles.tcss` | 1 | 1 | **KILLED** | `tests/test_b97_flow_builder.py::test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped` |
+| M4c_compound | R-BC.4 | `s19_app/tui/styles.tcss` | 1 | 1 | **KILLED** | `tests/test_b97_flow_builder.py::test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped` |
+| M4c_prefix | R-BC.4 | `s19_app/tui/styles.tcss` | 1 | 1 | **KILLED** | `tests/test_b97_flow_builder.py::test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped` |
+| M4c_hyphen | R-BC.4 | `s19_app/tui/styles.tcss` | 1 | 1 | **KILLED** | `tests/test_b97_flow_builder.py::test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped` |
+| M5_py311 | R-BC.5 | `s19_app/tui/app/navigation.py` | 1 | 1 | **KILLED** | `tests/test_batch_c_focus_and_css.py::test_r_bc_5_static_hygiene_and_py311_ast` |
+| M5_self_attr | R-BC.5 | `s19_app/tui/app/navigation.py` | 1 | 1 | **KILLED** | `tests/test_batch_c_focus_and_css.py::test_r_bc_5_static_hygiene_and_py311_ast` |
+
+SUMMARY: 12/12 KILLED, 0 SURVIVED

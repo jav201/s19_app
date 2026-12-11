@@ -1,0 +1,9 @@
+M6a_tiny_summary_hide: KILLED (rc=1) | FAILED tests/test_b103_a2l_list_view.py::test_r_a2l_list_093_1 - assert True ... // 1 failed in 8.86s
+M6b_tight_title_hide: KILLED (rc=1) | FAILED tests/test_b103_a2l_list_view.py::test_r_a2l_list_090_1 - AssertionErr... // 1 failed in 15.62s
+M7_v2_scalar_verdict_blank: KILLED (rc=1) | FAILED tests/test_b103_inc8_at.py::test_at_b103_i8_7_refused_formula_stages_nothing // 1 failed in 12.59s
+M8a_fx_vertical_scroll_drop: KILLED (rc=1) | FAILED tests/test_b97_flow_execution.py::test_tc_b97_23_waiting_card_past_the_viewport_is_brought_into_view[deep-size0] // 1 failed in 10.50s
+M8b_drop_report_kind_chip: KILLED (rc=1) | FAILED tests/test_b97_flow_builder.py::test_at_b97_07_each_kind_its_inputs_and_an_ext_step_card // 1 failed in 2.72s
+M9_mutation_harness_pep701: KILLED (rc=1) | FAILED tests/test_batch_c_focus_and_css.py::test_r_bc_9_tools_and_inc2_tests_py311_clean // 1 failed in 0.25s
+
+SUMMARY: 6/6 KILLED, 0 SURVIVED
+M8c_tc_b97_51_drop_report_chip (E5-M1 closure): KILLED (rc=1) | FAILED tests/test_b97_flow_builder.py::test_tc_b97_51_keyboard_order_keys_and_chip_states // 1 failed in 22.42s

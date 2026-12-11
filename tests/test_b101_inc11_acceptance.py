@@ -409,12 +409,13 @@ def test_at_i11_7_split_join_lists_software_a_segments(tmp_path: Path) -> None:
                 lambda: f"table body: {body()!r}",
             )
             text = body()
-            # At 120x36 the table is in its narrow tier: names longer than 10 cells are
-            # clamped to 9 cells + an ellipsis (segment_split_view._SegTable._line).
+            # Batch C Inc 2 (R-BC.6/1): with the 22-col left rail retired under
+            # Variant B, 120x36 gives _SegTable full width so all three segment
+            # names paint unclipped without ellipsis.
             assert _painted_rows(text) == [
-                ("SystemCal…", "0xA001C000"),
-                ("SafetyCal…", "0xA0038000"),
-                ("Performan…", "0xA0050000"),
+                ("SystemCalFLash", "0xA001C000"),
+                ("SafetyCalFlash", "0xA0038000"),
+                ("PerformanceCalFlash", "0xA0050000"),
             ], text
 
     asyncio.run(_go())

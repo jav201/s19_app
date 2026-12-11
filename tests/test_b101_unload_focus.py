@@ -73,14 +73,14 @@ ZWSP = "\u200b"  # zero-width space (Cf)
 
 #: The CTX-SHELL focus target of each rail window, written here from the
 #: requirement (not read from the product): key, window, target id. The A2L
-#: entry is the window's switch landing of E4-R4 (graph I-4): the ``?`` chip,
-#: because the tag table's own PgDn would shadow R-TUI-020.1's paging
-#: (changed at E4, E4-R4). The MAC entry is the MAC window's switch landing of
-#: E4-R6 (graph I-4): the Page Prev button, for the same reason with the record
-#: table (changed at E4, E4-R6).
+#: entry is the window's switch landing (Batch C Inc 1, R-BC.1): the Page Prev
+#: button, because the tag table's own PgDn would shadow R-TUI-020.1's paging
+#: and Batch U1 retired the old header ``?`` chip into ``TopMenuBar``. The MAC
+#: entry is the MAC window's switch landing of E4-R6 (graph I-4): the Page Prev
+#: button, for the same reason with the record table (changed at E4, E4-R6).
 RAIL_TARGETS = (
     ("1", "workspace", "files_list"),
-    ("2", "a2l", "window_help_a2l"),
+    ("2", "a2l", "a2l_page_prev_button"),
     ("3", "mac", "mac_page_prev_button"),
     ("4", "map", "memory_map_panel"),
     ("5", "issues", "validation_issues_groups"),
@@ -1067,21 +1067,20 @@ def test_r_shell_status_7_2_project_load_line_scrubs_the_mac_name(
 # R-SHELL-FOCUS.2 - the focus after a rail key
 # ---------------------------------------------------------------------------
 def test_r_shell_focus_2_1_key_2_lands_on_the_a2l_window_help_chip(tmp_path: Path, case08: Path) -> None:
-    """R-SHELL-FOCUS.2 case /1 (changed at E4, E4-R4): with the image and A2L
-    loaded and ``files_list`` focused, ``2`` lands the focus on the A2L
-    window's switch landing ``window_help_a2l`` (graph I-4), inside the shown
-    window and not on the tag table, whose own PgDn would scroll it instead of
-    paging the explorer (R-TUI-020.1; base: ``ws_load_project_button``, in the
-    hidden Workspace, area 0; the Inc 10a tree before E4-R4: ``a2l_tags_list``)."""
+    """R-SHELL-FOCUS.2 case /1 (updated Batch C Inc 1, R-BC.1): with the image
+    and A2L loaded and ``files_list`` focused, ``2`` lands the focus on the A2L
+    window's switch landing ``a2l_page_prev_button``, inside the shown window
+    and not on the tag table, whose own PgDn would scroll it instead of paging
+    the explorer (R-TUI-020.1)."""
 
     async def scenario(app, pilot, log):
         await case_session(pilot, app, case08, mac=False, a2l=True)
         await pilot.press("2")
         await wait_screen(pilot, app, "a2l")
-        await wait_focus(pilot, app, "window_help_a2l")
+        await wait_focus(pilot, app, "a2l_page_prev_button")
         assert inside(focus_of(app), "screen_a2l"), focus_report(app)
         await settle(pilot, 6)
-        assert focus_of(app) is not None and focus_of(app).id == "window_help_a2l", focus_report(app)
+        assert focus_of(app) is not None and focus_of(app).id == "a2l_page_prev_button", focus_report(app)
 
     run(tmp_path, scenario)
 
@@ -1252,7 +1251,7 @@ def test_r_shell_focus_2_7_the_later_of_two_rail_keys_wins(tmp_path: Path, case0
     """R-SHELL-FOCUS.2 case /7 (changed at E4, E4-R6): two rail actions
     (``2``, then ``3``) with no await between them land the focus on the MAC
     window's switch landing ``mac_page_prev_button`` once laid out; the stale
-    ``2`` landing does not move it to ``window_help_a2l`` (base: nothing lands;
+    ``2`` landing does not move it to ``a2l_page_prev_button`` (base: nothing lands;
     the Inc 10a tree before E4-R6: ``mac_records_list``)."""
 
     async def scenario(app, pilot, log):
@@ -1269,21 +1268,19 @@ def test_r_shell_focus_2_7_the_later_of_two_rail_keys_wins(tmp_path: Path, case0
 
 @pytest.mark.parametrize(
     ("unloaded", "key", "landing"),
-    [("mac", "a2l", "window_help_a2l"), ("a2l", "mac", "mac_page_prev_button")],
+    [("mac", "a2l", "a2l_page_prev_button"), ("a2l", "mac", "mac_page_prev_button")],
     ids=["a2l", "mac"],
 )
 def test_r_shell_focus_2_8_a_rail_key_in_an_unload_burst_lands_on_the_switch_landing(
     tmp_path: Path, case08: Path, unloaded: str, key: str, landing: str
 ) -> None:
-    """R-SHELL-FOCUS.2 case /8 (added at E5, CR-3): case 08 S19 + A2L + MAC,
-    ``files_list`` focused; an unload (``[u]`` on the MAC slot, then ``2``; ``[u]``
-    on the A2L slot, then ``3``) and the rail key in one burst — the unload's
-    handler and the key's action with no await between, as when the key is
-    queued while the unload renders. The focus ends on the shown window's switch
-    landing, ``window_help_a2l`` / ``mac_page_prev_button``, so PgDn still pages
-    (the tree before E5: the unload's unstamped landing ran first and put the
-    focus on the window's table, ``a2l_tags_list`` / ``mac_records_list``, which
-    the switch landing then kept)."""
+    """R-SHELL-FOCUS.2 case /8 (added at E5, CR-3; updated Batch C Inc 1, R-BC.3a):
+    case 08 S19 + A2L + MAC, ``files_list`` focused; an unload (``[u]`` on the
+    MAC slot, then ``2``; ``[u]`` on the A2L slot, then ``3``) and the rail key
+    in one burst — the unload's handler and the key's action with no await
+    between, as when the key is queued while the unload renders. The focus ends
+    on the shown window's switch landing, ``a2l_page_prev_button`` /
+    ``mac_page_prev_button``, so PgDn still pages."""
     label = {"mac": "MAC", "a2l": "A2L"}[unloaded]
 
     async def scenario(app, pilot, log):
@@ -1455,8 +1452,10 @@ def test_r_shell_focus_4_1_mac_unload_keeps_a_healthy_list_focus(tmp_path: Path,
 
 
 def test_r_shell_focus_4_2_unload_all_keeps_a_rail_items_focus(tmp_path: Path) -> None:
-    """R-SHELL-FOCUS.4 case /2: ``rail_item_workspace`` focused, ``U`` keeps it
-    (base: the unload refresh moves the focus to ``sje_table``)."""
+    """R-SHELL-FOCUS.4 case /2 (updated Batch C Inc 1, R-BC.3b): under Variant B,
+    ``rail_item_workspace`` is retired (``display: none``, region area 0), so
+    ``U`` re-homes stale zero-area focus onto visible ``empty_state_panel``
+    (never leaving focus stranded on hidden ``rail_item_workspace`` or ``sje_table``)."""
     image = write_three_ranges(tmp_path / "src" / "three.s19")
 
     async def scenario(app, pilot, log):
@@ -1482,7 +1481,10 @@ def test_r_shell_focus_4_2_unload_all_keeps_a_rail_items_focus(tmp_path: Path) -
             await settle(pilot, 4)
         finally:
             del app._land_focus
-        assert focus_of(app) is not None and focus_of(app).id == "rail_item_workspace", focus_report(app)
+        focused = focus_of(app)
+        assert focused is not None and focused.id == "empty_state_panel", focus_report(app)
+        assert focused.region.area > 0, focus_report(app)
+        assert not inside(focused, "screen_split_join"), focus_report(app)
 
     run(tmp_path, scenario)
 

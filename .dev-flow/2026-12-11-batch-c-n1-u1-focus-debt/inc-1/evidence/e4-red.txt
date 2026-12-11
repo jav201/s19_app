@@ -1,0 +1,168 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev FAILED [ 16%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev_narrow FAILED [ 33%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_2_a2l_pgdn_pgup_immediate_paging FAILED [ 50%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_3a_and_3b_burst_and_unload_all_rehome FAILED [ 66%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_4_flow_css_isolation_and_prefix_guards PASSED [ 83%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_5_static_hygiene_and_py311_ast FAILED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_r_bc_1_a2l_switch_lands_on_page_prev ___________________
+tests/test_batch_c_focus_and_css.py:176: in test_r_bc_1_a2l_switch_lands_on_page_prev
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_c_focus_and_css.py:166: in _run
+    assert focused is not None and focused.id == "a2l_page_prev_button", (
+E   AssertionError: Expected #a2l_page_prev_button focus, got A2LTagTable(id='a2l_tags_list')
+E   assert (A2LTagTable(id='a2l_tags_list') is not None and 'a2l_tags_list' == 'a2l_page_prev_button'
+E     
+E     - a2l_page_prev_button
+E     + a2l_tags_list)
+_______________ test_r_bc_1_a2l_switch_lands_on_page_prev_narrow _______________
+tests/test_batch_c_focus_and_css.py:207: in test_r_bc_1_a2l_switch_lands_on_page_prev_narrow
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_c_focus_and_css.py:195: in _run
+    assert focused is not None and focused.id == "a2l_page_prev_button", (
+E   AssertionError: Expected #a2l_page_prev_button at 80x24, got A2LTagTable(id='a2l_tags_list')
+E   assert (A2LTagTable(id='a2l_tags_list') is not None and 'a2l_tags_list' == 'a2l_page_prev_button'
+E     
+E     - a2l_page_prev_button
+E     + a2l_tags_list)
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-817/test_r_bc_1_a2l_switch_lands_o1 workarea=/tmp/pytest-of-javiergranados/pytest-817/test_r_bc_1_a2l_switch_lands_o1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=False
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=16 elapsed_seconds=0.001
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.001
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=16 total=16 elapsed=0.009
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.010
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=12 total=12 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=4
+INFO     s19tui:workspace_view.py:334 Sections updated. count=4 rendered_ranges=4 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/home/javiergranados/Github/s19_app/examples/case_07_stress_smoke/firmware.s19 file_type=s19 elapsed_seconds=0.195 has_mac=False precomputed=False
+__________________ test_r_bc_2_a2l_pgdn_pgup_immediate_paging __________________
+tests/test_batch_c_focus_and_css.py:257: in test_r_bc_2_a2l_pgdn_pgup_immediate_paging
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_c_focus_and_css.py:231: in _run
+    assert app.default_screen.focused.id == "a2l_page_prev_button"
+E   AssertionError: assert 'a2l_tags_list' == 'a2l_page_prev_button'
+E     
+E     - a2l_page_prev_button
+E     + a2l_tags_list
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-817/test_r_bc_2_a2l_pgdn_pgup_imme0/ws workarea=/tmp/pytest-of-javiergranados/pytest-817/test_r_bc_2_a2l_pgdn_pgup_imme0/ws/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=synth_multi.s19 precomputed=False
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=351 elapsed_seconds=0.001
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.001
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=40 total=351 elapsed=0.009
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.011
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=250 elapsed=0.006
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=synth_multi.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=synth_multi.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-817/test_r_bc_2_a2l_pgdn_pgup_imme0/synth/synth_multi.s19 file_type=s19 elapsed_seconds=0.400 has_mac=False precomputed=False
+_______________ test_r_bc_3a_and_3b_burst_and_unload_all_rehome ________________
+tests/test_batch_c_focus_and_css.py:300: in test_r_bc_3a_and_3b_burst_and_unload_all_rehome
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_c_focus_and_css.py:283: in _run
+    assert focused is not None and focused.id == "a2l_page_prev_button", focused
+E   AssertionError: A2LTagTable(id='a2l_tags_list')
+E   assert (A2LTagTable(id='a2l_tags_list') is not None and 'a2l_tags_list' == 'a2l_page_prev_button'
+E     
+E     - a2l_page_prev_button
+E     + a2l_tags_list)
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-817/test_r_bc_3a_and_3b_burst_and_0 workarea=/tmp/pytest-of-javiergranados/pytest-817/test_r_bc_3a_and_3b_burst_and_0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=False
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=16 elapsed_seconds=0.001
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.001
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=16 total=16 elapsed=0.007
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.008
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=12 total=12 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=4
+INFO     s19tui:workspace_view.py:334 Sections updated. count=4 rendered_ranges=4 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/home/javiergranados/Github/s19_app/examples/case_07_stress_smoke/firmware.s19 file_type=s19 elapsed_seconds=0.376 has_mac=True precomputed=False
+INFO     s19tui:workspace_view.py:334 Sections updated. count=4 rendered_ranges=4 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=16 elapsed_seconds=0.001
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.001
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=16 total=16 elapsed=0.012
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.013
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=12 total=12 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=4
+___________________ test_r_bc_5_static_hygiene_and_py311_ast ___________________
+tests/test_batch_c_focus_and_css.py:345: in test_r_bc_5_static_hygiene_and_py311_ast
+    assert S19TuiApp._SWITCH_LANDING_TARGETS == {
+E   AssertionError: assert {'a2l': 'wind..._prev_button'} == {'a2l': 'a2l_..._prev_button'}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'a2l': 'window_help_a2l'} != {'a2l': 'a2l_page_prev_button'}
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E       {...
+E     
+E     ...Full output truncated, use '-vv' to show
+=========================== short test summary info ============================
+FAILED tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev
+FAILED tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev_narrow
+FAILED tests/test_batch_c_focus_and_css.py::test_r_bc_2_a2l_pgdn_pgup_immediate_paging
+FAILED tests/test_batch_c_focus_and_css.py::test_r_bc_3a_and_3b_burst_and_unload_all_rehome
+FAILED tests/test_batch_c_focus_and_css.py::test_r_bc_5_static_hygiene_and_py311_ast
+========================= 5 failed, 1 passed in 14.30s =========================

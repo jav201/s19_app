@@ -893,17 +893,16 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         "split_join": "sje_table",
     }
 
-    #: Inc 10a E4-R4 (I-D16): where a window switch lands instead of the
-    #: declared target when that target's own bindings shadow the window's
-    #: paging keys. The A2L tag table handles PgDn / PgUp itself (LLR-042.1),
-    #: so a landing there would stop PgDn paging the A2L Explorer right
-    #: after ``2`` (R-TUI-020.1); the window's ``?`` chip leads its header
-    #: and binds Enter only. The MAC record table does the same after ``3``
-    #: (E4-R6, I-D18); that window has no chip, so the switch lands on its
-    #: first focusable control, the Page Prev button (Enter only). Load
-    #: tails still land on ``_FOCUS_TARGETS``.
+    #: Inc 10a E4-R4 (I-D16) / Batch C Inc 1 (R-BC.1): where a window switch
+    #: lands instead of the declared target when that target's own bindings
+    #: shadow the window's paging keys. The A2L tag table handles PgDn / PgUp
+    #: itself (LLR-042.1), so a landing there would stop PgDn paging the A2L
+    #: Explorer right after ``2`` (R-TUI-020.1); Batch U1 retired the header
+    #: ``?`` chip into ``TopMenuBar``, so A2L mirrors MAC (E4-R6, I-D18) and
+    #: lands on its always-enabled Page Prev button (Enter only). Load tails
+    #: still land on ``_FOCUS_TARGETS``.
     _SWITCH_LANDING_TARGETS: "dict[str, str]" = {
-        "a2l": "window_help_a2l",
+        "a2l": "a2l_page_prev_button",
         "mac": "mac_page_prev_button",
     }
 

@@ -292,7 +292,9 @@ from tools.id_registry import (
 # 417 -> 418, measured.
 # batch-2026-12-10-u2-layout-linux-ergonomics Inc 6: +1 (tests/test_u2_inc6_static_gates_zero.py);
 # 418 -> 419, measured.
-EXPECTED_SCANNED_TEST_FILES = 419
+# batch-2026-12-11-batch-c-n1-u1-focus-debt Inc 1: +1 (tests/test_batch_c_focus_and_css.py);
+# 419 -> 420, measured.
+EXPECTED_SCANNED_TEST_FILES = 420
 
 """Test modules scanned, including this one.
 

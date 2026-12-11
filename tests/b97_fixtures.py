@@ -875,6 +875,7 @@ async def fx_project(app, name: str = "proj1") -> Path:
     write_flow(project_dir, "flash_b", flash_b)
     write_flow(project_dir, "six_ok_c", six_ok_demo("six_c.s19"))
     write_flow(project_dir, "six_ok_d", six_ok_demo("six_d.s19"))
+    write_flow(project_dir, "six_ok_e", six_ok_demo("six_e.s19"))
     chain_b = patch_chain_demo()
     chain_b[3] = replace(chain_b[3], output_name="fw_b.s19")
     write_flow(project_dir, "patch_chain_b", chain_b)
