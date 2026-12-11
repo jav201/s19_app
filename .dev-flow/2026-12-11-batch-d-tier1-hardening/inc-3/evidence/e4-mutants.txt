@@ -1,0 +1,9 @@
+[KILLED]   M9a_cache_before_isfile (rc=1): 1 failed in 0.51s
+[KILLED]   M9b_allow_mixed_eol (rc=1): 1 failed in 1.54s
+[KILLED]   M10a_outer_hold_clipboard (rc=1): 1 failed in 0.26s
+[KILLED]   M10b_drop_warning_severity_filter (rc=1): 1 failed in 0.27s
+[KILLED]   M11_tuici_cancel_false (rc=1): 1 failed in 0.25s
+[KILLED]   M11_winci_drop_concurrency (rc=1): 1 failed in 0.25s
+[KILLED]   M12_mixed_eol_workflow (rc=1): 1 failed in 0.29s
+
+SUMMARY: 7/7 KILLED, 0 SURVIVED

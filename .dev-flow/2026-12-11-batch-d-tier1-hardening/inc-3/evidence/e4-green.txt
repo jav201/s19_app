@@ -1,0 +1,203 @@
+=== INC 3 GREEN PART 1: Core Inc 3 + U1/U2 CI Portability + WinCI Gate + Security ===
+/home/<user>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+....................F................................................... [ 26%]
+........................................................................ [ 52%]
+........................................................................ [ 78%]
+..........................................................               [100%]
+=================================== FAILURES ===================================
+____ test_r_u2_17_empty_tables_and_patch_v2_audit_clean_at_136x48_and_80x24 ____
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0')
+
+    def test_r_u2_17_empty_tables_and_patch_v2_audit_clean_at_136x48_and_80x24(tmp_path: Path) -> None:
+        """R-U2.17/1: Empty A2L Explorer, empty MAC View, and loaded Patch Editor V2
+        report 0 TUI-RUN-GEO-02 and 0 TUI-RUN-VIS-01 findings across 136x48 and 80x24."""
+        audit = _load_tui_audit()
+    
+        async def _audit_size(size: tuple[int, int]):
+            app = S19TuiApp(base_dir=tmp_path / f"run_{size[0]}x{size[1]}")
+            out: dict[str, object] = {}
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.12)
+                for scr in ("a2l", "mac"):
+                    app.action_show_screen(scr)
+                    await pilot.pause(0.12)
+                    if audit is not None:
+                        geo_findings = audit.check_geometry(app, size)
+                        vis_findings, _ = audit.check_painted_surface(app, size)
+                        out[scr] = [
+                            (f.rule, f.target, f.message)
+                            for f in (*geo_findings, *vis_findings)
+                            if f.rule in ("TUI-RUN-GEO-02", "TUI-RUN-VIS-01")
+                        ]
+                    else:
+                        out[scr] = []
+                    if scr == "a2l":
+                        out["a2l_hint"] = _table_painted_text(app.query_one("#a2l_tags_list", DataTable))
+                    elif scr == "mac":
+                        out["mac_hint"] = _table_painted_text(app.query_one("#mac_records_list", DataTable))
+    
+                app.load_from_path(CASE01_DIR / "firmware.s19")
+                await _wait_idle(app, pilot)
+                app.load_a2l_from_path(CASE01_DIR / "firmware.a2l")
+                await _wait_idle(app, pilot)
+                app.action_show_screen("patch")
+                await pilot.pause(0.15)
+                if audit is not None:
+                    geo_findings = audit.check_geometry(app, size)
+                    vis_findings, _ = audit.check_painted_surface(app, size)
+                    out["patch"] = [
+                        (f.rule, f.target, f.message)
+                        for f in (*geo_findings, *vis_findings)
+                        if f.rule in ("TUI-RUN-GEO-02", "TUI-RUN-VIS-01")
+                    ]
+                else:
+                    out["patch"] = []
+                out["patch_phys_placeholder"] = app.query_one("#patch_sheet_input", Input).placeholder
+            return out
+    
+        for size in ((136, 48), (80, 24)):
+            res = asyncio.run(_audit_size(size))
+            assert res["a2l"] == [], (size, "a2l", res["a2l"])
+            assert res["mac"] == [], (size, "mac", res["mac"])
+            assert res["patch"] == [], (size, "patch", res["patch"])
+            assert "No A2L loaded" in res["a2l_hint"], (size, res["a2l_hint"])
+>           assert "No MAC loaded" in res["mac_hint"], (size, res["mac_hint"])
+E           AssertionError: ((80, 24), '
+E             
+E             …
+E             
+E             
+E             
+E             
+E             
+E             
+E             
+E             
+E             
+E             
+E             ')
+E           assert 'No MAC loaded' in '\n\n…\n\n\n\n\n\n\n\n\n\n\n'
+
+tests/test_u2_inc3_patch_empty_hints.py:656: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48 workarea=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/<user>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/<user>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.005s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.416 has_mac=False precomputed=True
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.a2l size_bytes=1444 copy_seconds=0.018
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.a2l size_bytes=1444
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1444 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=4004 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.a2l a2l_generation=1 image_generation=1 mem_size=97 names=3
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.002 sections=1 tags=3 errors=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=3 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=3 total=3 elapsed=0.006
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=3 total=3 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.044
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_136x48/.s19tool/workarea/temp/firmware.a2l
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24 workarea=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/<user>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/<user>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.025s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.000s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.154 has_mac=False precomputed=True
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.a2l size_bytes=1444 copy_seconds=0.017
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.a2l size_bytes=1444
+INFO     s19tui:deps.py:130 A2L parse cache hit: entry_bytes=4004 read_seconds=0.002
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.a2l a2l_generation=1 image_generation=1 mem_size=97 names=3
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.002 sections=1 tags=3 errors=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=3 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=3 total=3 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=3 total=3 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.044
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-916/test_r_u2_17_empty_tables_and_0/run_80x24/.s19tool/workarea/temp/firmware.a2l
+=========================== short test summary info ============================
+FAILED tests/test_u2_inc3_patch_empty_hints.py::test_r_u2_17_empty_tables_and_patch_v2_audit_clean_at_136x48_and_80x24
+1 failed, 273 passed in 165.36s (0:02:45)
+=== INC 3 GREEN PART 1b (Delta after mac_hint 80x24 narrow-pane check) ===
+/home/<user>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................                                                 [100%]
+24 passed in 58.21s
+=== INC 3 GREEN PART 2: test_suite_hygiene CI workflow guards ===
+/home/<user>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........                                                                 [100%]
+8 passed, 60 deselected in 0.26s
+=== INC 3 GREEN PART 3: codewire_lint & tui_lint --strict ===
+not read=0 nodes=2 entities=0 edges=0
+tui_lint: 0 error(s), 0 warning(s)

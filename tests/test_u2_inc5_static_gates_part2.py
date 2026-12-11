@@ -50,9 +50,14 @@ INC5_FILES = (
 SEV_CLASSES = frozenset({"sev-info", "sev-ok", "sev-warning", "sev-error", "sev-neutral"})
 
 
-def _has_pure_crlf(path: Path) -> bool:
+def _has_single_consistent_eol(path: Path) -> bool:
     raw = path.read_bytes()
-    return b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")
+    crlf_count = raw.count(b"\r\n")
+    bare_lf_count = raw.count(b"\n") - crlf_count
+    bare_cr_count = raw.count(b"\r") - crlf_count
+    if bare_cr_count > 0:
+        return False
+    return (crlf_count > 0) ^ (bare_lf_count > 0)
 
 
 # ---------------------------------------------------------------------------
@@ -240,9 +245,9 @@ def test_r_u2_28_inc5_strict_lint_ratchet_crlf_and_reconciled_gates() -> None:
     shared.py strict gate, test_id_registry >= 418 (all unconditional per E3 R1),
     plus tui_lint --strict 0E/0W on Inc 5 files and repo-wide 0 warnings /
     <= 11 TUI-GLYPH-01 when tui_lint.py is present."""
-    # 1. Pure CRLF preserved on all 4 Inc 5 source files (unconditional, E3 R1).
+    # 1. Single consistent EOL preserved on all 4 Inc 5 source files (unconditional, CI-portable; R-BD.9b).
     for path in INC5_FILES:
-        assert _has_pure_crlf(path), f"Expected pure CRLF on {path}"
+        assert _has_single_consistent_eol(path), f"Expected single consistent EOL on {path}"
 
     # 2. Inc 3 shared.py lint check upgraded to --strict 0E/0W (unconditional).
     inc3_src = (REPO_ROOT / "tests" / "test_u2_inc3_patch_empty_hints.py").read_text(encoding="utf-8")
