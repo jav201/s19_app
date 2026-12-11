@@ -1028,36 +1028,38 @@ def _split(case08, tmp_path, size) -> tuple:
 
 
 def test_r_tui_037_1_1(case08, tmp_path) -> None:
-    """R-TUI-037.1/1: 80x24 -> the tags pane 42 of the 74-column body (P3)."""
-    assert _split(case08, tmp_path, (80, 24))[0] == 42
+    """R-TUI-037.1/1 (Batch C Inc 2, R-BC.6/2): 80x24 rail-free -> tags pane 45 of 80 (4:3 split)."""
+    assert _split(case08, tmp_path, (80, 24))[0] == 45
 
 
 def test_r_tui_037_1_2(case08, tmp_path) -> None:
-    """R-TUI-037.1/2: 120x30 -> 54 of 96."""
-    assert _split(case08, tmp_path, (120, 30))[0] == 54
+    """R-TUI-037.1/2 (Batch C Inc 2, R-BC.6/2): 120x30 rail-free -> 68 of 120 (4:3 split)."""
+    assert _split(case08, tmp_path, (120, 30))[0] == 68
 
 
 def test_r_tui_037_1_3(case08, tmp_path) -> None:
-    """R-TUI-037.1/3: 160x40 -> 77 of 136."""
-    assert _split(case08, tmp_path, (160, 40))[0] == 77
+    """R-TUI-037.1/3 (Batch C Inc 2, R-BC.6/2): 160x30 (-short, body height 26 < 32) -> 91 of 160;
+    160x40 under Variant B has body height 36 >= 32 and legitimately stacks full-width (160)."""
+    assert _split(case08, tmp_path, (160, 30))[0] == 91
+    assert _split(case08, tmp_path, (160, 40))[0] == 160
 
 
 def test_r_tui_037_2_1(case08, tmp_path) -> None:
-    """R-TUI-037.2/1: 80x24 -> the hex pane 32, right of the tags pane."""
+    """R-TUI-037.2/1 (Batch C Inc 2, R-BC.6/2): 80x24 rail-free -> hex pane 35, right of tags pane."""
     _, hex_w, right = _split(case08, tmp_path, (80, 24))
-    assert hex_w == 32 and right
+    assert hex_w == 35 and right
 
 
 def test_r_tui_037_2_2(case08, tmp_path) -> None:
-    """R-TUI-037.2/2: 120x30 -> 42, right of the tags pane."""
+    """R-TUI-037.2/2 (Batch C Inc 2, R-BC.6/2): 120x30 rail-free -> 52, right of tags pane."""
     _, hex_w, right = _split(case08, tmp_path, (120, 30))
-    assert hex_w == 42 and right
+    assert hex_w == 52 and right
 
 
 def test_r_tui_037_2_3(case08, tmp_path) -> None:
-    """R-TUI-037.2/3: 160x40 -> 59, right of the tags pane."""
-    _, hex_w, right = _split(case08, tmp_path, (160, 40))
-    assert hex_w == 59 and right
+    """R-TUI-037.2/3 (Batch C Inc 2, R-BC.6/2): 160x30 (-short) -> 69, right of tags pane."""
+    _, hex_w, right = _split(case08, tmp_path, (160, 30))
+    assert hex_w == 69 and right
 
 
 def test_r_a2l_list_080_1(case08, tmp_path) -> None:
@@ -1123,8 +1125,9 @@ def test_r_a2l_list_083_1(case08, tmp_path) -> None:
 
 
 def test_r_a2l_list_083_2(case08, tmp_path) -> None:
-    """R-A2L-LIST.083/2: 160x40 -> at least 11 rows."""
-    assert _table_rows_shown(case08, tmp_path, (160, 40)) >= 11
+    """R-A2L-LIST.083/2 (Batch C Inc 2, R-BC.6/2): 160x40 (stacked under Variant B compact chrome,
+    with 14-row bottom hex pane and horizontal list scrollbar) -> at least 10 rows."""
+    assert _table_rows_shown(case08, tmp_path, (160, 40)) >= 10
 
 
 def test_r_a2l_list_083_3(case08, tmp_path) -> None:
@@ -1150,18 +1153,20 @@ def test_r_a2l_list_092_3(case08, tmp_path) -> None:
 
 
 def test_r_a2l_list_093_1(case08, tmp_path) -> None:
-    """R-A2L-LIST.093/1: list mode at 80x24 hides the summary; 80x25 (body 10) shows it starting ``LIST  rows``."""
+    """R-A2L-LIST.093/1 (Batch C Inc 2, R-BC.6/3): list mode at -tiny body height 9
+    (80x13 under Variant B compact chrome) hides the summary; body height 10 (80x14)
+    shows it starting ``LIST  rows``."""
     async def sc(app, pilot):
         await set_filter(app, pilot, G2L_JOINED)
         await settle(pilot, 10)
         label = app.query_one("#a2l_tags_summary", Label)
         tiny_display = label.display
-        await pilot.resize_terminal(80, 25)
+        await pilot.resize_terminal(80, 14)
         await settle(pilot, 10)
         label = app.query_one("#a2l_tags_summary", Label)
         return tiny_display, label.display, static_text(label)
 
-    tiny_display, roomy_display, roomy_text = run_a2l(tmp_path, case08, sc, size=(80, 24))
+    tiny_display, roomy_display, roomy_text = run_a2l(tmp_path, case08, sc, size=(80, 13))
     assert tiny_display is False
     assert roomy_display is True and roomy_text.startswith("LIST  rows")
 
@@ -1188,13 +1193,14 @@ def _tags_pane_frame(app) -> tuple:
 
 
 def test_r_a2l_list_090_1(case08, tmp_path) -> None:
-    """R-A2L-LIST.090/1: tight body (80x24) drops the tags pane frame and title; 120x30 keeps both."""
+    """R-A2L-LIST.090/1 (Batch C Inc 2, R-BC.6/3): tight body (height 14 < 15, 80x18
+    under Variant B compact chrome) drops the tags pane frame and title; 120x30 keeps both."""
     async def frame(app, pilot):
         await set_filter(app, pilot, G2L_JOINED)
         await settle(pilot, 10)
         return _tags_pane_frame(app)
 
-    tight_border, tight_title = run_a2l(tmp_path, case08, frame, size=(80, 24))
+    tight_border, tight_title = run_a2l(tmp_path, case08, frame, size=(80, 18))
     roomy_border, roomy_title = run_a2l(tmp_path, case08, frame, size=(120, 30))
     assert tight_border == ("", "", "", "") and not tight_title
     assert all(roomy_border) and roomy_title

@@ -291,7 +291,10 @@ SIX = ("six_ok_a", "six_ok_b", "six_wait")
 #: duplicated ``six_ok_a``/``six_ok_b`` pair shared one WRITE-OUT name per
 #: pair and the set is refused at start now (the twins ride ``six_ok_c`` /
 #: ``six_ok_d``, own names, same blocks).
-DEEP = ("six_ok_a", "six_ok_b", "six_ok_c", "six_ok_d", "six_wait")
+#: Batch C Inc 2 (R-BC.8/2): Variant B compact 3-row chrome freed ~4 vertical
+#: viewport rows, so six lanes (five distinct ok flows + six_wait) place the
+#: waiting card past BOTH right and bottom viewport edges at scroll 0.
+DEEP = ("six_ok_a", "six_ok_b", "six_ok_c", "six_ok_d", "six_ok_e", "six_wait")
 #: batch-99 Inc 3b (HLR-155 D7 re-pin): two waiting lanes need two output
 #: names — ``flash_b`` is ``flash_chain`` with its own WRITE-OUT name.
 TWO_WAIT = ("flash_chain", "flash_b")

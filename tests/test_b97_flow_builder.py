@@ -1228,8 +1228,10 @@ KIND_CHIPS = tuple(f"flow_palette_{k}" for k in KINDS)
 #: At the census state (EXT-STEP chosen) they are hidden, so on the pre-Inc-7
 #: tree the group keeps its old members and the census stays green; the group
 #: membership pins where the chips ride once they ship (the Inc-6 idiom).
+# Batch C Inc 2 (R-BC.8/1): Variant B retired the hidden .db-screen-header
+# buttons (open_folder_flows, window_help_flow) into non-tab-stop TopMenuBar
+# chrome, so the visible Flow Builder focus chain starts at KIND_CHIPS.
 KEY_GROUPS = (
-    ("open_folder_flows", "window_help_flow"),
     KIND_CHIPS,
     (
         "flow_ext_mode", "flow_ext_instruction", "flow_ext_log", "flow_ext_output",
@@ -1254,8 +1256,8 @@ def _reference_set(screen) -> set:
 
 
 def test_tc_b97_51_keyboard_order_keys_and_chip_states(tmp_path: Path) -> None:
-    """TC-B97-51 (LLR-146.13): with the EXT-STEP form and the funnel editor
-    open the focus chain runs header chips → kind chips → add inputs → Add →
+    """TC-B97-51 (LLR-146.13, R-BC.8/1): with the EXT-STEP form and the funnel editor
+    open the focus chain runs kind chips → add inputs → Add →
     copy/paste strip → ``Variables (n)`` → funnel editor → foot row with no
     inversion and no displayed control left out; every kind chip sets its kind
     on ``enter`` and on ``space``; ``enter`` acts on one member of each button
@@ -1275,7 +1277,7 @@ def test_tc_b97_51_keyboard_order_keys_and_chip_states(tmp_path: Path) -> None:
         # The chain is sorted by region: read it once every group member shown
         # by the two toggles is laid out (an unlaid widget sorts first).
         await poll(pilot, lambda: all(
-            panel.query_one(f"#{wid}").region.width > 0 for ids in KEY_GROUPS[2:] for wid in ids
+            panel.query_one(f"#{wid}").region.width > 0 for ids in KEY_GROUPS[1:] for wid in ids
         ))
         await settle(pilot, 2)
         screen = app.query_one("#screen_flow")
@@ -1348,7 +1350,8 @@ def test_tc_b97_51_keyboard_order_keys_and_chip_states(tmp_path: Path) -> None:
     assert seq == sorted(seq), f"group order inverted: {seq}"
     assert all(n >= 1 for n in members), members
     assert missing == [], f"displayed controls outside the focus chain: {missing}"
-    assert all(keyed.values()) and len(keyed) == 14, {k: v for k, v in keyed.items() if not v}
+    assert len(KIND_CHIPS) == 8, KIND_CHIPS
+    assert all(keyed.values()) and len(keyed) == 16, {k: v for k, v in keyed.items() if not v}
     assert all(enters.values()), enters
     for wid, readings in states.items():
         assert readings[0] != readings[1], (wid, readings)
@@ -1533,7 +1536,7 @@ def test_at_b97_06_chain_on_screen_and_run_writes_the_image(tmp_path: Path, size
 
 
 def test_at_b97_07_each_kind_its_inputs_and_an_ext_step_card(tmp_path: Path) -> None:
-    """AT-B97-07 (HLR-146): a click on each of the 7 kind chips shows exactly
+    """AT-B97-07 (HLR-146, R-BC.8/1): a click on each of the 8 kind chips shows exactly
     LLR-146.3's inputs; with EXT-STEP chosen, typing the command, the log and
     the output and clicking Add appends a 5th card; with the log left empty
     Add paints one English refusal line naming the log and adds nothing.
@@ -1549,11 +1552,14 @@ def test_at_b97_07_each_kind_its_inputs_and_an_ext_step_card(tmp_path: Path) -> 
 
     async def body(app, pilot, panel, project_dir):
         await load_flow(app, pilot, "patch_chain")
-        assert len(panel.query("#flow_palette Button")) == 7, len(panel.query("#flow_palette Button"))
+        # Batch C Inc 2 (R-BC.8/1): Flow F2 added the 8th REPORT block chip.
+        assert len(panel.query("#flow_palette Button")) == len(KINDS), len(panel.query("#flow_palette Button"))
+        assert len(KINDS) == 8, KINDS
         shown_inputs = {}
         for kind in KINDS:
             await choose_kind(app, pilot, panel, kind)
             shown_inputs[kind] = displayed_add_inputs(panel)
+        await choose_kind(app, pilot, panel, BLOCK_EXTERNAL_STEP)
         await type_into(pilot, panel, "flow_ext_instruction", "flash2")
         await type_into(pilot, panel, "flow_ext_output", "out2.s19")
         await pilot.click("#flow_add")

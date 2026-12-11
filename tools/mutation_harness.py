@@ -182,9 +182,10 @@ def _substitute(target: Path, anchor: str, replacement: str) -> bytes:
     encoded = _encode_for(source, anchor)
     count = source.count(encoded)
     if count != 1:
+        eol_kind = "CRLF" if b"\r\n" in source else "LF"
         raise SystemExit(
             f"ABORT: anchor matched {count} time(s) in {target.name}, expected 1 "
-            f"(file uses {'CRLF' if b'\r\n' in source else 'LF'}). A multi-match "
+            f"(file uses {eol_kind}). A multi-match "
             f"anchor is how batch-76 mutated _format_address while believing it "
             f"had mutated _format_length.\nanchor: {anchor!r}"
         )

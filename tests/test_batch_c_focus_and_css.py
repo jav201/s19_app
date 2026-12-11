@@ -1,4 +1,4 @@
-"""Batch C Inc 1 acceptance & static guards (R-BC.1, R-BC.2, R-BC.3a, R-BC.3b, R-BC.4, R-BC.5).
+"""Batch C Inc 1 & Inc 2 acceptance & static guards (R-BC.1..R-BC.5, R-BC.9).
 
 Verifies:
 - R-BC.1: Switching to A2L Explorer (``2``) lands focus on ``#a2l_page_prev_button``
@@ -16,6 +16,8 @@ Verifies:
   prefix-collision, and non-root selectors.
 - R-BC.5: ``core.py`` and ``navigation.py`` pass Python 3.11 AST parsing,
   preserve frozen bindings/targets and zero new ``S19TuiApp`` ``self.*`` attrs.
+- R-BC.9: ``tools/mutation_harness.py`` and all Inc 2 modified test files parse
+  cleanly under Python 3.11 AST with zero PEP 701 f-string syntax hazards.
 """
 from __future__ import annotations
 
@@ -466,3 +468,23 @@ def test_r_bc_5_static_hygiene_and_py311_ast() -> None:
             text=True,
         )
         assert lint_proc.returncode == 0, f"tui_lint --strict failed:\n{lint_proc.stdout}\n{lint_proc.stderr}"
+
+
+def test_r_bc_9_tools_and_inc2_tests_py311_clean() -> None:
+    """R-BC.9/1 (Batch C Inc 2): ``tools/mutation_harness.py`` and every Inc 2 modified
+    test file parse cleanly under Python 3.11 AST with zero PEP 701 f-string hazards."""
+    targets = (
+        REPO_ROOT / "tools" / "mutation_harness.py",
+        REPO_ROOT / "tests" / "test_b101_inc11_acceptance.py",
+        REPO_ROOT / "tests" / "test_b103_a2l_list_view.py",
+        REPO_ROOT / "tests" / "test_b103_inc8_at.py",
+        REPO_ROOT / "tests" / "test_b97_flow_builder.py",
+        REPO_ROOT / "tests" / "b97_fixtures.py",
+        REPO_ROOT / "tests" / "test_b97_flow_execution.py",
+        REPO_ROOT / "tests" / "test_batch_c_focus_and_css.py",
+    )
+    for path in targets:
+        src = path.read_text(encoding="utf-8")
+        ast.parse(src, filename=str(path), feature_version=(3, 11))
+        hazards = _pep701_fstring_hazards(src, str(path))
+        assert hazards == [], f"Python 3.11 PEP 701 hazards in {path}: {hazards}"

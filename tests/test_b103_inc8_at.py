@@ -648,6 +648,8 @@ def test_at_b103_i8_7_refused_formula_stages_nothing(tmp_path: Path, defc, monke
                 "dirty": any("●" in s for s in subtitles(app)),
                 "mark": row_mark(panel, names, name),
                 "line": row_line(panel, names, name),
+                "verdict": str(panel.query_one("#v2_verdict").render()),
+                "verdict_displayed": is_displayed(panel.query_one("#v2_verdict")),
                 "focus": app.focused.id if app.focused is not None else None,
             }
             await pilot.press("escape")
@@ -671,7 +673,12 @@ def test_at_b103_i8_7_refused_formula_stages_nothing(tmp_path: Path, defc, monke
         assert result["entries"] == 0 and result["ledger"] == 0, (key, result)
         assert result["dirty"] is False, (key, result)
         assert result["mark"] != "●", (key, result["line"])
-    assert "✗ refused" in got[("DISPLAY_0001", "250")]["line"], got[("DISPLAY_0001", "250")]["line"]  # R-PE-DEF.27/1
+    # Batch C Inc 2 (R-BC.7/1, R-PE-V2.7): Patch Editor V2 renders refusal status
+    # in the right-hand four-base inspector (#v2_verdict: "✗ <reason> · refused")
+    # rather than in the retired 7th Δ column of the left split row.
+    verdict_250 = got[("DISPLAY_0001", "250")]["verdict"]
+    assert got[("DISPLAY_0001", "250")]["verdict_displayed"] is True, got[("DISPLAY_0001", "250")]
+    assert "✗" in verdict_250 and "refused" in verdict_250, verdict_250  # R-PE-DEF.27/1
     good_dirty, still_dirty, entries = got["after_good"]
     assert good_dirty is True and still_dirty is True and entries == 1, got["after_good"]
 
