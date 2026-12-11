@@ -1985,34 +1985,34 @@ def test_r_cdfx_13_14_15_16_reports_safety_and_purity(
     hostile_cdfx.write_text(
         _wrap_cdfx(
             f"""          <SW-INSTANCE>
-            <SHORT-NAME>{xml_escape("SN_" + hostile)}</SHORT-NAME>
-            <LONG-NAME>{xml_escape("LN_" + hostile)}</LONG-NAME>
+            <SHORT-NAME>{xml_escape('SN_' + hostile)}</SHORT-NAME>
+            <LONG-NAME>{xml_escape('LN_' + hostile)}</LONG-NAME>
             <CATEGORY>VALUE</CATEGORY>
-            <SW-FEATURE-REF>{xml_escape("FR_" + hostile)}</SW-FEATURE-REF>
+            <SW-FEATURE-REF>{xml_escape('FR_' + hostile)}</SW-FEATURE-REF>
             <SW-VALUE-CONT>
-              <UNIT-DISPLAY-NAME>{xml_escape("UN_" + hostile)}</UNIT-DISPLAY-NAME>
-              <SW-VALUES-PHYS><VT>{xml_escape("VT_" + hostile)}</VT></SW-VALUES-PHYS>
+              <UNIT-DISPLAY-NAME>{xml_escape('UN_' + hostile)}</UNIT-DISPLAY-NAME>
+              <SW-VALUES-PHYS><VT>{xml_escape('VT_' + hostile)}</VT></SW-VALUES-PHYS>
             </SW-VALUE-CONT>
-            <SW-CS-FLAGS><FLAG>{xml_escape("FL_" + hostile)}</FLAG></SW-CS-FLAGS>
+            <SW-CS-FLAGS><FLAG>{xml_escape('FL_' + hostile)}</FLAG></SW-CS-FLAGS>
             <SW-CS-HISTORY>
               <CS-ENTRY>
-                <STATE>{xml_escape("ST_" + hostile)}</STATE>
+                <STATE>{xml_escape('ST_' + hostile)}</STATE>
                 <DATE>2026-12-01T12:00:00Z</DATE>
-                <CSUS>{xml_escape("US_" + hostile)}</CSUS>
-                <REMARK><P>{xml_escape("HI_" + hostile)}</P></REMARK>
+                <CSUS>{xml_escape('US_' + hostile)}</CSUS>
+                <REMARK><P>{xml_escape('HI_' + hostile)}</P></REMARK>
               </CS-ENTRY>
             </SW-CS-HISTORY>
           </SW-INSTANCE>
           <SW-INSTANCE>
             <SHORT-NAME>CAL_HOSTILE_ASCII</SHORT-NAME>
-            <LONG-NAME>{xml_escape("LN2_" + hostile)}</LONG-NAME>
+            <LONG-NAME>{xml_escape('LN2_' + hostile)}</LONG-NAME>
             <CATEGORY>ASCII</CATEGORY>
-            <SW-FEATURE-REF>{xml_escape("FR2_" + hostile)}</SW-FEATURE-REF>
+            <SW-FEATURE-REF>{xml_escape('FR2_' + hostile)}</SW-FEATURE-REF>
             <SW-VALUE-CONT>
-              <UNIT-DISPLAY-NAME>{xml_escape("UN2_" + hostile)}</UNIT-DISPLAY-NAME>
-              <SW-VALUES-PHYS><VT>{xml_escape("VT2_" + hostile_ascii)}</VT></SW-VALUES-PHYS>
+              <UNIT-DISPLAY-NAME>{xml_escape('UN2_' + hostile)}</UNIT-DISPLAY-NAME>
+              <SW-VALUES-PHYS><VT>{xml_escape('VT2_' + hostile_ascii)}</VT></SW-VALUES-PHYS>
             </SW-VALUE-CONT>
-            <SW-CS-FLAGS><FLAG>{xml_escape("FL2_" + hostile)}</FLAG></SW-CS-FLAGS>
+            <SW-CS-FLAGS><FLAG>{xml_escape('FL2_' + hostile)}</FLAG></SW-CS-FLAGS>
           </SW-INSTANCE>""",
             symbolic_file=f"C:\\cal\\OR_{hostile}.a2l",
             data_file=f"/opt/cal/ORD_{hostile}.s19",

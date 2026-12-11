@@ -658,7 +658,8 @@ class FullCalComparePanel(Container):
             y_hdrs = [f"{v:g}" for v in multi.y_axis_b[:ny]] if len(multi.y_axis_b) >= ny else [f"Y{i}" for i in range(ny)]
             show_nx = min(nx, 5)
             show_ny = min(ny, 4)
-            t.append(f"{'Y\\X':<7}", style=f"bold {DGRAY}")
+            axis_corner = "Y\\X"
+            t.append(f"{axis_corner:<7}", style=f"bold {DGRAY}")
             for xi in range(show_nx):
                 t.append(f"{x_hdrs[xi]:>11}", style=f"bold {DGRAY}")
             t.append("\n")

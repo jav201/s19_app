@@ -2293,12 +2293,13 @@ def _render_full_cal_html(result: FullCalCompareResult, timestamp: datetime) -> 
         "</tr>"
         for r in reloc_rows
     ]
+    reloc_empty_row = '<tr><td colspan="6">None</td></tr>'
     reloc_appendix = (
         "<details>"
         f"<summary>{_esc(f'Appendix A — Relocated-Only Symbols ({reloc_n} symbol(s) moved with 100% identical calibrated values)')}</summary>"
         '<table class="data" style="margin-top:8px;">'
         "<thead><tr><th>Symbol</th><th>Kind</th><th>Addr A</th><th>Addr B</th><th>Offset</th><th>Calibrated Value</th></tr></thead>"
-        f"<tbody>{''.join(reloc_trs) if reloc_trs else '<tr><td colspan=\"6\">None</td></tr>'}</tbody>"
+        f"<tbody>{''.join(reloc_trs) if reloc_trs else reloc_empty_row}</tbody>"
         "</table></details>"
     )
 
