@@ -1,0 +1,13 @@
+M29_legend_ws      | KILLED   | rc=1 | E   AssertionError: ('workspace', "Memory strip (top) — one glyph per address cell; glyph carries meaning, colour secondary
+M29_legend_mac     | KILLED   | rc=1 | E   AssertionError: ('mac', 'Coverage strip
+M29_legend_issues  | KILLED   | rc=1 | E   AssertionError: ('issues', "Severity strip — whole-list distribution + 5-cell bars (red / pale yellow / cyan)
+M30_rail_checks    | KILLED   | rc=1 | E   AssertionError: [RailEntry(key='checks', glyph='☑', ascii_glyph='C', label='Checks')]
+M31a_conflict      | KILLED   | rc=1 | E   AssertionError: ⚠ 4 B would clobber source — abort on export
+M31b_guard         | KILLED   | rc=1 | E   AssertionError: ⚠ GUARD  1.00 MiB span — e will ask
+M31c_empty         | KILLED   | rc=1 | E   AssertionError: ⚠ 1 empty file — 0 B of source — e will ask
+M31d_doc           | KILLED   | rc=1 | E   assert '⚠' not in '"""Split / ...lf._sync()\n'
+M32_flow_rpt       | KILLED   | rc=1 | E   AssertionError: assert {'ok': '●', '...ed': '○', ...} == {'ok': '●', '...ed': '○', ...}
+M33a_lint_repo     | KILLED   | rc=1 | E   AssertionError: /home/javiergranados/Github/s19_app/s19_app/tui/services/flow_report_service.py:145: [ERR ] TUI-GLYPH-01 Glyph '✖' (U+2716) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✗' (U+2717).
+M33b_crlf          | KILLED   | rc=1 | E   AssertionError: Expected pure CRLF on /home/javiergranados/Github/s19_app/s19_app/tui/rail.py
+M33c_lf            | KILLED   | rc=1 | E   AssertionError: Expected pure LF on /home/javiergranados/Github/s19_app/s19_app/tui/services/flow_report_service.py
+SUMMARY: total=12 KILLED=12 SURVIVED=0 CRASH=0

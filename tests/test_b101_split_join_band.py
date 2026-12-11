@@ -430,7 +430,7 @@ async def _open_by_action_and_tick(pilot, app: S19TuiApp, ticks: Set[int]) -> Sp
 def test_r_seg_prev_7_f23_scene_state_line_is_the_clobber_line(tmp_path: Path) -> None:
     """The F-23 Split/Join scene (demo image; ``range_00`` and ``range_02``
     ticked; ``m``, ``g``): the plan has conflict bytes AND a firing span guard,
-    and the state line under the stats is ``⚠ <size> would clobber source —
+    and the state line under the stats is ``! <size> would clobber source —
     abort on export`` with ``<size>`` = ``fmtB`` of the engine detector's count
     (canon R-SEG-PREV.7), not the GUARD chip.
 
@@ -455,14 +455,14 @@ def test_r_seg_prev_7_f23_scene_state_line_is_the_clobber_line(tmp_path: Path) -
     assert guard is True, "the scene's span guard must fire (the priority case)"
     assert plan_conflicts == conflicts
     assert lines[0].startswith("packed 1.26 MiB  ·  span 9.20 MiB  ·  fill "), lines
-    assert lines[1] == f"⚠ {fmtB(conflicts)} would clobber source — abort on export", lines
+    assert lines[1] == f"! {fmtB(conflicts)} would clobber source — abort on export", lines
 
 
 def test_r_seg_prev_7_8_state_line_priority_conflict_over_guard(tmp_path: Path) -> None:
     """The small guard scene, join fill: (a) guard and 4 conflict bytes -> the
-    state line is exactly ``⚠ 4 B would clobber source — abort on export``
+    state line is exactly ``! 4 B would clobber source — abort on export``
     (R-SEG-PREV.7); (b) the same scene without the conflict range -> exactly
-    ``⚠ GUARD  <fmtB(span)> span — e will ask`` (R-SEG-PREV.8: guard and no
+    ``! GUARD  <fmtB(span)> span — e will ask`` (R-SEG-PREV.8: guard and no
     conflict byte).
 
     Why: the canon orders the two lines (a conflict hides the guard, never the
@@ -481,10 +481,10 @@ def test_r_seg_prev_7_8_state_line_priority_conflict_over_guard(tmp_path: Path) 
 
     guard, conflicts, span, lines = asyncio.run(drive(True))
     assert (guard, conflicts, span) == (True, 4, GUARD_SCENE_SPAN)
-    assert lines[1] == "⚠ 4 B would clobber source — abort on export", lines
+    assert lines[1] == "! 4 B would clobber source — abort on export", lines
     guard, conflicts, span, lines = asyncio.run(drive(False))
     assert (guard, conflicts, span) == (True, 0, GUARD_SCENE_SPAN)
-    assert lines[1] == f"⚠ GUARD  {fmtB(GUARD_SCENE_SPAN)} span — e will ask", lines
+    assert lines[1] == f"! GUARD  {fmtB(GUARD_SCENE_SPAN)} span — e will ask", lines
 
 
 # ---------------------------------------------------------------------------
@@ -543,7 +543,7 @@ def test_r_seg_prev_at_f23_scene_by_palette_and_keys_refuses_export(tmp_path: Pa
     image; Split / Join / Export opened from the palette (``ctrl+k``, the name,
     ``enter``); ``range_00`` and ``range_02`` ticked with ``space`` / ``down``;
     ``m`` and ``g`` -> the stats line ``packed 1.26 MiB  ·  span 9.20 MiB  ·
-    fill <pct>%`` and the state line ``⚠ <size> would clobber source — abort
+    fill <pct>%`` and the state line ``! <size> would clobber source — abort
     on export``; then ``e`` -> nothing written, the window not armed, the state
     line unchanged. 1 of 1.
 
@@ -555,7 +555,7 @@ def test_r_seg_prev_at_f23_scene_by_palette_and_keys_refuses_export(tmp_path: Pa
     packed = 0x10000 + (0x931FC0 - 0x800000)
     span = 0x931FC0
     stats = f"packed {fmtB(packed)}  ·  span {fmtB(span)}  ·  fill {100 * (span - packed - conflicts) / span:.2f}%"
-    clobber = f"⚠ {fmtB(conflicts)} would clobber source — abort on export"
+    clobber = f"! {fmtB(conflicts)} would clobber source — abort on export"
 
     async def drive():
         app = S19TuiApp(base_dir=tmp_path)
@@ -581,7 +581,7 @@ def test_r_seg_prev_at_f23_scene_by_palette_and_keys_refuses_export(tmp_path: Pa
 def test_r_seg_prev_at_guard_scene_e_asks_disarms_and_confirms_by_keys(tmp_path: Path) -> None:
     """Black-box (audit AT 7b; R-SEG-PREV.8, LLR-135.5): the small guard scene
     without a conflict, opened from the palette, ``range_00`` and ``range_01``
-    ticked by keys, ``m``, ``g`` -> ``⚠ GUARD  <span> span — e will ask``;
+    ticked by keys, ``m``, ``g`` -> ``! GUARD  <span> span — e will ask``;
     ``e`` -> ``... — e again to confirm`` and nothing written; ``f`` (a state
     change) cancels -> ``... — e will ask``; ``e``, ``e`` -> the export is
     written (files named ``guard_joined.*``). 1 of 1.
@@ -589,7 +589,7 @@ def test_r_seg_prev_at_guard_scene_e_asks_disarms_and_confirms_by_keys(tmp_path:
     Why: the guard's two-step is the operator's confirm and cancel; the reorder
     of C-1 must keep it for a plan with no conflict. Negative control: the guard
     branch moved below a check that always fires -> no "e again" -> RED."""
-    chip = f"⚠ GUARD  {fmtB(GUARD_SCENE_SPAN)} span"
+    chip = f"! GUARD  {fmtB(GUARD_SCENE_SPAN)} span"
 
     async def drive():
         app = S19TuiApp(base_dir=tmp_path)

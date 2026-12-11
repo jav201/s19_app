@@ -264,7 +264,7 @@ def test_r_seg_prev_20_join_fill_in_the_f23_scene_within_2_5_s(tmp_path: Path) -
     and ``range_02`` ticked, ``m`` pressed (join, concat), then ``g`` (clock
     starts at the press): the first update of ``#sje_stats`` after it comes within
     ``timing_bound(2.5)``. The stats line is ``packed 1.26 MiB  ·  span 9.20 MiB
-    ·  fill <pct>%`` and the state line is ``⚠ <size> would clobber source —
+    ·  fill <pct>%`` and the state line is ``! <size> would clobber source —
     abort on export`` (canon R-SEG-PREV.7; E5 corrective C-1), with ``<pct>``
     and ``<size>`` derived from the engine detector's count (fill = span -
     packed - conflict bytes).
@@ -287,7 +287,7 @@ def test_r_seg_prev_20_join_fill_in_the_f23_scene_within_2_5_s(tmp_path: Path) -
     # OR-1 / E4-F1, fixed by E5 corrective C-1: canon R-SEG-PREV.7 / .8 put the
     # "would clobber source" line first when a conflict byte exists (conflicts
     # > 0 here, and the span guard also fires), so the arm pins the canon line.
-    state_line = f"⚠ {fmtB(conflicts)} would clobber source — abort on export"
+    state_line = f"! {fmtB(conflicts)} would clobber source — abort on export"
     assert stats_line.startswith("packed 1.26 MiB  ·  span 9.20 MiB")
 
     async def arm() -> Tuple[float, str, Tuple[str, str, set]]:

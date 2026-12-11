@@ -505,7 +505,7 @@ EXPECTED_RAIL = [
     ("diff", "⏚", "D"),
     ("flow", "✦", "F"),
     ("flow_execution", "▶", ">"),
-    ("checks", "☑", "C"),
+    ("checks", "▪", "C"),
     ("crc_designer", "⊕", "R"),
 ]
 

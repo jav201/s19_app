@@ -85,8 +85,8 @@ VIEWS = {"main": MAIN, "a2l": ALT, "mac": MAC}
 FIXTURE_ROW = "FF FF FF AA FF FF FF FF"  # fixture three, 0x8013 = AA, row 0x8010
 BAND_ONE = [("data", 8), ("fill", 11), ("conflict", 1), ("fill", 12), ("data", 8)]
 BAND_TWO = [("data", 8), ("fill", 13), ("conflict", 2), ("fill", 9), ("data", 8)]
-CLOBBER_ONE = "⚠ 1 B would clobber source — abort on export"
-CLOBBER_TWO = "⚠ 2 B would clobber source — abort on export"
+CLOBBER_ONE = "! 1 B would clobber source — abort on export"
+CLOBBER_TWO = "! 2 B would clobber source — abort on export"
 WILL_ASK = "— e will ask"
 AGAIN = "— e again to confirm"
 
@@ -1374,7 +1374,7 @@ def test_r_seg_prev_21_1_preview_follows_a_save_project_commit(tmp_path: Path) -
     = ``BB``, ``0x8016`` = ``CC`` loaded, not applied; Split / Join displayed,
     join fill, pad ``0xFF``, ranges 0 and 2 ticked; Save project confirmed ->
     band ``data 8 . fill 13 . conflict 2 . fill 9 . data 8`` and the state line
-    ``⚠ 2 B would clobber source — abort on export``.
+    ``! 2 B would clobber source — abort on export``.
 
     Why: the commit re-derives the image in place and a preview that keeps
     the old plan shows the wrong conflict (base: ``conflict 1`` at ``0x8013``).
@@ -1403,7 +1403,7 @@ def test_r_seg_prev_21_2_hidden_write_shows_on_the_next_open(tmp_path: Path) -> 
     0 and 2 ticked) and closed with Esc; key ``6``, ``0x8013`` = ``AA``
     applied; the palette opens the window -> the band holds ``conflict 1`` at
     offset 19 (``data 8 . fill 11 . conflict 1 . fill 12 . data 8``) and the
-    state line ``⚠ 1 B would clobber source — abort on export``, with the two
+    state line ``! 1 B would clobber source — abort on export``, with the two
     ticks kept.
 
     Why: a write while hidden must show on the next open; the hidden notice
@@ -1495,7 +1495,7 @@ async def guard_scene(pilot, app, log, tmp_path: Path):
     await tick_by_keys(pilot, app, [0, 1])
     await wait_until(
         pilot,
-        lambda: state_line(app).startswith("⚠ GUARD") and state_line(app).endswith(WILL_ASK),
+        lambda: state_line(app).startswith("! GUARD") and state_line(app).endswith(WILL_ASK),
         lambda: f"precondition: state {stats_lines(app)!r}",
     )
     await pilot.press("e")
@@ -1532,7 +1532,7 @@ def test_r_seg_exp_15_1_save_project_commit_disarms_the_confirm(tmp_path: Path) 
             lambda: f"the commit did not disarm: {stats_lines(app)!r}",
             timeout=FIX_WAIT,
         )
-        assert state_line(app).startswith("⚠ GUARD"), stats_lines(app)
+        assert state_line(app).startswith("! GUARD"), stats_lines(app)
         await pilot.press("e")
         await wait_until(
             pilot,
@@ -1569,7 +1569,7 @@ def test_r_seg_exp_15_2_hidden_write_disarms_the_confirm(tmp_path: Path) -> None
             lambda: f"the reopen shows an armed confirm: {stats_lines(app)!r}",
             timeout=FIX_WAIT,
         )
-        assert state_line(app).startswith("⚠ GUARD"), stats_lines(app)
+        assert state_line(app).startswith("! GUARD"), stats_lines(app)
         await pilot.press("e")
         await wait_until(
             pilot,
