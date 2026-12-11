@@ -1,0 +1,63 @@
+/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 47 items
+
+tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev PASSED [  2%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_1_a2l_switch_lands_on_page_prev_narrow PASSED [  4%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_2_a2l_pgdn_pgup_immediate_paging PASSED [  6%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_3a_and_3b_burst_and_unload_all_rehome PASSED [  8%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_4_flow_css_isolation_and_prefix_guards PASSED [ 10%]
+tests/test_batch_c_focus_and_css.py::test_r_bc_5_static_hygiene_and_py311_ast PASSED [ 12%]
+tests/test_b101_inc11_acceptance.py::test_at_i11_5_curve_description_index_note_once PASSED [ 14%]
+tests/test_b97_flow_builder.py::test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped PASSED [ 17%]
+tests/test_b101_unload_focus.py::test_r_shell_focus_2_1_key_2_lands_on_the_a2l_window_help_chip PASSED [ 19%]
+tests/test_b101_unload_focus.py::test_r_shell_focus_2_5_every_rail_key_lands_on_its_target[a2l] PASSED [ 21%]
+tests/test_b101_unload_focus.py::test_r_shell_focus_2_7_the_later_of_two_rail_keys_wins PASSED [ 23%]
+tests/test_b101_unload_focus.py::test_r_shell_focus_2_8_a_rail_key_in_an_unload_burst_lands_on_the_switch_landing[a2l] PASSED [ 25%]
+tests/test_b101_unload_focus.py::test_r_shell_focus_2_8_a_rail_key_in_an_unload_burst_lands_on_the_switch_landing[mac] PASSED [ 27%]
+tests/test_b101_unload_focus.py::test_r_shell_focus_4_2_unload_all_keeps_a_rail_items_focus PASSED [ 29%]
+tests/test_id_registry.py::test_tc600_g1_every_named_node_id_is_registered PASSED [ 31%]
+tests/test_id_registry.py::test_tc601_g2_live_entries_name_existing_nodes PASSED [ 34%]
+tests/test_id_registry.py::test_tc602_g3_every_citation_is_registered PASSED [ 36%]
+tests/test_id_registry.py::test_tc604_g5_grammar_holds_or_is_registered_legacy PASSED [ 38%]
+tests/test_id_registry.py::test_tc605_g6_normalized_keys_are_unique PASSED [ 40%]
+tests/test_id_registry.py::test_tc606_g7_no_stem_exceeds_the_high_water_mark PASSED [ 42%]
+tests/test_id_registry.py::test_tc607_scanned_corpus_matches_the_declared_bound PASSED [ 44%]
+tests/test_id_registry.py::test_tc608_tokenizer_and_normalizer_edge_cases PASSED [ 46%]
+tests/test_id_registry.py::test_tc609_registry_file_is_well_formed PASSED [ 48%]
+tests/test_id_registry.py::test_tc610_reservations_are_recorded_and_respected PASSED [ 51%]
+tests/test_id_registry.py::test_at280_registry_and_repository_agree_in_both_directions PASSED [ 53%]
+tests/test_id_registry.py::test_at281_every_guard_rule_can_fail PASSED   [ 55%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_1_zero_screen_padding_and_hidden_header PASSED [ 57%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_1_idle_status_ribbon_is_one_row_bar_hidden PASSED [ 59%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_2_busy_inline_bar_fits_80_cols_zero_jump PASSED [ 61%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_2_3_last_end_busy_hides_bar_overlap_and_stale_guarded PASSED [ 63%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_1_log_drawer_click_and_ctrl_j_toggle_and_input_safe PASSED [ 65%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_3_2_escape_collapses_drawer_with_modal_dropdown_precedence PASSED [ 68%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_4_hostile_log_text_scrubbed_on_compositor_and_count_toggle PASSED [ 70%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_5_issues_80x24_compact_filters_and_visible_rows PASSED [ 72%]
+tests/test_u1_inc1_shell_chrome.py::test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards PASSED [ 74%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved PASSED [ 76%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable PASSED [ 78%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_8_2_top_menubar_responsive_80_col_crumb_folder_and_dropdown PASSED [ 80%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_9_no_hidden_rail_or_zero_area_subview_focus_leaks PASSED [ 82%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls PASSED [ 85%]
+tests/test_u1_inc2_focus_chrome.py::test_r_u1_11_css_append_only_c7_c17_and_zero_new_attrs PASSED [ 87%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_1_a2l_compact_two_row_filter_bar_zero_clip PASSED [ 89%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_2_cdfx_two_row_actions_zero_clip_and_path_focus PASSED [ 91%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_3_full_cal_scrollable_80x24_and_path_tail_cursor PASSED [ 93%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_4_disabled_pagination_chips_meet_wcag_contrast PASSED [ 95%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_5_memory_map_focus_zero_shift_and_band_clicks PASSED [ 97%]
+tests/test_u2_inc1_layout_contrast_map.py::test_r_u2_6_css_append_only_c7_zero_hex_and_tui_lint PASSED [100%]
+
+======================== 47 passed in 386.03s (0:06:26) ========================
+tui_lint: 0 error(s), 0 warning(s)

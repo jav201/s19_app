@@ -1717,12 +1717,13 @@ def _css_rules(text: str) -> list:
 
 
 def test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped() -> None:
-    """Design guard (Inc-5 item (6)): ``.flow-name-strip``, the five ``.sev-*``
-    rules, ``.modal-hint`` and the unscoped ``.patch-docked-row,
-    .patch-docked-group`` rule are byte-equal to ``09e44de``; every selector of
-    the ``/* batch-97 flow_builder */`` section starts with ``#flow_panel`` or
-    ``#screen_flow``; and no selector anywhere names a ``#flow_`` id without
-    that root.
+    """Design guard (Inc-5 item (6); updated Batch C Inc 1, R-E1-1 / R-E3-3 / E5-F3):
+    ``.flow-name-strip``, the five ``.sev-*`` rules, ``.modal-hint`` and the
+    unscoped ``.patch-docked-row, .patch-docked-group`` rule are byte-equal to
+    ``09e44de``; every selector of the ``/* batch-97 flow_builder */`` section
+    starts with ``#flow_panel`` or ``#screen_flow`` (on a CSS token boundary);
+    and no selector anywhere names a ``#flow_`` id outside that root except
+    ``FlowBlockEditScreen.compose()``'s AST-verified ``#flow_edit_rpt_*`` modal IDs.
 
     Why: ``.flow-name-strip`` also paints Flow Execution's ``#fx_name_strip``;
     the others paint every screen. RED by mutation: ``.flow-name-strip {
@@ -1748,7 +1749,51 @@ def test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped() -> None:
         section = section[: following.start()]
     selectors = [s for sels, _b in _css_rules("/*" + section) for s in sels]
     assert len(selectors) >= 20, len(selectors)
-    rooted = ("#flow_panel", "#screen_flow")
-    assert [s for s in selectors if not s.startswith(rooted)] == []
-    stray = [s for sels, _b in _css_rules(text) for s in sels if "#flow_" in s and not s.startswith(rooted)]
+    rooted_rx = re.compile(r"^#(?:flow_panel|screen_flow)(?=$|[\s.:>#~+\[])")
+    assert [s for s in selectors if not rooted_rx.match(s)] == []
+    stray_candidates = [s for sels, _b in _css_rules(text) for s in sels if "#flow_" in s and not rooted_rx.match(s)]
+    # Batch C Inc 1 (R-E1-1 / R-E3-3 / E5-F3): FlowBlockEditScreen (ModalScreen, root #block_edit_dialog)
+    # composes #flow_edit_rpt_* IDs outside #flow_panel/#screen_flow. Extract those exact IDs via
+    # AST from FlowBlockEditScreen.compose() and admit ONLY selectors rooted at an allowlisted ID
+    # whose every #flow_* token (including hyphens) belongs to that allowlist.
+    import ast
+
+    screens_src = (REPO_ROOT / "s19_app/tui/screens.py").read_text(encoding="utf-8")
+    screens_ast = ast.parse(screens_src)
+    modal_cls = next(
+        n for n in screens_ast.body if isinstance(n, ast.ClassDef) and n.name == "FlowBlockEditScreen"
+    )
+    compose_fn = next(n for n in modal_cls.body if isinstance(n, ast.FunctionDef) and n.name == "compose")
+    modal_rpt_ids = frozenset(
+        kw.value.value
+        for node in ast.walk(compose_fn)
+        if isinstance(node, ast.Call)
+        for kw in node.keywords
+        if kw.arg == "id"
+        and isinstance(kw.value, ast.Constant)
+        and isinstance(kw.value.value, str)
+        and kw.value.value.startswith("flow_edit_rpt_")
+    )
+    assert len(modal_rpt_ids) >= 9, sorted(modal_rpt_ids)
+    modal_root_rx = re.compile(r"^#(flow_edit_rpt_[A-Za-z0-9_]+)(?=$|[\s.:>#~+\[])")
+    any_flow_id_rx = re.compile(r"#(flow_[A-Za-z0-9_-]+)")
+
+    def _is_verified_modal_rpt_selector(sel: str) -> bool:
+        m = modal_root_rx.match(sel)
+        fids = any_flow_id_rx.findall(sel)
+        return m is not None and m.group(1) in modal_rpt_ids and bool(fids) and all(f in modal_rpt_ids for f in fids)
+
+    # Negative controls: unscoped screen ID, invented modal ID, compound, hyphen, prefix & non-root stay rejected.
+    for bad_sel in (
+        "#flow_result",
+        "#flow_edit_rpt_fake",
+        "#flow_edit_rpt_zones #flow_result",
+        "#flow_edit_rpt_zones_extra",
+        "#flow_edit_rpt_zones #flow_edit_rpt_left-evil",
+        "#flow_result #flow_edit_rpt_zones",
+    ):
+        assert not _is_verified_modal_rpt_selector(bad_sel), bad_sel
+    assert not rooted_rx.match("#flow_panel_fake")
+
+    stray = [s for s in stray_candidates if not _is_verified_modal_rpt_selector(s)]
     assert stray == [], stray

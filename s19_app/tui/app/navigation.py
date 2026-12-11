@@ -1399,8 +1399,10 @@ class NavigationMixin:
               reads ``_active_screen_key``) and lands via
               ``Screen.set_focus``; otherwise the focus stays. A window
               switch to a window of ``_SWITCH_LANDING_TARGETS`` lands on
-              that widget while it is shown (E4-R4: A2L, the ``?`` chip;
-              E4-R6: MAC, the Page Prev button).
+              that widget while it is shown (Batch C Inc 1 R-BC.1: A2L,
+              the Page Prev button; E4-R6: MAC, the Page Prev button) and
+              scrolls it visibly into any nested scrollable parent
+              (``R-E3-1``).
             - Records a landing that missed the declared target
               (``_note_focus_landing``, E4-R3).
 
@@ -1463,6 +1465,25 @@ class NavigationMixin:
             target.screen.set_focus(target)
         except Exception:
             return
+        def _reveal_landed(w: Widget = target) -> None:
+            try:
+                if (
+                    not self._load_tree_gone()
+                    and w.is_attached
+                    and self.default_screen.focused is w
+                ):
+                    w.scroll_visible(animate=False)
+            except Exception:
+                pass
+
+        try:
+            target.scroll_visible(animate=False)
+        except Exception:
+            pass
+        try:
+            self.call_after_refresh(_reveal_landed)
+        except Exception:
+            pass
         self._note_focus_landing(target)
 
     def action_open_settings_menu(self) -> None:

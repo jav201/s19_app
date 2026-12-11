@@ -2,3 +2,5 @@ E0 | Opus | Batch C plan & 2-increment split approved by operator
 E1 Inc1 | Opus | R-BC.1..R-BC.4 strict EARS authored; R-E1-1 recorded (styles.tcss preserved)
 E2 Inc1 | Opus | Code-Wire v3.2 delta graph authored (codewire_lint exit 0)
 E3 Inc1 | research-subagent | NO-GO (1 BLOCKER, 4 MAJOR, 3 MINOR, 3 PASS) -> R-E3-1..R-E3-8 folded (2/4 source files: core.py + navigation.py; FlowBlockEditScreen AST allowlist; R-BC.3a/3b & R-BC.5 split)
+E4 Inc1 | Opus | RED 5F/1P -> GREEN 47/47 + tui_lint 0E/0W -> 12/12 semantic mutants KILLED (0 SURVIVED)
+E5 Inc1 | research-subagent | Initial NO-GO (0B/3M/5m) -> all 8 closed (recheck 19/19, 12/12 mutants KILLED) -> Final Verdict: PASS (0B/0M/0m), trace_check 0 gap(s)
