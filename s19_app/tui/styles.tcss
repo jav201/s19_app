@@ -5513,3 +5513,104 @@ EmptyStatePanel:focus {
 #patch_editor_panel #patch_inspector.-expanded {
     height: 13;
 }
+
+/* R-BE.1a..R-BE.4b: Flow modal inputs, scrollable chooser, report presets, palette & fx_set_row */
+#block_edit_dialog .flow-edit-line {
+    height: auto;
+    min-height: 1;
+    align-vertical: middle;
+}
+
+#block_edit_dialog .flow-edit-line Input {
+    border: none;
+    height: 1;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#block_edit_dialog .flow-edit-line Input:focus {
+    border: none;
+    background: $rule;
+    color: $fg-base;
+}
+
+#file_ref_dialog {
+    width: 78%;
+    min-width: 60;
+    max-width: 96;
+    height: 90%;
+    max-height: 92%;
+}
+
+#file_ref_dialog .file-ref-candidates {
+    height: 1fr;
+    min-height: 5;
+    overflow-y: auto;
+}
+
+#file_ref_dialog .file-ref-external {
+    height: auto;
+    min-height: 2;
+    padding: 1 1 0 1;
+    align-vertical: middle;
+}
+
+#file_ref_dialog .file-ref-external Input {
+    border: none;
+    height: 1;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#file_ref_dialog .file-ref-external Input:focus {
+    border: none;
+    background: $rule;
+    color: $fg-base;
+}
+
+#file_ref_dialog .file-ref-external Button {
+    border: none;
+    height: 1;
+    min-height: 1;
+    min-width: 8;
+    width: auto;
+    padding: 0 1;
+    background: $bg-panel;
+    color: $accent-calm;
+}
+
+#file_ref_dialog .file-ref-external Button:focus {
+    text-style: bold reverse;
+}
+
+#flow_edit_rpt_left {
+    width: 22;
+}
+
+#flow_edit_rpt_right {
+    width: 26;
+}
+
+#flow_edit_rpt_presets {
+    height: auto;
+    min-height: 1;
+    overflow-x: auto;
+    scrollbar-size-horizontal: 1;
+}
+
+#flow_edit_rpt_presets Button {
+    padding: 0;
+}
+
+#flow_panel #flow_palette {
+    height: auto;
+    min-height: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-size-horizontal: 1;
+}
+
+#fx_panel #fx_set_row {
+    height: auto;
+    min-height: 1;
+}

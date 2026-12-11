@@ -1,0 +1,624 @@
+/home/<user>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFFFFFFFFFFFFFFF                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_r_be_1a_all_8_block_kinds_inputs_paint_visibly[80x24] __________
+tests/test_batch_e_inc1_flow_usability.py:116: in test_r_be_1a_all_8_block_kinds_inputs_paint_visibly
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:102: in _run
+    assert inp.content_size.height >= 1, (
+E   AssertionError: (80, 24) source #flow_edit_ref: content height collapsed (Size(width=21, height=0))
+E   assert 0 >= 1
+E    +  where 0 = Size(width=21, height=0).height
+E    +    where Size(width=21, height=0) = OsClipboardInput(id='flow_edit_ref', classes='-textual-compact -valid').content_size
+_________ test_r_be_1a_all_8_block_kinds_inputs_paint_visibly[120x30] __________
+tests/test_batch_e_inc1_flow_usability.py:116: in test_r_be_1a_all_8_block_kinds_inputs_paint_visibly
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:102: in _run
+    assert inp.content_size.height >= 1, (
+E   AssertionError: (120, 30) source #flow_edit_ref: content height collapsed (Size(width=49, height=0))
+E   assert 0 >= 1
+E    +  where 0 = Size(width=49, height=0).height
+E    +    where Size(width=49, height=0) = OsClipboardInput(id='flow_edit_ref', classes='-textual-compact -valid').content_size
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds1 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds1/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds1/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds1/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.317 has_mac=False precomputed=True
+_________ test_r_be_1a_all_8_block_kinds_inputs_paint_visibly[136x48] __________
+tests/test_batch_e_inc1_flow_usability.py:116: in test_r_be_1a_all_8_block_kinds_inputs_paint_visibly
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:102: in _run
+    assert inp.content_size.height >= 1, (
+E   AssertionError: (136, 48) source #flow_edit_ref: content height collapsed (Size(width=60, height=0))
+E   assert 0 >= 1
+E    +  where 0 = Size(width=60, height=0).height
+E    +    where Size(width=60, height=0) = OsClipboardInput(id='flow_edit_ref', classes='-textual-compact -valid').content_size
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds2 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds2/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds2/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds2/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_1a_all_8_block_kinds2/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.479 has_mac=False precomputed=True
+________ test_r_be_1b_external_step_mode_updates_label_and_placeholder _________
+tests/test_batch_e_inc1_flow_usability.py:157: in test_r_be_1b_external_step_mode_updates_label_and_placeholder
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:138: in _run
+    lbl = modal.query_one(".flow-edit-ext-instruction-label", Label)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1533: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '.flow-edit-ext-instruction-label' on FlowBlockEditScreen()
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_1b_external_step_mod0 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_1b_external_step_mod0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_1b_external_step_mod0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_1b_external_step_mod0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_1b_external_step_mod0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.374 has_mac=False precomputed=True
+____ test_r_be_2a_file_ref_chooser_scrollable_and_unclipped_20_files[80x24] ____
+tests/test_batch_e_inc1_flow_usability.py:208: in test_r_be_2a_file_ref_chooser_scrollable_and_unclipped_20_files
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:177: in _run
+    scroll_box = modal.query_one("#file_ref_candidates", VerticalScroll)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#file_ref_candidates' on FileRefChooserScreen()
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_0 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.378 has_mac=False precomputed=True
+___ test_r_be_2a_file_ref_chooser_scrollable_and_unclipped_20_files[120x30] ____
+tests/test_batch_e_inc1_flow_usability.py:208: in test_r_be_2a_file_ref_chooser_scrollable_and_unclipped_20_files
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:177: in _run
+    scroll_box = modal.query_one("#file_ref_candidates", VerticalScroll)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#file_ref_candidates' on FileRefChooserScreen()
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_1 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_1/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_1/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_1/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.391 has_mac=False precomputed=True
+___ test_r_be_2a_file_ref_chooser_scrollable_and_unclipped_20_files[136x48] ____
+tests/test_batch_e_inc1_flow_usability.py:208: in test_r_be_2a_file_ref_chooser_scrollable_and_unclipped_20_files
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:177: in _run
+    scroll_box = modal.query_one("#file_ref_candidates", VerticalScroll)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#file_ref_candidates' on FileRefChooserScreen()
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_2 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_2/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_2/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_2/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2a_file_ref_chooser_2/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.415 has_mac=False precomputed=True
+_________ test_r_be_2b_file_ref_chooser_enter_submits_external_import __________
+tests/test_batch_e_inc1_flow_usability.py:242: in test_r_be_2b_file_ref_chooser_enter_submits_external_import
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:233: in _run
+    assert "empty" in _painted(app, modal.query_one("#file_ref_status", Static)).lower()
+E   AssertionError: assert 'empty' in ''
+E    +  where '' = <built-in method lower of str object at 0x5f20c74d44d0>()
+E    +    where <built-in method lower of str object at 0x5f20c74d44d0> = ''.lower
+E    +      where '' = _painted(S19TuiApp(title='Hex Edit Tool', classes={'-dark-mode'}, pseudo_classes={'dark', 'focus'}), Static(id='file_ref_status', classes='sev-warning'))
+E    +        where Static(id='file_ref_status', classes='sev-warning') = query_one('#file_ref_status', Static)
+E    +          where query_one = FileRefChooserScreen().query_one
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_2b_file_ref_chooser_0 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_2b_file_ref_chooser_0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2b_file_ref_chooser_0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_2b_file_ref_chooser_0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2b_file_ref_chooser_0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.399 has_mac=False precomputed=True
+_____ test_r_be_2c_project_patches_checks_and_workarea_patches_candidates ______
+tests/test_batch_e_inc1_flow_usability.py:281: in test_r_be_2c_project_patches_checks_and_workarea_patches_candidates
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:265: in _run
+    assert "patches/cal.json" in proj_refs
+E   AssertionError: assert 'patches/cal.json' in {'baseline.chk.json', 'calib_hotfix.json', 'crc.json', 'prg.s19'}
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_2c_project_patches_c0 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_2c_project_patches_c0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2c_project_patches_c0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_2c_project_patches_c0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2c_project_patches_c0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.414 has_mac=False precomputed=True
+_____________ test_r_be_2d_symlinked_patches_checks_omitted_safely _____________
+tests/test_batch_e_inc1_flow_usability.py:320: in test_r_be_2d_symlinked_patches_checks_omitted_safely
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:311: in _run
+    assert "patches/good.json" in names
+E   AssertionError: assert 'patches/good.json' in ('baseline.chk.json', 'calib_hotfix.json', 'crc.json', 'prg.s19')
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_2d_symlinked_patches0 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_2d_symlinked_patches0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2d_symlinked_patches0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_2d_symlinked_patches0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_2d_symlinked_patches0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.406 has_mac=False precomputed=True
+___ test_r_be_3a_report_matrix_checkboxes_paint_literally_and_zero_upstream ____
+tests/test_batch_e_inc1_flow_usability.py:360: in test_r_be_3a_report_matrix_checkboxes_paint_literally_and_zero_upstream
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:343: in _run
+    assert "[x]" in painted, f"[x] checkboxes stripped by markup:\n{painted}"
+E   AssertionError: [x] checkboxes stripped by markup:
+E      In  # Op        Ledger  Details  Verdicts  Bytes 
+E          #1 ◉ LOAD                    [ ]       [ ]   
+E          #2 ✓ CHECK                                   
+E                                              ▊        
+E   assert '[x]' in ' In  # Op        Ledger  Details  Verdicts  Bytes \n     #1 ◉ LOAD                    [ ]       [ ]   \n     #2 ✓ CHECK                                   \n                                         ▊        '
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_3a_report_matrix_che0 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_3a_report_matrix_che0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_3a_report_matrix_che0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_3a_report_matrix_che0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_3a_report_matrix_che0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.411 has_mac=False precomputed=True
+_ test_r_be_3b_report_feeder_and_contract_preserve_newlines_and_scrub_hostile __
+tests/test_batch_e_inc1_flow_usability.py:367: in test_r_be_3b_report_feeder_and_contract_preserve_newlines_and_scrub_hostile
+    assert helper is not None, "_safe_multiline_text helper missing"
+E   AssertionError: _safe_multiline_text helper missing
+E   assert None is not None
+_______ test_r_be_3c_report_presets_unclipped_120x30_and_reachable_80x24 _______
+tests/test_batch_e_inc1_flow_usability.py:450: in test_r_be_3c_report_presets_unclipped_120x30_and_reachable_80x24
+    asyncio.run(_run_120())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:420: in _run_120
+    assert presets.max_scroll_x == 0, f"Presets overflow at 120x30: max_scroll_x={presets.max_scroll_x}"
+E   AssertionError: Presets overflow at 120x30: max_scroll_x=12
+E   assert 12 == 0
+E    +  where 12 = Horizontal(id='flow_edit_rpt_presets').max_scroll_x
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_3c_report_presets_un0 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_3c_report_presets_un0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_3c_report_presets_un0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_3c_report_presets_un0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_3c_report_presets_un0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.420 has_mac=False precomputed=True
+_ test_r_be_4a_clickable_pipeline_cards_single_double_scroll_and_hostile_pick __
+tests/test_batch_e_inc1_flow_usability.py:458: in test_r_be_4a_clickable_pipeline_cards_single_double_scroll_and_hostile_pick
+    assert idx_fn is not None, "pipeline_card_index_at missing"
+E   AssertionError: pipeline_card_index_at missing
+E   assert None is not None
+____________ test_r_be_4b_block_label_palette_80x24_and_fx_set_row _____________
+tests/test_batch_e_inc1_flow_usability.py:595: in test_r_be_4b_block_label_palette_80x24_and_fx_set_row
+    asyncio.run(_run_narrow())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:560: in _run_narrow
+    assert "block #" in labels and "copy block #" not in labels, labels
+E   AssertionError: ['copy block #']
+E   assert ('block #' in ['copy block #'])
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_4b_block_label_palet0 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_4b_block_label_palet0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_4b_block_label_palet0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.002
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_4b_block_label_palet0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_4b_block_label_palet0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.398 has_mac=False precomputed=True
+_________ test_r_be_5_load_and_save_flow_enter_preserves_single_click __________
+tests/test_batch_e_inc1_flow_usability.py:660: in test_r_be_5_load_and_save_flow_enter_preserves_single_click
+    asyncio.run(_run())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc1_flow_usability.py:616: in _run
+    assert got_load == ["alpha"]
+E   AssertionError: assert [] == ['alpha']
+E     
+E     Right contains one more item: 'alpha'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-935/test_r_be_5_load_and_save_flow0 workarea=/tmp/pytest-of-<user>/pytest-935/test_r_be_5_load_and_save_flow0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-935/test_r_be_5_load_and_save_flow0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.002
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-935/test_r_be_5_load_and_save_flow0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-935/test_r_be_5_load_and_save_flow0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.185 has_mac=False precomputed=True
+_________________ test_r_be_inc1_static_hygiene_and_css_guards _________________
+tests/test_batch_e_inc1_flow_usability.py:678: in test_r_be_inc1_static_hygiene_and_css_guards
+    assert "#block_edit_dialog .flow-edit-line Input" in tail
+E   AssertionError: assert '#block_edit_dialog .flow-edit-line Input' in ''
+=========================== short test summary info ============================
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_1a_all_8_block_kinds_inputs_paint_visibly[80x24]
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_1a_all_8_block_kinds_inputs_paint_visibly[120x30]
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_1a_all_8_block_kinds_inputs_paint_visibly[136x48]
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_1b_external_step_mode_updates_label_and_placeholder
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_2a_file_ref_chooser_scrollable_and_unclipped_20_files[80x24]
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_2a_file_ref_chooser_scrollable_and_unclipped_20_files[120x30]
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_2a_file_ref_chooser_scrollable_and_unclipped_20_files[136x48]
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_2b_file_ref_chooser_enter_submits_external_import
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_2c_project_patches_checks_and_workarea_patches_candidates
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_2d_symlinked_patches_checks_omitted_safely
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_3a_report_matrix_checkboxes_paint_literally_and_zero_upstream
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_3b_report_feeder_and_contract_preserve_newlines_and_scrub_hostile
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_3c_report_presets_unclipped_120x30_and_reachable_80x24
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_4a_clickable_pipeline_cards_single_double_scroll_and_hostile_pick
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_4b_block_label_palette_80x24_and_fx_set_row
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_5_load_and_save_flow_enter_preserves_single_click
+FAILED tests/test_batch_e_inc1_flow_usability.py::test_r_be_inc1_static_hygiene_and_css_guards
+17 failed in 34.52s

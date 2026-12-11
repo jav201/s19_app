@@ -1533,12 +1533,25 @@ class SaveFlowScreen(ModalScreen[Optional[str]]):
         )
 
     def on_mount(self) -> None:
-        self.query_one("#flow_save_name", Input).value = self.default_name
+        inp = self.query_one("#flow_save_name", Input)
+        inp.value = self.default_name
         self._refresh_overwrite_notice(self.default_name)
+        inp.focus()
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == "flow_save_name":
             self._refresh_overwrite_notice(event.value)
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        if event.input.id == "flow_save_name":
+            event.stop()
+            self._submit_name()
+
+    def _submit_name(self) -> None:
+        raw = self.query_one("#flow_save_name", Input).value.strip()
+        if not raw:
+            return
+        self.dismiss(raw)
 
     def _refresh_overwrite_notice(self, raw: str) -> None:
         """Show ``(overwrites existing)`` when the sanitised name already exists."""
@@ -1555,10 +1568,7 @@ class SaveFlowScreen(ModalScreen[Optional[str]]):
             self.action_cancel()
             return
         if event.button.id == "flow_save_ok":
-            raw = self.query_one("#flow_save_name", Input).value.strip()
-            if not raw:
-                return
-            self.dismiss(raw)
+            self._submit_name()
 
 
 class LoadFlowScreen(ModalScreen[Optional[str]]):
@@ -1608,6 +1618,24 @@ class LoadFlowScreen(ModalScreen[Optional[str]]):
             id="load_dialog",
             classes="modal-dialog",
         )
+
+    def on_mount(self) -> None:
+        flow_list = self.query_one("#flow_list", ListView)
+        if self.flows:
+            flow_list.index = 0
+        flow_list.focus()
+
+    def on_key(self, event: events.Key) -> None:
+        if (
+            event.key == "enter"
+            and isinstance(self.focused, ListView)
+            and self.focused.id == "flow_list"
+        ):
+            event.stop()
+            event.prevent_default()
+            selected = self.focused.highlighted_child
+            if selected is not None and selected.name is not None:
+                self.dismiss(selected.name)
 
     def action_cancel(self) -> None:
         """Escape and the Cancel button share this path (R-DLG.2)."""
@@ -1756,26 +1784,29 @@ class FileRefChooserScreen(ModalScreen[Optional[FileRefChoice]]):
             yield Static(
                 "CHOOSE INPUT FILE", classes="modal-title", markup=False
             )
-            pick_index = 0
-            for origin, title in self._SECTION_TITLES:
-                yield Static(
-                    title, classes="file-ref-section", markup=False
-                )
-                items = [c for c in self._candidates if c.origin == origin]
-                if not items:
+            with VerticalScroll(
+                id="file_ref_candidates", classes="file-ref-candidates"
+            ):
+                pick_index = 0
+                for origin, title in self._SECTION_TITLES:
                     yield Static(
-                        "(none)", classes="file-ref-none", markup=False
+                        title, classes="file-ref-section", markup=False
                     )
-                    continue
-                for candidate in items:
-                    button_id = f"file_ref_pick_{pick_index}"
-                    pick_index += 1
-                    self._pick_map[button_id] = candidate
-                    yield Button(
-                        Content(safe_text(candidate.label).plain),
-                        id=button_id,
-                        classes="file-ref-item",
-                    )
+                    items = [c for c in self._candidates if c.origin == origin]
+                    if not items:
+                        yield Static(
+                            "(none)", classes="file-ref-none", markup=False
+                        )
+                        continue
+                    for candidate in items:
+                        button_id = f"file_ref_pick_{pick_index}"
+                        pick_index += 1
+                        self._pick_map[button_id] = candidate
+                        yield Button(
+                            Content(safe_text(candidate.label).plain),
+                            id=button_id,
+                            classes="file-ref-item",
+                        )
             with Horizontal(classes="file-ref-external"):
                 yield Label(
                     "External path", classes="flow-field-label", markup=False
@@ -1799,21 +1830,29 @@ class FileRefChooserScreen(ModalScreen[Optional[FileRefChoice]]):
 
     # -- picking ----------------------------------------------------------------
 
+    def _submit_external_import(self) -> None:
+        raw = self.query_one("#flow_external_path_input", Input).value.strip()
+        if not raw:
+            self._paint_status(
+                "External path is empty — type a path or pick a candidate."
+            )
+            return
+        choice = self._import_source(Path(raw))
+        if choice is not None:
+            self.dismiss(choice)
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        if event.input.id == "flow_external_path_input":
+            event.stop()
+            self._submit_external_import()
+
     def on_button_pressed(self, event: Button.Pressed) -> None:
         button_id = event.button.id
         if button_id == "file_ref_cancel":
             self.dismiss(None)
             return
         if button_id == "flow_external_import":
-            raw = self.query_one("#flow_external_path_input", Input).value.strip()
-            if not raw:
-                self._paint_status(
-                    "External path is empty — type a path or pick a candidate."
-                )
-                return
-            choice = self._import_source(Path(raw))
-            if choice is not None:
-                self.dismiss(choice)
+            self._submit_external_import()
             return
         if button_id is not None and button_id.startswith("file_ref_pick_"):
             candidate = self._pick_map.get(button_id)
@@ -1887,6 +1926,11 @@ _RPT_KIND_GLYPHS = {
     BLOCK_EXTERNAL_STEP: ("»", "EXT-STEP"),
     BLOCK_REPORT: ("≡", "REPORT"),
 }
+
+
+def _safe_multiline_text(lines: Sequence[str]) -> Text:
+    """Scrub each line with ``safe_text`` while preserving line breaks as literal ``Text`` (R-BE.3b)."""
+    return Text("\n".join(safe_text(ln).plain for ln in lines))
 
 
 def _wire_dicts_to_preview_blocks(wire_list: Sequence[dict]) -> List[FlowBlock]:
@@ -2130,10 +2174,17 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
                         id="flow_edit_ext_mode",
                         compact=True,
                     )
-                noun = "command" if block.mode == EXTERNAL_MODE_TERMINAL else "instruction"
+                terminal = block.mode == EXTERNAL_MODE_TERMINAL
+                noun = "command" if terminal else "instruction"
+                inst_ph = (
+                    "the exact command run outside the app"
+                    if terminal
+                    else "what the human does"
+                )
                 yield from self._ref_row(
                     noun, block.instruction, "flow_edit_ext_instruction",
-                    "the exact command run outside the app",
+                    inst_ph,
+                    label_classes="flow-field-label flow-edit-ext-instruction-label",
                 )
                 yield from self._ref_row(
                     "log", block.log_ref, "flow_edit_ext_log", "log file (required)"
@@ -2199,7 +2250,7 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
 
     def _ref_row(
         self, label: str, value: str, input_id: str, placeholder: str,
-        *, browse: bool = False,
+        *, browse: bool = False, label_classes: str = "flow-field-label",
     ) -> ComposeResult:
         """One label + prefilled input row (the add-row vocabulary).
 
@@ -2211,7 +2262,7 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
         (batch-102 Inc 7, E3 ruling 2).
         """
         with Horizontal(classes="flow-edit-line"):
-            yield Label(label, classes="flow-field-label", markup=False)
+            yield Label(label, classes=label_classes, markup=False)
             yield OsClipboardInput(
                 value=safe_text(value).plain,
                 placeholder=placeholder,
@@ -2321,7 +2372,7 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
                     f"#{spec.block_num} {glyph} {short_kind:<9} {wire}"
                 )
         self.query_one("#flow_edit_rpt_feeder", Static).update(
-            safe_text("\n".join(feeder_lines))
+            _safe_multiline_text(feeder_lines)
         )
 
         # 2. Center zone — Per-Operation x Per-Facet Matrix
@@ -2332,14 +2383,14 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
                 spec.kind, ("·", spec.kind.upper())
             )
             fmap = spec.facet_map()
-            in_cell = "[x]" if spec.included else "[ ]"
+            in_cell = Text("[x]" if spec.included else "[ ]")
             cells = [
                 in_cell,
-                safe_text(f"#{spec.block_num} {glyph} {short_kind}").plain,
+                Text(safe_text(f"#{spec.block_num} {glyph} {short_kind}").plain),
             ]
             for facet in REPORT_FACETS:
                 active = spec.included and fmap.get(facet, False)
-                cells.append("[x]" if active else "[ ]")
+                cells.append(Text("[x]" if active else "[ ]"))
             matrix.add_row(*cells, key=str(spec.block_index))
         if restore_coord is not None and matrix.row_count > 0:
             r_idx = max(0, min(restore_coord[0], matrix.row_count - 1))
@@ -2378,7 +2429,7 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
             "Space/Enter toggles cell",
         ]
         self.query_one("#flow_edit_rpt_contract", Static).update(
-            safe_text("\n".join(contract_lines))
+            _safe_multiline_text(contract_lines)
         )
 
     def action_toggle_matrix_cell(self) -> None:
@@ -2439,6 +2490,16 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
     def on_select_changed(self, event: Select.Changed) -> None:
         if event.select.id == "flow_edit_rpt_format":
             self._refresh_report_f2_zones()
+        elif event.select.id == "flow_edit_ext_mode":
+            terminal = event.value == EXTERNAL_MODE_TERMINAL
+            self.query_one(".flow-edit-ext-instruction-label", Label).update(
+                "command" if terminal else "instruction"
+            )
+            self.query_one("#flow_edit_ext_instruction", Input).placeholder = (
+                "the exact command run outside the app"
+                if terminal
+                else "what the human does"
+            )
 
     def on_key(self, event: events.Key) -> None:
         if (

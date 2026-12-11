@@ -1,0 +1,5 @@
+E0 | Opus | Batch E plan (5 operator field usability & reporting increments) authored on feat/batch-e-field-usability-fixes (base main @ b9b4e7752)
+E1-E2 Inc1 | Opus | R-BE.1a..R-BE.5 strict EARS, test cases, and Code-Wire v3.2 delta graph authored (4/4 runtime source files: screens.py, flow_screens.py, app/flow.py, styles.tcss)
+E3 Inc1 | research-subagent | NO-GO (5 BLOCKER, 6 MAJOR, 3 MINOR, 5 PASS) -> R-E3-1..R-E3-14 folded (LoadFlowScreen Enter via on_key preserving test_b99_* click-then-OK, Batch D Inc 2 tail selector supersession, height auto on scrollable #flow_palette/#flow_edit_rpt_presets, left=22/right=26/padding=0 presets, height 90% + 1fr FileRefChooserScreen, _is_reparse_point & deps seam guards, try/int #flow_pick sync, _safe_multiline_text)
+E4 Inc1 | Opus | RED 17F -> GREEN 17/17 + 143 regression/law guards + 4 test_b99_* + codewire_lint 0 + tui_lint 0E/0W + trace_check E4 0 gaps -> 12/12 semantic mutants KILLED (0 SURVIVED)
+E5 Inc1 | research-subagent | Final Verdict: PASS (0B/0M/4m/10P); folded minor polish (fail-loud bd_proc assert, event.stop on SaveFlowScreen.on_input_submitted)
