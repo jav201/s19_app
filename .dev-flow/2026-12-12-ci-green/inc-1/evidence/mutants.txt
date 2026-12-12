@@ -1,0 +1,97 @@
+mutant-run: 16 mutant(s)
+R-TST.10: KILLED
+    8 failed, 95 passed, 3 skipped in 47.48s
+
+R-TST.11: KILLED
+    7 failed, 96 passed, 3 skipped in 46.30s
+
+R-TST.12: KILLED
+    1 failed, 102 passed, 3 skipped in 46.35s
+
+R-TST.15: KILLED
+    1 failed, 102 passed, 3 skipped in 45.96s
+
+R-TST.211: KILLED
+    1 failed, 102 passed, 3 skipped in 46.80s
+
+R-TST.16: KILLED
+    1 failed, 102 passed, 3 skipped in 47.71s
+
+R-TST.18: KILLED
+    2 failed, 101 passed, 3 skipped in 45.92s
+
+R-TST.204: KILLED
+    9 failed, 94 passed, 3 skipped in 45.75s
+
+R-TST.208: KILLED
+    4 failed, 99 passed, 3 skipped in 46.14s
+
+R-TST.209: KILLED
+    1 failed, 102 passed, 3 skipped in 46.13s
+
+R-TST.205: KILLED
+    2 failed, 101 passed, 3 skipped in 46.21s
+
+R-TST.206: KILLED
+    2 failed, 101 passed, 3 skipped in 46.27s
+
+R-TST.207: KILLED
+    2 failed, 101 passed, 3 skipped in 46.80s
+
+R-TST.210: KILLED
+    1 failed, 102 passed, 3 skipped in 54.74s
+
+R-TST.212: KILLED
+    2 failed, 101 passed, 3 skipped in 46.49s
+
+R-TST.213: KILLED
+    1 failed, 102 passed, 3 skipped in 45.79s
+
+R-TST.10: KILLED
+    8 failed, 95 passed, 3 skipped in 51.16s
+
+R-TST.11: KILLED
+    7 failed, 96 passed, 3 skipped in 52.18s
+
+R-TST.12: KILLED
+    1 failed, 102 passed, 3 skipped in 75.90s (0:01:15)
+
+R-TST.15: KILLED
+    1 failed, 102 passed, 3 skipped in 50.70s
+
+R-TST.211: KILLED
+    1 failed, 102 passed, 3 skipped in 48.72s
+
+R-TST.16: KILLED
+    1 failed, 102 passed, 3 skipped in 49.87s
+
+R-TST.18: KILLED
+    2 failed, 101 passed, 3 skipped in 69.70s (0:01:09)
+
+R-TST.204: KILLED
+    9 failed, 94 passed, 3 skipped in 49.61s
+
+R-TST.208: KILLED
+    4 failed, 99 passed, 3 skipped in 47.74s
+
+R-TST.209: KILLED
+    1 failed, 102 passed, 3 skipped in 48.84s
+
+R-TST.205: KILLED
+    2 failed, 101 passed, 3 skipped in 48.39s
+
+R-TST.206: KILLED
+    2 failed, 101 passed, 3 skipped in 67.33s (0:01:07)
+
+R-TST.207: KILLED
+    2 failed, 101 passed, 3 skipped in 46.47s
+
+R-TST.210: KILLED
+    1 failed, 102 passed, 3 skipped in 46.60s
+
+R-TST.212: KILLED
+    2 failed, 101 passed, 3 skipped in 46.81s
+
+R-TST.213: KILLED
+    1 failed, 102 passed, 3 skipped in 47.57s
+

@@ -29,6 +29,49 @@ from tests.support.timing import (  # noqa: E402
     pytest_runtest_makereport,
     pytest_terminal_summary,
 )
+from tests.support.shard import (  # noqa: E402
+    SHARD_ENV,
+    parse_shard_setting,
+    select_shard,
+)
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_SHARD_KEY = pytest.StashKey[Optional[tuple[int, int]]]()
+_OWN_SESSION_KEY = pytest.StashKey[bool]()
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Read ``S19_TEST_SHARD`` once per process (R-TST.207, R-TST.210).
+
+    Runs in the xdist controller before any worker starts, so a refused value
+    stops the session with its usage error (exit 4) instead of a worker crash.
+    A session rooted elsewhere (a pytester child that loads this conftest) is
+    marked as not the repository's own and is never sharded.
+    """
+    config.stash[_SHARD_KEY] = parse_shard_setting(os.environ.get(SHARD_ENV))
+    config.stash[_OWN_SESSION_KEY] = Path(config.rootpath).resolve() == _REPO_ROOT
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list) -> None:
+    """Keep only this shard's tests in the repository's own session (R-TST.205, R-TST.206)."""
+    keep = select_shard(
+        [item.nodeid for item in items],
+        config.stash.get(_SHARD_KEY, None),
+        config.stash.get(_OWN_SESSION_KEY, False),
+    )
+    if all(keep):
+        return
+    deselected = [item for item, flag in zip(items, keep) if not flag]
+    items[:] = [item for item, flag in zip(items, keep) if flag]
+    config.hook.pytest_deselected(items=deselected)
+
+
+def pytest_report_header(config: pytest.Config) -> Optional[str]:
+    """Name the shard this session runs (R-TST.212); ``None`` when unsharded."""
+    shard = config.stash.get(_SHARD_KEY, None)
+    if shard is None or not config.stash.get(_OWN_SESSION_KEY, False):
+        return None
+    return f"{SHARD_ENV}: {shard[0]}/{shard[1]}"
 
 if TYPE_CHECKING:
     from s19_app.tui.changes import ChangeDocument

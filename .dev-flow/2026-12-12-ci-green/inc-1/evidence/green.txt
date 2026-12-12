@@ -1,0 +1,311 @@
+s19_app: <home>/Github/s19_app/s19_app/__init__.py
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 42%]
+........................................................................ [ 85%]
+.........................                                                [100%]
+==================================== PASSES ====================================
+_____________ test_r_tst_043_2_teardown_error_report_gives_one_row _____________
+[gw2] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+----------------------------- Captured stdout call -----------------------------
+running: <home>/miniforge3/envs/s19env/bin/python -mpytest --basetemp=/tmp/pytest-of-<user>/pytest-528/popen-gw2/test_r_tst_043_2_teardown_error_report_gives_one_row0/runpytest-0 -p no:cacheprovider
+     in: /tmp/pytest-of-<user>/pytest-528/popen-gw2/test_r_tst_043_2_teardown_error_report_gives_one_row0
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/pytest-of-<user>/pytest-528/popen-gw2/test_r_tst_043_2_teardown_error_report_gives_one_row0
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collected 1 item
+
+test_teardown_row.py .E                                                  [100%]
+
+==================================== ERRORS ====================================
+________________________ ERROR at teardown of test_arm _________________________
+
+    @pytest.fixture
+    def _boom():
+        yield
+>       raise RuntimeError("teardown boom")
+E       RuntimeError: teardown boom
+
+test_teardown_row.py:7: RuntimeError
+============================= QC-TM timing margins =============================
+LOW 15.0%  0.850 s / 1.000 s  e  test_teardown_row.py::test_arm
+QC-TM: 1 bounds, 1 under 20 % margin
+=========================== short test summary info ============================
+ERROR test_teardown_row.py::test_arm - RuntimeError: teardown boom
+========================== 1 passed, 1 error in 0.02s ==========================
+_______________________ test_r_tst_044_low_margin_prefix _______________________
+[gw2] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+----------------------------- Captured stdout call -----------------------------
+running: <home>/miniforge3/envs/s19env/bin/python -mpytest --basetemp=/tmp/pytest-of-<user>/pytest-528/popen-gw2/test_r_tst_044_low_margin_prefix0/runpytest-0 -p no:cacheprovider
+     in: /tmp/pytest-of-<user>/pytest-528/popen-gw2/test_r_tst_044_low_margin_prefix0
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/pytest-of-<user>/pytest-528/popen-gw2/test_r_tst_044_low_margin_prefix0
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collected 2 items
+
+test_low_prefix.py ..                                                    [100%]
+============================= QC-TM timing margins =============================
+LOW 15.0%  0.850 s / 1.000 s  b  test_low_prefix.py::test_b
+20.0%  0.800 s / 1.000 s  d  test_low_prefix.py::test_d
+QC-TM: 2 bounds, 1 under 20 % margin
+
+============================== 2 passed in 0.01s ===============================
+_______________ test_r_tst_042_margin_report_is_a_test_property ________________
+[gw4] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+----------------------------- Captured stdout call -----------------------------
+running: <home>/miniforge3/envs/s19env/bin/python -mpytest --basetemp=/tmp/pytest-of-<user>/pytest-528/popen-gw4/test_r_tst_042_margin_report_is_a_test_property0/runpytest-0 -p no:cacheprovider --junitxml=junit.xml
+     in: /tmp/pytest-of-<user>/pytest-528/popen-gw4/test_r_tst_042_margin_report_is_a_test_property0
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/pytest-of-<user>/pytest-528/popen-gw4/test_r_tst_042_margin_report_is_a_test_property0
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collected 1 item
+
+test_margin_property.py .                                                [100%]
+
+- generated xml file: /tmp/pytest-of-<user>/pytest-528/popen-gw4/test_r_tst_042_margin_report_is_a_test_property0/junit.xml -
+============================= QC-TM timing margins =============================
+LOW 15.0%  0.850 s / 1.000 s  p  test_margin_property.py::test_arm
+QC-TM: 1 bounds, 1 under 20 % margin
+============================== 1 passed in 0.01s ===============================
+_________________ test_r_tst_046_over_bound_arm_still_reports __________________
+[gw2] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+----------------------------- Captured stdout call -----------------------------
+running: <home>/miniforge3/envs/s19env/bin/python -mpytest --basetemp=/tmp/pytest-of-<user>/pytest-528/popen-gw2/test_r_tst_046_over_bound_arm_still_reports0/runpytest-0 -p no:cacheprovider
+     in: /tmp/pytest-of-<user>/pytest-528/popen-gw2/test_r_tst_046_over_bound_arm_still_reports0
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/pytest-of-<user>/pytest-528/popen-gw2/test_r_tst_046_over_bound_arm_still_reports0
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collected 1 item
+
+test_over_bound.py F                                                     [100%]
+
+=================================== FAILURES ===================================
+__________________________________ test_over ___________________________________
+
+    def test_over():
+        from tests.support.timing import report_margin
+>       assert 1.2 < report_margin("o", 1.2, 1.0)
+E       AssertionError: assert 1.2 < 1.0
+E        +  where 1.0 = <function report_margin at 0x720516e29ee0>('o', 1.2, 1.0)
+
+test_over_bound.py:3: AssertionError
+============================= QC-TM timing margins =============================
+LOW -20.0%  1.200 s / 1.000 s  o  test_over_bound.py::test_over
+QC-TM: 1 bounds, 1 under 20 % margin
+=========================== short test summary info ============================
+FAILED test_over_bound.py::test_over - AssertionError: assert 1.2 < 1.0
+============================== 1 failed in 0.02s ===============================
+_______________ test_r_tst_043_045_qc_tm_section_rows_and_count ________________
+[gw4] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+----------------------------- Captured stdout call -----------------------------
+running: <home>/miniforge3/envs/s19env/bin/python -mpytest --basetemp=/tmp/pytest-of-<user>/pytest-528/popen-gw4/test_r_tst_043_045_qc_tm_section_rows_and_count0/runpytest-0 -p no:cacheprovider
+     in: /tmp/pytest-of-<user>/pytest-528/popen-gw4/test_r_tst_043_045_qc_tm_section_rows_and_count0
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/pytest-of-<user>/pytest-528/popen-gw4/test_r_tst_043_045_qc_tm_section_rows_and_count0
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collected 3 items
+
+test_qc_tm_rows.py ...                                                   [100%]
+============================= QC-TM timing margins =============================
+LOW 15.0%  0.850 s / 1.000 s  b  test_qc_tm_rows.py::test_b
+25.0%  0.750 s / 1.000 s  c  test_qc_tm_rows.py::test_c
+40.0%  0.600 s / 1.000 s  a  test_qc_tm_rows.py::test_a
+QC-TM: 3 bounds, 1 under 20 % margin
+
+============================== 3 passed in 0.01s ===============================
+_______________ test_inner_session_runs_every_test_under_a_shard _______________
+[gw5] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+----------------------------- Captured stdout call -----------------------------
+running: <home>/miniforge3/envs/s19env/bin/python -mpytest --basetemp=/tmp/pytest-of-<user>/pytest-528/popen-gw5/test_inner_session_runs_every_test_under_a_shard0/runpytest-0 -p no:cacheprovider -v
+     in: /tmp/pytest-of-<user>/pytest-528/popen-gw5/test_inner_session_runs_every_test_under_a_shard0
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/s19env/bin/python
+rootdir: /tmp/pytest-of-<user>/pytest-528/popen-gw5/test_inner_session_runs_every_test_under_a_shard0
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 2 items
+
+test_inner.py::test_i0 PASSED                                            [ 50%]
+test_inner.py::test_i1 PASSED                                            [100%]
+
+============================== 2 passed in 0.01s ===============================
+============================= QC-TM timing margins =============================
+49.9%  0.200 s / 0.400 s  R-TST.20 fast return  tests/test_suite_hygiene.py::test_r_tst_020_shared_wait_is_bounded_by_the_wall_clock
+66.5%  0.502 s / 1.500 s  R-TST.20 wall-clock bound  tests/test_suite_hygiene.py::test_r_tst_020_shared_wait_is_bounded_by_the_wall_clock
+QC-TM: 2 bounds, 0 under 20 % margin
+=========================== short test summary info ============================
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_accepts_absent_and_valid[absent]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_accepts_absent_and_valid[two-of-four]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_accepts_absent_and_valid[lowest]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[index-equals-count]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[seventeen-chars]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_accepts_absent_and_valid[highest]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[negative-index]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[empty]
+PASSED tests/test_suite_hygiene.py::test_r_tst_003_an_unmarked_timing_arm_is_named
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[letter]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[trailing-newline]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[arabic-indic-digit]
+PASSED tests/test_ci_green_shard.py::test_select_shard_keeps_exactly_the_crc_residue
+PASSED tests/test_suite_hygiene.py::test_r_tst_004_a_marked_non_arm_is_named
+PASSED tests/test_suite_hygiene.py::test_r_tst_005_detector_finds_each_timing_arm_form[form1]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[zero-count]
+PASSED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[count-65]
+PASSED tests/test_ci_green_shard.py::test_select_shard_without_shard_keeps_every_test
+PASSED tests/test_ci_green_shard.py::test_select_shard_outside_own_session_keeps_every_test
+PASSED tests/test_suite_hygiene.py::test_r_tst_005_detector_finds_each_timing_arm_form[form4]
+PASSED tests/test_suite_hygiene.py::test_r_tst_007_conventions_hold_each_test_rule[R-TST.60]
+PASSED tests/test_suite_hygiene.py::test_r_tst_007_conventions_hold_each_test_rule[R-TST.7]
+PASSED tests/test_suite_hygiene.py::test_r_tst_007_conventions_hold_each_test_rule[R-TST.30]
+PASSED tests/test_suite_hygiene.py::test_r_tst_005_detector_finds_each_timing_arm_form[form5]
+PASSED tests/test_suite_hygiene.py::test_r_tst_007_conventions_hold_each_test_rule[R-TST.47]
+PASSED tests/test_suite_hygiene.py::test_r_tst_007_conventions_hold_each_test_rule[R-TST.158]
+PASSED tests/test_suite_hygiene.py::test_r_tst_010_pull_request_runs_two_lanes
+PASSED tests/test_suite_hygiene.py::test_r_tst_007_conventions_hold_each_test_rule[R-TST.48]
+PASSED tests/test_suite_hygiene.py::test_r_tst_005_detector_finds_each_timing_arm_form[form2]
+PASSED tests/test_suite_hygiene.py::test_r_tst_010_2_injection_ratchet_reads_every_run_line_of_every_job
+PASSED tests/test_suite_hygiene.py::test_r_tst_005_detector_finds_each_timing_arm_form[form3]
+PASSED tests/test_suite_hygiene.py::test_r_tst_012_serial_lane_runs_after_a_red_lane
+PASSED tests/test_suite_hygiene.py::test_r_tst_013_014_ci_checks_out_full_history
+PASSED tests/test_suite_hygiene.py::test_r_tst_007_conventions_hold_each_test_rule[R-TST.52]
+PASSED tests/test_suite_hygiene.py::test_r_tst_011_push_runs_two_lanes
+PASSED tests/test_suite_hygiene.py::test_r_tst_016_job_limit_holds_both_lanes
+PASSED tests/test_suite_hygiene.py::test_r_tst_018_ci_installs_pinned_xdist
+PASSED tests/test_suite_hygiene.py::test_r_tst_208_compile_step_precedes_every_lane[tui-ci]
+PASSED tests/test_suite_hygiene.py::test_r_tst_204_tui_ci_runs_as_four_shard_jobs
+PASSED tests/test_suite_hygiene.py::test_r_tst_208_compile_step_precedes_every_lane[tui-ci-heavy]
+PASSED tests/test_suite_hygiene.py::test_r_tst_005_detector_finds_each_timing_arm_form[form6]
+PASSED tests/test_suite_hygiene.py::test_r_tst_209_lanes_take_the_shard_from_env
+PASSED tests/test_suite_hygiene.py::test_r_tst_005_detector_finds_each_timing_arm_form[form7]
+PASSED tests/test_suite_hygiene.py::test_r_tst_013_snapshot_job_changes_only_persist_credentials
+PASSED tests/test_suite_hygiene.py::test_r_tst_015_lane_1_limits
+PASSED tests/test_suite_hygiene.py::test_r_tst_211_serial_lane_limits
+PASSED tests/test_suite_hygiene.py::test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring[s19_app]
+PASSED tests/test_suite_hygiene.py::test_r_tst_024_shared_wait_failure_texts[W8]
+PASSED tests/test_suite_hygiene.py::test_r_tst_024_shared_wait_failure_texts[W9]
+PASSED tests/test_suite_hygiene.py::test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring[tests]
+PASSED tests/test_suite_hygiene.py::test_r_tst_023_shared_wait_signatures_are_kept
+PASSED tests/test_suite_hygiene.py::test_r_tst_024_shared_wait_failure_texts[W1]
+PASSED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[trailing-newline]
+PASSED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[negative-index]
+PASSED tests/test_ci_green_shard.py::test_bare_collection_from_the_root_stays_under_tests
+PASSED tests/test_suite_hygiene.py::test_r_tst_024_shared_wait_failure_texts[W2]
+PASSED tests/test_suite_hygiene.py::test_r_tst_024_shared_wait_failure_texts[W3]
+PASSED tests/test_suite_hygiene.py::test_r_tst_040_report_margin_returns_the_bound
+PASSED tests/test_suite_hygiene.py::test_r_tst_040_2_report_margin_refuses_unsafe_labels
+PASSED tests/test_suite_hygiene.py::test_r_tst_049_wrap_drift_detector_names_a_dropped_assertion
+PASSED tests/test_suite_hygiene.py::test_r_tst_020_shared_wait_is_bounded_by_the_wall_clock
+PASSED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[arabic-indic-digit]
+PASSED tests/test_suite_hygiene.py::test_r_tst_020_021_shared_helpers_delegate_to_the_one_wait
+PASSED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[letter]
+PASSED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[zero-count]
+PASSED tests/test_ci_green_shard.py::test_valid_setting_prints_the_shard_header_first[serial]
+PASSED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[count-65]
+PASSED tests/test_suite_hygiene.py::test_r_tst_021_shared_wait_yields_between_checks
+PASSED tests/test_suite_hygiene.py::test_r_tst_022_settled_pauses_before_its_first_check
+PASSED tests/test_ci_green_shard.py::test_own_session_shard_runs_exactly_its_crc_residue
+PASSED tests/test_suite_hygiene.py::test_r_tst_043_2_teardown_error_report_gives_one_row
+PASSED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[seventeen-chars]
+PASSED tests/test_suite_hygiene.py::test_r_tst_040_4_appended_and_conditional_reads_are_bounds
+PASSED tests/test_suite_hygiene.py::test_r_tst_044_low_margin_prefix
+PASSED tests/test_suite_hygiene.py::test_r_tst_042_margin_report_is_a_test_property
+PASSED tests/test_suite_hygiene.py::test_r_tst_046_over_bound_arm_still_reports
+PASSED tests/test_ci_green_shard.py::test_valid_setting_prints_the_shard_header_first[two-workers]
+PASSED tests/test_suite_hygiene.py::test_r_tst_043_045_qc_tm_section_rows_and_count
+PASSED tests/test_suite_hygiene.py::test_r_tst_049_wrapped_arms_change_nothing_else
+PASSED tests/test_ci_green_shard.py::test_own_session_without_setting_runs_every_test
+PASSED tests/test_ci_green_shard.py::test_inner_session_runs_every_test_under_a_shard
+PASSED tests/test_suite_hygiene.py::test_r_tst_080_report_goldens_hold_no_tool_version
+PASSED tests/test_suite_hygiene.py::test_r_tst_081_golden_takes_the_package_version
+PASSED tests/test_suite_hygiene.py::test_r_tst_082_wrong_version_still_differs
+PASSED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[empty]
+PASSED tests/test_suite_hygiene.py::test_r_tst_154_155_inc15_arms_wait_through_settled
+PASSED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[index-equals-count]
+PASSED tests/test_id_registry.py::test_tc600_g1_every_named_node_id_is_registered
+PASSED tests/test_id_registry.py::test_tc604_g5_grammar_holds_or_is_registered_legacy
+PASSED tests/test_id_registry.py::test_tc605_g6_normalized_keys_are_unique
+PASSED tests/test_id_registry.py::test_tc606_g7_no_stem_exceeds_the_high_water_mark
+PASSED tests/test_id_registry.py::test_tc607_scanned_corpus_matches_the_declared_bound
+PASSED tests/test_id_registry.py::test_tc608_tokenizer_and_normalizer_edge_cases
+PASSED tests/test_id_registry.py::test_tc609_registry_file_is_well_formed
+PASSED tests/test_id_registry.py::test_tc610_reservations_are_recorded_and_respected
+PASSED tests/test_id_registry.py::test_at280_registry_and_repository_agree_in_both_directions
+PASSED tests/test_id_registry.py::test_tc601_g2_live_entries_name_existing_nodes
+PASSED tests/test_id_registry.py::test_tc602_g3_every_citation_is_registered
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_ref_1_2_path_scan_reports_a_missing_path
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_ref_2_1_relative_links_resolve
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_ref_2_2_no_link_to_the_diagrams_file
+PASSED tests/test_id_registry.py::test_at281_every_guard_rule_can_fail
+PASSED tests/test_ci_green_shard.py::test_real_collection_shards_alike_under_two_hash_seeds
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_ref_1_1_named_paths_exist
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_ref_3_3_exemptions_are_by_file_and_text
+PASSED tests/test_suite_hygiene.py::test_r_tst_001_serial_timing_marker_is_registered
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_ref_3_1_no_fast_dev_flow_path
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_ref_3_2_no_prototypes_path
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_1_1_claude_lists_declared_console_scripts
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_2_1_cli_examples_run_the_module
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_3_1_ci_sentence_matches_the_workflow
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_4_1_no_tui_hexview_path
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_4_2_hex_renderer_named_at_render
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_5_1_claude_states_no_module_size
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_6_1_claude_cites_no_line_numbers
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_7_1_rules_cite_no_memory_file
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_8_1_requirements_txt_equals_runtime_dependencies
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_8_2_architecture_states_dependencies_and_markers
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_ref_4_1_retired_workflow_named_only_as_retired
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_9_1_docs_index_links_every_entry
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_ref_4_2_exempt_lines_skipped
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_9_2_index_rule_follows_the_tree
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_10_1_docs_index_states_no_project_state
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_12_1_rail_counted_as_twelve
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_13_1_no_test_count
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_14_1_overview_names_placeholder_operations
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_15_1_manifest_lists_every_case
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_1_1_module_table_covers_python_folders
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_2_1_no_empty_module_prefix
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_3_1_no_amendment_note
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_3_2_no_batch_declaration_heading
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_3_3_no_batch_interface_amendment
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_4_1_submodules_declared
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_4_2_no_broken_import_rule_restated
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_5_1_one_interfaces_table
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_5_2_rail_saved_files_and_frozen_cells
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_arch_6_1_increment_cap_is_four_source_files
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_archive_1_1_notes_only_in_the_archive
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_archive_3_1_no_fast_dev_flow_folder
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_archive_3_2_no_diagrams_file
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_archive_3_3_no_req_crc_in_package
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_archive_3_4_no_unused_example_txt
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_1_archive_holds_no_local_identity
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_2_scan_reports_a_local_path
+PASSED tests/test_suite_hygiene.py::test_r_tst_025_load_project_clock_stops_at_the_install_callback
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_11_1_overview_names_every_window
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_dev_12_2_predicates_on_fixed_lines
+PASSED tests/test_batch_d_inc3_hardening.py::test_r_bd_9_u1_u2_ci_portability_without_local_tools_and_pure_lf
+PASSED tests/test_batch_d_inc3_hardening.py::test_r_bd_10_winci_held_clipboard_acquire_and_poll_contract
+PASSED tests/test_suite_hygiene.py::test_r_tst_050_status_log_keeps_every_painted_line
+PASSED tests/test_suite_hygiene.py::test_r_tst_070_2_committed_evidence_has_no_home_paths_or_lan_addresses
+PASSED tests/test_suite_hygiene.py::test_r_tst_070_3_redaction_gate_names_each_leak_form
+PASSED tests/test_suite_hygiene.py::test_r_tst_070_2_reviewed_exemptions_stay_narrow
+PASSED tests/test_suite_hygiene.py::test_r_tst_051_newest_line_waits_do_not_grow
+PASSED tests/test_suite_hygiene.py::test_r_tst_051_all_line_reader_counts_only_under_minus_one
+PASSED tests/test_batch_d_inc3_hardening.py::test_r_bd_12_inc3_static_hygiene_and_py311_ast
+PASSED tests/test_suite_hygiene.py::test_r_tst_006_detector_ignores_intervals_no_assert_reads
+PASSED tests/test_suite_hygiene.py::test_r_tst_024_shared_wait_failure_texts[W4]
+PASSED tests/test_suite_hygiene.py::test_r_tst_024_shared_wait_failure_texts[W5]
+PASSED tests/test_suite_hygiene.py::test_r_tst_024_shared_wait_failure_texts[W6]
+PASSED tests/test_suite_hygiene.py::test_r_tst_024_shared_wait_failure_texts[W7]
+PASSED tests/test_suite_hygiene.py::test_r_tst_040_041_every_upper_timing_bound_is_reported
+PASSED tests/test_suite_hygiene.py::test_r_tst_031_032_post_press_and_dwell_arms_keep_their_forms
+PASSED tests/test_batch_d_inc3_hardening.py::test_r_bd_11_ci_workflow_concurrency_and_security_guards
+PASSED tests/test_suite_hygiene.py::test_r_tst_002_every_timing_arm_carries_serial_timing
+PASSED tests/test_suite_hygiene.py::test_r_tst_002_2_parallel_lane_collection_prints_no_qc_tm_text
+PASSED tests/test_suite_hygiene.py::test_r_tst_040_1_base_tree_reports_its_37_bounds
+PASSED tests/test_suite_hygiene.py::test_r_tst_041_margin_guard_names_each_raw_bound
+PASSED tests/test_suite_hygiene.py::test_r_tst_040_3_counts_and_lower_bounds_are_not_bounds
+169 passed in 64.15s (0:01:04)

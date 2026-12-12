@@ -2,6 +2,9 @@ name: tui-ci
 
 # Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each
 # (batch-101 Inc 2, R-TST.10, R-TST.11):
+#  - tui-ci runs as 4 shard jobs (CI-green batch inc-1, R-TST.204); each
+#    first compiles every source on Python 3.11 (R-TST.208), then runs its
+#    shard (S19_TEST_SHARD=<index>/4) of both lanes.
 #  - PRs run the lean suite (-m "not slow"): lane 1 in parallel over the
 #    runner's CPUs without the wall-clock timing arms, then lane 2 the timing
 #    arms serially (-m "serial_timing and not slow").
@@ -34,8 +37,16 @@ concurrency:
 
 jobs:
   tui-ci:
+    # Four shard jobs (CI-green batch inc-1, R-TST.204): the full suite needs
+    # about 235 min of wall time at 4 workers, above any one step's limit, so
+    # each job runs the tests whose CRC-32 of the test id modulo 4 is its
+    # index (tests/support/shard.py). A red shard does not cancel the others.
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -64,24 +75,37 @@ jobs:
           python -m pip install -e ".[evidence]"
           python -c "from PIL import Image, ImageDraw, ImageFont, features; import PIL; assert features.check('freetype2'), 'freetype2 unavailable'; print(PIL.__version__)"
 
+      - name: Compile every source on the supported Python floor
+        # R-TST.208: a syntax only a newer Python accepts (PEP 701 f-strings)
+        # fails here in seconds, before any lane. -f ignores cached .pyc files.
+        run: python -m compileall -q -f s19_app tests
+
       - name: Run lean test suite (pull requests)
         if: github.event_name == 'pull_request'
         timeout-minutes: 120
+        env:
+          S19_TEST_SHARD: ${{ matrix.shard }}/4
         run: pytest -v -rs -n auto -m "not slow and not serial_timing"
 
       - name: Run timing arms (pull requests)
         if: github.event_name == 'pull_request' && !cancelled() && steps.install.outcome == 'success'
-        timeout-minutes: 30
+        timeout-minutes: 45
+        env:
+          S19_TEST_SHARD: ${{ matrix.shard }}/4
         run: pytest -q -rs -m "serial_timing and not slow"
 
       - name: Run full test suite (pushes)
         if: github.event_name == 'push'
-        timeout-minutes: 220
+        timeout-minutes: 120
+        env:
+          S19_TEST_SHARD: ${{ matrix.shard }}/4
         run: pytest -v -rs -n auto -m "not serial_timing"
 
       - name: Run timing arms (pushes)
         if: github.event_name == 'push' && !cancelled() && steps.install.outcome == 'success'
-        timeout-minutes: 75
+        timeout-minutes: 45
+        env:
+          S19_TEST_SHARD: ${{ matrix.shard }}/4
         run: pytest -q -rs -m "serial_timing and not slow"
 
   # The heavy case_06 timing arms (slow and serial_timing) in their own
@@ -121,6 +145,11 @@ jobs:
           python -m pip install "pytest-xdist==3.8.0"
           python -m pip install -e ".[evidence]"
           python -c "from PIL import Image, ImageDraw, ImageFont, features; import PIL; assert features.check('freetype2'), 'freetype2 unavailable'; print(PIL.__version__)"
+
+      - name: Compile every source on the supported Python floor
+        # R-TST.208: a syntax only a newer Python accepts (PEP 701 f-strings)
+        # fails here in seconds, before any lane. -f ignores cached .pyc files.
+        run: python -m compileall -q -f s19_app tests
 
       - name: Run heavy timing arms (pushes)
         run: pytest -q -rs -m "slow and serial_timing"

@@ -39,6 +39,7 @@ import io
 import json
 import os
 import re
+import shlex
 import socket
 import subprocess
 import sys
@@ -57,7 +58,7 @@ CONVENTIONS_PATH = REPO_ROOT / "docs" / "engineering-rules.md"
 BATCH_ROOT = REPO_ROOT / ".dev-flow" / "2026-11-01-batch-101"
 EVIDENCE_ROOT = BATCH_ROOT / "evidence"
 
-# Install budget before lane 1 starts (R-TST.16, R-TST.17, note N-3).
+# Install budget before lane 1 starts (R-TST.16, note N-3).
 _SETUP_MINUTES = 3
 
 MARKER_LINE = (
@@ -81,6 +82,16 @@ LANE_2_IF_PUSH = (
 )
 
 XDIST_INSTALL_LINE = 'python -m pip install "pytest-xdist==3.8.0"'
+
+# CI-green inc-1: the force-compile step (R-TST.208), the shard matrix
+# (R-TST.204) and the shard setting each lane reads from its env (R-TST.209).
+COMPILE_RUN_LINE = "python -m compileall -q -f s19_app tests"
+SHARD_ENV_NAME = "S19_TEST_SHARD"
+SHARD_ENV_VALUE = "${{ matrix.shard }}/4"
+SHARD_INDICES = [0, 1, 2, 3]
+LANE_1_LIMIT = 120
+SERIAL_LANE_LIMIT = 45
+JOB_LIMIT = 300
 
 CONVENTIONS_SECTION_TITLE = "Test timing, waits and oracles (batch-101 Inc 2)"
 
@@ -785,10 +796,89 @@ def _assert_no_unsafe_triggers(text: str) -> None:
     assert "workflow_run" not in on_block
 
 
+def _job_block(job_lines, key: str) -> list:
+    """The lines nested under the job-level ``key:`` (a 4-space-indented key)."""
+    block = []
+    inside = False
+    for line in job_lines:
+        if line.startswith("    ") and not line.startswith("     "):
+            if inside:
+                break
+            inside = line.strip() == f"{key}:"
+            continue
+        if inside:
+            block.append(line)
+    return block
+
+
+def _strategy(job_lines) -> tuple:
+    """``(fail-fast value, {matrix key: values})`` of a job's ``strategy`` block;
+    a matrix value may be a flow list or a block list."""
+    fail_fast = None
+    matrix: dict = {}
+    in_matrix = False
+    current = None
+    for line in _job_block(job_lines, "strategy"):
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
+        text = line.strip()
+        if indent == 6:
+            in_matrix = text == "matrix:"
+            current = None
+            if text.startswith("fail-fast:"):
+                fail_fast = text.split(":", 1)[1].strip()
+        elif in_matrix and indent == 8 and not text.startswith("- "):
+            current, _, value = text.partition(":")
+            matrix[current] = ast.literal_eval(value.strip()) if value.strip() else []
+        elif in_matrix and current is not None and text.startswith("- "):
+            matrix[current].append(ast.literal_eval(text[2:].strip()))
+    return fail_fast, matrix
+
+
+def _step_env(step) -> dict:
+    """The ``env`` mapping of one step, values as written."""
+    env = {}
+    depth = None
+    for line in step:
+        stripped = line.strip()
+        indent = len(line) - len(line.lstrip())
+        body = stripped[2:].strip() if stripped.startswith("- ") else stripped
+        if depth is None:
+            if body == "env:":
+                depth = indent + 2 if stripped.startswith("- ") else indent
+            continue
+        if not stripped:
+            continue
+        if indent <= depth:
+            break
+        key, _, value = stripped.partition(":")
+        env[key.strip()] = value.strip()
+    return env
+
+
+def _tui_ci_shard_steps(text: str) -> list:
+    """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
+    (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
+    every step runs in each of the 4 shard jobs."""
+    lines = _workflow_jobs(text)["tui-ci"]
+    _, matrix = _strategy(lines)
+    assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+    steps = _job_steps(lines)
+    gated = [
+        _step_value(step, "name")
+        for step in steps
+        if "matrix" in (_step_value(step, "if") or "")
+    ]
+    assert gated == [], f"steps gated on a shard index: {gated}"
+    return steps
+
+
 def test_r_tst_010_pull_request_runs_two_lanes() -> None:
+    """R-TST.10: a pull request runs lane 1 then the serial lane in each of the
+    4 shard jobs of tui-ci."""
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
-    jobs = _workflow_jobs(text)
-    steps = _job_steps(jobs["tui-ci"])
+    steps = _tui_ci_shard_steps(text)
     runs = [_step_run(step) for step in _lane_steps(steps, "pull_request")]
     assert runs == [PR_LANE_1, PR_LANE_2]
     assert _script_injections(text) == []
@@ -820,10 +910,11 @@ def test_r_tst_010_2_injection_ratchet_reads_every_run_line_of_every_job() -> No
 
 
 def test_r_tst_011_push_runs_two_lanes() -> None:
-    """Traces: R-TST.11, R-TST.19."""
+    """Traces: R-TST.11, R-TST.19.  A push runs lane 1 then the serial lane in
+    each of the 4 shard jobs of tui-ci."""
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
     jobs = _workflow_jobs(text)
-    steps = _job_steps(jobs["tui-ci"])
+    steps = _tui_ci_shard_steps(text)
     runs = [_step_run(step) for step in _lane_steps(steps, "push")]
     assert runs == [PUSH_LANE_1, PUSH_LANE_2]
     assert _script_injections(text) == []
@@ -846,14 +937,23 @@ def test_r_tst_011_push_runs_two_lanes() -> None:
 
 
 def test_r_tst_012_serial_lane_runs_after_a_red_lane() -> None:
+    """R-TST.12: in each shard job the serial lane runs after a red or timed-out
+    lane 1 (``!cancelled()`` and the install outcome, not lane 1's success),
+    and lane 1 can still fail the job (no ``continue-on-error``)."""
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
-    jobs = _workflow_jobs(text)
-    steps = _job_steps(jobs["tui-ci"])
+    steps = _tui_ci_shard_steps(text)
     lane2_ifs = [
         _step_value(_lane_step(steps, "pull_request", PR_LANE_2), "if"),
         _step_value(_lane_step(steps, "push", PUSH_LANE_2), "if"),
     ]
     assert lane2_ifs == [LANE_2_IF_PR, LANE_2_IF_PUSH], lane2_ifs
+    lanes = [
+        _lane_step(steps, "pull_request", PR_LANE_1),
+        _lane_step(steps, "pull_request", PR_LANE_2),
+        _lane_step(steps, "push", PUSH_LANE_1),
+        _lane_step(steps, "push", PUSH_LANE_2),
+    ]
+    assert [_step_value(step, "continue-on-error") for step in lanes] == [None] * 4
 
 
 def test_r_tst_013_014_ci_checks_out_full_history() -> None:
@@ -911,55 +1011,171 @@ def test_r_tst_013_snapshot_job_changes_only_persist_credentials() -> None:
     assert without_credentials_setting(snap) == without_credentials_setting(base_snap)
 
 
-def test_r_tst_015_016_017_ci_time_limits() -> None:
-    """Traces: R-TST.15, R-TST.16, R-TST.17, R-TST.26."""
+def _tui_ci_lanes(steps) -> dict:
+    """The four tui-ci lane steps by (event, lane)."""
+    return {
+        ("pull_request", 1): _lane_step(steps, "pull_request", PR_LANE_1),
+        ("pull_request", 2): _lane_step(steps, "pull_request", PR_LANE_2),
+        ("push", 1): _lane_step(steps, "push", PUSH_LANE_1),
+        ("push", 2): _lane_step(steps, "push", PUSH_LANE_2),
+    }
+
+
+def _job_limit(job_lines) -> list:
+    return [line.strip() for line in job_lines if line.startswith("    timeout-minutes:")]
+
+
+def test_r_tst_015_lane_1_limits() -> None:
+    """R-TST.15: lane 1 of each shard job stops after 120 minutes on a push and
+    after 120 minutes on a pull request."""
+    text = WORKFLOW_PATH.read_text(encoding="utf-8")
+    lanes = _tui_ci_lanes(_tui_ci_shard_steps(text))
+    limits = [
+        _step_value(lanes[("push", 1)], "timeout-minutes"),
+        _step_value(lanes[("pull_request", 1)], "timeout-minutes"),
+    ]
+    assert limits == [str(LANE_1_LIMIT), str(LANE_1_LIMIT)], limits
+
+
+def test_r_tst_211_serial_lane_limits() -> None:
+    """R-TST.211: the serial lane of each shard job stops after 45 minutes on a
+    push and after 45 minutes on a pull request."""
+    text = WORKFLOW_PATH.read_text(encoding="utf-8")
+    lanes = _tui_ci_lanes(_tui_ci_shard_steps(text))
+    limits = [
+        _step_value(lanes[("push", 2)], "timeout-minutes"),
+        _step_value(lanes[("pull_request", 2)], "timeout-minutes"),
+    ]
+    assert limits == [str(SERIAL_LANE_LIMIT), str(SERIAL_LANE_LIMIT)], limits
+
+
+def test_r_tst_016_job_limit_holds_both_lanes() -> None:
+    """Traces: R-TST.16, R-TST.26.  Each shard job stops after 300 minutes, and
+    install plus lane 1 plus the serial lane fits in it on both events."""
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
     jobs = _workflow_jobs(text)
-    tui_lines = jobs["tui-ci"]
-    steps = _job_steps(tui_lines)
-    pr_1 = _lane_step(steps, "pull_request", PR_LANE_1)
-    pr_2 = _lane_step(steps, "pull_request", PR_LANE_2)
-    push_1 = _lane_step(steps, "push", PUSH_LANE_1)
-    push_2 = _lane_step(steps, "push", PUSH_LANE_2)
-    assert _step_value(push_1, "timeout-minutes") == "220"
-    assert _step_value(pr_1, "timeout-minutes") == "120"
-    assert _step_value(push_2, "timeout-minutes") == "75"
-    assert _step_value(pr_2, "timeout-minutes") == "30"
-    # R-TST.17: lane 2 still runs after a red or timed-out lane 1.
-    assert _step_value(pr_2, "if") == LANE_2_IF_PR
-    assert _step_value(push_2, "if") == LANE_2_IF_PUSH
-    job_level = [
-        line.strip() for line in tui_lines if line.startswith("    timeout-minutes:")
-    ]
-    assert job_level == ["timeout-minutes: 300"], job_level
+    steps = _tui_ci_shard_steps(text)
+    lanes = _tui_ci_lanes(steps)
+    job_level = _job_limit(jobs["tui-ci"])
+    assert job_level == [f"timeout-minutes: {JOB_LIMIT}"], job_level
     install_steps = [step for step in steps if _step_value(step, "id") == "install"]
     assert len(install_steps) == 1, "install step must carry id: install (E3A-13)"
-    # Lane 2 fits after a lane-1 stop: install + lane 1 + lane 2 <= job limit.
+    # The serial lane fits after a lane-1 stop: install + lane 1 + serial <= job limit.
     job_limit = int(job_level[0].split(":", 1)[1])
-    for lane_1, lane_2 in ((push_1, push_2), (pr_1, pr_2)):
+    for event in ("push", "pull_request"):
         total = (
             _SETUP_MINUTES
-            + int(_step_value(lane_1, "timeout-minutes"))
-            + int(_step_value(lane_2, "timeout-minutes"))
+            + int(_step_value(lanes[(event, 1)], "timeout-minutes"))
+            + int(_step_value(lanes[(event, 2)], "timeout-minutes"))
         )
-        assert total <= job_limit, (_step_run(lane_1), total, job_limit)
+        assert total <= job_limit, (event, total, job_limit)
     # R-TST.26: the push-only heavy job has its own limit,
     # ceil(1.5 x 41 min laptop wall x CI factor 2) = 123.
     assert "tui-ci-heavy" in jobs, "the push-only tui-ci-heavy job must stay present"
-    heavy_level = [
-        line.strip()
-        for line in jobs["tui-ci-heavy"]
-        if line.startswith("    timeout-minutes:")
-    ]
-    assert heavy_level == ["timeout-minutes: 123"], heavy_level
+    assert _job_limit(jobs["tui-ci-heavy"]) == ["timeout-minutes: 123"]
 
 
 def test_r_tst_018_ci_installs_pinned_xdist() -> None:
+    """R-TST.18: each shard job installs pytest-xdist 3.8.0."""
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
-    jobs = _workflow_jobs(text)
-    steps = _job_steps(jobs["tui-ci"])
+    steps = _tui_ci_shard_steps(text)
     runs = "\n".join(run for run in (_step_run(step) for step in steps) if run)
-    assert XDIST_INSTALL_LINE in runs
+    assert XDIST_INSTALL_LINE in runs.splitlines()
+
+
+def test_r_tst_204_tui_ci_runs_as_four_shard_jobs() -> None:
+    """R-TST.204: tui-ci is exactly 4 shard jobs, indices 0, 1, 2 and 3 (one
+    matrix key, no include or exclude), with fail-fast disabled."""
+    text = WORKFLOW_PATH.read_text(encoding="utf-8")
+    fail_fast, matrix = _strategy(_workflow_jobs(text)["tui-ci"])
+    assert matrix == {"shard": SHARD_INDICES}, matrix
+    assert fail_fast == "false", fail_fast
+
+
+def test_r_tst_209_lanes_take_the_shard_from_env() -> None:
+    """R-TST.209: each of the 4 lane steps carries S19_TEST_SHARD
+    ``${{ matrix.shard }}/4`` in its env and no ``${{`` in its run line."""
+    text = WORKFLOW_PATH.read_text(encoding="utf-8")
+    lanes = _tui_ci_lanes(_tui_ci_shard_steps(text))
+    values = {key: _step_env(step).get(SHARD_ENV_NAME) for key, step in lanes.items()}
+    assert values == {key: SHARD_ENV_VALUE for key in lanes}, values
+    in_run = [key for key, step in lanes.items() if "${{" in (_step_run(step) or "")]
+    assert in_run == [], in_run
+
+
+@pytest.mark.parametrize(
+    ("job", "lanes"),
+    [
+        ("tui-ci", [PR_LANE_1, PR_LANE_2, PUSH_LANE_1, PUSH_LANE_2]),
+        ("tui-ci-heavy", [HEAVY_LANE]),
+    ],
+    ids=["tui-ci", "tui-ci-heavy"],
+)
+def test_r_tst_208_compile_step_precedes_every_lane(job, lanes) -> None:
+    """R-TST.208/1 (tui-ci), R-TST.208/2 (tui-ci-heavy): after setup-python 3.11
+    and the install, one ungated step force-compiles s19_app and tests, before
+    the first pytest lane of the job."""
+    text = WORKFLOW_PATH.read_text(encoding="utf-8")
+    steps = _job_steps(_workflow_jobs(text)[job])
+    runs = [_step_run(step) or "" for step in steps]
+    compile_at = [i for i, run in enumerate(runs) if run == COMPILE_RUN_LINE]
+    assert len(compile_at) == 1, f"{job}: {len(compile_at)} steps run {COMPILE_RUN_LINE}"
+    compile_step = steps[compile_at[0]]
+    assert _step_value(compile_step, "if") is None
+    assert _step_value(compile_step, "continue-on-error") is None
+    python_at = [
+        i for i, step in enumerate(steps)
+        if (_step_value(step, "uses") or "").startswith("actions/setup-python@")
+    ]
+    assert len(python_at) == 1
+    assert _step_value(steps[python_at[0]], "python-version") == '"3.11"'
+    install_at = [i for i, step in enumerate(steps) if _step_value(step, "id") == "install"]
+    assert len(install_at) == 1
+    lane_at = [i for i, run in enumerate(runs) if run in lanes]
+    assert len(lane_at) == len(lanes), (job, runs)
+    pytest_at = [i for i, run in enumerate(runs) if _PYTEST_RUN.search(run)]
+    assert python_at[0] < install_at[0] < compile_at[0] < min(lane_at + pytest_at)
+
+
+_PEP_701_FSTRING = 'value = f"{"nested"}"\n'
+
+
+@pytest.mark.parametrize("top", ["s19_app", "tests"])
+def test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring(tmp_path, top) -> None:
+    """R-TST.208/3: the workflow's compile line, run with Python 3.11, exits 0 on a
+    clean tree and fails once a PEP 701 f-string sits four folders deep under
+    ``top``; on any other interpreter the case is skipped (3.12+ compiles it)."""
+    if sys.version_info[:2] != (3, 11):
+        pytest.skip(
+            "R-TST.208/3 needs the CI interpreter, Python 3.11; this is "
+            f"{sys.version.split()[0]}, where a PEP 701 f-string compiles"
+        )
+    text = WORKFLOW_PATH.read_text(encoding="utf-8")
+    runs = [
+        run for run in (_step_run(step) for step in _job_steps(_workflow_jobs(text)["tui-ci"]))
+        if run and "compileall" in run
+    ]
+    assert runs == [COMPILE_RUN_LINE], runs
+    argv = shlex.split(runs[0])
+    assert argv[0] == "python"
+    argv[0] = sys.executable
+    for folder in ("s19_app", "tests"):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "ok.py").write_text("value = 1\n", encoding="utf-8")
+
+    def compile_tree():
+        return subprocess.run(
+            argv, cwd=str(tmp_path), capture_output=True, text=True, timeout=120
+        )
+
+    clean = compile_tree()
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+    deep = tmp_path / top / "a" / "b" / "c" / "d"
+    deep.mkdir(parents=True)
+    (deep / "planted.py").write_text(_PEP_701_FSTRING, encoding="utf-8")
+    broken = compile_tree()
+    assert broken.returncode != 0, broken.stdout + broken.stderr
+    assert "planted.py" in broken.stdout + broken.stderr
 
 
 # ---------------------------------------------------------------------------

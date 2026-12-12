@@ -1,0 +1,1 @@
+{"argv": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-n", "8", "tests/test_ci_green_shard.py", "tests/test_suite_hygiene.py", "tests/test_id_registry.py", "tests/test_b101_doc_hygiene.py", "tests/test_batch_d_inc3_hardening.py"], "form": "pytest", "stream": "stdout"}

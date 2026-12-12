@@ -1,0 +1,1072 @@
+# RED on base — CI-green inc-1, tester E4
+# redaction: s#/home/<name>#<home>#g, then s#<name>#<user>#g (per ../../evidence/REDACTION.txt)
+# base: b27a5380a (implementation absent; only the tester's files changed)
+# git status --short:
+#    M .dev-flow/2026-12-12-ci-green/inc-1/01-requirements.md
+#    M .dev-flow/2026-12-12-ci-green/inc-1/03-rulings.md
+#    M .dev-flow/2026-12-12-ci-green/inc-1/graph.md
+#    M tests/test_id_registry.py
+#    M tests/test_suite_hygiene.py
+#   ?? .dev-flow/2026-12-12-ci-green/inc-1/02-test-cases-ci.md
+#   ?? .dev-flow/2026-12-12-ci-green/inc-1/evidence/
+#   ?? tests/test_ci_green_shard.py
+$ PYTHONPATH=$PWD python -c 'import s19_app, os, sys; print(...)'
+s19_app.__file__ = <home>/Github/s19_app/.claude/worktrees/agent-afc2103ec7da5c426/s19_app/__init__.py
+cwd = <home>/Github/s19_app/.claude/worktrees/agent-afc2103ec7da5c426
+python = 3.11.18
+$ env -u S19_TEST_SHARD PYTHONPATH=$PWD python -m pytest -p no:cacheprovider -q -rA tests/test_ci_green_shard.py tests/test_suite_hygiene.py -k 'test_ci_green_shard or r_tst_01 or r_tst_20 or r_tst_21'
+FFFFFFFFFFFFFFFFF.FFFFFFFFFFF.FFF.FF..FFFFFFFFFF                         [100%]
+=================================== FAILURES ===================================
+__________ test_parse_shard_setting_accepts_absent_and_valid[absent] ___________
+
+raw = None, expected = None
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(None, None), ("2/4", (2, 4)), ("0/1", (0, 1)), ("63/64", (63, 64))],
+        ids=["absent", "two-of-four", "lowest", "highest"],
+    )
+    def test_parse_shard_setting_accepts_absent_and_valid(raw, expected) -> None:
+        """R-TST.206/1, R-TST.207/1: no setting gives no shard; a valid setting
+        gives (index, count), the bounds 0 and 64 included."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:185: ModuleNotFoundError
+________ test_parse_shard_setting_accepts_absent_and_valid[two-of-four] ________
+
+raw = '2/4', expected = (2, 4)
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(None, None), ("2/4", (2, 4)), ("0/1", (0, 1)), ("63/64", (63, 64))],
+        ids=["absent", "two-of-four", "lowest", "highest"],
+    )
+    def test_parse_shard_setting_accepts_absent_and_valid(raw, expected) -> None:
+        """R-TST.206/1, R-TST.207/1: no setting gives no shard; a valid setting
+        gives (index, count), the bounds 0 and 64 included."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:185: ModuleNotFoundError
+__________ test_parse_shard_setting_accepts_absent_and_valid[lowest] ___________
+
+raw = '0/1', expected = (0, 1)
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(None, None), ("2/4", (2, 4)), ("0/1", (0, 1)), ("63/64", (63, 64))],
+        ids=["absent", "two-of-four", "lowest", "highest"],
+    )
+    def test_parse_shard_setting_accepts_absent_and_valid(raw, expected) -> None:
+        """R-TST.206/1, R-TST.207/1: no setting gives no shard; a valid setting
+        gives (index, count), the bounds 0 and 64 included."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:185: ModuleNotFoundError
+__________ test_parse_shard_setting_accepts_absent_and_valid[highest] __________
+
+raw = '63/64', expected = (63, 64)
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(None, None), ("2/4", (2, 4)), ("0/1", (0, 1)), ("63/64", (63, 64))],
+        ids=["absent", "two-of-four", "lowest", "highest"],
+    )
+    def test_parse_shard_setting_accepts_absent_and_valid(raw, expected) -> None:
+        """R-TST.206/1, R-TST.207/1: no setting gives no shard; a valid setting
+        gives (index, count), the bounds 0 and 64 included."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:185: ModuleNotFoundError
+____________ test_parse_shard_setting_refuses_hostile_values[empty] ____________
+
+raw = ''
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_parse_shard_setting_refuses_hostile_values(raw) -> None:
+        """R-TST.207/2: each hostile value raises a usage error with the exact text,
+        the value rendered as a quoted, escaped Python literal."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:194: ModuleNotFoundError
+_____ test_parse_shard_setting_refuses_hostile_values[index-equals-count] ______
+
+raw = '4/4'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_parse_shard_setting_refuses_hostile_values(raw) -> None:
+        """R-TST.207/2: each hostile value raises a usage error with the exact text,
+        the value rendered as a quoted, escaped Python literal."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:194: ModuleNotFoundError
+_______ test_parse_shard_setting_refuses_hostile_values[negative-index] ________
+
+raw = '-1/4'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_parse_shard_setting_refuses_hostile_values(raw) -> None:
+        """R-TST.207/2: each hostile value raises a usage error with the exact text,
+        the value rendered as a quoted, escaped Python literal."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:194: ModuleNotFoundError
+___________ test_parse_shard_setting_refuses_hostile_values[letter] ____________
+
+raw = 'a/4'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_parse_shard_setting_refuses_hostile_values(raw) -> None:
+        """R-TST.207/2: each hostile value raises a usage error with the exact text,
+        the value rendered as a quoted, escaped Python literal."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:194: ModuleNotFoundError
+_________ test_parse_shard_setting_refuses_hostile_values[zero-count] __________
+
+raw = '1/0'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_parse_shard_setting_refuses_hostile_values(raw) -> None:
+        """R-TST.207/2: each hostile value raises a usage error with the exact text,
+        the value rendered as a quoted, escaped Python literal."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:194: ModuleNotFoundError
+__________ test_parse_shard_setting_refuses_hostile_values[count-65] ___________
+
+raw = '1/65'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_parse_shard_setting_refuses_hostile_values(raw) -> None:
+        """R-TST.207/2: each hostile value raises a usage error with the exact text,
+        the value rendered as a quoted, escaped Python literal."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:194: ModuleNotFoundError
+_______ test_parse_shard_setting_refuses_hostile_values[seventeen-chars] _______
+
+raw = '0/000000000000004'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_parse_shard_setting_refuses_hostile_values(raw) -> None:
+        """R-TST.207/2: each hostile value raises a usage error with the exact text,
+        the value rendered as a quoted, escaped Python literal."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:194: ModuleNotFoundError
+______ test_parse_shard_setting_refuses_hostile_values[trailing-newline] _______
+
+raw = '1/4\n'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_parse_shard_setting_refuses_hostile_values(raw) -> None:
+        """R-TST.207/2: each hostile value raises a usage error with the exact text,
+        the value rendered as a quoted, escaped Python literal."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:194: ModuleNotFoundError
+_____ test_parse_shard_setting_refuses_hostile_values[arabic-indic-digit] ______
+
+raw = '١/4'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_parse_shard_setting_refuses_hostile_values(raw) -> None:
+        """R-TST.207/2: each hostile value raises a usage error with the exact text,
+        the value rendered as a quoted, escaped Python literal."""
+>       from tests.support.shard import parse_shard_setting
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:194: ModuleNotFoundError
+_______________ test_select_shard_without_shard_keeps_every_test _______________
+
+    def test_select_shard_without_shard_keeps_every_test() -> None:
+        """R-TST.206/2: no shard keeps every test of the repository's own session."""
+>       from tests.support.shard import select_shard
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:209: ModuleNotFoundError
+____________ test_select_shard_outside_own_session_keeps_every_test ____________
+
+    def test_select_shard_outside_own_session_keeps_every_test() -> None:
+        """R-TST.210/1: a session that is not the repository's own keeps every test
+        whatever the shard; the ids are chosen so CRC selection would drop one."""
+>       from tests.support.shard import select_shard
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:218: ModuleNotFoundError
+_______________ test_select_shard_keeps_exactly_the_crc_residue ________________
+
+    def test_select_shard_keeps_exactly_the_crc_residue() -> None:
+        """R-TST.205/1: in the own session a test is kept by shard (i, n) exactly when
+        CRC-32 of its UTF-8 id modulo n equals i; every id lands in one shard."""
+>       from tests.support.shard import select_shard
+E       ModuleNotFoundError: No module named 'tests.support.shard'
+
+tests/test_ci_green_shard.py:228: ModuleNotFoundError
+_____________ test_own_session_shard_runs_exactly_its_crc_residue ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_own_session_shard_runs_ex0')
+
+    def test_own_session_shard_runs_exactly_its_crc_residue(tmp_path) -> None:
+        """R-TST.205/2: an own session under 1/4 runs exactly the synthetic tests whose
+        CRC-32 id modulo 4 is 1, and the four shards together run each test once."""
+        names = _syn_names(per_residue=2)
+        ids = {name: f"tests/test_syn.py::{name}" for name in names}
+        seen: list[str] = []
+        for index in range(4):
+            root = _mini_repo(tmp_path / f"shard{index}", names)
+            result = _run_pytest(root, _child_env(f"{index}/4", first=root), "tests/test_syn.py")
+            expected = sorted(n for n in names if _crc(ids[n]) % 4 == index)
+            assert expected, index
+>           assert _ran(root) == expected, (index, result.stdout[-2000:], result.stderr[-2000:])
+E           AssertionError: (0, '============================= test session starts ==============================
+E             platform linux -- Python 3.11.1...                     [100%]
+E             
+E             ============================== 8 passed in 0.01s ===============================
+E             ', '')
+E           assert ['test_s0', '...test_s5', ...] == ['test_s1', 'test_s3']
+E             
+E             At index 0 diff: 'test_s0' != 'test_s1'
+E             Left contains 6 more items, first extra item: 'test_s2'
+E             Use -v to get more diff
+
+tests/test_ci_green_shard.py:256: AssertionError
+_______ test_hostile_setting_stops_the_session_under_two_workers[empty] ________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the0')
+raw = ''
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> None:
+        """R-TST.207/3: under ``-n 2`` each hostile setting stops the session before any
+        test runs, exit 4, with the exact refusal text and no INTERNALERROR."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        result = _run_pytest(root, _child_env(raw, first=root), "-n", "2", "tests/test_syn.py")
+        output = result.stdout + result.stderr
+>       assert _ran(root) == [], output[-2000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the0/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ============================== 4 passed in 0.42s ===============================
+E         
+E       assert ['test_s0', '...4', 'test_s5'] == []
+E         
+E         Left contains 4 more items, first extra item: 'test_s0'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:283: AssertionError
+_ test_hostile_setting_stops_the_session_under_two_workers[index-equals-count] _
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the1')
+raw = '4/4'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> None:
+        """R-TST.207/3: under ``-n 2`` each hostile setting stops the session before any
+        test runs, exit 4, with the exact refusal text and no INTERNALERROR."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        result = _run_pytest(root, _child_env(raw, first=root), "-n", "2", "tests/test_syn.py")
+        output = result.stdout + result.stderr
+>       assert _ran(root) == [], output[-2000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the1/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ============================== 4 passed in 0.41s ===============================
+E         
+E       assert ['test_s0', '...4', 'test_s5'] == []
+E         
+E         Left contains 4 more items, first extra item: 'test_s0'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:283: AssertionError
+___ test_hostile_setting_stops_the_session_under_two_workers[negative-index] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the2')
+raw = '-1/4'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> None:
+        """R-TST.207/3: under ``-n 2`` each hostile setting stops the session before any
+        test runs, exit 4, with the exact refusal text and no INTERNALERROR."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        result = _run_pytest(root, _child_env(raw, first=root), "-n", "2", "tests/test_syn.py")
+        output = result.stdout + result.stderr
+>       assert _ran(root) == [], output[-2000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the2/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ============================== 4 passed in 0.42s ===============================
+E         
+E       assert ['test_s0', '...4', 'test_s5'] == []
+E         
+E         Left contains 4 more items, first extra item: 'test_s0'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:283: AssertionError
+_______ test_hostile_setting_stops_the_session_under_two_workers[letter] _______
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the3')
+raw = 'a/4'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> None:
+        """R-TST.207/3: under ``-n 2`` each hostile setting stops the session before any
+        test runs, exit 4, with the exact refusal text and no INTERNALERROR."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        result = _run_pytest(root, _child_env(raw, first=root), "-n", "2", "tests/test_syn.py")
+        output = result.stdout + result.stderr
+>       assert _ran(root) == [], output[-2000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the3/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ============================== 4 passed in 0.43s ===============================
+E         
+E       assert ['test_s0', '...4', 'test_s5'] == []
+E         
+E         Left contains 4 more items, first extra item: 'test_s0'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:283: AssertionError
+_____ test_hostile_setting_stops_the_session_under_two_workers[zero-count] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the4')
+raw = '1/0'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> None:
+        """R-TST.207/3: under ``-n 2`` each hostile setting stops the session before any
+        test runs, exit 4, with the exact refusal text and no INTERNALERROR."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        result = _run_pytest(root, _child_env(raw, first=root), "-n", "2", "tests/test_syn.py")
+        output = result.stdout + result.stderr
+>       assert _ran(root) == [], output[-2000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the4/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ============================== 4 passed in 0.41s ===============================
+E         
+E       assert ['test_s0', '...4', 'test_s5'] == []
+E         
+E         Left contains 4 more items, first extra item: 'test_s0'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:283: AssertionError
+______ test_hostile_setting_stops_the_session_under_two_workers[count-65] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the5')
+raw = '1/65'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> None:
+        """R-TST.207/3: under ``-n 2`` each hostile setting stops the session before any
+        test runs, exit 4, with the exact refusal text and no INTERNALERROR."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        result = _run_pytest(root, _child_env(raw, first=root), "-n", "2", "tests/test_syn.py")
+        output = result.stdout + result.stderr
+>       assert _ran(root) == [], output[-2000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the5/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ============================== 4 passed in 0.42s ===============================
+E         
+E       assert ['test_s0', '...4', 'test_s5'] == []
+E         
+E         Left contains 4 more items, first extra item: 'test_s0'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:283: AssertionError
+__ test_hostile_setting_stops_the_session_under_two_workers[seventeen-chars] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the6')
+raw = '0/000000000000004'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> None:
+        """R-TST.207/3: under ``-n 2`` each hostile setting stops the session before any
+        test runs, exit 4, with the exact refusal text and no INTERNALERROR."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        result = _run_pytest(root, _child_env(raw, first=root), "-n", "2", "tests/test_syn.py")
+        output = result.stdout + result.stderr
+>       assert _ran(root) == [], output[-2000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the6/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ============================== 4 passed in 0.41s ===============================
+E         
+E       assert ['test_s0', '...4', 'test_s5'] == []
+E         
+E         Left contains 4 more items, first extra item: 'test_s0'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:283: AssertionError
+__ test_hostile_setting_stops_the_session_under_two_workers[trailing-newline] __
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the7')
+raw = '1/4\n'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> None:
+        """R-TST.207/3: under ``-n 2`` each hostile setting stops the session before any
+        test runs, exit 4, with the exact refusal text and no INTERNALERROR."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        result = _run_pytest(root, _child_env(raw, first=root), "-n", "2", "tests/test_syn.py")
+        output = result.stdout + result.stderr
+>       assert _ran(root) == [], output[-2000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the7/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ============================== 4 passed in 0.40s ===============================
+E         
+E       assert ['test_s0', '...4', 'test_s5'] == []
+E         
+E         Left contains 4 more items, first extra item: 'test_s0'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:283: AssertionError
+_ test_hostile_setting_stops_the_session_under_two_workers[arabic-indic-digit] _
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the8')
+raw = '١/4'
+
+    @pytest.mark.parametrize("raw", HOSTILE_SETTINGS, ids=HOSTILE_IDS)
+    def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> None:
+        """R-TST.207/3: under ``-n 2`` each hostile setting stops the session before any
+        test runs, exit 4, with the exact refusal text and no INTERNALERROR."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        result = _run_pytest(root, _child_env(raw, first=root), "-n", "2", "tests/test_syn.py")
+        output = result.stdout + result.stderr
+>       assert _ran(root) == [], output[-2000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_hostile_setting_stops_the8/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ============================== 4 passed in 0.42s ===============================
+E         
+E       assert ['test_s0', '...4', 'test_s5'] == []
+E         
+E         Left contains 4 more items, first extra item: 'test_s0'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:283: AssertionError
+___________ test_valid_setting_prints_the_shard_header_first[serial] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_valid_setting_prints_the_0')
+workers = None
+
+    @pytest.mark.parametrize("workers", [None, "2"], ids=["serial", "two-workers"])
+    def test_valid_setting_prints_the_shard_header_first(tmp_path, workers) -> None:
+        """R-TST.212/1 (serial), R-TST.212/2 (two workers): the header line
+        ``S19_TEST_SHARD: 2/4`` is printed before the first test result."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        args = ["-v", "tests/test_syn.py"] + (["-n", workers] if workers else [])
+        result = _run_pytest(root, _child_env("2/4", first=root), *args)
+        lines = result.stdout.splitlines()
+        header = [i for i, line in enumerate(lines) if line.strip() == "S19_TEST_SHARD: 2/4"]
+        results = [i for i, line in enumerate(lines) if "PASSED" in line]
+>       assert len(header) == 1, result.stdout[-3000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/s19env/bin/python
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_valid_setting_prints_the_0/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         collecting ... collected 4 items
+E         
+E         tests/test_syn.py::test_s1 PASSED                                        [ 25%]
+E         tests/test_syn.py::test_s5 PASSED                                        [ 50%]
+E         tests/test_syn.py::test_s0 PASSED                                        [ 75%]
+E         tests/test_syn.py::test_s4 PASSED                                        [100%]
+E         
+E         ============================== 4 passed in 0.01s ===============================
+E         
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_ci_green_shard.py:299: AssertionError
+________ test_valid_setting_prints_the_shard_header_first[two-workers] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_valid_setting_prints_the_1')
+workers = '2'
+
+    @pytest.mark.parametrize("workers", [None, "2"], ids=["serial", "two-workers"])
+    def test_valid_setting_prints_the_shard_header_first(tmp_path, workers) -> None:
+        """R-TST.212/1 (serial), R-TST.212/2 (two workers): the header line
+        ``S19_TEST_SHARD: 2/4`` is printed before the first test result."""
+        root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
+        args = ["-v", "tests/test_syn.py"] + (["-n", workers] if workers else [])
+        result = _run_pytest(root, _child_env("2/4", first=root), *args)
+        lines = result.stdout.splitlines()
+        header = [i for i, line in enumerate(lines) if line.strip() == "S19_TEST_SHARD: 2/4"]
+        results = [i for i, line in enumerate(lines) if "PASSED" in line]
+>       assert len(header) == 1, result.stdout[-3000:]
+E       AssertionError: ============================= test session starts ==============================
+E         platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/s19env/bin/python
+E         rootdir: /tmp/pytest-of-<user>/pytest-332/test_valid_setting_prints_the_1/mini
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+E         created: 2/2 workers
+E         2 workers [4 items]
+E         
+E         scheduling tests via LoadScheduling
+E         
+E         tests/test_syn.py::test_s0 
+E         tests/test_syn.py::test_s1 
+E         [gw1] [ 25%] PASSED tests/test_syn.py::test_s0 
+E         tests/test_syn.py::test_s4 
+E         [gw0] [ 50%] PASSED tests/test_syn.py::test_s1 
+E         tests/test_syn.py::test_s5 
+E         [gw1] [ 75%] PASSED tests/test_syn.py::test_s4 
+E         [gw0] [100%] PASSED tests/test_syn.py::test_s5 
+E         
+E         ============================== 4 passed in 0.41s ===============================
+E         
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_ci_green_shard.py:299: AssertionError
+_____________ test_bare_collection_from_the_root_stays_under_tests _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_bare_collection_from_the_0')
+
+    def test_bare_collection_from_the_root_stays_under_tests(tmp_path) -> None:
+        """R-TST.213/1 (exit 0 beside a foreign conftest), R-TST.213/2 (every id under
+        tests/): a bare collect-only from the root of a copy of the product's
+        pyproject ignores a gitignored folder holding its own tests package."""
+        names = _syn_names(per_residue=1)
+        root = _mini_repo(tmp_path / "mini", names)
+        (root / ".gitignore").write_text("prototypes/\n", encoding="utf-8")
+        foreign = root / "prototypes" / "x" / "tests"
+        foreign.mkdir(parents=True)
+        (foreign / "__init__.py").write_text("", encoding="utf-8")
+        (foreign / "conftest.py").write_text("FOREIGN = True\n", encoding="utf-8")
+        (foreign / "test_foreign.py").write_text("def test_foreign():\n    pass\n", encoding="utf-8")
+        result = _run_pytest(root, _child_env(None, first=root), "--collect-only", "-q")
+        ids = _collected_ids(result.stdout)
+>       assert result.returncode == 0, (result.stdout[-2000:], result.stderr[-2000:])
+E       AssertionError: ('tests/test_syn.py::test_s1
+E         tests/test_syn.py::test_s5
+E         tests/test_syn.py::test_s0
+E         tests/test_syn.py::test_s4
+E         
+E         ==...!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+E         4 tests collected, 1 error in 0.08s
+E         ', '')
+E       assert 2 == 0
+E        +  where 2 = CompletedProcess(args=['<home>/miniforge3/envs/s19env/bin/python', '-m', 'pytest', '-p', 'no:cacheprovid...!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n4 tests collected, 1 error in 0.08s\n", stderr='').returncode
+
+tests/test_ci_green_shard.py:354: AssertionError
+____________ test_real_collection_shards_alike_under_two_hash_seeds ____________
+
+    @pytest.mark.slow
+    def test_real_collection_shards_alike_under_two_hash_seeds() -> None:
+        """R-TST.205/3: over the real collection, two unsharded collections under
+        PYTHONHASHSEED 1 and 2 give the same ids; a 1/4 collection under seed 2
+        gives exactly the seed-1 ids whose CRC-32 modulo 4 is 1; and the four
+        selections at count 4 are pairwise disjoint and cover the collection.
+        Marked ``slow``: three full collections take about 55 s on the laptop."""
+        first = _run_pytest(REPO_ROOT, _child_env(None, hashseed="1"), "--collect-only", "-q")
+        second = _run_pytest(REPO_ROOT, _child_env(None, hashseed="2"), "--collect-only", "-q")
+        sharded = _run_pytest(REPO_ROOT, _child_env("1/4", hashseed="2"), "--collect-only", "-q")
+        for run in (first, second, sharded):
+            assert run.returncode == 0, (run.stdout[-2000:], run.stderr[-2000:])
+        ids_1 = _collected_ids(first.stdout)
+        ids_2 = _collected_ids(second.stdout)
+        assert len(ids_1) > 1000
+        assert ids_1 == ids_2
+>       assert _collected_ids(sharded.stdout) == [i for i in ids_1 if _crc(i) % 4 == 1]
+E       AssertionError: assert ['tests/test_...ngth_16', ...] == ['tests/test_...vs_v171', ...]
+E         
+E         At index 0 diff: 'tests/test_a2l_alignment_sizing.py::test_at113_multi_class_alignment_curve_length_16' != 'tests/test_a2l_alignment_sizing.py::test_at114_demo_packed_oracles_unchanged'
+E         Left contains 8354 more items, first extra item: 'tests/test_b103_a2l_definition.py::test_r_a2l_def_1_2_scalar_measurement_is_a_number'
+E         Use -v to get more diff
+
+tests/test_ci_green_shard.py:381: AssertionError
+__________________ test_r_tst_010_pull_request_runs_two_lanes __________________
+
+    def test_r_tst_010_pull_request_runs_two_lanes() -> None:
+        """R-TST.10: a pull request runs lane 1 then the serial lane in each of the
+        4 shard jobs of tui-ci."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+>       steps = _tui_ci_shard_steps(text)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_suite_hygiene.py:881: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n'
+
+    def _tui_ci_shard_steps(text: str) -> list:
+        """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
+        (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
+        every step runs in each of the 4 shard jobs."""
+        lines = _workflow_jobs(text)["tui-ci"]
+        _, matrix = _strategy(lines)
+>       assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+E       AssertionError: tui-ci is not the 4 shard jobs: {}
+E       assert {} == {'shard': [0, 1, 2, 3]}
+E         
+E         Right contains 1 more item:
+E         {'shard': [0, 1, 2, 3]}
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:866: AssertionError
+______________________ test_r_tst_011_push_runs_two_lanes ______________________
+
+    def test_r_tst_011_push_runs_two_lanes() -> None:
+        """Traces: R-TST.11, R-TST.19.  A push runs lane 1 then the serial lane in
+        each of the 4 shard jobs of tui-ci."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        jobs = _workflow_jobs(text)
+>       steps = _tui_ci_shard_steps(text)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_suite_hygiene.py:917: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n'
+
+    def _tui_ci_shard_steps(text: str) -> list:
+        """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
+        (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
+        every step runs in each of the 4 shard jobs."""
+        lines = _workflow_jobs(text)["tui-ci"]
+        _, matrix = _strategy(lines)
+>       assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+E       AssertionError: tui-ci is not the 4 shard jobs: {}
+E       assert {} == {'shard': [0, 1, 2, 3]}
+E         
+E         Right contains 1 more item:
+E         {'shard': [0, 1, 2, 3]}
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:866: AssertionError
+_______________ test_r_tst_012_serial_lane_runs_after_a_red_lane _______________
+
+    def test_r_tst_012_serial_lane_runs_after_a_red_lane() -> None:
+        """R-TST.12: in each shard job the serial lane runs after a red or timed-out
+        lane 1 (``!cancelled()`` and the install outcome, not lane 1's success),
+        and lane 1 can still fail the job (no ``continue-on-error``)."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+>       steps = _tui_ci_shard_steps(text)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_suite_hygiene.py:944: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n'
+
+    def _tui_ci_shard_steps(text: str) -> list:
+        """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
+        (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
+        every step runs in each of the 4 shard jobs."""
+        lines = _workflow_jobs(text)["tui-ci"]
+        _, matrix = _strategy(lines)
+>       assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+E       AssertionError: tui-ci is not the 4 shard jobs: {}
+E       assert {} == {'shard': [0, 1, 2, 3]}
+E         
+E         Right contains 1 more item:
+E         {'shard': [0, 1, 2, 3]}
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:866: AssertionError
+_________________________ test_r_tst_015_lane_1_limits _________________________
+
+    def test_r_tst_015_lane_1_limits() -> None:
+        """R-TST.15: lane 1 of each shard job stops after 120 minutes on a push and
+        after 120 minutes on a pull request."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+>       lanes = _tui_ci_lanes(_tui_ci_shard_steps(text))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_suite_hygiene.py:1032: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n'
+
+    def _tui_ci_shard_steps(text: str) -> list:
+        """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
+        (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
+        every step runs in each of the 4 shard jobs."""
+        lines = _workflow_jobs(text)["tui-ci"]
+        _, matrix = _strategy(lines)
+>       assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+E       AssertionError: tui-ci is not the 4 shard jobs: {}
+E       assert {} == {'shard': [0, 1, 2, 3]}
+E         
+E         Right contains 1 more item:
+E         {'shard': [0, 1, 2, 3]}
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:866: AssertionError
+______________________ test_r_tst_211_serial_lane_limits _______________________
+
+    def test_r_tst_211_serial_lane_limits() -> None:
+        """R-TST.211: the serial lane of each shard job stops after 45 minutes on a
+        push and after 45 minutes on a pull request."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+>       lanes = _tui_ci_lanes(_tui_ci_shard_steps(text))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_suite_hygiene.py:1044: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n'
+
+    def _tui_ci_shard_steps(text: str) -> list:
+        """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
+        (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
+        every step runs in each of the 4 shard jobs."""
+        lines = _workflow_jobs(text)["tui-ci"]
+        _, matrix = _strategy(lines)
+>       assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+E       AssertionError: tui-ci is not the 4 shard jobs: {}
+E       assert {} == {'shard': [0, 1, 2, 3]}
+E         
+E         Right contains 1 more item:
+E         {'shard': [0, 1, 2, 3]}
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:866: AssertionError
+__________________ test_r_tst_016_job_limit_holds_both_lanes ___________________
+
+    def test_r_tst_016_job_limit_holds_both_lanes() -> None:
+        """Traces: R-TST.16, R-TST.26.  Each shard job stops after 300 minutes, and
+        install plus lane 1 plus the serial lane fits in it on both events."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        jobs = _workflow_jobs(text)
+>       steps = _tui_ci_shard_steps(text)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_suite_hygiene.py:1057: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n'
+
+    def _tui_ci_shard_steps(text: str) -> list:
+        """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
+        (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
+        every step runs in each of the 4 shard jobs."""
+        lines = _workflow_jobs(text)["tui-ci"]
+        _, matrix = _strategy(lines)
+>       assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+E       AssertionError: tui-ci is not the 4 shard jobs: {}
+E       assert {} == {'shard': [0, 1, 2, 3]}
+E         
+E         Right contains 1 more item:
+E         {'shard': [0, 1, 2, 3]}
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:866: AssertionError
+___________________ test_r_tst_018_ci_installs_pinned_xdist ____________________
+
+    def test_r_tst_018_ci_installs_pinned_xdist() -> None:
+        """R-TST.18: each shard job installs pytest-xdist 3.8.0."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+>       steps = _tui_ci_shard_steps(text)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_suite_hygiene.py:1081: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n'
+
+    def _tui_ci_shard_steps(text: str) -> list:
+        """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
+        (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
+        every step runs in each of the 4 shard jobs."""
+        lines = _workflow_jobs(text)["tui-ci"]
+        _, matrix = _strategy(lines)
+>       assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+E       AssertionError: tui-ci is not the 4 shard jobs: {}
+E       assert {} == {'shard': [0, 1, 2, 3]}
+E         
+E         Right contains 1 more item:
+E         {'shard': [0, 1, 2, 3]}
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:866: AssertionError
+________________ test_r_tst_204_tui_ci_runs_as_four_shard_jobs _________________
+
+    def test_r_tst_204_tui_ci_runs_as_four_shard_jobs() -> None:
+        """R-TST.204: tui-ci is exactly 4 shard jobs, indices 0, 1, 2 and 3 (one
+        matrix key, no include or exclude), with fail-fast disabled."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        fail_fast, matrix = _strategy(_workflow_jobs(text)["tui-ci"])
+>       assert matrix == {"shard": SHARD_INDICES}, matrix
+E       AssertionError: {}
+E       assert {} == {'shard': [0, 1, 2, 3]}
+E         
+E         Right contains 1 more item:
+E         {'shard': [0, 1, 2, 3]}
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:1091: AssertionError
+_________________ test_r_tst_209_lanes_take_the_shard_from_env _________________
+
+    def test_r_tst_209_lanes_take_the_shard_from_env() -> None:
+        """R-TST.209: each of the 4 lane steps carries S19_TEST_SHARD
+        ``${{ matrix.shard }}/4`` in its env and no ``${{`` in its run line."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+>       lanes = _tui_ci_lanes(_tui_ci_shard_steps(text))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_suite_hygiene.py:1099: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n'
+
+    def _tui_ci_shard_steps(text: str) -> list:
+        """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
+        (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
+        every step runs in each of the 4 shard jobs."""
+        lines = _workflow_jobs(text)["tui-ci"]
+        _, matrix = _strategy(lines)
+>       assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+E       AssertionError: tui-ci is not the 4 shard jobs: {}
+E       assert {} == {'shard': [0, 1, 2, 3]}
+E         
+E         Right contains 1 more item:
+E         {'shard': [0, 1, 2, 3]}
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:866: AssertionError
+___________ test_r_tst_208_compile_step_precedes_every_lane[tui-ci] ____________
+
+job = 'tui-ci'
+lanes = ['pytest -v -rs -n auto -m "not slow and not serial_timing"', 'pytest -q -rs -m "serial_timing and not slow"', 'pytest -v -rs -n auto -m "not serial_timing"', 'pytest -q -rs -m "serial_timing and not slow"']
+
+    @pytest.mark.parametrize(
+        ("job", "lanes"),
+        [
+            ("tui-ci", [PR_LANE_1, PR_LANE_2, PUSH_LANE_1, PUSH_LANE_2]),
+            ("tui-ci-heavy", [HEAVY_LANE]),
+        ],
+        ids=["tui-ci", "tui-ci-heavy"],
+    )
+    def test_r_tst_208_compile_step_precedes_every_lane(job, lanes) -> None:
+        """R-TST.208/1 (tui-ci), R-TST.208/2 (tui-ci-heavy): after setup-python 3.11
+        and the install, one ungated step force-compiles s19_app and tests, before
+        the first pytest lane of the job."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        steps = _job_steps(_workflow_jobs(text)[job])
+        runs = [_step_run(step) or "" for step in steps]
+        compile_at = [i for i, run in enumerate(runs) if run == COMPILE_RUN_LINE]
+>       assert len(compile_at) == 1, f"{job}: {len(compile_at)} steps run {COMPILE_RUN_LINE}"
+E       AssertionError: tui-ci: 0 steps run python -m compileall -q -f s19_app tests
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_suite_hygiene.py:1122: AssertionError
+________ test_r_tst_208_compile_step_precedes_every_lane[tui-ci-heavy] _________
+
+job = 'tui-ci-heavy', lanes = ['pytest -q -rs -m "slow and serial_timing"']
+
+    @pytest.mark.parametrize(
+        ("job", "lanes"),
+        [
+            ("tui-ci", [PR_LANE_1, PR_LANE_2, PUSH_LANE_1, PUSH_LANE_2]),
+            ("tui-ci-heavy", [HEAVY_LANE]),
+        ],
+        ids=["tui-ci", "tui-ci-heavy"],
+    )
+    def test_r_tst_208_compile_step_precedes_every_lane(job, lanes) -> None:
+        """R-TST.208/1 (tui-ci), R-TST.208/2 (tui-ci-heavy): after setup-python 3.11
+        and the install, one ungated step force-compiles s19_app and tests, before
+        the first pytest lane of the job."""
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        steps = _job_steps(_workflow_jobs(text)[job])
+        runs = [_step_run(step) or "" for step in steps]
+        compile_at = [i for i, run in enumerate(runs) if run == COMPILE_RUN_LINE]
+>       assert len(compile_at) == 1, f"{job}: {len(compile_at)} steps run {COMPILE_RUN_LINE}"
+E       AssertionError: tui-ci-heavy: 0 steps run python -m compileall -q -f s19_app tests
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/test_suite_hygiene.py:1122: AssertionError
+___ test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring[s19_app] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_r_tst_208_compile_step_fa0')
+top = 's19_app'
+
+    @pytest.mark.parametrize("top", ["s19_app", "tests"])
+    def test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring(tmp_path, top) -> None:
+        """R-TST.208/3: the workflow's compile line, run with Python 3.11, exits 0 on a
+        clean tree and fails once a PEP 701 f-string sits four folders deep under
+        ``top``; on any other interpreter the case is skipped (3.12+ compiles it)."""
+        if sys.version_info[:2] != (3, 11):
+            pytest.skip(
+                "R-TST.208/3 needs the CI interpreter, Python 3.11; this is "
+                f"{sys.version.split()[0]}, where a PEP 701 f-string compiles"
+            )
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        runs = [
+            run for run in (_step_run(step) for step in _job_steps(_workflow_jobs(text)["tui-ci"]))
+            if run and "compileall" in run
+        ]
+>       assert runs == [COMPILE_RUN_LINE], runs
+E       AssertionError: []
+E       assert [] == ['python -m c...19_app tests']
+E         
+E         Right contains one more item: 'python -m compileall -q -f s19_app tests'
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:1158: AssertionError
+____ test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring[tests] _____
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-332/test_r_tst_208_compile_step_fa1')
+top = 'tests'
+
+    @pytest.mark.parametrize("top", ["s19_app", "tests"])
+    def test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring(tmp_path, top) -> None:
+        """R-TST.208/3: the workflow's compile line, run with Python 3.11, exits 0 on a
+        clean tree and fails once a PEP 701 f-string sits four folders deep under
+        ``top``; on any other interpreter the case is skipped (3.12+ compiles it)."""
+        if sys.version_info[:2] != (3, 11):
+            pytest.skip(
+                "R-TST.208/3 needs the CI interpreter, Python 3.11; this is "
+                f"{sys.version.split()[0]}, where a PEP 701 f-string compiles"
+            )
+        text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        runs = [
+            run for run in (_step_run(step) for step in _job_steps(_workflow_jobs(text)["tui-ci"]))
+            if run and "compileall" in run
+        ]
+>       assert runs == [COMPILE_RUN_LINE], runs
+E       AssertionError: []
+E       assert [] == ['python -m c...19_app tests']
+E         
+E         Right contains one more item: 'python -m compileall -q -f s19_app tests'
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:1158: AssertionError
+==================================== PASSES ====================================
+_______________ test_inner_session_runs_every_test_under_a_shard _______________
+----------------------------- Captured stdout call -----------------------------
+running: <home>/miniforge3/envs/s19env/bin/python -mpytest --basetemp=/tmp/pytest-of-<user>/pytest-332/test_inner_session_runs_every_test_under_a_shard0/runpytest-0 -p no:cacheprovider -v
+     in: /tmp/pytest-of-<user>/pytest-332/test_inner_session_runs_every_test_under_a_shard0
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/s19env/bin/python
+rootdir: /tmp/pytest-of-<user>/pytest-332/test_inner_session_runs_every_test_under_a_shard0
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 2 items
+
+test_inner.py::test_i0 PASSED                                            [ 50%]
+test_inner.py::test_i1 PASSED                                            [100%]
+
+============================== 2 passed in 0.01s ===============================
+=========================== short test summary info ============================
+PASSED tests/test_ci_green_shard.py::test_own_session_without_setting_runs_every_test
+PASSED tests/test_ci_green_shard.py::test_inner_session_runs_every_test_under_a_shard
+PASSED tests/test_suite_hygiene.py::test_r_tst_010_2_injection_ratchet_reads_every_run_line_of_every_job
+PASSED tests/test_suite_hygiene.py::test_r_tst_013_014_ci_checks_out_full_history
+PASSED tests/test_suite_hygiene.py::test_r_tst_013_snapshot_job_changes_only_persist_credentials
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_accepts_absent_and_valid[absent]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_accepts_absent_and_valid[two-of-four]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_accepts_absent_and_valid[lowest]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_accepts_absent_and_valid[highest]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[empty]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[index-equals-count]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[negative-index]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[letter]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[zero-count]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[count-65]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[seventeen-chars]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[trailing-newline]
+FAILED tests/test_ci_green_shard.py::test_parse_shard_setting_refuses_hostile_values[arabic-indic-digit]
+FAILED tests/test_ci_green_shard.py::test_select_shard_without_shard_keeps_every_test
+FAILED tests/test_ci_green_shard.py::test_select_shard_outside_own_session_keeps_every_test
+FAILED tests/test_ci_green_shard.py::test_select_shard_keeps_exactly_the_crc_residue
+FAILED tests/test_ci_green_shard.py::test_own_session_shard_runs_exactly_its_crc_residue
+FAILED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[empty]
+FAILED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[index-equals-count]
+FAILED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[negative-index]
+FAILED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[letter]
+FAILED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[zero-count]
+FAILED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[count-65]
+FAILED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[seventeen-chars]
+FAILED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[trailing-newline]
+FAILED tests/test_ci_green_shard.py::test_hostile_setting_stops_the_session_under_two_workers[arabic-indic-digit]
+FAILED tests/test_ci_green_shard.py::test_valid_setting_prints_the_shard_header_first[serial]
+FAILED tests/test_ci_green_shard.py::test_valid_setting_prints_the_shard_header_first[two-workers]
+FAILED tests/test_ci_green_shard.py::test_bare_collection_from_the_root_stays_under_tests
+FAILED tests/test_ci_green_shard.py::test_real_collection_shards_alike_under_two_hash_seeds
+FAILED tests/test_suite_hygiene.py::test_r_tst_010_pull_request_runs_two_lanes
+FAILED tests/test_suite_hygiene.py::test_r_tst_011_push_runs_two_lanes - Asse...
+FAILED tests/test_suite_hygiene.py::test_r_tst_012_serial_lane_runs_after_a_red_lane
+FAILED tests/test_suite_hygiene.py::test_r_tst_015_lane_1_limits - AssertionE...
+FAILED tests/test_suite_hygiene.py::test_r_tst_211_serial_lane_limits - Asser...
+FAILED tests/test_suite_hygiene.py::test_r_tst_016_job_limit_holds_both_lanes
+FAILED tests/test_suite_hygiene.py::test_r_tst_018_ci_installs_pinned_xdist
+FAILED tests/test_suite_hygiene.py::test_r_tst_204_tui_ci_runs_as_four_shard_jobs
+FAILED tests/test_suite_hygiene.py::test_r_tst_209_lanes_take_the_shard_from_env
+FAILED tests/test_suite_hygiene.py::test_r_tst_208_compile_step_precedes_every_lane[tui-ci]
+FAILED tests/test_suite_hygiene.py::test_r_tst_208_compile_step_precedes_every_lane[tui-ci-heavy]
+FAILED tests/test_suite_hygiene.py::test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring[s19_app]
+FAILED tests/test_suite_hygiene.py::test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring[tests]
+43 failed, 5 passed, 60 deselected in 17.81s
+# exit=1

@@ -15,8 +15,8 @@ Rule for every failing test (applied per test id in E1): (a) product regression 
 | Increment | Stories | Scope | Order | Shared interfaces |
 |---|---|---|---|---|
 | inc-1 | US-1, US-2 | CI gate: split the full suite into shards that fit the step limit, add a Python 3.11 import/compile check to the PR lane, regenerate the 2 stale snapshot cells in canonical CI, commit the rescued `2026-11-18-a2l-load-performance/05-postmortem.md` | 1 | `.github/workflows/tui-ci.yml` job layout (inc-5 adds to it) |
-| inc-2 | US-3 | Patch Editor sheet/bench fallout of `7461db7fa` and later: `test_b103_inc8*`, `test_b103_inc9*`, `test_b97_patch_editor`, `test_b103_inc7_mu_survivors`, `test_b103_clipboard_core` (about 35 ids) | 2 | none |
-| inc-3 | US-3 | Shell, navigation and layout fallout: chips/help, widths, Memory Map, tag table, legend, A2L detail, Flow Builder/Execution, Diff (about 55 ids) | 3 | `tests/support/` helpers shared with inc-2 (locators only) |
+| inc-2 | US-3, US-4 | Patch Editor sheet/bench fallout of `7461db7fa` and later: `test_b103_inc8*`, `test_b103_inc9*`, `test_b97_patch_editor`, `test_b103_inc7_mu_survivors`, `test_b103_clipboard_core` (about 35 ids) | 2 | none |
+| inc-3 | US-3, US-5 | Shell, navigation and layout fallout: chips/help, widths, Memory Map, tag table, legend, A2L detail, Flow Builder/Execution, Diff (about 55 ids) | 3 | `tests/support/` helpers shared with inc-2 (locators only) |
 | inc-4 | US-3 | Project-wide law guards and censuses: import census, safe-text census, copy/quit opener, text-box class laws, shown-widget laws (about 8 ids) — product brought into line, guards never weakened | 4 | none |
 | inc-5 | US-2 | CI-only failures: 15 full-lane ids, 6 heavy-lane timing ids and the 9 serial-lane (lane 2) failures seen before and after Batch E (`test_r033_key_latency` x4, TC-B100-30 load bound, two Staging Sheet idle-look waits, one style-colour assert), tests whose result depends on the temp-path length, and the `clipboard-windows.yml` 45-min step limit that timed out at `7d75a4588` | 5 | `.github/workflows/tui-ci.yml` (after inc-1) |
 
@@ -27,3 +27,7 @@ Rule for every failing test (applied per test id in E1): (a) product regression 
 **US-2.** As an operator, I want CI to catch code that does not run on the supported Python before merge, and to give the same verdict on any machine, so that agent batches cannot merge a broken tree unnoticed.
 
 **US-3.** As an operator, I want every test failing on `main` resolved as a product fix or a test updated to an approved requirement, so that the suite is a trustworthy gate for the CDFX and curve-editor batches that follow.
+
+**US-4.** As an operator, I want to see how far a staged or typed value moves from the current one, so that I catch a wrong edit before I stage or apply it.
+
+**US-5.** As an operator, I want the top menu's folder and help entries to do what the window-header chips did, and the panel focus cue to leave the cards where they are, so that the top-menu design loses no chip, help or focus behaviour.
