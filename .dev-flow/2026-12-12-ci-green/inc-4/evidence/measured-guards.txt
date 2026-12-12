@@ -1,0 +1,127 @@
+# measure_guards.py on the working tree after inc-3 (HEAD e9045696a + uncommitted inc-3 edits); redacted per ../../evidence/REDACTION.txt
+## dialog census: 24 dialogs, pinned 23
+dialog BulkParameterAddScreen
+dialog CdfxExportPatchScreen
+dialog ChangeSetJsonScreen
+dialog ConfirmDiscardScreen
+dialog ConfirmQuestionScreen
+dialog ConfirmWriteScreen
+dialog CurveDescriptionScreen
+dialog EntryJsonScreen
+dialog FileRefChooserScreen
+dialog FlowBlockEditScreen
+dialog LabelListPasteModal
+dialog LegendScreen
+dialog LoadDialog
+dialog LoadFlowScreen
+dialog LoadGuardScreen
+dialog LoadResultScreen
+dialog OperationsScreen
+dialog ReportViewerScreen
+dialog SaveFlowScreen
+dialog SaveProjectScreen
+dialog SelectVariantScreen
+dialog WindowHelpScreen
+dialog _CopyQuitScreen
+dialog _QuitQuestionScreen
+dialogs without opener: []
+## safe_text importers: 33 measured, 31 pinned
+extra s19_app.tui.screens_directionb.cdfx_export_modal
+extra s19_app.tui.screens_directionb.full_cal_compare
+## hue census: 82 distinct literals swept, 11 unaccounted
+unaccounted #0f131a s19_app/tui/services/check_report_service.py:1011
+unaccounted #141922 s19_app/tui/services/check_report_service.py:1021
+unaccounted #161b24 s19_app/tui/services/check_report_service.py:1013 s19_app/tui/services/check_report_service.py:1016 s19_app/tui/services/check_report_service.py:1026
+unaccounted #1b2230 s19_app/tui/services/check_report_service.py:1020 s19_app/tui/services/check_report_service.py:1022
+unaccounted #2b3445 s19_app/tui/services/check_report_service.py:1013 s19_app/tui/services/check_report_service.py:1016 s19_app/tui/services/check_report_service.py:1019 s19_app/tui/services/check_report_service.py:1026
+unaccounted #2d2210 s19_app/tui/services/check_report_service.py:1027
+unaccounted #58d1eb s19_app/tui/services/check_report_service.py:1012
+unaccounted #9ccfd8 s19_app/tui/services/check_report_service.py:1020
+unaccounted #e6edf3 s19_app/tui/services/check_report_service.py:1011
+unaccounted #f5c542 s19_app/tui/services/check_report_service.py:1025 s19_app/tui/services/check_report_service.py:1027
+unaccounted #ff6b81 s19_app/tui/services/check_report_service.py:1024
+## redaction gate (batch-101, batch-103 roots): 0 hits in 0 files
+## archive identity scan: 0 files
+## tracked records with a local identity: 82 files
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/item2-probe-timeline-wsl-run1.txt | pytest temp folder of WSL account x3
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/item2-probe-timeline-wsl-run2-answer-exit.txt | pytest temp folder of WSL account x3
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-01-base-4-nodes-RED.txt | home path of WSL account x1; pytest temp folder of WSL account x20
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-02-fix-4-nodes-GREEN.txt | home path of WSL account x1
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-03-fix-4-modules.txt | home path of WSL account x4; pytest temp folder of WSL account x9
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-04-at17-parse-half-alone-1.txt | home path of WSL account x1; pytest temp folder of WSL account x1
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-04-at17-parse-half-alone-2.txt | home path of WSL account x1
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-04-at17-parse-half-alone-3.txt | home path of WSL account x1; pytest temp folder of WSL account x1
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-05-at17-repin-alone-1.txt | home path of WSL account x1
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-05-at17-repin-alone-2.txt | home path of WSL account x1
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-05-at17-repin-alone-3.txt | home path of WSL account x1
+file .dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-06-module-workers-after-at17.txt | home path of WSL account x1
+file .dev-flow/2026-10-26-batch-100/fix-round-3.md | home path of WSL account x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/PLAN.md | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/batch-census-fixes.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/serial-timing-lane.txt | home path of local identity 0 x4; name of local identity 0 x4
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-0.txt | home path of local identity 0 x1; pytest temp folder of local identity 0 x5; name of local identity 0 x6
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-1.txt | home path of local identity 0 x1; pytest temp folder of local identity 0 x13; name of local identity 0 x14
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-2.txt | home path of local identity 0 x1; pytest temp folder of local identity 0 x27; name of local identity 0 x28
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-3.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-4.txt | home path of local identity 0 x13; pytest temp folder of local identity 0 x2; name of local identity 0 x15
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-5.txt | home path of local identity 0 x16; pytest temp folder of local identity 0 x40; name of local identity 0 x56
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-6.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-7.txt | home path of local identity 0 x1; pytest temp folder of local identity 0 x9; name of local identity 0 x10
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-1/evidence/green-inc1.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-1/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-2a/evidence/green-inc2a.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-2a/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-2b/evidence/green-inc2b.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-2b/evidence/mac-compare-120x34.svg | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-2b/evidence/mac-compare-80x24.svg | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-2b/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-3/evidence/green-inc3.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-3/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-4/evidence/a2l-compare-120x34.svg | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-4/evidence/a2l-compare-80x24.svg | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-4/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-5/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-6/evidence/green-inc6.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-6/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-6b/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-7a/evidence/green-inc7a.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-7a/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-7b/evidence/green-inc7b.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-07-compare-cdfx-reports/inc-7b/evidence/mutant_runner.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-08-flow-report-block/inc-3/evidence/inc3-verification.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-08-flow-report-block/inc-4/evidence/inc4-verification.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-08-patch-v2-and-nav-n1/inc-4/evidence/capture_one_vte.py | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-1/evidence/e4-green.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-1/evidence/e4-red.txt | home path of local identity 0 x9; pytest temp folder of local identity 0 x25; name of local identity 0 x34
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-1/evidence/e5-recheck.txt | home path of local identity 0 x4; name of local identity 0 x4
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-1/evidence/e5-regressions.txt | pytest temp folder of local identity 0 x8; name of local identity 0 x8
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-2/evidence/e4-green.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-2/evidence/e4-red.txt | home path of local identity 0 x18; pytest temp folder of local identity 0 x37; name of local identity 0 x55
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-2/evidence/e5-recheck.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-2/evidence/e5-regressions.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-3/evidence/e4-green.txt | home path of local identity 0 x3; name of local identity 0 x3
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-3/evidence/e4-red.txt | home path of local identity 0 x7; pytest temp folder of local identity 0 x18; name of local identity 0 x25
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-3/evidence/e5-regressions.txt | home path of local identity 0 x14; pytest temp folder of local identity 0 x8; name of local identity 0 x22
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-4/evidence/e4-green.txt | home path of local identity 0 x3; name of local identity 0 x3
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-4/evidence/e4-red.txt | home path of local identity 0 x3; pytest temp folder of local identity 0 x4; name of local identity 0 x7
+file .dev-flow/2026-12-09-u1-shell-focus-nav/inc-4/evidence/e5-regressions.txt | home path of local identity 0 x11; name of local identity 0 x11
+file .dev-flow/2026-12-10-hygiene-debt-cleanup/inc-1/evidence/e4-green.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-10-hygiene-debt-cleanup/inc-1/evidence/e4-red.txt | home path of local identity 0 x10; name of local identity 0 x10
+file .dev-flow/2026-12-10-hygiene-debt-cleanup/inc-1/evidence/e5-regressions.txt | home path of local identity 0 x10; pytest temp folder of local identity 0 x12; name of local identity 0 x22
+file .dev-flow/2026-12-10-hygiene-debt-cleanup/inc-1/evidence/e6-recheck.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-10-u2-layout-linux-ergonomics/inc-1/evidence/e4-green.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-10-u2-layout-linux-ergonomics/inc-1/evidence/e4-red.txt | home path of local identity 0 x6; pytest temp folder of local identity 0 x12; name of local identity 0 x18
+file .dev-flow/2026-12-10-u2-layout-linux-ergonomics/inc-1/evidence/e5-regressions.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-10-u2-layout-linux-ergonomics/inc-2/evidence/e4-mutants.txt | pytest temp folder of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-10-u2-layout-linux-ergonomics/inc-4/evidence/e4-mutants.txt | home path of local identity 0 x1; name of local identity 0 x1
+file .dev-flow/2026-12-10-u2-layout-linux-ergonomics/inc-5/evidence/e4-mutants.txt | home path of local identity 0 x2; name of local identity 0 x2
+file .dev-flow/2026-12-10-u2-layout-linux-ergonomics/inc-6/evidence/e4-mutants.txt | home path of local identity 0 x3; name of local identity 0 x3
+file .dev-flow/2026-12-11-batch-c-n1-u1-focus-debt/inc-1/evidence/e4-green.txt | home path of local identity 0 x3; name of local identity 0 x3
+file .dev-flow/2026-12-11-batch-c-n1-u1-focus-debt/inc-1/evidence/e4-red.txt | home path of local identity 0 x5; pytest temp folder of local identity 0 x7; name of local identity 0 x12
+file .dev-flow/2026-12-11-batch-c-n1-u1-focus-debt/inc-1/evidence/e5-recheck.txt | home path of local identity 0 x3; name of local identity 0 x3
+file .dev-flow/2026-12-11-batch-c-n1-u1-focus-debt/inc-2/evidence/e4-green.txt | home path of local identity 0 x3; name of local identity 0 x3
+file .dev-flow/2026-12-11-batch-c-n1-u1-focus-debt/inc-2/evidence/e5-recheck.txt | home path of local identity 0 x3; name of local identity 0 x3
+file .dev-flow/2026-12-11-batch-d-tier1-hardening/inc-1/evidence/e4-green.txt | home path of local identity 0 x3; name of local identity 0 x3
+file .dev-flow/2026-12-11-batch-d-tier1-hardening/inc-1/evidence/e4-red.txt | home path of local identity 0 x3; pytest temp folder of local identity 0 x36; name of local identity 0 x39
+file .dev-flow/2026-12-11-batch-d-tier1-hardening/inc-2/evidence/e4-green.txt | home path of local identity 0 x11; pytest temp folder of local identity 0 x3; name of local identity 0 x14
+file .dev-flow/2026-12-11-batch-d-tier1-hardening/inc-2/evidence/e4-red.txt | home path of local identity 0 x1; pytest temp folder of local identity 0 x13; name of local identity 0 x14

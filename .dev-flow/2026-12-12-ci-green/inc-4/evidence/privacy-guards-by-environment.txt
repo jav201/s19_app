@@ -1,0 +1,16 @@
+# the two privacy guards on the clean batch head e9045696a (throwaway clone), by environment; redacted per ../../evidence/REDACTION.txt
+## clone, the operator's environment (HOME basename = account name)
+PASSED tests/test_suite_hygiene.py::test_r_tst_070_2_committed_evidence_has_no_home_paths_or_lan_addresses
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_1_archive_holds_no_local_identity
+2 passed in 12.72s
+## clone, HOME=<scratch>/fakehome/home (HOME basename = the word home)
+FAILED tests/test_suite_hygiene.py::test_r_tst_070_2_committed_evidence_has_no_home_paths_or_lan_addresses
+FAILED tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_1_archive_holds_no_local_identity
+2 failed in 13.41s
+hits naming the word home: 76131 lines; first 3:
+E     00-checklists.md: local account or host name: home
+E     02-review.md: local account or host name: home
+E     02-review.md: local account or host name: home
+## clone, pollution check: the 36 test files that name a scanned root, run with -n 8 -m "not slow and not serial_timing"
+101 failed, 1834 passed, 3 skipped in 695.02s (0:11:35)
+git status --short --untracked-files=all after the run: 0 lines (no file written into any scanned root)

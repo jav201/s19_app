@@ -1,0 +1,12 @@
+# inc-4 guards on the working tree after inc-3 (HEAD e9045696a + uncommitted inc-3 edits), Python 3.11.18 textual 8.2.8
+# command: env -u NO_COLOR python -m pytest -q -p no:cacheprovider -rA <the 9 ids below>
+PASSED tests/test_b101_flow_shown_widgets.py::test_r_fx_scr_4_1_every_flow_execution_widget_is_shown_in_a_state
+PASSED tests/test_b101_flow_shown_widgets.py::test_r_tui_059_25_1_every_flow_builder_widget_is_shown_in_a_state
+PASSED tests/test_b101_shown_widgets.py::test_r_chked_058_1_every_check_editor_widget_is_shown_in_a_state
+PASSED tests/test_suite_hygiene.py::test_r_tst_070_2_committed_evidence_has_no_home_paths_or_lan_addresses
+PASSED tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_1_archive_holds_no_local_identity
+FAILED tests/test_b103_copy_quit_dialog.py::test_r_dlg_14_101_copy_quit_has_reachable_shared_opener
+FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a
+FAILED tests/test_import_census.py::test_tc653_safe_text_import_census - Asse...
+FAILED tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete - A...
+4 failed, 5 passed in 37.21s
