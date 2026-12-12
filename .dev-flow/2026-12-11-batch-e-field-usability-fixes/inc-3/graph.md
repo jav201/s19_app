@@ -1,0 +1,23 @@
+# Code-Wire delta — Batch E Inc 3a Hardened Home Path Resolver & Patch Editor Loading
+
+Stage E2 (E3-folded). Base `feat/batch-e-field-usability-fixes` (after Inc 2). Source file budget: `2/4` (`s19_app/tui/app/reports.py`, `s19_app/tui/app/patch.py`).
+
+## Nodes
+
+app_reports.resolve_change_input_path
+req: R-BE.8a
+in: S19TuiApp._resolve_change_input_path(raw_path)
+out: Returns (unresolved_home_path, None) for valid home-relative or existing bare workspace home files, (None, refusal_reason) fail-closed for symlink/reparse/traversal/non-regular home targets, or (None, None) for external or non-home paths so callers fall back cleanly to deps.resolve_input_path
+func: Add _resolve_change_input_path(self, raw_path: str) -> tuple[Optional[Path], Optional[str]] in s19_app/tui/app/reports.py (importing stat and WORKAREA_TEMP). Strip whitespace and matching outer single/double quotes; normalize backslashes to "/" and strip repeated leading "./". Match case-insensitive home prefixes ("checks/", "patches/", "library/", "temp/") against an explicit single-entry prefixed home target (checks -> _check_home(), patches -> project_dir/patches or workarea/patches when no project, library -> workarea/patches, temp -> workarea/temp) and validate through _resolve_listed_file(canonical_norm, [(pfx, target_folder)]); if None, return (None, refusal) fail-closed; if deps.os.path.lexists(candidate) and not stat.S_ISREG(deps.os.lstat(candidate).st_mode), return (None, refusal) fail-closed; else return (candidate, None) keeping the unresolved Path (S-4). For non-prefixed plain bare filenames (rejecting empty, ".", "..", "/", "\\", ":"), probe each folder in [folder for _p, folder in _change_homes()] + [workarea/temp] using deps.os.path.lexists(folder / norm): if present on disk, enforce _resolve_listed_file(f"home/{norm}", [("home/", folder)]) and stat.S_ISREG(deps.os.lstat(probe).st_mode), failing closed (None, refusal) on any violation or returning (candidate, None); if absent from every home, return (None, None) so base_dir fallback works unhijacked.
+module: s19_app/tui/app/reports.py
+examples: (R-BE.8a/1) _resolve_change_input_path("patches/p1.json") -> (<project>/patches/p1.json, None); _resolve_change_input_path("base_only.json") -> (None, None)
+examples: (R-BE.8a/3) _resolve_change_input_path('"./PATCHES/evil.json"') -> (None, "Path ... is outside allowed workspace homes or traverses a symlink — not loaded.")
+
+app_patch.relative_load_inline_refusal_and_dropdown_sync
+req: R-BE.8a
+in: S19TuiApp._patch_editor_load, _sync_patch_path_input, on_patch_editor_panel_action_requested (load_doc), on_patch_editor_panel_dirty_load_requested, on_patch_editor_panel_change_file_selected
+out: Typed home-relative/bare paths resolve safely before hiding controls or calling ChangeService.load; fail-closed refusals and empty paths paint inline via panel.refresh_issues without clobbering by line 357 and without discarding the active document; dropdown picks mirror listed filename into #patch_doc_path_input silently
+func: In _patch_editor_load(self, panel, path_text) -> bool, call self._resolve_change_input_path(path_text) BEFORE self._hide_replaced_document_controls(panel). When refusal is not None, log self.set_status(f"Patch Editor: {refusal}"), paint panel.refresh_issues([refusal]), and return False (leaving active document and controls untouched). Otherwise call _hide_replaced_document_controls, service.load(str(resolved_home) if resolved_home is not None else path_text, self.base_dir, a2l_context=self.current_a2l_data), _report_change_result, mark_loaded on ok, _patch_editor_load_tail(panel), and return True. In on_patch_editor_panel_action_requested load_doc arm: on empty path paint hint via set_status + panel.refresh_issues([hint]) and return immediately (before line 357); on non-empty path call self._patch_editor_load(panel, event.path_text) and return immediately (since _patch_editor_load_tail already refreshes entries, issues, bindings, and button states). Mirror the empty-path panel.refresh_issues([hint]) in on_patch_editor_panel_dirty_load_requested. Add _sync_patch_path_input(panel, text) using with inp.prevent(Input.Changed): inp.value = text, invoked in on_patch_editor_panel_change_file_selected on both direct and LoadGuard-accept loads (never on cancel).
+module: s19_app/tui/app/patch.py
+examples: (R-BE.8a/2) Pick "patches/p1.json" in #patch_doc_file_select -> #patch_doc_path_input.value == "patches/p1.json" and panel.is_dirty is False
+examples: (R-BE.8a/3) Empty Load or symlinked "patches/evil.json" -> inline message stays visible in #patch_doc_issues and active doc is preserved

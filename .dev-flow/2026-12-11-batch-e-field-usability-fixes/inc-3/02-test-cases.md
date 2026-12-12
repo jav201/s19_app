@@ -1,0 +1,7 @@
+# Batch E Increment 3a (`inc-3`) — Test Cases
+
+| Case ID | Req ID | Description | Oracle |
+|---|---|---|---|
+| R-BE.8a/1 | R-BE.8a | In Patch Editor with active project + workarea, type `patches/p1.json`, `checks/c1.chk.json`, `library/lib.json`, `temp/t1.json`, and bare `p1.json` (plus no-project `temp/t1.json` and bare workarea file) into `#patch_doc_path_input` and click Load; also load a bare filename that exists ONLY in `base_dir` (not in homes) | All 5 project/workarea paths + no-project paths resolve to unresolved home paths and load cleanly; bare file living only in `base_dir` is NOT hijacked and loads from `base_dir`. |
+| R-BE.8a/2 | R-BE.8a | Pick `patches/p1.json` from `#patch_doc_file_select` (clean and dirty-accept); also cancel dirty guard | Clean pick and dirty-accept sync `#patch_doc_path_input.value == "patches/p1.json"` with `panel.is_dirty is False`; dirty-cancel preserves previous input text and dirty state. |
+| R-BE.8a/3 | R-BE.8a | Click Load with empty `#patch_doc_path_input` (clean and dirty-guard accept); attempt symlinked `patches/evil.json`, quoted `"patches/evil.json"`, `./PATCHES/evil.json`, and bare `evil.json` (where `patches/evil.json` is a symlink) while a valid document is already loaded | Empty Load paints inline hint in `#patch_doc_issues` / `#patch_doc_empty_state` (never clobbered by post-action tail); every symlink/traversal variant fails closed with inline refusal while preserving the previously loaded document intact. |
