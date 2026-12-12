@@ -7,6 +7,7 @@ Facts at E0 (evidence under `evidence/`, redaction rule in `evidence/REDACTION.t
 - 100 of the 115 fail locally on Python 3.11 (`evidence/e0-deterministic-failures.txt`); 15 pass locally (CI-only).
 - Merge-point bisect (`evidence/e0-bisect-*.txt`): 83 first fail at `7461db7fa` (Patch Editor V2 + Navigation N1), 11 after the Dec 11 U1/hygiene/U2 merges, 2 at `62661e616` (CDFX export), 3 at Batch E, 1 already at `7915bb33f`.
 - `aa0c4537b`, `c55c1b2e2`, `a2188388c`, `1bf31946b` do not import on Python 3.11 (PEP 701 f-strings; fixed by `5d676e297`).
+- The snapshot drift on `patch-comfortable-80x24/120x30` is intended: `fa253a833` made `#v2_right_pane` a `VerticalScroll` per R-BE.7b, adding a 2-column scrollbar (peer session render diff, b9b4e7752 vs 7d75a4588); regenerating those cells in canonical CI is justified.
 - CI worker time is about 855 min over 4 workers for 91 % of the suite: the suite outgrew the 220-min step limit.
 
 Rule for every failing test (applied per test id in E1): (a) product regression → fix the product, test unchanged; (b) the test pins a design a later approved requirement replaced → update the test and cite that requirement; (c) environment or timing dependence → make the test independent of it. A project-wide law guard is never weakened.
@@ -17,7 +18,7 @@ Rule for every failing test (applied per test id in E1): (a) product regression 
 | inc-2 | US-3 | Patch Editor sheet/bench fallout of `7461db7fa` and later: `test_b103_inc8*`, `test_b103_inc9*`, `test_b97_patch_editor`, `test_b103_inc7_mu_survivors`, `test_b103_clipboard_core` (about 35 ids) | 2 | none |
 | inc-3 | US-3 | Shell, navigation and layout fallout: chips/help, widths, Memory Map, tag table, legend, A2L detail, Flow Builder/Execution, Diff (about 55 ids) | 3 | `tests/support/` helpers shared with inc-2 (locators only) |
 | inc-4 | US-3 | Project-wide law guards and censuses: import census, safe-text census, copy/quit opener, text-box class laws, shown-widget laws (about 8 ids) — product brought into line, guards never weakened | 4 | none |
-| inc-5 | US-2 | CI-only failures: 15 full-lane ids and 6 heavy-lane timing ids, including tests whose result depends on the temp-path length | 5 | `.github/workflows/tui-ci.yml` (after inc-1) |
+| inc-5 | US-2 | CI-only failures: 15 full-lane ids, 6 heavy-lane timing ids and the 9 serial-lane (lane 2) failures seen before and after Batch E (`test_r033_key_latency` x4, TC-B100-30 load bound, two Staging Sheet idle-look waits, one style-colour assert), tests whose result depends on the temp-path length, and the `clipboard-windows.yml` 45-min step limit that timed out at `7d75a4588` | 5 | `.github/workflows/tui-ci.yml` (after inc-1) |
 
 ## User stories
 
