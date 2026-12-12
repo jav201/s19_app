@@ -815,6 +815,7 @@ class CheckEditorPanel(ScrollableContainer):
                             markup=False,
                         )
                         yield Container(id="check_results")
+                        yield Static("", id="check_results_detail", markup=False)
                     with ScrollableContainer(id="check_pane_json"):
                         yield Static("", id="check_preview", markup=False)
                     with ScrollableContainer(id="check_pane_addendum"):
@@ -868,6 +869,11 @@ class CheckEditorPanel(ScrollableContainer):
                     "Write .chk.json",
                     id="check_write_button",
                     classes="patch-chip fill-accent",
+                )
+                yield Button(
+                    "Report",
+                    id="check_report_button",
+                    classes="patch-chip",
                 )
                 # The struck-APPLY ghost — a STATIC, not a Button: the
                 # no-apply doctrine made visible (C-ux-2).
@@ -997,6 +1003,7 @@ class CheckEditorPanel(ScrollableContainer):
         actions = {
             "check_write_button": "write_doc",
             "check_validate_button": "validate_doc",
+            "check_report_button": "report_doc",
         }
         action = actions.get(button_id)
         if action is not None:
@@ -1096,17 +1103,30 @@ class CheckEditorPanel(ScrollableContainer):
         """
         self.refresh_check_results([], line)
 
+    def show_report_results(
+        self,
+        rows: Sequence[tuple],
+        status_line: str,
+        *,
+        detail_lines: Sequence[str] = (),
+    ) -> None:
+        """Render Check Report status, canonical verdicts, and A2L/4-base details (R-BE.11)."""
+        self.refresh_check_results(rows, status_line, detail_lines=detail_lines)
+
     def refresh_check_results(
         self,
         rows: Sequence[tuple],
         status_line: str,
+        *,
+        detail_lines: Sequence[str] = (),
     ) -> None:
         """Render the validate verdicts (LLR-009.2) under the memory form, on
-        the Fields tab.
+        the Fields tab, plus optional C-17-scrubbed A2L & multi-base details (R-BE.11).
 
         Args:
             rows (Sequence[tuple]): ``(text, css_class)`` per entry verdict.
             status_line (str): The status sentence (one line, C-17 scrubbed).
+            detail_lines (Sequence[str]): Optional multi-base / A2L detail lines.
         """
         self._show_tab("check_tab_fields")
         scrubbed = safe_text(
@@ -1117,6 +1137,15 @@ class CheckEditorPanel(ScrollableContainer):
         container.remove_children()
         for text, css_class in rows:
             container.mount(Static(text, classes=css_class, markup=False))
+        detail_widget = self.query_one("#check_results_detail", Static)
+        if detail_lines:
+            cleaned_details = "\n".join(
+                safe_text(str(line).replace("\r", " ").replace("\n", " ")).plain
+                for line in detail_lines
+            )
+            detail_widget.update(cleaned_details)
+        else:
+            detail_widget.update("")
 
     def clear_check_results(self) -> None:
         """Return the validation results to their mount state (R-CHKED.57).
@@ -1134,7 +1163,7 @@ class CheckEditorPanel(ScrollableContainer):
 
         Data Flow:
             - ``#check_status`` <- ``_STATUS_HINT``; every child of
-              ``#check_results`` removed. Nothing is computed.
+              ``#check_results`` removed; ``#check_results_detail`` cleared.
 
         Dependencies:
             Used by:
@@ -1142,3 +1171,4 @@ class CheckEditorPanel(ScrollableContainer):
         """
         self.query_one("#check_status", Label).update(self._STATUS_HINT)
         self.query_one("#check_results", Container).remove_children()
+        self.query_one("#check_results_detail", Static).update("")

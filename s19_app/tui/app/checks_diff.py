@@ -22,6 +22,11 @@ from ..services.artifact_diff_report_service import (
     generate_mac_diff_report,
     generate_mac_diff_report_html,
 )
+from ..services.check_report_service import (
+    build_a2l_lookup_index,
+    format_check_detail_lines,
+    write_check_report,
+)
 from ..services.compare_service import SOURCE_EXTERNAL, SOURCE_PROJECT_VARIANT, ImageSource
 from ..services.diff_report_service import flow_change_attribution
 from ..services.full_calibration_compare_service import (
@@ -34,10 +39,12 @@ from ..services.mac_compare_service import compare_mac_files
 from . import deps
 
 
-#: The Check Editor's routable action set (LLR-001.2) — write and validate
-#: only; the no-apply doctrine (LLR-009.3) means the set has no apply member
-#: by construction. A non-member action is one status error, never a crash.
-CHECK_EDITOR_ACTIONS: frozenset[str] = frozenset({"write_doc", "validate_doc"})
+#: The Check Editor's routable action set (LLR-001.2, R-BE.11) — write,
+#: validate, and report only; the no-apply doctrine (LLR-009.3) means the set
+#: has no apply member by construction.
+CHECK_EDITOR_ACTIONS: frozenset[str] = frozenset(
+    {"write_doc", "validate_doc", "report_doc"}
+)
 
 
 class ChecksDiffMixin:
@@ -200,21 +207,16 @@ class ChecksDiffMixin:
     def on_check_editor_panel_action_requested(
         self, event: CheckEditorPanel.ActionRequested
     ) -> None:
-        """Route a Check Editor write/validate action (LLR-001.2/.009).
+        """Route a Check Editor write/validate/report action (LLR-001.2/.009, R-BE.11).
 
         Summary:
-            Exactly the two :data:`CHECK_EDITOR_ACTIONS` — a non-member
-            action is one status error, never a crash. ``write_doc``
-            assembles the ``kind="check"`` document (expected bytes from the
-            spec for a field loaded from one, else from the loaded image),
-            writes it through ``changes.io.
-            write_change_document`` under the operator's name (the
-            ``.chk.json`` suffix is preserved by ``_safe_name``), surfaces
-            the outcome and refreshes the folder listing so the new spec
-            appears suffix-distinguished in every dropdown. ``validate_doc``
-            assembles the same document and runs it through the shipped
-            ``run_check_document`` (no image → every entry ``uncheckable``),
-            feeding one verdict row per entry back to the panel.
+            Exactly the three :data:`CHECK_EDITOR_ACTIONS` (write, validate,
+            report; zero apply actions) — a non-member action is one status
+            error, never a crash. ``write_doc`` assembles and writes the
+            ``kind="check"`` document; ``validate_doc`` evaluates it via
+            ``run_check_document`` and feeds canonical verdict rows plus
+            A2L/4-base details back to the panel; ``report_doc`` additionally
+            writes paired Markdown + HTML Check Reports and logs metadata only.
         """
         panel = self.query_one("#check_editor_panel", CheckEditorPanel)
         if event.action not in CHECK_EDITOR_ACTIONS:
@@ -261,7 +263,7 @@ class ChecksDiffMixin:
                 self._prefill_check_editor()
                 self._prefill_patch_change_files()
                 self._prefill_diff_check_files()
-        else:  # validate_doc
+        else:  # validate_doc or report_doc
             result = run_check_document(
                 document,
                 loaded.mem_map if loaded is not None else None,
@@ -282,35 +284,107 @@ class ChecksDiffMixin:
                     uncheckable=aggregates.get("uncheckable", 0),
                 )
             )
-            rows: list[tuple[str, str]] = []
-            for record in result.entries:
-                token = str(getattr(record, "result", "uncheckable"))
-                severity = {
-                    "pass": ValidationSeverity.OK,
-                    "fail": ValidationSeverity.ERROR,
-                }.get(token, ValidationSeverity.WARNING)
-                start = int(getattr(record, "address_start", 0))
-                end = int(getattr(record, "address_end", start + 1))
-                expected = " ".join(
-                    f"{byte:02X}"
-                    for byte in (getattr(record, "expected_bytes", ()) or ())
+            rows, detail_lines = self._format_check_rows_and_details(
+                result, document
+            )
+            if event.action == "validate_doc":
+                panel.refresh_check_results(
+                    rows, "validation complete", detail_lines=detail_lines
                 )
-                actual_bytes = getattr(record, "actual_bytes", None)
-                actual = (
-                    " ".join(f"{byte:02X}" for byte in actual_bytes)
-                    if actual_bytes is not None
-                    else "-"
-                )
-                reason = getattr(record, "reason", None)
-                suffix = f" ({reason})" if reason else ""
-                rows.append(
-                    (
-                        f"0x{start:X}-0x{end - 1:X} expected [{expected}] "
-                        f"actual [{actual}] -> {token}{suffix}",
-                        css_class_for_severity(severity),
+            else:  # report_doc
+                project_dir = self._active_project_dir()
+                trust_root = project_dir if project_dir is not None else self.workarea
+                dest_dir = trust_root / "reports"
+                image_name = loaded.path.name if loaded is not None else ""
+                a2l_path = getattr(self, "current_a2l_path", None)
+                a2l_name = a2l_path.name if a2l_path is not None else ""
+                source_tag = f"{file_name}|{image_name or 'no-image'}"
+                try:
+                    report_res = write_check_report(
+                        result,
+                        dest_dir=dest_dir,
+                        trust_root=trust_root,
+                        document=document,
+                        a2l_data=self.current_a2l_data,
+                        spec_name=file_name,
+                        image_name=image_name,
+                        a2l_name=a2l_name,
                     )
+                except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+                    self._log_report_event(
+                        "check",
+                        source_tag,
+                        "-",
+                        f"failed: {type(exc).__name__}",
+                        ok=False,
+                    )
+                    err_line = f"Check report failed: {type(exc).__name__}."
+                    self.set_status(f"Check Editor: {err_line}")
+                    panel.show_report_results(
+                        rows, err_line, detail_lines=detail_lines
+                    )
+                    return
+                if not report_res.written or report_res.md_path is None or report_res.html_path is None:
+                    detail = "; ".join(report_res.diagnostics) or "refused"
+                    self._log_report_event(
+                        "check", source_tag, "-", f"refused: {detail}", ok=False
+                    )
+                    refusal_line = f"Check report refused: {detail}"
+                    self.set_status(f"Check Editor: {refusal_line}")
+                    panel.show_report_results(
+                        rows, refusal_line, detail_lines=detail_lines
+                    )
+                    return
+                out_meta = f"{report_res.md_path}|{report_res.html_path}"
+                self._log_report_event("check", source_tag, out_meta, "ok", ok=True)
+                ok_line = (
+                    f"Check report saved: {report_res.md_path.name} + "
+                    f"{report_res.html_path.name}"
                 )
-            panel.refresh_check_results(rows, "validation complete")
+                self.set_status(
+                    f"Check Editor: wrote {report_res.md_path} and {report_res.html_path}"
+                )
+                panel.show_report_results(
+                    rows, ok_line, detail_lines=detail_lines
+                )
+
+    def _format_check_rows_and_details(
+        self, result, document: ChangeDocument
+    ) -> tuple[list[tuple[str, str]], list[str]]:
+        """Build canonical 1-line verdict rows plus multi-base/A2L detail lines (R-BE.11)."""
+        rows: list[tuple[str, str]] = []
+        for record in result.entries:
+            token = str(getattr(record, "result", "uncheckable"))
+            severity = {
+                "pass": ValidationSeverity.OK,
+                "fail": ValidationSeverity.ERROR,
+            }.get(token, ValidationSeverity.WARNING)
+            start = int(getattr(record, "address_start", 0))
+            end = int(getattr(record, "address_end", start + 1))
+            expected = " ".join(
+                f"{byte:02X}"
+                for byte in (getattr(record, "expected_bytes", ()) or ())
+            )
+            actual_bytes = getattr(record, "actual_bytes", None)
+            actual = (
+                " ".join(f"{byte:02X}" for byte in actual_bytes)
+                if actual_bytes is not None
+                else "-"
+            )
+            reason = getattr(record, "reason", None)
+            suffix = f" ({reason})" if reason else ""
+            rows.append(
+                (
+                    f"0x{start:X}-0x{end - 1:X} expected [{expected}] "
+                    f"actual [{actual}] -> {token}{suffix}",
+                    css_class_for_severity(severity),
+                )
+            )
+        a2l_index = build_a2l_lookup_index(self.current_a2l_data)
+        detail_lines = format_check_detail_lines(
+            result, document=document, a2l_index=a2l_index
+        )
+        return (rows, detail_lines)
 
     def _load_check_spec_path(
         self,

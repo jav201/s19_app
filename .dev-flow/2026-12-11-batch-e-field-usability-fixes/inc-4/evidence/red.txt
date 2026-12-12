@@ -1,0 +1,197 @@
+/home/<user>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/<user>/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/<user>/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 2 items
+
+tests/test_batch_e_inc4_check_reports.py::test_r_be_10_multi_base_a2l_decoding_and_reports FAILED [ 50%]
+tests/test_batch_e_inc4_check_reports.py::test_r_be_11_check_editor_report_button_and_enriched_validate FAILED [100%]
+
+=================================== FAILURES ===================================
+_______________ test_r_be_10_multi_base_a2l_decoding_and_reports _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-1110/test_r_be_10_multi_base_a2l_de0')
+
+    def test_r_be_10_multi_base_a2l_decoding_and_reports(tmp_path: Path) -> None:
+        """R-BE.10/1: Pure headless check_report_service resolves A2L metadata (exact symbol & mid-symbol span), decodes Hex/Raw Dec/Physical/UTF-8 (including LINEAR, TAB_VERB, ASCII, VAL_BLK, float NaN/Inf, no-A2L), escapes hostile payloads, enforces symlink/reparse safety and collision-safe -01 slots, and imports zero Textual/Rich/logging/safe_text."""
+>       from s19_app.tui.services import check_report_service as crs
+E       ImportError: cannot import name 'check_report_service' from 's19_app.tui.services' (/home/<user>/Github/s19_app/s19_app/tui/services/__init__.py)
+
+tests/test_batch_e_inc4_check_reports.py:107: ImportError
+________ test_r_be_11_check_editor_report_button_and_enriched_validate _________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-1110/test_r_be_11_check_editor_repo0')
+
+    def test_r_be_11_check_editor_report_button_and_enriched_validate(tmp_path: Path) -> None:
+        """R-BE.11/1: Check Editor Report button writes paired MD+HTML reports (project and no-project), keeps canonical 1-row #check_results verdicts while showing rich A2L/4-base details in #check_results_detail, clears detail on clear_check_results(), keeps 0 apply actions & 0 overflow, and documents Report in window_help."""
+    
+        async def _run() -> None:
+            base_dir = tmp_path / "base"
+            base_dir.mkdir()
+            a2l_path = _write_rich_a2l(tmp_path / "ui_rich.a2l")
+            a2l_data = parse_a2l_file(a2l_path)
+    
+            app = S19TuiApp(base_dir=base_dir)
+            proj = _make_project(app.workarea, "proj_ui4")
+            mem_orig = {
+                0x8000: 0x64,
+                0x8001: 0x00,
+                0x8002: 0x01,
+                0x8050: 0x12,
+                0x8051: 0x34,
+            }
+    
+            async with app.run_test(size=(118, 54)) as pilot:
+                app.current_project = "proj_ui4"
+                app.current_file = LoadedFile(
+                    path=tmp_path / "ecu.s19",
+                    file_type="s19",
+                    mem_map=dict(mem_orig),
+                    row_bases=[0x8000, 0x8050],
+                    ranges=[(0x8000, 0x8003), (0x8050, 0x8052)],
+                    range_validity=[True, True],
+                    errors=[],
+                    a2l_path=a2l_path,
+                    a2l_data=a2l_data,
+                )
+                app.current_a2l_data = a2l_data
+                app.current_a2l_path = a2l_path
+                app.action_show_screen("check_editor")
+                await pilot.pause()
+    
+                panel = app.query_one("#check_editor_panel", CheckEditorPanel)
+                report_btn = panel.query_one("#check_report_button", Button)
+                assert report_btn.has_class("patch-chip")
+                assert not report_btn.has_class("fill-accent")
+                assert report_btn.region.right <= panel.region.right
+                assert not any(
+                    "apply" in (b.id or "").lower() for b in panel.query(Button)
+                )
+    
+                # Include P_GAIN and add memory row 0x8050 (2B)
+                panel._picker.include_names(["P_GAIN"])
+                panel._memory_rows.append((0x8050, "RawWord", 2, None))
+                panel._rebuild_memory_table()
+                panel._refresh_preview()
+                await pilot.pause()
+    
+                # 1. Validate -> canonical 1 Static per entry + rich #check_results_detail
+                panel.query_one("#check_validate_button", Button).press()
+                await pilot.pause()
+                rows = [str(w.render()) for w in panel.query("#check_results Static")]
+                assert len(rows) == 2, rows
+                assert rows[0] == "0x8000-0x8001 expected [64 00] actual [64 00] -> pass"
+                assert rows[1] == "0x8050-0x8051 expected [12 34] actual [12 34] -> pass"
+                detail_text = str(panel.query_one("#check_results_detail", Static).render())
+                assert "P_GAIN" in detail_text, detail_text
+                assert "rpm" in detail_text and "60" in detail_text, detail_text
+                assert "64 00" in detail_text and "12 34" in detail_text, detail_text
+    
+                # 2. Report (active project) -> writes MD + HTML under <project>/reports/
+                panel.query_one("#check_file_name_input", Input).value = "idle_audit.chk.json"
+                report_btn.press()
+                await pilot.pause()
+                proj_reports = proj / "reports"
+                md_files = list(proj_reports.glob("*-check-report.md"))
+                html_files = list(proj_reports.glob("*-check-report.html"))
+                assert len(md_files) == 1 and len(html_files) == 1
+                st_text = str(panel.query_one("#check_status", Label).render())
+                assert md_files[0].name in st_text, st_text
+                assert "Engine idle target gain" in md_files[0].read_text(encoding="utf-8")
+                assert "Engine idle target gain" in html_files[0].read_text(encoding="utf-8")
+                # No-apply doctrine: image memory map untouched
+                assert app.current_file.mem_map == mem_orig
+    
+                # 3. Report (no active project) -> writes MD + HTML under <workarea>/reports/
+                app.current_project = None
+                report_btn.press()
+                await pilot.pause()
+                wa_reports = app.workarea / "reports"
+                assert len(list(wa_reports.glob("*-check-report.md"))) == 1
+                assert len(list(wa_reports.glob("*-check-report.html"))) == 1
+    
+                # 4. clear_check_results() clears #check_results_detail too
+                panel.clear_check_results()
+                await pilot.pause()
+                assert str(panel.query_one("#check_results_detail", Static).render()) == ""
+    
+>       asyncio.run(_run())
+
+tests/test_batch_e_inc4_check_reports.py:378: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc4_check_reports.py:323: in _run
+    report_btn = panel.query_one("#check_report_button", Button)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = CheckEditorPanel(id='check_editor_panel')
+selector = '#check_report_button'
+expect_type = <class 'textual.widgets._button.Button'>
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#check_report_button' on CheckEditorPanel(id='check_editor_panel')
+
+../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/dom.py:1505: NoMatches
+=========================== short test summary info ============================
+FAILED tests/test_batch_e_inc4_check_reports.py::test_r_be_10_multi_base_a2l_decoding_and_reports
+FAILED tests/test_batch_e_inc4_check_reports.py::test_r_be_11_check_editor_report_button_and_enriched_validate
+============================== 2 failed in 1.67s ===============================
