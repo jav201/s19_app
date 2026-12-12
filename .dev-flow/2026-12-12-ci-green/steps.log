@@ -42,3 +42,11 @@
 2026-12-12T19:34:43Z · dev-flow E1 inc-3 Requirements · checks 3 ran · 3 pass · 0 fail · increments 5 · stories 5 · us 2 · req 39 · ears 39 · slice 15 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model claude-opus
 2026-12-12T19:34:43Z · dev-flow E2 inc-3 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 33 · examples 65 · req 39 · extract 31 · after E1 · PASS · model claude-opus
 2026-12-12T19:34:43Z · dev-flow E3 inc-3 Design review · checks 1 ran · 1 pass · 0 fail · findings 7 · major 1 · ruled 7 · after E2 · PASS · model claude-opus
+2026-12-12T19:38:52Z · dev-flow E1 inc-2 Requirements · checks 3 ran · 2 pass · 1 fail · increments 5 · stories 5 · us 2 · req 37 · ears 36 · slice 13 · warnings 0 · links 1 · gaps 0 · after E0 · FAIL · model claude-opus
+2026-12-12T19:38:56Z · dev-flow E1 inc-2 Requirements · checks 3 ran · 3 pass · 0 fail · increments 5 · stories 5 · us 2 · req 37 · ears 37 · slice 13 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model claude-opus
+2026-12-12T19:40:19Z · dev-flow E2 inc-2 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 15 · examples 49 · req 37 · extract 14 · after E1 · PASS · model claude-opus
+2026-12-12T19:40:21Z · dev-flow E3 inc-2 Design review · checks 1 ran · 1 pass · 0 fail · findings 10 · major 6 · ruled 10 · after E2 · PASS · model claude-opus
+2026-12-12T19:42:07Z · dev-flow E1 inc-2 Requirements · checks 3 ran · 3 pass · 0 fail · increments 5 · stories 5 · us 2 · req 37 · ears 37 · slice 13 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model claude-opus
+2026-12-12T19:42:47Z · dev-flow E1 inc-2 Requirements · checks 3 ran · 3 pass · 0 fail · increments 5 · stories 5 · us 2 · req 37 · ears 37 · slice 13 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model claude-opus
+2026-12-12T19:42:47Z · dev-flow E2 inc-2 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 15 · examples 50 · req 37 · extract 14 · after E1 · PASS · model claude-opus
+2026-12-12T19:42:47Z · dev-flow E3 inc-2 Design review · checks 1 ran · 1 pass · 0 fail · findings 10 · major 6 · ruled 10 · after E2 · PASS · model claude-opus

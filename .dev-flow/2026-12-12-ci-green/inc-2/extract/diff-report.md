@@ -1,9 +1,9 @@
 # Code-Wire extractor report
 
-- Marks found: 13
-- Graph nodes parsed: 20
+- Marks found: 16
+- Graph nodes parsed: 23
 - Real calls between marked nodes: 2
-- Findings: 13 (13 drift, 0 info)
+- Findings: 14 (14 drift, 0 info)
 - Ambiguous call resolutions (a name matched several defs): 25
 - Files that failed to parse: 0
 
@@ -18,6 +18,7 @@ Call resolution is name-based (`f()`, `Class()` -> `__init__`, `self.m()`, `x.m(
 | Graph node without mark (no code yet) | 7 |
 | Input type mismatch | 1 |
 | Parameter unannotated in code (cannot compare) | 5 |
+| Return unannotated in code (cannot compare) | 1 |
 
 ## Real calls between marked nodes
 
@@ -38,7 +39,7 @@ Top-level sites (no marked node above them):
 - `.github/workflows/tui-ci.yml` — `tui_ci_heavy_job`
 - `pyproject.toml` — `pytest_testpaths`
 - `s19_app/tui/patch_four_base.py` — `delta_lines`
-- `s19_app/tui/styles.tcss` — `sheet_body_focus_rule`
+- `tests/test_b97_patch_editor.py` — `test_r_pe_114_allow_listed_patch_ids_have_one_builder`
 - `s19_app/tui/styles.tcss` — `landing_pane_height_rules`
 - `s19_app/tui/window_help.py` — `patch_help_steps`
 
@@ -53,3 +54,7 @@ Top-level sites (no marked node above them):
 - `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:400` — `definition` has no annotation (graph: `Definition`)
 - `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:400` — `decoded` has no annotation (graph: `object`)
 - `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:400` — `values` has no annotation (graph: `BenchValues`)
+
+## Return unannotated in code (cannot compare)
+
+- `tests/test_b103_inc8_a3_help.py:62` — graph `None`, no return annotation

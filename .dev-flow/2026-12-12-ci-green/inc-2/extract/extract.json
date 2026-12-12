@@ -190,6 +190,7 @@
       "reqs": [
         "R-PE-DEF.93",
         "R-PE-DEF.120",
+        "R-PE-DEF.123",
         "R-HYG.3"
       ],
       "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
@@ -205,6 +206,7 @@
       "name": "StagingSheet._paint_v2_pane",
       "reqs": [
         "R-PE-DEF.120",
+        "R-PE-DEF.123",
         "R-PE-BENCH.114"
       ],
       "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
@@ -346,6 +348,54 @@
           }
         ],
         "returns": "list[bool]"
+      }
+    },
+    {
+      "name": "test_r_pe_def_85_1_staging_sheet_line_names_the_keys",
+      "reqs": [
+        "R-PE-DEF.85"
+      ],
+      "file": "tests/test_b103_inc8_a3_help.py",
+      "line": 62,
+      "def": {
+        "qualname": "test_r_pe_def_85_1_staging_sheet_line_names_the_keys",
+        "line": 63,
+        "params": [],
+        "returns": null
+      }
+    },
+    {
+      "name": "test_at_b103_i8_6_help_window_shows_the_new_rows",
+      "reqs": [
+        "R-PE-DEF.85"
+      ],
+      "file": "tests/test_b103_inc8_at_help.py",
+      "line": 78,
+      "def": {
+        "qualname": "test_at_b103_i8_6_help_window_shows_the_new_rows",
+        "line": 79,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": "Path",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet",
+      "reqs": [
+        "R-PE.113"
+      ],
+      "file": "tests/test_b97_patch_editor.py",
+      "line": 469,
+      "def": {
+        "qualname": "test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet",
+        "line": 470,
+        "params": [],
+        "returns": "None"
       }
     }
   ],
@@ -654,7 +704,9 @@
         "R-PE-BENCH.16.5",
         "R-PE-BENCH.16.6",
         "R-PE-BENCH.16.7",
-        "R-PE-BENCH.16.8"
+        "R-PE-BENCH.16.8",
+        "R-PE-BENCH.16.9",
+        "R-PE-BENCH.16.10"
       ],
       "in": [
         {
@@ -693,7 +745,7 @@
       "examples": [
         "(T-1) number row current `10`, limits -40 and 150, decimals `1`, pending \"25.5\", preview decode `25.5` -> lines [`Δ +15.5 (+8.2% of range)`] in bold PURPLE",
         "(T-2) the same row staged at 25.5 and not pending -> lines [`Δ +15.5 (+8.2% of range)`] in bold GREEN",
-        "(T-3) bit-mask row stored `12`, staged stored `200` -> lines [`Δ +188`]; enum row stored `1`, preview stored `3` -> lines [`Δ 1 → 3`]; text row of span `8`, current \"ABC\", preview \"ABD\" -> lines [`Δ 1 chars`]",
+        "(T-3) bit-mask row stored `12`, staged stored `200` -> lines [`Δ +188`]; enum row stored `1`, preview stored `3` -> lines [`Δ 1 → 3`]; text row of span `8`, current \"ABC\", preview \"ABD\" -> lines [`Δ 1 char`]",
         "(T-4) number row pending \"abc\", preview result a Refusal -> lines [`✗ refused`] in bold RED",
         "(T-5) number row neither staged nor pending -> lines [`Δ — nothing new on this row`] dim",
         "(T-6) number row current `10`, new `12`, no limits -> lines [`Δ +2`]; limits 5 and 5 -> lines [`Δ +2`]",
@@ -707,11 +759,17 @@
         "(T-14) curve point 0 current NaN, edit {(0,): \"5\"} -> lines [`Δ cell [0] n/a — current is NaN`, `max |Δ| n/a · 1 pending`]",
         "(T-15) map, cursor (1, 2) on a cell whose current value is inf, edit of that cell \"5\" -> lines [`Δ cell [x1,y2] n/a — not finite`, `max |Δ| n/a · 1 pending`]",
         "(T-16) curve with edit {(2,): \"1200\"} and a refused preview -> lines [`Δ cell [2] 24.7k → 1.20k  -23491`, `✗ refused`], the second in bold RED",
-        "(T-17) curve whose values are still decoding (values None) -> lines `[]`"
+        "(T-17) curve whose values are still decoding (values None) -> lines `[]`; curve staged with no edit whose staged values are still decoding -> lines `[]`",
+        "(T-40) precedence pairs: FLOAT32 row current NaN, pending \"abc\", preview a Refusal -> lines [`✗ refused`] in bold RED; staged row whose span the image does not hold, pending \"abc\" -> lines [`✗ refused`] in bold RED; current NaN, new inf -> lines [`Δ n/a — current is NaN`]; clean FLOAT32 row current NaN -> lines [`Δ — nothing new on this row`] dim; clean row whose span the image does not hold -> lines [`Δ — nothing new on this row`] dim",
+        "(T-41) bounded delta: FLOAT64 row no decimals, current `0`, new `1e300` -> lines [`Δ +1e+300`]; current `-1.7e308`, new `1.7e308` -> lines [`Δ n/a — not finite`]; current `0.0` staged as `-0.0`, limits 0 and 10 -> lines [`Δ +0 (+0% of range)`]; current `10`, new `12`, limits -inf and 150 -> lines [`Δ +2`]; limits 0 and 5e-324 -> lines [`Δ +2`]",
+        "(T-42) cell numbers: curve point 3 current `0.05`, edit {(3,): \"0.072\"} -> lines [`Δ cell [3] 0.05 → 0.072  +0.022`, `max |Δ| 0.022 · 1 pending`]; point 3 current `0`, edit \"0.00001\" -> lines [`Δ cell [3] 0 → 1e-05  +1e-05`, `max |Δ| 1e-05 · 1 pending`]",
+        "(T-43) bench cursor forms: curve point 4 outside the image, edit {(4,): \"5\"} -> first line `Δ cell [4] n/a — no current value`; point 2 edit \"abc\" -> lines [`Δ cell [2] ✗ refused`, `✗ refused`] in bold RED; decimals 2, point 0 current `24.6913`, edit \"24.69\" -> lines [`Δ cell [0] 24.7 → 24.7  -0.0013`, `max |Δ| 0.0013 · 1 pending`]; FLOAT32 curve staged with point 0 moved from `0.0` to `-0.0`, cursor (0, 0) -> lines [`Δ cell [0] 0 → 0  +0`, `max |Δ| 0 · 1 staged`]; staged curve whose changed bytes lie outside every element -> summary `max |Δ| n/a · 0 staged`",
+        "(T-50) clean curve, point 0 current NaN, no edit, cursor (0, 0) -> lines [`Δ cell [0] unchanged`]; the same point with edit {(0,): \"5\"} -> first line `Δ cell [0] n/a — current is NaN`",
+        "(T-44) text row of span `8`, current bytes `ABC\\0XYZ\\0`, staged bytes `ABC\\0QQQ\\0` -> lines [`Δ 0 chars`] (the decoded texts stop at the first NUL; the count is of decoded characters by ruling F-8)"
       ],
       "modify": [],
       "assign": [],
-      "func": "new, pure (no textual import); the Delta lines of the selected row for the right pane, each styled: a number, bit-mask, enum or text row gives one line (its Delta line, `✗ refused`, a NaN or not-finite or no-current-value line, or the nothing-new line); a bench row whose values are decoded gives its cursor-cell line, then the summary line or `✗ refused` while it is pending or staged; a fallback row or a bench row not yet decoded gives no line. Style: bold PURPLE while pending, bold GREEN while staged and not pending, bold RED for a refused preview, dim for a clean row. Reuses the short number, signed and general writers of the definition sheet and the changed-cell and max-delta helpers of the definition bench",
+      "func": "new, pure (no textual import); the Delta lines of the selected row for the right pane, each styled: a number, bit-mask, enum or text row gives one line (its Delta line, `✗ refused`, a NaN or not-finite or no-current-value line, or the nothing-new line); a bench row whose values are decoded gives its cursor-cell line, then the summary line or `✗ refused` while it is pending or staged; a fallback row or a bench row not yet decoded (values, or staged values of a staged row without an edit) gives no line. One precedence decides the single line, first match wins: refused, nothing new, no current value, current is NaN, not finite (an overflowed delta of a finite pair included), the delta; the bench cursor-cell line takes the same order. Signed delta: general format of at most 6 significant digits, zero of either sign written `+0`; percent only with two finite limits, a positive finite span and a finite result. Cell numbers (cursor line and summary value): 3 significant digits below magnitude 1, else the short number. Text count: changed decoded characters, written by the count helper. Changed bench cell: new value differs from current as a decoded number (NaN equal to NaN) or its bytes differ. Style: bold RED for a refused preview (wins over pending), else bold PURPLE while pending, bold GREEN while staged and not pending, dim for a clean row. Reuses the short number writer and changed-position count of the definition sheet and the count, changed-cell and max-delta helpers of the definition bench; does not reuse the unbounded general writer",
       "volatile": [],
       "oracle": [],
       "key": "delta_lines"
@@ -924,6 +982,7 @@
       "reqs": [
         "R-PE-DEF.93",
         "R-PE-DEF.120",
+        "R-PE-DEF.123",
         "R-HYG.3"
       ],
       "in": [],
@@ -938,11 +997,12 @@
       "examples": [
         "(T-29) mount at 80x24, 118x54 and 220x60 -> the grid shows no horizontal scrollbar at each size, the header line is at most `50`, `77` and `145` cells",
         "(T-30) mount -> right-pane children in order: identity, Delta Static, Phys row, its was line, Dec row, Hex row, UTF-8 row, verdict, memory, buttons",
-        "(T-31) the repository text-box census after the change -> `69` OS-clipboard single-line boxes and `0` stock inputs"
+        "(T-31) the repository text-box census after the change -> `69` OS-clipboard single-line boxes and `0` stock inputs",
+        "(T-45) mount at 80x24 with no row selected -> the Delta Static has display none and the Phys row's pane offset equals that of today's pane (no Delta Static)"
       ],
       "modify": [],
       "assign": [],
-      "func": "the left column (the grid container with horizontal overflow hidden, the hidden bar) and the right pane; changed to add one markup-free Delta Static between the target identity and the Phys row; the Dec, Hex and UTF-8 base inputs stay OS-clipboard inputs",
+      "func": "the left column (the grid container with horizontal overflow hidden, the hidden bar) and the right pane; changed to add one markup-free Delta Static between the target identity and the Phys row, composed hidden (display none) so it reserves no row; the Dec, Hex and UTF-8 base inputs stay OS-clipboard inputs",
       "volatile": [],
       "oracle": [],
       "key": "StagingSheet.compose"
@@ -951,6 +1011,7 @@
       "name": "StagingSheet._paint_v2_pane",
       "reqs": [
         "R-PE-DEF.120",
+        "R-PE-DEF.123",
         "R-PE-BENCH.114"
       ],
       "in": [
@@ -976,11 +1037,12 @@
       "examples": [
         "(T-32) 120x34, DISPLAY_0001 selected (current NaN, staged 25.5) -> pane lines start with `DISPLAY_0001`, the address line, then `Δ n/a — current is NaN`, then the Phys row",
         "(T-33) 120x34, CURVE_DEF_0002 selected with point 2 edited to 1200 -> after the identity lines `Δ cell [2] 24.7k → 1.20k  -23491` then `max |Δ| 23.5k · 1 pending`, then the Phys row",
-        "(T-34) a staged curve selected with no bench edit -> the verdict line starts `● staged in patch script`"
+        "(T-34) a staged curve selected with no bench edit -> the verdict line starts `● staged in patch script`",
+        "(T-46) 80x24, a fallback row selected, then a bench row still decoding -> the Delta Static has display none and the Phys row's pane offset is the same as with no Delta Static"
       ],
       "modify": [],
       "assign": [],
-      "func": "paints the right pane; changed to write the lines of delta_lines for the selected row (with its pending text and bench state) into the Delta Static, joined by newlines, and to clear it when no row is selected",
+      "func": "paints the right pane; changed to write the lines of delta_lines for the selected row (with its pending text and bench state) into the Delta Static, joined by newlines, shown while there is at least 1 line; with no line (no row selected, a fallback row, a bench row not yet decoded) it empties the Static and hides it (display none)",
       "volatile": [],
       "oracle": [],
       "key": "StagingSheet._paint_v2_pane"
@@ -998,11 +1060,11 @@
       },
       "module": "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py",
       "examples": [
-        "(T-35) 100-element 1-D array (16 grid columns) summarised at view width 145, then resized to 50 -> Current cell is a strip of `2` blocks then ` 100`; resized to 77 -> a strip of `6` blocks then ` 100`; back to 145 -> a strip of `16` blocks then ` 100`"
+        "(T-35) 100-element 1-D array (16 grid columns) summarised at view width 145, then resized to 50 -> Current cell is a strip of `2` blocks then ` 100`; resized to 77 -> a strip of `6` blocks then ` 100`; back to 145 -> a strip of `16` blocks then ` 100`; a second paint at 145 -> `0` strips rebuilt"
       ],
       "modify": [],
       "assign": [],
-      "func": "rebuilds each decoded bench row's summary strip for the Current width of this paint before the sheet repaints; changed to compare each strip's cell length with the strip width of the painted Current width (Current width minus the count's digits minus 2) instead of a per-name cache that a later decode result can leave stale",
+      "func": "rebuilds each decoded bench row's summary strip for the Current width of this paint before the sheet repaints; changed so the per-name width cache holds the strip width each strip was built for (stored when the decode result is assigned, from the width _derive returns), and a strip is rebuilt only while that width differs from the strip width of the painted Current width (Current width minus the count's digits minus 2); a strip's cell length is never the test, since the strip often paints fewer blocks than its width",
       "volatile": [],
       "oracle": [],
       "key": "ArrayBenchSheet._paint"
@@ -1041,38 +1103,58 @@
       },
       "module": "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py",
       "examples": [
-        "(T-36) a summary decode that started before the first layout (fallback width 111, Current 20) and ends after a paint at view width 50 (Current 7) -> derived strip of `2` cells for a 100-element array"
+        "(T-36) a summary decode that started before the first layout (fallback width 111, Current 20) and ends after a paint at view width 50 (Current 7) -> derived strip of `2` cells for a 100-element array and derived strip width `2`"
       ],
       "modify": [],
       "assign": [],
-      "func": "derives axes, lo, hi, labels and the summary strip of a finished decode; changed to build the strip for the Current width of the grid as last painted, never a width read before the first layout",
+      "func": "derives axes, lo, hi, labels and the summary strip of a finished decode; changed to build the strip for the Current width of the grid as last painted, never a width read before the first layout, and to return that strip width in the derived result, the key the paint cache compares",
       "volatile": [],
       "oracle": [],
       "key": "ArrayBenchSheet._derive"
     },
     {
-      "name": "sheet_body_focus_rule",
+      "name": "test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet",
       "reqs": [
         "R-PE.113"
       ],
       "in": [],
       "out": {
-        "type": "str",
-        "names": [
-          "rule"
-        ],
-        "raw": "str rule"
+        "type": "None",
+        "names": [],
+        "raw": "None"
       },
-      "module": "s19_app/tui/styles.tcss",
+      "module": "tests/test_b97_patch_editor.py",
       "examples": [
-        "(T-37) the selector list of the focus-tint rule -> holds `#patch_editor_panel #patch_sheet_body:focus` and no bare `#patch_sheet_body:focus`; the stylesheet's unscoped Patch selectors outside the 4 allowed shared class rules -> `0`"
+        "(T-37) the stylesheet today -> stray unscoped Patch selectors `[]`; a stylesheet with a second unscoped Patch id selector added -> stray list of `1`"
       ],
       "modify": [],
       "assign": [],
-      "func": "the focus-tint rule of the scrolling bodies; changed so its sheet-body selector is rooted at the Patch Editor panel; the other selectors and declarations stay byte-equal",
+      "func": "test-side change (verdict b, E3 F-1 option b): the module allow list of unscoped Patch selectors gains `#patch_sheet_body:focus`; styles.tcss is not edited, so the bare selector at its line 5341 stays and the 4 append-only prefix guards stay byte-equal",
       "volatile": [],
       "oracle": [],
-      "key": "sheet_body_focus_rule"
+      "key": "test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet"
+    },
+    {
+      "name": "test_r_pe_114_allow_listed_patch_ids_have_one_builder",
+      "reqs": [
+        "R-PE.114"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_b97_patch_editor.py",
+      "examples": [
+        "(T-47) the product tree today -> `patch_sheet_body` built at `1` site (the staging sheet's compose), its navigation query not counted; a tree with a second widget built with id `patch_sheet_body` -> `2` sites, the test fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "new test: for every `#patch_*` id on the unscoped allow list, the product AST holds exactly 1 widget construction with that id (an `id=` keyword), so the unscoped style cannot reach a second widget; a query of the id elsewhere is not a construction",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_pe_114_allow_listed_patch_ids_have_one_builder"
     },
     {
       "name": "landing_pane_height_rules",
@@ -1121,6 +1203,57 @@
       "volatile": [],
       "oracle": [],
       "key": "patch_help_steps"
+    },
+    {
+      "name": "test_r_pe_def_85_1_staging_sheet_line_names_the_keys",
+      "reqs": [
+        "R-PE-DEF.85"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_b103_inc8_a3_help.py",
+      "examples": [
+        "(T-48) the help line of T-39 -> passes; the line with the Home and End sentence kept -> fails on its `home` assert"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "test-side change (E3 F-6): the asserts that the STAGING SHEET line names `home` and `end` become asserts that it names neither",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_pe_def_85_1_staging_sheet_line_names_the_keys"
+    },
+    {
+      "name": "test_at_b103_i8_6_help_window_shows_the_new_rows",
+      "reqs": [
+        "R-PE-DEF.85"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "tmp_path",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_b103_inc8_at_help.py",
+      "examples": [
+        "(T-49) the help window of the changed help steps -> passes; the help window with the Home and End sentence kept -> fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "test-side change (E3 F-6): the R-PE-DEF.85/1 block drops the tokens `home` and `end` and asserts the shown STAGING SHEET row holds neither",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_at_b103_i8_6_help_window_shows_the_new_rows"
     }
   ],
   "calls": [
@@ -1218,8 +1351,8 @@
     },
     {
       "kind": "graph_node_without_mark",
-      "where": "s19_app/tui/styles.tcss",
-      "msg": "`sheet_body_focus_rule`"
+      "where": "tests/test_b97_patch_editor.py",
+      "msg": "`test_r_pe_114_allow_listed_patch_ids_have_one_builder`"
     },
     {
       "kind": "graph_node_without_mark",
@@ -1230,6 +1363,11 @@
       "kind": "graph_node_without_mark",
       "where": "s19_app/tui/window_help.py",
       "msg": "`patch_help_steps`"
+    },
+    {
+      "kind": "output_untyped_in_code",
+      "where": "tests/test_b103_inc8_a3_help.py:62",
+      "msg": "graph `None`, no return annotation"
     }
   ],
   "parse_failures": []
