@@ -35,6 +35,7 @@ Amended rows keep their canon ids; the Before text is in `03-rulings.md`.
 | R-TST.212 | While a test session runs with a valid shard setting, the system shall print the header line `S19_TEST_SHARD: <index>/<count>` before the first test result, with or without parallel workers. [US-1] | 2/2 runs show the header: serial and 2 workers | a mutant that removes the header line |
 | R-TST.208 | When a `tui-ci` shard job or the `tui-ci-heavy` job has installed its dependencies, the system shall force-compile every Python file under `s19_app` and `tests` with the job's Python 3.11 interpreter and fail the job on any syntax error before its first test lane starts. [US-2] | 3/3 checks: the compile step precedes lane 1 in `tui-ci`, precedes the heavy lane in `tui-ci-heavy`, and on Python 3.11 fails on a planted PEP 701 f-string (reported as skipped on any other interpreter) | a mutant that removes the compile step from `tui-ci` |
 | R-TST.209 | When a `tui-ci` shard job runs a test lane, the system shall give that lane the shard setting `<matrix index>/4` through the environment, never through the run line. [US-1, US-2] | 4/4 lane steps carry `S19_TEST_SHARD` in `env` and no `${{` in `run` | a mutant that removes the env entry from the push lane 1 |
+| R-TST.213 | When pytest runs from the repository root with no path argument, the system shall collect tests only from the `tests` folder. [US-2] | 2/2 checks: a bare collect-only from the root exits 0 with a planted foreign `tests/conftest.py` under a gitignored folder, and every collected id starts with `tests/` | a mutant that removes the `testpaths` setting |
 
 ## Slice
 
@@ -44,4 +45,5 @@ Amended rows keep their canon ids; the Before text is in `03-rulings.md`.
 | tui-ci-heavy setup steps | .github/workflows/tui-ci.yml | R-TST.208 |
 | parse_shard_setting, select_shard | tests/support/shard.py | R-TST.205, R-TST.206, R-TST.207, R-TST.210 |
 | pytest_configure, pytest_collection_modifyitems, pytest_report_header | tests/conftest.py | R-TST.205, R-TST.206, R-TST.207, R-TST.210, R-TST.212 |
+| testpaths setting | pyproject.toml | R-TST.213 |
 | CI paragraph (R-DOC-DEV.3, text only) | CLAUDE.md | R-TST.10, R-TST.11 |

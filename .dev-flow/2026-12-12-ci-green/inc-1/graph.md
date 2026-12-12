@@ -57,3 +57,11 @@ out: list[str] steps
 func: the push-only heavy job; its setup steps, the compile step included, equal those of tui-ci, then it runs the slow timing arms unsharded
 examples: (T-11) event `push` -> steps `[install, compile, "pytest -q -rs -m \"slow and serial_timing\""]`
 module: .github/workflows/tui-ci.yml
+
+pytest_testpaths
+req: R-TST.213
+in: str cwd
+out: list[str] collected
+func: the `testpaths = ["tests"]` setting of `[tool.pytest.ini_options]`; a bare pytest from the root collects only under tests/
+examples: (T-14) cwd repo root, a gitignored `prototypes/x/tests/conftest.py` present -> collect-only exit 0 and every id starts with `tests/`
+module: pyproject.toml
