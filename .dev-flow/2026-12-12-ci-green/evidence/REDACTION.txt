@@ -1,0 +1,1 @@
+redaction: sed -e 's#/home/<name>#<home>#g' -e 's#<scratchpad>#<scratch>#g' -e 's#<name>#<user>#g' (mechanical, applied to every file here)
