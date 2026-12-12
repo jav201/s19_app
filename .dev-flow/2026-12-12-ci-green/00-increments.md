@@ -21,8 +21,8 @@ Rule for every failing test (applied per test id in E1): (a) product regression 
 
 ## User stories
 
-**US-1.** As the operator, I want every push to `main` to end with a CI verdict inside the time limits, so that a red run means a defect and not a timeout.
+**US-1.** As an operator, I want every push to `main` to end with a CI verdict inside the time limits, so that a red run means a defect and not a timeout.
 
-**US-2.** As the operator, I want CI to catch code that does not run on the supported Python before merge, and to give the same verdict on any machine, so that agent batches cannot merge a broken tree unnoticed.
+**US-2.** As an operator, I want CI to catch code that does not run on the supported Python before merge, and to give the same verdict on any machine, so that agent batches cannot merge a broken tree unnoticed.
 
-**US-3.** As the operator, I want every test failing on `main` resolved as a product fix or a test updated to an approved requirement, so that the suite is a trustworthy gate for the CDFX and curve-editor batches that follow.
+**US-3.** As an operator, I want every test failing on `main` resolved as a product fix or a test updated to an approved requirement, so that the suite is a trustworthy gate for the CDFX and curve-editor batches that follow.
