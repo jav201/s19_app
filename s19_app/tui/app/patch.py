@@ -215,16 +215,13 @@ class PatchMixin:
                 self.set_status("Patch Editor: entry removed.")
                 self._refresh_patch_checks_tab(panel)
             elif event.action == "load_doc":
-                # US-061 / LLR-061.1 clear-on-context: a new load resets
-                # ChangeService.last_summary to None, so the persistent
-                # before/after control's report input is gone — re-hide it.
-                panel.hide_before_after_prompt()
                 if not event.path_text.strip():
-                    self.set_status(
-                        "Patch Editor: enter a change-file path to load."
-                    )
-                else:
-                    self._patch_editor_load(panel, event.path_text)
+                    hint = "Patch Editor: enter a change-file path to load."
+                    self.set_status(hint)
+                    panel.refresh_issues([hint])
+                    return
+                self._patch_editor_load(panel, event.path_text)
+                return
             elif event.action == "parse_paste":
                 # LLR-061.1 clear-on-context; Inc 6 hides the save-back
                 # prompt too — a parsed paste replaces the document, so the
@@ -1725,36 +1722,58 @@ class PatchMixin:
                         "the patches folder — not loaded."
                     )
                     return
-                self._patch_editor_load(panel, str(rechecked))
+                if self._patch_editor_load(panel, str(rechecked)):
+                    self._sync_patch_path_input(panel, event.filename)
 
             self.push_screen(LoadGuardScreen(), _answer)
             return
-        self._patch_editor_load(panel, str(candidate))
+        if self._patch_editor_load(panel, str(candidate)):
+            self._sync_patch_path_input(panel, event.filename)
 
-    def _patch_editor_load(self, panel: PatchEditorPanel, path_text: str) -> None:
-        """The shared change-document load seam (LLR-008.1, batch-94).
+    @staticmethod
+    def _sync_patch_path_input(panel: PatchEditorPanel, text: str) -> None:
+        """Mirror a dropdown-picked change filename into ``#patch_doc_path_input``
+        without marking the panel dirty (R-BE.8a)."""
+        try:
+            inp = panel.query_one("#patch_doc_path_input", Input)
+        except Exception:
+            return
+        with inp.prevent(Input.Changed):
+            inp.value = text
+
+    def _patch_editor_load(self, panel: PatchEditorPanel, path_text: str) -> bool:
+        """The shared change-document load seam (LLR-008.1, batch-94, R-BE.8a).
 
         Summary:
-            Route one concrete path through the validated
-            ``ChangeService.load`` seam (size-cap + resolve_input_path +
-            collect-don't-abort), surface the result, and — on success —
-            clear the dirty flag (writer w4: a successful load rebinds BOTH
-            editor regions to the loaded document, so its unsaved-state
-            history is gone). The typed-path Load control, the change-file
-            dropdown and the dirty-guard popup's accept branch are the three
-            call sites; the post-load re-render tail lives in
-            :meth:`_patch_editor_load_tail` so no site can drift.
+            Resolve home-relative / bare workspace paths through the
+            symlink-safe ``_resolve_change_input_path`` guard BEFORE touching
+            the active document or controls; on fail-closed refusal surface the
+            reason inline via ``panel.refresh_issues(...)`` and preserve the
+            current document. Otherwise route the concrete path through
+            ``ChangeService.load``, surface the result, clear dirty on success,
+            and execute ``_patch_editor_load_tail(panel)``.
         """
-        # Inc 6 (R-TUI-049.3.1/.3.2, E3A-01): every load replaces the
+        resolved_home, refusal = self._resolve_change_input_path(path_text)
+        if refusal is not None:
+            self.set_status(f"Patch Editor: {refusal}")
+            panel.refresh_issues([refusal])
+            return False
+        effective_path = (
+            str(resolved_home) if resolved_home is not None else path_text
+        )
+        # Inc 6 (R-TUI-049.3.1/.3.2, E3A-01): every real load replaces the
         # document — also a failed read (``ChangeService.load`` always
         # assigns) — so the old apply's controls hide first.
         self._hide_replaced_document_controls(panel)
         service = self._change_service
-        result = service.load(path_text, self.base_dir, a2l_context=self.current_a2l_data)
+        result = service.load(
+            effective_path, self.base_dir, a2l_context=self.current_a2l_data
+        )
         self._report_change_result(result)
         if result.ok:
             panel.mark_loaded()
         self._patch_editor_load_tail(panel)
+        return True
 
     def _patch_document_view(self) -> PatchDocumentView:
         """The Patch Editor document as plain data for the panel (batch-97 D1/D2).
@@ -1834,9 +1853,9 @@ class PatchMixin:
                 self.set_status("Patch Editor: load cancelled — changes kept.")
                 return
             if not path_text.strip():
-                self.set_status(
-                    "Patch Editor: enter a change-file path to load."
-                )
+                hint = "Patch Editor: enter a change-file path to load."
+                self.set_status(hint)
+                panel.refresh_issues([hint])
                 return
             if self._refuse_if_busy():
                 return
