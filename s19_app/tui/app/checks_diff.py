@@ -156,9 +156,19 @@ class ChecksDiffMixin:
             if isinstance(spec_expected, tuple) and len(spec_expected) == size:
                 # A field loaded from a spec declares the spec's bytes at its
                 # own entry's range; the image is not read (amended "declared
-                # field", Inc 5 D9-11 / R-CHKED.26).
+                # field", Inc 5 D9-11 / R-CHKED.26). Preserve declared symbol
+                # on round-trip writes without injecting symbols onto
+                # address-only specs (R-BE.9).
+                raw_symbol = item.get("symbol")
+                sym = (
+                    raw_symbol.strip()
+                    if isinstance(raw_symbol, str) and raw_symbol.strip()
+                    else None
+                )
                 entries.append(
-                    ChangeEntry("bytes", address, spec_expected, value=None)
+                    ChangeEntry(
+                        "bytes", address, spec_expected, value=None, symbol=sym
+                    )
                 )
                 continue
             expected: list[int] = []
@@ -302,33 +312,15 @@ class ChecksDiffMixin:
                 )
             panel.refresh_check_results(rows, "validation complete")
 
-    def on_check_editor_panel_spec_file_selected(
-        self, event: CheckEditorPanel.SpecFileSelected
+    def _load_check_spec_path(
+        self,
+        candidate: Path,
+        display_name: str,
+        *,
+        from_dropdown: bool,
     ) -> None:
-        """Load a dropdown-chosen spec into the collector (LLR-009.1 read arm).
-
-        Summary:
-            Resolve the picked listed value against the spec homes
-            (``_spec_homes``) through the pick guard shared with the patch
-            editor's change-file handler (``_resolve_listed_file``: an
-            unknown prefix, a name that is not a plain file name, a link on
-            the walk from the work area or a file outside it is refused),
-            read it through the shipped ``read_change_document``
-            seam and, for a clean ``kind="check"`` document, mirror the
-            declared fields into the collector via
-            :meth:`CheckEditorPanel.load_spec`. A failing read surfaces its
-            collected issues on the status path (never silently loaded);
-            a non-check document is refused with its kind named.
-        """
-        candidate = self._resolve_listed_file(
-            event.filename, self._spec_homes()
-        )
-        if candidate is None:
-            self.set_status(
-                f"Check Editor: file {event.filename!r} is outside the "
-                "patches folder — not loaded."
-            )
-            return
+        """Shared Check Editor spec loader with inline status & dropdown reset (R-BE.8b/8c)."""
+        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
         document = read_change_document(
             str(candidate), self.base_dir, a2l_context=self.current_a2l_data
         )
@@ -338,12 +330,27 @@ class ChecksDiffMixin:
                     f"[{issue.code}] {issue.severity.value}: {issue.message}"
                 )
             self.set_status("Check Editor: spec NOT loaded.")
+            first = document.issues[0] if document.issues else None
+            inline = (
+                f"Not loaded: [{first.code}] {first.message}"
+                if first is not None
+                else "Not loaded: check spec has declaration errors."
+            )
+            panel.show_status_line(inline)
+            if from_dropdown:
+                panel.reset_spec_selection()
             return
         if document.kind != "check":
             self.set_status(
-                f"Check Editor: {event.filename!r} is a kind="
+                f"Check Editor: {display_name!r} is a kind="
                 f"{document.kind!r} document — not a check spec."
             )
+            panel.show_status_line(
+                f"Not loaded: {display_name} is kind={document.kind!r}, "
+                "not a check spec."
+            )
+            if from_dropdown:
+                panel.reset_spec_selection()
             return
         items = [
             {
@@ -354,14 +361,86 @@ class ChecksDiffMixin:
             }
             for entry in document.entries
         ]
-        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
         # Inc 6 (R-CHKED.42): the Write-as input takes the bare file name —
         # the listed value would put ``library/`` into it.
         panel.load_spec(items, candidate.name)
+        if not from_dropdown:
+            panel.reset_spec_selection()
+        panel.set_spec_path_text(display_name)
+        panel.show_status_line(
+            f"Loaded {display_name} ({len(items)} fields)."
+        )
         self.set_status(
-            f"Check Editor: loaded {event.filename!r} "
+            f"Check Editor: loaded {display_name!r} "
             f"({len(items)} fields)."
         )
+
+    def on_check_editor_panel_spec_file_selected(
+        self, event: CheckEditorPanel.SpecFileSelected
+    ) -> None:
+        """Load a dropdown-chosen spec into the collector (LLR-009.1 read arm, R-BE.8b)."""
+        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
+        candidate = self._resolve_listed_file(
+            event.filename, self._spec_homes()
+        )
+        if candidate is None:
+            self.set_status(
+                f"Check Editor: file {event.filename!r} is outside the "
+                "patches folder — not loaded."
+            )
+            panel.show_status_line(
+                f"Not loaded: {event.filename} is outside allowed spec folders."
+            )
+            panel.reset_spec_selection()
+            return
+        self._load_check_spec_path(
+            candidate, event.filename, from_dropdown=True
+        )
+
+    def on_check_editor_panel_spec_path_load_requested(
+        self, event: CheckEditorPanel.SpecPathLoadRequested
+    ) -> None:
+        """Load a check spec from a typed relative or explicit path (R-BE.8c)."""
+        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
+        raw = event.path_text.strip()
+        if not raw:
+            msg = "Check Editor: enter a check-spec path to load."
+            self.set_status(msg)
+            panel.show_status_line(msg)
+            return
+        resolved_home, refusal = self._resolve_change_input_path(raw)
+        if refusal is not None:
+            self.set_status(f"Check Editor: {refusal}")
+            panel.show_status_line(f"Not loaded: {refusal}")
+            return
+        if resolved_home is not None:
+            candidate: Optional[Path] = resolved_home
+        else:
+            candidate = deps.resolve_input_path(Path(raw), self.base_dir)
+        if candidate is None:
+            msg = f"Not loaded: path {raw!r} could not be resolved."
+            self.set_status(f"Check Editor: {msg}")
+            panel.show_status_line(msg)
+            return
+        try:
+            is_dir = candidate.is_dir()
+        except (OSError, ValueError):
+            is_dir = False
+        if is_dir:
+            msg = f"Not loaded: {raw!r} is a directory, not a check-spec file."
+            self.set_status(f"Check Editor: {msg}")
+            panel.show_status_line(msg)
+            return
+        self._load_check_spec_path(candidate, raw, from_dropdown=False)
+
+    def on_check_editor_panel_spec_list_refresh_requested(
+        self, event: CheckEditorPanel.SpecListRefreshRequested
+    ) -> None:
+        """Rescan spec homes and update the Check Editor dropdown inline (R-BE.8c)."""
+        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
+        self._prefill_check_editor()
+        panel.show_status_line("Spec list refreshed.")
+        self.set_status("Check Editor: spec list refreshed.")
 
     def _diff_image_source(self, variant_id: Optional[str], raw_path: str) -> ImageSource:
         """

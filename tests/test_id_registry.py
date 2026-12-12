@@ -304,7 +304,7 @@ from tools.id_registry import (
 # 423 -> 424, measured.
 # batch-2026-12-11-batch-e-field-usability-fixes Inc 2: +1 (tests/test_batch_e_inc2_patch_multibyte.py);
 # 424 -> 425, measured.
-EXPECTED_SCANNED_TEST_FILES = 426
+EXPECTED_SCANNED_TEST_FILES = 427
 
 """Test modules scanned, including this one.
 

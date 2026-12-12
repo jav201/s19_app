@@ -13,7 +13,7 @@ from textual.message import Message
 from textual.widgets import Button, ContentSwitcher, DataTable, Input, Label, Select, Static
 from ..a2l_parameter_picker import A2LParameterPicker, clip_tail
 from ..screens import BulkParameterAddScreen
-from ..changes.io import is_check_spec_name
+from ..changes.io import MF_RUN_LENGTH_CEILING, is_check_spec_name
 from ..insight_style import CYAN, DGRAY, GREEN, LABEL, VALUE
 from ..os_clipboard_input import OsClipboardInput
 from ...utils import safe_text
@@ -141,6 +141,16 @@ class CheckEditorPanel(ScrollableContainer):
             super().__init__()
             self.filename = filename
 
+    class SpecPathLoadRequested(Message):
+        """The operator submitted a typed check-spec path to load (R-BE.8c)."""
+
+        def __init__(self, path_text: str) -> None:
+            super().__init__()
+            self.path_text = path_text
+
+    class SpecListRefreshRequested(Message):
+        """The operator clicked Refresh to rescan check-spec homes (R-BE.8c)."""
+
     def __init__(self) -> None:
         super().__init__(id="check_editor_panel")
         #: The shared A2L parameter picker (batch-102 Inc 3): it owns the
@@ -156,6 +166,9 @@ class CheckEditorPanel(ScrollableContainer):
         self._spec_bytes: dict[
             str, tuple[int, int, Optional[tuple[int, ...]]]
         ] = {}
+        #: Declared A2L symbol of a field loaded from a symbol-bearing spec,
+        #: keyed by the included parameter name: name -> (address, size, symbol).
+        self._spec_symbols: dict[str, tuple[int, int, str]] = {}
         #: The last derived widths; ``None`` until the panel is measured.
         self._layout: Optional[CheckLayout] = None
 
@@ -278,6 +291,7 @@ class CheckEditorPanel(ScrollableContainer):
         """
         self._picker.clear_picks()
         self._spec_bytes = {}
+        self._spec_symbols = {}
         self._memory_rows = []
         by_key: dict = {}
         for name, (address, size, _fmt) in self._param_rows.items():
@@ -292,13 +306,16 @@ class CheckEditorPanel(ScrollableContainer):
             address = int(address)
             size = int(item.get("size") or 1)
             expected = item.get("expected")
+            sym = item.get("symbol")
             name = self._named_parameter(
-                address, size, item.get("symbol"), by_key, taken
+                address, size, sym, by_key, taken
             )
             if name is not None:
                 named.append(name)
                 taken.add(name)
                 self._spec_bytes[name] = (address, size, expected)
+                if isinstance(sym, str) and sym.strip() == name:
+                    self._spec_symbols[name] = (address, size, sym.strip())
             else:
                 self._memory_rows.append(
                     (address, self._default_label(address), size, expected)
@@ -396,6 +413,7 @@ class CheckEditorPanel(ScrollableContainer):
                 (spec[0], self._default_label(spec[0]), spec[1], spec[2])
             )
             del self._spec_bytes[name]
+            self._spec_symbols.pop(name, None)
         return result
 
     def _prune_spec_bytes(self) -> None:
@@ -407,6 +425,12 @@ class CheckEditorPanel(ScrollableContainer):
             for name, spec in self._spec_bytes.items()
             if name in picked
             and self._param_rows.get(name, (None, None, ""))[:2] == spec[:2]
+        }
+        self._spec_symbols = {
+            name: entry
+            for name, entry in self._spec_symbols.items()
+            if name in picked
+            and self._param_rows.get(name, (None, None, ""))[:2] == entry[:2]
         }
 
     def _widths(self) -> CheckLayout:
@@ -457,15 +481,17 @@ class CheckEditorPanel(ScrollableContainer):
                 expected = spec[2]
             else:
                 expected = None
-            items.append(
-                {
-                    "source": "param",
-                    "name": name,
-                    "address": address,
-                    "size": size,
-                    "expected": expected,
-                }
-            )
+            entry_dict = {
+                "source": "param",
+                "name": name,
+                "address": address,
+                "size": size,
+                "expected": expected,
+            }
+            sym_entry = self._spec_symbols.get(name)
+            if sym_entry is not None and sym_entry[:2] == (address, size):
+                entry_dict["symbol"] = sym_entry[2]
+            items.append(entry_dict)
         for address, label, size, expected in self._memory_rows:
             items.append(
                 {
@@ -479,31 +505,81 @@ class CheckEditorPanel(ScrollableContainer):
         return tuple(items)
 
     def _preview_text(self) -> Text:
-        """The JSON tab: the spec document the collected fields produce.
+        """The JSON tab: valid v2.0 check spec document produced by the
+        collected fields (R-BE.9).
 
-        A JSON document (``json.dumps``, ASCII-escaped, so no control byte and
-        no markup reaches the view) carrying the v2 envelope with
-        ``"kind": "check"`` and the explicit ``"apply": false`` marker, one
-        entry per field (address, size, name), capped at
-        :data:`JSON_TAB_LINE_CAP` lines. Built as a plain ``Text`` (C-17).
+        Emits ``s19app-changeset`` v2.0 envelope (including ``encoding``,
+        ``value_mode``, and explicit ``"apply": false``) with valid
+        ``type="bytes"`` entries so ``parse_change_document`` reads it with
+        zero errors. Safely skips unaddressed entries and guards ``size is None``
+        and unmounted image reads (never crashes or touches ``mem_map`` when
+        unmounted / unmeasured).
         """
+        mem_map = None
+        if self.is_mounted:
+            current_file = getattr(self.app, "current_file", None)
+            if current_file is not None:
+                mem_map = getattr(current_file, "mem_map", None)
+
+        entries = []
+        for item in self._collected_items():
+            address = item.get("address")
+            if (
+                not isinstance(address, int)
+                or isinstance(address, bool)
+                or address < 0
+            ):
+                continue
+            raw_size = item.get("size")
+            has_valid_size = (
+                isinstance(raw_size, int)
+                and not isinstance(raw_size, bool)
+                and raw_size > 0
+            )
+            byte_len = (
+                min(raw_size, MF_RUN_LENGTH_CEILING) if has_valid_size else 1
+            )
+            expected = item.get("expected")
+            raw_bytes: Optional[Sequence[int]] = None
+            if (
+                isinstance(expected, (tuple, list, bytes, bytearray))
+                and len(expected) == byte_len
+            ):
+                raw_bytes = expected
+            elif mem_map is not None and has_valid_size:
+                collected = []
+                for offset in range(byte_len):
+                    b = mem_map.get(address + offset)
+                    if b is None:
+                        collected = []
+                        break
+                    collected.append(int(b))
+                if len(collected) == byte_len:
+                    raw_bytes = collected
+            if raw_bytes is not None:
+                bytes_hex = " ".join(f"{int(b) & 0xFF:02X}" for b in raw_bytes)
+            else:
+                bytes_hex = " ".join(["00"] * byte_len)
+            entry_obj = {
+                "type": "bytes",
+                "address": f"0x{address:08X}",
+                "bytes": bytes_hex,
+                "size": raw_size,
+                "name": str(item["name"]),
+            }
+            sym = item.get("symbol")
+            if isinstance(sym, str) and sym:
+                entry_obj["symbol"] = sym
+            entries.append(entry_obj)
+
         document = {
             "format": "s19app-changeset",
             "version": "2.0",
             "kind": "check",
+            "encoding": "utf-8",
+            "value_mode": "text",
             "apply": False,
-            "entries": [
-                {
-                    "address": (
-                        f"0x{item['address']:08X}"
-                        if item["address"] is not None
-                        else None
-                    ),
-                    "size": item["size"],
-                    "name": str(item["name"]),
-                }
-                for item in self._collected_items()
-            ],
+            "entries": entries,
         }
         return Text(cap_json_lines(json.dumps(document, indent=2)), style=LABEL)
 
@@ -748,7 +824,7 @@ class CheckEditorPanel(ScrollableContainer):
             yield Select(
                 [],
                 id="check_spec_file_select",
-                prompt="Check specs in patches/",
+                prompt="Specs (checks/ · lib/)",
                 allow_blank=True,
                 compact=True,
             )
@@ -757,6 +833,28 @@ class CheckEditorPanel(ScrollableContainer):
                 placeholder="spec file name",
                 id="check_file_name_input",
                 compact=True,
+            )
+        load_row = Horizontal(id="check_spec_load_row", classes="patch-docked-row")
+        load_row.styles.height = 1
+        load_row.styles.padding = 0
+        spec_path_input = OsClipboardInput(
+            placeholder="checks/spec.chk.json or path",
+            id="check_spec_path_input",
+            compact=True,
+        )
+        spec_path_input.styles.width = "1fr"
+        with load_row:
+            yield Label("Spec path", classes="ce-label")
+            yield spec_path_input
+            yield Button(
+                "Load",
+                id="check_spec_load_button",
+                classes="patch-chip",
+            )
+            yield Button(
+                "Refresh",
+                id="check_spec_refresh_button",
+                classes="patch-chip",
             )
         with Horizontal(id="check_dock"):
             with Horizontal(
@@ -884,6 +982,18 @@ class CheckEditorPanel(ScrollableContainer):
             self._rebuild_memory_table()
             self._refresh_preview()
             return
+        if button_id == "check_spec_load_button":
+            event.stop()
+            self.post_message(
+                self.SpecPathLoadRequested(
+                    self.query_one("#check_spec_path_input", Input).value
+                )
+            )
+            return
+        if button_id == "check_spec_refresh_button":
+            event.stop()
+            self.post_message(self.SpecListRefreshRequested())
+            return
         actions = {
             "check_write_button": "write_doc",
             "check_validate_button": "validate_doc",
@@ -945,6 +1055,12 @@ class CheckEditorPanel(ScrollableContainer):
         self._rebuild_memory_table()
         self._refresh_preview()
 
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        """Pressing Enter in ``#check_spec_path_input`` loads the typed spec (R-BE.8c)."""
+        if event.input.id == "check_spec_path_input":
+            event.stop()
+            self.post_message(self.SpecPathLoadRequested(event.value))
+
     def on_select_changed(self, event: Select.Changed) -> None:
         """Forward a spec-file dropdown pick to ``app.py`` (LLR-010.1)."""
         if event.select.id != "check_spec_file_select":
@@ -954,11 +1070,29 @@ class CheckEditorPanel(ScrollableContainer):
         event.stop()
         self.post_message(self.SpecFileSelected(str(event.value)))
 
+    def reset_spec_selection(self) -> None:
+        """Reset ``#check_spec_file_select`` to ``Select.NULL`` without re-firing (R-BE.8b)."""
+        try:
+            select = self.query_one("#check_spec_file_select", Select)
+        except Exception:
+            return
+        with select.prevent(Select.Changed):
+            select.value = Select.NULL
+
+    def set_spec_path_text(self, text: str) -> None:
+        """Sync ``#check_spec_path_input`` without triggering submit (R-BE.8b)."""
+        try:
+            inp = self.query_one("#check_spec_path_input", Input)
+        except Exception:
+            return
+        with inp.prevent(Input.Changed):
+            inp.value = str(text)
+
     def show_status_line(self, line: str) -> None:
         """Paint one English state line in the REPORT FIELDS card (LLR-148.9).
 
-        Used for a refused Write: the line replaces the verdict rows under the
-        memory form, and the card shows its Fields tab.
+        Used for a refused Write or Load: the line replaces the verdict rows
+        under the memory form, and the card shows its Fields tab.
         """
         self.refresh_check_results([], line)
 
@@ -972,10 +1106,13 @@ class CheckEditorPanel(ScrollableContainer):
 
         Args:
             rows (Sequence[tuple]): ``(text, css_class)`` per entry verdict.
-            status_line (str): The status sentence (one line).
+            status_line (str): The status sentence (one line, C-17 scrubbed).
         """
         self._show_tab("check_tab_fields")
-        self.query_one("#check_status", Label).update(status_line)
+        scrubbed = safe_text(
+            str(status_line).replace("\r", " ").replace("\n", " ")
+        ).plain
+        self.query_one("#check_status", Label).update(scrubbed)
         container = self.query_one("#check_results", Container)
         container.remove_children()
         for text, css_class in rows:
