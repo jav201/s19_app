@@ -582,11 +582,18 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Remove row — removes the highlighted memory row.",
             "Spec — loads a check spec from the project's `checks/` then the "
             "common `library/` into the collector.",
+            "Spec path — type a relative workspace path (`checks/`, `patches/`, "
+            "`library/`, `temp/`) or explicit path to a `.chk.json` file; press "
+            "Enter or Load to open it.",
+            "Load — loads the check spec entered in Spec path.",
+            "Refresh — rescans the spec folders and updates the Spec dropdown.",
             "Write as — the file name Write .chk.json saves under.",
             "Validate — checks the fields against the loaded image; the "
             "verdicts show under the memory form.",
             "Write .chk.json — writes the check spec; nothing is applied to "
             "the image.",
+            "Report — writes Markdown and HTML check reports with A2L metadata "
+            "and Hex/Dec/Physical/UTF-8 values; nothing is applied to the image.",
             "Open checks/ — opens the project's checks folder, where check "
             "specs are kept.",
             "Open patches/ — without a project, opens the common patches "

@@ -22,7 +22,7 @@ from ..flow_screens import (
     FlowRefContext,
     fx_run_error_line,
 )
-from ..workspace import WorkareaContainmentError, list_workarea_files
+from ..workspace import WORKAREA_PATCHES, WorkareaContainmentError, list_workarea_files
 from . import deps
 
 
@@ -270,21 +270,29 @@ class FlowMixin:
     # -- flow file refs (batch-102 Inc 7, US-102-07; R-B102-FILE.1 … R-B102-FILE.7) -----
 
     def _flow_project_file_names(self, project_dir: Optional[Path]) -> Tuple[str, ...]:
-        """The active project's direct-child FILE names (Inc 7 candidates
-        and the card-annotation project list).
+        """The active project's regular non-link files (root + ``patches/`` + ``checks/``).
 
-        Regular, non-link direct children only — a symlink or junction in
-        the project dir NEVER appears in the chooser (E3-ruling addendum),
-        and neither do subfolders.  An unlistable/missing dir is ``()``.
+        Regular, non-link files only — a symlink or junction on the project
+        dir, subdir, or file NEVER appears in the chooser (R-BE.2c, R-BE.2d).
+        An unlistable/missing dir is ``()``.
         """
         if project_dir is None:
             return ()
+        root = Path(project_dir)
         try:
-            entries = sorted(Path(project_dir).iterdir())
+            root_stat = deps.os.lstat(root)
+        except OSError:
+            return ()
+        if not stat.S_ISDIR(root_stat.st_mode) or deps._is_reparse_point(root):
+            return ()
+        try:
+            entries = sorted(root.iterdir())
         except OSError:
             return ()
         names: List[str] = []
         for entry in entries:
+            if entry.name != entry.name.rstrip(" ."):
+                continue
             try:
                 entry_stat = deps.os.lstat(entry)
             except OSError:
@@ -292,7 +300,62 @@ class FlowMixin:
             if not stat.S_ISREG(entry_stat.st_mode) or deps._is_reparse_point(entry):
                 continue
             names.append(entry.name)
-        return tuple(names)
+        for sub in ("patches", "checks"):
+            sub_dir = root / sub
+            try:
+                sub_stat = deps.os.lstat(sub_dir)
+            except OSError:
+                continue
+            if not stat.S_ISDIR(sub_stat.st_mode) or deps._is_reparse_point(sub_dir):
+                continue
+            try:
+                sub_entries = sorted(sub_dir.iterdir())
+            except OSError:
+                continue
+            for entry in sub_entries:
+                if entry.name != entry.name.rstrip(" ."):
+                    continue
+                try:
+                    entry_stat = deps.os.lstat(entry)
+                except OSError:
+                    continue
+                if not stat.S_ISREG(entry_stat.st_mode) or deps._is_reparse_point(entry):
+                    continue
+                names.append(f"{sub}/{entry.name}")
+        return tuple(sorted(names))
+
+    def _flow_workarea_patch_files(self) -> List[Path]:
+        """Regular non-link files inside ``workarea/patches/`` (R-BE.2c, R-BE.2d)."""
+        wa_root = Path(self.workarea)
+        try:
+            wa_stat = deps.os.lstat(wa_root)
+        except OSError:
+            return []
+        if not stat.S_ISDIR(wa_stat.st_mode) or deps._is_reparse_point(wa_root):
+            return []
+        patches_dir = wa_root / WORKAREA_PATCHES
+        try:
+            dir_stat = deps.os.lstat(patches_dir)
+        except OSError:
+            return []
+        if not stat.S_ISDIR(dir_stat.st_mode) or deps._is_reparse_point(patches_dir):
+            return []
+        try:
+            entries = sorted(patches_dir.iterdir(), key=lambda p: (p.name.casefold(), p.name))
+        except OSError:
+            return []
+        files: List[Path] = []
+        for entry in entries:
+            if entry.name != entry.name.rstrip(" ."):
+                continue
+            try:
+                entry_stat = deps.os.lstat(entry)
+            except OSError:
+                continue
+            if not stat.S_ISREG(entry_stat.st_mode) or deps._is_reparse_point(entry):
+                continue
+            files.append(entry)
+        return files
 
     def _loaded_artifact_paths(self) -> Tuple[Path, ...]:
         """The DISTINCT on-disk paths of the currently loaded artifacts
@@ -344,6 +407,15 @@ class FlowMixin:
             candidates.append(
                 FileRefCandidate(
                     label=path.name, ref=path.name, origin="temp", source=path
+                )
+            )
+        for path in self._flow_workarea_patch_files():
+            candidates.append(
+                FileRefCandidate(
+                    label=f"patches/{path.name}",
+                    ref=path.name,
+                    origin="temp",
+                    source=path,
                 )
             )
         project_resolved: Optional[Path] = None

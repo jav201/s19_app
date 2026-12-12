@@ -22,6 +22,11 @@ from ..services.artifact_diff_report_service import (
     generate_mac_diff_report,
     generate_mac_diff_report_html,
 )
+from ..services.check_report_service import (
+    build_a2l_lookup_index,
+    format_check_detail_lines,
+    write_check_report,
+)
 from ..services.compare_service import SOURCE_EXTERNAL, SOURCE_PROJECT_VARIANT, ImageSource
 from ..services.diff_report_service import flow_change_attribution
 from ..services.full_calibration_compare_service import (
@@ -34,10 +39,12 @@ from ..services.mac_compare_service import compare_mac_files
 from . import deps
 
 
-#: The Check Editor's routable action set (LLR-001.2) — write and validate
-#: only; the no-apply doctrine (LLR-009.3) means the set has no apply member
-#: by construction. A non-member action is one status error, never a crash.
-CHECK_EDITOR_ACTIONS: frozenset[str] = frozenset({"write_doc", "validate_doc"})
+#: The Check Editor's routable action set (LLR-001.2, R-BE.11) — write,
+#: validate, and report only; the no-apply doctrine (LLR-009.3) means the set
+#: has no apply member by construction.
+CHECK_EDITOR_ACTIONS: frozenset[str] = frozenset(
+    {"write_doc", "validate_doc", "report_doc"}
+)
 
 
 class ChecksDiffMixin:
@@ -156,9 +163,19 @@ class ChecksDiffMixin:
             if isinstance(spec_expected, tuple) and len(spec_expected) == size:
                 # A field loaded from a spec declares the spec's bytes at its
                 # own entry's range; the image is not read (amended "declared
-                # field", Inc 5 D9-11 / R-CHKED.26).
+                # field", Inc 5 D9-11 / R-CHKED.26). Preserve declared symbol
+                # on round-trip writes without injecting symbols onto
+                # address-only specs (R-BE.9).
+                raw_symbol = item.get("symbol")
+                sym = (
+                    raw_symbol.strip()
+                    if isinstance(raw_symbol, str) and raw_symbol.strip()
+                    else None
+                )
                 entries.append(
-                    ChangeEntry("bytes", address, spec_expected, value=None)
+                    ChangeEntry(
+                        "bytes", address, spec_expected, value=None, symbol=sym
+                    )
                 )
                 continue
             expected: list[int] = []
@@ -190,21 +207,16 @@ class ChecksDiffMixin:
     def on_check_editor_panel_action_requested(
         self, event: CheckEditorPanel.ActionRequested
     ) -> None:
-        """Route a Check Editor write/validate action (LLR-001.2/.009).
+        """Route a Check Editor write/validate/report action (LLR-001.2/.009, R-BE.11).
 
         Summary:
-            Exactly the two :data:`CHECK_EDITOR_ACTIONS` — a non-member
-            action is one status error, never a crash. ``write_doc``
-            assembles the ``kind="check"`` document (expected bytes from the
-            spec for a field loaded from one, else from the loaded image),
-            writes it through ``changes.io.
-            write_change_document`` under the operator's name (the
-            ``.chk.json`` suffix is preserved by ``_safe_name``), surfaces
-            the outcome and refreshes the folder listing so the new spec
-            appears suffix-distinguished in every dropdown. ``validate_doc``
-            assembles the same document and runs it through the shipped
-            ``run_check_document`` (no image → every entry ``uncheckable``),
-            feeding one verdict row per entry back to the panel.
+            Exactly the three :data:`CHECK_EDITOR_ACTIONS` (write, validate,
+            report; zero apply actions) — a non-member action is one status
+            error, never a crash. ``write_doc`` assembles and writes the
+            ``kind="check"`` document; ``validate_doc`` evaluates it via
+            ``run_check_document`` and feeds canonical verdict rows plus
+            A2L/4-base details back to the panel; ``report_doc`` additionally
+            writes paired Markdown + HTML Check Reports and logs metadata only.
         """
         panel = self.query_one("#check_editor_panel", CheckEditorPanel)
         if event.action not in CHECK_EDITOR_ACTIONS:
@@ -251,7 +263,7 @@ class ChecksDiffMixin:
                 self._prefill_check_editor()
                 self._prefill_patch_change_files()
                 self._prefill_diff_check_files()
-        else:  # validate_doc
+        else:  # validate_doc or report_doc
             result = run_check_document(
                 document,
                 loaded.mem_map if loaded is not None else None,
@@ -272,63 +284,117 @@ class ChecksDiffMixin:
                     uncheckable=aggregates.get("uncheckable", 0),
                 )
             )
-            rows: list[tuple[str, str]] = []
-            for record in result.entries:
-                token = str(getattr(record, "result", "uncheckable"))
-                severity = {
-                    "pass": ValidationSeverity.OK,
-                    "fail": ValidationSeverity.ERROR,
-                }.get(token, ValidationSeverity.WARNING)
-                start = int(getattr(record, "address_start", 0))
-                end = int(getattr(record, "address_end", start + 1))
-                expected = " ".join(
-                    f"{byte:02X}"
-                    for byte in (getattr(record, "expected_bytes", ()) or ())
-                )
-                actual_bytes = getattr(record, "actual_bytes", None)
-                actual = (
-                    " ".join(f"{byte:02X}" for byte in actual_bytes)
-                    if actual_bytes is not None
-                    else "-"
-                )
-                reason = getattr(record, "reason", None)
-                suffix = f" ({reason})" if reason else ""
-                rows.append(
-                    (
-                        f"0x{start:X}-0x{end - 1:X} expected [{expected}] "
-                        f"actual [{actual}] -> {token}{suffix}",
-                        css_class_for_severity(severity),
-                    )
-                )
-            panel.refresh_check_results(rows, "validation complete")
-
-    def on_check_editor_panel_spec_file_selected(
-        self, event: CheckEditorPanel.SpecFileSelected
-    ) -> None:
-        """Load a dropdown-chosen spec into the collector (LLR-009.1 read arm).
-
-        Summary:
-            Resolve the picked listed value against the spec homes
-            (``_spec_homes``) through the pick guard shared with the patch
-            editor's change-file handler (``_resolve_listed_file``: an
-            unknown prefix, a name that is not a plain file name, a link on
-            the walk from the work area or a file outside it is refused),
-            read it through the shipped ``read_change_document``
-            seam and, for a clean ``kind="check"`` document, mirror the
-            declared fields into the collector via
-            :meth:`CheckEditorPanel.load_spec`. A failing read surfaces its
-            collected issues on the status path (never silently loaded);
-            a non-check document is refused with its kind named.
-        """
-        candidate = self._resolve_listed_file(
-            event.filename, self._spec_homes()
-        )
-        if candidate is None:
-            self.set_status(
-                f"Check Editor: file {event.filename!r} is outside the "
-                "patches folder — not loaded."
+            rows, detail_lines = self._format_check_rows_and_details(
+                result, document
             )
-            return
+            if event.action == "validate_doc":
+                panel.refresh_check_results(
+                    rows, "validation complete", detail_lines=detail_lines
+                )
+            else:  # report_doc
+                project_dir = self._active_project_dir()
+                trust_root = project_dir if project_dir is not None else self.workarea
+                dest_dir = trust_root / "reports"
+                image_name = loaded.path.name if loaded is not None else ""
+                a2l_path = getattr(self, "current_a2l_path", None)
+                a2l_name = a2l_path.name if a2l_path is not None else ""
+                source_tag = f"{file_name}|{image_name or 'no-image'}"
+                try:
+                    report_res = write_check_report(
+                        result,
+                        dest_dir=dest_dir,
+                        trust_root=trust_root,
+                        document=document,
+                        a2l_data=self.current_a2l_data,
+                        spec_name=file_name,
+                        image_name=image_name,
+                        a2l_name=a2l_name,
+                    )
+                except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+                    self._log_report_event(
+                        "check",
+                        source_tag,
+                        "-",
+                        f"failed: {type(exc).__name__}",
+                        ok=False,
+                    )
+                    err_line = f"Check report failed: {type(exc).__name__}."
+                    self.set_status(f"Check Editor: {err_line}")
+                    panel.show_report_results(
+                        rows, err_line, detail_lines=detail_lines
+                    )
+                    return
+                if not report_res.written or report_res.md_path is None or report_res.html_path is None:
+                    detail = "; ".join(report_res.diagnostics) or "refused"
+                    self._log_report_event(
+                        "check", source_tag, "-", f"refused: {detail}", ok=False
+                    )
+                    refusal_line = f"Check report refused: {detail}"
+                    self.set_status(f"Check Editor: {refusal_line}")
+                    panel.show_report_results(
+                        rows, refusal_line, detail_lines=detail_lines
+                    )
+                    return
+                out_meta = f"{report_res.md_path}|{report_res.html_path}"
+                self._log_report_event("check", source_tag, out_meta, "ok", ok=True)
+                ok_line = (
+                    f"Check report saved: {report_res.md_path.name} + "
+                    f"{report_res.html_path.name}"
+                )
+                self.set_status(
+                    f"Check Editor: wrote {report_res.md_path} and {report_res.html_path}"
+                )
+                panel.show_report_results(
+                    rows, ok_line, detail_lines=detail_lines
+                )
+
+    def _format_check_rows_and_details(
+        self, result, document: ChangeDocument
+    ) -> tuple[list[tuple[str, str]], list[str]]:
+        """Build canonical 1-line verdict rows plus multi-base/A2L detail lines (R-BE.11)."""
+        rows: list[tuple[str, str]] = []
+        for record in result.entries:
+            token = str(getattr(record, "result", "uncheckable"))
+            severity = {
+                "pass": ValidationSeverity.OK,
+                "fail": ValidationSeverity.ERROR,
+            }.get(token, ValidationSeverity.WARNING)
+            start = int(getattr(record, "address_start", 0))
+            end = int(getattr(record, "address_end", start + 1))
+            expected = " ".join(
+                f"{byte:02X}"
+                for byte in (getattr(record, "expected_bytes", ()) or ())
+            )
+            actual_bytes = getattr(record, "actual_bytes", None)
+            actual = (
+                " ".join(f"{byte:02X}" for byte in actual_bytes)
+                if actual_bytes is not None
+                else "-"
+            )
+            reason = getattr(record, "reason", None)
+            suffix = f" ({reason})" if reason else ""
+            rows.append(
+                (
+                    f"0x{start:X}-0x{end - 1:X} expected [{expected}] "
+                    f"actual [{actual}] -> {token}{suffix}",
+                    css_class_for_severity(severity),
+                )
+            )
+        a2l_index = build_a2l_lookup_index(self.current_a2l_data)
+        detail_lines = format_check_detail_lines(
+            result, document=document, a2l_index=a2l_index
+        )
+        return (rows, detail_lines)
+
+    def _load_check_spec_path(
+        self,
+        candidate: Path,
+        display_name: str,
+        *,
+        from_dropdown: bool,
+    ) -> None:
+        """Shared Check Editor spec loader with inline status & dropdown reset (R-BE.8b/8c)."""
+        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
         document = read_change_document(
             str(candidate), self.base_dir, a2l_context=self.current_a2l_data
         )
@@ -338,12 +404,27 @@ class ChecksDiffMixin:
                     f"[{issue.code}] {issue.severity.value}: {issue.message}"
                 )
             self.set_status("Check Editor: spec NOT loaded.")
+            first = document.issues[0] if document.issues else None
+            inline = (
+                f"Not loaded: [{first.code}] {first.message}"
+                if first is not None
+                else "Not loaded: check spec has declaration errors."
+            )
+            panel.show_status_line(inline)
+            if from_dropdown:
+                panel.reset_spec_selection()
             return
         if document.kind != "check":
             self.set_status(
-                f"Check Editor: {event.filename!r} is a kind="
+                f"Check Editor: {display_name!r} is a kind="
                 f"{document.kind!r} document — not a check spec."
             )
+            panel.show_status_line(
+                f"Not loaded: {display_name} is kind={document.kind!r}, "
+                "not a check spec."
+            )
+            if from_dropdown:
+                panel.reset_spec_selection()
             return
         items = [
             {
@@ -354,14 +435,86 @@ class ChecksDiffMixin:
             }
             for entry in document.entries
         ]
-        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
         # Inc 6 (R-CHKED.42): the Write-as input takes the bare file name —
         # the listed value would put ``library/`` into it.
         panel.load_spec(items, candidate.name)
+        if not from_dropdown:
+            panel.reset_spec_selection()
+        panel.set_spec_path_text(display_name)
+        panel.show_status_line(
+            f"Loaded {display_name} ({len(items)} fields)."
+        )
         self.set_status(
-            f"Check Editor: loaded {event.filename!r} "
+            f"Check Editor: loaded {display_name!r} "
             f"({len(items)} fields)."
         )
+
+    def on_check_editor_panel_spec_file_selected(
+        self, event: CheckEditorPanel.SpecFileSelected
+    ) -> None:
+        """Load a dropdown-chosen spec into the collector (LLR-009.1 read arm, R-BE.8b)."""
+        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
+        candidate = self._resolve_listed_file(
+            event.filename, self._spec_homes()
+        )
+        if candidate is None:
+            self.set_status(
+                f"Check Editor: file {event.filename!r} is outside the "
+                "patches folder — not loaded."
+            )
+            panel.show_status_line(
+                f"Not loaded: {event.filename} is outside allowed spec folders."
+            )
+            panel.reset_spec_selection()
+            return
+        self._load_check_spec_path(
+            candidate, event.filename, from_dropdown=True
+        )
+
+    def on_check_editor_panel_spec_path_load_requested(
+        self, event: CheckEditorPanel.SpecPathLoadRequested
+    ) -> None:
+        """Load a check spec from a typed relative or explicit path (R-BE.8c)."""
+        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
+        raw = event.path_text.strip()
+        if not raw:
+            msg = "Check Editor: enter a check-spec path to load."
+            self.set_status(msg)
+            panel.show_status_line(msg)
+            return
+        resolved_home, refusal = self._resolve_change_input_path(raw)
+        if refusal is not None:
+            self.set_status(f"Check Editor: {refusal}")
+            panel.show_status_line(f"Not loaded: {refusal}")
+            return
+        if resolved_home is not None:
+            candidate: Optional[Path] = resolved_home
+        else:
+            candidate = deps.resolve_input_path(Path(raw), self.base_dir)
+        if candidate is None:
+            msg = f"Not loaded: path {raw!r} could not be resolved."
+            self.set_status(f"Check Editor: {msg}")
+            panel.show_status_line(msg)
+            return
+        try:
+            is_dir = candidate.is_dir()
+        except (OSError, ValueError):
+            is_dir = False
+        if is_dir:
+            msg = f"Not loaded: {raw!r} is a directory, not a check-spec file."
+            self.set_status(f"Check Editor: {msg}")
+            panel.show_status_line(msg)
+            return
+        self._load_check_spec_path(candidate, raw, from_dropdown=False)
+
+    def on_check_editor_panel_spec_list_refresh_requested(
+        self, event: CheckEditorPanel.SpecListRefreshRequested
+    ) -> None:
+        """Rescan spec homes and update the Check Editor dropdown inline (R-BE.8c)."""
+        panel = self.query_one("#check_editor_panel", CheckEditorPanel)
+        self._prefill_check_editor()
+        panel.show_status_line("Spec list refreshed.")
+        self.set_status("Check Editor: spec list refreshed.")
 
     def _diff_image_source(self, variant_id: Optional[str], raw_path: str) -> ImageSource:
         """
@@ -446,6 +599,12 @@ class ChecksDiffMixin:
             and resolved_a == resolved_b
         )
 
+    def on_ab_diff_panel_sources_changed(
+        self, _event: AbDiffPanel.SourcesChanged
+    ) -> None:
+        """Clear cached comparison result when A/B sources change (R-BE.12)."""
+        self._diff_last_result = None
+
     async def on_ab_diff_panel_compare_requested(
         self, event: AbDiffPanel.CompareRequested
     ) -> None:
@@ -503,6 +662,10 @@ class ChecksDiffMixin:
                 - Textual message dispatch for ``AbDiffPanel``
         """
         panel = self.query_one("#ab_diff_panel", AbDiffPanel)
+        # R-BE.12: clear any stale prior comparison at request entry so a
+        # refused or failed compare can never let Report emit prior results.
+        self._diff_last_result = None
+        panel.invalidate_comparison()
         # BUG B7 guard (operator report 2026-10-18): a silently failed OS
         # clipboard paste leaves the B path input with its stale previous
         # value, so the request arrives as A-vs-A and the operator reads it
@@ -546,6 +709,10 @@ class ChecksDiffMixin:
             usage_b.summary if usage_b is not None else "none",
         )
         if failed_sides:
+            # R-BE.12 / R-E3-3: block Report via panel.invalidate_comparison()
+            # while retaining ``self._diff_last_result = result`` below for
+            # AT-016.2 diagnostics inspection.
+            panel.invalidate_comparison()
             panel.set_status(
                 f"Compare failed: {', '.join(failed_sides)} loaded no image "
                 "(file has content but no valid records).",
@@ -741,6 +908,7 @@ class ChecksDiffMixin:
             project_dir=project_dir,
             dest_input=dest_input,
             a2l_records=a2l_tags,
+            a2l_data=self.current_a2l_data,
             mac_records=mac_records,
             # batch-94 (LLR-010.2): the stashed check spec rides the report
             # as the ``## Checks`` addendum; ``None`` (the default) leaves

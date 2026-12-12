@@ -290,6 +290,12 @@ class AbDiffPanel(Container):
             super().__init__()
             self.filename = filename
 
+    class SourcesChanged(Message):
+        """The operator modified A or B source dropdowns or external paths (R-BE.12)."""
+
+        def __init__(self) -> None:
+            super().__init__()
+
     def __init__(self, check_files: Sequence[str] = ()) -> None:
         super().__init__(id="ab_diff_panel")
         #: The compose-time patches-folder listing (LLR-010.1): non-empty →
@@ -321,6 +327,17 @@ class AbDiffPanel(Container):
         #: What held focus when the run-list overlay was opened, so dismissing
         #: it does not strand the operator with no focus at all.
         self._focus_before_overlay: Optional[Widget] = None
+        #: Per-side flag recording whether the operator explicitly chose or
+        #: typed an external path so ``set_variants`` refreshes preserve it
+        #: across screen switches (R-BE.12).
+        self._external_chosen: dict[str, bool] = {
+            "#diff_select_a": False,
+            "#diff_select_b": False,
+        }
+        #: Whether ``set_variants`` has installed at least one project variant
+        #: (guards against Textual's mount-time ``Select.Changed("__external__")``
+        #: being mistaken for an explicit operator external choice).
+        self._has_variants: bool = False
 
     def compose(self) -> ComposeResult:
         """Lay out the inline selection row, status line and result columns.
@@ -650,10 +667,30 @@ class AbDiffPanel(Container):
             (safe_text(str(label)), value) for label, value in variants
         ]
         options.append((safe_text("(external path below)"), self._EXTERNAL_OPTION))
-        for select_id in ("#diff_select_a", "#diff_select_b"):
+        valid_values = {value for _label, value in options}
+        for select_id, input_id in (
+            ("#diff_select_a", "#diff_path_a"),
+            ("#diff_select_b", "#diff_path_b"),
+        ):
             select = self.query_one(select_id, Select)
-            select.set_options(options)
-            select.value = options[0][1]
+            path_text = self.query_one(input_id, Input).value.strip()
+            prev = select.value
+            if prev == self._EXTERNAL_OPTION and (
+                path_text or self._external_chosen.get(select_id, False)
+            ):
+                target = self._EXTERNAL_OPTION
+            elif isinstance(prev, str) and prev != self._EXTERNAL_OPTION and prev in valid_values:
+                target = prev
+            else:
+                target = options[0][1]
+            # R-BE.12 / R-E3-5: Textual 8.2.8 ``set_options`` emits
+            # ``Select.Changed`` synchronously before ``select.value`` settles;
+            # wrap both in ``prevent(Select.Changed)`` so refreshes never
+            # spuriously invalidate a valid comparison.
+            with select.prevent(Select.Changed):
+                select.set_options(options)
+                select.value = target
+        self._has_variants = bool(variants)
 
     @staticmethod
     def _check_select_options(names: Sequence[str]) -> List[Tuple[Any, str]]:
@@ -772,17 +809,69 @@ class AbDiffPanel(Container):
         select.set_options(self._check_select_options(names))
         select.value = ""
 
+    def invalidate_comparison(self) -> None:
+        """Clear cached comparison state so Report refuses stale results (R-BE.12)."""
+        self._has_result = False
+        self._runs = []
+        self._mem_map_a = {}
+        self._mem_map_b = {}
+        self._selected_run = 0
+        self._window_page = 0
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        """Auto-select external mode & invalidate stale diff when A/B paths change (R-BE.12)."""
+        input_id = event.input.id
+        if input_id == "diff_path_a":
+            select_id = "#diff_select_a"
+        elif input_id == "diff_path_b":
+            select_id = "#diff_select_b"
+        else:
+            # Never invalidate comparisons when editing ``#diff_report_dest`` (R-E3-5).
+            return
+        if event.value.strip():
+            self._external_chosen[select_id] = True
+            select = self.query_one(select_id, Select)
+            if select.value != self._EXTERNAL_OPTION:
+                with select.prevent(Select.Changed):
+                    select.value = self._EXTERNAL_OPTION
+        was_active = self._has_result
+        self.invalidate_comparison()
+        if was_active:
+            self.set_status(
+                "Source path changed — press Compare to refresh.", "sev-info"
+            )
+        self.post_message(self.SourcesChanged())
+
     def on_select_changed(self, event: Select.Changed) -> None:
-        """Forward a check-spec dropdown pick to ``app.py`` (LLR-010.1)."""
-        if event.select.id != "diff_check_select":
-            return
-        value = event.value
-        if value in ("", Select.NULL):
+        """Forward check-spec picks and track A/B source dropdown changes (LLR-010.1, R-BE.12)."""
+        select_id = event.select.id
+        if select_id == "diff_check_select":
+            value = event.value
+            if value in ("", Select.NULL):
+                event.stop()
+                self.post_message(self.CheckFileSelected(""))
+                return
             event.stop()
-            self.post_message(self.CheckFileSelected(""))
+            self.post_message(self.CheckFileSelected(str(value)))
             return
-        event.stop()
-        self.post_message(self.CheckFileSelected(str(value)))
+        if select_id == "diff_select_a":
+            sel_key = "#diff_select_a"
+        elif select_id == "diff_select_b":
+            sel_key = "#diff_select_b"
+        else:
+            return
+        if event.value == self._EXTERNAL_OPTION:
+            if self._has_variants:
+                self._external_chosen[sel_key] = True
+        else:
+            self._external_chosen[sel_key] = False
+        was_active = self._has_result
+        self.invalidate_comparison()
+        if was_active:
+            self.set_status(
+                "Source selection changed — press Compare to refresh.", "sev-info"
+            )
+        self.post_message(self.SourcesChanged())
 
     def set_status(self, message: str, css_class: str = "sev-info") -> None:
         """Render a full (untruncated) status line in the panel (LLR-005.3/4).

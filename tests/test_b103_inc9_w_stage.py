@@ -181,7 +181,9 @@ def test_r_pe_bench_79_2_an_edit_made_while_the_record_encodes_is_kept_with_its_
             await wait_for(pilot, gate.entered.is_set, "the record encode held")
             await pilot.press("right", "down")
             await apply_tool(pilot, sheet, "d", "1")
-            newer = {(1, 1): EX.result_text(EX.VB[4] + 1, 1)}
+            # Named Batch E Inc 2 supersession of P-054 F-2 cross-cell replace (R-BE.7a, R-E3-1):
+            # sequential edit on (1,1) preserves (0,0) while differing from staged_edit.
+            newer = {(0, 0): "10", (1, 1): EX.result_text(EX.VB[4] + 1, 1)}
             await wait_for(pilot, lambda: dict(st(sheet, VB).edit) == newer, "the newer edit")
         finally:
             gate.release()

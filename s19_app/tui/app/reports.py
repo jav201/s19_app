@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Optional, Sequence
+import stat
+from typing import List, Optional, Sequence, Tuple
 from textual import work
 from ..changes.io import list_change_documents
 from ..models import ProjectVariantSet
@@ -41,7 +42,11 @@ from ..services.variant_execution_service import (
     VariantExecutionResult,
     execute_project_variants,
 )
-from ..workspace import _path_traverses_reparse_point, WORKAREA_PATCHES
+from ..workspace import (
+    _path_traverses_reparse_point,
+    WORKAREA_PATCHES,
+    WORKAREA_TEMP,
+)
 from . import deps
 from .shared import (DOCUMENT_OK, RecordedDocumentState)
 
@@ -1265,11 +1270,148 @@ class ReportsMixin:
         try:
             resolved = path.resolve()
             root = self.workarea.resolve()
-        except OSError:
+        except (OSError, ValueError):
             return None
         if not resolved.is_relative_to(root):
             return None
         return path
+
+    def _resolve_change_input_path(
+        self, raw_path: str
+    ) -> Tuple[Optional[Path], Optional[str]]:
+        """Resolve a typed change/check path against workspace homes (R-BE.8a).
+
+        Normalizes outer quotes, backslashes, and leading ``./`` so obfuscated
+        home prefixes (``"patches/evil.json"``, ``./PATCHES/evil.json``) cannot
+        bypass the symlink-safe home guard. Known home prefixes
+        (``checks/``, ``patches/``, ``library/``, ``temp/``) and bare filenames
+        present in any change/temp home are validated via ``_resolve_listed_file``
+        plus ``S_ISREG`` (fail-closed on symlink, reparse point, directory, or
+        escape). Returns the **unresolved** workspace ``Path`` (preserving S-4
+        spelling) on match, ``(None, refusal)`` fail-closed on home violation,
+        or ``(None, None)`` when the caller should fall back to standard
+        ``deps.resolve_input_path`` resolution.
+        """
+        if "\x00" in raw_path:
+            return (
+                None,
+                f"Path {raw_path!r} contains an invalid NUL character — not loaded.",
+            )
+        text = raw_path.strip()
+        if not text:
+            return (None, None)
+        while text:
+            prev = text
+            text = text.strip()
+            if len(text) >= 2 and text[0] == text[-1] and text[0] in ("'", '"'):
+                text = text[1:-1].strip()
+            text = text.strip('"').strip()
+            if text == prev:
+                break
+        if not text:
+            return (
+                None,
+                "Path contains only quotes/whitespace — not loaded.",
+            )
+
+        norm = text.replace("\\", "/")
+        while norm.startswith("./"):
+            norm = norm[2:]
+
+        project_dir = self._active_project_dir()
+        prefixed_targets = (
+            ("checks/", self._check_home()),
+            (
+                "patches/",
+                (project_dir / PROJECT_PATCHES_DIR)
+                if project_dir is not None
+                else (self.workarea / WORKAREA_PATCHES),
+            ),
+            ("library/", self.workarea / WORKAREA_PATCHES),
+            ("temp/", self.workarea / WORKAREA_TEMP),
+        )
+        lower_norm = norm.lower()
+        for prefix, folder in prefixed_targets:
+            if lower_norm.startswith(prefix):
+                if '"' in norm[len(prefix) :]:
+                    return (
+                        None,
+                        f"Path {raw_path!r} contains invalid quotes — not loaded.",
+                    )
+                canonical = prefix + norm[len(prefix) :]
+                candidate = self._resolve_listed_file(
+                    canonical, [(prefix, folder)]
+                )
+                if candidate is None:
+                    return (
+                        None,
+                        f"Path {raw_path!r} is outside allowed workspace homes "
+                        "or traverses a symlink — not loaded.",
+                    )
+                if deps.os.path.lexists(candidate):
+                    try:
+                        st = deps.os.lstat(candidate)
+                    except OSError:
+                        return (
+                            None,
+                            f"Path {raw_path!r} could not be verified — not loaded.",
+                        )
+                    if not stat.S_ISREG(st.st_mode):
+                        return (
+                            None,
+                            f"Path {raw_path!r} is not a regular file — not loaded.",
+                        )
+                return (candidate, None)
+
+        # Bare filename lookup: only when plain filename (no separators, drive
+        # prefixes, or dot segments) so external/base_dir paths stay untouched.
+        if (
+            norm in ("", ".", "..")
+            or "/" in norm
+            or "\\" in norm
+            or ":" in norm
+        ):
+            return (None, None)
+
+        search_folders: list[Path] = []
+        seen_folders: set[Path] = set()
+        for _pfx, folder in self._change_homes():
+            if folder not in seen_folders:
+                seen_folders.add(folder)
+                search_folders.append(folder)
+        temp_folder = self.workarea / WORKAREA_TEMP
+        if temp_folder not in seen_folders:
+            search_folders.append(temp_folder)
+
+        for folder in search_folders:
+            probe = folder / norm
+            if not deps.os.path.lexists(probe):
+                continue
+            candidate = self._resolve_listed_file(
+                f"home/{norm}", [("home/", folder)]
+            )
+            if candidate is None:
+                return (
+                    None,
+                    f"File {raw_path!r} in workspace home is a symlink or "
+                    "outside workspace — not loaded.",
+                )
+            try:
+                st = deps.os.lstat(candidate)
+            except OSError:
+                return (
+                    None,
+                    f"File {raw_path!r} could not be verified — not loaded.",
+                )
+            if not stat.S_ISREG(st.st_mode):
+                return (
+                    None,
+                    f"File {raw_path!r} in workspace home is not a regular file "
+                    "— not loaded.",
+                )
+            return (candidate, None)
+
+        return (None, None)
 
     def _report_filters_dir(self) -> Optional[Path]:
         """Resolve the active project's report-filters directory (US-056).

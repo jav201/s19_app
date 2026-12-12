@@ -1,0 +1,11 @@
+M1_bypass_home_resolver [s19_app/tui/app/patch.py:1756] (Bypass _resolve_change_input_path in _patch_editor_load): KILLED (rc=1)
+M2_no_unmatched_quote_strip [s19_app/tui/app/reports.py:1308] (Omit .strip('"') in quote-normalization loop (B1 regression)): KILLED (rc=1)
+M3_no_nul_guard [s19_app/tui/app/reports.py:1295] (Disable early NUL-byte fail-closed guard (M1 regression)): KILLED (rc=1)
+M4_prefixed_isreg_bypass [s19_app/tui/app/reports.py:1359] (Disable stat.S_ISREG check on prefixed home targets): KILLED (rc=1)
+M5_bare_isreg_bypass [s19_app/tui/app/reports.py:1406] (Disable stat.S_ISREG check on bare workspace home targets): KILLED (rc=1)
+M6_bare_symlink_fail_open [s19_app/tui/app/reports.py:1393] (Return (None, None) fail-open when bare filename in home is a symlink): KILLED (rc=1)
+M7_drop_bare_home_lookup [s19_app/tui/app/reports.py:1386] (Skip bare-filename home scan loop): KILLED (rc=1)
+M8_no_dropdown_sync [s19_app/tui/app/patch.py:1741] (Omit #patch_doc_path_input mirror in _sync_patch_path_input): KILLED (rc=1)
+M9_clobber_empty_hint [s19_app/tui/app/patch.py:221] (Remove early return on empty load_doc so line 357 clobbers #patch_doc_issues): KILLED (rc=1)
+M10_hide_controls_before_refusal [s19_app/tui/app/patch.py:1756] (Hide active controls BEFORE checking fail-closed refusal in _patch_editor_load): KILLED (rc=1)
+SUMMARY: 10/10 KILLED (all rc=1), 0 SURVIVED/ERROR

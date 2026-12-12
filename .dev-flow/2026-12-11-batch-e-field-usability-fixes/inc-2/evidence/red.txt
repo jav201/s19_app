@@ -1,0 +1,50 @@
+/home/<user>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFF.                                                                    [100%]
+=================================== FAILURES ===================================
+_______ test_r_be_6a_bench_multibyte_decode_hex_dec_utf_phys_and_guards ________
+tests/test_batch_e_inc2_patch_multibyte.py:162: in test_r_be_6a_bench_multibyte_decode_hex_dec_utf_phys_and_guards
+    assert fn is not None, "decode_bench_base_input missing"
+E   AssertionError: decode_bench_base_input missing
+E   assert None is not None
+____ test_r_be_6b_stage_button_stages_bench_record_and_respects_dirty_flag _____
+tests/test_batch_e_inc2_patch_multibyte.py:274: in test_r_be_6b_stage_button_stages_bench_record_and_respects_dirty_flag
+    asyncio.run(_drive())
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/deskenv/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_batch_e_inc2_patch_multibyte.py:239: in _drive
+    assert len(app.staged_records) == 1, "Clicking Stage on bench row staged 0 records"
+E   AssertionError: Clicking Stage on bench row staged 0 records
+E   assert 0 == 1
+E    +  where 0 = len([])
+E    +    where [] = _BenchHost(title='_BenchHost', classes={'-dark-mode'}, pseudo_classes={'dark', 'focus'}).staged_records
+_________ test_r_be_7a_sequential_edits_1d_tuple_key_and_revert_bench __________
+tests/test_batch_e_inc2_patch_multibyte.py:291: in test_r_be_7a_sequential_edits_1d_tuple_key_and_revert_bench
+    assert st2.edit == {(0,): "42", (1,): "84"}, f"Sequential edit wiped cell 0: {st2.edit!r}"
+E   AssertionError: Sequential edit wiped cell 0: {(1,): '84'}
+E   assert {(1,): '84'} == {(0,): '42', (1,): '84'}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Right contains 1 more item:
+E     {(0,): '42'}
+E     Use -v to get more diff
+__ test_r_be_7b_ascii_untruncated_row_sync_floats_offsets_and_scrollable_pane __
+tests/test_batch_e_inc2_patch_multibyte.py:336: in test_r_be_7b_ascii_untruncated_row_sync_floats_offsets_and_scrollable_pane
+    assert len(pair_asc.hex_input.split()) == 16, pair_asc.hex_input
+               ^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'FourBasePair' object has no attribute 'hex_input'
+=========================== short test summary info ============================
+FAILED tests/test_batch_e_inc2_patch_multibyte.py::test_r_be_6a_bench_multibyte_decode_hex_dec_utf_phys_and_guards
+FAILED tests/test_batch_e_inc2_patch_multibyte.py::test_r_be_6b_stage_button_stages_bench_record_and_respects_dirty_flag
+FAILED tests/test_batch_e_inc2_patch_multibyte.py::test_r_be_7a_sequential_edits_1d_tuple_key_and_revert_bench
+FAILED tests/test_batch_e_inc2_patch_multibyte.py::test_r_be_7b_ascii_untruncated_row_sync_floats_offsets_and_scrollable_pane
+4 failed, 1 passed in 1.40s

@@ -2224,6 +2224,12 @@ _FINAL_NAME_ALLOWLIST = {
     "s19_app/tui/services/report_hub_service.py": frozenset(
         {"_write_bytes_atomic"}
     ),
+    # Batch E Inc 4 (R-BE.10): check_report_service writes paired MD+HTML
+    # check reports atomically via O_CREAT|O_EXCL unpredictable .part + os.replace
+    # and removes an orphan Markdown file only if its paired HTML write fails.
+    "s19_app/tui/services/check_report_service.py": frozenset(
+        {"_write_report_atomic", "_remove_orphan_report"}
+    ),
     # batch-2026-12-09-cdfx-patch-json-export & batch-2026-12-09-full-cal-compare:
     # both patch JSON exporters write bytes exclusively into a freshly created
     # _private_stage_dir and place into patches/ via copy_into_workarea (HLR-155).

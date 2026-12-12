@@ -1,0 +1,18 @@
+# Batch E Increment 3b (`inc-3b`) — Requirements (US-BE-3b)
+
+- **Batch:** `2026-12-11-batch-e-field-usability-fixes`
+- **Increment:** `inc-3b` (second half of original Inc 3 per E3 BLOCKER #1 so every increment stays strictly `<= 4` runtime source files with `window_help.py`)
+- **Story:** `US-BE-3b`
+- **US-BE-3b:** As an engineer loading `.chk.json` check specs in Check Editor, I want all load/parse/kind/A2L refusals visible inline on `#check_status` (with `Select.NULL` reset on dropdown refusal), a compact `#check_spec_load_row` (`Spec path` + `Load` + `Refresh`) resolving `checks/`/`patches/`/`library/`/`temp/` and explicit paths, a valid v2 `JSON` tab, round-trip `symbol` preservation on spec-loaded entries, and complete `window_help.py` help coverage.
+- **Target runtime source files (3/4):**
+  1. `s19_app/tui/screens_directionb/check_editor.py`
+  2. `s19_app/tui/app/checks_diff.py`
+  3. `s19_app/tui/window_help.py`
+
+## Requirements (Strict EARS — ISO/IEC/IEEE 29148)
+
+| Id | US | Form | Requirement | Negative control (mutant) |
+|---|---|---|---|---|
+| R-BE.8b | US-BE-3b | Event-driven | When a Check Editor spec load fails (outside allowed home, symlink/directory, missing file, parse/A2L error, or `kind != "check"`), the system shall paint the C-17-scrubbed refusal reason inline on `#check_status` alongside the verbatim `self.set_status(...)` contract (never solely in the collapsed `#status_log_drawer`) and reset `#check_spec_file_select` to `Select.NULL` on dropdown refusals; on success it shall paint the loaded field count inline on `#check_status`, log the verbatim `"Check Editor: loaded ... ({N} fields)."` status, and sync `#check_spec_path_input`. | Log Check Editor load refusals only to `self.set_status(...)` without calling `panel.show_status_line(...)` or `panel.reset_spec_selection()`, or skip C-17 newline/control scrubbing on `#check_status`. |
+| R-BE.8c | US-BE-3b | Ubiquitous | The system shall provide a single-row (`height: 1`, zero horizontal overflow) `#check_spec_load_row` in `CheckEditorPanel` containing `Label("Spec path")`, compact `#check_spec_path_input` (`width: 1fr`, `Enter` submit), `#check_spec_load_button` (`Load`), and `#check_spec_refresh_button` (`Refresh`), update the Spec dropdown prompt to `"Specs (checks/ · lib/)"`, document `"Spec path"`, `"Load"`, and `"Refresh"` in `WINDOW_HELP_SECTIONS["check_editor"]["steps"]`, allow `.chk.json` files in `checks/`, `patches/`, `library/`, `temp/`, or explicit paths to be loaded (refusing empty/directory paths cleanly inline), and refresh the spec dropdown inline on `Refresh`. | Omit `#check_spec_path_input`/`Load`/`Refresh` or `window_help.py` entries, overflow `#check_spec_load_row`, refuse `patches/<name>.chk.json` via typed path, or fall through on empty path to CWD `.`. |
+| R-BE.9 | US-BE-3b | Ubiquitous | The system shall emit valid `s19app-changeset` v2.0 JSON (including `encoding`, `value_mode`, and per-entry `type: "bytes"` + uppercase hex `bytes` while preserving `apply: false`, `size`, `address`, and `name`, safely skipping unaddressed entries and guarding `size is None` / unmounted image reads) in Check Editor's `JSON` tab so `parse_change_document` parses it with zero errors, and preserve any declared `symbol` across Check Editor load -> write round-trips (clearing/pruning on demotion or exclusion) without injecting unrequested `symbol` keys onto address-only or freshly-picked check specs. | Omit `encoding`/`value_mode`/`type`/`bytes` from `_preview_text()` so `parse_change_document` fails with `CHG-ENCODING-UNKNOWN`, crash on `size is None`, drop `symbol` in `_check_items_to_document`, or leak stale `symbol` after A2L demotion. |

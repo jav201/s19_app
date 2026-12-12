@@ -196,7 +196,7 @@ _PINNED_STEP_COUNTS = {
     "workspace": 6,
     "split_join_export": 8,
     "flow_execution": 36,
-    "check_editor": 25,
+    "check_editor": 29,
     "changes_file_notation": 4,
     "mac": 5,
     "issues": 5,

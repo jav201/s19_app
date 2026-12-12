@@ -1,0 +1,11 @@
+M1_omit_inline_kind_refusal [s19_app/tui/app/checks_diff.py:348] (Omit panel.show_status_line on kind != 'check' refusal): KILLED (rc=1)
+M2_omit_dropdown_reset_on_error [s19_app/tui/app/checks_diff.py:340] (Omit panel.reset_spec_selection() on document.has_errors): KILLED (rc=1)
+M3_omit_c17_scrub [s19_app/tui/screens_directionb/check_editor.py:1112] (Bypass C-17 control/newline scrubbing in refresh_check_results): KILLED (rc=1)
+M4_omit_empty_path_guard [s19_app/tui/app/checks_diff.py:404] (Bypass empty-path guard in on_check_editor_panel_spec_path_load_requested): KILLED (rc=1)
+M5_bypass_home_resolver_in_check_load [s19_app/tui/app/checks_diff.py:409] (Bypass _resolve_change_input_path in Check Editor typed path load): KILLED (rc=1)
+M6_omit_refresh_prefill [s19_app/tui/app/checks_diff.py:439] (Omit _prefill_check_editor() on Refresh button): KILLED (rc=1)
+M7_omit_v2_encoding_in_preview [s19_app/tui/screens_directionb/check_editor.py:579] (Omit encoding/value_mode in _preview_text() v2 JSON): KILLED (rc=1)
+M8_drop_symbol_in_check_items_to_document [s19_app/tui/app/checks_diff.py:169] (Drop symbol=sym in _check_items_to_document spec_expected arm): KILLED (rc=1)
+M9_leak_symbol_on_demotion [s19_app/tui/screens_directionb/check_editor.py:416] (Retain stale _spec_symbols entry on _demote_moved_spec_params): KILLED (rc=1)
+M10_revert_spec_prompt [s19_app/tui/screens_directionb/check_editor.py:827] (Revert #check_spec_file_select prompt to legacy string): KILLED (rc=1)
+SUMMARY: 10/10 KILLED (all rc=1), 0 SURVIVED/ERROR

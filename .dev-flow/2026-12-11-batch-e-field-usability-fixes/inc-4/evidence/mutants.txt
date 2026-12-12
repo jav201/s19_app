@@ -1,0 +1,11 @@
+M1_omit_span_overlap [s19_app/tui/services/check_report_service.py:240] (Skip half-open span overlap scan in _match_symbol_name (breaks mid-symbol A2L lookup)): KILLED (rc=1)
+M2_omit_array_decode [s19_app/tui/services/check_report_service.py:569] (Skip VAL_BLK/array/curve/map element decoding in decode_bytes_multi_base): KILLED (rc=1)
+M3_omit_html_escape [s19_app/tui/services/check_report_service.py:94] (Bypass html.escape in _html_esc (XSS regression)): KILLED (rc=1)
+M4_omit_md_safe [s19_app/tui/services/check_report_service.py:99] (Bypass md_safe in _md_val (Markdown injection regression)): KILLED (rc=1)
+M5_omit_symlink_guard [s19_app/tui/services/check_report_service.py:1202] (Skip reparse/symlink checks in _validate_dest_dir): KILLED (rc=1)
+M6_overwrite_collision_slot [s19_app/tui/services/check_report_service.py:1254] (Always overwrite base timestamp slot instead of allocating -01..-99): KILLED (rc=1)
+M7_omit_report_action_route [s19_app/tui/app/checks_diff.py:46] (Remove report_doc from CHECK_EDITOR_ACTIONS): KILLED (rc=1)
+M8_omit_detail_lines_update [s19_app/tui/screens_directionb/check_editor.py:1146] (Skip rendering detail_lines into #check_results_detail): KILLED (rc=1)
+M9_omit_detail_clear [s19_app/tui/screens_directionb/check_editor.py:1174] (Skip clearing #check_results_detail in clear_check_results()): KILLED (rc=1)
+M10_omit_compu_formula_decode [s19_app/tui/services/check_report_service.py:554] (Return raw '-' for scalar physical decoding in decode_bytes_multi_base): KILLED (rc=1)
+SUMMARY: 10/10 KILLED (all rc=1), 0 SURVIVED/ERROR

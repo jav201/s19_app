@@ -1,0 +1,11 @@
+[KILLED] M01_ab_diff_no_auto_external (rc=1): 1 failed in 1.74s
+[KILLED] M02_ab_diff_set_variants_clobber (rc=1): 1 failed in 1.97s
+[KILLED] M03_ab_diff_no_invalidate_on_input (rc=1): 1 failed in 1.96s
+[KILLED] M04_checks_diff_no_entry_invalidate (rc=1): 1 failed in 2.29s
+[KILLED] M05_checks_diff_no_a2l_forward (rc=1): 1 failed, 1 passed in 4.21s
+[KILLED] M06_diff_report_no_full_spans (rc=1): 1 failed, 1 passed in 2.59s
+[KILLED] M07_diff_report_no_breakdown (rc=1): 1 failed, 1 passed in 2.58s
+[KILLED] M08_diff_report_no_live_checks (rc=1): 1 failed, 2 passed in 4.40s
+[KILLED] M09_diff_report_broken_ul_nesting (rc=1): 1 failed, 2 passed in 4.38s
+[KILLED] M10_flow_report_no_a2l_enrichment (rc=1): 1 failed, 2 passed in 4.27s
+SUMMARY: 10/10 KILLED

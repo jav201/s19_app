@@ -1,0 +1,12 @@
+[KILLED]   M6a_reject_multibyte_bench_hex (rc=1): 1 failed in 0.25s
+[KILLED]   M6a_allow_odd_multibyte_hex (rc=1): 1 failed in 0.24s
+[KILLED]   M6b_stage_button_skip_action_stage_record (rc=1): 1 failed in 1.31s
+[KILLED]   M6b_stage_reapply_stale_input (rc=1): 1 failed in 0.56s
+[KILLED]   M7a_wipe_prior_cell_edits (rc=1): 1 failed in 0.25s
+[KILLED]   M7a_1d_val_blk_2tuple_key (rc=1): 1 failed in 0.24s
+[KILLED]   M7a_revert_noop_on_bench (rc=1): 1 failed in 0.37s
+[KILLED]   M7b_truncate_ascii_hex_input (rc=1): 1 failed in 0.24s
+[KILLED]   M7b_drop_row_switch_force_sync (rc=1): 1 failed in 0.42s
+[KILLED]   M7b_non_scrollable_right_pane (rc=1): 1 failed in 0.34s
+
+SUMMARY: 10/10 KILLED, 0 SURVIVED

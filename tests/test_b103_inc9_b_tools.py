@@ -87,8 +87,10 @@ def test_r_pe_bench_52_1_set_on_curve_points_one_and_three(defc):
     first = run(o, "s", "40000", (1, 0))
     assert edit_of(first) == {(1,): "40000"}
     second = run(o, "s", "40000", (3, 0), edit=dict(first.edit), undo=first.undo)
-    assert edit_of(second) == {(3,): "40000"}, "a new apply replaces the bench edit, it does not merge"
-    assert dict(second.undo[-1]) == {(1,): "40000"}, "the replaced edit is on the undo stack"
+    # Named Batch E Inc 2 supersession of P-054 F-2 cross-cell replace (R-BE.7a, R-E3-1):
+    # sequential cell edits preserve edits on other cells while keeping undo history.
+    assert edit_of(second) == {(1,): "40000", (3,): "40000"}, "sequential cell edits accumulate across cells"
+    assert dict(second.undo[-1]) == {(1,): "40000"}, "the previous edit is on the undo stack"
     span = run(o, "s", "40000", (3, 0), (1, 0))
     assert edit_of(span) == {(1,): "40000", (2,): "40000", (3,): "40000"}, "points 1..3 in one apply"
 

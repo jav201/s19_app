@@ -91,6 +91,17 @@ _SHORT_TYPE_MAP: dict[str, str] = {
 _HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
 
 
+def _elem_size_for_datatype(dt: Optional[str]) -> int:
+    """Byte width of one element for an A2L datatype (R-BE.6a, R-BE.7b)."""
+    if dt == "FLOAT16_IEEE":
+        return 2
+    if dt == "FLOAT32_IEEE":
+        return 4
+    if dt == "FLOAT64_IEEE":
+        return 8
+    return _INT_FMT.get(dt or "", ("H", 2, 0, 65535))[1]
+
+
 @dataclass(frozen=True)
 class FourBasePair:
     """Immutable Before -> After snapshot across Physical, Raw Dec, Raw Hex, and UTF-8 (R-PE-V2.1)."""
@@ -119,6 +130,9 @@ class FourBasePair:
     changed: bool
     is_refused: bool = False
     bench_tool: str = ""
+    dec_input: str = ""
+    hex_input: str = ""
+    utf_input: str = ""
 
 
 def format_hex(data: Sequence[Optional[int]], limit: int = 8) -> str:
@@ -176,7 +190,7 @@ def _formula_str(d: Definition) -> str:
     return ct
 
 
-def _pack_scalar(val: float, definition: Definition) -> tuple[int, ...]:
+def _pack_scalar(val: float, definition: Definition) -> tuple[Optional[int], ...]:
     dt = definition.datatype or "UWORD"
     order = ">" if definition.byte_order == "big" else "<"
     raw_num = val
@@ -184,10 +198,23 @@ def _pack_scalar(val: float, definition: Definition) -> tuple[int, ...]:
         a, b = definition.coeffs_linear
         if a:
             raw_num = (val - (b or 0.0)) / a
+    if not math.isfinite(raw_num):
+        return (None,) * _elem_size_for_datatype(dt)
+    if dt == "FLOAT16_IEEE":
+        try:
+            return tuple(struct.pack(order + "e", float(raw_num)))
+        except (OverflowError, struct.error):
+            return (None, None)
     if dt == "FLOAT32_IEEE":
-        return tuple(struct.pack(order + "f", float(raw_num)))
+        try:
+            return tuple(struct.pack(order + "f", float(raw_num)))
+        except (OverflowError, struct.error):
+            return (None, None, None, None)
     if dt == "FLOAT64_IEEE":
-        return tuple(struct.pack(order + "d", float(raw_num)))
+        try:
+            return tuple(struct.pack(order + "d", float(raw_num)))
+        except (OverflowError, struct.error):
+            return (None,) * 8
     fmt, _sz, lo_i, hi_i = _INT_FMT.get(dt, ("H", 2, 0, 65535))
     ival = max(lo_i, min(hi_i, int(round(raw_num))))
     return tuple(struct.pack(order + fmt, ival))
@@ -203,11 +230,23 @@ def _decode_raw_int(data: Sequence[Optional[int]], definition: Definition) -> Op
         fmt, sz, _lo, _hi = _INT_FMT[dt]
         if len(raw) >= sz:
             return str(struct.unpack(order + fmt, raw[:sz])[0])
+    if dt == "FLOAT16_IEEE" and len(raw) >= 2:
+        return f"{struct.unpack(order + 'H', raw[:2])[0]} (u16)"
     if dt == "FLOAT32_IEEE" and len(raw) >= 4:
         return f"{struct.unpack(order + 'I', raw[:4])[0]} (u32)"
     if dt == "FLOAT64_IEEE" and len(raw) >= 8:
         return f"{struct.unpack(order + 'Q', raw[:8])[0]} (u64)"
     return None
+
+
+def _utf_input_value(data: Sequence[Optional[int]], *, is_text: bool) -> str:
+    """Full untruncated UTF-8 input string; non-empty printable/dot string for numeric rows (R-BE.7b, R-E3-7)."""
+    if not data or all(b is None for b in data):
+        return "" if is_text else "--"
+    raw = bytes(0 if b is None else (b & 0xFF) for b in data)
+    if is_text:
+        return plain(raw.rstrip(b"\x00").decode("utf-8", errors="replace"))
+    return "".join(chr(b) if 32 <= b <= 126 else "·" for b in raw)
 
 
 def _bench_cell_index(d: Definition, state: BenchState) -> tuple[int, int]:
@@ -218,8 +257,8 @@ def _bench_cell_index(d: Definition, state: BenchState) -> tuple[int, int]:
     elif grid.layout == "2d":
         elem_idx = max(0, min(grid.count - 1, r * grid.nx + c))
     else:
-        elem_idx = max(0, min(grid.count - 1, 16 * r + c))
-    elem_size = max(1, (d.byte_length or grid.count * 2) // max(1, grid.count))
+        elem_idx = max(0, min(grid.count - 1, grid.nx * r + c))
+    elem_size = _elem_size_for_datatype(d.datatype)
     return elem_idx, elem_size
 
 
@@ -246,7 +285,7 @@ def four_base_for_row(
             v = state.values.numbers[elem_idx]
             if math.isfinite(v):
                 orig_val = v
-        pos = (state.cursor[0],) if grid.mode == "chart" else state.cursor
+        pos = (elem_idx,) if (grid.mode == "chart" or grid.layout == "flat") else state.cursor
         cand_txt = state.edit.get(pos)
         cand_val: Optional[float] = orig_val
         if cand_txt is not None:
@@ -258,8 +297,14 @@ def four_base_for_row(
         b_slice = _pack_scalar(orig_val, d) if orig_val is not None else (None,) * elem_sz
         a_slice = _pack_scalar(cand_val, d) if cand_val is not None else b_slice
 
-        rel_off = elem_idx * elem_sz
-        if state.runs and b_slice != a_slice and None not in a_slice:
+        base_off = max(0, d.values_offset or 0)
+        if grid.layout == "2d" and d.index_mode == "COLUMN_DIR":
+            c, r = state.cursor
+            linear_storage = c * grid.ny + r
+        else:
+            linear_storage = elem_idx
+        rel_off = base_off + linear_storage * elem_sz
+        if state.runs and b_slice != a_slice and None not in a_slice and None not in b_slice:
             needle_old = bytes(b_slice)
             needle_new = bytes(a_slice)
             for run_off, run_old, run_new in state.runs:
@@ -290,8 +335,8 @@ def four_base_for_row(
         delta_note = f"{n_diff} of {span} B differ" if n_diff else "cursor cell (unchanged)"
         if isinstance(state.preview, Refusal):
             verdict, vstyle, refused = "✗ " + plain(state.preview.message), RED, True
-        elif changed:
-            verdict, vstyle, refused = f"◆ {len(state.edit)} edited · alt+s stage", PURPLE, False
+        elif changed or state.edit:
+            verdict, vstyle, refused = f"◆ {len(state.edit)} edited · Stage / alt+s", PURPLE, False
         else:
             verdict, vstyle, refused = "✓ matches image", GREEN, False
 
@@ -320,11 +365,15 @@ def four_base_for_row(
             changed=changed,
             is_refused=refused,
             bench_tool=state.tool,
+            dec_input=dec_a.split(" (")[0],
+            hex_input=format_hex(a_slice, limit=max(1, len(a_slice))),
+            utf_input=_utf_input_value(a_slice, is_text=False),
         )
 
     span = max(0, d.byte_length or 0)
-    before_b = _read(row.image, d.address, min(span, 32)) if span > 0 else ()
-    after_b = _after_bytes(row, preview, min(span, 32)) if span > 0 else ()
+    read_cap = min(span, 256)
+    before_b = _read(row.image, d.address, read_cap) if span > 0 else ()
+    after_b = _after_bytes(row, preview, read_cap) if span > 0 else ()
     lead = (
         _read(row.image, (d.address - 2) if d.address is not None and d.address >= 2 else None, 2)
         if span > 0
@@ -382,6 +431,14 @@ def four_base_for_row(
         verdict, vstyle = "✓ matches image (live view)", DGRAY
         delta_note = f"0 of {span} B differ"
 
+    full_hex_in = format_hex(after_b, limit=max(1, len(after_b))) if after_b else ""
+    if is_text:
+        full_dec_in = format_dec_bytes(after_b, limit=max(1, len(after_b))) if after_b else ""
+        full_utf_in = plain(aft_dec.text) if aft_dec else _utf_input_value(after_b, is_text=True)
+    else:
+        full_dec_in = da.split(" (")[0]
+        full_utf_in = _utf_input_value(after_b, is_text=False)
+
     return FourBasePair(
         target_label=plain(row.name),
         address=d.address,
@@ -406,6 +463,9 @@ def four_base_for_row(
         verdict_style=vstyle,
         changed=changed,
         is_refused=refused,
+        dec_input=full_dec_in,
+        hex_input=full_hex_in,
+        utf_input=full_utf_in,
     )
 
 
@@ -444,7 +504,7 @@ def decode_base_input(
             bs = bytes.fromhex(cleaned)
             if span > 0 and len(bs) > span:
                 return "", f"Hex span {len(bs)} B exceeds {span} B"
-            return bs.decode("utf-8", errors="replace"), None
+            return bs.rstrip(b"\x00").decode("utf-8", errors="replace"), None
         if base == "dec":
             if not raw:
                 return "", None
@@ -460,17 +520,28 @@ def decode_base_input(
                 vals.append(v)
             if span > 0 and len(vals) > span:
                 return "", f"Decimal byte count {len(vals)} exceeds {span} B"
-            return bytes(vals).decode("utf-8", errors="replace"), None
+            return bytes(vals).rstrip(b"\x00").decode("utf-8", errors="replace"), None
 
     if not raw and base != "utf":
         return "", "Empty input"
 
     dt = d.datatype or "UWORD"
     order = ">" if d.byte_order == "big" else "<"
-    elem_sz = 4 if dt == "FLOAT32_IEEE" else 8 if dt == "FLOAT64_IEEE" else _INT_FMT.get(dt, ("H", 2, 0, 65535))[1]
+    elem_sz = _elem_size_for_datatype(dt)
     raw_num: Optional[float] = None
 
     if base == "dec":
+        if dt == "FLOAT16_IEEE":
+            try:
+                u16 = int(raw, 10)
+            except ValueError:
+                return "", "IEEE754 raw decimal expects u16 integer"
+            if not (0 <= u16 <= 0xFFFF):
+                return "", "u16 bits out of range 0..65535"
+            fval = float(struct.unpack(order + "e", struct.pack(order + "H", u16))[0])
+            if not math.isfinite(fval):
+                return "", "Non-finite IEEE754 value"
+            return f"{fval:.10g}", None
         if dt == "FLOAT32_IEEE":
             try:
                 u32 = int(raw, 10)
@@ -513,6 +584,11 @@ def decode_base_input(
             return "", f"Hex span {len(bs)} B exceeds {elem_sz} B"
         if len(bs) < elem_sz:
             bs = bs.rjust(elem_sz, b"\x00") if d.byte_order == "big" else bs.ljust(elem_sz, b"\x00")
+        if dt == "FLOAT16_IEEE":
+            fval = float(struct.unpack(order + "e", bs)[0])
+            if not math.isfinite(fval):
+                return "", "Non-finite IEEE754 hex"
+            return f"{fval:.10g}", None
         if dt == "FLOAT32_IEEE":
             fval = float(struct.unpack(order + "f", bs)[0])
             if not math.isfinite(fval):
@@ -531,8 +607,18 @@ def decode_base_input(
         if len(enc) > elem_sz:
             return "", f"UTF-8 length {len(enc)} B exceeds {elem_sz} B"
         bs = enc.ljust(elem_sz, b"\x00")
+        if dt == "FLOAT16_IEEE":
+            fval = float(struct.unpack(order + "e", bs)[0])
+            if not math.isfinite(fval):
+                return "", "Non-finite IEEE754 bytes"
+            return f"{fval:.10g}", None
         if dt == "FLOAT32_IEEE":
             fval = float(struct.unpack(order + "f", bs)[0])
+            if not math.isfinite(fval):
+                return "", "Non-finite IEEE754 bytes"
+            return f"{fval:.10g}", None
+        if dt == "FLOAT64_IEEE":
+            fval = float(struct.unpack(order + "d", bs)[0])
             if not math.isfinite(fval):
                 return "", "Non-finite IEEE754 bytes"
             return f"{fval:.10g}", None
@@ -540,16 +626,140 @@ def decode_base_input(
         raw_num = float(struct.unpack(order + fmt, bs)[0])
 
     assert raw_num is not None
-    if row.kind == "enum" and d.enum_entries:
+    return _raw_num_to_canonical(row, raw_num), None
+
+
+def _raw_num_to_canonical(row: SheetRow, raw_num: float) -> str:
+    d = row.definition
+    if (row.kind == "enum" or d.conversion_type == "TAB_VERB") and d.enum_entries:
         for entry in d.enum_entries:
             if entry.raw == raw_num or (entry.raw_max is not None and entry.raw <= raw_num <= entry.raw_max):
-                return entry.text, None
+                return entry.text
     if d.conversion_type == "LINEAR" and d.coeffs_linear:
         a, b = d.coeffs_linear
         if a is not None and b is not None:
             phys = a * raw_num + b
-            return (str(int(phys)) if float(phys).is_integer() else f"{phys:.10g}"), None
-    return (str(int(raw_num)) if float(raw_num).is_integer() else f"{raw_num:.10g}"), None
+            return str(int(phys)) if float(phys).is_integer() else f"{phys:.10g}"
+    return str(int(raw_num)) if float(raw_num).is_integer() else f"{raw_num:.10g}"
+
+
+def _decode_chunk_bytes(row: SheetRow, chunk: bytes) -> tuple[str, Optional[str]]:
+    """Decode one exact-width element chunk ``chunk`` to its canonical text."""
+    d = row.definition
+    dt = d.datatype or "UWORD"
+    order = ">" if d.byte_order == "big" else "<"
+    if dt == "FLOAT16_IEEE":
+        fval = float(struct.unpack(order + "e", chunk)[0])
+        if not math.isfinite(fval):
+            return "", "Non-finite IEEE754 bytes"
+        return f"{fval:.10g}", None
+    if dt == "FLOAT32_IEEE":
+        fval = float(struct.unpack(order + "f", chunk)[0])
+        if not math.isfinite(fval):
+            return "", "Non-finite IEEE754 bytes"
+        return f"{fval:.10g}", None
+    if dt == "FLOAT64_IEEE":
+        fval = float(struct.unpack(order + "d", chunk)[0])
+        if not math.isfinite(fval):
+            return "", "Non-finite IEEE754 bytes"
+        return f"{fval:.10g}", None
+    fmt, _sz, _lo, _hi = _INT_FMT.get(dt, ("H", 2, 0, 65535))
+    return _raw_num_to_canonical(row, float(struct.unpack(order + fmt, chunk)[0])), None
+
+
+def decode_bench_base_input(
+    row: SheetRow,
+    user_text: str,
+    base: str,
+    start_index: int,
+    max_elements: int,
+) -> tuple[list[str], Optional[str]]:
+    """Decode 1..N contiguous bench elements in ``phys``/``dec``/``hex``/``utf`` fail-closed (R-BE.6a)."""
+    if base not in BASES:
+        return [], f"Unknown input base: {plain(str(base))}"
+    remaining = max_elements - start_index
+    if start_index < 0 or remaining <= 0:
+        return [], "Cursor is outside parameter element range"
+    d = row.definition
+    dt = d.datatype or "UWORD"
+    elem_sz = _elem_size_for_datatype(dt)
+    max_bytes = remaining * elem_sz
+    raw = user_text.strip()
+
+    if base == "phys":
+        if not raw:
+            return [], "Empty input"
+        tokens = [t for t in raw.replace(",", " ").split() if t]
+        if len(tokens) > remaining:
+            return [], f"Value count {len(tokens)} exceeds {remaining} remaining elements"
+        for tok in tokens:
+            try:
+                fv = float(tok)
+            except ValueError:
+                continue
+            if not math.isfinite(fv):
+                return [], f"Non-finite value: {plain(tok)}"
+        return tokens, None
+
+    if base == "dec":
+        if not raw:
+            return [], "Empty input"
+        tokens = [t for t in raw.replace(",", " ").split() if t]
+        if len(tokens) > remaining:
+            return [], f"Decimal count {len(tokens)} exceeds {remaining} remaining elements"
+        out: list[str] = []
+        for tok in tokens:
+            val, err = decode_base_input(row, tok, "dec")
+            if err is not None:
+                return [], err
+            out.append(val)
+        return out, None
+
+    if base == "hex":
+        if not raw:
+            return [], "Empty input"
+        cleaned = raw.lower().replace("0x", "").replace(" ", "").replace("_", "")
+        if not cleaned or any(c not in _HEX_DIGITS for c in cleaned):
+            return [], "Hex expects 0-9 A-F bytes"
+        if len(cleaned) > 2 and len(cleaned) % 2 != 0:
+            return [], "Multi-byte Hex requires even hex digits (pairs of bytes)"
+        if len(cleaned) % 2 == 1:
+            cleaned = "0" + cleaned
+        bs = bytes.fromhex(cleaned)
+        if len(bs) > max_bytes:
+            return [], f"Hex span {len(bs)} B exceeds {max_bytes} B remaining"
+        if len(bs) <= elem_sz:
+            padded = bs.rjust(elem_sz, b"\x00") if d.byte_order == "big" else bs.ljust(elem_sz, b"\x00")
+            val, err = _decode_chunk_bytes(row, padded)
+            return ([val], None) if err is None else ([], err)
+        if len(bs) % elem_sz != 0:
+            return [], f"Hex span {len(bs)} B is not a multiple of {elem_sz} B element size"
+        out = []
+        for off in range(0, len(bs), elem_sz):
+            val, err = _decode_chunk_bytes(row, bs[off : off + elem_sz])
+            if err is not None:
+                return [], err
+            out.append(val)
+        return out, None
+
+    # base == "utf"
+    enc = user_text.encode("utf-8")
+    if not enc:
+        return [], "Empty input"
+    if len(enc) > max_bytes:
+        return [], f"UTF-8 length {len(enc)} B exceeds {max_bytes} B remaining"
+    if len(enc) <= elem_sz:
+        val, err = _decode_chunk_bytes(row, enc.ljust(elem_sz, b"\x00"))
+        return ([val], None) if err is None else ([], err)
+    if len(enc) % elem_sz != 0:
+        return [], f"UTF-8 length {len(enc)} B is not a multiple of {elem_sz} B element size"
+    out = []
+    for off in range(0, len(enc), elem_sz):
+        val, err = _decode_chunk_bytes(row, enc[off : off + elem_sz])
+        if err is not None:
+            return [], err
+        out.append(val)
+    return out, None
 
 
 def render_memory_context(pair: FourBasePair, width: int) -> list[Text]:

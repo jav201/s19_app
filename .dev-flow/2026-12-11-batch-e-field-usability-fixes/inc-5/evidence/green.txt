@@ -1,0 +1,18 @@
+<HOME>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- <HOME>/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: <HOME>/Github/s19_app
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 3 items
+
+tests/test_batch_e_inc5_ab_diff_and_reports.py::test_r_be_12_ab_diff_no_stuck_paths_and_refusal_invalidation PASSED [ 33%]
+tests/test_batch_e_inc5_ab_diff_and_reports.py::test_r_be_13_mid_symbol_a2l_and_multibase_diff_reports PASSED [ 66%]
+tests/test_batch_e_inc5_ab_diff_and_reports.py::test_r_be_14_live_checks_addendum_valid_html_and_flow_enrichment PASSED [100%]
+
+============================== 3 passed in 4.65s ===============================

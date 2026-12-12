@@ -171,7 +171,7 @@ from .services.flow_model import (
 from ..utils import safe_text
 from ..validation import ValidationIssue
 from .changes.model import DISPOSITION_APPLIED
-from .workspace import PROJECT_EXTERNAL_SUBDIR
+from .workspace import PROJECT_EXTERNAL_SUBDIR, _is_reparse_point
 
 
 #: The five resolution sources a file-bearing card annotation paints
@@ -210,31 +210,63 @@ def _norm_ref_text(text: str) -> str:
     return text
 
 
+_PROJECT_REF_SUBDIRS: Tuple[str, ...] = ("patches", "checks")
+
+
 def _project_child_names(project_root: Optional[Path]) -> Tuple[str, ...]:
-    """The project dir's direct-child regular file names for classification.
+    """The project dir's direct-child plus safe ``patches/`` & ``checks/`` regular file names.
 
     Only the project listing is read; the ref itself is never joined to the
-    root. Links and non-files are omitted, matching the chooser's candidate
-    construction.
+    root. Links, junctions/reparse points, non-files, and Win32 trailing
+    dot/space names are omitted, matching the chooser's candidate construction.
     """
     if project_root is None:
         return ()
+    root = Path(project_root)
     try:
-        entries = sorted(Path(project_root).iterdir())
+        root_stat = os.lstat(root)
+    except OSError:
+        return ()
+    if not stat.S_ISDIR(root_stat.st_mode) or _is_reparse_point(root):
+        return ()
+    try:
+        entries = sorted(root.iterdir())
     except OSError:
         return ()
     names: List[str] = []
     for entry in entries:
+        if entry.name != entry.name.rstrip(" ."):
+            continue
         try:
             entry_stat = os.lstat(entry)
         except OSError:
             continue
-        if not stat.S_ISREG(entry_stat.st_mode):
-            continue
-        if entry.is_symlink() or getattr(entry, "is_junction", lambda: False)():
+        if not stat.S_ISREG(entry_stat.st_mode) or _is_reparse_point(entry):
             continue
         names.append(entry.name)
-    return tuple(names)
+    for sub in _PROJECT_REF_SUBDIRS:
+        sub_dir = root / sub
+        try:
+            sub_stat = os.lstat(sub_dir)
+        except OSError:
+            continue
+        if not stat.S_ISDIR(sub_stat.st_mode) or _is_reparse_point(sub_dir):
+            continue
+        try:
+            sub_entries = sorted(sub_dir.iterdir())
+        except OSError:
+            continue
+        for entry in sub_entries:
+            if entry.name != entry.name.rstrip(" ."):
+                continue
+            try:
+                entry_stat = os.lstat(entry)
+            except OSError:
+                continue
+            if not stat.S_ISREG(entry_stat.st_mode) or _is_reparse_point(entry):
+                continue
+            names.append(f"{sub}/{entry.name}")
+    return tuple(sorted(names))
 
 
 def resolve_flow_ref_source(
@@ -859,6 +891,7 @@ def _card_lines(
     rows_in: int,
     annotation: Optional[Text] = None,
     annotation_row: bool = False,
+    selected: bool = False,
 ) -> List[Text]:
     """One card as ``7 + 2·rows_in (+ 1)`` lines, each exactly ``card_w``
     cells.  The optional annotation row (batch-102 Inc 7, only when the
@@ -871,23 +904,24 @@ def _card_lines(
     ins, (out_label, out_value), note = _card_rows(blocks, index)
     inner = card_w - 4
     ext = isinstance(block, ExternalStepBlock)
+    rule_style = ("bold " + HILITE) if selected else _S_RULE
 
     def row(text: str = "", style: str = VALUE) -> Text:
-        line = Text("│ ", style=_S_RULE)
+        line = Text("│ ", style=rule_style)
         line.append(text, style=style)
-        line.append(" " * (inner - len(text)) + " │", style=_S_RULE)
+        line.append(" " * (inner - len(text)) + " │", style=rule_style)
         return line
 
     def row_text(text: Text) -> Text:
-        line = Text("│ ", style=_S_RULE)
+        line = Text("│ ", style=rule_style)
         line.append_text(text)
-        line.append(" " * max(0, inner - len(text.plain)) + " │", style=_S_RULE)
+        line.append(" " * max(0, inner - len(text.plain)) + " │", style=rule_style)
         return line
 
     number = str(index + 1)
-    head = Text("╭─ ", style=_S_RULE)
-    head.append(number, style=_S_DIM)
-    head.append(" " + "─" * (card_w - 5 - len(number)) + "╮", style=_S_RULE)
+    head = Text("╭─ ", style=rule_style)
+    head.append(number, style=("bold " + HILITE) if selected else _S_DIM)
+    head.append(" " + "─" * (card_w - 5 - len(number)) + "╮", style=rule_style)
     sub = f"{block.mode} · human" if ext else does
     lines = [head, row(clip_head(f"{glyph} {label}", inner), "bold " + colour), row(clip_head(sub, inner), _S_DIM)]
     for slot in range(rows_in):
@@ -903,8 +937,22 @@ def _card_lines(
     lines.append(row(clip_head(note, inner), _S_DIM))
     lines.append(row(clip_head(out_label, inner), _S_DIM))
     lines.append(row(clip_tail(out_value, inner), _S_OUT))
-    lines.append(Text("╰" + "─" * (card_w - 2) + "╯", style=_S_RULE))
+    lines.append(Text("╰" + "─" * (card_w - 2) + "╯", style=rule_style))
     return lines
+
+
+def pipeline_card_index_at(
+    x: int, count: int, card_w: int, spare: int = 0
+) -> Optional[int]:
+    """Return the 0-based card index at horizontal content offset ``x``, or ``None`` on a cable or outside bounds (R-BE.4a)."""
+    if count <= 0 or card_w <= 0 or x < 0:
+        return None
+    cursor = 0
+    for idx in range(count):
+        if cursor <= x < cursor + card_w:
+            return idx
+        cursor += card_w + CABLE_W + (1 if idx < spare else 0)
+    return None
 
 
 def pipeline_text(
@@ -912,6 +960,7 @@ def pipeline_text(
     card_w: int,
     spare: int = 0,
     resolver: Optional[Callable[[str], str]] = None,
+    selected_index: Optional[int] = None,
 ) -> Text:
     """The chain as one row of equal-height cards joined by cables (fb_A).
 
@@ -968,6 +1017,7 @@ def pipeline_text(
             blocks, i, card_w, rows_in,
             annotations[i] if annotations is not None else None,
             annotation_row=annotations is not None,
+            selected=(selected_index == i),
         )
         for i in range(len(blocks))
     ]
@@ -1201,6 +1251,38 @@ class ModeToggle(FlowChip):
             self.set_mode(FX_MODES[1])
 
 
+class FlowPipelineCanvas(Static):
+    """Clickable Static canvas for ``#flow_pipeline`` block cards (R-BE.4a)."""
+
+    class CardClicked(Message):
+        """Posted when a pipeline block card is clicked or double-clicked."""
+
+        def __init__(self, index: int, activate: bool = False) -> None:
+            super().__init__()
+            self.index = index
+            self.activate = activate
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._card_count: int = 0
+        self._card_w: int = CARD_MIN_W
+        self._spare: int = 0
+
+    def set_card_geometry(self, count: int, card_w: int, spare: int) -> None:
+        self._card_count = count
+        self._card_w = card_w
+        self._spare = spare
+
+    def on_click(self, event: events.Click) -> None:
+        idx = pipeline_card_index_at(
+            int(event.x), self._card_count, self._card_w, self._spare
+        )
+        if idx is None:
+            return
+        event.stop()
+        self.post_message(self.CardClicked(idx, activate=event.chain >= 2))
+
+
 class FlowBuilderPanel(ScrollableContainer):
     """Rail-8 Flow Builder — the pipeline rail (batch-97 Inc-5, fb_A).
 
@@ -1397,6 +1479,7 @@ class FlowBuilderPanel(ScrollableContainer):
         self._layout_key: Optional[Tuple[int, int]] = None
         self._card_w: int = CARD_MIN_W
         self._spare: int = 0
+        self._selected_block_idx: Optional[int] = None
         #: The last run's written paths, re-clipped by the layout pass.
         self._wrote_paths: List[str] = []
         #: The card-annotation context source (batch-102 Inc 7, E3 ruling 7):
@@ -1446,7 +1529,7 @@ class FlowBuilderPanel(ScrollableContainer):
                 classes=self._name_strip_class(),
             )
         with ScrollableContainer(id="flow_pipeline_scroll"):
-            yield Static(
+            yield FlowPipelineCanvas(
                 pipeline_text(self._blocks, self._card_w),
                 id="flow_pipeline",
                 classes="nowrap-pipeline",
@@ -1527,7 +1610,7 @@ class FlowBuilderPanel(ScrollableContainer):
                     )
             yield FlowChip("+ Add", id="flow_add")
         with Horizontal(id="flow_clip_row"):
-            yield Label("copy block #", classes="flow-field-label")
+            yield Label("block #", classes="flow-field-label")
             yield OsClipboardInput(placeholder="#", id="flow_pick", compact=True)
             yield FlowChip("Copy", id="flow_copy")
             yield FlowChip("Paste", id="flow_paste")
@@ -1625,6 +1708,7 @@ class FlowBuilderPanel(ScrollableContainer):
         #: batch-96 B1: a loaded flow's funnel table replaces the panel's one.
         self._funnel = list(flow.funnel)
         self._dirty = False
+        self._selected_block_idx = None
         self.query_one("#flow_pipeline_scroll").border_subtitle = None
         self._refresh_blocks()
         self._refresh_funnel_list()
@@ -1708,17 +1792,61 @@ class FlowBuilderPanel(ScrollableContainer):
 
     def _refresh_blocks(self) -> None:
         """Repaint the pipeline, its frame title, the legend and the ribbon."""
-        if self._layout_key is not None:
-            self._card_w, self._spare = pipeline_layout(self._layout_key[0], len(self._blocks))
-        self.query_one("#flow_pipeline", Static).update(
-            pipeline_text(self._blocks, self._card_w, self._spare, self._ref_resolver())
-        )
         count = len(self._blocks)
+        if (
+            self._selected_block_idx is not None
+            and not (0 <= self._selected_block_idx < count)
+        ):
+            self._selected_block_idx = None
+        if self._layout_key is not None:
+            self._card_w, self._spare = pipeline_layout(self._layout_key[0], count)
+        canvas = self.query_one("#flow_pipeline", FlowPipelineCanvas)
+        canvas.set_card_geometry(count, self._card_w, self._spare)
+        canvas.update(
+            pipeline_text(
+                self._blocks,
+                self._card_w,
+                self._spare,
+                self._ref_resolver(),
+                selected_index=self._selected_block_idx,
+            )
+        )
         self.query_one("#flow_pipeline_scroll").border_title = f"chain · {count} block{'' if count == 1 else 's'}"
         self.query_one("#flow_legend", Static).update(
             flow_legend_text(any(isinstance(b, ReportBlock) for b in self._blocks))
         )
         self._refresh_name_strip()
+
+    def on_flow_pipeline_canvas_card_clicked(
+        self, event: FlowPipelineCanvas.CardClicked
+    ) -> None:
+        """Select a clicked block card and open Edit on double-click (R-BE.4a)."""
+        event.stop()
+        if not 0 <= event.index < len(self._blocks):
+            return
+        self._selected_block_idx = event.index
+        pick_inp = self.query_one("#flow_pick", Input)
+        with pick_inp.prevent(Input.Changed):
+            pick_inp.value = str(event.index + 1)
+        block = self._blocks[event.index]
+        self._refresh_clip_status(f"selected block #{event.index + 1} ({block.kind})")
+        self._refresh_blocks()
+        if event.activate:
+            self._edit_block()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        """Sync card highlight when ``#flow_pick`` changes without marking dirty (R-BE.4a)."""
+        if event.input.id != "flow_pick":
+            return
+        raw = event.value.strip()
+        try:
+            number = int(raw)
+        except ValueError:
+            number = -1
+        idx = number - 1 if 1 <= number <= len(self._blocks) else None
+        if idx != self._selected_block_idx:
+            self._selected_block_idx = idx
+            self._refresh_blocks()
 
     # -- the layout pass (D21): widths read from the regions after layout ----
 
@@ -1979,6 +2107,7 @@ class FlowBuilderPanel(ScrollableContainer):
         if not 0 <= index < len(self._blocks):
             return
         del self._blocks[index]
+        self._selected_block_idx = None
         self._show_wiring_notice("")
         self._refresh_blocks()
         self._mark_dirty()
@@ -2187,6 +2316,7 @@ class FlowBuilderPanel(ScrollableContainer):
             self._blocks.clear()
             self._funnel.clear()
             self._clipboard = None
+            self._selected_block_idx = None
             self._refresh_blocks()
             self._refresh_funnel_list()
             self._refresh_clip_status("")

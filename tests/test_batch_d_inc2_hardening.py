@@ -336,9 +336,29 @@ def test_r_bd_8_inc2_static_hygiene_and_append_only_tcss() -> None:
         if part.strip()
     ]
     assert selectors, "Appended styles.tcss tail must define at least one selector"
-    assert all(s.startswith("#patch_editor_panel") for s in selectors), (
-        f"Appended selectors must be rooted at #patch_editor_panel: {selectors}"
+    # Named Batch E Inc 1 supersession (R-E3-2): bound the #patch_editor_panel-only
+    # check to the Batch D Inc 2 slice (lines 5511..5515 at b9b4e7752) while keeping
+    # prefix byte-identity, zero 6-hex literals, and zero 'light' over the full tail.
+    bd_proc = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "show", "b9b4e7752:s19_app/tui/styles.tcss"],
+        capture_output=True,
+        check=False,
     )
+    assert bd_proc.returncode == 0, (
+        f"git show b9b4e7752:s19_app/tui/styles.tcss failed: "
+        f"{bd_proc.stderr.decode(errors='replace')}"
+    )
+    bd_norm = bd_proc.stdout.decode("utf-8").replace("\r\n", "\n")
+    bd_slice = re.sub(r"/\*.*?\*/", "", bd_norm[len(base_norm) :], flags=re.S)
+    bd_selectors = [
+        part.strip()
+        for block in re.findall(r"([^{}]+)\{", bd_slice)
+        for part in block.split(",")
+        if part.strip()
+    ]
+    assert bd_selectors and all(
+        s.startswith("#patch_editor_panel") for s in bd_selectors
+    ), f"Batch D Inc 2 selectors must be rooted at #patch_editor_panel: {bd_selectors}"
 
     # Guard local-only untracked tui_lint.py on CI runners; run unconditionally when present.
     for lint_candidate in (

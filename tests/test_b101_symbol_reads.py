@@ -267,7 +267,9 @@ async def unload_a2l(pilot, app, back: str | None = None) -> None:
         await settle(pilot)
 
 
-async def pick_by_keys(pilot, app, select_id: str, value: str) -> None:
+async def pick_by_keys(
+    pilot, app, select_id: str, value: str, *, expect_reset: bool = False
+) -> None:
     """Pick ``value`` in a dropdown the way the operator does: click the
     dropdown open, move with the arrow keys, press enter (no ``Select.value``
     write)."""
@@ -301,7 +303,12 @@ async def pick_by_keys(pilot, app, select_id: str, value: str) -> None:
     await pilot.press("enter")
     await wait_until(
         pilot,
-        lambda: not select.expanded and select.value == value,
+        lambda: not select.expanded
+        and (
+            select.value in (value, Select.NULL)
+            if expect_reset
+            else select.value == value
+        ),
         f"timed out waiting for {select_id} to take {value!r}",
     )
 
@@ -838,7 +845,11 @@ def test_r_chg_sym_10_reads_with_no_a2l_loaded_declare_none(
         elif surface == "check-editor":
             await show_screen(pilot, app, "equals_sign", "#check_spec_file_select")
             mark = len(log.messages)
-            await pick_by_keys(pilot, app, "#check_spec_file_select", CHECK)
+            # Batch E Inc 3b (R-BE.8b named supersession of sticky selection on
+            # Check Editor refusal): refused dropdown picks reset to Select.NULL.
+            await pick_by_keys(
+                pilot, app, "#check_spec_file_select", CHECK, expect_reset=True
+            )
             lines = await lines_after(
                 pilot, log, mark,
                 lambda ls: "Check Editor: spec NOT loaded." in ls,
@@ -849,7 +860,9 @@ def test_r_chg_sym_10_reads_with_no_a2l_loaded_declare_none(
                 "Check Editor: spec NOT loaded.",
             ], lines
             mark = len(log.messages)
-            await pick_by_keys(pilot, app, "#check_spec_file_select", CHECK_FAILS)
+            await pick_by_keys(
+                pilot, app, "#check_spec_file_select", CHECK_FAILS, expect_reset=True
+            )
             lines = await lines_after(
                 pilot, log, mark,
                 lambda ls: "Check Editor: spec NOT loaded." in ls,

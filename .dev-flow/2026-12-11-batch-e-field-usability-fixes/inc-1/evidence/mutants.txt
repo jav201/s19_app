@@ -1,0 +1,14 @@
+[KILLED]   M1a_block_edit_input_border_clip (rc=1): 1 failed in 3.64s
+[KILLED]   M1b_ext_mode_label_stale (rc=1): 1 failed in 2.31s
+[KILLED]   M2a_chooser_external_height_clip (rc=1): 1 failed in 2.42s
+[KILLED]   M2b_chooser_drop_enter_submit (rc=1): 1 failed in 2.40s
+[KILLED]   M2c_skip_project_patches_checks_scan (rc=1): 1 failed in 2.13s
+[KILLED]   M2d_bypass_symlink_guard_patches (rc=1): 1 failed in 2.12s
+[KILLED]   M3a_report_matrix_raw_markup_checkbox (rc=1): 1 failed in 2.46s
+[KILLED]   M3b_report_strip_newlines (rc=1): 1 failed in 0.25s
+[KILLED]   M3c_report_presets_padding_clip (rc=1): 1 failed in 2.30s
+[KILLED]   M4a_pipeline_click_noop (rc=1): 1 failed in 3.66s
+[KILLED]   M4b_palette_height_1_collapse (rc=1): 1 failed in 2.45s
+[KILLED]   M5_load_flow_drop_enter (rc=1): 1 failed in 2.35s
+
+SUMMARY: 12/12 KILLED, 0 SURVIVED
