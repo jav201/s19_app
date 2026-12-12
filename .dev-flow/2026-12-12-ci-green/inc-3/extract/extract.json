@@ -483,6 +483,36 @@
       }
     },
     {
+      "name": "open_folder_in_file_manager",
+      "reqs": [
+        "R-CHIP-001.21"
+      ],
+      "file": "s19_app/tui/services/folder_open_service.py",
+      "line": 147,
+      "def": {
+        "qualname": "open_folder_in_file_manager",
+        "line": 148,
+        "params": [
+          {
+            "name": "path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "set_status",
+            "type": "Optional[Callable[[str], None]]",
+            "default": "None"
+          },
+          {
+            "name": "label",
+            "type": "str",
+            "default": "'folder'"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
       "name": "pytest_configure",
       "reqs": [
         "R-TST.207",
@@ -1509,11 +1539,11 @@
       },
       "module": "s19_app/tui/styles.tcss",
       "examples": [
-        "(T-8) `#n1_folder` with class `-dimmed` -> text opacity `0.6`; without it -> `1.0`"
+        "(T-8) `#n1_folder` with class `-dimmed` -> text opacity `0.75`, painted contrast against the menu bar `4.87:1`; without it -> `1.0`"
       ],
       "modify": [],
       "assign": [],
-      "func": "appended rule `#n1_menubar #n1_folder.-dimmed { text-opacity: 0.6; }`, the same dimmed idiom as the shipped `.open-folder-chip.-dimmed`; no new colour",
+      "func": "appended rule `#n1_menubar #n1_folder.-dimmed { text-opacity: 0.75; }`, the dimmed idiom of the shipped `.open-folder-chip.-dimmed` at a higher opacity so the painted contrast stays at or above 4.5:1 (E3 F-3: 0.6 paints below it, 0.75 measured 4.87:1); no new colour",
       "volatile": [],
       "oracle": [],
       "key": "folder_entry_dimmed_rule"
@@ -1658,7 +1688,9 @@
         "R-CHIP-001.8",
         "R-CHIP-001.9",
         "R-CHIP-001.10",
-        "R-CHIP-001.11"
+        "R-CHIP-001.11",
+        "R-CHIP-001.19",
+        "R-CHIP-001.22"
       ],
       "in": [
         {
@@ -1683,8 +1715,11 @@
       },
       "module": "s19_app/tui/open_folder_chip.py",
       "examples": [
-        "(T-17) family `flows`, project `proj1` without `flows` -> `proj1/flows` created, opens `1`, status ends `proj1/flows`",
-        "(T-18) family `flows`, `proj1/flows` is a file -> opens `0`, status starts `Refused to open` and ends `not a real folder inside proj1/`",
+        "(T-17) family `flows`, project `proj1` without `flows` -> `proj1/flows` created, opens `1`, toast text whole `Opened folder: <resolved>/proj1/flows`, markup off",
+        "(T-18) family `flows`, `proj1/flows` is a file -> opens `0`, warning toast text whole `Refused to open <resolved>/proj1/flows: not a real folder inside proj1/`, markup off",
+        "(T-59) family `flows`, `proj1/flows` a link to `proj1/other` inside the project -> opens `0`, warning toast starts `Refused to open`",
+        "(T-60) family `flows`, project folder named `[b]x[/]` -> opens `1`, toast text shows `[b]x[/]` literally",
+        "(T-61) family `flows`, app base folder reached through a link above the chip root's parent -> opens `1`, the one launch argument equals `proj1/flows` resolved",
         "(T-19) family `flows`, folder creation raises `PermissionError(\"denied\")` -> opens `0`, status `Failed to create folder: denied`",
         "(T-20) family `patch`, the launcher raises `OSError(\"no file manager\")` -> status `Failed to open folder: no file manager`, no traceback",
         "(T-21) family `session`, project `proj1` -> opens `1` with the folder of `proj1`"
@@ -1695,10 +1730,59 @@
       "assign": [
         "append"
       ],
-      "func": "the press path moved out of the chip: resolve the target, create a missing one (never for session), refuse a target that is not a real folder inside the chip root, then make one call of `folder_open_service.open_folder_in_file_manager` with the app's status setter; every failure lands on the status line; a None target returns `0` and opens nothing (the caller answers)",
+      "func": "the press path moved out of the chip: resolve the target, create a missing one (never for session), refuse a target that is not a real folder inside the chip root, then make one call of `folder_open_service.open_folder_in_file_manager` with the resolved path the check accepted and a sink that writes the status line and posts the same text as a toast with markup off (E3 F-1: the status line is cut at the terminal width, the toast is not); a refusal is posted the same way as a warning toast; every failure lands on the status line; a None target returns `0` and opens nothing (the caller answers)",
       "volatile": [],
       "oracle": [],
       "key": "open_chip_target"
+    },
+    {
+      "name": "open_folder_in_file_manager",
+      "reqs": [
+        "R-CHIP-001.21"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Callable[[str], None]]",
+          "name": "set_status",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "opened"
+        ],
+        "raw": "bool opened"
+      },
+      "module": "s19_app/tui/services/folder_open_service.py",
+      "examples": [
+        "(T-63) a stand-in opener -> `Popen` receives `stdin`, `stdout` and `stderr` equal to `subprocess.DEVNULL`, returns `True`",
+        "(T-64) a stand-in opener script that prints to its own output and error -> 0 bytes reach the app's error stream",
+        "(T-65) `Popen` raises `OSError(\"no file manager\")` -> returns `False`, status `Failed to open folder: no file manager`"
+      ],
+      "modify": [
+        "[I/O: file manager]"
+      ],
+      "assign": [
+        "append"
+      ],
+      "func": "the one open seam (E3 F-2): one `subprocess.Popen` in argv-list form with the opener and `str(path)`, now with standard input, output and error set to the null device so the file manager writes nothing to the terminal under the TUI; the caught failure status and the success status are unchanged; the `o` key work area open keeps its status text",
+      "volatile": [],
+      "oracle": [],
+      "key": "open_folder_in_file_manager"
     },
     {
       "name": "announce_no_target",
@@ -1729,11 +1813,12 @@
       "module": "s19_app/tui/open_folder_chip.py",
       "examples": [
         "(T-22) name `Open flows/` -> toast and last status `Open flows/: no active project — load a project first (p).`",
-        "(T-23) name `Open project folder` -> toast and last status `Open project folder: no active project — load a project first (p).`"
+        "(T-23) name `Open project folder` -> toast and last status `Open project folder: no active project — load a project first (p).`",
+        "(T-62) name `Open [b]x[/]` -> toast posted with markup `False`, text shows `[b]x[/]` literally"
       ],
       "modify": [],
       "assign": [],
-      "func": "shows the toast `<name>: no active project — load a project first (p).` with severity warning and markup off, then the same text on the status line",
+      "func": "shows the toast `<name>: no active project — load a project first (p).` with severity warning and markup off (E3 F-6: the posted markup flag is asserted), then the same text on the status line",
       "volatile": [],
       "oracle": [],
       "key": "announce_no_target"
@@ -2393,6 +2478,13 @@
       ]
     },
     {
+      "caller": "OpenFolderChip._open_target",
+      "callee": "open_folder_in_file_manager",
+      "sites": [
+        "s19_app/tui/open_folder_chip.py:209"
+      ]
+    },
+    {
       "caller": "StagingSheet._paint_v2_pane",
       "callee": "four_base_for_row",
       "sites": [
@@ -2415,6 +2507,9 @@
     }
   ],
   "top_level_sites": {
+    "open_folder_in_file_manager": [
+      "s19_app/tui/app/file_load.py:250"
+    ],
     "WorkspaceViewMixin.update_project_labels": [
       "s19_app/tui/app/loaded_state.py:863"
     ],
@@ -2565,6 +2660,16 @@
       "kind": "graph_node_without_mark",
       "where": "s19_app/tui/open_folder_chip.py",
       "msg": "`open_chip_target`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/services/folder_open_service.py:147",
+      "msg": "`set_status`: graph no default vs code default `None`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/services/folder_open_service.py:147",
+      "msg": "`label`: graph no default vs code default `'folder'`"
     },
     {
       "kind": "graph_node_without_mark",

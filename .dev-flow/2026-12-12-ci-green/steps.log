@@ -39,3 +39,6 @@
 2026-12-12T19:22:12Z · dev-flow E2 inc-3 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 32 · examples 58 · req 37 · extract 29 · after E1 · PASS · model claude-opus-5-5
 2026-12-12T19:22:12Z · dev-flow E3 inc-1 Design review · checks 1 ran · 1 pass · 0 fail · findings 11 · major 3 · ruled 11 · after E2 · PASS · model claude-opus-5-5
 2026-12-12T19:23:32Z · dev-flow E4 inc-1 Build · checks 4 ran · 4 pass · 0 fail · tests 169 · skipped 0 · expected 0 · links 4 · gaps 0 · cases 27 · mutants 16 · killed 16 · ruled 0 · after E2 · PASS · model claude-opus-5-5
+2026-12-12T19:34:43Z · dev-flow E1 inc-3 Requirements · checks 3 ran · 3 pass · 0 fail · increments 5 · stories 5 · us 2 · req 39 · ears 39 · slice 15 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model claude-opus
+2026-12-12T19:34:43Z · dev-flow E2 inc-3 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 33 · examples 65 · req 39 · extract 31 · after E1 · PASS · model claude-opus
+2026-12-12T19:34:43Z · dev-flow E3 inc-3 Design review · checks 1 ran · 1 pass · 0 fail · findings 7 · major 1 · ruled 7 · after E2 · PASS · model claude-opus

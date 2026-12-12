@@ -5,7 +5,7 @@ The prototype is this graph only. Measured facts it cites: the run-list layer pr
 Worker groups by file ownership (each at most 4 source files):
 - G1 folder and help entries: `s19_app/tui/open_folder_chip.py`, `s19_app/tui/top_menu.py`, `s19_app/tui/app/navigation.py`, `s19_app/tui/app/core.py`.
 - G2 compose, project refresh, help text: `s19_app/tui/app/compose_screens.py`, `s19_app/tui/segment_split_view.py`, `s19_app/tui/app/workspace_view.py`, `s19_app/tui/window_help.py`.
-- G3 stylesheet: `s19_app/tui/styles.tcss`.
+- G3 stylesheet and file manager launch: `s19_app/tui/styles.tcss`, `s19_app/tui/services/folder_open_service.py` (E3 F-2).
 
 Shared interfaces, pinned before the groups start (G1 owns them; G2 calls them; a change goes through the conductor):
 - `FolderEntryState(name: str, target: Optional[Path], dimmed: bool, tooltip: Optional[str])`, a NamedTuple in `open_folder_chip.py`.
@@ -52,8 +52,8 @@ folder_entry_dimmed_rule
 req: R-CHIP-001.4, R-CHIP-001.6, R-CHIP-001.12, R-CHIP-001.13
 in: bool dimmed
 out: float text_opacity
-func: appended rule `#n1_menubar #n1_folder.-dimmed { text-opacity: 0.6; }`, the same dimmed idiom as the shipped `.open-folder-chip.-dimmed`; no new colour
-examples: (T-8) `#n1_folder` with class `-dimmed` -> text opacity `0.6`; without it -> `1.0`
+func: appended rule `#n1_menubar #n1_folder.-dimmed { text-opacity: 0.75; }`, the dimmed idiom of the shipped `.open-folder-chip.-dimmed` at a higher opacity so the painted contrast stays at or above 4.5:1 (E3 F-3: 0.6 paints below it, 0.75 measured 4.87:1); no new colour
+examples: (T-8) `#n1_folder` with class `-dimmed` -> text opacity `0.75`, painted contrast against the menu bar `4.87:1`; without it -> `1.0`
 module: s19_app/tui/styles.tcss
 
 n1_shell_rules
@@ -86,25 +86,40 @@ examples: (T-16) family `session`, the folder of project `proj1` removed -> name
 module: s19_app/tui/open_folder_chip.py
 
 open_chip_target
-req: R-CHIP-001.3, R-CHIP-001.7, R-CHIP-001.8, R-CHIP-001.9, R-CHIP-001.10, R-CHIP-001.11
+req: R-CHIP-001.3, R-CHIP-001.7, R-CHIP-001.8, R-CHIP-001.9, R-CHIP-001.10, R-CHIP-001.11, R-CHIP-001.19, R-CHIP-001.22
 in: S19TuiApp app; str family
 out: int opens
-func: the press path moved out of the chip: resolve the target, create a missing one (never for session), refuse a target that is not a real folder inside the chip root, then make one call of `folder_open_service.open_folder_in_file_manager` with the app's status setter; every failure lands on the status line; a None target returns `0` and opens nothing (the caller answers)
+func: the press path moved out of the chip: resolve the target, create a missing one (never for session), refuse a target that is not a real folder inside the chip root, then make one call of `folder_open_service.open_folder_in_file_manager` with the resolved path the check accepted and a sink that writes the status line and posts the same text as a toast with markup off (E3 F-1: the status line is cut at the terminal width, the toast is not); a refusal is posted the same way as a warning toast; every failure lands on the status line; a None target returns `0` and opens nothing (the caller answers)
 modify: [I/O: file manager] (append)
-examples: (T-17) family `flows`, project `proj1` without `flows` -> `proj1/flows` created, opens `1`, status ends `proj1/flows`
-examples: (T-18) family `flows`, `proj1/flows` is a file -> opens `0`, status starts `Refused to open` and ends `not a real folder inside proj1/`
+examples: (T-17) family `flows`, project `proj1` without `flows` -> `proj1/flows` created, opens `1`, toast text whole `Opened folder: <resolved>/proj1/flows`, markup off
+examples: (T-18) family `flows`, `proj1/flows` is a file -> opens `0`, warning toast text whole `Refused to open <resolved>/proj1/flows: not a real folder inside proj1/`, markup off
+examples: (T-59) family `flows`, `proj1/flows` a link to `proj1/other` inside the project -> opens `0`, warning toast starts `Refused to open`
+examples: (T-60) family `flows`, project folder named `[b]x[/]` -> opens `1`, toast text shows `[b]x[/]` literally
+examples: (T-61) family `flows`, app base folder reached through a link above the chip root's parent -> opens `1`, the one launch argument equals `proj1/flows` resolved
 examples: (T-19) family `flows`, folder creation raises `PermissionError("denied")` -> opens `0`, status `Failed to create folder: denied`
 examples: (T-20) family `patch`, the launcher raises `OSError("no file manager")` -> status `Failed to open folder: no file manager`, no traceback
 examples: (T-21) family `session`, project `proj1` -> opens `1` with the folder of `proj1`
 module: s19_app/tui/open_folder_chip.py
 
+open_folder_in_file_manager
+req: R-CHIP-001.21
+in: Path path; Optional[Callable[[str], None]] set_status; str label
+out: bool opened
+func: the one open seam (E3 F-2): one `subprocess.Popen` in argv-list form with the opener and `str(path)`, now with standard input, output and error set to the null device so the file manager writes nothing to the terminal under the TUI; the caught failure status and the success status are unchanged; the `o` key work area open keeps its status text
+modify: [I/O: file manager] (append)
+examples: (T-63) a stand-in opener -> `Popen` receives `stdin`, `stdout` and `stderr` equal to `subprocess.DEVNULL`, returns `True`
+examples: (T-64) a stand-in opener script that prints to its own output and error -> 0 bytes reach the app's error stream
+examples: (T-65) `Popen` raises `OSError("no file manager")` -> returns `False`, status `Failed to open folder: no file manager`
+module: s19_app/tui/services/folder_open_service.py
+
 announce_no_target
 req: R-CHIP-001.16, R-CHIP-001.18, R-CHIP-001.19
 in: S19TuiApp app; str name
 out: None
-func: shows the toast `<name>: no active project — load a project first (p).` with severity warning and markup off, then the same text on the status line
+func: shows the toast `<name>: no active project — load a project first (p).` with severity warning and markup off (E3 F-6: the posted markup flag is asserted), then the same text on the status line
 examples: (T-22) name `Open flows/` -> toast and last status `Open flows/: no active project — load a project first (p).`
 examples: (T-23) name `Open project folder` -> toast and last status `Open project folder: no active project — load a project first (p).`
+examples: (T-62) name `Open [b]x[/]` -> toast posted with markup `False`, text shows `[b]x[/]` literally
 module: s19_app/tui/open_folder_chip.py
 
 OpenFolderChip.refresh_target

@@ -1,9 +1,9 @@
 # Code-Wire extractor report
 
-- Marks found: 29
-- Graph nodes parsed: 52
-- Real calls between marked nodes: 6
-- Findings: 29 (29 drift, 0 info)
+- Marks found: 30
+- Graph nodes parsed: 53
+- Real calls between marked nodes: 7
+- Findings: 31 (31 drift, 0 info)
 - Ambiguous call resolutions (a name matched several defs): 61
 - Files that failed to parse: 0
 
@@ -18,6 +18,7 @@ Call resolution is name-based (`f()`, `Class()` -> `__init__`, `self.m()`, `x.m(
 | Graph node without mark (no code yet) | 23 |
 | Input type mismatch | 1 |
 | Parameter unannotated in code (cannot compare) | 5 |
+| Default value mismatch | 2 |
 
 ## Real calls between marked nodes
 
@@ -26,6 +27,7 @@ Call resolution is name-based (`f()`, `Class()` -> `__init__`, `self.m()`, `x.m(
 | `NavigationMixin.on_top_menu_bar_folder_requested` | `NavigationMixin._sync_top_menu` | s19_app/tui/app/navigation.py:258 |
 | `NavigationMixin.on_top_menu_bar_help_requested` | `NavigationMixin._sync_top_menu` | s19_app/tui/app/navigation.py:258 |
 | `OpenFolderChip._open_target` | `OpenFolderChip.refresh_target` | s19_app/tui/open_folder_chip.py:206, s19_app/tui/open_folder_chip.py:217 |
+| `OpenFolderChip._open_target` | `open_folder_in_file_manager` | s19_app/tui/open_folder_chip.py:209 |
 | `StagingSheet._paint_v2_pane` | `four_base_for_row` | s19_app/tui/screens_directionb/patch_editor/sheet.py:531 |
 | `WorkspaceViewMixin.update_project_labels` | `OpenFolderChip.refresh_target` | s19_app/tui/app/workspace_view.py:708 |
 | `v2_row_line` | `adaptive_limits_cell` | s19_app/tui/patch_four_base.py:950 |
@@ -39,6 +41,7 @@ Top-level sites (no marked node above them):
 - `OpenFolderChip.refresh_target`: s19_app/tui/open_folder_chip.py:105
 - `StagingSheet._paint_v2_pane`: s19_app/tui/screens_directionb/patch_editor/sheet.py:471, s19_app/tui/screens_directionb/patch_editor/sheet.py:504
 - `WorkspaceViewMixin.update_project_labels`: s19_app/tui/app/loaded_state.py:863
+- `open_folder_in_file_manager`: s19_app/tui/app/file_load.py:250
 
 ## Graph node without mark (no code yet)
 
@@ -77,3 +80,8 @@ Top-level sites (no marked node above them):
 - `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:400` — `definition` has no annotation (graph: `Definition`)
 - `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:400` — `decoded` has no annotation (graph: `object`)
 - `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:400` — `values` has no annotation (graph: `BenchValues`)
+
+## Default value mismatch
+
+- `s19_app/tui/services/folder_open_service.py:147` — `set_status`: graph no default vs code default `None`
+- `s19_app/tui/services/folder_open_service.py:147` — `label`: graph no default vs code default `'folder'`
