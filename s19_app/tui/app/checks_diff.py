@@ -599,6 +599,12 @@ class ChecksDiffMixin:
             and resolved_a == resolved_b
         )
 
+    def on_ab_diff_panel_sources_changed(
+        self, _event: AbDiffPanel.SourcesChanged
+    ) -> None:
+        """Clear cached comparison result when A/B sources change (R-BE.12)."""
+        self._diff_last_result = None
+
     async def on_ab_diff_panel_compare_requested(
         self, event: AbDiffPanel.CompareRequested
     ) -> None:
@@ -656,6 +662,10 @@ class ChecksDiffMixin:
                 - Textual message dispatch for ``AbDiffPanel``
         """
         panel = self.query_one("#ab_diff_panel", AbDiffPanel)
+        # R-BE.12: clear any stale prior comparison at request entry so a
+        # refused or failed compare can never let Report emit prior results.
+        self._diff_last_result = None
+        panel.invalidate_comparison()
         # BUG B7 guard (operator report 2026-10-18): a silently failed OS
         # clipboard paste leaves the B path input with its stale previous
         # value, so the request arrives as A-vs-A and the operator reads it
@@ -699,6 +709,10 @@ class ChecksDiffMixin:
             usage_b.summary if usage_b is not None else "none",
         )
         if failed_sides:
+            # R-BE.12 / R-E3-3: block Report via panel.invalidate_comparison()
+            # while retaining ``self._diff_last_result = result`` below for
+            # AT-016.2 diagnostics inspection.
+            panel.invalidate_comparison()
             panel.set_status(
                 f"Compare failed: {', '.join(failed_sides)} loaded no image "
                 "(file has content but no valid records).",
@@ -894,6 +908,7 @@ class ChecksDiffMixin:
             project_dir=project_dir,
             dest_input=dest_input,
             a2l_records=a2l_tags,
+            a2l_data=self.current_a2l_data,
             mac_records=mac_records,
             # batch-94 (LLR-010.2): the stashed check spec rides the report
             # as the ``## Checks`` addendum; ``None`` (the default) leaves

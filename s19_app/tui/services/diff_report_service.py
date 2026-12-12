@@ -102,9 +102,18 @@ from ...version import __version__
 from ..changes.display import format_memory_value
 from ..changes.model import DISPOSITION_APPLIED
 from ..changes.model import ChangeDocument
+from .check_report_service import (
+    A2lLookupIndex,
+    A2lMeta,
+    MultiBaseDecoded,
+    build_a2l_lookup_index,
+    decode_bytes_multi_base,
+    preload_definitions,
+    resolve_a2l_meta,
+)
 from .flow_model import FlowChangeRecord, FlowRefusal, FlowRunResult
 from ...render.hexview import HEX_WIDTH
-from .markdown_safety import MD_ESCAPE, _normalise, md_code, md_safe
+from .markdown_safety import _normalise, md_code, md_safe
 from .report_service import (
     REPORT_CELL_CHARS,
     REPORT_CONTEXT_BYTES_DEFAULT,
@@ -918,41 +927,76 @@ def _artifact_addresses_with_names(
     return pairs
 
 
+def _artifact_spans_with_names(
+    artifact_data: object, address_key: str = "address", name_key: str = "name"
+) -> List[Tuple[int, int, str]]:
+    """Extract ``(start, end, name)`` half-open spans from artifact records (R-BE.13)."""
+    if not artifact_data:
+        return []
+    spans: List[Tuple[int, int, str]] = []
+    for record in artifact_data:
+        if not isinstance(record, dict):
+            continue
+        addr = record.get(address_key)
+        if isinstance(addr, int) and not isinstance(addr, bool):
+            raw_len = record.get("length")
+            if not (
+                isinstance(raw_len, int)
+                and not isinstance(raw_len, bool)
+                and raw_len > 0
+            ):
+                raw_len = record.get("byte_size")
+            length = (
+                raw_len
+                if isinstance(raw_len, int)
+                and not isinstance(raw_len, bool)
+                and raw_len > 0
+                else 1
+            )
+            name = record.get(name_key)
+            spans.append(
+                (addr, addr + length, str(name) if name is not None else "?")
+            )
+    return spans
+
+
 def _run_symbol_names(
-    run: DiffRun, symbol_addresses: Sequence[Tuple[int, str]]
+    run: DiffRun, symbol_addresses: Sequence[Tuple[int, ...]]
 ) -> List[str]:
     """
     Summary:
-        The names of every artifact symbol whose address lies in
-        ``[run.start, run.end)``, in ``symbol_addresses`` order (LLR-004.4,
-        R-CMP-004.5, R-BEFORE-AFTER-REPORT-001.24); empty when none.
-
-    Args:
-        run (DiffRun): The differing run.
-        symbol_addresses (Sequence[Tuple[int, str]]): ``(address, name)`` pairs.
-
-    Returns:
-        List[str]: The matching names.
-
-    Dependencies:
-        Uses:
-            - build_sorted_range_index / address_in_sorted_ranges
-        Used by:
-            - _annotate_run
-            - _run_table_lines
+        The names of every artifact symbol intersecting ``[run.start, run.end)``,
+        in ``symbol_addresses`` order (LLR-004.4, R-CMP-004.5, R-BE.13); accepts
+        both 2-tuple ``(addr, name)`` start-address pairs and 3-tuple
+        ``(start, end, name)`` full spans; empty when none.
     """
     if not symbol_addresses:
         return []
-    index = build_sorted_range_index([(run.start, run.end)])
-    return [
-        name
-        for addr, name in symbol_addresses
-        if address_in_sorted_ranges(addr, index)
-    ]
+    has_spans = any(len(item) == 3 for item in symbol_addresses)
+    if not has_spans:
+        index = build_sorted_range_index([(run.start, run.end)])
+        return [
+            name
+            for addr, name in symbol_addresses
+            if address_in_sorted_ranges(addr, index)
+        ]
+    names: List[str] = []
+    seen: set[str] = set()
+    for item in symbol_addresses:
+        if len(item) == 3:
+            s_start, s_end, name = item
+            matched = s_start < run.end and s_end > run.start
+        else:
+            addr, name = item
+            matched = run.start <= addr < run.end
+        if matched and name not in seen:
+            seen.add(name)
+            names.append(name)
+    return names
 
 
 def _annotate_run(
-    run: DiffRun, symbol_addresses: Sequence[Tuple[int, str]]
+    run: DiffRun, symbol_addresses: Sequence[Tuple[int, ...]]
 ) -> str:
     """
     Summary:
@@ -1081,7 +1125,7 @@ def _stats_lines(comparison: ComparisonResult) -> List[str]:
 
 def _run_table_lines(
     comparison: ComparisonResult,
-    symbol_addresses: Sequence[Tuple[int, str]],
+    symbol_addresses: Sequence[Tuple[int, ...]],
     runs: Optional[Sequence[DiffRun]] = None,
 ) -> List[str]:
     """
@@ -1588,82 +1632,549 @@ def _hex_windows_lines(
     return out
 
 
+#: Maximum byte span decoded per run/check entry in multi-base breakdowns (R-E3-7).
+_DIFF_BREAKDOWN_MAX_BYTES = 4096
+_DIFF_BREAKDOWN_NO_A2L_MAX_BYTES = 64
+
+
+@dataclass(frozen=True, slots=True)
+class _RunBreakdownRow:
+    """Structured A2L & 4-base Before/After row shared by MD and HTML (R-BE.13)."""
+
+    index: int
+    start: int
+    end: int
+    length: int
+    kind: str
+    symbol: str
+    a2l_summary: str
+    scope_note: str
+    before_text: str
+    after_text: str
+
+
+@dataclass(frozen=True, slots=True)
+class _CheckDeclaredRow:
+    index: int
+    field_name: str
+    address: int
+    expected_hex: str
+
+
+@dataclass(frozen=True, slots=True)
+class _CheckLiveRow:
+    index: int
+    field_name: str
+    address: int
+    expected_text: str
+    image_a_text: str
+    verdict_a: str
+    image_b_text: str
+    verdict_b: str
+    a2l_summary: str
+
+
+@dataclass(frozen=True, slots=True)
+class _PreparedCheckAddendum:
+    spec_display: str
+    entry_count: int
+    declared_rows: Tuple[_CheckDeclaredRow, ...]
+    live_rows: Tuple[_CheckLiveRow, ...]
+    summary_a: Tuple[int, int, int]
+    summary_b: Tuple[int, int, int]
+
+
+def _extract_contiguous(
+    mem_map: Optional[Dict[int, int]], start: int, length: int
+) -> Optional[Tuple[int, ...]]:
+    """Read ``[start, start + length)`` contiguously without mutating ``mem_map``."""
+    if mem_map is None or length <= 0:
+        return None
+    out: List[int] = []
+    for off in range(length):
+        val = mem_map.get(start + off)
+        if val is None:
+            return None
+        out.append(int(val) & 0xFF)
+    return tuple(out)
+
+
+def _extract_present_prefix(
+    mem_map: Optional[Dict[int, int]], start: int, length: int, cap: int
+) -> Optional[Tuple[int, ...]]:
+    """Read up to ``min(length, cap)`` mapped bytes starting at ``start``."""
+    if mem_map is None or length <= 0 or cap <= 0:
+        return None
+    take = min(length, cap)
+    out = [
+        int(mem_map[addr]) & 0xFF
+        for addr in range(start, start + take)
+        if addr in mem_map
+    ]
+    return tuple(out) if out else None
+
+
+def _format_a2l_meta_summary(meta: Optional[A2lMeta]) -> str:
+    """Compact human-readable A2L metadata string."""
+    if meta is None:
+        return "-"
+    parts: List[str] = []
+    if meta.description:
+        parts.append(meta.description)
+    if meta.compu_description and meta.compu_description != meta.description:
+        parts.append(meta.compu_description)
+    if meta.datatype and meta.datatype != "-":
+        parts.append(f"{meta.datatype} ({meta.byte_order})")
+    if meta.formula:
+        parts.append(meta.formula)
+    if meta.unit and meta.unit not in (meta.formula or ""):
+        parts.append(f"unit={meta.unit}")
+    if meta.limits and meta.limits != "-":
+        parts.append(f"limits={meta.limits}")
+    if meta.bit_mask:
+        parts.append(f"mask={meta.bit_mask}")
+    return "; ".join(parts) if parts else "-"
+
+
+def _format_multibase_compact(
+    decoded: Optional[MultiBaseDecoded], *, extra_note: str = ""
+) -> str:
+    """Format a :class:`MultiBaseDecoded` into one 4-base summary cell."""
+    if decoded is None or (
+        decoded.hex_str == "-"
+        and decoded.dec_str == "-"
+        and decoded.phys_str == "-"
+        and decoded.utf8_str == "-"
+    ):
+        return "-"
+    parts = [f"Hex: {decoded.hex_str}", f"Dec: {decoded.dec_str}"]
+    if decoded.phys_str and decoded.phys_str != "-":
+        parts.append(f"Phys: {decoded.phys_str}")
+    if decoded.utf8_str and decoded.utf8_str != "-":
+        parts.append(f"Text: {decoded.utf8_str}")
+    if extra_note:
+        parts.append(f"({extra_note})")
+    return "; ".join(parts)
+
+
+def _prepare_run_breakdown(
+    runs: Sequence[DiffRun],
+    mem_map_a: Dict[int, int],
+    mem_map_b: Dict[int, int],
+    symbol_addresses: Sequence[Tuple[int, ...]],
+    a2l_data: dict,
+) -> List[_RunBreakdownRow]:
+    """Build structured A2L & 4-base Before/After rows for ``runs`` (R-BE.13)."""
+    a2l_index: A2lLookupIndex = build_a2l_lookup_index(a2l_data)
+    candidate_names: List[str] = []
+    run_names_list: List[List[str]] = []
+    for run in runs:
+        names = _run_symbol_names(run, symbol_addresses)
+        run_names_list.append(names)
+        candidate_names.extend(names)
+    preload_definitions(a2l_index, candidate_names)
+
+    rows: List[_RunBreakdownRow] = []
+    for index, (run, run_names) in enumerate(zip(runs, run_names_list), start=1):
+        meta, definition = resolve_a2l_meta(
+            a2l_index,
+            symbol=run_names[0] if run_names else None,
+            address=run.start,
+            length=max(1, run.length),
+        )
+        scope_note = ""
+        use_full_symbol = (
+            definition is not None
+            and definition.address is not None
+            and isinstance(definition.byte_length, int)
+            and not isinstance(definition.byte_length, bool)
+            and 0 < definition.byte_length <= _DIFF_BREAKDOWN_MAX_BYTES
+            and definition.address <= run.start
+            and run.end <= definition.address + definition.byte_length
+        )
+        bytes_a: Optional[Tuple[int, ...]] = None
+        bytes_b: Optional[Tuple[int, ...]] = None
+        decode_addr = run.start
+        if use_full_symbol and definition is not None and definition.address is not None and definition.byte_length is not None:
+            cand_a = (
+                _extract_contiguous(mem_map_a, definition.address, definition.byte_length)
+                if run.kind != KIND_ONLY_B
+                else None
+            )
+            cand_b = (
+                _extract_contiguous(mem_map_b, definition.address, definition.byte_length)
+                if run.kind != KIND_ONLY_A
+                else None
+            )
+            a_ok = run.kind == KIND_ONLY_B or cand_a is not None
+            b_ok = run.kind == KIND_ONLY_A or cand_b is not None
+            if a_ok and b_ok:
+                bytes_a = cand_a
+                bytes_b = cand_b
+                decode_addr = definition.address
+                if (
+                    run.start != definition.address
+                    or run.end != definition.address + definition.byte_length
+                ):
+                    scope_note = (
+                        f"full symbol 0x{definition.address:08X}"
+                        f"..0x{definition.address + definition.byte_length:08X}"
+                    )
+            else:
+                use_full_symbol = False
+
+        note_a = ""
+        note_b = ""
+        if not use_full_symbol:
+            cap = (
+                _DIFF_BREAKDOWN_MAX_BYTES
+                if definition is not None
+                else _DIFF_BREAKDOWN_NO_A2L_MAX_BYTES
+            )
+            bytes_a = (
+                _extract_present_prefix(mem_map_a, run.start, run.length, cap)
+                if run.kind != KIND_ONLY_B
+                else None
+            )
+            bytes_b = (
+                _extract_present_prefix(mem_map_b, run.start, run.length, cap)
+                if run.kind != KIND_ONLY_A
+                else None
+            )
+            if run.length > cap:
+                if bytes_a is not None:
+                    note_a = f"first {len(bytes_a)} of {run.length} B"
+                if bytes_b is not None:
+                    note_b = f"first {len(bytes_b)} of {run.length} B"
+
+        dec_a = (
+            decode_bytes_multi_base(
+                bytes_a, definition, a2l_data=a2l_data, entry_address=decode_addr
+            )
+            if bytes_a is not None
+            else None
+        )
+        dec_b = (
+            decode_bytes_multi_base(
+                bytes_b, definition, a2l_data=a2l_data, entry_address=decode_addr
+            )
+            if bytes_b is not None
+            else None
+        )
+        sym_label = (
+            meta.symbol
+            if meta is not None
+            else (", ".join(run_names) if run_names else "-")
+        )
+        a2l_summary = _format_a2l_meta_summary(meta)
+        if scope_note:
+            a2l_summary = (
+                f"{a2l_summary} [{scope_note}]"
+                if a2l_summary != "-"
+                else f"[{scope_note}]"
+            )
+        rows.append(
+            _RunBreakdownRow(
+                index=index,
+                start=run.start,
+                end=run.end,
+                length=run.length,
+                kind=_kind_label(run.kind),
+                symbol=sym_label,
+                a2l_summary=a2l_summary,
+                scope_note=scope_note,
+                before_text=_format_multibase_compact(dec_a, extra_note=note_a),
+                after_text=_format_multibase_compact(dec_b, extra_note=note_b),
+            )
+        )
+    return rows
+
+
+def _a2l_run_breakdown_lines(rows: Sequence[_RunBreakdownRow]) -> List[str]:
+    """Render Markdown ``## A2L & multi-base run breakdown`` table (R-BE.13)."""
+    if not rows:
+        return []
+    out = [
+        "## A2L & multi-base run breakdown",
+        "",
+        "| # | Range | Kind | Symbol | A2L metadata | Before (A) | After (B) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for row in rows:
+        out.append(
+            f"| {row.index} "
+            f"| 0x{row.start:08X}-0x{row.end:08X} ({row.length} B) "
+            f"| {md_safe(row.kind, limit=40)} "
+            f"| {md_safe(row.symbol, limit=120)} "
+            f"| {md_safe(row.a2l_summary, limit=240)} "
+            f"| {md_safe(row.before_text, limit=240)} "
+            f"| {md_safe(row.after_text, limit=240)} |"
+        )
+    out.append("")
+    return out
+
+
+def _html_a2l_run_breakdown(rows: Sequence[_RunBreakdownRow]) -> List[str]:
+    """Render HTML ``A2L & multi-base run breakdown`` table (R-BE.13)."""
+    if not rows:
+        return []
+    out = [
+        "<h2>A2L &amp; multi-base run breakdown</h2>",
+        "<table>",
+        "<tr><th>#</th><th>Range</th><th>Kind</th><th>Symbol</th>"
+        "<th>A2L metadata</th><th>Before (A)</th><th>After (B)</th></tr>",
+    ]
+    for row in rows:
+        out.append(
+            f"<tr><td>{row.index}</td>"
+            f"<td>0x{row.start:08X}-0x{row.end:08X} ({row.length} B)</td>"
+            f"<td>{_esc(_normalise(row.kind))}</td>"
+            f"<td>{_esc(_normalise(row.symbol))}</td>"
+            f"<td>{_esc(_normalise(row.a2l_summary))}</td>"
+            f"<td>{_esc(_normalise(row.before_text))}</td>"
+            f"<td>{_esc(_normalise(row.after_text))}</td></tr>"
+        )
+    out.append("</table>")
+    return out
+
+
+def _prepare_check_addendum(
+    check_spec: ChangeDocument,
+    check_spec_name: str,
+    symbol_addresses: Sequence[Tuple[int, ...]],
+    *,
+    mem_map_a: Optional[Dict[int, int]] = None,
+    mem_map_b: Optional[Dict[int, int]] = None,
+    a2l_data: Optional[dict] = None,
+) -> _PreparedCheckAddendum:
+    """Shared structured builder for Markdown & HTML ``## Checks`` (R-BE.14, R-E3-4/8)."""
+    spec_display = check_spec_name if check_spec_name else "(unnamed check spec)"
+    entries = check_spec.entries
+    if not entries:
+        return _PreparedCheckAddendum(
+            spec_display=spec_display,
+            entry_count=0,
+            declared_rows=(),
+            live_rows=(),
+            summary_a=(0, 0, 0),
+            summary_b=(0, 0, 0),
+        )
+
+    names_by_address: Dict[int, str] = {}
+    spans: List[Tuple[int, int, str]] = []
+    for item in symbol_addresses:
+        if len(item) == 3:
+            s_start, s_end, nm = item
+            names_by_address[s_start] = nm
+            spans.append((s_start, s_end, nm))
+        else:
+            addr, nm = item
+            names_by_address[addr] = nm
+
+    def _resolve_field_name(entry, index: int) -> str:
+        nm = names_by_address.get(entry.address)
+        if nm is not None:
+            return nm
+        sym = getattr(entry, "symbol", None)
+        if isinstance(sym, str) and sym.strip():
+            return sym.strip()
+        for s_start, s_end, s_name in spans:
+            if s_start <= entry.address < s_end:
+                return s_name
+        return f"entry {index}"
+
+    declared: List[_CheckDeclaredRow] = []
+    field_names: List[str] = []
+    for index, entry in enumerate(entries, start=1):
+        fname = _resolve_field_name(entry, index)
+        field_names.append(fname)
+        expected = " ".join(f"{byte:02X}" for byte in entry.encoded_bytes)
+        declared.append(
+            _CheckDeclaredRow(
+                index=index,
+                field_name=fname,
+                address=entry.address,
+                expected_hex=expected,
+            )
+        )
+
+    live_rows: List[_CheckLiveRow] = []
+    pass_a = fail_a = unchk_a = 0
+    pass_b = fail_b = unchk_b = 0
+    if mem_map_a is not None or mem_map_b is not None:
+        a2l_index: Optional[A2lLookupIndex] = (
+            build_a2l_lookup_index(a2l_data) if isinstance(a2l_data, dict) else None
+        )
+        if a2l_index is not None:
+            preload_definitions(
+                a2l_index,
+                [
+                    getattr(e, "symbol", None) or fn
+                    for e, fn in zip(entries, field_names)
+                ],
+            )
+        for index, (entry, fname) in enumerate(zip(entries, field_names), start=1):
+            exp_bytes = tuple(int(b) & 0xFF for b in entry.encoded_bytes)
+            n = len(exp_bytes)
+            actual_a = (
+                _extract_contiguous(mem_map_a, entry.address, n)
+                if mem_map_a is not None and n > 0
+                else None
+            )
+            actual_b = (
+                _extract_contiguous(mem_map_b, entry.address, n)
+                if mem_map_b is not None and n > 0
+                else None
+            )
+            if actual_a is None:
+                verdict_a = "UNCHECKABLE"
+                unchk_a += 1
+            elif actual_a == exp_bytes:
+                verdict_a = "PASS"
+                pass_a += 1
+            else:
+                verdict_a = "FAIL"
+                fail_a += 1
+            if actual_b is None:
+                verdict_b = "UNCHECKABLE"
+                unchk_b += 1
+            elif actual_b == exp_bytes:
+                verdict_b = "PASS"
+                pass_b += 1
+            else:
+                verdict_b = "FAIL"
+                fail_b += 1
+
+            meta: Optional[A2lMeta] = None
+            definition = None
+            if a2l_index is not None:
+                meta, definition = resolve_a2l_meta(
+                    a2l_index,
+                    symbol=getattr(entry, "symbol", None) or fname,
+                    address=entry.address,
+                    length=max(1, n),
+                )
+            exp_slice = exp_bytes[:_DIFF_BREAKDOWN_MAX_BYTES]
+            a_slice = (
+                actual_a[:_DIFF_BREAKDOWN_MAX_BYTES] if actual_a is not None else None
+            )
+            b_slice = (
+                actual_b[:_DIFF_BREAKDOWN_MAX_BYTES] if actual_b is not None else None
+            )
+            dec_exp = decode_bytes_multi_base(
+                exp_slice, definition, a2l_data=a2l_data, entry_address=entry.address
+            )
+            dec_a = (
+                decode_bytes_multi_base(
+                    a_slice, definition, a2l_data=a2l_data, entry_address=entry.address
+                )
+                if a_slice is not None
+                else None
+            )
+            dec_b = (
+                decode_bytes_multi_base(
+                    b_slice, definition, a2l_data=a2l_data, entry_address=entry.address
+                )
+                if b_slice is not None
+                else None
+            )
+            live_rows.append(
+                _CheckLiveRow(
+                    index=index,
+                    field_name=meta.symbol if meta is not None else fname,
+                    address=entry.address,
+                    expected_text=_format_multibase_compact(dec_exp),
+                    image_a_text=_format_multibase_compact(dec_a),
+                    verdict_a=verdict_a,
+                    image_b_text=_format_multibase_compact(dec_b),
+                    verdict_b=verdict_b,
+                    a2l_summary=_format_a2l_meta_summary(meta),
+                )
+            )
+
+    return _PreparedCheckAddendum(
+        spec_display=spec_display,
+        entry_count=len(entries),
+        declared_rows=tuple(declared),
+        live_rows=tuple(live_rows),
+        summary_a=(pass_a, fail_a, unchk_a),
+        summary_b=(pass_b, fail_b, unchk_b),
+    )
+
+
 def _check_addendum_lines(
     check_spec: ChangeDocument,
     check_spec_name: str,
-    symbol_addresses: Sequence[Tuple[int, str]],
+    symbol_addresses: Sequence[Tuple[int, ...]],
+    *,
+    mem_map_a: Optional[Dict[int, int]] = None,
+    mem_map_b: Optional[Dict[int, int]] = None,
+    a2l_data: Optional[dict] = None,
 ) -> List[str]:
-    """Build the check-spec addendum of the A2B diff report (LLR-010.2).
-
-    Summary:
-        Append the declared check fields to the emitted report — the batch-94
-        (US-003) "what does the report gain?" addendum. Every FILE-DERIVED
-        value (the spec file name, the artifact-resolved field names) escapes
-        through ``markdown_safety.md_safe`` (Mode A, the batch-19/62
-        ``report_addendum`` precedent); addresses and expected bytes are
-        derived integers, not file text. The no-apply doctrine is carried in
-        the section itself: ``0 byte changes — image never modified``.
-
-        The field NAME is resolved from the loaded artifact context by
-        address (the same ``_artifact_addresses_with_names`` membership the
-        run annotation uses): the v2 wire grammar pins the entry shape to
-        ``type``/``address``/``value``/``bytes`` (a name key would not
-        survive the shipped reader), so a declared field is named by the
-        A2L/MAC symbol at its address, falling back to a positional label
-        when no artifact names it.
-
-    Args:
-        check_spec (ChangeDocument): The loaded check spec (``kind ==
-            "check"``) — its entries are the declared fields.
-        check_spec_name (str): The bare spec file name (file-derived —
-            md_safe-scrubbed here).
-        symbol_addresses (Sequence[Tuple[int, str]]): The shared artifact
-            ``(address, name)`` pairs of :func:`generate_diff_report`.
-
-    Returns:
-        List[str]: Markdown lines, trailing blank included. An EMPTY spec
-            renders the header, the ``0 byte changes`` line and a
-            ``No declared fields.`` row — an empty addendum, never an error
-            (LLR-010.2's empty arm).
-
-    Dependencies:
-        Uses:
-            - md_safe (markdown_safety)
-        Used by:
-            - generate_diff_report
-    """
+    """Build the check-spec addendum of the A2B diff report (LLR-010.2, R-BE.14)."""
+    prepared = _prepare_check_addendum(
+        check_spec,
+        check_spec_name,
+        symbol_addresses,
+        mem_map_a=mem_map_a,
+        mem_map_b=mem_map_b,
+        a2l_data=a2l_data,
+    )
     out = ["## Checks", ""]
     name = (
         md_safe(check_spec_name, limit=120)
         if check_spec_name
         else "(unnamed check spec)"
     )
-    entries = check_spec.entries
     out.append(f"- Check spec: `{name}`")
     out.append(
-        f"- Declared fields: {len(entries)} "
+        f"- Declared fields: {prepared.entry_count} "
         f"(0 byte changes — image never modified)"
     )
     out.append("")
-    if not entries:
+    if not prepared.declared_rows:
         out.append("No declared fields.")
         out.append("")
         return out
-    names_by_address = {addr: nm for addr, nm in symbol_addresses}
+    # R-E3-2: preserve leading 6 lines + 4-column declared-fields table for TC-B94-16.
     out.append("| # | Field | Address | Expected |")
     out.append("|---|---|---|---|")
-    for index, entry in enumerate(entries, start=1):
-        field_name = names_by_address.get(entry.address)
-        if field_name is None:
-            field_name = f"entry {index}"
-        expected = " ".join(f"{byte:02X}" for byte in entry.encoded_bytes)
+    for row in prepared.declared_rows:
         out.append(
-            f"| {index} "
-            f"| {md_safe(field_name, limit=120)} "
-            f"| 0x{entry.address:08X} "
-            f"| {expected} |"
+            f"| {row.index} "
+            f"| {md_safe(row.field_name, limit=120)} "
+            f"| 0x{row.address:08X} "
+            f"| {row.expected_hex} |"
         )
     out.append("")
+    if prepared.live_rows:
+        pa, fa, ua = prepared.summary_a
+        pb, fb, ub = prepared.summary_b
+        out.extend(
+            [
+                "### Live A / B evaluation",
+                "",
+                f"- Image A: {pa} PASS / {fa} FAIL / {ua} UNCHECKABLE; "
+                f"Image B: {pb} PASS / {fb} FAIL / {ub} UNCHECKABLE",
+                "",
+                "| # | Field | Address | Expected (4-base) | Image A | Verdict A "
+                "| Image B | Verdict B | A2L |",
+                "|---|---|---|---|---|---|---|---|---|",
+            ]
+        )
+        for row in prepared.live_rows:
+            out.append(
+                f"| {row.index} "
+                f"| {md_safe(row.field_name, limit=120)} "
+                f"| 0x{row.address:08X} "
+                f"| {md_safe(row.expected_text, limit=240)} "
+                f"| {md_safe(row.image_a_text, limit=240)} "
+                f"| {row.verdict_a} "
+                f"| {md_safe(row.image_b_text, limit=240)} "
+                f"| {row.verdict_b} "
+                f"| {md_safe(row.a2l_summary, limit=240)} |"
+            )
+        out.append("")
     return out
 
 
@@ -1676,6 +2187,7 @@ def generate_diff_report(
     dest_input: Optional[str] = None,
     a2l_records: Optional[Sequence[dict]] = None,
     mac_records: Optional[Sequence[dict]] = None,
+    a2l_data: Optional[dict] = None,
     context_bytes: int = REPORT_CONTEXT_BYTES_DEFAULT,
     now_fn: Optional[NowFn] = None,
     provenance: Optional[BeforeAfterProvenance] = None,
@@ -1811,9 +2323,19 @@ def generate_diff_report(
         stem=filename_stem if filename_stem is not None else "diff-report",
     )
 
-    symbol_addresses = _artifact_addresses_with_names(
-        a2l_records
-    ) + _artifact_addresses_with_names(mac_records)
+    if a2l_data is not None:
+        a2l_source = (
+            a2l_records
+            if a2l_records is not None
+            else (a2l_data.get("tags") if isinstance(a2l_data, dict) else None)
+        )
+        symbol_addresses: Sequence[Tuple[int, ...]] = _artifact_spans_with_names(
+            a2l_source
+        ) + _artifact_spans_with_names(mac_records)
+    else:
+        symbol_addresses = _artifact_addresses_with_names(
+            a2l_records
+        ) + _artifact_addresses_with_names(mac_records)
 
     filtered_runs, filtered_entries, zero_runs, zero_entries = (
         _apply_report_filter(comparison, linkage_entries, report_filter)
@@ -1859,6 +2381,15 @@ def generate_diff_report(
         lines.extend(
             _run_table_lines(comparison, symbol_addresses, runs=filtered_runs)
         )
+        if a2l_data is not None:
+            active_runs = (
+                filtered_runs if filtered_runs is not None else comparison.runs
+            )
+            if active_runs:
+                breakdown_rows = _prepare_run_breakdown(
+                    active_runs, mem_map_a, mem_map_b, symbol_addresses, a2l_data
+                )
+                lines.extend(_a2l_run_breakdown_lines(breakdown_rows))
         lines.extend(
             _hex_windows_lines(
                 comparison, mem_map_a, mem_map_b, context_bytes,
@@ -1880,7 +2411,14 @@ def generate_diff_report(
         # after the run table / hex windows and the flow-change attribution,
         # independent of the run scope.
         lines.extend(
-            _check_addendum_lines(check_spec, check_spec_name, symbol_addresses)
+            _check_addendum_lines(
+                check_spec,
+                check_spec_name,
+                symbol_addresses,
+                mem_map_a=mem_map_a,
+                mem_map_b=mem_map_b,
+                a2l_data=a2l_data,
+            )
         )
 
     target = dest_dir / filename
@@ -2132,7 +2670,7 @@ def _html_stats(comparison: ComparisonResult) -> List[str]:
 
 def _html_run_rows(
     comparison: ComparisonResult,
-    symbol_addresses: Sequence[Tuple[int, str]],
+    symbol_addresses: Sequence[Tuple[int, ...]],
     runs: Optional[Sequence[DiffRun]] = None,
 ) -> List[str]:
     """
@@ -2184,105 +2722,75 @@ def _html_run_rows(
     return lines
 
 
-def _md_unescape(value: str) -> str:
-    """Reverse :func:`md_safe`'s escape pass for the HTML twin's display.
-
-    Summary:
-        :func:`md_safe` escapes every :data:`MD_ESCAPE` character with a
-        backslash prefix, backslash FIRST so no double-escape is possible.
-        The HTML addendum reuses the Markdown lines as its single content
-        source, then must present the RAW value — the md backslashes are
-        markup mechanics, not content. Reversing the pass in reverse order
-        (backslash LAST) is the exact inverse of the escape pass.
-
-    Args:
-        value (str): One md_safe-escaped line or cell.
-
-    Returns:
-        str: The raw value, ready for ``_esc`` / HTML embedding.
-    """
-    for ch in reversed(MD_ESCAPE):
-        value = value.replace("\\" + ch, ch)
-    return value
-
-
-#: Table-row splitter for :func:`_html_check_addendum`: a pipe is a column
-#: delimiter ONLY when not md-escaped — md_safe escapes every literal ``|`` as
-#: ``\\|``, so a lookbehind-guarded split cannot cut inside a cell value.
-_ROW_CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
-
-
 def _html_check_addendum(
     check_spec: ChangeDocument,
     check_spec_name: str,
-    symbol_addresses: Sequence[Tuple[int, str]],
+    symbol_addresses: Sequence[Tuple[int, ...]],
+    *,
+    mem_map_a: Optional[Dict[int, int]] = None,
+    mem_map_b: Optional[Dict[int, int]] = None,
+    a2l_data: Optional[dict] = None,
 ) -> List[str]:
-    """Build the HTML ``Checks`` addendum (LLR-010.2) — the md/html twin rule.
-
-    Summary:
-        The Markdown :func:`generate_diff_report` and this HTML generator must
-        carry the SAME check addendum with one content source — the md/html
-        pair-consistency rule the other sections follow structurally. This
-        helper therefore renders :func:`_check_addendum_lines`' output
-        line-by-line (header -> ``<h2>``, bullets -> ``<ul>``, the field table
-        -> ``<table>``, the empty arm -> ``<p>``) instead of re-deriving the
-        content, so a future content change lands in BOTH reports at once.
-        md-escaped values are unescaped back to the raw spelling and embedded
-        via ``_esc`` (HTML escaping is the HTML report's own safety control).
-
-    Args:
-        check_spec (ChangeDocument): The loaded check spec (as passed to
-            :func:`generate_diff_report`).
-        check_spec_name (str): The bare spec file name.
-        symbol_addresses (Sequence[Tuple[int, str]]): The shared artifact
-            ``(address, name)`` pairs.
-
-    Returns:
-        List[str]: HTML lines (no trailing blank).
-
-    Dependencies:
-        Uses:
-            - _check_addendum_lines / _md_unescape / _esc
-        Used by:
-            - generate_diff_report_html
-    """
-    md_lines = _check_addendum_lines(
-        check_spec, check_spec_name, symbol_addresses
+    """Build strictly well-formed HTML ``Checks`` addendum from structured rows (R-BE.14, R-E3-8)."""
+    prepared = _prepare_check_addendum(
+        check_spec,
+        check_spec_name,
+        symbol_addresses,
+        mem_map_a=mem_map_a,
+        mem_map_b=mem_map_b,
+        a2l_data=a2l_data,
     )
-    out: List[str] = []
-    in_list = False
-    in_table = False
-    for line in md_lines:
-        if line == "## Checks":
-            out.append("<h2>Checks</h2>")
-        elif line == "":
-            continue  # md structural blank — the HTML elements carry spacing
-        elif line.startswith("- "):
-            if not in_list:
-                out.append("<ul>")
-                in_list = True
-            out.append(f"<li>{_esc(_md_unescape(line[2:]))}</li>")
-        elif line.startswith("|"):
-            cells = [
-                cell.strip()
-                for cell in _ROW_CELL_SPLIT_RE.split(line.strip("|"))
+    out: List[str] = [
+        "<h2>Checks</h2>",
+        "<ul>",
+        f"<li>Check spec: <code>{_esc(_normalise(prepared.spec_display))}</code></li>",
+        f"<li>Declared fields: {prepared.entry_count} "
+        f"(0 byte changes \u2014 image never modified)</li>",
+        "</ul>",
+    ]
+    if not prepared.declared_rows:
+        out.append("<p>No declared fields.</p>")
+        return out
+    out.extend(
+        [
+            "<table>",
+            "<tr><th>#</th><th>Field</th><th>Address</th><th>Expected</th></tr>",
+        ]
+    )
+    for row in prepared.declared_rows:
+        out.append(
+            f"<tr><td>{row.index}</td>"
+            f"<td>{_esc(_normalise(row.field_name))}</td>"
+            f"<td>0x{row.address:08X}</td>"
+            f"<td>{_esc(row.expected_hex)}</td></tr>"
+        )
+    out.append("</table>")
+    if prepared.live_rows:
+        pa, fa, ua = prepared.summary_a
+        pb, fb, ub = prepared.summary_b
+        out.extend(
+            [
+                "<h3>Live A / B evaluation</h3>",
+                f"<p>Image A: {pa} PASS / {fa} FAIL / {ua} UNCHECKABLE; "
+                f"Image B: {pb} PASS / {fb} FAIL / {ub} UNCHECKABLE</p>",
+                "<table>",
+                "<tr><th>#</th><th>Field</th><th>Address</th>"
+                "<th>Expected (4-base)</th><th>Image A</th><th>Verdict A</th>"
+                "<th>Image B</th><th>Verdict B</th><th>A2L</th></tr>",
             ]
-            if all(set(cell) <= set("-: ") for cell in cells):
-                continue  # the md column-separator row has no HTML twin
-            if not in_table:
-                out.append("<table>")
-                in_table = True
-                tag = "th"
-            else:
-                tag = "td"
+        )
+        for row in prepared.live_rows:
             out.append(
-                f"<tr>{''.join(f'<{tag}>{_esc(_md_unescape(cell))}</{tag}>' for cell in cells)}</tr>"
+                f"<tr><td>{row.index}</td>"
+                f"<td>{_esc(_normalise(row.field_name))}</td>"
+                f"<td>0x{row.address:08X}</td>"
+                f"<td>{_esc(_normalise(row.expected_text))}</td>"
+                f"<td>{_esc(_normalise(row.image_a_text))}</td>"
+                f"<td>{_esc(row.verdict_a)}</td>"
+                f"<td>{_esc(_normalise(row.image_b_text))}</td>"
+                f"<td>{_esc(row.verdict_b)}</td>"
+                f"<td>{_esc(_normalise(row.a2l_summary))}</td></tr>"
             )
-        else:  # "No declared fields." and any future single-line paragraph
-            out.append(f"<p>{_esc(_md_unescape(line))}</p>")
-    if in_list:
-        out.append("</ul>")
-    if in_table:
         out.append("</table>")
     return out
 
@@ -2562,6 +3070,7 @@ def generate_diff_report_html(
     dest_input: Optional[str] = None,
     a2l_records: Optional[Sequence[dict]] = None,
     mac_records: Optional[Sequence[dict]] = None,
+    a2l_data: Optional[dict] = None,
     context_bytes: int = REPORT_CONTEXT_BYTES_DEFAULT,
     now_fn: Optional[NowFn] = None,
     provenance: Optional[BeforeAfterProvenance] = None,
@@ -2685,9 +3194,19 @@ def generate_diff_report_html(
         stem=filename_stem if filename_stem is not None else "diff-report",
     )
 
-    symbol_addresses = _artifact_addresses_with_names(
-        a2l_records
-    ) + _artifact_addresses_with_names(mac_records)
+    if a2l_data is not None:
+        a2l_source = (
+            a2l_records
+            if a2l_records is not None
+            else (a2l_data.get("tags") if isinstance(a2l_data, dict) else None)
+        )
+        symbol_addresses: Sequence[Tuple[int, ...]] = _artifact_spans_with_names(
+            a2l_source
+        ) + _artifact_spans_with_names(mac_records)
+    else:
+        symbol_addresses = _artifact_addresses_with_names(
+            a2l_records
+        ) + _artifact_addresses_with_names(mac_records)
 
     filtered_runs, filtered_entries, zero_runs, zero_entries = (
         _apply_report_filter(comparison, linkage_entries, report_filter)
@@ -2747,6 +3266,15 @@ def generate_diff_report_html(
         lines.extend(
             _html_run_rows(comparison, symbol_addresses, runs=filtered_runs)
         )
+        if a2l_data is not None:
+            active_runs = (
+                filtered_runs if filtered_runs is not None else comparison.runs
+            )
+            if active_runs:
+                breakdown_rows = _prepare_run_breakdown(
+                    active_runs, mem_map_a, mem_map_b, symbol_addresses, a2l_data
+                )
+                lines.extend(_html_a2l_run_breakdown(breakdown_rows))
         lines.extend(
             _html_hex_windows(
                 comparison, mem_map_a, mem_map_b, context_bytes,
@@ -2767,7 +3295,14 @@ def generate_diff_report_html(
         # source is the SHARED :func:`_check_addendum_lines`; only the
         # rendering differs (HTML form).
         lines.extend(
-            _html_check_addendum(check_spec, check_spec_name, symbol_addresses)
+            _html_check_addendum(
+                check_spec,
+                check_spec_name,
+                symbol_addresses,
+                mem_map_a=mem_map_a,
+                mem_map_b=mem_map_b,
+                a2l_data=a2l_data,
+            )
         )
     lines.extend(["</body>", "</html>"])
 

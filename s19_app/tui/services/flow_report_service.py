@@ -53,6 +53,7 @@ reports with linkify and raw HTML disabled regardless of document text.
 from __future__ import annotations
 
 import html
+from itertools import islice
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -95,7 +96,15 @@ from .flow_model import (
     build_default_report_facets,
 )
 from ..changes.model import DISPOSITION_APPLIED
-from .markdown_safety import MD_ESCAPE, TRUNCATION_MARKER, md_safe
+from .check_report_service import (
+    A2lLookupIndex,
+    A2lMeta,
+    build_a2l_lookup_index,
+    decode_bytes_multi_base,
+    preload_definitions,
+    resolve_a2l_meta,
+)
+from .markdown_safety import MD_ESCAPE, TRUNCATION_MARKER, _normalise, md_safe
 from .report_service import (
     REPORT_MAX_TOTAL_BYTES,
     REPORT_TIMESTAMP_FORMAT,
@@ -267,6 +276,7 @@ class FlowReportState:
     report_block: Optional[ReportBlock] = None
     upstream_blocks: Sequence[FlowBlock] = field(default_factory=tuple)
     paused: bool = False
+    a2l_data: Optional[dict] = None
 
 
 def _fmt_ranges(ranges: Optional[Sequence[Tuple[int, int]]]) -> str:
@@ -436,15 +446,67 @@ def _source_provenance_lines(
     return lines
 
 
+_FLOW_CHECK_DECODE_CAP = 4096
+
+
+def _format_flow_a2l_summary(meta: Optional[A2lMeta]) -> str:
+    """Format compact A2L explanation metadata for a flow check verdict row."""
+    if meta is None:
+        return "-"
+    parts: List[str] = []
+    if meta.description:
+        parts.append(meta.description)
+    if meta.datatype and meta.datatype != "-":
+        parts.append(f"{meta.datatype} ({meta.byte_order})")
+    if meta.formula:
+        parts.append(meta.formula)
+    if meta.unit and meta.unit not in (meta.formula or ""):
+        parts.append(f"unit={meta.unit}")
+    if meta.limits and meta.limits != "-":
+        parts.append(f"limits={meta.limits}")
+    return "; ".join(parts) if parts else "-"
+
+
+def _format_flow_multibase_value(
+    data: Optional[Sequence[int]],
+    definition,
+    a2l_data: Optional[dict],
+    entry_address: int,
+) -> str:
+    """Render Hex / Dec / Phys / Text for a flow check byte sequence (R-BE.14)."""
+    if data is None:
+        return "-"
+    sliced = tuple(int(b) & 0xFF for b in islice(data, _FLOW_CHECK_DECODE_CAP))
+    if not sliced:
+        return "(empty)"
+    dec = decode_bytes_multi_base(
+        sliced,
+        definition,
+        a2l_data=a2l_data,
+        entry_address=entry_address,
+    )
+    parts = [f"Hex: {dec.hex_str}", f"Dec: {dec.dec_str}"]
+    if dec.phys_str and dec.phys_str != "-":
+        parts.append(f"Phys: {dec.phys_str}")
+    if dec.utf8_str and dec.utf8_str != "-":
+        parts.append(f"Text: {dec.utf8_str}")
+    return "; ".join(parts)
+
+
 def _check_verdict_lines(
     state: FlowReportState,
     is_included,
     facet_on,
 ) -> List[str]:
-    """Build ``## Check verdicts`` for all included ``CheckBlock`` runs (R-FLOW-RPTB.9)."""
+    """Build ``## Check verdicts`` for all included ``CheckBlock`` runs (R-FLOW-RPTB.9, R-BE.14)."""
     active = [rec for rec in state.check_records if is_included(rec.block_index)]
     if not active:
         return []
+    a2l_index: Optional[A2lLookupIndex] = (
+        build_a2l_lookup_index(state.a2l_data)
+        if isinstance(state.a2l_data, dict)
+        else None
+    )
     lines = ["## Check verdicts", ""]
     for rec in active:
         blocked_clause = (
@@ -464,8 +526,23 @@ def _check_verdict_lines(
         )
         if show_table and rec.entries:
             show_bytes = facet_on(rec.block_index, BLOCK_CHECK, REPORT_FACET_BYTES)
+            enrich_a2l = show_bytes and a2l_index is not None
+            shown = list(rec.entries)[:MAX_REPORT_CHECK_ENTRIES_PER_BLOCK]
+            if enrich_a2l:
+                preload_definitions(
+                    a2l_index,
+                    [e.linkage_symbol for e in shown if e.linkage_symbol],
+                )
             lines.append("")
-            if show_bytes:
+            if enrich_a2l:
+                lines.extend(
+                    [
+                        "| Check | Document | Address | Length | Expected | Actual "
+                        "| Verdict | Symbol | A2L | Reason |",
+                        "|---|---|---|---|---|---|---|---|---|---|",
+                    ]
+                )
+            elif show_bytes:
                 lines.extend(
                     [
                         "| Check | Document | Address | Length | Expected | Actual "
@@ -480,7 +557,6 @@ def _check_verdict_lines(
                         "|---|---|---|---|---|---|---|",
                     ]
                 )
-            shown = list(rec.entries)[:MAX_REPORT_CHECK_ENTRIES_PER_BLOCK]
             doc_cell = _md_safe(rec.check_doc_ref)
             for entry in shown:
                 sym_cell = (
@@ -491,7 +567,40 @@ def _check_verdict_lines(
                 reason_raw = entry.reason_code or entry.reason
                 reason_cell = _md_safe(reason_raw) if reason_raw else "-"
                 length = entry.address_end - entry.address_start
-                if show_bytes:
+                if enrich_a2l:
+                    meta, definition = resolve_a2l_meta(
+                        a2l_index,
+                        symbol=entry.linkage_symbol or None,
+                        address=entry.address_start,
+                        length=max(1, length),
+                    )
+                    if meta is not None and sym_cell == "-":
+                        sym_cell = _md_safe(meta.symbol)
+                    exp_cell = _md_safe(
+                        _format_flow_multibase_value(
+                            entry.expected_bytes,
+                            definition,
+                            state.a2l_data,
+                            entry.address_start,
+                        )
+                    )
+                    act_cell = _md_safe(
+                        _format_flow_multibase_value(
+                            entry.actual_bytes,
+                            definition,
+                            state.a2l_data,
+                            entry.address_start,
+                        )
+                    )
+                    a2l_cell = _md_safe(_format_flow_a2l_summary(meta))
+                    lines.append(
+                        f"| #{rec.block_index + 1} | {doc_cell} "
+                        f"| 0x{entry.address_start:08X} | {length} "
+                        f"| {exp_cell} | {act_cell} "
+                        f"| {_md_safe(entry.result)} | {sym_cell} "
+                        f"| {a2l_cell} | {reason_cell} |"
+                    )
+                elif show_bytes:
                     exp_cell = _fmt_hex_bytes(entry.expected_bytes)
                     act_cell = _fmt_hex_bytes(entry.actual_bytes)
                     lines.append(
@@ -1151,6 +1260,11 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
     # 3. Check verdicts
     active_checks = [rec for rec in state.check_records if is_included(rec.block_index)]
     if active_checks:
+        a2l_index: Optional[A2lLookupIndex] = (
+            build_a2l_lookup_index(state.a2l_data)
+            if isinstance(state.a2l_data, dict)
+            else None
+        )
         chk_html = ["<h2>Check verdicts</h2>"]
         for rec in active_checks:
             chk_html.append(
@@ -1164,7 +1278,19 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
             )
             if show_table and rec.entries:
                 show_bytes = facet_on(rec.block_index, BLOCK_CHECK, REPORT_FACET_BYTES)
-                if show_bytes:
+                enrich_a2l = show_bytes and a2l_index is not None
+                shown = list(rec.entries)[:MAX_REPORT_CHECK_ENTRIES_PER_BLOCK]
+                if enrich_a2l:
+                    preload_definitions(
+                        a2l_index,
+                        [e.linkage_symbol for e in shown if e.linkage_symbol],
+                    )
+                    chk_html.append(
+                        "<table><thead><tr><th>Check</th><th>Document</th><th>Address</th>"
+                        "<th>Length</th><th>Expected</th><th>Actual</th><th>Verdict</th>"
+                        "<th>Symbol</th><th>A2L</th><th>Reason</th></tr></thead><tbody>"
+                    )
+                elif show_bytes:
                     chk_html.append(
                         "<table><thead><tr><th>Check</th><th>Document</th><th>Address</th>"
                         "<th>Length</th><th>Expected</th><th>Actual</th><th>Verdict</th>"
@@ -1175,13 +1301,52 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
                         "<table><thead><tr><th>Check</th><th>Document</th><th>Address</th>"
                         "<th>Length</th><th>Verdict</th><th>Symbol</th><th>Reason</th></tr></thead><tbody>"
                     )
-                shown = list(rec.entries)[:MAX_REPORT_CHECK_ENTRIES_PER_BLOCK]
                 for entry in shown:
                     sym = _h(entry.linkage_symbol) if entry.linkage_symbol else "-"
                     rsn_raw = entry.reason_code or entry.reason
                     rsn = _h(rsn_raw) if rsn_raw else "-"
                     length = entry.address_end - entry.address_start
-                    if show_bytes:
+                    if enrich_a2l:
+                        meta, definition = resolve_a2l_meta(
+                            a2l_index,
+                            symbol=entry.linkage_symbol or None,
+                            address=entry.address_start,
+                            length=max(1, length),
+                        )
+                        if entry.linkage_symbol:
+                            sym = _h(_normalise(entry.linkage_symbol))
+                        elif meta is not None:
+                            sym = _h(_normalise(meta.symbol))
+                        exp_html = _h(
+                            _normalise(
+                                _format_flow_multibase_value(
+                                    entry.expected_bytes,
+                                    definition,
+                                    state.a2l_data,
+                                    entry.address_start,
+                                )
+                            )
+                        )
+                        act_html = _h(
+                            _normalise(
+                                _format_flow_multibase_value(
+                                    entry.actual_bytes,
+                                    definition,
+                                    state.a2l_data,
+                                    entry.address_start,
+                                )
+                            )
+                        )
+                        a2l_html = _h(_normalise(_format_flow_a2l_summary(meta)))
+                        chk_html.append(
+                            f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.check_doc_ref)}</td>"
+                            f"<td class=\"mono\">0x{entry.address_start:08X}</td><td>{length}</td>"
+                            f"<td class=\"mono\">{exp_html}</td>"
+                            f"<td class=\"mono\">{act_html}</td>"
+                            f"<td>{_h(entry.result)}</td><td>{sym}</td>"
+                            f"<td>{a2l_html}</td><td>{rsn}</td></tr>"
+                        )
+                    elif show_bytes:
                         chk_html.append(
                             f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.check_doc_ref)}</td>"
                             f"<td class=\"mono\">0x{entry.address_start:08X}</td><td>{length}</td>"

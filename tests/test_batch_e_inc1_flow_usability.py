@@ -638,7 +638,8 @@ def test_r_be_5_load_and_save_flow_enter_preserves_single_click(tmp_path: Path) 
             app.push_screen(scr_click, lambda v: got_click.append(v))
             await settle(pilot, 3)
             items = list(scr_click.query("#flow_list ListItem"))
-            await pilot.click(items[1])
+            second_item = items[1]
+            await pilot.click(second_item)
             await settle(pilot, 2)
             assert type(app.screen).__name__ == "LoadFlowScreen", "Single-click must not dismiss LoadFlowScreen"
             scr_click.query_one("#flow_load_ok", Button).press()
