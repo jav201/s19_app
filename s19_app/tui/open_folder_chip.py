@@ -19,6 +19,7 @@ from textual.containers import Horizontal
 from textual.widget import Widget
 from textual.widgets import Button, Label
 
+from ..utils import safe_text
 from .services import folder_open_service
 from .services.folder_open_service import (
     CHIP_FAMILIES,
@@ -122,7 +123,7 @@ def folder_entry_state(app: "S19TuiApp", family: str) -> FolderEntryState:
     name = _glyphless(chip_label(family, target))
     if target is None:
         return FolderEntryState(name, None, True, TOOLTIP_NO_TARGET)
-    if target.exists():
+    if _target_exists(target):
         return FolderEntryState(name, target, False, None)
     if family == CHIP_FAMILY_SESSION:
         tooltip = TOOLTIP_PROJECT_MISSING
@@ -133,8 +134,47 @@ def folder_entry_state(app: "S19TuiApp", family: str) -> FolderEntryState:
     return FolderEntryState(name, target, True, tooltip)
 
 
+def _target_exists(target: Path) -> bool:
+    """
+    Summary:
+        Whether ``target`` exists, with a file-system error of the check
+        counted as missing (R-CHIP-001.23, .24; E5 F-12). On Python 3.11
+        ``Path.exists`` re-raises every ``OSError`` but ENOENT, ENOTDIR, EBADF
+        and ELOOP, so an unsearchable project or a dropped network share
+        would otherwise end the app on a window switch.
+
+    Args:
+        target (Path): The chip target to check.
+
+    Returns:
+        bool: ``True`` when the check succeeds and the path exists.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - ``Path.exists`` -> ``False`` on ``OSError``.
+
+    Dependencies:
+        Uses:
+            - pathlib.Path.exists
+        Used by:
+            - folder_entry_state, open_chip_target
+
+    Example:
+        >>> _target_exists(Path("/nonexistent"))
+        False
+    """
+    try:
+        return target.exists()
+    except OSError:
+        return False
+
+
 def _toast(app: "S19TuiApp", text: str, severity: str = "information") -> None:
-    """Post ``text`` as a plain-text toast and write it on the status line."""
+    """Post ``text`` as a plain-text toast and write it on the status line,
+    control characters removed (R-CHIP-001.25; E5 F-13)."""
+    text = safe_text(text).plain
     app.set_status(text)
     app.notify(text, severity=severity, markup=False)
 
@@ -169,7 +209,7 @@ def announce_no_target(app: "S19TuiApp", name: str) -> None:
     Example:
         >>> announce_no_target(app, "Open flows/")
     """
-    text = f"{name}: no active project \u2014 load a project first (p)."
+    text = safe_text(f"{name}: no active project \u2014 load a project first (p).").plain
     app.notify(text, severity="warning", markup=False)
     app.set_status(text)
 
@@ -224,7 +264,7 @@ def open_chip_target(app: "S19TuiApp", family: str) -> int:
     target = _resolve_family_target(app, family)
     if target is None:
         return 0
-    if not target.exists() and family != CHIP_FAMILY_SESSION:
+    if not _target_exists(target) and family != CHIP_FAMILY_SESSION:
         try:
             target = create_chip_home(
                 project_dir,

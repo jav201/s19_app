@@ -155,7 +155,7 @@ def _measure_panel(tmp_path, key: str, size):
         async with app.run_test(size=size) as pilot:
             await settle(pilot)
             await show_window(app, pilot, key)
-            panel = app.query_one("#" + PANELS[key])
+            panel = app.query_one(f"#{PANELS[key]}")
             out = {}
             app.set_focus(panel)
             await settle(pilot, 3)

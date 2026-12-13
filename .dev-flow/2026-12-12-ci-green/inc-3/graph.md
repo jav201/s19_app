@@ -74,19 +74,20 @@ examples: (T-11) name `Open flows/`, target `None`, dimmed `True`, tooltip `Load
 module: s19_app/tui/open_folder_chip.py
 
 folder_entry_state
-req: R-CHIP-001.1, R-CHIP-001.2, R-CHIP-001.4, R-CHIP-001.6, R-CHIP-001.12, R-CHIP-001.13, R-CHIP-001.14
+req: R-CHIP-001.1, R-CHIP-001.2, R-CHIP-001.4, R-CHIP-001.6, R-CHIP-001.12, R-CHIP-001.13, R-CHIP-001.14, R-CHIP-001.23
 in: S19TuiApp app; str family
 out: FolderEntryState state
-func: resolves the family's chip target from the app's project, work area and base folder (`resolve_chip_target`); name is `chip_label` without the glyph and its space; dimmed when the target is None or missing; tooltip `TOOLTIP_NO_TARGET` when None, `project folder is missing` for a missing session target, `no project — files are in the common folders` for a missing target with no project, `folder does not exist yet` for a missing target in a project, None when present
+func: resolves the family's chip target from the app's project, work area and base folder (`resolve_chip_target`); name is `chip_label` without the glyph and its space; dimmed when the target is None or missing; tooltip `TOOLTIP_NO_TARGET` when None, `project folder is missing` for a missing session target, `no project — files are in the common folders` for a missing target with no project, `folder does not exist yet` for a missing target in a project, None when present; an `OSError` from the existence check (E5 F-12) counts as missing, through `_target_exists`
 examples: (T-12) family `flows`, no project -> name `Open flows/`, target `None`, dimmed `True`, tooltip `Load or save a project to open its folder`
 examples: (T-13) family `patch`, project `proj1` with `patches` present -> name `Open patches/`, dimmed `False`, tooltip `None`
 examples: (T-14) family `patch`, project `proj1` without `patches` -> dimmed `True`, tooltip `folder does not exist yet`
 examples: (T-15) family `checks`, no project, no common `patches` folder -> name `Open patches/`, dimmed `True`, tooltip `no project — files are in the common folders`
 examples: (T-16) family `session`, the folder of project `proj1` removed -> name `Open session`, dimmed `True`, tooltip `project folder is missing`
+examples: (T-66) family `flows`, project `proj1`, the existence check raises `PermissionError` or `OSError(EIO)` -> dimmed `True`, tooltip `folder does not exist yet`, nothing raised
 module: s19_app/tui/open_folder_chip.py
 
 open_chip_target
-req: R-CHIP-001.3, R-CHIP-001.7, R-CHIP-001.8, R-CHIP-001.9, R-CHIP-001.10, R-CHIP-001.11, R-CHIP-001.19, R-CHIP-001.22
+req: R-CHIP-001.3, R-CHIP-001.7, R-CHIP-001.8, R-CHIP-001.9, R-CHIP-001.10, R-CHIP-001.11, R-CHIP-001.19, R-CHIP-001.22, R-CHIP-001.24, R-CHIP-001.25
 in: S19TuiApp app; str family
 out: int opens
 func: the press path moved out of the chip: resolve the target, create a missing one (never for session), refuse a target that is not a real folder inside the chip root, then make one call of `folder_open_service.open_folder_in_file_manager` with the resolved path the check accepted and a sink that writes the status line and posts the same text as a toast with markup off (E3 F-1: the status line is cut at the terminal width, the toast is not); a refusal is posted the same way as a warning toast; every failure lands on the status line; a None target returns `0` and opens nothing (the caller answers)
@@ -99,6 +100,8 @@ examples: (T-61) family `flows`, app base folder reached through a link above th
 examples: (T-19) family `flows`, folder creation raises `PermissionError("denied")` -> opens `0`, status `Failed to create folder: denied`
 examples: (T-20) family `patch`, the launcher raises `OSError("no file manager")` -> status `Failed to open folder: no file manager`, no traceback
 examples: (T-21) family `session`, project `proj1` -> opens `1` with the folder of `proj1`
+examples: (T-67) family `flows`, project folder `proj1` unsearchable (mode 000) -> the existence check counts as missing, creation raises, opens `0`, status starts `Failed to create folder:`, nothing raised
+examples: (T-68) family `flows`, `proj1/flows` a link to `proj1/evil\x1b]52;c;SEVMTE8=\x07\x1b[2J` -> opens `0`, the toast and status text equal the refusal format with the 0x1b and 0x07 characters removed; `_toast` scrubs with `safe_text(text).plain` (E5 F-13)
 module: s19_app/tui/open_folder_chip.py
 
 open_folder_in_file_manager
@@ -116,7 +119,7 @@ announce_no_target
 req: R-CHIP-001.16, R-CHIP-001.18, R-CHIP-001.19
 in: S19TuiApp app; str name
 out: None
-func: shows the toast `<name>: no active project — load a project first (p).` with severity warning and markup off (E3 F-6: the posted markup flag is asserted), then the same text on the status line
+func: shows the toast `<name>: no active project — load a project first (p).` with severity warning and markup off (E3 F-6: the posted markup flag is asserted), then the same text on the status line; the text is scrubbed with `safe_text(text).plain` first (E5 F-13)
 examples: (T-22) name `Open flows/` -> toast and last status `Open flows/: no active project — load a project first (p).`
 examples: (T-23) name `Open project folder` -> toast and last status `Open project folder: no active project — load a project first (p).`
 examples: (T-62) name `Open [b]x[/]` -> toast posted with markup `False`, text shows `[b]x[/]` literally

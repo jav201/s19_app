@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -949,3 +950,137 @@ def test_r_whelp_4_2_reports_help_chip_click_opens_the_reports_help(tmp_path, mo
     assert section == "reports"
     title = WINDOW_HELP_SECTIONS["reports"]["title"]
     assert any(title in row for row in painted)
+
+
+# --------------------------------------------------------------------------- #
+# R-CHIP-001.23 / .24 — an existence check that raises (E5 F-12)
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    "error",
+    (PermissionError(13, "Permission denied"), OSError(5, "Input/output error")),
+    ids=("eacces", "eio"),
+)
+def test_r_chip_001_23_existence_check_error_leaves_the_entry_dimmed(error, tmp_path, monkeypatch) -> None:
+    """R-CHIP-001.23/1-2: the existence check of the Flow Builder target
+    raises a file-system error on a window switch: the app keeps running, the
+    Flow Builder window is active and the folder entry carries ``-dimmed``.
+    (Before E5 F-12 the error left ``folder_entry_state`` and ended the app.)"""
+    base = isolate_home(tmp_path, monkeypatch)
+    PopenSpy(monkeypatch)
+    real_exists = Path.exists
+    raising = {"target": None}
+
+    def exists(path_self, *args, **kwargs):
+        if raising["target"] is not None and Path(path_self) == raising["target"]:
+            raise error
+        return real_exists(path_self, *args, **kwargs)
+
+    async def _drive():
+        app, project_dir = _project_app(base)
+        async with app.run_test(size=SIZE_WIDE, tooltips=True, notifications=True) as pilot:
+            await settle(pilot)
+            await load_project(app)
+            await show_window(app, pilot, "patch")
+            raising["target"] = project_dir / FLOWS_SUBDIR
+            monkeypatch.setattr(Path, "exists", exists)
+            app.action_show_screen("flow")
+            await settle(pilot, 6)
+            entry = folder_entry(app)
+            return app.is_running, app._active_screen_key, entry.has_class("-dimmed")
+
+    try:
+        outcome = asyncio.run(_drive())
+    except Exception as exc:  # the app ended on the error: the defect
+        outcome = ("raised", type(exc).__name__, str(exc))
+    assert outcome == (True, "flow", True), outcome
+
+
+@pytest.mark.skipif(os.name != "posix" or os.geteuid() == 0, reason="mode 000 needs a POSIX non-root user")
+def test_r_chip_001_24_press_with_an_unsearchable_project_reports_on_the_status(tmp_path, monkeypatch) -> None:
+    """R-CHIP-001.24/1: the project folder becomes unsearchable (mode 000)
+    after the load; a click on the Flow Builder entry keeps the app running,
+    writes a status starting ``Failed to create folder:`` and starts 0 file
+    managers."""
+    base = isolate_home(tmp_path, monkeypatch)
+    spy = PopenSpy(monkeypatch)
+    statuses = record_status(monkeypatch)
+    locked = {"dir": None}
+
+    async def _drive():
+        app, project_dir = _project_app(base, folders=())
+        async with app.run_test(size=SIZE_WIDE, tooltips=True, notifications=True) as pilot:
+            await settle(pilot)
+            await load_project(app)
+            await show_window(app, pilot, "flow")
+            spy.calls.clear()
+            del statuses[:]
+            locked["dir"] = project_dir
+            project_dir.chmod(0)
+            await click_entry(app, pilot)
+            return app.is_running
+
+    try:
+        try:
+            outcome = asyncio.run(_drive())
+        except Exception as exc:  # the app ended on the error: the defect
+            outcome = ("raised", type(exc).__name__, str(exc))
+    finally:
+        if locked["dir"] is not None:
+            locked["dir"].chmod(0o755)
+    assert outcome is True, outcome
+    assert any(s.startswith("Failed to create folder:") for s in statuses), statuses
+    assert spy.calls == [], spy.calls
+
+
+# --------------------------------------------------------------------------- #
+# R-CHIP-001.25 — control characters in a chip toast (E5 F-13)
+# --------------------------------------------------------------------------- #
+
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+@pytest.mark.skipif(os.name != "posix", reason="symlink and control-byte folder names are POSIX here")
+def test_r_chip_001_25_chip_toast_removes_control_characters(tmp_path, monkeypatch) -> None:
+    """R-CHIP-001.25/1: ``flows`` links to a folder whose name holds ESC, BEL
+    and an OSC 52 clipboard write; the refusal toast and its status line hold
+    0 control characters and equal the R-CHIP-001.9 format with them removed,
+    and 0 ESC bytes reach the painted strips at 120 x 34."""
+    base = isolate_home(tmp_path, monkeypatch)
+    spy = PopenSpy(monkeypatch)
+    notes = NotifySpy(monkeypatch)
+    statuses = record_status(monkeypatch)
+    hostile = "evil\x1b]52;c;SEVMTE8=\x07\x1b[2J\x1b[31mRED"
+
+    async def _drive():
+        app, project_dir = _project_app(base, folders=())
+        inside = project_dir / hostile
+        inside.mkdir()
+        os.symlink(inside, project_dir / FLOWS_SUBDIR, target_is_directory=True)
+        async with app.run_test(size=SIZE_WIDE, tooltips=True, notifications=True) as pilot:
+            await settle(pilot)
+            await load_project(app)
+            await show_window(app, pilot, "flow")
+            spy.calls.clear()
+            notes.posted.clear()
+            del statuses[:]
+            await click_entry(app, pilot)
+            await wait_until(pilot, lambda: bool(painted_toasts(app)), "no toast painted", timeout=5.0)
+            from textual.widgets._toast import Toast
+
+            strips = [row for toast in app.screen.query(Toast) for row in painted_rows(app, toast)]
+            return project_dir, strips
+
+    project_dir, strips = asyncio.run(_drive())
+    template = req_literals("R-CHIP-001.9")[0]
+    head, tail = template.split("<target>")
+    tail = tail.replace("<chip root name>", project_dir.name)
+    expected = _CONTROL.sub("", head + str((project_dir / hostile).resolve()) + tail)
+    posted = [n for n in notes.posted if n["message"].startswith(head)]
+    assert spy.calls == [], spy.calls
+    assert len(posted) == 1, notes.posted
+    assert _CONTROL.findall(posted[0]["message"]) == [], repr(posted[0]["message"])
+    assert posted[0]["message"] == expected, (posted[0]["message"], expected)
+    assert expected in statuses, statuses
+    assert not any("\x1b" in row or "\x07" in row for row in strips), strips

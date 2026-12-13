@@ -541,10 +541,9 @@ class ComposeScreensMixin:
             one ``CheckEditorPanel`` (batch-97: the ledger + REPORT FIELDS
             card, HLR-145) mounted as its own rail surface between Patch
             Editor and A2B Diff (the R-1 order). Batch-97 (LLR-148.5, D9 /
-            D10): a ``WindowSection`` whose ``titled_header`` carries the
-            ``?`` help chip and the ``📂 Open checks/`` chip under the
-            suffixed id ``#open_folder_checks_editor`` — the Checks screen
-            already mounts ``#open_folder_checks`` (LLR-148.4).
+            D10): a ``WindowSection``; since CI-green inc-3 (R-NAV-N1.14)
+            it mounts no header chip — the top-menu folder entry opens the
+            ``checks`` family and the help entry shows the window's help.
             The panel is presentational: its controls emit
             ``CheckEditorPanel.ActionRequested`` messages that
             ``on_check_editor_panel_action_requested`` routes — the write
