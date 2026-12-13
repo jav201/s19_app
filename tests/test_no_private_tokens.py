@@ -57,6 +57,17 @@ def text_bytes(data: bytes) -> bytes:
     return data
 
 
+_SEPARATORS = b"-._"
+
+
+def _separator_runs(word: bytes, lengths: set[int]) -> set[bytes]:
+    """Return every run of ``word`` bounded by its edges or a ``-``, ``.`` or
+    ``_``, keeping only the runs whose length is a listed token length."""
+    starts = [0] + [i + 1 for i, byte in enumerate(word) if byte in _SEPARATORS]
+    ends = [i for i, byte in enumerate(word) if byte in _SEPARATORS] + [len(word)]
+    return {word[i:j] for i in starts for j in ends if j - i in lengths}
+
+
 def find_forbidden_tokens(
     name: str, data: bytes, digests: dict[str, int]
 ) -> list[str]:
@@ -66,9 +77,13 @@ def find_forbidden_tokens(
     for lineno, line in enumerate(data.splitlines(), 1):
         for match in _WORD.finditer(line):
             word = match.group()
-            # A dotted or dashed word may hold the token as one part
-            # (``ssh user@host`` splits on ``@``; ``pytest-of-<user>`` does not).
-            parts = {word, *re.split(rb"[-]", word)}
+            # A dotted, dashed or underscored word may hold the token as one run of
+            # its parts (``ssh user@host`` splits on ``@``; ``pytest-of-<user>``,
+            # ``<host>.lan``, ``<user>_backup`` and ``DESKTOP-XXXX.lan`` do not):
+            # every run that starts and ends at a separator or the word's edge is
+            # checked, so a listed token that itself holds a dash is still found
+            # (CI-green inc-5 E5 F-1).
+            parts = _separator_runs(word, lengths)
             # A Windows path or a host name may carry the token in capitals.
             for part in parts | {p.lower() for p in parts}:
                 if len(part) in lengths and (
@@ -110,7 +125,9 @@ def test_the_scan_finds_a_listed_token_in_each_form() -> None:
     """Negative control: with a stand-in token listed, every spelling a record
     uses is reported, and an unlisted word is not."""
     token = b"zqfaketok"
-    digests = {hashlib.sha256(token).hexdigest(): len(token)}
+    # A listed token may itself hold a dash, as a default Windows host name does.
+    dashed = b"zq-fake-tok"
+    digests = {hashlib.sha256(token).hexdigest(): len(token), hashlib.sha256(dashed).hexdigest(): len(dashed)}
     text = b"\n".join(
         [
             b"ssh zqfaketok@host",
@@ -119,6 +136,16 @@ def test_the_scan_finds_a_listed_token_in_each_form() -> None:
             b"tmp/pytest-of-zqfaketok/x",
             b"clean line zqfaketoken",
             b"C:\\Users\\ZqFakeTok\\x",
+            # CI-green inc-5 E5 F-1: a host name with its domain, an mDNS name,
+            # and an account joined by underscores are one word to the scan.
+            b"ping zqfaketok.local",
+            b"ssh me@zqfaketok.example.org",
+            b"backup_zqfaketok_x",
+            b"clean zqfaketokx.lan and zq_faketok",
+            b"ping zq-fake-tok.lan",
+            b"backup_zq-fake-tok_x",
+            b"ssh me@zq-fake-tok.example.org",
+            b"clean zq-fake-toky.lan and x-zq-fake",
         ]
     )
     assert find_forbidden_tokens("f.txt", text, digests) == [
@@ -127,6 +154,12 @@ def test_the_scan_finds_a_listed_token_in_each_form() -> None:
         "f.txt:3",
         "f.txt:4",
         "f.txt:6",
+        "f.txt:7",
+        "f.txt:8",
+        "f.txt:9",
+        "f.txt:11",
+        "f.txt:12",
+        "f.txt:13",
     ]
 
 

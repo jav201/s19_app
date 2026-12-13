@@ -1,0 +1,4 @@
+# E5 F-1 re-read RED: a listed token holding a dash, joined by '.', '_' or a domain (tree: the first F-1 fix, split on '-._')
+E   AssertionError: assert ['f.txt:1', '...f.txt:7', ...] == ['f.txt:1', '...f.txt:7', ...]
+FAILED tests/test_no_private_tokens.py::test_the_scan_finds_a_listed_token_in_each_form
+1 failed in 0.02s

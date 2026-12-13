@@ -1294,6 +1294,12 @@ def test_r_doc_archive_4_3_scan_reports_a_listed_account():
     assert listed == ["local account or host name: line 2"], listed
     assert _local_identity_hits(text, {}) == []
     assert _local_identity_hits(text) == _local_identity_hits(text, FORBIDDEN_DIGESTS)
+    # CI-green inc-5 E5 F-1: the token joined to a domain or by underscores is still reported.
+    joined = "ping " + _PLANTED_ACCOUNT + ".lan\nbackup_" + _PLANTED_ACCOUNT + "_x\n"
+    assert _local_identity_hits(joined, _PLANTED_ACCOUNT_DIGESTS) == [
+        "local account or host name: line 1",
+        "local account or host name: line 2",
+    ]
 
 
 # CI-green inc-5 (R-TST.219): the machines the archive scan's verdict must not

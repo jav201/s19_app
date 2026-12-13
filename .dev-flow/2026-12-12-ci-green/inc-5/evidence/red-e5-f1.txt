@@ -1,0 +1,8 @@
+# E5 F-1 RED: the scan splits a word only on '-' (tree c09dc51ed + the two new negative-control lines)
+E   AssertionError: assert ['f.txt:1', '...4', 'f.txt:6'] == ['f.txt:1', '...f.txt:7', ...]
+<home>/Github/s19_app/tests/test_no_private_tokens.py:130: AssertionError: assert ['f.txt:1', '...4', 'f.txt:6'] == ['f.txt:1', '...f.txt:7', ...]
+E   AssertionError: assert [] == ['local accou...name: line 2']
+<home>/Github/s19_app/tests/test_b101_doc_hygiene.py:1299: AssertionError: assert [] == ['local accou...name: line 2']
+FAILED tests/test_no_private_tokens.py::test_the_scan_finds_a_listed_token_in_each_form
+FAILED tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_3_scan_reports_a_listed_account
+2 failed in 0.09s
