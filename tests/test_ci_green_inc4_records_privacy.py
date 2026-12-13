@@ -4,123 +4,90 @@ The repository is public, so no tracked text file of the records folder
 (`.dev-flow/` as `git ls-files` lists it) may hold an operator account's home
 path or pytest temp folder (R-HYG.9) or an operator name (R-HYG.10).
 
-The operator names are read at run time from the operating system: the login
-account from the user database (`pwd`), the host name from the socket layer.
-They are never read from the home folder's name (a `HOME` ending in a common
-word such as `home` would otherwise become a "name" and flood the sweep) and
-never written into this file. The public runner account `runner` is excluded.
-The one name written here is the account of batch-100's WSL runs: it is the
-repository owner's public handle, present in every GitHub link, so only its two
-path forms are read, never its bare name.
+The operator accounts and names are the tokens the repository's private-token
+law lists by sha256 digest and length (`tests/test_no_private_tokens.py`,
+`FORBIDDEN_DIGESTS`); the tokens themselves are never written here. Nothing is
+read from the machine that runs the check (its login, host name or home
+folder), so the verdict is the same on the operator's machine, on the public
+runner and under any `HOME` (CI-green inc-4 E5 F-2, F-3). The one name written
+here is the account of batch-100's WSL runs: it is the repository owner's public
+handle, present in every GitHub link, so only its path forms are read, never its
+bare name.
 
-The matching rules are tested on tmp fixtures, with names given by the test,
-independently of the real records; the two law guards sweep the real folder.
+Every tracked file is read; none is skipped (E5 F-5). A UTF-16 file is decoded
+through its byte order mark, and anything else is read as bytes, where an ASCII
+token appears as it is in UTF-8 and in every 8-bit encoding (E5 F-1).
+
+The matching rules are tested on tmp fixtures with stand-in tokens, independently
+of the real records; the two law guards sweep the real folder.
 """
 
 from __future__ import annotations
 
-import os
+import functools
+import hashlib
 import re
-import socket
 import subprocess
 from pathlib import Path
 
 import pytest
 
-try:  # POSIX user database; absent on Windows.
-    import pwd
-except ImportError:  # pragma: no cover - exercised only off POSIX
-    pwd = None  # type: ignore[assignment]
+from tests.test_no_private_tokens import FORBIDDEN_DIGESTS, text_bytes
 
 REPO = Path(__file__).resolve().parents[1]
 RECORDS = ".dev-flow"
 
-#: The account of batch-100's WSL runs (`fix-3` evidence); its bare name is the
-#: owner's public handle, so only its home path and pytest temp folder are leaks.
+#: The account of batch-100's WSL runs (`fix-3` evidence): the repository
+#: owner's public handle, so only its path forms are operator forms.
 WSL_ACCOUNT = "jav201"
-
-#: The GitHub runner image's public account: its home is the allowed path.
-PUBLIC_RUNNER_ACCOUNT = "runner"
 
 HOME_FORM = "home path of an operator account"
 TEMP_FORM = "pytest temp folder of an operator account"
 NAME_FORM = "operator name"
 
-_TAIL = r"(?![A-Za-z0-9._-])"
+# A home folder in the Linux, macOS, Windows and WSL-share spellings, then the
+# account word; or a pytest temp folder, then the account word.
+_PATH = re.compile(rb"(?:(/home/|/Users/|\\Users\\|\\home\\)|(pytest-of-))([A-Za-z0-9_.-]+)")
+_WORD = re.compile(rb"[A-Za-z0-9_.-]+")
 
 
-def _short(value: str | None) -> str | None:
-    """The first dot-separated label of a name, kept when 3+ chars long."""
-    if not value:
-        return None
-    short = value.split(".")[0]
-    return short if len(short) >= 3 else None
+def _listed(word: bytes, digests: dict[str, int], lengths: frozenset[int]) -> bool:
+    return len(word) in lengths and hashlib.sha256(word).hexdigest() in digests
 
 
-def login_account() -> str | None:
-    """The login account of this process, from the OS user database."""
-    if pwd is not None:
-        return pwd.getpwuid(os.getuid()).pw_name
-    try:  # pragma: no cover - off POSIX
-        return os.getlogin()
-    except OSError:  # pragma: no cover
-        return None
-
-
-def operator_names() -> dict[str, set[str]]:
-    """The operator accounts (path forms) and operator names (bare word).
-
-    Returns ``{"accounts": {...}, "names": {...}}``: the login account is both
-    an account and a name; the host name is a name only; the WSL account is an
-    account only. ``runner`` is never either, and nothing is read from ``HOME``.
-    """
-    excluded = {PUBLIC_RUNNER_ACCOUNT, WSL_ACCOUNT.lower()}
-    login = _short(login_account())
-    host = _short(socket.gethostname())
-    names = {n for n in (login, host) if n and n.lower() not in excluded}
-    accounts = {login} if login and login.lower() not in excluded else set()
-    accounts.add(WSL_ACCOUNT)
-    return {"accounts": accounts, "names": names}
+def _account_of(word: bytes, digests: dict[str, int], lengths: frozenset[int], wsl: bytes) -> bool:
+    """True when the word after a home or temp prefix is an operator account:
+    listed by digest, or the WSL account (a sentence's closing dot is not part
+    of it)."""
+    for part in {word, word.rstrip(b".")}:
+        if part.lower() == wsl or _listed(part, digests, lengths) or _listed(part.lower(), digests, lengths):
+            return True
+    return False
 
 
 def records_identity_sweep(
-    root: Path, tracked: list[str], names: set[str], accounts: set[str]
+    repo: Path, files: list[str], digests: dict[str, int], wsl_account: str = WSL_ACCOUNT
 ) -> list[str]:
-    """``<file>: <form>`` for each leak in each listed text file under root.
-
-    A home path ``/home/<a>`` or a pytest temp folder ``pytest-of-<a>`` of an
-    account ``<a>`` is one hit of its path form (R-HYG.9); each word-bounded
-    operator name is one ``operator name`` hit (R-HYG.10), inside a path too:
-    the login account's home path holds its name, and R-HYG.10 forbids the
-    name in any form. A file holding a NUL byte or not decoding as UTF-8 is
-    not text and is skipped. Matching ignores case.
-    """
-    path_forms = []
-    for account in sorted(accounts):
-        escaped = re.escape(account)
-        path_forms.append((HOME_FORM, re.compile(rf"/home/{escaped}{_TAIL}", re.I)))
-        path_forms.append((TEMP_FORM, re.compile(rf"pytest-of-{escaped}{_TAIL}", re.I)))
-    name_forms = [
-        re.compile(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])", re.I)
-        for name in sorted(names)
-    ]
+    """`<file>: <form>` for every operator path form (R-HYG.9) and every word
+    that is a listed token (R-HYG.10) in the files, each read through
+    `text_bytes`; the WSL account's bare name is never a hit."""
+    wsl = wsl_account.encode("ascii")
+    lengths = frozenset(digests.values())
     hits: list[str] = []
-    for rel in sorted(tracked):
-        path = root / rel
+    for rel in files:
+        path = repo / rel
         if not path.is_file():
             continue
-        data = path.read_bytes()
-        if b"\x00" in data:
-            continue
-        try:
-            text = data.decode("utf-8")
-        except UnicodeDecodeError:
-            continue
-        for form, pattern in path_forms:
-            found = pattern.findall(text)
-            hits += [f"{rel}: {form}"] * len(found)
-        for pattern in name_forms:
-            hits += [f"{rel}: {NAME_FORM}"] * len(pattern.findall(text))
+        data = text_bytes(path.read_bytes())
+        for line in data.splitlines():
+            for match in _PATH.finditer(line):
+                if _account_of(match.group(3), digests, lengths, wsl):
+                    hits.append(f"{rel}: {HOME_FORM if match.group(1) else TEMP_FORM}")
+            for match in _WORD.finditer(line):
+                word = match.group()
+                parts = {word, *word.split(b"-")}
+                if any(_listed(part, digests, lengths) for part in parts | {part.lower() for part in parts}):
+                    hits.append(f"{rel}: {NAME_FORM}")
     return hits
 
 
@@ -134,11 +101,11 @@ def tracked_records(repo: Path) -> list[str]:
     return [p for p in listed.split("\0") if p]
 
 
+@functools.lru_cache(maxsize=1)
 def _sweep_records() -> list[str]:
     tracked = tracked_records(REPO)
-    assert tracked, f"git lists no tracked file under {RECORDS} in {REPO}"
-    who = operator_names()
-    return records_identity_sweep(REPO, tracked, who["names"], who["accounts"])
+    assert len(tracked) > 1000, f"git lists only {len(tracked)} records under {RECORDS}: the sweep would be vacuous"
+    return records_identity_sweep(REPO, tracked, FORBIDDEN_DIGESTS)
 
 
 def _summary(hits: list[str]) -> str:
@@ -150,150 +117,116 @@ def _summary(hits: list[str]) -> str:
 
 
 def test_r_hyg_9_records_folder_holds_no_operator_home_or_temp_path() -> None:
-    """R-HYG.9: 0 home paths and 0 pytest temp folders of an operator account
-    in every tracked text file of the records folder."""
-    hits = [h for h in _sweep_records() if not h.endswith(f": {NAME_FORM}")]
+    """R-HYG.9/1: no tracked record holds an operator home path or temp folder."""
+    hits = [h for h in _sweep_records() if h.endswith((HOME_FORM, TEMP_FORM))]
     assert hits == [], _summary(hits)
 
 
 def test_r_hyg_10_records_folder_holds_no_operator_name() -> None:
-    """R-HYG.10: 0 operator names, in any form, in every tracked text file of
-    the records folder."""
-    hits = [h for h in _sweep_records() if h.endswith(f": {NAME_FORM}")]
+    """R-HYG.10/1: no tracked record holds an operator name."""
+    hits = [h for h in _sweep_records() if h.endswith(NAME_FORM)]
     assert hits == [], _summary(hits)
 
 
-# --- the matching rules, on tmp fixtures with given names --------------------
+# --- the matching rules on fixtures -----------------------------------------
 
-_ACCOUNT = "opacct"  # a stand-in account; never a real one
-_HOST = "opbox"  # a stand-in host name
-
-
-def _write(root: Path, rel: str, content: bytes) -> str:
-    path = root / rel
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(content)
-    return rel
+_TOKEN = b"opacctzq"  # a stand-in listed account; never a real one
+_DIGESTS = {hashlib.sha256(_TOKEN).hexdigest(): len(_TOKEN)}
+_WSL = "wslhandle"  # a stand-in WSL account
 
 
-def _fixture_sweep(root: Path, files: dict[str, bytes]) -> list[str]:
-    tracked = [_write(root, rel, data) for rel, data in files.items()]
-    return records_identity_sweep(
-        root, tracked, names={_ACCOUNT, _HOST}, accounts={_ACCOUNT, WSL_ACCOUNT}
-    )
+def _sweep(root: Path, files: dict[str, bytes]) -> list[str]:
+    for rel, content in files.items():
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+    return records_identity_sweep(root, sorted(files), _DIGESTS, _WSL)
 
 
-def test_r_hyg_9_home_path_of_the_login_account_is_one_hit(tmp_path: Path) -> None:
-    """T-9: `cd /home/<account>/Github/s19_app` -> 1 home-path hit; the same
-    text names the login account, so it is also 1 operator-name hit."""
-    rel = ".dev-flow/b/run.txt"
-    hits = _fixture_sweep(tmp_path, {rel: f"cd /home/{_ACCOUNT}/Github/s19_app\n".encode()})
-    assert [h for h in hits if not h.endswith(f": {NAME_FORM}")] == [f"{rel}: {HOME_FORM}"]
-    assert hits == [f"{rel}: {HOME_FORM}", f"{rel}: {NAME_FORM}"]
+def test_r_hyg_9_every_home_spelling_and_the_temp_folder_of_a_listed_account(tmp_path: Path) -> None:
+    """R-HYG.9/2 (T-9): the Linux, macOS, Windows and WSL-share home spellings and the pytest temp folder of a
+    listed account are each one path hit on their file; the account word is also an R-HYG.10 name hit."""
+    lines = {
+        "a.txt": b"cd /home/opacctzq/Github/s19_app\n",
+        "b.txt": b"/Users/opacctzq/work\n",
+        "c.txt": b"C:\\Users\\opacctzq\\Github\n",
+        "d.txt": b"\\\\wsl.localhost\\Ubuntu\\home\\opacctzq\\x\n",
+        "e.txt": b"/tmp/pytest-of-opacctzq/pytest-3/test_x0\n",
+    }
+    hits = _sweep(tmp_path, lines)
+    paths = sorted(h for h in hits if not h.endswith(NAME_FORM))
+    assert paths == [f"{c}.txt: {HOME_FORM}" for c in "abcd"] + [f"e.txt: {TEMP_FORM}"], paths
+    assert sorted(h for h in hits if h.endswith(NAME_FORM)) == [f"{r}.txt: {NAME_FORM}" for r in "abcde"]
 
 
-def test_r_hyg_9_pytest_temp_folder_of_the_login_account_is_one_hit(tmp_path: Path) -> None:
-    """T-9: `/tmp/pytest-of-<account>/pytest-3` -> 1 temp-folder hit (and the
-    login account's name inside it, 1 operator-name hit)."""
-    rel = ".dev-flow/b/run.txt"
-    hits = _fixture_sweep(tmp_path, {rel: f"/tmp/pytest-of-{_ACCOUNT}/pytest-3\n".encode()})
-    assert [h for h in hits if not h.endswith(f": {NAME_FORM}")] == [f"{rel}: {TEMP_FORM}"]
-    assert hits == [f"{rel}: {TEMP_FORM}", f"{rel}: {NAME_FORM}"]
-
-
-def test_r_hyg_9_both_path_forms_of_the_wsl_account_are_hits(tmp_path: Path) -> None:
-    """The WSL account's home path and temp folder are hits (fix-3 evidence)."""
-    rel = ".dev-flow/b/wsl.txt"
-    text = f"/home/{WSL_ACCOUNT}/s19_app\n/tmp/pytest-of-{WSL_ACCOUNT}/pytest-1\n"
-    hits = _fixture_sweep(tmp_path, {rel: text.encode()})
-    assert sorted(hits) == sorted([f"{rel}: {HOME_FORM}", f"{rel}: {TEMP_FORM}"])
+def test_r_hyg_9_the_wsl_account_path_forms_are_hits_and_its_bare_name_is_not(tmp_path: Path) -> None:
+    """R-HYG.9/3: the WSL account's home path (also at a sentence end and on the WSL share) and temp folder are
+    path hits; its bare name in a link is no hit of either law."""
+    hits = _sweep(tmp_path, {
+        "w.txt": b"ran in /home/wslhandle.\n\\\\wsl$\\Ubuntu\\home\\wslhandle\\s19\n/tmp/pytest-of-wslhandle/p0\n",
+        "link.md": b"https://github.com/wslhandle/s19_app by wslhandle\n",
+    })
+    assert hits == [f"w.txt: {HOME_FORM}", f"w.txt: {HOME_FORM}", f"w.txt: {TEMP_FORM}"], hits
 
 
 def test_r_hyg_9_allowed_forms_are_not_hits(tmp_path: Path) -> None:
-    """T-10: the runner's home, the redacted forms and `/home/end` -> 0 hits;
-    the WSL account's bare name (a GitHub link) is not a hit either."""
-    text = (
-        "/home/runner/work\n<home>/Github\npytest-of-<user>\n/home/end\n"
-        f"https://github.com/{WSL_ACCOUNT}/s19_app\n"
-        f"/home/{_ACCOUNT}x/other\n"
-    )
-    assert _fixture_sweep(tmp_path, {".dev-flow/b/ok.md": text.encode()}) == []
+    """R-HYG.9/4 (T-10): the public runner, the placeholders, prose `/home/end` and an unlisted account are no hits."""
+    hits = _sweep(tmp_path, {
+        "ok.txt": b"/home/runner/work <home>/Github pytest-of-<user> /home/end /home/Python /home/opacctzqx\n",
+    })
+    assert hits == [], hits
 
 
-def test_r_hyg_9_binary_and_non_utf8_files_are_skipped(tmp_path: Path) -> None:
-    """A file holding a NUL byte or not decoding as UTF-8 is not text."""
-    leak = f"/home/{_ACCOUNT}/x".encode()
-    files = {
-        ".dev-flow/b/blob.bin": leak + b"\x00",
-        ".dev-flow/b/latin1.txt": leak + b"\xe9\xff",
-        ".dev-flow/b/text.txt": leak,
-    }
-    assert _fixture_sweep(tmp_path, files) == [
-        f".dev-flow/b/text.txt: {HOME_FORM}",
-        f".dev-flow/b/text.txt: {NAME_FORM}",
-    ]
+@pytest.mark.parametrize("encoding", ["utf-16-le", "utf-16-be"])
+def test_r_hyg_9_a_utf16_record_is_read_through_its_byte_order_mark(tmp_path: Path, encoding: str) -> None:
+    """R-HYG.9/5 (E5 F-1): a UTF-16 record, as a Windows shell redirect writes it, is read: its home path and
+    name are hits."""
+    bom = b"\xff\xfe" if encoding == "utf-16-le" else b"\xfe\xff"
+    hits = _sweep(tmp_path, {"w.txt": bom + "ok\r\nC:\\Users\\opacctzq\\x\r\n".encode(encoding)})
+    assert hits == [f"w.txt: {HOME_FORM}", f"w.txt: {NAME_FORM}"], hits
 
 
-def test_r_hyg_10_operator_name_and_host_name_are_hits(tmp_path: Path) -> None:
-    """T-15's line `ran by <account> on Python 3.11` -> 1 name hit; the host
-    name word-bounded -> 1 name hit; a longer word holding it -> 0."""
-    rel = ".dev-flow/b/note.md"
-    text = f"ran by {_ACCOUNT} on Python 3.11\nhost {_HOST.upper()}\n{_HOST}s and x{_ACCOUNT}\n"
-    hits = _fixture_sweep(tmp_path, {rel: text.encode()})
-    assert hits == [f"{rel}: {NAME_FORM}", f"{rel}: {NAME_FORM}"]
+def test_r_hyg_9_no_record_is_skipped_for_its_encoding(tmp_path: Path) -> None:
+    """R-HYG.9/6 (E5 F-5): a cp1252 record and a record holding a NUL byte are read, not skipped."""
+    hits = _sweep(tmp_path, {
+        "cp.txt": "caf\u00e9 /home/opacctzq/x\n".encode("cp1252"),
+        "nul.txt": b"a\x00b /home/opacctzq/y\n",
+    })
+    assert sorted(h for h in hits if h.endswith(HOME_FORM)) == [f"cp.txt: {HOME_FORM}", f"nul.txt: {HOME_FORM}"]
 
 
 def test_r_hyg_9_only_files_git_tracks_are_swept(tmp_path: Path) -> None:
-    """The guard reads what `git ls-files -- .dev-flow` lists: an untracked or
-    out-of-folder file is not read; a tracked one is."""
-    leak = f"cd /home/{_ACCOUNT}/s19_app\n".encode()
-    _write(tmp_path, ".dev-flow/b/tracked.txt", leak)
-    _write(tmp_path, ".dev-flow/b/untracked.txt", leak)
-    _write(tmp_path, "docs/outside.txt", leak)
-    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(git + ["init", "-q"], check=True)
-    subprocess.run(git + ["add", ".dev-flow/b/tracked.txt", "docs/outside.txt"], check=True)
-    tracked = tracked_records(tmp_path)
-    assert tracked == [".dev-flow/b/tracked.txt"]
-    hits = records_identity_sweep(tmp_path, tracked, set(), {_ACCOUNT})
-    assert hits == [f".dev-flow/b/tracked.txt: {HOME_FORM}"]
+    """R-HYG.9/7: an untracked record is not in the swept list."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / RECORDS).mkdir()
+    (tmp_path / RECORDS / "tracked.txt").write_bytes(b"clean\n")
+    (tmp_path / RECORDS / "untracked.txt").write_bytes(b"/home/opacctzq/x\n")
+    subprocess.run(["git", "-C", str(tmp_path), "add", f"{RECORDS}/tracked.txt"], check=True)
+    files = tracked_records(tmp_path)
+    assert files == [f"{RECORDS}/tracked.txt"]
+    assert records_identity_sweep(tmp_path, files, _DIGESTS, _WSL) == []
 
 
-def test_r_hyg_9_names_are_not_read_from_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """T-11: with `HOME` (and `USER`) a folder named `home`, `home` is neither
-    an account nor a name; the names come from the user database and socket."""
-    fake_home = tmp_path / "home"
-    fake_home.mkdir()
-    monkeypatch.setenv("HOME", str(fake_home))
-    monkeypatch.setenv("USER", "home")
-    monkeypatch.setenv("USERNAME", "home")
-    who = operator_names()
-    assert "home" not in {n.lower() for n in who["names"] | who["accounts"]}
-    expected_login = _short(login_account())
-    if expected_login and expected_login.lower() not in {PUBLIC_RUNNER_ACCOUNT, WSL_ACCOUNT.lower()}:
-        assert expected_login in who["names"] and expected_login in who["accounts"]
-    host = _short(socket.gethostname())
-    if host and host.lower() not in {PUBLIC_RUNNER_ACCOUNT, WSL_ACCOUNT.lower()}:
-        assert host in who["names"] and host not in who["accounts"]
-    leak = "/home/end and home and <home>/x\n".encode()
-    tracked = [_write(tmp_path, ".dev-flow/b/h.txt", leak)]
-    assert records_identity_sweep(tmp_path, tracked, who["names"], who["accounts"]) == []
+def test_r_hyg_10_a_listed_name_is_a_hit_alone_and_in_a_dashed_word(tmp_path: Path) -> None:
+    """R-HYG.10/2: a listed name alone, after `@` in another case and inside a dashed word is a name hit (and a
+    capitalised Windows home path a path hit); a longer word holding it is not."""
+    hits = _sweep(tmp_path, {"n.txt": b"ran by opacctzq\nssh OpAcctZq@box\nbox-opacctzq-1\nopacctzqx\n"})
+    assert hits == [f"n.txt: {NAME_FORM}"] * 3, hits
+    assert _sweep(tmp_path, {"u.txt": b"C:\\Users\\OPACCTZQ\\x\n"}) == [f"u.txt: {HOME_FORM}", f"u.txt: {NAME_FORM}"]
 
 
-def test_r_hyg_10_runner_and_wsl_account_are_never_bare_names(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A run as `runner` adds no account and no name; a run whose login is the
-    WSL account keeps only that account's path forms."""
+def test_r_hyg_10_the_verdict_reads_nothing_from_the_running_machine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R-HYG.10/3 (T-11, E5 F-2/F-3): with HOME a folder named `home`, USER and LOGNAME a common word, and the user
+    database and host name answering common words, the sweep of a record full of those words finds nothing."""
+    import os
+    import socket
 
-    class _Entry:
-        def __init__(self, name: str) -> None:
-            self.pw_name = name
-
-    if pwd is None:  # pragma: no cover
-        pytest.skip("POSIX user database absent")
-    monkeypatch.setattr(socket, "gethostname", lambda: "box.example.org")
-    monkeypatch.setattr(pwd, "getpwuid", lambda uid: _Entry(PUBLIC_RUNNER_ACCOUNT))
-    who = operator_names()
-    assert who == {"accounts": {WSL_ACCOUNT}, "names": {"box"}}
-    monkeypatch.setattr(pwd, "getpwuid", lambda uid: _Entry(WSL_ACCOUNT))
-    who = operator_names()
-    assert who == {"accounts": {WSL_ACCOUNT}, "names": {"box"}}
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("USER", "test")
+    monkeypatch.setenv("LOGNAME", "test")
+    monkeypatch.setattr(socket, "gethostname", lambda: "build")
+    monkeypatch.setattr(os, "getlogin", lambda: "root")
+    hits = _sweep(tmp_path, {"r.txt": b"home test build root runner user dev /home/test/x pytest-of-root\n"})
+    assert hits == [], hits

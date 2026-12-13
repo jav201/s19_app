@@ -33,8 +33,11 @@ _PYTEST = (f"env -u NO_COLOR PYTHONDONTWRITEBYTECODE=1 HOME={H} XDG_STATE_HOME={
            "-p no:cacheprovider -n 8 "
            "tests/test_b103_copy_quit_dialog.py::test_r_dlg_14_101_copy_quit_has_reachable_shared_opener "
            "tests/test_import_census.py tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete "
-           "tests/test_ci_green_inc4_records_privacy.py")
-TEST_ARGV = ["bash", "-c", f"git init -q && git add -A .dev-flow 2>/dev/null && {_PYTEST}"]
+           "tests/test_ci_green_inc4_records_privacy.py tests/test_no_private_tokens.py")
+# The detail line names every failed node id (E5 F-6): pytest's short summary is joined into the last output line, and
+# the pipeline exits with pytest's own status.
+TEST_ARGV = ["bash", "-c", f"git init -q && git add -A .dev-flow 2>/dev/null && {_PYTEST} -rf 2>&1 "
+             "| grep -E '^FAILED|passed|failed' | sed 's/ - .*//' | paste -sd ' '; exit ${PIPESTATUS[0]}"]
 TIMEOUT = 900
 # R-HYG.10's mutant restores the login account's name; it is read here at run time and never written into the repository.
 _LOGIN = __import__("pwd").getpwuid(os.getuid()).pw_name

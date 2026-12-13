@@ -37,9 +37,24 @@ FORBIDDEN_DIGESTS: dict[str, int] = {
     "fbc3db768e89dbab8da11350faa84d0061545b7c653858f3fa6595302934c8df": 11,
     "037e406699771565d701ea9f793e936cc900e5c9620e1dcf6da0b7832ec5a07e": 11,
     "0e1e847b6d1dfa0382c082a9850febd05bebad869f61e8c39e12992f9b87c0ff": 6,
+    # The login account of the Linux machine that ran the 2026-12 batches
+    # (redacted 2026-12-13, CI-green inc-4 E5 F-2: 69 records held it).
+    "2989ed6e4e2e5225116b5453c9da403b174ae3655297ddd0acf95e698fa6a4fd": 14,
 }
 
 _WORD = re.compile(rb"[A-Za-z0-9_.-]+")
+_UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
+
+
+def text_bytes(data: bytes) -> bytes:
+    """The bytes a token scan reads: a UTF-16 file (one opening with its byte
+    order mark, as a Windows shell redirect writes it) decoded and re-encoded
+    as UTF-8, anything else as it is. A listed token is ASCII, so it appears
+    byte for byte in UTF-8 and every 8-bit encoding; only UTF-16 hides it
+    behind interleaved NUL bytes (CI-green inc-4 E5 F-1)."""
+    if data[:2] in _UTF16_BOMS:
+        return data.decode("utf-16", "replace").encode("utf-8")
+    return data
 
 
 def find_forbidden_tokens(
@@ -53,7 +68,9 @@ def find_forbidden_tokens(
             word = match.group()
             # A dotted or dashed word may hold the token as one part
             # (``ssh user@host`` splits on ``@``; ``pytest-of-<user>`` does not).
-            for part in {word, *re.split(rb"[-]", word)}:
+            parts = {word, *re.split(rb"[-]", word)}
+            # A Windows path or a host name may carry the token in capitals.
+            for part in parts | {p.lower() for p in parts}:
                 if len(part) in lengths and (
                     hashlib.sha256(part).hexdigest() in digests
                 ):
@@ -82,7 +99,7 @@ def test_no_tracked_file_holds_a_private_token() -> None:
         path = REPO_ROOT / rel
         if not path.is_file():
             continue
-        hits.extend(find_forbidden_tokens(rel, path.read_bytes(), FORBIDDEN_DIGESTS))
+        hits.extend(find_forbidden_tokens(rel, text_bytes(path.read_bytes()), FORBIDDEN_DIGESTS))
     assert not hits, (
         "private account / host / LAN-address token in tracked files "
         f"(write ~, <user>, <host> instead): {sorted(set(hits))[:20]}"
@@ -101,6 +118,7 @@ def test_the_scan_finds_a_listed_token_in_each_form() -> None:
             b"C:\\Users\\zqfaketok\\Github",
             b"tmp/pytest-of-zqfaketok/x",
             b"clean line zqfaketoken",
+            b"C:\\Users\\ZqFakeTok\\x",
         ]
     )
     assert find_forbidden_tokens("f.txt", text, digests) == [
@@ -108,4 +126,18 @@ def test_the_scan_finds_a_listed_token_in_each_form() -> None:
         "f.txt:2",
         "f.txt:3",
         "f.txt:4",
+        "f.txt:6",
     ]
+
+
+@pytest.mark.parametrize("encoding", ["utf-16-le", "utf-16-be"])
+def test_a_utf16_record_is_read_through_its_byte_order_mark(encoding: str) -> None:
+    """Negative control (CI-green inc-4 E5 F-1): a listed token in a UTF-16
+    file with its byte order mark is reported on its line; read raw, the same
+    bytes hold no hit."""
+    token = b"zqfaketok"
+    digests = {hashlib.sha256(token).hexdigest(): len(token)}
+    bom = b"\xff\xfe" if encoding == "utf-16-le" else b"\xfe\xff"
+    data = bom + "clean line\r\nC:\\Users\\zqfaketok\\x\r\n".encode(encoding)
+    assert find_forbidden_tokens("w.txt", data, digests) == []
+    assert find_forbidden_tokens("w.txt", text_bytes(data), digests) == ["w.txt:2"]

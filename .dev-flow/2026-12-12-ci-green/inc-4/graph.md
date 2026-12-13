@@ -46,13 +46,14 @@ module: tests/test_tui_patch_json.py
 
 records_identity_sweep
 req: R-HYG.9, R-HYG.10
-in: list[str] tracked; set[str] names; str wsl_account
+in: list[str] tracked; dict[str, int] digests; str wsl_account
 out: list[str] hits
-func: new law guard; reads every file `git ls-files -- .dev-flow` lists, skips a file holding a NUL byte or not decoding as UTF-8, and reports `<file>: <form>` for each home path `/home/<a>` and pytest temp folder `pytest-of-<a>` of each operator account `<a>` (R-HYG.9) and each word-bounded operator name (R-HYG.10); the login account is read from the operating system's user database and the host name from the socket layer, never from the home folder's name, and `runner` is excluded; the WSL account is the one name written in the test, and only its two path forms are read (its bare name is the repository owner's public handle in every GitHub link)
-examples: (T-9) a tracked record holding `cd /home/<account>/Github/s19_app`, account the run's login -> 1 R-HYG.9 hit `home path of an operator account` and 1 R-HYG.10 hit `operator name` (the name form is not hidden inside a path, else R-HYG.10 could never fail on the measured records); `/tmp/pytest-of-<account>/pytest-3` -> 1 R-HYG.9 hit `pytest temp folder of an operator account`
-examples: (T-10) a tracked record holding `/home/runner/work`, `<home>/Github`, `pytest-of-<user>` and `/home/end` -> 0 hits
-examples: (T-11) the records folder after the redaction, run with `HOME` set to a folder named `home` -> 0 hits (the guard does not take `home` as an account)
-examples: (T-12) the records folder at `e9045696a` -> hits in 82 files: 69 of the local account, 13 of the WSL account (`evidence/measured-guards.txt`)
+func: new law guard; reads every file `git ls-files -- .dev-flow` lists, none skipped: a UTF-16 file through its byte order mark, any other as bytes (an ASCII token appears as it is in UTF-8 and every 8-bit encoding); reports `<file>: <form>` for each home path (Linux, macOS, Windows, WSL-share spellings) and pytest temp folder of an operator account (R-HYG.9) and each word, or dashed part of a word, that is a listed token in any letter case (R-HYG.10); the accounts are the private-token list's digests (`tests/test_no_private_tokens.py`) plus the WSL account's path forms; nothing is read from the running machine
+examples: (T-9) a tracked record holding `cd /home/<account>/Github/s19_app` with `<account>` listed -> 1 R-HYG.9 hit `home path of an operator account` and 1 R-HYG.10 hit `operator name`; `C:\Users\<ACCOUNT>\x` in capitals -> the same two hits; `/tmp/pytest-of-<account>/pytest-3` -> 1 R-HYG.9 hit `pytest temp folder of an operator account` and 1 name hit
+examples: (T-10) a tracked record holding `/home/runner/work`, `<home>/Github`, `pytest-of-<user>`, `/home/end` and a GitHub link of the WSL account -> 0 hits
+examples: (T-11) a record holding `home test build root runner user dev /home/test/x pytest-of-root`, swept with `HOME` a folder named `home`, `USER` `test`, the host `build` and the login `root` -> 0 hits (no name is read from the running machine)
+examples: (T-12) the records folder at the parent of the redaction commit -> R-HYG.9 hits in 86 files, R-HYG.10 hits in 73 files (the 82 and 69 of `evidence/measured-guards.txt` plus 4 UTF-16 records of batch-102 holding the Windows account)
+examples: (T-17) a UTF-16 record with its byte order mark holding `C:\Users\<account>\x` -> 1 home-path hit and 1 name hit; read as raw bytes it holds none
 module: tests/test_ci_green_inc4_records_privacy.py
 
 records_redaction
