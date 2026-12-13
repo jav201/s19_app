@@ -1,4 +1,4 @@
-# Validation, CI-green increment 5 (stale test oracles, CI gate, same verdict on any machine)
+# Validation, CI-green increment 5 (stale test oracles, CI gate, same result on any machine)
 
 ## Verdict
 
