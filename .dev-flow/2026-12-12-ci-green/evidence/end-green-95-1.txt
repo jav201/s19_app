@@ -1,0 +1,17 @@
+Guards after the mark (RTX PC, s19ci311): test_r_tst_002_every_timing_arm_carries_serial_timing + test_r_tst_040_041_every_upper_timing_bound_is_reported
+..                                                                       [100%]
+2 passed in 117.97s (0:01:57)
+
+95/1 with the release at 0.12 s, serial, then the negative control (RTX PC)
+== GREEN x5 (release 0.12 s, serial)
+1 passed in 9.61s
+1 passed in 9.54s
+1 passed in 9.37s
+1 passed in 9.72s
+1 passed in 9.56s
+== negative control: BUSY_GRACE_S = 0 in the product (scratch edit, restored)
+53:BUSY_GRACE_S = 0.0
+E           AssertionError: cue painted 0.026 s after the ask of a decode that lasted 0.122 s: '╭─ STAGING SHEET   ◓ BUSY · decode MAP_DEF_0001 · 0.0 s · keys still work  ─────────────────────────────────────────╮', corner #f5c26b
+1 failed in 9.68s
+restored
+ 09:00:02 up 13:55,  2 users,  load average: 0.67, 0.67, 0.38

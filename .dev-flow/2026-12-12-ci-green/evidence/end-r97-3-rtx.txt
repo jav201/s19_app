@@ -1,0 +1,8 @@
+R-PE-BENCH.97/3 re-run on a quiet host, RTX PC (s19ci311, Python 3.11), serial, 3 runs
+52.6%  0.237 s / 0.500 s  R-PE-BENCH.97/3 max gap  tests/test_b103_inc9b_at.py::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds
+1 passed in 47.50s
+52.0%  0.240 s / 0.500 s  R-PE-BENCH.97/3 max gap  tests/test_b103_inc9b_at.py::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds
+1 passed in 44.40s
+66.0%  0.170 s / 0.500 s  R-PE-BENCH.97/3 max gap  tests/test_b103_inc9b_at.py::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds
+1 passed in 45.73s
+load after: 0.96 0.74 0.51

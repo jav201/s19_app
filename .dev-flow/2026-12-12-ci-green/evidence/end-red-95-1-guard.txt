@@ -1,0 +1,12 @@
+        marked, refusals = _marked_set(TESTS_ROOT)
+        assert not refusals, "\n".join(refusals)
+        arm_set = arms | set(suite_census.SAMPLED_TIMING_ARMS)
+        guard_lines = _marker_guard_lines(arm_set, set(), marked)
+>       assert not guard_lines, "\n".join(guard_lines)
+E       AssertionError: timing arm without serial_timing: tests/test_b103_inc9b_w.py::test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue
+E       assert not ['timing arm without serial_timing: tests/test_b103_inc9b_w.py::test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue']
+
+tests/test_suite_hygiene.py:423: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_suite_hygiene.py::test_r_tst_002_every_timing_arm_carries_serial_timing
+1 failed, 1 passed in 120.20s (0:02:00)
