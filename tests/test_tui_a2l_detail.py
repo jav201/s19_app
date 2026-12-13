@@ -357,6 +357,16 @@ def test_at069c_c17_table_name() -> None:
     (the shape of all 6 product callers), so the fit's repaint reads the row.
     Each payload is also placed as its own name where it fits, asserting the
     exact shortened text.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body
+    reclaims the rail's columns): at 120 x 30 *w* is now at least 33, so the
+    head of the cut (16 characters) is exactly the first payload
+    ``[red]PWNED[/red]``, kept verbatim as plain text by R-TUI-042a.3. "No
+    payload verbatim" was a consequence of the old *w*, not of the
+    requirement; the combined cell is now pinned to the exact painted tag name
+    (R-TUI-042a.3/.5/.6, the test's own formula), and each payload is verbatim
+    in the cell exactly when it is verbatim in that painted name. The markup
+    oracle (no style span) and the control oracle are unchanged.
     """
     for size in _SIZES:
 
@@ -372,9 +382,13 @@ def test_at069c_c17_table_name() -> None:
             name_cell = table.get_row_at(0)[tag_column]
             assert isinstance(name_cell, Text), "table cell must be a Rich Text"
             plain = name_cell.plain
+            w = _name_width(table)
+            expected = "✓ " + _shorten_painted(_HOSTILE, w)
+            assert plain == expected, f"combined name at w={w}: {plain!r} != {expected!r}"
             for payload in _PAYLOADS:
-                assert _scrub(payload) not in plain, (
-                    f"payload {payload!r} verbatim (non-control) in cell; got {plain!r}"
+                assert (_scrub(payload) in plain) == (_scrub(payload) in expected), (
+                    f"payload {payload!r} verbatim (non-control) in cell at w={w} "
+                    f"but not in the painted tag name; got {plain!r}"
                 )
             # safe_text builds a base-styled Text with NO spans → no payload span
             assert not name_cell.spans, (
@@ -386,7 +400,6 @@ def test_at069c_c17_table_name() -> None:
             )
             # each payload as its own name, placed where it fits: the exact
             # painted tag name (U+FFFD projection, cut when wider than *w*).
-            w = _name_width(table)
             for payload in _PAYLOADS:
                 tag = _hostile_tag("name", payload)
                 app._a2l_filtered_tags = [tag]

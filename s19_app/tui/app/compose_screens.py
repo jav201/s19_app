@@ -21,8 +21,8 @@ from ..screens_directionb.mac_compare import DiffHubHeader, MacComparePanel
 from ..crc_designer_view import CrcDesignerPanel
 from ..issues_view import GroupedIssuesPanel
 from ..checks_view import GroupedChecksPanel
-from ..open_folder_chip import OpenFolderChip, titled_header
-from ..window_help import WindowHelpChip, WindowSection
+from ..open_folder_chip import titled_header
+from ..window_help import WindowSection
 from ..segment_split_view import SplitJoinWindow
 from . import deps
 from .shared import (_CopyRowTable, A2LTagTable, A2LDetailCard)
@@ -137,7 +137,7 @@ class ComposeScreensMixin:
         # remainder.
         return WindowSection(
             "workspace",
-            titled_header("Workspace", help_button=WindowHelpChip("workspace")),
+            titled_header("Workspace"),
             _memstrip,
             LoadedArtifactsPanel(),
             _panes,
@@ -272,11 +272,7 @@ class ComposeScreensMixin:
         )
         return WindowSection(
             "checks",
-            titled_header(
-                "Checks",
-                OpenFolderChip("checks"),
-                help_button=WindowHelpChip("checks"),
-            ),
+            titled_header("Checks"),
             _checks_content,
             EmptyStatePanel(),
             id="screen_checks",
@@ -331,7 +327,7 @@ class ComposeScreensMixin:
         panel.can_focus = True
         return WindowSection(
             "map",
-            titled_header("Memory Map", help_button=WindowHelpChip("map")),
+            titled_header("Memory Map"),
             Container(
                 panel,
                 id="map_content",
@@ -362,17 +358,13 @@ class ComposeScreensMixin:
 
         Dependencies:
             Uses:
-                - ``FlowBuilderPanel`` / ``OpenFolderChip``
+                - ``FlowBuilderPanel`` / ``titled_header``
             Used by:
                 - ``compose``
         """
         return WindowSection(
             "flow",
-            titled_header(
-                "Flow Builder",
-                OpenFolderChip("flows"),
-                help_button=WindowHelpChip("flow"),
-            ),
+            titled_header("Flow Builder"),
             self._compose_flow_builder_panel(),
             id="screen_flow",
             classes="db-screen hidden",
@@ -416,18 +408,13 @@ class ComposeScreensMixin:
 
         Dependencies:
             Uses:
-                - ``FlowExecutionPanel`` / ``OpenFolderChip`` /
-                  ``WindowHelpChip``
+                - ``FlowExecutionPanel`` / ``titled_header``
             Used by:
                 - ``compose``
         """
         return WindowSection(
             "flow_execution",
-            titled_header(
-                "Flow Execution",
-                OpenFolderChip("session"),
-                help_button=WindowHelpChip("flow_execution"),
-            ),
+            titled_header("Flow Execution"),
             FlowExecutionPanel(),
             id="screen_flow_execution",
             classes="db-screen hidden",
@@ -463,11 +450,7 @@ class ComposeScreensMixin:
         """
         return WindowSection(
             "crc_designer",
-            titled_header(
-                "CRC Designer",
-                OpenFolderChip("templates"),
-                help_button=WindowHelpChip("crc_designer"),
-            ),
+            titled_header("CRC Designer"),
             CrcDesignerPanel(),
             id="screen_crc_designer",
             classes="db-screen hidden",
@@ -500,8 +483,7 @@ class ComposeScreensMixin:
 
         Dependencies:
             Uses:
-                - ``SplitJoinWindow`` / ``titled_header`` /
-                  ``WindowHelpChip``
+                - ``SplitJoinWindow`` / ``titled_header``
             Used by:
                 - ``compose``
         """
@@ -539,11 +521,7 @@ class ComposeScreensMixin:
         """
         return WindowSection(
             "patch",
-            titled_header(
-                "Patch Editor",
-                OpenFolderChip("patch"),
-                help_button=WindowHelpChip("patch"),
-            ),
+            titled_header("Patch Editor"),
             Horizontal(
                 Button("Import CDFX", id="patch_import_cdfx_button", compact=True),
                 id="patch_cdfx_bar",
@@ -588,11 +566,7 @@ class ComposeScreensMixin:
         """
         return WindowSection(
             "check_editor",
-            titled_header(
-                "Check Editor",
-                OpenFolderChip("checks", id_suffix="editor"),
-                help_button=WindowHelpChip("check_editor"),
-            ),
+            titled_header("Check Editor"),
             CheckEditorPanel(),
             id="screen_check_editor",
             classes="db-screen hidden",
@@ -742,7 +716,7 @@ class ComposeScreensMixin:
         # `1fr` remainder (its height rule in styles.tcss).
         return WindowSection(
             "a2l",
-            titled_header("A2L Explorer", help_button=WindowHelpChip("a2l")),
+            titled_header("A2L Explorer"),
             _panes,
             id="screen_a2l",
             classes="db-screen hidden",

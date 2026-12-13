@@ -309,7 +309,10 @@ from tools.id_registry import (
 # batch-2026-12-12-ci-green Inc 1: +2 (tests/test_ci_green_shard.py and the
 # support module tests/support/shard.py); 429 -> 431, measured on the tester's
 # scratch model of the tree (430 on the tester's tree, which lacks shard.py).
-EXPECTED_SCANNED_TEST_FILES = 431
+# batch-2026-12-12-ci-green Inc 3: +4 (tests/ci_green_inc3_probes.py,
+# tests/test_ci_green_inc3_g1g3_entries.py, tests/test_ci_green_inc3_g1g3_paint.py,
+# tests/test_ci_green_inc3_g2.py); 431 -> 435, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 435
 
 """Test modules scanned, including this one.
 

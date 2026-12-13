@@ -55,11 +55,18 @@ _GEOMETRIES = [(80, 24), (120, 36)]
 #: Pre-change legend content hashes for the OTHER views (+ the flow fallback),
 #: taken on the inc-002 tree (see this module's docstring) — the SORTED line
 #: multiset (pane document order is layout, not content).
+#:
+#: CI-green inc-3 re-baseline (R-U2.29): the U2 glyph change (``ce0fe1f83``)
+#: replaced the six ``⚠`` of the workspace, mac and issues legend lines with
+#: ``!``. Measured at both geometries: the tree with only ``legend.py`` taken
+#: from ``ce0fe1f83^`` reproduces the inc-002 hashes of those three views
+#: (``f25a1d07…``, ``70c0a9af…``, ``954e7674…``) byte for byte, so the drift is
+#: that row's change alone; the three hashes below are the current tree's.
 _PRE_CHANGE_HASHES: Dict[str, str] = {
-    "workspace": "f25a1d07a379c730f7240f06dcffee179262d232ef6c013422599b3721d21178",
+    "workspace": "1327caa490cfe7b064ed3abf53db5634caa7ddf94bce8ff58afd3dffdbd6ba16",
     "a2l": "d0bb2297eea838060fac54af7a9404d58a1b2257fc43fd09299d83988f8ab12f",
-    "mac": "70c0a9af224a7b8965ec630486b48e1d1b5a899f1dd2fa2b1430267a4cae9e8a",
-    "issues": "954e7674e6091cd45b06cbfeb1aaee2ec96a3b282e9a51210cfedc23cc105e08",
+    "mac": "8bd1f9f9c13b1b712e7aae9b21e5b7789bf89fa50240988f467870c0bed4dd83",
+    "issues": "f2ca8380198dea8fd1838d0bc48f357615d0780f1b04a8d314da607db1787ac3",
     "flow": "cd108d8cf1ff8a3a0a0b4246ddda49ae8f841e026808c2c482337e4c65e24484",
 }
 

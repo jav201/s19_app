@@ -1060,10 +1060,15 @@ def test_tc017_workspace_three_panes_fixed_regime(tmp_path: Path) -> None:
 
     Intent: the Direction B Workspace is a horizontal three-pane layout —
     ranges/sections (left), hex view (center), context (right). At terminal
-    widths >= 120 columns the side panes use the fixed-width regime: rail
-    22, left 22 +/-2, right 40 +/-2, center the ``1fr`` flexible remainder.
+    widths >= 120 columns the side panes use the fixed-width regime: left
+    22 +/-2, right 40 +/-2, center the ``1fr`` flexible remainder.
     Asserted at both pinned fixed-regime sizes 120x30 and 160x40 so the
     layout cannot silently drift to proportional widths above the breakpoint.
+
+    CI-green inc-3: the 22-column activity rail of the Direction B design is
+    gone (R-NAV-N1.7.4, "no activity rail": the rail paints width 0) and the
+    body reclaims the width (R-NAV-N1.7.2, body >= terminal width - 4); the
+    pane widths (R-TUI-029.1/.6/.3) are unchanged.
     """
 
     async def _drive(size: tuple[int, int]) -> dict[str, int]:
@@ -1075,6 +1080,7 @@ def test_tc017_workspace_three_panes_fixed_regime(tmp_path: Path) -> None:
             body = app.query_one("#workspace_body")
             return {
                 "narrow": int(body.has_class("width-narrow")),
+                "body": body.region.width,
                 "rail": app.query_one("#activity_rail").region.width,
                 "left": app.query_one("#ws_left").region.width,
                 "center": app.query_one("#ws_center").region.width,
@@ -1087,9 +1093,13 @@ def test_tc017_workspace_three_panes_fixed_regime(tmp_path: Path) -> None:
             f"at {size} (>=120 cols) the fixed regime must be active "
             f"(width-narrow must be unset)"
         )
-        assert dims["rail"] == 22, (
-            f"at {size} the rail must be the wide 22-col rail, got "
+        assert dims["rail"] == 0, (
+            f"at {size} no activity rail is shown (R-NAV-N1.7.4), got "
             f"{dims['rail']}"
+        )
+        assert dims["body"] >= size[0] - 4, (
+            f"at {size} the body reclaims the width (R-NAV-N1.7.2), got "
+            f"{dims['body']}"
         )
         assert 20 <= dims["left"] <= 24, (
             f"at {size} the left ranges/sections pane must be 22+/-2 cols, "
@@ -1152,8 +1162,11 @@ def test_tc017_workspace_three_panes_proportional_regime(tmp_path: Path) -> None
     Intent: below the 120-column breakpoint the Workspace switches to the
     proportional regime — left 24% +/-3 points, right 30% +/-3 points of the
     workspace body width, center the ``1fr`` remainder and strictly positive
-    (no clip, no overlap), and the activity rail collapses to 4 +/-1 columns.
-    Asserted at the 80x24 minimum supported size.
+    (no clip, no overlap). Asserted at the 80x24 minimum supported size.
+
+    CI-green inc-3: the collapsed 4-column activity rail is gone
+    (R-NAV-N1.7.4, the rail paints width 0) and the body reclaims the width
+    (R-NAV-N1.7.2, body >= 80 - 4); the percentages (R-TUI-029.2/.7) hold.
     """
 
     async def _drive() -> dict[str, int]:
@@ -1177,8 +1190,11 @@ def test_tc017_workspace_three_panes_proportional_regime(tmp_path: Path) -> None
         "at 80x24 (<120 cols) the proportional regime must be active "
         "(width-narrow must be set)"
     )
-    assert 3 <= dims["rail"] <= 5, (
-        f"at 80x24 the rail must collapse to 4+/-1 cols, got {dims['rail']}"
+    assert dims["rail"] == 0, (
+        f"at 80x24 no activity rail is shown (R-NAV-N1.7.4), got {dims['rail']}"
+    )
+    assert dims["body"] >= 80 - 4, (
+        f"at 80x24 the body reclaims the width (R-NAV-N1.7.2), got {dims['body']}"
     )
     left_pct = 100 * dims["left"] / dims["body"]
     right_pct = 100 * dims["right"] / dims["body"]
@@ -1371,18 +1387,22 @@ def _load_case_01(app: S19TuiApp) -> None:
 
 
 def test_tc019_a2l_hex_pane_three_sevenths_at_wide_sizes(tmp_path: Path) -> None:
-    """At >=120 columns the A2L hex pane is 3/7 of the A2L content width.
+    """At >=120 columns the A2L hex pane is 3/7 of a short body, and a body
+    tall enough to stack puts the hex pane under the tags pane.
 
-    Intent: LLR-009.1 (increment-13 amendment) — the Direction B A2L
-    Explorer is a horizontal two-pane layout with a flat 3/7 hex : 4/7
-    tags proportional ratio at ALL terminal widths. The increment-6
-    two-regime ``40 / 35%`` split is superseded for A2L (review feedback:
-    the fixed-40 hex pane was too narrow to render the hex view
-    correctly). The hex pane is ``3fr`` and the tags pane ``4fr``, so the
-    hex pane is 3/7 (~=42.9%) +/-3 points of the combined A2L panes
-    content width. Asserted at 120x30 and 160x40 so the ratio cannot
-    silently drift at the larger sizes.
+    Intent: LLR-009.1 (increment-13 amendment) gave the Direction B A2L
+    Explorer a flat 3/7 hex : 4/7 tags split. Batch-103 Inc 7 kept that split
+    for the short body only (R-TUI-037.1/.2: body under 110 columns or under
+    32 rows) and stacks a taller body of 110..179 columns (R-A2L-LIST.080:
+    the hex pane 14 rows high under the tags pane).
+
+    CI-green inc-3: with no title row (R-NAV-N1.7.3) and no rail
+    (R-NAV-N1.7.4, R-NAV-N1.7.2) the A2L body at 160x40 measures 160 x 36,
+    so it is a stacked body, no longer a short one; at 120x30 it measures
+    120 x 26, a short body. Each size asserts the regime its measured body
+    falls in, the regime threshold read from the product constants.
     """
+    from s19_app.tui.a2l_label_list import STACK_MIN_HEIGHT, STACK_MIN_WIDTH, WIDE_AT
 
     async def _drive(size: tuple[int, int]) -> dict[str, int]:
         app = S19TuiApp(base_dir=tmp_path)
@@ -1390,26 +1410,49 @@ def test_tc019_a2l_hex_pane_three_sevenths_at_wide_sizes(tmp_path: Path) -> None
             await pilot.pause()
             app.action_show_screen("a2l")
             await pilot.pause()
+            body = app.query_one("#a2l_panes").region
+            tags = app.query_one("#a2l_tags_pane").region
+            hex_ = app.query_one("#a2l_hex_pane").region
             return {
-                "tags": app.query_one("#a2l_tags_pane").region.width,
-                "hex": app.query_one("#a2l_hex_pane").region.width,
+                "body_w": body.width,
+                "body_h": body.height,
+                "tags": tags.width,
+                "hex": hex_.width,
+                "tags_y": tags.y,
+                "tags_h": tags.height,
+                "hex_y": hex_.y,
+                "hex_h": hex_.height,
             }
 
-    for size in [(120, 30), (160, 40)]:
-        dims = asyncio.run(_drive(size))
-        content = dims["tags"] + dims["hex"]
-        assert content > 0, f"at {size} the A2L panes must have positive width"
-        hex_pct = 100 * dims["hex"] / content
-        # 3/7 == 42.857...% ; +/-3 points absorbs integer-rounding.
-        assert 39.9 <= hex_pct <= 45.9, (
-            f"at {size} the A2L hex pane must be 3/7 (~=42.9%) +/-3 points "
-            f"of the A2L content width, got {hex_pct:.1f}% "
-            f"(hex={dims['hex']}, tags={dims['tags']})"
-        )
-        assert dims["tags"] > 0, (
-            f"at {size} the A2L tags pane (4fr) must be strictly positive, "
-            f"got {dims['tags']}"
-        )
+    short = asyncio.run(_drive((120, 30)))
+    assert short["body_w"] < WIDE_AT and (
+        short["body_w"] < STACK_MIN_WIDTH or short["body_h"] < STACK_MIN_HEIGHT
+    ), f"at (120, 30) the A2L body must be a short body, got {short}"
+    content = short["tags"] + short["hex"]
+    assert content > 0, "at (120, 30) the A2L panes must have positive width"
+    hex_pct = 100 * short["hex"] / content
+    # 3/7 == 42.857...% ; +/-3 points absorbs integer-rounding.
+    assert 39.9 <= hex_pct <= 45.9, (
+        f"at (120, 30) the A2L hex pane must be 3/7 (~=42.9%) +/-3 points "
+        f"of the A2L content width, got {hex_pct:.1f}% "
+        f"(hex={short['hex']}, tags={short['tags']})"
+    )
+    assert short["tags"] > 0, (
+        f"at (120, 30) the A2L tags pane (4fr) must be strictly positive, "
+        f"got {short['tags']}"
+    )
+
+    stacked = asyncio.run(_drive((160, 40)))
+    assert STACK_MIN_WIDTH <= stacked["body_w"] < WIDE_AT and stacked["body_h"] >= STACK_MIN_HEIGHT, (
+        f"at (160, 40) the A2L body must be a stacked body, got {stacked}"
+    )
+    assert stacked["hex_h"] == 14, f"stacked hex pane must be 14 rows (R-A2L-LIST.080), got {stacked}"
+    assert stacked["hex_y"] == stacked["tags_y"] + stacked["tags_h"], (
+        f"stacked hex pane must sit under the tags pane (R-A2L-LIST.080), got {stacked}"
+    )
+    assert stacked["hex"] == stacked["tags"] == stacked["body_w"], (
+        f"stacked panes must each take the body width, got {stacked}"
+    )
 
 
 def test_tc019_a2l_hex_pane_three_sevenths_at_min_size(tmp_path: Path) -> None:

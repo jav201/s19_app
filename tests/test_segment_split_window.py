@@ -109,7 +109,7 @@ from s19_app.tui.segment_split_view import (
     ruler_text,
     write_split_join_export,
 )
-from s19_app.tui.window_help import WindowHelpChip, WindowSection
+from s19_app.tui.window_help import WindowSection
 
 EXAMPLE_PRG = (
     Path(__file__).resolve().parents[1] / "examples" / "case_00_public" / "prg.s19"
@@ -1321,20 +1321,31 @@ def test_tc710_chassis_dom_order_and_preview_pane(tmp_path: Path) -> None:
 
 def test_title_row_carries_help_chip_but_no_folder_chip(tmp_path: Path) -> None:
     """HLR-139 contracts exactly four 📂 chips — this window's title row
-    seats title + `?` usage-help chip ONLY (the ninth authored section's
-    seat, never displacing a folder chip)."""
+    seats no folder chip (the ninth authored section's seat).
+
+    CI-green inc-3: Split / Join / Export is a main window, so its title row
+    holds the title only — no ``?`` chip and no folder chip (R-NAV-N1.14) —
+    and its help is the help entry of the top menu bar, painted while the
+    window is shown (R-WHELP.2); it is not a chip window, so the folder entry
+    is not shown (R-NAV-N1.10).
+    """
     from s19_app.tui.open_folder_chip import OpenFolderChip
 
-    async def _drive() -> List[Optional[str]]:
+    async def _drive():
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(120, 36)) as pilot:
             await _pause(pilot)
             window = await _open_window(app, pilot)
             row = window.query_one(f".{HEADER_ROW_CLASS}", Horizontal)
-            return [getattr(child, "id", None) for child in row.children]
+            entries = (
+                app.query_one("#n1_help").region.width,
+                app.query_one("#n1_folder").region.width,
+            )
+            return [getattr(child, "id", None) for child in row.children], entries
 
-    ids = asyncio.run(_drive())
-    assert ids == [None, "window_help_split_join_export"], ids
+    ids, (help_width, folder_width) = asyncio.run(_drive())
+    assert ids == [None], ids
+    assert help_width >= 1 and folder_width == 0, (help_width, folder_width)
     # And no OpenFolderChip anywhere under the window.
     async def _no_chip() -> int:
         app = S19TuiApp(base_dir=tmp_path / "n")
@@ -1351,7 +1362,11 @@ def test_help_chip_and_focused_question_mark_open_the_authored_section(
 ) -> None:
     """The ninth seat rides the inc-003c seam with zero new plumbing: the
     chip press AND the focused-`?` binding both push the split_join_export
-    section; Esc dismisses."""
+    section; Esc dismisses.
+
+    CI-green inc-3: the window's ``?`` chip is gone (R-NAV-N1.14); the press
+    is a click on the help entry of the top menu bar (R-WHELP.4.1).
+    """
     from s19_app.tui.window_help import WindowHelpScreen
 
     async def _drive() -> dict:
@@ -1359,7 +1374,7 @@ def test_help_chip_and_focused_question_mark_open_the_authored_section(
         async with app.run_test(size=(120, 36)) as pilot:
             await _pause(pilot)
             window = await _open_window(app, pilot)
-            window.query_one("#window_help_split_join_export", WindowHelpChip).press()
+            await pilot.click("#n1_help")
             await _pause(pilot)
             via_chip = isinstance(app.screen, WindowHelpScreen)
             section = getattr(app.screen, "section_key", None)

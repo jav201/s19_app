@@ -3,7 +3,8 @@
 Cases: ``.dev-flow/2026-11-05-batch-103/inc-8/02-test-cases-AT.md``. Requirement ids verified end to end:
 R-PE-DEF.83, R-PE-DEF.84, R-PE-DEF.85, R-PE-DEF.86, R-PE-DEF.87.
 
-The operator opens the window's own ``?`` chip (``#window_help_patch``), the real modal is pushed, and its painted
+The operator clicks the help entry of the top menu bar (``#n1_help``; CI-green inc-3, R-WHELP.4.1 — the window's
+``?`` chip is gone, R-NAV-N1.14), the real modal is pushed, and its painted
 text (``#window_help_body`` steps and ``#window_help_keys``) is parsed with TC-B97-32's ``label — effect`` rule
 (``tests/test_b97_chips_help.py::_help_lines``). Nothing is read from the help module's source text.
 
@@ -54,7 +55,13 @@ def _parse(text: str) -> tuple[list[str], dict[str, str]]:
 
 
 def _open_help(tmp_path: Path, window: str):
-    """Show ``window``'s screen, press its ``?`` chip and return the painted help of the pushed modal."""
+    """Show ``window``'s screen, click its help control and return the painted help of the pushed modal.
+
+    CI-green inc-3: a main window has no ``?`` chip (R-NAV-N1.14); its help
+    control is the help entry of the top menu bar, painted on every main
+    window (R-WHELP.2) and clicked (R-WHELP.4.1). The modal must be the
+    window's own section.
+    """
 
     async def _drive():
         app = S19TuiApp(base_dir=tmp_path)
@@ -62,11 +69,12 @@ def _open_help(tmp_path: Path, window: str):
             await settle(pilot, 4)
             app.action_show_screen(window)
             await settle(pilot, 6)
-            chips = list(app.query(f"#window_help_{window}"))
-            assert len(chips) == 1, f"#window_help_{window}: expected 1 chip, found {len(chips)}"
-            chips[0].press()
+            entry = app.query_one("#n1_help", Button)
+            assert entry.region.width >= 1, "the help entry is painted on the menu bar"
+            await pilot.click("#n1_help")
             await settle(pilot, 6)
             assert list(app.screen.query(HELP_BODY)), "the help modal did not open"
+            assert getattr(app.screen, "section_key", None) == window, app.screen
             text = _painted_help(app)
             app.screen.query_one(HELP_CLOSE, Button).press()
             await settle(pilot, 3)

@@ -1091,8 +1091,13 @@ def test_at_b78_16_every_run_reachable_by_mouse(tmp_path: Path) -> None:
     loudly instead of quietly testing nothing.
 
     Traces: R-DIFF-SCR.21.
+
+    CI-green inc-3: the top-menu shell gives the run list a 28-row viewport at
+    132 x 44, so 20 runs fit and the off-viewport clause had nothing to test;
+    the fixture is the 40-run compare of the amended R-DIFF-SCR.21 threshold
+    (40/40 runs selected by a click, at least 1 outside the viewport).
     """
-    runs = [(i * 0x100, i * 0x100 + 4, "changed") for i in range(20)]
+    runs = [(i * 0x100, i * 0x100 + 4, "changed") for i in range(40)]
 
     async def _after(app, pilot):
         listing = _b78_run_list(app)
@@ -3214,6 +3219,10 @@ def test_tc_b78_51_escape_dismisses_without_shadowing(tmp_path: Path) -> None:
     invalidated them. Arm 2 therefore asserts what is actually
     true - that the panel's `escape` does not reach outside the panel - which is
     the property A-2 wanted, over a premise that does not hold.
+
+    CI-green inc-3: R-U1.13 later gave the palette its `escape`-to-close, so
+    arm 2 now asserts A-2 as written: the palette's escape closes the palette
+    and the overlay stays open (the panel binding did not shadow it).
     """
     from s19_app.tui.command_bar import CommandBar
 
@@ -3279,9 +3288,13 @@ def test_tc_b78_51_escape_dismisses_without_shadowing(tmp_path: Path) -> None:
         "with focus in the palette the panel's escape binding must not fire - "
         "the overlay must still be open"
     )
-    assert palette_open, (
-        "executed premise: the palette has no escape-to-close on this branch, "
-        "so there is nothing for the overlay's escape to shadow"
+    # CI-green inc-3: the premise above is superseded. The U1 palette closes
+    # on `escape` (R-U1.13: "close `#command_palette` on `escape`"), so the
+    # palette's own escape is what the overlay must not shadow: the key closes
+    # the palette and leaves the overlay open.
+    assert not palette_open, (
+        "R-U1.13: with focus in the palette, escape closes the palette (and, "
+        "asserted above, leaves the run-list overlay open)"
     )
 
 

@@ -168,8 +168,18 @@ def blank_panel_rows(app, panel, outside=None) -> list:
     ``outside`` (a widget) excludes the rows of that widget's band — the growing
     region whose own empty rows are allowed (LLR-149.5). A row is blank when its
     panel-wide slice holds only spaces.
+
+    CI-green inc-3: the slice starts right of the panel's left border. The
+    Patch Editor, Check Editor, Flow Builder and Flow Execution panels paint a
+    focus column there in both focus states (R-U1.24 to R-U1.26), a border cell
+    on every row; counting it as content would make every row non-blank and
+    every ``== []`` use of this probe vacuous.
     """
-    rows = painted_rows(app, panel)
+    from textual.geometry import Region
+
+    region = panel.region
+    left = panel.styles.border.spacing.left
+    rows = painted_rows(app, panel, Region(region.x + left, region.y, region.width - left, region.height))
     skip = set()
     if outside is not None:
         band = outside.region

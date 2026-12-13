@@ -154,7 +154,12 @@ def test_tc703_patch_editor_chip_resolves_change_set_home_both_modes(
 ) -> None:
     """TC-703 (LLR-139.1): the Patch Editor chip resolves to the change-set
     home — project ``<proj>/patches/`` / no-project COMMON
-    ``workarea/patches/`` — with exactly one open call per press."""
+    ``workarea/patches/`` — with exactly one open call per press.
+
+    CI-green inc-3: the Patch Editor's folder control is the folder entry of
+    the top menu bar, clicked (R-NAV-N1.10, R-CHIP-001.3, .15); the open call
+    carries the resolved path (R-CHIP-001.22).
+    """
     spy = SeamSpy(monkeypatch)
 
     async def _drive() -> Tuple[List[Tuple[Path, str]], List[Tuple[Path, str]], Path]:
@@ -163,24 +168,24 @@ def test_tc703_patch_editor_chip_resolves_change_set_home_both_modes(
             await _pilot_pause(pilot)
             app.action_show_screen("patch")
             await _pilot_pause(pilot)
-            chip = app.query_one("#open_folder_patch", OpenFolderChip)
-            _press_chip(chip)
+            await pilot.click("#n1_folder")
             await _pilot_pause(pilot)
             no_project_calls = list(spy.calls)
             spy.calls.clear()
             project_dir = _set_project(app)
-            _press_chip(chip)
+            await _pilot_pause(pilot)  # the entry re-measures its new label
+            await pilot.click("#n1_folder")
             await _pilot_pause(pilot)
             return no_project_calls, list(spy.calls), project_dir
 
     no_project_calls, project_calls, project_dir = asyncio.run(_drive())
 
     assert len(no_project_calls) == 1, "exactly one open call per press"
-    assert no_project_calls[0][0] == tmp_path / WORKAREA_DIRNAME / "workarea" / WORKAREA_PATCHES, (
+    assert no_project_calls[0][0] == (tmp_path / WORKAREA_DIRNAME / "workarea" / WORKAREA_PATCHES).resolve(), (
         "no-project Patch Editor chip must open the COMMON workarea/patches home"
     )
     assert len(project_calls) == 1, "exactly one open call per press"
-    assert project_calls[0][0] == project_dir / PROJECT_PATCHES_DIR, (
+    assert project_calls[0][0] == (project_dir / PROJECT_PATCHES_DIR).resolve(), (
         "project Patch Editor chip must open <project>/patches/"
     )
 
@@ -191,7 +196,12 @@ def test_tc703_checks_chip_resolves_check_artifact_home_both_modes(
     """TC-703 (LLR-139.1): the Checks chip resolves to the check-artifact
     home — project ``<proj>/checks/`` / no-project COMMON ``workarea/patches/``
     (the contract's literal ruling: the no-project COMMON home holds
-    change-sets AND check artifacts, folders.html §1)."""
+    change-sets AND check artifacts, folders.html §1).
+
+    CI-green inc-3: the Checks window's folder control is the folder entry of
+    the top menu bar, clicked (R-NAV-N1.10, R-CHIP-001.3, .15); the open call
+    carries the resolved path (R-CHIP-001.22).
+    """
     spy = SeamSpy(monkeypatch)
 
     async def _drive() -> Tuple[List[Tuple[Path, str]], List[Tuple[Path, str]], Path]:
@@ -200,25 +210,25 @@ def test_tc703_checks_chip_resolves_check_artifact_home_both_modes(
             await _pilot_pause(pilot)
             app.action_show_screen("checks")
             await _pilot_pause(pilot)
-            chip = app.query_one("#open_folder_checks", OpenFolderChip)
-            _press_chip(chip)
+            await pilot.click("#n1_folder")
             await _pilot_pause(pilot)
             no_project_calls = list(spy.calls)
             spy.calls.clear()
             project_dir = _set_project(app)
-            _press_chip(chip)
+            await _pilot_pause(pilot)  # the entry re-measures its new label
+            await pilot.click("#n1_folder")
             await _pilot_pause(pilot)
             return no_project_calls, list(spy.calls), project_dir
 
     no_project_calls, project_calls, project_dir = asyncio.run(_drive())
 
     assert len(no_project_calls) == 1
-    assert no_project_calls[0][0] == tmp_path / WORKAREA_DIRNAME / "workarea" / WORKAREA_PATCHES, (
+    assert no_project_calls[0][0] == (tmp_path / WORKAREA_DIRNAME / "workarea" / WORKAREA_PATCHES).resolve(), (
         "no-project Checks chip must open the COMMON workarea/patches home "
         "(the contract's literal ruling — not a checks/ COMMON home)"
     )
     assert len(project_calls) == 1
-    assert project_calls[0][0] == project_dir / PROJECT_CHECKS_DIR, (
+    assert project_calls[0][0] == (project_dir / PROJECT_CHECKS_DIR).resolve(), (
         "project Checks chip must open <project>/checks/"
     )
 
@@ -228,7 +238,12 @@ def test_tc703_crc_designer_chip_resolves_template_library_both_modes(
 ) -> None:
     """TC-703 (LLR-139.1): the CRC Designer chip resolves to the template
     library — project ``<proj>/templates/`` / no-project COMMON
-    ``.s19tool/templates/``."""
+    ``.s19tool/templates/``.
+
+    CI-green inc-3: the CRC Designer's folder control is the folder entry of
+    the top menu bar, clicked (R-NAV-N1.10, R-CRC-TEMPLATE-001.17,
+    R-CHIP-001.15); the open call carries the resolved path (R-CHIP-001.22).
+    """
     spy = SeamSpy(monkeypatch)
 
     async def _drive() -> Tuple[List[Tuple[Path, str]], List[Tuple[Path, str]], Path]:
@@ -237,24 +252,24 @@ def test_tc703_crc_designer_chip_resolves_template_library_both_modes(
             await _pilot_pause(pilot)
             app.action_show_screen("crc_designer")
             await _pilot_pause(pilot)
-            chip = app.query_one("#open_folder_templates", OpenFolderChip)
-            _press_chip(chip)
+            await pilot.click("#n1_folder")
             await _pilot_pause(pilot)
             no_project_calls = list(spy.calls)
             spy.calls.clear()
             project_dir = _set_project(app)
-            _press_chip(chip)
+            await _pilot_pause(pilot)  # the entry re-measures its new label
+            await pilot.click("#n1_folder")
             await _pilot_pause(pilot)
             return no_project_calls, list(spy.calls), project_dir
 
     no_project_calls, project_calls, project_dir = asyncio.run(_drive())
 
     assert len(no_project_calls) == 1
-    assert no_project_calls[0][0] == tmp_path / WORKAREA_DIRNAME / WORKAREA_TEMPLATES, (
+    assert no_project_calls[0][0] == (tmp_path / WORKAREA_DIRNAME / WORKAREA_TEMPLATES).resolve(), (
         "no-project CRC Designer chip must open the COMMON .s19tool/templates library"
     )
     assert len(project_calls) == 1
-    assert project_calls[0][0] == project_dir / PROJECT_TEMPLATES_DIR, (
+    assert project_calls[0][0] == (project_dir / PROJECT_TEMPLATES_DIR).resolve(), (
         "project CRC Designer chip must open <project>/templates/"
     )
 
@@ -291,10 +306,17 @@ def test_tc703_reports_chip_resolves_project_reports_only(
 def test_tc703_chips_render_header_right_with_no_key_bindings(
     tmp_path: Path,
 ) -> None:
-    """TC-703 (LLR-139.1, placement + the no-key-binding ruling): each chip
-    is the LAST (rightmost) child of its window's header row — the row is the
-    first child of the screen container / modal dialog — and no application
-    key binding names the chips."""
+    """TC-703 (LLR-139.1, placement + the no-key-binding ruling): each folder
+    control renders at the right end of its row and no application key
+    binding names it.
+
+    CI-green inc-3: a main window's header row keeps its title label and
+    holds no folder chip (R-NAV-N1.14); the folder entry of those windows is
+    the last (rightmost) child of the top menu bar (R-NAV-N1.10, the folder
+    entry definition: "the button at the right end of the top menu bar").
+    The Reports dialog chip stays the last child of the dialog's header row
+    (R-NAV-N1.13).
+    """
     from textual.containers import Horizontal
     from textual.widgets import Label
 
@@ -303,6 +325,7 @@ def test_tc703_chips_render_header_right_with_no_key_bindings(
         async with app.run_test(size=(120, 36)) as pilot:
             await _pilot_pause(pilot)
             observed: dict = {}
+            bar = app.query_one("#n1_menubar")
             for _family, chip_id, screen_id in _RAIL_CHIPS:
                 screen = app.query_one(f"#{screen_id}")
                 row = screen.children[0]
@@ -310,7 +333,8 @@ def test_tc703_chips_render_header_right_with_no_key_bindings(
                     isinstance(row, Horizontal),
                     row.has_class("db-screen-header"),
                     isinstance(row.children[0], Label),
-                    row.children[-1].id,
+                    len(screen.query(OpenFolderChip)),
+                    bar.children[-1].id,
                 )
             modal = ReportViewerScreen("proj1", [])
             app.push_screen(modal)
@@ -331,15 +355,21 @@ def test_tc703_chips_render_header_right_with_no_key_bindings(
         "#open_folder_patch",
         "#open_folder_checks",
         "#open_folder_templates",
-        "#open_folder_reports",
         "#open_folder_checks_editor",
     ):
-        is_row, has_class, title_is_label, rightmost_id = observed[chip_id]
+        is_row, has_class, title_is_label, chips, rightmost_id = observed[chip_id]
         assert is_row and has_class, f"{chip_id}: the header row must carry .db-screen-header"
         assert title_is_label, f"{chip_id}: the title label leads the header row"
-        assert rightmost_id == chip_id.lstrip("#"), (
-            f"{chip_id}: the chip must render header-right (last in the row)"
+        assert chips == 0, f"{chip_id}: no folder chip inside the window (R-NAV-N1.14)"
+        assert rightmost_id == "n1_folder", (
+            f"{chip_id}: the folder entry renders at the right end of the menu bar"
         )
+    is_row, has_class, title_is_label, rightmost_id = observed["#open_folder_reports"]
+    assert is_row and has_class, "#open_folder_reports: the header row must carry .db-screen-header"
+    assert title_is_label, "#open_folder_reports: the title label leads the header row"
+    assert rightmost_id == "open_folder_reports", (
+        "#open_folder_reports: the chip must render header-right (last in the row)"
+    )
     from textual.binding import Binding
 
     bound_actions = {
@@ -374,7 +404,13 @@ def test_tc704_missing_project_folder_dimmed_create_offer_opens(
     """TC-704 (LLR-139.2): a missing project home keeps the chip visible but
     dimmed (``-dimmed``, NOT ``disabled`` — the create-offer is a press) with
     the contract's ``folder does not exist yet`` tooltip; the press creates
-    exactly the offered folder and then opens it."""
+    exactly the offered folder and then opens it.
+
+    CI-green inc-3: the control is the folder entry of the top menu bar
+    (R-NAV-N1.10): dimmed with that tooltip (R-CHIP-001.6), and a click
+    creates the folder and opens it (R-CHIP-001.7, R-CHIP-001.22: the
+    resolved path).
+    """
     assert fos.TOOLTIP_MISSING_FOLDER == _EXPECTED_TOOLTIP_MISSING
     spy = SeamSpy(monkeypatch)
 
@@ -387,13 +423,13 @@ def test_tc704_missing_project_folder_dimmed_create_offer_opens(
                 {"patch": "patch", "checks": "checks", "templates": "crc_designer"}[family]
             )
             await _pilot_pause(pilot)
-            chip = app.query_one(chip_id, OpenFolderChip)
+            entry = app.query_one("#n1_folder")
             state = (
-                chip.disabled,
-                chip.has_class("-dimmed"),
-                chip.tooltip,
+                entry.disabled,
+                entry.has_class("-dimmed"),
+                entry.tooltip,
             )
-            _press_chip(chip)
+            await pilot.click("#n1_folder")
             await _pilot_pause(pilot)
             return (*state, list(spy.calls), project_dir)
 
@@ -405,7 +441,7 @@ def test_tc704_missing_project_folder_dimmed_create_offer_opens(
     assert (project_dir / subdir).is_dir(), (
         "the create-offer must create exactly the offered folder"
     )
-    assert len(calls) == 1 and calls[0][0] == project_dir / subdir, (
+    assert len(calls) == 1 and calls[0][0] == (project_dir / subdir).resolve(), (
         "after creating, the chip opens exactly the offered folder"
     )
 
@@ -415,7 +451,12 @@ def test_tc704_missing_common_home_no_project_dimmed_and_recreated(
 ) -> None:
     """TC-704 (LLR-139.2, the no-project limb): a missing COMMON home keeps
     the chip dimmed with ``no project — files are in the common folders``;
-    the press recreates the COMMON home and opens it."""
+    the press recreates the COMMON home and opens it.
+
+    CI-green inc-3: the control is the folder entry of the top menu bar
+    (R-NAV-N1.10), dimmed with that tooltip (R-CHIP-001.12); a click
+    recreates the home and opens its resolved path (R-CHIP-001.7, .22).
+    """
     assert fos.TOOLTIP_NO_PROJECT == _EXPECTED_TOOLTIP_NO_PROJECT
     import shutil
 
@@ -431,20 +472,20 @@ def test_tc704_missing_common_home_no_project_dimmed_and_recreated(
             await _pilot_pause(pilot)
             app.action_show_screen("patch")
             await _pilot_pause(pilot)
-            chip = app.query_one("#open_folder_patch", OpenFolderChip)
-            state = (chip.disabled, chip.tooltip)
-            _press_chip(chip)
+            entry = app.query_one("#n1_folder")
+            state = (entry.disabled or not entry.has_class("-dimmed"), entry.tooltip)
+            await pilot.click("#n1_folder")
             await _pilot_pause(pilot)
             return (*state, list(spy.calls))
 
     disabled, tooltip, calls = asyncio.run(_drive())
 
-    assert not disabled, "the missing-COMMON limb stays pressable too"
+    assert not disabled, "the missing-COMMON limb stays pressable too, dimmed"
     assert tooltip == "no project — files are in the common folders"
     assert (tmp_path / WORKAREA_DIRNAME / "workarea" / WORKAREA_PATCHES).is_dir(), (
         "the create-offer recreates the missing COMMON home"
     )
-    assert len(calls) == 1 and calls[0][0] == tmp_path / WORKAREA_DIRNAME / "workarea" / WORKAREA_PATCHES
+    assert len(calls) == 1 and calls[0][0] == (tmp_path / WORKAREA_DIRNAME / "workarea" / WORKAREA_PATCHES).resolve()
 
 
 def test_tc704_reports_without_project_disabled_status_reason_zero_opens(
@@ -462,7 +503,20 @@ def test_tc704_reports_without_project_disabled_status_reason_zero_opens(
     enabled Reports chip and reads the reason there; at mount, with no
     project, 0 status lines name it. The app's project-refresh loop queries
     the default screen only (a modal chip re-resolves on its own mount), so
-    the arm calls the chip's own ``refresh_target`` after each change."""
+    the arm calls the chip's own ``refresh_target`` after each change.
+
+    CI-green inc-3: a chip with no target is dimmed, not disabled, with the
+    tooltip ``Load or save a project to open its folder`` (R-CHIP-001.4,
+    .14), and a press opens nothing and answers with the warning toast
+    ``Open reports/: no active project — load a project first (p).``,
+    whose text the status line repeats (R-CHIP-001.16, .19). The amended
+    R-CHIP-001.5 announces a closed project for the two flow chips only, so
+    the Reports transition is read from the chip's state: a target while the
+    project is open, no target again once it is dropped, and the press after
+    the drop answers with the toast.
+    """
+    from s19_app.tui.open_folder_chip import TOOLTIP_NO_TARGET
+
     spy = SeamSpy(monkeypatch)
     statuses: List[str] = []
     original_set_status = S19TuiApp.set_status
@@ -487,29 +541,39 @@ def test_tc704_reports_without_project_disabled_status_reason_zero_opens(
                 chip.tooltip,
                 any("no active project" in line for line in statuses),
             )
+            seen = len(statuses)
             _press_chip(chip)
             await _pilot_pause(pilot)
+            first_press = list(statuses[seen:])
             _set_project(app)
             chip.refresh_target()
             await _pilot_pause(pilot)
-            enabled = not chip.disabled
+            with_project = chip.tooltip
             seen = len(statuses)
             app.current_project = None
             app.current_project_dir = None
             chip.refresh_target()
             await _pilot_pause(pilot)
-            reason = [line for line in statuses[seen:] if line == fos.REPORTS_NO_PROJECT_REASON]
-            return (*state, enabled, chip.disabled, reason, list(spy.calls))
+            dropped = (chip.disabled, chip.has_class("-dimmed"), chip.tooltip)
+            _press_chip(chip)
+            await _pilot_pause(pilot)
+            reason = list(statuses[seen:])
+            return (*state, first_press, with_project, dropped, reason, list(spy.calls))
 
-    disabled, dimmed, tooltip, status_at_mount, enabled, disabled_again, reason, calls = asyncio.run(_drive())
+    (
+        disabled, dimmed, tooltip, status_at_mount, first_press, with_project, dropped, reason, calls,
+    ) = asyncio.run(_drive())
 
-    assert disabled, "the no-project Reports chip must be genuinely disabled (7e)"
-    assert dimmed, "the disabled chip still renders the dimmed look"
-    assert tooltip == "no project — files are in the common folders"
+    toast = f"Open {REPORTS_DIR_NAME}/: no active project — load a project first (p)."
+    assert not disabled, "the no-project Reports chip is never disabled (R-CHIP-001.4)"
+    assert dimmed, "the no-target chip renders the dimmed look"
+    assert tooltip == TOOLTIP_NO_TARGET
     assert not status_at_mount, "no status line at mount (LED-…97.24)"
-    assert enabled and disabled_again, "the project dropped under the chip disables it again"
-    assert reason == [fos.REPORTS_NO_PROJECT_REASON], "the transition names the reason on the status line"
-    assert calls == [], "the disabled chip opens nothing (0 open calls)"
+    assert first_press == [toast], first_press
+    assert with_project != TOOLTIP_NO_TARGET, "an open project gives the chip a target"
+    assert dropped == (False, True, TOOLTIP_NO_TARGET), "the project dropped under the chip leaves it with no target again"
+    assert reason == [toast], "the press after the drop answers with the toast text on the status line"
+    assert calls == [], "a chip with no target opens nothing (0 open calls)"
 
 
 # --------------------------------------------------------------------------- #
@@ -521,9 +585,20 @@ def test_tc705_seam_popen_argv_list_per_platform_arm(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """TC-705 (LLR-139.3): each platform arm issues exactly one Popen in
-    argv-LIST form — [opener, dir] — never a bare string on POSIX."""
+    argv-LIST form — [opener, dir] — never a bare string on POSIX.
+
+    CI-green inc-3: the Popen also detaches the child's three streams to the
+    null device (R-CHIP-001.21); the stand-in records its keyword arguments
+    and the test asserts them, argv unchanged.
+    """
     popens: List[list] = []
-    monkeypatch.setattr(fos.subprocess, "Popen", lambda argv: popens.append(argv))
+    popen_kwargs: List[dict] = []
+
+    def _record(argv, **kwargs):
+        popens.append(argv)
+        popen_kwargs.append(kwargs)
+
+    monkeypatch.setattr(fos.subprocess, "Popen", _record)
     target = Path("/tmp/some dir")
 
     for platform, opener in (
@@ -532,6 +607,7 @@ def test_tc705_seam_popen_argv_list_per_platform_arm(
         ("linux", "xdg-open"),
     ):
         popens.clear()
+        popen_kwargs.clear()
         monkeypatch.setattr("sys.platform", platform)
         ok = fos.open_folder_in_file_manager(target, set_status=None)
         assert ok, f"{platform}: the seam reports success when Popen is issued"
@@ -540,15 +616,23 @@ def test_tc705_seam_popen_argv_list_per_platform_arm(
             f"and the resolved dir; got {popens}"
         )
         assert isinstance(popens[0], list), "argv LIST form — never a bare string on POSIX"
+        streams = {key: popen_kwargs[0].get(key) for key in ("stdin", "stdout", "stderr")}
+        assert streams == dict.fromkeys(streams, fos.subprocess.DEVNULL), (
+            f"{platform}: the three streams are the null device (R-CHIP-001.21); got {popen_kwargs}"
+        )
 
 
 def test_tc705_seam_failure_lands_on_status_line_no_escape(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """TC-705 (LLR-139.3, the error boundary): a Popen failure returns
-    False, the status line names it, and nothing escapes."""
+    False, the status line names it, and nothing escapes.
 
-    def _boom(argv: list) -> None:
+    CI-green inc-3: the stand-in accepts the stream keyword arguments the
+    seam now passes (R-CHIP-001.21); the raised error is unchanged.
+    """
+
+    def _boom(argv: list, **kwargs) -> None:
         raise OSError("no file manager")
 
     monkeypatch.setattr(fos.subprocess, "Popen", _boom)

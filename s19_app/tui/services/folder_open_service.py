@@ -179,7 +179,9 @@ def open_folder_in_file_manager(
 
     Data Flow:
         - ``folder_opener_for_platform()`` → ``subprocess.Popen([opener,
-          str(path)])`` (argv list only — never a bare string on POSIX).
+          str(path)], stdin/stdout/stderr=DEVNULL)`` (argv list only — never a
+          bare string on POSIX; the child writes nothing to the terminal under
+          the TUI, R-CHIP-001.21).
         - Any exception from ``Popen`` is caught and named on the status
           line — 0 escapes (the error boundary is part of the seam).
 
@@ -191,7 +193,12 @@ def open_folder_in_file_manager(
             - s19_app.tui.app.S19TuiApp.action_open_workarea (the o-key)
     """
     try:
-        subprocess.Popen([folder_opener_for_platform(), str(path)])
+        subprocess.Popen(
+            [folder_opener_for_platform(), str(path)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
     except Exception as exc:
         if set_status is not None:
             set_status(f"Failed to open {label}: {exc}")

@@ -705,6 +705,7 @@ class WorkspaceViewMixin:
         # its own mount). Chips not mounted yet refresh at their on_mount.
         for chip in self.query(OpenFolderChip):
             chip.refresh_target()
+        self._refresh_folder_entry()
 
     @staticmethod
     def _clip_to(text: str, cap: int) -> str:

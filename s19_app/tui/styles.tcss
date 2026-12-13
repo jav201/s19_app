@@ -5614,3 +5614,30 @@ EmptyStatePanel:focus {
     height: auto;
     min-height: 1;
 }
+
+/* inc-3 (CI-green): the A2B Diff run list paints above the hex windows
+   (R-DIFF-SCR.21, R-DIFF-SCR.24). */
+#ab_diff_panel.diff-fallback #diff_range_list {
+    layer: overlay;
+}
+
+/* inc-3: the Reports dialog shows its title row again (R-NAV-N1.13,
+   R-WHELP.4.2); main windows keep it hidden by the shipped rule. */
+ReportViewerScreen .db-screen-header {
+    display: block;
+}
+
+/* inc-3: one focus column for the four panels, so focus changes only its
+   colour and never moves the content (R-U1.24 to R-U1.26). */
+#patch_editor_panel,
+#check_editor_panel,
+#flow_panel,
+#fx_panel {
+    border-left: thick $rule;
+}
+
+/* inc-3: the dimmed top-menu folder entry (R-CHIP-001.4, .6, .12, .13);
+   0.75 keeps the painted contrast at or above 4.5:1. */
+#n1_menubar #n1_folder.-dimmed {
+    text-opacity: 0.75;
+}

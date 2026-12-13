@@ -326,7 +326,7 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Add — appends a block of the chosen kind built from the fields "
             "beside it; an empty required field, or one holding a NUL "
             "character, is named on the line above Run and nothing is added.",
-            "copy block # — the number of the block Copy takes; empty takes "
+            "block # — the number of the block Copy takes; empty takes "
             "the last block. Edit and Remove use the same number, which "
             "must be between 1 and the chain's length.",
             "Copy — copies that block to the clipboard.",

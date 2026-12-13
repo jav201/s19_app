@@ -658,11 +658,14 @@ def test_r_tui_042a_4_4_column_order(tmp_path: Path) -> None:
 
 
 def test_r_tui_042a_5_1_width_left_on_a_32_bit_page(tmp_path: Path) -> None:
-    """R-TUI-042a.5 case /1: LONGMAP(48) at 80/95/100 (*w* = 14/22/25)."""
+    """R-TUI-042a.5 case /1: LONGMAP(48) at 80/95/100 (*w* = 17/26/29).
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the 24-column rail at >= 120 columns and 6 below): *w* was 14/22/25 before.
+    """
     expected = {
-        80: (14, "✓ SYN_MA…LLL_END"),
-        95: (22, "✓ SYN_MAP_LL…LLLLLLL_END"),
-        100: (25, "✓ SYN_MAP_LLLL…LLLLLLLL_END"),
+        80: (17, "✓ SYN_MAP_…LLLL_END"),
+        95: (26, "✓ SYN_MAP_LLLL…LLLLLLLLL_END"),
+        100: (29, "✓ SYN_MAP_LLLLLL…LLLLLLLLLL_END"),
     }
     for width, (w, want) in expected.items():
         async def _check(app, pilot, table, w=w, want=want):
@@ -676,31 +679,40 @@ def test_r_tui_042a_5_1_width_left_on_a_32_bit_page(tmp_path: Path) -> None:
 
 
 def test_r_tui_042a_5_2_short_name_cut_too_at_80(tmp_path: Path) -> None:
-    """R-TUI-042a.5 case /2: LONGMAP(20) at 80 (*w* = 14) — 6 + ``…`` + 7."""
+    """R-TUI-042a.5 case /2: LONGMAP(20) at 80 (*w* = 17) — 8 + ``…`` + 8.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the 24-column rail at >= 120 columns and 6 below): *w* was 14 (6 + ``…`` + 7) before; the 20-character name is still
+    longer than *w*, so it is still cut.
+    """
     async def _check(app, pilot, table):
         geom = _geom(table)
-        assert geom.w == 14, geom.w
+        assert geom.w == 17, geom.w
         cell = table.get_row_at(0)[geom.idx["Tag"]].plain
-        assert cell == "✓ " + _shorten(longname(20), 14), cell
-        assert cell == "✓ SYN_MA…LLL_END", cell
+        assert cell == "✓ " + _shorten(longname(20), 17), cell
+        assert cell == "✓ SYN_MAP_…LLLL_END", cell
         _assert_painted_tag_cell(table, geom, 0, cell)
 
     _explore(tmp_path, page_long(20), (80, 54), _check)
 
 
 def test_r_tui_042a_5_3_64_bit_page(tmp_path: Path) -> None:
-    """R-TUI-042a.5 case /3: PAGE64(48) at 80/95/100/118 (*w* = 9/17/20/31).
+    """R-TUI-042a.5 case /3: PAGE64(48) at 80/95/100/112 (*w* = 12/21/24/31).
 
-    The 118-column arm runs at 118×30, a short body (measured *w* = 31; 29 before
+    The widest arm runs at a short body (rows 30; measured *w* = 31; 29 before
     Inc 7 E5 F-X7-1 hid the short body's horizontal scrollbar): Inc 7 stacks the panes at
     118×54 (R-A2L-LIST.080), where the tag table takes the full body width and *w*
     (79) is no longer under 34.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the 24-column rail at >= 120 columns and 6 below): *w* was 9/17/20/31 at 80/95/100/118. At 118×30 the measured *w* is
+    now 34, outside R-TUI-042a.5 (*w* < 34), so the widest arm moves to
+    112×30, the size whose measured *w* is again 31 (the widest under 34 is
+    33 at 116, measured; 31 keeps the arm's original *w*).
     """
-    heads = {80: 4, 95: 8, 100: 9, 118: 15}
+    heads = {80: 5, 95: 10, 100: 11, 112: 15}
     for width, head in heads.items():
         async def _check(app, pilot, table, width=width, head=head):
             geom = _geom(table)
-            w = {80: 9, 95: 17, 100: 20, 118: 31}[width]
+            w = {80: 12, 95: 21, 100: 24, 112: 31}[width]
             assert geom.w == w, (geom.w, w)
             for r in range(table.row_count):
                 tag = _tags_of(app, table)[r]
@@ -712,14 +724,17 @@ def test_r_tui_042a_5_3_64_bit_page(tmp_path: Path) -> None:
                 assert cell.endswith(name[len(name) - (w - 1 - head):]), (r, cell)
                 _assert_painted_tag_cell(table, geom, r, cell)
 
-        _explore(tmp_path, page64(48), (width, 30 if width == 118 else 54), _check)
+        _explore(tmp_path, page64(48), (width, 30 if width == 112 else 54), _check)
 
 
 def test_r_tui_042a_5_4_fixed_cap_at_220(tmp_path: Path) -> None:
-    """R-TUI-042a.5 case /4: LONGMAP(48) then PAGE64(48) at 220 — 36-cell form."""
+    """R-TUI-042a.5 case /4: LONGMAP(48) then PAGE64(48) at 220 — 36-cell form.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the 24-column rail at >= 120 columns and 6 below): *w* was 78/73 before, now 102/97; both stay at or above 34.
+    """
     async def _long(app, pilot, table):
         geom = _geom(table)
-        assert geom.w == 78, geom.w  # Inc 7: tags pane left of a 90-column hex pane (R-A2L-LIST.081)
+        assert geom.w == 102, geom.w  # Inc 7: tags pane left of a 90-column hex pane (R-A2L-LIST.081)
         cell = table.get_row_at(0)[geom.idx["Tag"]].plain
         assert cell == "✓ " + _shorten(longname(48), 34), cell
         assert cell_len(cell) == 36
@@ -727,7 +742,7 @@ def test_r_tui_042a_5_4_fixed_cap_at_220(tmp_path: Path) -> None:
 
     async def _p64(app, pilot, table):
         geom = _geom(table)
-        assert geom.w == 73, geom.w  # Inc 7: tags pane left of a 90-column hex pane (R-A2L-LIST.081)
+        assert geom.w == 97, geom.w  # Inc 7: tags pane left of a 90-column hex pane (R-A2L-LIST.081)
         for r in range(table.row_count):
             tag = _tags_of(app, table)[r]
             glyph = "✓" if tag.get("in_memory") else "·"
@@ -741,15 +756,18 @@ def test_r_tui_042a_5_4_fixed_cap_at_220(tmp_path: Path) -> None:
 
 
 def test_r_tui_042a_5_5_narrowest_width(tmp_path: Path) -> None:
-    """R-TUI-042a.5 case /5: PAGE64W(48) at 80 (*w* = 5) — 2 + ``…`` + 2."""
+    """R-TUI-042a.5 case /5: PAGE64W(48) at 80 (*w* = 8) — 3 + ``…`` + 4.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the 24-column rail at >= 120 columns and 6 below): *w* was 5 (2 + ``…`` + 2) before.
+    """
     async def _check(app, pilot, table):
         geom = _geom(table)
-        assert geom.w == 5, geom.w
+        assert geom.w == 8, geom.w
         for r in range(table.row_count):
             tag = _tags_of(app, table)[r]
             glyph = "✓" if tag.get("in_memory") else "·"
             cell = table.get_row_at(r)[geom.idx["Tag"]].plain
-            assert cell == f"{glyph} " + _shorten(str(tag["name"]), 5), (r, cell)
+            assert cell == f"{glyph} " + _shorten(str(tag["name"]), 8), (r, cell)
             _assert_painted_tag_cell(table, geom, r, cell)
 
     _explore(tmp_path, page64(48, wide16=True), (80, 54), _check)
@@ -776,10 +794,13 @@ def _resize_failure(app, table, label: str) -> str:
 
 
 def test_r_tui_042a_5_6_resize_resizes_the_tag_cell(tmp_path: Path) -> None:
-    """R-TUI-042a.5 case /6: LONGMAP(48) 220×60 → 80×54 → 220×60, no key."""
+    """R-TUI-042a.5 case /6: LONGMAP(48) 220×60 → 80×54 → 220×60, no key.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the 24-column rail at >= 120 columns and 6 below): *w* was 78 / 14 before, now 102 / 17.
+    """
     async def _check(app, pilot, table):
         wide = "✓ SYN_MAP_LLLLLLLL…LLLLLLLLLLLLL_END"
-        narrow = "✓ SYN_MA…LLL_END"
+        narrow = "✓ SYN_MAP_…LLLL_END"
         await wait_until(
             pilot,
             lambda: _all_rows_in_measured_form(app, table) and _painted_tag_equals(table, 0, wide),
@@ -787,7 +808,7 @@ def test_r_tui_042a_5_6_resize_resizes_the_tag_cell(tmp_path: Path) -> None:
             timeout=30,
         )
         geom = _geom(table)
-        assert geom.w == 78, geom.w  # Inc 7: tags pane left of a 90-column hex pane (R-A2L-LIST.081)
+        assert geom.w == 102, geom.w  # Inc 7: tags pane left of a 90-column hex pane (R-A2L-LIST.081)
         _assert_painted_tag_cell(table, geom, 0, wide)
         await pilot.resize_terminal(80, 54)
         await wait_until(
@@ -797,7 +818,7 @@ def test_r_tui_042a_5_6_resize_resizes_the_tag_cell(tmp_path: Path) -> None:
             timeout=30,
         )
         geom = _geom(table)
-        assert geom.w == 14, geom.w
+        assert geom.w == 17, geom.w
         _assert_painted_tag_cell(table, geom, 0, narrow)
         await pilot.resize_terminal(220, 60)
         await wait_until(
@@ -807,7 +828,7 @@ def test_r_tui_042a_5_6_resize_resizes_the_tag_cell(tmp_path: Path) -> None:
             timeout=30,
         )
         geom = _geom(table)
-        assert geom.w == 78, geom.w  # Inc 7: tags pane left of a 90-column hex pane (R-A2L-LIST.081)
+        assert geom.w == 102, geom.w  # Inc 7: tags pane left of a 90-column hex pane (R-A2L-LIST.081)
         _assert_painted_tag_cell(table, geom, 0, wide)
         assert table.cursor_row == 0
 
@@ -925,7 +946,10 @@ async def _save_project_commit(pilot, app, log, name: str = "P") -> None:
 
 def test_r_tui_042a_5_7_save_project_commit_keeps_the_w_form(tmp_path: Path) -> None:
     """R-TUI-042a.5 case /7: LONGMAP(48) at 80×54, one byte applied, the entry
-    edited, key 2, then the Save project commit — the repaint keeps 6 + ``…`` + 7."""
+    edited, key 2, then the Save project commit — the repaint keeps 8 + ``…`` + 8.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the 24-column rail at >= 120 columns and 6 below): *w* was 14 (6 + ``…`` + 7) before, now 17.
+    """
     async def _run(app, pilot, log):
         base = Path(app.base_dir)
         a2l = _write_a2l(base, page_long(48))
@@ -941,7 +965,7 @@ def test_r_tui_042a_5_7_save_project_commit_keeps_the_w_form(tmp_path: Path) -> 
         tag_idx = _tag_index(table)
         await wait_until(
             pilot,
-            lambda: table.get_row_at(0)[tag_idx].plain == "✓ SYN_MA…LLL_END",
+            lambda: table.get_row_at(0)[tag_idx].plain == "✓ SYN_MAP_…LLLL_END",
             lambda: f"Tag cell {table.get_row_at(0)[tag_idx].plain!r}",
             timeout=15,
         )
@@ -957,57 +981,69 @@ def test_r_tui_042a_5_7_save_project_commit_keeps_the_w_form(tmp_path: Path) -> 
 def test_r_tui_042a_5_8_page_build_widens_the_address_column(tmp_path: Path) -> None:
     """R-TUI-042a.5 case /8: MANY(230, 48) with MEASUREMENT 215 at the 64-bit
     address, 80×54 — ``plus`` then ``minus``; the Address column 12 → 16 and
-    every Tag cell in the *w* = 8 form on both pages."""
+    every Tag cell in the *w* form of its page: 15, then 13 on page 2 (31 rows,
+    no vertical scrollbar), then 11 back on page 1 (200 rows, scrollbar).
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body
+    reclaims 6 columns below 120; R-NAV-N1.7.3, no title row, so page 2's 31
+    rows now fit without a vertical scrollbar): *w* was 12 / 8 / 8 before.
+    """
     async def _check(app, pilot, table):
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 1 fit", timeout=30)
         geom = _geom(table)
         assert geom.cols[0][1] == 12, geom.cols[0][1]
-        assert geom.w == 12, geom.w
-        _assert_all_rows_form_and_inside(app, table, geom, 12)
+        assert geom.w == 15, geom.w
+        _assert_all_rows_form_and_inside(app, table, geom, 15)
         await pilot.press("plus")
         await wait_until(pilot, lambda: app._a2l_window_start == 200, "page 2")
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 2 fit", timeout=30)
         assert table.row_count == 31, table.row_count
         geom = _geom(table)
         assert geom.cols[0][1] == 16, geom.cols[0][1]
-        assert geom.w == 8, geom.w
-        _assert_all_rows_form_and_inside(app, table, geom, 8)
+        assert geom.w == 13, geom.w
+        assert not table.show_vertical_scrollbar, "page 2 (31 rows) shows no vertical scrollbar"
+        _assert_all_rows_form_and_inside(app, table, geom, 13)
         await pilot.press("minus")
         await wait_until(pilot, lambda: app._a2l_window_start == 0, "back to page 1")
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 1 fit after", timeout=30)
         assert table.row_count == 200, table.row_count
         geom = _geom(table)
         assert geom.cols[0][1] == 16, "the Address column must stay 16 (E2-4)"
-        assert geom.w == 8, geom.w
-        _assert_all_rows_form_and_inside(app, table, geom, 8)
+        assert geom.w == 11, geom.w
+        assert table.show_vertical_scrollbar, "page 1 (200 rows) shows a vertical scrollbar"
+        _assert_all_rows_form_and_inside(app, table, geom, 11)
 
     _explore(tmp_path, page_many(230, 48, wide_at=215), (80, 54), _check)
 
 
 def test_r_tui_042a_5_9_page_build_drops_the_vertical_scrollbar(tmp_path: Path) -> None:
-    """R-TUI-042a.5 case /9: MANY(219, 48) at 80×54 — page 1 *w* = 12 with the
-    scrollbar, page 2 *w* = 14 without it, back to page 1 *w* = 12."""
+    """R-TUI-042a.5 case /9: MANY(219, 48) at 80×54 — page 1 *w* = 15 with the
+    scrollbar, page 2 *w* = 17 without it, back to page 1 *w* = 15.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body
+    reclaims 6 columns below 120): *w* was 12 / 14 / 12 before.
+    """
     async def _check(app, pilot, table):
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 1 fit", timeout=30)
         geom = _geom(table)
-        assert geom.w == 12, geom.w
+        assert geom.w == 15, geom.w
         assert table.show_vertical_scrollbar, "page 1 must show a vertical scrollbar"
-        _assert_all_rows_form_and_inside(app, table, geom, 12)
+        _assert_all_rows_form_and_inside(app, table, geom, 15)
         await pilot.press("plus")
         await wait_until(pilot, lambda: app._a2l_window_start == 200, "page 2")
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 2 fit", timeout=30)
         assert table.row_count == 20, table.row_count
         geom = _geom(table)
-        assert geom.w == 14, geom.w
+        assert geom.w == 17, geom.w
         assert not table.show_vertical_scrollbar, "page 2 must drop the vertical scrollbar"
-        _assert_all_rows_form_and_inside(app, table, geom, 14)
+        _assert_all_rows_form_and_inside(app, table, geom, 17)
         await pilot.press("minus")
         await wait_until(pilot, lambda: app._a2l_window_start == 0, "back to page 1")
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 1 fit after", timeout=30)
         assert table.row_count == 200, table.row_count
         geom = _geom(table)
-        assert geom.w == 12, geom.w
-        _assert_all_rows_form_and_inside(app, table, geom, 12)
+        assert geom.w == 15, geom.w
+        _assert_all_rows_form_and_inside(app, table, geom, 15)
 
     _explore(tmp_path, page_many(219, 48), (80, 54), _check)
 
