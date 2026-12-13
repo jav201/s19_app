@@ -69,6 +69,17 @@ Probe runs: `/tmp/claude-1000/s/539991627187/scratchpad/e3/` (`probe_css.py`, `p
 | F-8 | E3 | MINOR | fixed | Definitions (Delta line, text row); R-PE-DEF.26; graph `delta_lines` T-3 |
 | F-9 | E3 | MINOR | fixed | Definitions (cursor-cell line, summary line); R-PE-BENCH.16.1, .16.2, .16.4; graph `delta_lines` |
 | F-10 | E3 | MINOR | deferred | R-PE-DEF.93; the withdrawals of R-PE-DEF.92 and .94 |
+| F-11 | E4 | MINOR | fixed | R-PE-BENCH.17; graph `v2_row_line` (no longer "unchanged"); `s19_app/tui/patch_four_base.py` (bench Limits reads the definition's limits; base painted `-` for every bench row) |
+| F-12 | E4 | MINOR | fixed | graph `StagingSheet._paint_v2_pane` T-32 (DISPLAY_0001 of DEFC is s16 LINEAR, current 143.5; the example now uses an erased FLOAT32 row) |
+| F-13 | E4 | MINOR | fixed | Scope (snapshot cells: the selected row is the fallback `MEAS_000000`; the Delta Static stays hidden); Scope (the third R-PE-DEF.85 test, `tests/test_b103_inc8b_bw.py`) |
+| F-14 | E4 | MINOR | deferred | R-PE-DEF.70/3 against R-PE-DEF.89: the fitted Unit column is 6 cells or fewer at every V, so `Map[b]x` is cut with `…`; R-PE-DEF.89 is the approved later row and wins; case 70_3 marked partial; the R-PE-DEF.70 text is amended at the canon fold (batch end, Before/After) |
+| F-15 | E4 | MINOR | deferred | Definitions (summary line): a finite pair whose difference overflows (−1.7e308 to 1.7e308) paints `max \|Δ\| inf`; to the curve-editor batch, which redesigns the bench |
+| F-16 | E4 | MINOR | deferred | R-PE-BENCH.16.9: a non-numeric edit on a text element shows `✗ refused`; to the curve-editor batch |
+| F-17 | E5 | MAJOR | — | `s19_app/tui/patch_four_base.py:572` `_parse_cell` (used by `_cursor_line` :612 and `_edit_changes` :643); Definitions (cursor-cell precedence (1), "parses as a number"); R-PE-BENCH.16.9 |
+| F-18 | E5 | MINOR | — | `s19_app/tui/screens_directionb/patch_editor/sheet.py:543` → `s19_app/tui/patch_four_base.py:660` `_staged_changes` (bypasses the worker-built `BenchState.staged_delta`, FX9c O-D); :643 `_edit_changes` |
+| F-19 | E5 | MINOR | — | `s19_app/tui/patch_four_base.py:525` `_percent_part` (`100 * delta / span`); R-PE-DEF.26, R-PE-DEF.77 |
+| F-20 | E5 | MINOR | — | `s19_app/tui/patch_four_base.py:580` `_cell_differs`, :660 `_staged_changes`; Definitions (changed cell, "or whose new bytes differ") |
+| F-21 | E5 | MINOR | — | `02-test-cases-g1.md` R-PE-BENCH.16.1/7 and R-PE-BENCH.16.5/3 (full → partial); Definitions example `24.69` over 24.6913; `s19_app/tui/definition_bench.py:378` `_set_edit` |
 
 Finding details (reviewer text, tag in brackets):
 
@@ -82,3 +93,40 @@ Finding details (reviewer text, tag in brackets):
 8. F-8 [design-gap]: the text-row Delta defines n as "the span positions whose byte changes", but the helper the graph reuses (`_changed_positions`) compares the decoded texts. `_ascii_text` stops at the first NUL and maps every non-printable byte to U+FFFD. Run (scratch): `ABC\0XYZ\0` to `ABC\0QQQ\0` gives 0 from the helper while 3 bytes change, and `\x01\x02AB…` to `\x03\x04AB…` gives 0 while 2 bytes change. A staged text row can then read `Δ 0 chars`. Fix: count from the image and overlay bytes of the span (`_read`, `_after_bytes`), or reword the definition to decoded characters. Nit: `Δ 1 chars`; `count_text` already exists for the plural.
 9. F-9 [design-gap]: bench cursor-cell edge cases that the Definitions leave open. (i) `BenchValues.numbers` holds `nan` for every missing, refused or text element, so the cursor on such an element reads `n/a — current is NaN`, which gives the wrong reason. It should read `n/a — no current value`, as R-PE-DEF.121 does for a scalar row. (ii) An edit text that does not parse as a number (a text element) has no `<new>` form. (iii) The cursor line decides "differs" by value, while the summary's n compares texts. A cell whose edit text equals the displayed current text but not its value (decimals 2, current 24.6913, edit `24.69`) shows `24.7 → 24.7  -0.00` under a summary of 0 cells. (iv) A staged row whose staged values are not decoded yet, or are refused, shows `Δ cell [i] unchanged` on its staged cells. (v) A staged row whose bytes differ while its element values are equal (-0.0 over 0.0, or bytes outside the elements) meets no summary row, because the .16.4 condition is false, yet the verdict reads `● staged in patch script`. Fix: one line per case in the Definitions, with an example in `delta_lines`.
 10. F-10 [design-gap]: R-PE-DEF.93 says "at any view width", and the withdrawals of .92 and .94 claim the grid is never wider than the view. This ruling's own note (CTX-PE-DEF expanded object) says that below V 48 the fitted grid stays 48 wide (`fit_v2_widths(40)` gives G 48). With horizontal overflow hidden, Unit and Limits are cut there and cannot be reached, and no row supersedes the intent of .92 (a way to reach every column). Fix: condition .93 as "While the view width is 48 or more" and state the behaviour below 48, or state the supported minimum terminal width that keeps V at 48 or more.
+
+## E5 — code and security review (code-reviewer, 2026-12-12)
+
+Scope: `git diff HEAD -- s19_app tests` at HEAD `2b44ce901` (4 product files, 19 test files incl. the new `tests/test_ci_green_inc2_g1.py`). Engine-frozen set (`core.py`, `hexfile.py`, `range_index.py`, `validation/`, `tui/a2l.py`, `tui/mac.py`, `tui/color_policy.py`): `git diff --name-only HEAD -- <set>` and `git diff --name-only main...HEAD -- <set>` both empty. Probes (scratch only, no repo file touched): `/tmp/claude-1000/s/539991627187/scratchpad/inc2e5rev/probe/probe1.py`, `probe2.py`; synthetic inline A2L, Python 3.11 s19env. Suite: the `suite.json` argv at `-n 2` → `236 passed in 605.76s`.
+
+Findings (rows F-17..F-21 in the table above; `Ruling` is the conductor's):
+
+17. F-17 [impl + design-gap, MAJOR]: the cursor-cell line parses the edit text with bare `float()` (`_parse_cell`), but the encoder accepts only the *number text* grammar (R-A2L-DEF.40, `a2l_definition._parse_number_text` after `strip(" ")`: no `_`, no `nan`/`inf`, ASCII digits only). The Set tool stores the raw operand (`definition_bench._set_edit`), so these texts reach `state.edit`. Run `probe1.py parse` (CURVE CF32, point 2 = 24691):
+    ```
+    edit 'nan'        preview=Refusal  lines=['Δ cell [2] n/a — not finite', '✗ refused']
+    edit 'inf'        preview=Refusal  lines=['Δ cell [2] n/a — not finite', '✗ refused']
+    edit '1_000'      preview=Refusal  lines=['Δ cell [2] 24.7k → 1.00k  -23691', '✗ refused']
+    edit '١٢'         preview=Refusal  lines=['Δ cell [2] 24.7k → 12  -24679', '✗ refused']
+    edit 'infinity'   preview=Refusal  lines=['Δ cell [2] n/a — not finite', '✗ refused']
+    ```
+    The cursor line shows a concrete delta (`-23691`) for an edit the system refuses, and `nan`/`inf` take precedence (5) instead of (1) `✗ refused`. Until the preview job lands (`preview == "encoding"`) the summary also counts them (`· 1 pending`). Fix: parse with the encoder's rule (`_parse_number_text(text.strip(" "))`, None → refused) in `_parse_cell`; state in the Definitions that "parses as a number" means the number text of R-A2L-DEF.40; add `1_000` and `nan` arms to R-PE-BENCH.16.9.
+18. F-18 [impl, MINOR]: performance, keypress path. `ArrayBenchSheet.action_move` → `_reveal` → `_paint` → `StagingSheet._paint_v2_pane` → `delta_lines` → `_staged_changes`, an O(n) Python loop on the UI thread at every cursor key. The worker already builds `BenchState.staged_delta` for this purpose (FX9c O-D), but only the discarded sheet Δ cell (`bench_cells` → `_delta_text`, dropped as `_delta_c` in `v2_row_line`) still reads it. Run `probe1.py perf` (staged 256x256 FLOAT32 map, 1 element changed):
+    ```
+    staged, no edit: 6.51 ms per delta_lines call -> ['Δ cell [x3,y0] unchanged', 'max |Δ| 1.23k · 1 staged']
+    old sheet Delta cell with the worker cache (staged_delta): 0.003 ms
+    whole-map edit (65,536 cells): 15.44 ms per call -> ['Δ cell [x3,y0] 3 → 5  +2', 'max |Δ| 994 · 65470 pending']
+    ```
+    The first number matches the implementer's ~7 ms and is on the keypress path. It does not freeze the UI, but it brings back the cost that O-D moved off the thread. Fix: make the worker's `staged_delta` carry `(count, best)` (computed by `_staged_changes` in `_run_job`) and read it in `_summary_line` while `cached[0] is values and cached[1] is staged`.
+19. F-19 [impl, MINOR]: `_percent_part` computes `100 * delta / span`, which overflows before the divide. The Definitions' percent (and R-PE-DEF.77's "percent is not finite") is the mathematical one. Run `probe1.py pct` (FLOAT64 limits 0 and 1e308, current 0, staged 1e307): `['Δ +1e+307']`, while `1e307/1e308*100 = 10.0`. The expected line is `Δ +1e+307 (+10% of range)`. Fix: `percent = delta / span * 100`. R-PE-DEF.77/5 (span 5e-324) still gives no percent, because `2/5e-324` is inf.
+20. F-20 [impl, MINOR]: the Definitions count a cell "whose new bytes differ from its current bytes" as changed, but `_cell_differs` treats NaN as equal to NaN with no byte check, so a NaN-to-NaN restage is not a change. Run `probe2.py` (erased `FFFFFFFF` staged as `7FC00000`): `row.is_staged True values[0] bytes ffffffffe0000000 staged[0] bytes 7ff8000000000000` → `['Δ cell [0] unchanged', 'max |Δ| n/a · 0 staged']`, under a pane verdict of `● staged in patch script`. Fix: for two NaNs compare `struct.pack('<d', ·)` (the payload survives `BenchValues`, as shown), or narrow the Definitions to "differs as a decoded number, a zero's sign counting" and say so.
+21. F-21 [design-gap, MINOR, marks]: the Definitions' example "an edit `24.69` over a current 24.6913 is a change" describes a state the bench never builds. `_set_edit` drops an operand equal to the shown current text. Run `probe1.py parse`: `_current_text = '24.69'` and `edit after Set '24.69' = {}`. The test injects the edit into `BenchState` directly (`bench(..., edit={(0,): "24.69"})`). R-PE-BENCH.16.1/7 and R-PE-BENCH.16.5/3 should therefore be **partial** (stand-in edit), not full. The behaviour is correct for the state it is given.
+
+Security (asked lens: file-derived text in the Delta lines). The Delta lines carry no file text: enum rows write stored numbers (`_stored_text`), text rows write a count (`count_text`), and bench lines write `where` indices and numbers. The new verdict is a constant. `#v2_delta` is `Static(markup=False)` fed `rich.text.Text`. Run `probe1.py sec` (enum labels `'\x1b[31mRED[/b]'`, `'[bold]B'`; text current `\x1b[2J[b]X`):
+```
+enum pending lines: ["'Δ 0 → 1'"]   enum staged lines: ["'Δ 0 → 1'"]
+text current: '�[2J[b]X'   text pending lines: ["'✗ refused'"]   text staged lines: ["'Δ 6 chars'"]
+```
+No ESC or markup byte reaches `#v2_delta`. Thread split: no parse or decode in the new paint code. `delta_lines` reads only `SheetRow`, `Preview` and `BenchValues` that were built off the UI thread. The strip-width cache (`_derive` returns `strip_width`, `_strip_widths[name]` recorded on result) is keyed on the built width, so a resize between launch and result rebuilds once.
+
+Re-checked marks: R-PE-BENCH.16.1/7 and R-PE-BENCH.16.5/3 full → partial (F-21). Others reviewed and kept, including TC-B97-03 (already partial, with the honest docstring).
+
+Checks not run: the full `pytest -q` suite and the `slow` lane (CPU shared with stage runs; only the `suite.json` set ran). The mutant battery was not re-run (`evidence/mutants.txt` taken as recorded). Snapshot cells were not regenerated or compared (canonical-CI only). No live Pilot timing of a keypress on a 65,536-element map: the cost is measured at `delta_lines`, and the call path is read from the code. No linter run (ruff and pyflakes are not installed in s19env).

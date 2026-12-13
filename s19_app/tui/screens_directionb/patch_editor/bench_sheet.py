@@ -140,13 +140,11 @@ class ArrayBenchSheet(StagingSheet):
         for item in self.rows:
             st = self.states.get(item.name)
             if st is not None and st.values is not None and st.strip is not None:
-                if self._strip_widths.get(item.name) != cur_w:
-                    grid = bench_grid(item.definition)
-                    self.states[item.name] = replace(
-                        st,
-                        strip=summary_strip(st.values, grid, cur_w - len(str(grid.count)) - 2),
-                    )
-                    self._strip_widths[item.name] = cur_w
+                grid = bench_grid(item.definition)
+                want = cur_w - len(str(grid.count)) - 2
+                if self._strip_widths.get(item.name) != want:
+                    self.states[item.name] = replace(st, strip=summary_strip(st.values, grid, want))
+                    self._strip_widths[item.name] = want
         super()._paint()
         self._painted_at = time.monotonic()
         if self._window_timer is not None:
@@ -354,6 +352,8 @@ class ArrayBenchSheet(StagingSheet):
             self._start_next()
             return
         self.states[name] = self._assign_result(kind, state, result, derived)
+        if "strip_width" in derived:
+            self._strip_widths[name] = derived["strip_width"]
         if kind == "decode" and name == self.selected_name:
             self._v2_force_sync = True
         if kind in ("summary", "staged"):
@@ -399,10 +399,11 @@ class ArrayBenchSheet(StagingSheet):
     def _derive(self, definition, decoded, values) -> dict:
         grid = bench_grid(definition)
         lo, hi = finite_range(values.numbers, values.missing)
-        strip = summary_strip(values, grid, self._strip_width - len(str(grid.count)) - 2)
+        strip_width = self._strip_width - len(str(grid.count)) - 2
+        strip = summary_strip(values, grid, strip_width)
         axes = decoded.axes
         labels = axis_labels(definition, axes, grid)
-        return {"axes": axes, "lo": lo, "hi": hi, "strip": strip, "labels": labels}
+        return {"axes": axes, "lo": lo, "hi": hi, "strip": strip, "labels": labels, "strip_width": strip_width}
 
     def check_action(self, action: str, parameters: tuple) -> bool | None:
         row = self._bench_row()

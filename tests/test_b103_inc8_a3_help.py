@@ -10,6 +10,8 @@ RED on base ``d5d48685`` is the point of these tests.
 """
 from __future__ import annotations
 
+import re
+
 from s19_app.tui.window_help import WINDOW_HELP_SECTIONS, section_body_text
 
 REGIONS = ("filter row", "STAGING SHEET", "LANDS IN")
@@ -65,11 +67,12 @@ def test_r_pe_def_85_1_staging_sheet_line_names_the_keys():
     effect = lines["STAGING SHEET"]
     for word in ("↑↓", "←→"):
         assert word in effect, (word, effect)
-    # Inc 8b (R-PE-DEF.85, changed at E1): Home and End scroll the grid, which is wider than the view at 118 columns.
-    for word in ("home", "end"):
-        assert word in effect.lower(), (word, effect)
     for word in ("enter", "esc"):
         assert word in effect.lower(), (word, effect)
+    # CI-green inc-2 (R-PE-DEF.85 amended, E3 F-6; was: Inc 8b asserted both words): the fitted grid is never wider
+    # than the view (R-PE-DEF.93), so Home and End reach no grid position and the line names neither key.
+    for word in ("home", "end"):
+        assert not re.search(rf"\b{word}\b", effect.lower()), (word, effect)
 
 
 def _formula_label_line(label: str):

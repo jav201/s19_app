@@ -31,10 +31,12 @@ import sys
 from pathlib import Path
 
 import pytest
+from rich.cells import cell_len
 from textual.widgets import Button, Input
 
 from s19_app.tui.app import S19TuiApp
 from tests.support.b100_workers import settle_workers
+from tests.test_b103_inc8b_bw import fitted_grid_width, fitted_widths, painted_widths
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SYNTH_DIR = REPO_ROOT / "tools" / "synth"
@@ -111,6 +113,20 @@ BASE_TAB_ORDER: tuple = (
     "patch_param_bulk_button",
     "patch_sheet_body",
 )
+
+#: CI-green inc-2 (R-NAV-N1.7): the stops the N1 menu bar removes from the base ring: the rail is hidden
+#: (``#rail_slot`` ``display: none``) and the screen header with its help and folder chips is hidden.
+N1_HIDDEN_STOPS = tuple(s for s in BASE_TAB_ORDER if s.startswith("rail_item_")) + ("window_help_patch", "open_folder_patch")
+#: R-PE-V2.9 / R-HYG.3: the right pane beside the sheet adds its three base inputs and its two buttons right after
+#: the formula input (``#patch_sheet_input`` is the pane's Phys input).
+V2_PANE_STOPS = ("v2_inp_dec", "v2_inp_hex", "v2_inp_utf", "v2_btn_stage", "v2_btn_revert")
+
+
+def n1_tab_order() -> tuple:
+    """The base ring with the R-NAV-N1.7 stops removed and the V2 pane's stops after the formula input."""
+    ring = [s for s in BASE_TAB_ORDER if s not in N1_HIDDEN_STOPS]
+    at = ring.index("patch_sheet_input") + 1
+    return tuple(ring[:at]) + V2_PANE_STOPS + tuple(ring[at:])
 
 
 # --------------------------------------------------------------------------- #
@@ -258,7 +274,10 @@ def parse_rows(text: str, names) -> list[tuple[str, str, str]]:
         if any(ch not in MARKS + " " for ch in mark):
             continue
         rest = line[2:]
-        token = rest.split()[0].split("…")[0] if rest.split() else ""
+        # CI-green inc-2 (R-PE-DEF.89): a name as wide as the fitted Parameter column touches its `│` gutter
+        # (``MASK_FIELD_0001│VALUE`` at 118 columns), so the cell ends at the gutter, not at a space.
+        cell = rest.split("│", 1)[0]
+        token = cell.split()[0].split("…")[0] if cell.split() else ""
         if len(token) < 4:
             continue
         hits = [n for n in names if n.startswith(token)]
@@ -267,8 +286,25 @@ def parse_rows(text: str, names) -> list[tuple[str, str, str]]:
     return rows
 
 
+def cut_to(text: str, room: int) -> str:
+    """The cut rule of CTX-PE-DEF: ``text`` whole when it fits ``room`` cells, else its longest start that fits
+    ``room - 1`` cells and one ``…``."""
+    if cell_len(text) <= room:
+        return text
+    out = ""
+    for ch in text:
+        if cell_len(out + ch) > room - 1:
+            break
+        out += ch
+    return out + "…"
+
+
 def body_rows(panel, names):
-    return parse_rows(plain(need(panel, BODY)), names)
+    """The painted rows, a name cut with ``…`` matched among the names of the sheet's page only (CI-green inc-2,
+    R-PE-DEF.89: the fitted Parameter column cuts a name that a sibling off the page shares a start with, e.g.
+    ``MASK_FIELD_000…`` is MASK_FIELD_0001 on the ``_0001`` page)."""
+    page = set(page_names(panel))
+    return parse_rows(plain(need(panel, BODY)), [n for n in names if n in page])
 
 
 def row_names(panel, names) -> list[str]:
@@ -359,111 +395,123 @@ async def select_row(pilot, panel, names, target: str, limit: int = 30) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# AT-B103-I8B-1 / -2 / -3 — the grid scrolls: scrollbar, End, Home, per width
+# AT-B103-I8B-1 / -2 / -3 — the grid fits the view: no scrollbar, End and Home move nothing, per width
+# CI-green inc-2: R-PE-DEF.92 and R-PE-DEF.94 are withdrawn (the fitted grid of R-PE-DEF.89 equals the view at a view
+# width of 48 or more, so there is no scroll range); these nodes now verify R-PE-DEF.89 and R-PE-DEF.93 and keep
+# their batch-103 names. Home and End keep their bindings and move nothing (ruling on R-PE-DEF.94): the body keeps
+# the focus and no scroller around the sheet moves, so the keys never reach the panel's scroller either.
 # --------------------------------------------------------------------------- #
 
 
+def _scrolled(sheet) -> list:
+    """(id, x, y) of every scrolling ancestor of the sheet: a key that escaped the sheet would move one of them."""
+    return [(a.id, a.scroll_x, a.scroll_y) for a in sheet.ancestors if hasattr(a, "max_scroll_y")]
+
+
 def _scroll_chain(size, cols: int, tmp_path: Path, defc):
-    """Open the sheet at ``size``; read the scroller, press End, then Home, each time reading x right after the
-    key (no pause: R-PE-DEF.94/6)."""
+    """Open the sheet at ``size``; read the grid, press End, then Home, each time reading x right after the
+    key (no pause), and the scrolling ancestors before and after."""
 
     async def body(app, pilot, panel):
         names = defc["names"]
         await open_sheet(pilot, app, panel, names)
         grid, sheet_body = need(panel, GRID), need(panel, BODY)
+        sheet = need(panel, SHEET)
         before = (grid.scroll_x, grid.show_horizontal_scrollbar, grid.virtual_size.width)
         view = grid.scrollable_content_region.width
         gutter = grid.region.height - grid.scrollable_content_region.height
         body_height, grid_inner_height = sheet_body.region.height, grid.scrollable_content_region.height
+        header = plain(sheet_body).splitlines()[0]
+        around = _scrolled(sheet)
         await pilot.press("end")
-        after_end = grid.scroll_x  # no wait, no pause: the scroll must not animate
+        after_end = grid.scroll_x  # no wait, no pause
         await settle(pilot, 3)
         after_end_settled = grid.scroll_x
         focus_after_end = app.focused.id if app.focused is not None else None
+        around_end = _scrolled(sheet)
         await pilot.press("home")
         after_home = grid.scroll_x
-        return before, view, gutter, body_height, grid_inner_height, after_end, after_end_settled, after_home, focus_after_end
+        await settle(pilot, 3)
+        around_home = _scrolled(sheet)
+        return dict(
+            before=before, view=view, gutter=gutter, body_h=body_height, grid_h=grid_inner_height, header=header,
+            after_end=after_end, settled=after_end_settled, after_home=after_home, focus=focus_after_end,
+            around=(around, around_end, around_home),
+        )
 
     return run(tmp_path, defc, body, size=size)
 
 
+def _assert_fitted_and_still(r: dict, cols: int) -> None:
+    """R-PE-DEF.89 + R-PE-DEF.93 at one size, and End / Home moving nothing."""
+    scroll_x, shown, virtual = r["before"]
+    view = r["view"]
+    assert view >= 48, (cols, view, "control: the R-PE-DEF.93 domain")
+    assert shown is False, (cols, shown, "R-PE-DEF.93: no horizontal scrollbar")
+    assert virtual == fitted_grid_width(view) == view, (cols, virtual, view, "the fitted grid is the view")
+    assert painted_widths(r["header"]) == fitted_widths(view), (cols, view, r["header"])
+    assert r["gutter"] == 0 and r["body_h"] == r["grid_h"], (r["gutter"], r["body_h"], r["grid_h"], "no bar row")
+    assert scroll_x == 0 and r["after_end"] == r["settled"] == r["after_home"] == 0, r
+    assert r["focus"] == "patch_sheet_body", r["focus"]
+    around, around_end, around_home = r["around"]
+    assert around == around_end == around_home, (around, around_end, around_home, "End / Home reached a scroller")
+
+
 def test_at_b103_i8b_1_grid_118x54_shows_scrollbar_end_goes_to_last_columns_home_back(tmp_path: Path, defc) -> None:
-    """AT-B103-I8B-1 (US-103-05; R-PE-DEF.92/1, R-PE-DEF.94/1, /2, /6). The operator needs to read the Limits and
-    Δ columns the 143-cell grid pushes past the 110-cell view at 118 columns: the scroller shows a horizontal
-    scrollbar over the 143-cell grid, End (body focused) puts the grid at its last columns at once (`G.end.118cols`,
-    read right after the key: no animation), Home returns it to the first column, and the body keeps the focus."""
-    before, view, gutter, body_h, grid_h, after_end, settled, after_home, focus = _scroll_chain(
-        SIZE_118, 118, tmp_path, defc
-    )
-    scroll_x, shown, virtual = before
-    assert shown is True and virtual == EX["G.grid_width"], (shown, virtual, "R-PE-DEF.92/1: bar shown, virtual 143")
-    assert scroll_x == 0, before
-    assert gutter == 1 and body_h == grid_h, (gutter, body_h, grid_h, "the body fills the scroller less the bar row")
-    assert view == EX["G.view.118cols"], (view, "the sheet window's view at 118 columns")
-    assert after_end == EX["G.end.118cols"], (after_end, "R-PE-DEF.94/1 + .94/6: x right after End, no wait")
-    assert settled == after_end, (after_end, settled, "R-PE-DEF.94/6: the scroll did not animate on")
-    assert after_end == max(0, virtual - view), (after_end, virtual, view)
-    assert after_home == 0, after_home
-    assert focus == "patch_sheet_body", focus
+    """AT-B103-I8B-1 (US-103-05; R-PE-DEF.89, R-PE-DEF.93; was R-PE-DEF.92/1, R-PE-DEF.94/1, /2, /6, withdrawn).
+    The operator reads every column at 118 columns without scrolling: the grid has the fitted widths of the view
+    (measured V = 77: 15, 6, 12, 12, 6, 18), shows no scrollbar, the body fills the grid, and End then Home (body
+    focused) leave x at 0 and every scroller around the sheet where it was, with the focus on the body."""
+    r = _scroll_chain(SIZE_118, 118, tmp_path, defc)
+    _assert_fitted_and_still(r, 118)
 
 
 def test_at_b103_i8b_2_grid_80x24_shows_scrollbar_and_end_goes_to_last_columns(tmp_path: Path, defc) -> None:
-    """AT-B103-I8B-2 (R-PE-DEF.92/2, R-PE-DEF.94/3). At 80×24 the view is only 70 cells, so the operator relies
-    on the scrollbar and End to reach Δ: the scrollbar shows over 143 cells and End lands at `G.end.80cols`."""
-    before, view, gutter, body_h, grid_h, after_end, settled, after_home, focus = _scroll_chain(
-        SIZE_80, 80, tmp_path, defc
-    )
-    scroll_x, shown, virtual = before
-    assert shown is True and virtual == EX["G.grid_width"], (shown, virtual)
-    assert gutter == 1, gutter
-    assert view == EX["G.view.80cols"], (view, "the sheet window's view at 80 columns")
-    assert after_end == EX["G.end.80cols"] and settled == after_end, (after_end, settled)
-    assert after_home == 0, after_home
+    """AT-B103-I8B-2 (R-PE-DEF.89, R-PE-DEF.93; was R-PE-DEF.92/2, R-PE-DEF.94/3, withdrawn). At 80x24 (measured
+    V = 50: 10, 5, 7, 7, 5, 8) every column is on screen with no scrollbar, and End / Home move nothing; at this size
+    the panel itself scrolls (R-TUI-064.3), so a key that escaped the sheet would move it."""
+    r = _scroll_chain(SIZE_80, 80, tmp_path, defc)
+    _assert_fitted_and_still(r, 80)
 
 
 def test_at_b103_i8b_3_grid_220x60_has_no_scrollbar_and_end_does_not_move(tmp_path: Path, defc) -> None:
-    """AT-B103-I8B-3 (R-PE-DEF.93/1, R-PE-DEF.94/4). At 220×60 the 143-cell grid fits the 194-cell view, so no
-    scrollbar is drawn, the body takes the bar's row, and End has nowhere to go (x stays 0): a scrollbar shown
-    anyway, or an End that scrolls into blank space, would waste a row or lose the first columns."""
-    before, view, gutter, body_h, grid_h, after_end, settled, after_home, focus = _scroll_chain(
-        SIZE_220, 220, tmp_path, defc
-    )
-    scroll_x, shown, virtual = before
-    assert shown is False, (shown, "R-PE-DEF.93/1: no horizontal scrollbar")
-    assert view == EX["G.view.220cols"], (view, "the sheet window's view at 220 columns")
-    assert gutter == 0 and body_h == grid_h, (gutter, body_h, grid_h, "the body takes the scrollbar's row")
-    assert after_end == EX["G.end.220cols"] == 0, after_end
-    assert after_home == 0, after_home
+    """AT-B103-I8B-3 (R-PE-DEF.89, R-PE-DEF.93/1; was also R-PE-DEF.94/4, withdrawn). At 220x60 (measured V = 145:
+    35, 6, 27, 27, 6, 36) no scrollbar is drawn, the body takes every row of the grid, and End has nowhere to go
+    (x stays 0): a scrollbar shown anyway would waste a row."""
+    r = _scroll_chain(SIZE_220, 220, tmp_path, defc)
+    _assert_fitted_and_still(r, 220)
 
 
 def test_r_pe_def_94_6_end_and_home_move_the_grid_at_once_with_no_animation(tmp_path: Path, defc) -> None:
-    """R-PE-DEF.94/6 (E5, X8b: Pilot's `press` waits for the animator before it returns, so the AT nodes above read
-    x only after any animation has ended and `scroll_to(..., animate=True)` survived them). The End and Home
-    actions are run with no event-loop turn after them: x is already `G.end.118cols`, then already 0. An animated
-    scroll is still at its start here, and on a real terminal the operator would watch the grid slide."""
+    """R-PE-DEF.93 (CI-green inc-2; was R-PE-DEF.94/6, withdrawn with the scroll range). End and Home pressed on the
+    focused body at 118x54, read with no event-loop turn after each key and again after the loop settles: the grid's
+    x is 0 every time and its scroll range is 0, so there is no position for an animation to slide to; the focus
+    stays on the body. Replaces the call of the removed ``action_scroll_grid``, which the operator never calls."""
 
     async def body(app, pilot, panel):
         await open_sheet(pilot, app, panel, defc["names"])
         grid = need(panel, GRID)
-        sheet = grid.parent
-        sheet.action_scroll_grid("end")
-        at_once = grid.scroll_x
-        await settle(pilot, 3)
-        settled = grid.scroll_x
-        sheet.action_scroll_grid("home")
-        return at_once, settled, grid.scroll_x
+        readings = [(grid.max_scroll_x, grid.scroll_x)]
+        for key in ("end", "home", "end"):
+            await pilot.press(key)
+            at_once = grid.scroll_x
+            await settle(pilot, 3)
+            readings.append((key, at_once, grid.scroll_x, app.focused.id if app.focused is not None else None))
+        return readings
 
-    at_once, settled, back = run(tmp_path, defc, body)
-    assert settled == EX["G.end.118cols"] != 0, (settled, "control: the End action reaches the last columns")
-    assert at_once == settled, (at_once, settled, "x right after the End action, before any loop turn")
-    assert back == 0, (back, "x right after the Home action, before any loop turn")
+    readings = run(tmp_path, defc, body)
+    assert readings[0] == (0, 0), (readings[0], "no scroll range at the fitted width")
+    for key, at_once, settled, focus in readings[1:]:
+        assert at_once == settled == 0, (key, at_once, settled)
+        assert focus == "patch_sheet_body", (key, focus)
 
 
 def test_at_b103_i8b_4_home_end_in_the_formula_input_move_its_cursor_not_the_grid(tmp_path: Path, defc) -> None:
-    """AT-B103-I8B-4 (R-PE-DEF.94/5). The operator is typing `25.5` and presses Home: the cursor goes to the start
-    of the text and the grid stays where End put it (x = `G.end.118cols`), then End moves the cursor to the end,
-    still without scrolling. A sheet-level Home/End binding that wins over the input would snap the grid to x 0
-    under the operator's typing."""
+    """AT-B103-I8B-4 (R-PE-DEF.93; was R-PE-DEF.94/5, withdrawn). The operator is typing `25.5` and presses Home:
+    the cursor goes to the start of the text and the grid stays at x 0 with no scroll range, then End moves the
+    cursor to the end, still without scrolling. A sheet-level Home/End binding that wins over the input would leave
+    the cursor where it was under the operator's typing (was: the grid first put at its last columns by End, which
+    the fitted grid no longer has)."""
 
     async def body(app, pilot, panel):
         names = defc["names"]
@@ -471,7 +519,7 @@ def test_at_b103_i8b_4_home_end_in_the_formula_input_move_its_cursor_not_the_gri
         grid = need(panel, GRID)
         await select_row(pilot, panel, names, "DISPLAY_0001")
         await pilot.press("end")
-        x_set = grid.scroll_x
+        x_set = (grid.max_scroll_x, grid.scroll_x)
         await pilot.press("enter")
         await settle(pilot, 2)
         focus_in_input = app.focused.id if app.focused is not None else None
@@ -485,10 +533,10 @@ def test_at_b103_i8b_4_home_end_in_the_formula_input_move_its_cursor_not_the_gri
         return x_set, focus_in_input, after_home, after_end
 
     x_set, focus_in_input, after_home, after_end = run(tmp_path, defc, body)
-    assert x_set == EX["G.end.118cols"] != 0, (x_set, "control: the grid was scrolled by End before the test")
+    assert x_set == (0, 0), (x_set, "no scroll range at the fitted width")
     assert focus_in_input == "patch_sheet_input", focus_in_input
-    assert after_home == (0, x_set, "25.5"), after_home
-    assert after_end == (len("25.5"), x_set), after_end
+    assert after_home == (0, 0, "25.5"), after_home
+    assert after_end == (len("25.5"), 0), after_end
 
 
 # --------------------------------------------------------------------------- #
@@ -497,10 +545,11 @@ def test_at_b103_i8b_4_home_end_in_the_formula_input_move_its_cursor_not_the_gri
 
 
 def test_at_b103_i8b_5_scrollbar_adds_no_tab_stop_and_the_grid_never_holds_the_focus(tmp_path: Path, defc) -> None:
-    """AT-B103-I8B-5 (R-PE-DEF.92/3). The operator tabs through the Patch Editor with the scrollbar shown: the
-    stops are exactly the base revision's, and the scroller is never the focused widget. A focusable scroller
-    (Textual's ScrollableContainer) would add a Tab stop the operator must press past and would steal the arrow
-    keys that choose enum entries."""
+    """AT-B103-I8B-5 (R-NAV-N1.7, R-PE-DEF.93; was R-PE-DEF.92/3, withdrawn). The operator tabs through the Patch
+    Editor: the stops are exactly the base revision's less the rail and the screen-header chips the N1 menu bar
+    hides, plus the V2 pane's five controls after the formula input, the grid shows no horizontal scrollbar, and
+    the grid is never the focused widget. A focusable grid (Textual's ScrollableContainer) would add a Tab stop
+    the operator must press past and would steal the arrow keys that choose enum entries."""
 
     async def body(app, pilot, panel):
         names = defc["names"]
@@ -523,8 +572,9 @@ def test_at_b103_i8b_5_scrollbar_adds_no_tab_stop_and_the_grid_never_holds_the_f
 
     seen, shown = run(tmp_path, defc, body)
     assert None not in seen, seen
-    assert tuple(seen) == BASE_TAB_ORDER, (tuple(seen), "the base's Tab stops")
-    assert shown == [True], (shown, "control: the scroller exists and its scrollbar is shown for this case")
+    assert tuple(seen) == n1_tab_order(), (tuple(seen), "the base's Tab stops under the N1 menu bar")
+    assert not any(s in seen for s in N1_HIDDEN_STOPS), seen
+    assert shown == [False], (shown, "R-PE-DEF.93: the grid exists and shows no horizontal scrollbar")
     assert "patch_sheet_grid" not in seen, seen
 
 
@@ -535,9 +585,10 @@ def test_at_b103_i8b_5_scrollbar_adds_no_tab_stop_and_the_grid_never_holds_the_f
 
 def test_at_b103_i8b_6_enum_row_shows_its_card_and_left_right_choose_without_scrolling(tmp_path: Path, defc) -> None:
     """AT-B103-I8B-6 (R-PE-DEF.108/1 and /4, R-PE-DEF.33/1 ... /3). Selecting ENUM_0001 opens its framed card
-    after the definition line (`E.card.ENUM_0001.line0` ... `line3`: `(●) 1 IDLE`, `↔ choose · enter stage`);
-    at 118×54, where the grid is wider than the view, → moves the choice to `(●) 2 RUN` and ← back, and the
-    grid's x stays 0 both times. The operator needs the arrows to choose an entry; if they scrolled the grid
+    after the definition line (`E.card.ENUM_0001.line0` ... `line3`, each cut to the view by the cut rule: `(●) 1
+    IDLE`, `↔ choose · enter stage`); at 118×54 (CI-green inc-2: the fitted grid of R-PE-DEF.89 equals the view;
+    was: a grid wider than the view, the row names now matched up to the `│` gutter) → moves the choice to
+    `(●) 2 RUN` and ← back, and the grid's x stays 0 both times. The operator needs the arrows to choose an entry; if they scrolled the grid
     (the prototype's focusable scroller) the entry would not change. Control: a number row (DISPLAY_0001) gets
     exactly one expanded line and no card."""
 
@@ -558,13 +609,16 @@ def test_at_b103_i8b_6_enum_row_shows_its_card_and_left_right_choose_without_scr
         await settle(pilot, 2)
         left = expanded_lines(panel, names, "ENUM_0001")
         x_left = grid.scroll_x
-        return number_lines, start, x0, right, x_right, left, x_left
+        return number_lines, start, x0, right, x_right, left, x_left, grid.scrollable_content_region.width
 
-    number_lines, start, x0, right, x_right, left, x_left = run(tmp_path, defc, body)
+    number_lines, start, x0, right, x_right, left, x_left, view = run(tmp_path, defc, body)
     # R-PE-DEF.108/4 (control): a number row has one expanded line and no frame
     assert len(number_lines) == 1 and not any(ch in number_lines[0] for ch in "╭╰"), number_lines
-    # R-PE-DEF.108/1 + R-PE-DEF.33/1: the card, line by line, from the examples
-    card = [EX[f"E.card.ENUM_0001.line{n}"].rstrip() for n in range(4)]
+    # R-PE-DEF.108/1 + R-PE-DEF.33/1: the card, line by line, from the examples. CI-green inc-2 (R-PE-DEF.89):
+    # the expanded object is painted to V cells (CTX-PE-DEF, max(G, V) = V), so a card line wider than the room
+    # after the bar is cut by the cut rule (longest start, one `…`); was: the whole line on the 143-cell grid.
+    room = view - cell_len("  ┊ ")
+    card = [cut_to(EX[f"E.card.ENUM_0001.line{n}"].rstrip(), room) for n in range(4)]
     assert len(start) == 1 + len(card), (len(start), start)
     for want, got in zip(card, start[1:]):
         assert got.rstrip().endswith(want), (want, got)
@@ -667,9 +721,10 @@ def test_at_b103_i8b_10_a_nan_current_value_paints_the_no_position_limits_cell_a
     tmp_path: Path, erased
 ) -> None:
     """AT-B103-I8B-10 (R-PE-DEF.114/1). DISPLAY_0001 read as a FLOAT32 word of erased flash (`FF FF FF FF`, current
-    NaN) must not take the app down: the sheet paints the row and its Limits cell is the no-position form
-    `L.cell.float32_erased` (`?` where the current marker would be, no `●`), both while the row is selected
-    and after the selection moved off it. On the base the track position of NaN is rounded and raises."""
+    NaN) must not take the app down: the sheet paints the row and its Limits cell is the no-position form of the
+    Definitions at the fitted Limits width (CI-green inc-2; was the V1 34-cell `L.cell.float32_erased`): `?` on
+    track cell floor((t-1)/2), no `●`, `◆`, `◀` or `▶`, both while the row is selected and after the selection
+    moved off it. On the base the track position of NaN is rounded and raises."""
 
     async def body(app, pilot, panel):
         names = erased["names"]
@@ -679,10 +734,28 @@ def test_at_b103_i8b_10_a_nan_current_value_paints_the_no_position_limits_cell_a
         unselected_line = row_line(panel, names, "DISPLAY_0001")
         return selected_line, unselected_line
 
-    selected_line, unselected_line = run(tmp_path, erased, body)
-    start = EX["G.start.Limits"]
-    want = EX["L.cell.float32_erased"]
+    # CI-green inc-2 (R-PE-DEF.89, R-PE-DEF.104, R-PE-DEF.114): the V1 34-cell cell at a fixed offset is gone; the
+    # Limits cell is the fitted column, read between its gutters in the painted header, and its expected text is
+    # the no-position form of the Definitions built here for the painted width (limits -40 and 150 of the fixture).
+    async def body_with_header(app, pilot, panel):
+        selected_line, unselected_line = await body(app, pilot, panel)
+        return plain(need(panel, BODY)).splitlines()[0], selected_line, unselected_line
+
+    header, selected_line, unselected_line = run(tmp_path, erased, body_with_header)
+    gutters = [i for i, ch in enumerate(header) if ch == "│"]
+    assert len(gutters) == 6, (header, "control: six columns, each closed by its gutter")
+    start, end = gutters[4] + 1, gutters[5]
+    assert header[start:end].strip() == "Limits", (header, start, end)
+    width = end - start
+    assert width >= 15, (width, "control: the Limits width takes the track form at 118 columns")
+    assert erased["a2l"].read_text(encoding="utf-8").count("CM_DEF_LIN -40 150") == 1, "fixture limits moved"
+    slot = 4 if width < 20 else 5 if width < 26 else 6
+    track = width - 2 * slot - 2
+    bar = ["├"] + ["─"] * (track - 2) + ["┤"]
+    bar[(track - 1) // 2] = "?"
+    want = "-40".rjust(slot) + " " + "".join(bar) + " " + "150".rjust(slot)
     for line in (selected_line, unselected_line):
-        cell = line[start : start + EX["L.cell.float32_erased.len"]]
+        assert [i for i, ch in enumerate(line) if ch == "│"][:6] == gutters, (line, header, "row and header gutters")
+        cell = line[start:end]
         assert cell == want, (cell, want)
-        assert "●" not in cell and cell[EX["L.cell.float32_erased.marks"]["?"]] == "?", cell
+        assert not any(g in cell for g in "●◆◀▶"), cell

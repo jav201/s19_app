@@ -42,7 +42,11 @@ LARGE = "LARGE"
 KEY_LIMIT_S = timing_bound(0.5)
 # R-PE-BENCH.29/2 and .82/1 only: operator decision F-X9-2 (relevo-14) relaxed the bound while a LARGE preview or record encode runs.
 RELAXED_KEY_LIMIT_S = timing_bound(1.0)
-WINDOW_LINE = re.compile(r"rows 0\.\.\d+ of 65536 · cols 0\.\.15 of 16 · pgup/pgdn page")
+# CI-green inc-2 (R-PE-DEF.89): the bench is laid out in the fitted grid's view (77 cells at 118x54, was 110), so it
+# shows the first columns that fit, not all 16 (was: `cols 0..15 of 16`). The last column is read from the line and
+# checked against the column labels the canvas paints (`+0` ... `+n`), never typed.
+WINDOW_LINE = re.compile(r"rows 0\.\.\d+ of 65536 · cols 0\.\.(\d+) of 16 · pgup/pgdn page")
+COLUMN_LABEL = re.compile(r"(?<![\w+])\+(\d+)(?!\d)")
 slow = pytest.mark.slow
 
 
@@ -166,7 +170,11 @@ def test_r_pe_bench_20_2_the_bench_shows_its_values_when_the_decode_ends(tmp_pat
 
     seen, painted = run(tmp_path, defc_dir, body, a2l=a2l, image=s19)
     assert seen, "control: the decoding line was shown while the decode ran"
-    assert WINDOW_LINE.search(painted), painted
+    window = WINDOW_LINE.search(painted)
+    assert window, painted
+    labels = [int(n) for line in painted.splitlines() if "┊" in line and "+0" in line for n in COLUMN_LABEL.findall(line)]
+    assert labels and labels == list(range(len(labels))), (labels, painted)
+    assert int(window.group(1)) == labels[-1], (window.group(0), labels)
     assert "decoding" not in painted
 
 

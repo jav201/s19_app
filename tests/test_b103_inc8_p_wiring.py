@@ -75,12 +75,30 @@ async def _set_filter(pilot, panel, text: str) -> None:
 # --------------------------------------------------------------------------- #
 
 
+def _parameter_cell(line: str) -> str:
+    """The Parameter cell of a painted sheet row: after the 2-cell mark, up to the first `│` gutter."""
+    return line[2:].split("│", 1)[0].strip()
+
+
+def _shows(cell: str, name: str, names) -> bool:
+    """The cell shows ``name``: whole, or (CI-green inc-2, R-PE-DEF.89: the fitted Parameter column cuts a long
+    name with one `…`) a cut start that only ``name`` among the page's names begins with."""
+    if cell == name:
+        return True
+    if not cell.endswith("…") or len(cell) < 2:
+        return False
+    start = cell[:-1]
+    return name.startswith(start) and [n for n in names if n.startswith(start)] == [name]
+
+
 def test_r_pe_def_10_1_a_population_gives_one_row_per_visible_parameter_in_order(defc, tmp_path):
     async def body(app, pilot, panel):
         names = names_of(_picker(panel).visible_params)
         assert len(names) == 8, names
         rows = body_rows(app)
-        first_lines = [next(i for i, line in enumerate(rows) if name in line) for name in names]
+        first_lines = [next((i for i, line in enumerate(rows) if _shows(_parameter_cell(line), name, names)), None)
+                       for name in names]
+        assert None not in first_lines, (dict(zip(names, first_lines)), rows)
         assert first_lines == sorted(first_lines), f"rows are not in page order: {first_lines}"
 
     drive(tmp_path, SIZE, body, **_loaded(defc))

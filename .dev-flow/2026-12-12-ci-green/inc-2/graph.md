@@ -67,7 +67,7 @@ v2_row_line
 req: R-PE-DEF.28.1, R-PE-DEF.98, R-PE-DEF.99, R-PE-DEF.100, R-PE-BENCH.17
 in: SheetRow row; SheetWidths widths; bool selected; str? pending; Preview? preview; object state = None; bool odd = False
 out: Text line
-func: unchanged; one sheet row: mark, Parameter, Kind, Current, New, Unit, Limits, each followed by its gutter; New and the mark take the row's tone; a bench row's Limits is the bench range or no-limits form
+func: one sheet row (E4 D-1: the bench Limits cell now reads the definition's limits; base painted `-` for every bench row, against R-PE-BENCH.17): mark, Parameter, Kind, Current, New, Unit, Limits, each followed by its gutter; New and the mark take the row's tone; a bench row's Limits is the bench range or no-limits form
 examples: (T-26) clean number row, widths of view_width 50 -> New cell `·` padded to 7 cells, mark `  `
 examples: (T-27) staged number row -> mark `●` and New cell in bold GREEN; pending row -> mark `◆` and New cell in bold PURPLE; pending row with a refused preview -> New cell in bold RED
 examples: (T-28) curve row with limits 0 and 65535, Limits width 18 -> Limits cell `0 … 65.5k` then 9 spaces; curve row with no limits -> Limits cell `-` then 17 spaces
@@ -89,7 +89,7 @@ req: R-PE-DEF.120, R-PE-DEF.123, R-PE-BENCH.114
 in: SheetRow? row; Preview? preview
 out: None
 func: paints the right pane; changed to write the lines of delta_lines for the selected row (with its pending text and bench state) into the Delta Static, joined by newlines, shown while there is at least 1 line; with no line (no row selected, a fallback row, a bench row not yet decoded) it empties the Static and hides it (display none)
-examples: (T-32) 120x34, DISPLAY_0001 selected (current NaN, staged 25.5) -> pane lines start with `DISPLAY_0001`, the address line, then `Δ n/a — current is NaN`, then the Phys row
+examples: (T-32) 120x34, a FLOAT32 row over erased bytes `FF FF FF FF` selected (current NaN, limits -40..150, staged 25.5) -> pane lines start with the row name, the address line, then `Δ n/a — current is NaN`, then the Phys row (E4 F-B: DISPLAY_0001 of the DEFC fixture is s16 LINEAR, current 143.5, not NaN)
 examples: (T-33) 120x34, CURVE_DEF_0002 selected with point 2 edited to 1200 -> after the identity lines `Δ cell [2] 24.7k → 1.20k  -23491` then `max |Δ| 23.5k · 1 pending`, then the Phys row
 examples: (T-34) a staged curve selected with no bench edit -> the verdict line starts `● staged in patch script`
 examples: (T-46) 80x24, a fallback row selected, then a bench row still decoding -> the Delta Static has display none and the Phys row's pane offset is the same as with no Delta Static

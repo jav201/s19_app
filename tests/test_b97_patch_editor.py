@@ -66,6 +66,9 @@ CONTAINER_IDS = (
 #: with a tolerance, never by hex equality (PC-7).
 PATCH_TEAL = "#56e0d6"
 HUE_TOLERANCE = 4.0
+#: R-PE-DEF.1.1 (CI-green inc-2, amended; was 9): while the Patch script tab is shown the landing
+#: pane is 6 rows, at 80x24, 118x54 and 220x60 alike (the requirement's pass threshold).
+LANDING_PANE_ROWS = 6
 
 
 def _hsv(hex_color: str) -> tuple:
@@ -273,11 +276,13 @@ def test_tc_b97_01_shipped_ids_and_container_types(tmp_path: Path, size) -> None
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.parametrize("size", [(118, 54), (118, 53)])
+@pytest.mark.parametrize("size", [(118, 54), (118, 53), (80, 24)])
 def test_tc_b97_02_ledger_grows_with_the_panel(tmp_path: Path, size) -> None:
     """TC-B97-02 (LLR-144.2): with the 6-entry fixture loaded the ledger table
-    fills the Patch script tab of the 9-row landing pane and paints as many rows
-    as that height leaves under its header (Inc 8 R-PE-DEF.1.1; was: at least
+    fills the Patch script tab of the 6-row landing pane and paints as many rows
+    as that height leaves under its header (R-PE-DEF.1.1, CI-green inc-2: 6 rows,
+    was 9 at Inc 8; the 80x24 arm, added there, is the requirement's smallest
+    size; was: at least
     ``rows + 1`` and 7 rows tall, all 6 painted). The 118x53 arm is the body
     height 118x54 keeps once the two-row key bar lands (PC-24).
 
@@ -293,9 +298,9 @@ def test_tc_b97_02_ledger_grows_with_the_panel(tmp_path: Path, size) -> None:
 
     height, rows, painted, landing, room = run(tmp_path, size, body)
     assert rows == 6
-    # Inc 8 R-PE-DEF.1.1 supersedes ``height >= rows + 1 and height >= 7`` and ``painted == 6``:
-    # the landing pane is 9 rows, the table takes the rows under the tab chips (ruling RR-1).
-    assert landing == 9, landing
+    # R-PE-DEF.1.1 supersedes ``height >= rows + 1 and height >= 7`` and ``painted == 6``:
+    # the landing pane is 6 rows (CI-green inc-2; 9 at Inc 8), the table takes the rows under the tab chips.
+    assert landing == LANDING_PANE_ROWS, landing
     assert height == room, (height, room)
     assert painted == min(rows, height - 1), (painted, height)
 
@@ -342,12 +347,16 @@ def test_tc_b97_02_tab_chips_nine_activations(tmp_path: Path) -> None:
 
 def test_tc_b97_03_columns_once_and_no_geometry_pass(tmp_path: Path) -> None:
     """TC-B97-03 (LLR-144.3): after two shows and a resize the ledger has its
-    five columns once, is not a forced 3-row band, the file select and path
-    input widths follow the panel (118x54 vs 220x60), and the app package
-    (``s19_app/tui/app/``) holds no show-time geometry call.
+    five columns once, fills the rows its landing pane leaves under the tab
+    chips (R-PE-DEF.1.1, CI-green inc-2: a 6-row landing pane at both sizes;
+    was: taller than 3 rows), the file select and path input widths follow the
+    panel (118x54 vs 220x60), and the app package (``s19_app/tui/app/``) holds
+    no show-time geometry call.
 
     RED on main: ``table.styles.height = 3`` → a 3-row table at both sizes;
     select / path 30 / 28 at both; ``app.py:6995`` calls the geometry pass.
+    PARTIAL since CI-green inc-2: the 6-row landing pane leaves the table 3
+    rows at both sizes, so a table forced to 3 rows is no longer told apart.
     """
 
     async def body(app, pilot, panel):
@@ -361,19 +370,25 @@ def test_tc_b97_03_columns_once_and_no_geometry_pass(tmp_path: Path) -> None:
             app.action_show_screen("patch")
             await settle(pilot, 6)
             table = panel.query_one("#patch_doc_entries_table", DataTable)
+            landing = panel.query_one("#patch_inspector")
+            room = landing.content_region.height - panel.query_one("#patch_tab_script").region.height
             readings.append(
                 (
                     len(table.columns),
                     table.region.height,
                     panel.query_one("#patch_doc_file_select").region.width,
                     panel.query_one("#patch_doc_path_input").region.width,
+                    landing.region.height,
+                    room,
                 )
             )
         return readings
 
     small, large = run(tmp_path, (118, 54), body)
     assert small[0] == large[0] == 5, (small, large)
-    assert small[1] > 3 and large[1] > 3, (small, large)
+    # R-PE-DEF.1.1 supersedes ``table height > 3``: a 6-row landing pane, the table takes the rows under the chips.
+    assert small[4] == large[4] == LANDING_PANE_ROWS, (small, large)
+    assert small[1] == small[5] and large[1] == large[5], (small, large)
     assert small[2] != large[2] and small[3] != large[3], (small, large)
     app_source = ps.package_text("app")
     assert "_apply_window_geometry" not in app_source
@@ -463,7 +478,13 @@ def test_tc_b97_04_patch_rules_scoped_and_check_rule_untouched() -> None:
 #: The class rules outside the section that stay unscoped on purpose: the
 #: Check Editor's rows and labels carry these classes too (Inc-3 F9), and the
 #: docked-row rule is the byte-equal ``98f3c84`` guard above.
-_UNSCOPED_PATCH_ALLOW = {".patch-docked-row", ".patch-docked-group", ".patch-section-title", ".patch-field-label"}
+#: CI-green inc-2 (R-PE.113, E3 F-1 option b): plus the one unscoped Patch id selector,
+#: the sheet-body focus rule of the shared focus list. It stays bare because the 4
+#: append-only prefix guards (R-BC.4, R-BD.8, R-U2.6, R-BE.1a) pin its bytes; R-PE.114
+#: (``test_r_pe_114_allow_listed_patch_ids_have_one_builder``) keeps the style on one widget.
+_UNSCOPED_PATCH_CLASSES = {".patch-docked-row", ".patch-docked-group", ".patch-section-title", ".patch-field-label"}
+_UNSCOPED_PATCH_IDS = {"#patch_sheet_body:focus"}
+_UNSCOPED_PATCH_ALLOW = _UNSCOPED_PATCH_CLASSES | _UNSCOPED_PATCH_IDS
 
 
 def test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet() -> None:
@@ -477,14 +498,87 @@ def test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet() -> None:
     ``#patch_variant_select_row``, ``#patch_doc_issues``,
     ``#patch_checks_results`` (M47 puts one back).
     """
-    stray = []
+    stray, allowed_ids = [], []
     for selectors, _props in css_blocks(STYLES.read_text(encoding="utf-8")):
         for selector in selectors:
+            if selector in _UNSCOPED_PATCH_IDS:
+                allowed_ids.append(selector)
             if selector.startswith("#patch_editor_panel") or selector in _UNSCOPED_PATCH_ALLOW:
                 continue
             if "#patch_" in selector or ".patch-" in selector:
                 stray.append(selector)
     assert stray == [], stray
+    # R-PE.113 (CI-green inc-2): the allow-listed id selector is present exactly once, so the allow
+    # list names a rule that exists and a second copy of it cannot hide behind the entry.
+    assert allowed_ids == sorted(_UNSCOPED_PATCH_IDS), allowed_ids
+
+
+def _product_widget_ids() -> dict:
+    """``id -> [(file, line)]`` of every call in the product tree (``s19_app/``) that passes a
+    string constant as its ``id=`` keyword: a widget construction, read from the AST."""
+    import ast
+
+    root = Path(sdb.__file__).resolve().parent.parent.parent
+    sites: dict = {}
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            for kw in node.keywords:
+                if kw.arg == "id" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                    sites.setdefault(kw.value.value, []).append((path.relative_to(root).as_posix(), node.lineno))
+    return sites
+
+
+def _product_id_mentions(widget_id: str) -> list:
+    """(file, line, enclosing call name or None) of every string constant in ``s19_app/`` that names
+    ``widget_id`` as a whole token, outside an ``id=`` keyword."""
+    import ast
+
+    root = Path(sdb.__file__).resolve().parent.parent.parent
+    token = re.compile(rf"(?<![\w-]){re.escape(widget_id)}(?![\w-])")
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        id_values = {id(kw.value) for n in ast.walk(tree) if isinstance(n, ast.Call) for kw in n.keywords if kw.arg == "id"}
+        parents = {id(c): n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and token.search(node.value):
+                if id(node) in id_values:
+                    continue
+                parent = parents.get(id(node))
+                if isinstance(parent, ast.Expr):
+                    continue  # a docstring or a bare string statement names the id, it builds nothing
+                call = None
+                if isinstance(parent, ast.Call) and node in parent.args:
+                    func = parent.func
+                    call = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+                found.append((path.relative_to(root).as_posix(), node.lineno, call))
+    return found
+
+
+def test_r_pe_114_allow_listed_patch_ids_have_one_builder() -> None:
+    """R-PE.114 (CI-green inc-2, E3 F-1): every ``#patch_*`` id that an allow-listed unscoped selector
+    names is built by exactly one widget construction in the product tree, the staging sheet's compose,
+    and every other mention of it is a query argument or a DEFAULT_CSS selector, never a second builder.
+    Why: the selector is unscoped, so a second widget built with the same id anywhere in the app would
+    take the sheet body's focus style (R-PE.113 holds only while this one builder is the only one).
+
+    Negative control: a second widget built with ``id="patch_sheet_body"`` gives 2 sites.
+    """
+    ids = sorted({sel.split(":", 1)[0][1:] for sel in _UNSCOPED_PATCH_IDS})
+    assert ids == ["patch_sheet_body"], ids  # control: the census has an id to look at
+    built = _product_widget_ids()
+    for widget_id in ids:
+        sites = built.get(widget_id, [])
+        assert len(sites) == 1, (widget_id, sites)
+        assert sites[0][0] == "tui/screens_directionb/patch_editor/sheet.py", sites
+        for where, line, call in _product_id_mentions(widget_id):
+            if call is None:  # a DEFAULT_CSS rule of the builder's own module is not a construction
+                assert where == sites[0][0], (widget_id, where, line)
+            else:
+                assert call.startswith("query"), (widget_id, where, line, call)
 
 
 # --------------------------------------------------------------------------- #
@@ -1242,7 +1336,9 @@ def test_tc_b97_40_capped_strip_chips_reachable(tmp_path: Path, size) -> None:
 # TC-B97-41 — LLR-144.10
 # --------------------------------------------------------------------------- #
 
-HEADER = ("open_folder_patch", "window_help_patch")
+# R-NAV-N1.7 (CI-green inc-2): ``.db-screen-header`` is ``display: none`` and the N1 menu bar takes the
+# folder and help entries, so the header chips group (was: ``open_folder_patch``, ``window_help_patch``)
+# is no longer a stop of the chain; the test asserts that no hidden-header or menu-bar widget is in it.
 FILE_ROW = ("patch_doc_file_select", "patch_doc_path_input", "patch_doc_load_button", "patch_doc_refresh_button")
 DOC_CONTROLS = ("patch_doc_validate_button", "patch_doc_apply_button", "patch_doc_save_button")
 TAB_CHIPS = tuple(c for c, _p in TABS)
@@ -1269,7 +1365,7 @@ def _groups(tab: str) -> list:
         ],
         "patch_tab_checks": [("patch_win_checks_body", "patch_checks_run_button")],
     }[tab]
-    return [HEADER, FILTER_ROW, TAB_CHIPS] + middle + [FILE_ROW, DOC_CONTROLS]
+    return [FILTER_ROW, TAB_CHIPS] + middle + [FILE_ROW, DOC_CONTROLS]
 
 
 def _reference_set(app, panel) -> set:
@@ -1290,8 +1386,10 @@ def _reference_set(app, panel) -> set:
 
 
 def test_tc_b97_41_keyboard_order_enter_and_chip_states(tmp_path: Path) -> None:
-    """TC-B97-41 (LLR-144.10): per tab state the focus chain runs header chips
-    → ledger → tab chips → that tab's groups → file row → document controls
+    """TC-B97-41 (LLR-144.10): per tab state the focus chain runs filter row
+    → tab chips → that tab's groups → file row → document controls (R-NAV-N1.7,
+    CI-green inc-2: the screen header is hidden and the N1 menu bar takes no
+    Tab stop, so no header chip leads the chain; was: header chips first)
     with no inversion and no displayed control left out; ``enter`` acts on one
     member of each button group; the arrow keys scroll the JSON view; a
     focused chip paints differently from an unfocused one and a tab chip's
@@ -1304,9 +1402,13 @@ def test_tc_b97_41_keyboard_order_enter_and_chip_states(tmp_path: Path) -> None:
 
     async def body(app, pilot, panel):
         await paste_document(panel, pilot, calib_text(tmp_path))
-        report = {"order": {}, "missing": {}}
+        report = {"order": {}, "missing": {}, "chrome": {}}
         for tab in TAB_CHIPS:
             await show_tab(panel, pilot, tab)
+            report["chrome"][tab] = [
+                w.id for w in app.screen.focus_chain
+                if any(a.id == "n1_menubar" or a.has_class("db-screen-header") for a in w.ancestors_with_self)
+            ]
             chain = [w.id for w in app.screen.focus_chain if w.id]
             groups = _groups(tab)
             index = {wid: g for g, ids in enumerate(groups) for wid in ids}
@@ -1378,6 +1480,7 @@ def test_tc_b97_41_keyboard_order_enter_and_chip_states(tmp_path: Path) -> None:
 
     report, enters, states = run(tmp_path, (118, 54), body)
     for tab, (seq, members) in report["order"].items():
+        assert report["chrome"][tab] == [], (tab, report["chrome"][tab])  # R-NAV-N1.7: no header or menu-bar stop
         assert all(n >= 1 for n in members), (tab, members)
         assert seq == sorted(seq), (tab, seq)
         assert report["missing"][tab] == [], (tab, report["missing"][tab])
@@ -1569,9 +1672,10 @@ def test_tc_b97_60_every_control_displayed_in_its_home(tmp_path: Path, size) -> 
 def test_at_b97_01_load_shows_every_entry_and_the_document(tmp_path: Path) -> None:
     """AT-B97-01 (HLR-144): the engineer picks ``calib_hotfix.json`` in the
     file list, and on the JSON tab reads the document: at 118x54 the ledger
-    paints the rows its 9-row landing pane leaves (Inc 8 R-PE-DEF.1.1; was: all
-    6) and shows the other entries by scrolling, the read-only view parses to
-    the file's six addresses, and the stamp reads ``6 entries · HH:MM:SS · saved``.
+    paints the rows its 6-row landing pane leaves (R-PE-DEF.1.1, CI-green inc-2;
+    9 at Inc 8; was: all 6) and shows the other entries by scrolling the ledger
+    row by row to its end, the read-only view parses to the file's six
+    addresses, and the stamp reads ``6 entries · HH:MM:SS · saved``.
 
     RED on main: 2 of 6 rows painted, and the buffer stays the dummy template
     (P-4).
@@ -1587,9 +1691,14 @@ def test_at_b97_01_load_shows_every_entry_and_the_document(tmp_path: Path) -> No
         await settle(pilot, 6)
         rows = ledger_lines(app, panel)
         table = panel.query_one("#patch_doc_entries_table", DataTable)
-        table.scroll_end(animate=False)
-        await settle(pilot, 2)
-        addresses = {m.group(0) for r in rows + ledger_lines(app, panel) for m in [re.search(r"0x[0-9A-F]+", r)] if m}
+        seen = list(rows)
+        # R-PE-DEF.1.1 (CI-green inc-2): the 6-row landing pane paints 2 ledger rows, so one jump to the end
+        # leaves the middle entries unread; the operator scrolls the ledger one row at a time to its end.
+        for y in range(int(table.max_scroll_y) + 1):
+            table.scroll_to(y=y, animate=False)
+            await settle(pilot, 2)
+            seen += ledger_lines(app, panel)
+        addresses = {m.group(0) for r in seen for m in [re.search(r"0x[0-9A-F]+", r)] if m}
         geometry = (table.region.height, panel.query_one("#patch_inspector").region.height)
         if panel.query("#patch_tab_json"):
             await pilot.click("#patch_tab_json")
@@ -1597,11 +1706,11 @@ def test_at_b97_01_load_shows_every_entry_and_the_document(tmp_path: Path) -> No
         return rows, addresses, geometry, view_text(panel), stamp(panel), panel.query_one("#patch_paste_text", TextArea).text
 
     rows, addresses, (height, landing), text, stamp_text, buffer = run(tmp_path, (118, 54), body)
-    # Inc 8 R-PE-DEF.1.1 supersedes ``len(rows) == 6``: the 9-row landing pane (ruling RR-1);
+    # R-PE-DEF.1.1 supersedes ``len(rows) == 6``: the 6-row landing pane (CI-green inc-2; 9 at Inc 8);
     # every entry is still shown, the rest by scrolling the ledger.
-    assert landing == 9, landing
+    assert landing == LANDING_PANE_ROWS, landing
     assert len(rows) == min(6, height - 1), (rows, height)
-    assert len(addresses) == 6, sorted(addresses)
+    assert sorted(addresses) == sorted(CALIB_ADDRESSES), sorted(addresses)
     assert text is not None and buffer is not None
     assert [e["address"] for e in json.loads(text)["entries"]] == CALIB_ADDRESSES
     match = STAMP_RE.match(stamp_text)

@@ -69,9 +69,8 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Patch script — the ledger of the document's entries, one row "
             "each, with the highlighted entry's BEFORE → AFTER bytes.",
             "STAGING SHEET — ↑↓ select a row, enter moves to the formula "
-            "input, ←→ choose an enum entry, home end scroll the grid to its "
-            "first and last columns, esc returns from the formula input to "
-            "the sheet.",
+            "input, ←→ choose an enum entry, esc returns from the formula "
+            "input to the sheet.",
             "new = — the formula input of a number row; enter stages the "
             "typed value.",
             "field = — the formula input of a bit mask row; enter stages the "

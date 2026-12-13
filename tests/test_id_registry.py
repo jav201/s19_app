@@ -312,7 +312,7 @@ from tools.id_registry import (
 # batch-2026-12-12-ci-green Inc 3: +4 (tests/ci_green_inc3_probes.py,
 # tests/test_ci_green_inc3_g1g3_entries.py, tests/test_ci_green_inc3_g1g3_paint.py,
 # tests/test_ci_green_inc3_g2.py); 431 -> 435, measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 435
+EXPECTED_SCANNED_TEST_FILES = 436
 
 """Test modules scanned, including this one.
 

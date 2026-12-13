@@ -250,31 +250,35 @@ def _row_of(app, name: str) -> str:
 
 def test_r_pe_bench_15_16_18_the_painted_row_shows_mark_new_count_and_delta_after_an_apply_and_a_stage(tmp_path, defc_dir):
     """R-PE-BENCH.15 / .16 / .18 end to end (I9, ruling C9b F-W1: the sheet hands the row's bench state to the
-    row cells, I-8.5 unchanged). VAL_BLK_DEF_0001 at 220x60 (the Δ column holds `max |Δ| … staged`), Set `10`
-    on (0,0): the painted row's mark (its second cell; the first is the selection `▶`) is `◆`, with `1 cell` and `max |Δ| <|10 - 36.85|>`; after alt+s it shows `●` and
-    `max |Δ| <the same> staged`. Control: before the apply the row has no mark and no Δ."""
-    delta = ds.short_number(abs(10 - EX.VB[0]))
+    row cells, I-8.5 unchanged). VAL_BLK_DEF_0001 at 220x60, Set `10` on (0,0): the painted row's mark (its second
+    cell; the first is the selection `▶`) is `◆`, with `1 cell`; after alt+s it shows `●`. CI-green inc-2 (pane
+    form, R-PE-BENCH.16.4 and .16.5, operator verdict R1-C): the selected row's summary line is in the right pane,
+    `max |Δ| <cell number of |10 - 36.85|> · 1 pending`, then `… · 1 staged`. Control: before the apply the row has
+    no mark and the pane no summary line."""
+    from tests.test_ci_green_inc2_g1 import cell_number, joined, pane_delta_rows, summary_line
+
+    best = abs(10 - EX.VB[0])
 
     async def body(app, pilot, panel):
         sheet = sheet_of(panel)
         await open_bench(pilot, sheet, VB)
         await pilot.pause(0.3)
-        before = _row_of(app, VB)
+        before = _row_of(app, VB), pane_delta_rows(app, sheet)
         await apply_tool(pilot, sheet, "s", "10")
         await wait_for(pilot, lambda: dict(st(sheet, VB).edit) == {(0, 0): "10"}, "the Set edit")
         await pilot.pause(0.3)
-        edited = _row_of(app, VB)
+        edited = _row_of(app, VB), pane_delta_rows(app, sheet)
         await pilot.press("alt+s")
         await wait_for(pilot, lambda: len(entries_of(app)) == 1, "the stage", 60)
         await wait_for(pilot, lambda: not st(sheet, VB).edit and st(sheet, VB).staged is not None, "the staged decode", 30)
         await pilot.pause(0.3)
-        return before, edited, _row_of(app, VB)
+        return before, edited, (_row_of(app, VB), pane_delta_rows(app, sheet))
 
-    before, edited, staged = run(tmp_path, defc_dir, body, size=WIDE)
-    assert before[1] == " " and "max |Δ|" not in before, before
+    (before, pane0), (edited, pane1), (staged, pane2) = run(tmp_path, defc_dir, body, size=WIDE)
+    assert before[1] == " " and "max |Δ|" not in joined(pane0), (before, pane0)
     assert edited[1] == "◆", edited
     # Inc 8b grid: each cell is followed by its `│` gutter, so the New cell reads `1 cell` between gutters.
     assert "1 cell" in [c.strip() for c in edited.split("│")] and "1 cells" not in edited, edited  # FX9b F-X9-7: k = 1 is singular
-    assert f"max |Δ| {delta}" in edited, edited
+    assert cell_number(best) and joined(pane1).endswith(joined([summary_line(best, 1, "pending")])), pane1
     assert staged[1] == "●", staged
-    assert f"max |Δ| {delta} staged" in staged, staged
+    assert joined(pane2).endswith(joined([summary_line(best, 1, "staged")])), pane2

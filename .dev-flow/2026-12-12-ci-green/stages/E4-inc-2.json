@@ -4,11 +4,11 @@
  "stage": "E4",
  "unit": "inc-2",
  "title": "Build",
- "result": "FAIL",
- "summary": "dev-flow E4 inc-2 Build \u00b7 checks 4 ran \u00b7 2 pass \u00b7 2 fail \u00b7 tests 235 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 links 4 \u00b7 gaps 8 \u00b7 cases 139 \u00b7 mutants 0 \u00b7 killed 0 \u00b7 ruled 0 \u00b7 after E2 \u00b7 FAIL",
- "time": "2026-12-13T02:19:34Z",
+ "result": "PASS",
+ "summary": "dev-flow E4 inc-2 Build \u00b7 checks 4 ran \u00b7 4 pass \u00b7 0 fail \u00b7 tests 236 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 links 4 \u00b7 gaps 0 \u00b7 cases 141 \u00b7 mutants 37 \u00b7 killed 37 \u00b7 ruled 0 \u00b7 after E2 \u00b7 PASS",
+ "time": "2026-12-13T05:58:45Z",
  "checks_sha256": "e98b122d9a9164b2047ec68f8b7d66dcf4e6fe5c1a01fd725dcf915568f830b3",
- "inputs_sha256": "1d0abcab25b3c1b3cabbbd9bac0b31cf84fac978370a2ce71728a69ff693825a",
+ "inputs_sha256": "c573b9f6bbedc19ccfbff1f4a8cd0ddd70d6f1d6513a609b188fa78d13598696",
  "requires": [
   "E2"
  ],
@@ -18,18 +18,18 @@
    "exit": 0,
    "passed": true,
    "counts": {
-    "tests": 235,
+    "tests": 236,
     "skipped": 0,
     "expected": 0
    }
   },
   {
    "id": "E4-trace",
-   "exit": 1,
-   "passed": false,
+   "exit": 0,
+   "passed": true,
    "counts": {
     "links": 4,
-    "gaps": 8
+    "gaps": 0
    }
   },
   {
@@ -37,19 +37,19 @@
    "exit": 0,
    "passed": true,
    "counts": {
-    "cases": 139
+    "cases": 141
    }
   },
   {
    "id": "E4-mutants",
-   "exit": 1,
-   "passed": false,
+   "exit": 0,
+   "passed": true,
    "counts": {
-    "mutants": 0,
-    "killed": 0,
+    "mutants": 37,
+    "killed": 37,
     "ruled": 0
    }
   }
  ],
- "seal": "8c8e668815e9c69910cc32e28df5f0892506c16946b5c9890acf1cdfb2c972bb"
+ "seal": "b712b70e7440b9c6eef41485a9195eecbe6f8d56770aaa0804972748171ba47f"
 }

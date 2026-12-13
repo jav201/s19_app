@@ -14,6 +14,7 @@ does not find the row anywhere it looks.
 from __future__ import annotations
 
 import asyncio
+import re
 from pathlib import Path
 
 from textual.widgets import Button
@@ -106,10 +107,13 @@ def test_at_b103_i8_6_help_window_shows_the_new_rows(tmp_path: Path) -> None:
             assert retired not in low, (retired, step)
     # R-PE-DEF.84/1
     assert "Patch script" in lines and "entries" in lines["Patch script"], lines.get("Patch script")
-    # R-PE-DEF.85/1
+    # R-PE-DEF.85/1 (CI-green inc-2, R-PE-DEF.85 amended, E3 F-6; was: `home` and `end` among the tokens): the four
+    # keys of the sheet, and neither Home nor End, which reach no grid position once the grid fits the view.
     sheet = lines.get("STAGING SHEET", "")
-    for token in ("↑↓", "enter", "←→", "home", "end", "esc"):
+    for token in ("↑↓", "enter", "←→", "esc"):
         assert token in sheet.lower() or token in sheet, (token, sheet)
+    for word in ("home", "end"):
+        assert not re.search(rf"\b{word}\b", sheet.lower()), (word, sheet)
     # R-PE-DEF.86/1-3
     for label in ("new =", "field =", "text ="):
         assert label in lines, (label, sorted(lines))

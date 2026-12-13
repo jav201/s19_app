@@ -10,12 +10,13 @@
 
 - In, product (verdict a): the Delta lines of the right pane (operator verdict R1-C, `prototype-verdict.md`); the no-position Limits cell of a value that is not finite; the bench summary strip built at the painted width; the staged verdict of a bench row in the right pane (triage note "matches image"); the help line that still names Home and End.
 - In, test re-triaged from verdict a to verdict b (E3 F-1, option b): TC-B97-04 adds the sheet-body focus selector to its unscoped allow list, under R-PE.113 and R-PE.114. The stylesheet is not edited, so the 4 append-only prefix guards (R-BC.4, R-BD.8, R-U2.6, R-BE.1a) stay byte-equal.
-- In, tests moved to the amended R-PE-DEF.85 (E3 F-6): `tests/test_b103_inc8_a3_help.py` and `tests/test_b103_inc8_at_help.py` assert that the STAGING SHEET help line names neither Home nor End.
-- Snapshot cells `patch-comfortable-80x24` and `patch-comfortable-120x30`: no row is selected there, so the Delta Static is hidden (R-PE-DEF.123) and the cells stay as inc-1 regenerates them.
+- In, tests moved to the amended R-PE-DEF.85 (E3 F-6): `tests/test_b103_inc8_a3_help.py`, `tests/test_b103_inc8_at_help.py` and `tests/test_b103_inc8b_bw.py` (the third found at E4) assert that the STAGING SHEET help line names neither Home nor End.
+- Snapshot cells `patch-comfortable-80x24` and `patch-comfortable-120x30`: the selected row there is a fallback row (`MEAS_000000`, E4 F-C), so the Delta Static is hidden (R-PE-DEF.123) and the cells stay as inc-1 regenerates them.
 - In, canon (verdict b): the V1 rows and context entries that the approved R-PE-V2.7, R-PE-V2.9, R-NAV-N1.7, R-BD.5b and R-BE.8c contradict, amended or withdrawn below; Before and After of each are in `03-rulings.md`.
 - In, tests updated to an approved requirement (verdict b, no product change): the 17 geometry ids of `failing-ids.txt` cite R-PE-DEF.89 and R-PE-DEF.93; the 9 rail and header ids cite R-NAV-N1.7 (tab order and busy-title rooms re-derived from the painted width, 71, 111 and 213 cells, never hand-counted); the 4 landing-pane ids cite R-PE-DEF.1.1 (AT-B97-01 scrolls the ledger to reach all 6 entries); the 2 clipboard census ids cite R-HYG.3.
 - In, tests rewritten to the pane form (verdict a): the 4 Delta ids (`24_4`, `15_16_18`, `22_6`, `25_3`) cite R-PE-DEF.26 and R-PE-BENCH.16.1 to R-PE-BENCH.16.10; `25_3` selects the row first, because the pane shows the Delta of the selected row only (the trade-off the operator accepted with R1-C).
 - Worker groups: G1 owns the right pane, the Limits cell and the bench strip (3 source files); G2 owns the help line (1 source file) and the TC-B97-04 allow list (a test).
+- Out, changed by inc-3 (commits 25b380ad0 and 4314c0413, after this increment's base) and not edited here: `s19_app/tui/app/compose_screens.py`, `s19_app/tui/app/core.py`, `s19_app/tui/app/navigation.py`, `s19_app/tui/app/workspace_view.py`, `s19_app/tui/open_folder_chip.py`, `s19_app/tui/segment_split_view.py`, `s19_app/tui/services/folder_open_service.py`, `s19_app/tui/top_menu.py`.
 - Out: the canon fold (batch end); the R-PE-BENCH.105 rule, which states no room (only its tests change); the formula-bar and op-line rows the V2 layout hides (reported to the conductor for a ruling, not amended here).
 
 ## Definitions
@@ -107,7 +108,7 @@ Amended rows keep their canon ids; a split keeps the parent id withdrawn with ch
 | adaptive_limits_cell | s19_app/tui/patch_four_base.py | R-PE-DEF.104, R-PE-DEF.105, R-PE-DEF.114 |
 | four_base_for_row | s19_app/tui/patch_four_base.py | R-PE-BENCH.114 |
 | fit_v2_widths (unchanged, canon amended) | s19_app/tui/patch_four_base.py | R-PE-DEF.89 |
-| v2_row_line (unchanged, canon amended) | s19_app/tui/patch_four_base.py | R-PE-DEF.28.1, R-PE-DEF.98, R-PE-DEF.99, R-PE-DEF.100, R-PE-BENCH.17 |
+| v2_row_line (bench Limits cell fixed, canon amended) | s19_app/tui/patch_four_base.py | R-PE-DEF.28.1, R-PE-DEF.98, R-PE-DEF.99, R-PE-DEF.100, R-PE-BENCH.17 |
 | StagingSheet.compose | s19_app/tui/screens_directionb/patch_editor/sheet.py | R-PE-DEF.93, R-PE-DEF.120, R-PE-DEF.123, R-HYG.3 |
 | StagingSheet._paint_v2_pane | s19_app/tui/screens_directionb/patch_editor/sheet.py | R-PE-DEF.120, R-PE-DEF.123, R-PE-BENCH.114 |
 | ArrayBenchSheet._paint, ArrayBenchSheet._derive | s19_app/tui/screens_directionb/patch_editor/bench_sheet.py | R-PE-BENCH.11 |
