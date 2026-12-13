@@ -16,6 +16,7 @@
 - Shared file `s19_app/tui/window_help.py`: inc-3 edits only the Flow Builder `block #` line (RC9); inc-2 owns the Patch Editor section, its Home/End help lines included.
 - Confirmed, text unchanged: R-TUI-042a.3, R-TUI-042a.5, R-TUI-042a.7.1, R-TUI-061.4 to R-TUI-061.6, R-TUI-073.2, R-TUI-103B.1 to R-TUI-103B.5 (RC1); R-BD.5b (RC4); R-U1.1 (RC6); R-U1.13 (RC7); R-U2.29 (RC8); R-FB-RIB.2 (RC13); R-WHELP.12 (RC9); R-U2.5 (the Memory Map keeps its outline cue, already geometry-neutral); R-NAV-N1.4 (the dropdown stays on the screen's top layer; RC3 is fixed without a new screen layer); R-U1.8.2 (compact entry labels).
 - In, E5 review fixes (F-12, F-13): an existence check that raises a file-system error leaves the entry dimmed instead of ending the app (R-CHIP-001.23, R-CHIP-001.24); chip toasts remove control characters as the status line does (R-CHIP-001.25). The safe-text import census gains `s19_app/tui/open_folder_chip.py`, owned by inc-4 R-HYG.7.
+- Out, changed by inc-2 on the same branch and not edited here: `s19_app/tui/patch_four_base.py`, `s19_app/tui/screens_directionb/patch_editor/sheet.py`, `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py`.
 - Out: RC10, RC11, RC12 and the shown-widget laws (inc-4); the Patch Editor sheet (inc-2); every test of inc-2, inc-4 and inc-5.
 
 ## Definitions

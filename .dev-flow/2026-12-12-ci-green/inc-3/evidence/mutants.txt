@@ -1,0 +1,127 @@
+mutant-run: 42 mutant(s)
+R-DIFF-SCR.21: KILLED
+    3 failed, 268 passed in 200.46s (0:03:20)
+
+R-DIFF-SCR.24: KILLED
+    1 failed, 270 passed in 205.93s (0:03:25)
+
+R-WHELP.27: KILLED
+    3 failed, 268 passed in 202.13s (0:03:22)
+
+R-WHELP.2: KILLED
+    8 failed, 263 passed in 197.51s (0:03:17)
+
+R-WHELP.4.1: KILLED
+    26 failed, 245 passed in 277.71s (0:04:37)
+
+R-WHELP.4.2: KILLED
+    6 failed, 265 passed in 225.63s (0:03:45)
+
+R-NAV-N1.7.1: KILLED
+    2 failed, 269 passed in 243.20s (0:04:03)
+
+R-NAV-N1.7.2: KILLED
+    4 failed, 267 passed in 253.53s (0:04:13)
+
+R-NAV-N1.7.3: KILLED
+    1 failed, 270 passed in 221.00s (0:03:41)
+
+R-NAV-N1.7.4: KILLED
+    5 failed, 266 passed in 213.30s (0:03:33)
+
+R-NAV-N1.13: KILLED
+    2 failed, 269 passed in 218.45s (0:03:38)
+
+R-NAV-N1.14: KILLED
+    5 failed, 266 passed in 216.85s (0:03:36)
+
+R-NAV-N1.10: KILLED
+    1 failed, 270 passed in 203.28s (0:03:23)
+
+R-CHIP-001.1: KILLED
+    15 failed, 256 passed in 212.92s (0:03:32)
+
+R-CHIP-001.2: KILLED
+    11 failed, 260 passed in 188.94s (0:03:08)
+
+R-CHIP-001.3: KILLED
+    50 failed, 221 passed in 194.05s (0:03:14)
+
+R-CHIP-001.15: KILLED
+    50 failed, 221 passed in 188.88s (0:03:08)
+
+R-CHIP-001.4: KILLED
+    5 failed, 266 passed in 197.75s (0:03:17)
+
+R-CHIP-001.14: KILLED
+    5 failed, 266 passed in 204.24s (0:03:24)
+
+R-CHIP-001.16: KILLED
+    3 failed, 268 passed in 200.50s (0:03:20)
+
+R-CHIP-001.19: KILLED
+    24 failed, 247 passed in 210.94s (0:03:30)
+
+R-CHIP-001.5: KILLED
+    6 failed, 265 passed in 219.20s (0:03:39)
+
+R-CHIP-001.6: KILLED
+    7 failed, 264 passed in 212.23s (0:03:32)
+
+R-CHIP-001.12: KILLED
+    2 failed, 269 passed in 211.95s (0:03:31)
+
+R-CHIP-001.13: KILLED
+    2 failed, 269 passed in 234.47s (0:03:54)
+
+R-CHIP-001.7: KILLED
+    17 failed, 254 passed in 228.20s (0:03:48)
+
+R-CHIP-001.23: KILLED
+    3 failed, 268 passed in 224.16s (0:03:44)
+
+R-CHIP-001.24: KILLED
+    1 failed, 270 passed in 225.85s (0:03:45)
+
+R-CHIP-001.25: KILLED
+    1 failed, 270 passed in 213.10s (0:03:33)
+
+R-CHIP-001.8: KILLED
+    2 failed, 269 passed in 210.36s (0:03:30)
+
+R-CHIP-001.9: KILLED
+    4 failed, 267 passed in 199.21s (0:03:19)
+
+R-CHIP-001.10: KILLED
+    8 failed, 263 passed in 201.18s (0:03:21)
+
+R-CHIP-001.11: KILLED
+    3 failed, 268 passed in 209.43s (0:03:29)
+
+R-CHIP-001.21: KILLED
+    8 failed, 263 passed in 210.40s (0:03:30)
+
+R-CHIP-001.22: KILLED
+    2 failed, 269 passed in 211.56s (0:03:31)
+
+R-CHIP-001.17: KILLED
+    1 failed, 270 passed in 213.75s (0:03:33)
+
+R-CHIP-001.18: KILLED
+    1 failed, 270 passed in 213.34s (0:03:33)
+
+R-CRC-TEMPLATE-001.17: KILLED
+    8 failed, 263 passed in 211.24s (0:03:31)
+
+R-CHIP-001.20: KILLED
+    3 failed, 268 passed in 217.41s (0:03:37)
+
+R-U1.24: KILLED
+    13 failed, 258 passed in 213.13s (0:03:33)
+
+R-U1.25: KILLED
+    4 failed, 267 passed in 211.21s (0:03:31)
+
+R-U1.26: KILLED
+    4 failed, 267 passed in 210.55s (0:03:30)
+
