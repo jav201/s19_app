@@ -4,11 +4,11 @@
  "stage": "E5",
  "unit": "inc-5",
  "title": "Validate",
- "result": "FAIL",
- "summary": "dev-flow E5 inc-5 Validate \u00b7 checks 5 ran \u00b7 4 pass \u00b7 1 fail \u00b7 tests 228 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 us 3 \u00b7 req 24 \u00b7 ears 24 \u00b7 slice 22 \u00b7 warnings 0 \u00b7 links 5 \u00b7 gaps 0 \u00b7 sections 5 \u00b7 evidence 24 \u00b7 cases 63 \u00b7 after E4 \u00b7 FAIL",
- "time": "2026-12-13T12:48:25Z",
+ "result": "PASS",
+ "summary": "dev-flow E5 inc-5 Validate \u00b7 checks 5 ran \u00b7 5 pass \u00b7 0 fail \u00b7 tests 228 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 us 3 \u00b7 req 24 \u00b7 ears 24 \u00b7 slice 22 \u00b7 warnings 0 \u00b7 links 5 \u00b7 gaps 0 \u00b7 sections 5 \u00b7 evidence 24 \u00b7 cases 63 \u00b7 after E4 \u00b7 PASS",
+ "time": "2026-12-13T12:56:22Z",
  "checks_sha256": "e98b122d9a9164b2047ec68f8b7d66dcf4e6fe5c1a01fd725dcf915568f830b3",
- "inputs_sha256": "c23871c8ac2214d007fc20a53a6e9d89e77b8685f8a2a24da890c3098c5e0bb8",
+ "inputs_sha256": "84e31b020f9fe697d913d64d92778965f5bf63e9b085c4647afb83fa79d7774c",
  "requires": [
   "E4"
  ],
@@ -46,8 +46,8 @@
   },
   {
    "id": "E5-valid",
-   "exit": 1,
-   "passed": false,
+   "exit": 0,
+   "passed": true,
    "counts": {
     "sections": 5,
     "evidence": 24
@@ -62,5 +62,5 @@
    }
   }
  ],
- "seal": "b8666c23b232237f730f82edcb8572888ecd80f4662110000ea638dd3734fa36"
+ "seal": "6ab7c02b09e258b882e55dbfb66b44143bcd7b44bac49f2aabf34b334ac27bf3"
 }
