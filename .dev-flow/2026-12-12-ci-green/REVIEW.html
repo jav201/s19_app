@@ -31,7 +31,7 @@
 <tr><td>inc-3 · shell and navigation</td><td>Flow panel focus cue without layout shift (<b>R5 = A</b>); top-menu folder entry dimmed with tooltip + toast when there is no project (<b>R7 = A + toast</b>); folder opener hardened (no real file manager in tests).</td><td>Captures below.</td></tr>
 <tr><td>inc-4 · law guards</td><td>Import and safe-text censuses re-pinned only to members an approved requirement added; records redacted (no personal paths in tracked files). No guard weakened.</td><td>Nothing visible.</td></tr>
 <tr><td>inc-5 · CI-only failures</td><td>Stale timing and census oracles fixed; serial lanes start only after a passed compile; clipboard job budget; the same result on any machine (no real display, no real clipboard); a stronger private-token scan.</td><td>Nothing visible.</td></tr>
-<tr><td>Batch end</td><td>R-PE-BENCH.95/1 now runs serially and releases its decode at 0.12 s; canon fold of the batch's requirements into <code>REQUIREMENTS.md</code>; backlog brief of the deferred findings.</td><td>Nothing visible.</td></tr>
+<tr><td>Batch end</td><td>R-PE-BENCH.95/1 now runs serially with its bound reported (its 0.12 s release waits for a post-merge follow-up, R-TST.049); canon fold of the batch's requirements into <code>REQUIREMENTS.md</code>; backlog brief of the deferred findings.</td><td>Nothing visible.</td></tr>
 </table>
 
 <h2>Captures (headless, the real app)</h2>
@@ -52,7 +52,7 @@
 <tr><td>Local full run at the batch end, CI's order</td><td class="ok">2 failed of 11 333 → 1 fixed (C-1), 1 ruled (C-2)</td><td><code>05-corrections.md</code>, <code>evidence/end-full-run.txt</code></td></tr>
 <tr><td>Mutants (inc-5)</td><td class="ok">24 of 24 killed</td><td><code>inc-5/evidence/mutants.txt</code></td></tr>
 <tr><td>Batch extraction</td><td>94 findings, all signature-level; no node updated</td><td><code>05-corrections.md</code> §Batch extraction</td></tr>
-<tr><td>END stage</td><td id="end">see the line pasted in the report</td><td><code>stages/</code>, <code>steps.log</code></td></tr>
+<tr><td>END stage</td><td id="end" class="warn">FAIL: suites and trace green after the rulings; records blocked by a dev-flow tooling defect (git-ignored <code>tests/_artifacts/</code> in the fingerprint). Decision 0.</td><td><code>stages/</code>, <code>steps.log</code></td></tr>
 </table>
 
 <h2>What you must know</h2>
@@ -66,6 +66,10 @@
 
 <h2>Decisions</h2>
 <form>
+<fieldset><legend>0 · END records (tooling defect)</legend>
+<label><input type="radio" name="d0"> Move <code>tests/_artifacts/</code> out of the tree, re-run E4+E5 of the five increments, then END (about 1 h of machine time)</label><br>
+<label><input type="radio" name="d0"> Fix the dev-flow tool first (skip git-ignored files), then re-run</label><br>
+<label><input type="radio" name="d0"> Accept END as ruled: records gap explained, proceed to the PR</label></fieldset>
 <fieldset><legend>1 · Pull request (needed for the CI verdict and the snapshot regeneration)</legend>
 <label><input type="radio" name="d1"> Open a PR <code>fix/ci-green → main</code> now, and I compare its CI failures with the last <code>main</code> run (recommended)</label><br>
 <label><input type="radio" name="d1"> Not yet</label></fieldset>
