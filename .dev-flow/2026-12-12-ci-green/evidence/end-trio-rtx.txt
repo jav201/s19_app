@@ -1,0 +1,11 @@
+inc-5 lane-2 trio re-run, RTX PC (s19ci311), serial, 2 rounds, load before: 0.01 0.04 0.06
+        """R-PE-BENCH.102/2, EX-BC10: MAP_DEF_0001's decode is held; typing `c` in the filter leaves MAP_DEF_0001 off the page:
+            "R-PE-BENCH.102/2 idle after the filter keystroke", after, timing_bound(0.3)
+E       AssertionError: idle look 0.404 s after the filter keystroke (bound 0.3 s, load 0.27 0.10 0.08); top border '╭─ STAGING SHEET ──────────────────────────────────────────────────────────────────
+E        +  where 0.3 = report_margin('R-PE-BENCH.102/2 idle after the filter keystroke', 0.40420249399903696, 0.3)
+LOW -34.7%  0.404 s / 0.300 s  R-PE-BENCH.102/2 idle after the filter keystroke  tests/test_b103_inc9b_w.py::test_r_pe_bench_102_2_a_filter_that_drops_the_row_returns_the_idle_look_within_0_3_s
+44.5%  0.278 s / 0.500 s  R-PE-BENCH.94/4 queued decode cue  tests/test_b103_inc9b_w.py::test_r_pe_bench_94_4_a_queued_decode_shows_its_cue_while_another_rows_summary_runs
+1 failed, 2 passed in 26.54s
+LOW 7.7%  0.277 s / 0.300 s  R-PE-BENCH.102/2 idle after the filter keystroke  tests/test_b103_inc9b_w.py::test_r_pe_bench_102_2_a_filter_that_drops_the_row_returns_the_idle_look_within_0_3_s
+21.7%  0.392 s / 0.500 s  R-PE-BENCH.94/4 queued decode cue  tests/test_b103_inc9b_w.py::test_r_pe_bench_94_4_a_queued_decode_shows_its_cue_while_another_rows_summary_runs
+3 passed in 26.42s

@@ -23,15 +23,25 @@ Lane order (inc-5 F-6): this run used CI's order. R-PE-BENCH.102/2 passed in lan
 - **Fix:** files `tests/test_b103_inc9b_w.py`.
   - The bound is now written as `report_margin("R-PE-BENCH.95/1 decode inside the grace", …, GRACE_S)`. The value is still 0.2 s; this only reports the margin.
   - The test carries `@pytest.mark.serial_timing`.
-  - The decode is released at 0.12 s instead of 0.15 s. That is still after the first cue tick at 0.1 s, so the decode is still running when that tick checks it, and the grace is still what keeps the cue away.
+  - ~~The decode is released at 0.12 s instead of 0.15 s.~~ **Withdrawn at the END run:** R-TST.049 refuses an arm this branch wraps that changes beyond its marker and its `report_margin` wraps (`test_r_tst_049_wrapped_arms_change_nothing_else`). The release stays 0.15 s on this branch; the 0.12 s release is a follow-up after the merge, when the arm is already wrapped on `main` (backlog row "95/1 release"). Until then 95/1 can fail on a host whose result hand-off exceeds 50 ms (the RTX PC, idle).
 - **RED first:**
   - With only the bound reported, the census guard names the test: `timing arm without serial_timing: …test_r_pe_bench_95_1_…` (`evidence/end-red-95-1-guard.txt`).
   - With the release at 0.15 s, the RTX PC fails 3 runs out of 3 (above).
 - **GREEN:**
   - The census guard and the margin guard: 2 passed.
-  - 95/1 serial on the RTX PC: 5 passed out of 5.
+  - 95/1 serial on the RTX PC with the 0.12 s release (withdrawn, kept as the follow-up's evidence): 5 passed out of 5.
   - Negative control: with `BUSY_GRACE_S = 0` in a scratch copy of the product, the test fails on `cue painted 0.026 s after the ask` (`evidence/end-green-95-1.txt`).
 - **Not fixed here:** the census blind spot itself, an interval returned through a helper. Sent to the backlog (`BACKLOG-2026-12-13-ci-green-carries.md`, row "census").
+
+## C-4 · END run, inc-5 suite: R-PE-BENCH.94/4, .101/6, .102/2, ruled with no change
+
+- **Failure:** the END suite re-run failed these three in inc-5's timing lane. They passed at inc-5 E4.
+- **Cause:** load from the conductor's own record checks. While the lane ran, the conductor extracted the repository 50 times to diagnose the END-records gaps.
+- **Evidence:** quiet re-runs, serial.
+  - This PC: 3 passed in both rounds; margins 42–75 % (`evidence/end-trio-local.txt`).
+  - The idle RTX PC: 102/2 failed once at 0.404 s against 0.3 s, then passed at 7.7 %; 94/4 at 21.7 % (`evidence/end-trio-rtx.txt`).
+  - The RTX PC is therefore not used as a timing reference. These rows are already load-sensitive rows in the backlog brief.
+- **Requirement:** R-PE-BENCH.94, .101, .102 (unchanged). **Files:** none.
 
 ## C-2 · R-PE-BENCH.97/3, ruled with no change
 
@@ -77,3 +87,15 @@ Rulings, by kind; no node is updated:
 | Default value mismatch | 7 | The code adds optional defaults; every caller the graph names still passes the value. |
 | Output type mismatch / return unannotated | 13 + 3 | Test nodes: the graph models the test's verdict (`bool`, `list[str]` of failure lines), and a pytest test returns `None` and asserts. |
 | Info | 2 | `tui_ci_job` and `pytest_report_header`: inc-5 replaced them, as intended. |
+
+## END stage, first run: FAIL, open
+
+- **END-suite:**
+  - inc-1 to inc-4: their suites passed.
+  - inc-5: R-TST.049 refused the withdrawn release change (C-1). The timing lane failed under the conductor's own load (C-4).
+- **END-trace:** PASS.
+- **END-records:** 10 gaps, `inc-<n>: stage E4|E5 ran on other inputs`, for every increment. This is a tooling defect, not stale work:
+  - The stage fingerprint hashes `{tests}` as it is on disk, leaving out only dot and `__pycache__` folders. That includes the git-ignored `tests/_artifacts/` (185 files, none changed since 2026-10-26).
+  - END judges each record on a tree extracted from git, where that folder does not exist.
+  - Evidence: no `src` value (`s19_app`, `.github`, `.`, `tests`, `s19_app/tui`) clears any E4/E5 record, inc-5's known `.github` included.
+- **Owed:** an operator decision. Either move `tests/_artifacts/` out of the tree and re-run E4 and E5 of the five increments, or fix the tool first (process backlog row "END records").

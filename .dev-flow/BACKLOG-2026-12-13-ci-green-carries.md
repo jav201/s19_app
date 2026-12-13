@@ -36,6 +36,7 @@
 | inc-5 F-8 | Two display assertions in the copy-views fixture follow the deletion and cannot fail; remove them | same |
 | inc-5 E4 | The two LinuxX clipboard arms now skip on every machine (R-TST.220); they need a private display harness to run without the real clipboard | `inc-5/03-rulings.md` §E4 |
 | census | The timing-arm census cannot see an interval returned through a helper (`asked, done = run(...)`); R-PE-BENCH.95/1 was found by the full run, not by the guard. Teach the census to follow returns, or sweep for unmarked clock-stamp tests | `2026-12-12-ci-green/05-corrections.md` |
+| 95/1 release | After the merge, release R-PE-BENCH.95/1's decode at 0.12 s (still past the 0.1 s tick); at 0.15 s it fails 3/3 on an idle RTX PC (0.202–0.208 s); evidence of the 0.12 s run kept | `2026-12-12-ci-green/05-corrections.md` C-1 |
 | timing | `tc_b100_05` once took 2.278 s; the held-worker cause is contradicted, source unknown | `inc-5/03-rulings.md` §E4 |
 | timing | `test_r033_key_ack_instrument_controls[busy-worker-not-penalized]` failed once at 1.970 s | same |
 | timing | R-PE-BENCH.102/2 and .94/4 sit near their bounds under load | same; `inc-5/evidence/r102-2-ab.txt` |
@@ -52,5 +53,6 @@
 
 | Finding | One line | Where |
 |---|---|---|
+| END records | The dev-flow stage fingerprint walks `{tests}` on disk and keeps git-ignored folders such as `tests/_artifacts/` (185 files), while END judges each record on a tree extracted from git, so every E4/E5 record reads "ran on other inputs" | `2026-12-12-ci-green/05-corrections.md` §END |
 | inc-5 F-2 | A machine whose login or host is not in the digest list is not caught; add a session-close step that hashes the running login and host and warns when either is unlisted | `inc-5/03-rulings.md` |
 | trace slice | The dev-flow trace with `src=.` counts every untracked file (241 gaps on this checkout), so an increment with no product file had to use `src=.github` | `inc-5/03-rulings.md` §E4 |

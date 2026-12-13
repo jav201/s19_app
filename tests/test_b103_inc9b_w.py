@@ -320,7 +320,7 @@ def test_r_pe_bench_95_0_control_a_decode_held_past_the_grace_does_paint_the_cue
 
 @pytest.mark.serial_timing
 def test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue(tmp_path, defc_dir, monkeypatch):
-    """R-PE-BENCH.95/1, EX-BC3: MAP_DEF_0001's decode is gated 0.12 s after its ask (past the first 0.1 s cue tick), then released: at no paint
+    """R-PE-BENCH.95/1, EX-BC3: MAP_DEF_0001's decode is gated 0.15 s after its ask, then released: at no paint
     of the screen (the cue tick is every 0.1 s) nor 0.6 s later is the border the busy colour or the title anything but `STAGING SHEET`.
     Operator need (P-127): a blink of amber on every quick selection would teach the user to ignore the cue.
     Negative control: grace 0 shows the cue at the 0.1 s tick."""
@@ -337,7 +337,7 @@ def test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cu
             real_refresh()
             seen.append((time.monotonic(), top_row(app), border_hex(app)))
 
-        timer = threading.Timer(0.12, gate.release)
+        timer = threading.Timer(0.15, gate.release)
         stamps = Stamps(sheet, on_ask={("decode", MAP): lambda: None if timer.is_alive() or timer.finished.is_set() else timer.start()})
         try:
             gate.hold.add(MAP)
