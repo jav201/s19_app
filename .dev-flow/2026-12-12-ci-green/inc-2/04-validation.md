@@ -1,4 +1,4 @@
-# Validation, CI-green increment 2 (Patch Editor Δ lines, help line, re-pins)
+# Validation, CI-green increment 2 (Patch Editor delta lines, help line, re-pins)
 
 ## Verdict
 
@@ -10,8 +10,7 @@ PASS
 - RED before the E5 fixes: `evidence/red-e5-fixes.txt`. It holds 5 failed assertions, with the product unchanged and the new tests in place:
   - R-PE-BENCH.16.9/2–5: the cursor line for `nan`, `inf`, `1_000` and two Arabic-Indic digits.
   - R-PE-DEF.26/8: the percent part when 100 times the delta overflows.
-
-  All 64 tests in `tests/test_ci_green_inc2_g1.py` pass after the fix.
+- After the fix, all 64 tests in `tests/test_ci_green_inc2_g1.py` pass.
 - Mutant battery, 37 anchors, run in a scratch copy: `evidence/mutants.txt`, runner `evidence/mutant_runner.py`. Every kill is an assertion failure. After the fixes, the 3 anchors on the changed lines (R-PE-DEF.26, R-PE-DEF.77, R-PE-BENCH.16.9) were run again and their kills are appended to the same transcript. The R-PE-DEF.77 anchor now names the new percent formula.
 - Law guards on the fixed tree: `evidence/law-guards.txt`. 229 passed and 1 failed. The failure is the safe-text import census (tc653), which inc-4 R-HYG.7 owns and re-pins to 34 importers. The engine-frozen files are not in the diff.
 - Real captures: SVG frames at 120 × 34 from the shipped app on DEFC, made by `evidence/capture_inc2.py`.
