@@ -98,4 +98,10 @@ Rulings, by kind; no node is updated:
   - The stage fingerprint hashes `{tests}` as it is on disk, leaving out only dot and `__pycache__` folders. That includes the git-ignored `tests/_artifacts/` (185 files, none changed since 2026-10-26).
   - END judges each record on a tree extracted from git, where that folder does not exist.
   - Evidence: no `src` value (`s19_app`, `.github`, `.`, `tests`, `s19_app/tui`) clears any E4/E5 record, inc-5's known `.github` included.
-- **Owed:** an operator decision. Either move `tests/_artifacts/` out of the tree and re-run E4 and E5 of the five increments, or fix the tool first (process backlog row "END records").
+- **Second defect, found while testing the first ruling:** END judges all ten records with one `src`, but each increment's trace runs from its own base and its slice differs. At the head:
+  - inc-1 passes only with `.github` (13 gaps under `s19_app`);
+  - inc-2 to inc-4 pass only with `s19_app` (2 gaps each under `.github`);
+  - inc-5 passes only with `.github`.
+
+  Moving `tests/_artifacts/` and re-running cannot pass END.
+- **Operator ruling, 2026-12-13:** fix the dev-flow tool in a separate session (each record keeps the `src` it ran with; the fingerprint skips git-ignored files), then re-run this batch's END. The batch stays open, with END owed. PR #217 may squash-merge once its CI is green.

@@ -53,6 +53,6 @@
 
 | Finding | One line | Where |
 |---|---|---|
-| END records | The dev-flow stage fingerprint walks `{tests}` on disk and keeps git-ignored folders such as `tests/_artifacts/` (185 files), while END judges each record on a tree extracted from git, so every E4/E5 record reads "ran on other inputs" | `2026-12-12-ci-green/05-corrections.md` §END |
+| END records | The dev-flow stage fingerprint walks `{tests}` on disk and keeps git-ignored folders such as `tests/_artifacts/` (185 files), while END judges each record on a tree extracted from git, so every E4/E5 record reads "ran on other inputs"; and END judges every record with one `src` although each increment's slice differs (no single value passes inc-1 and inc-2..4). Operator ruling 2026-12-13: fix both in a separate session, then re-run this batch's END | `2026-12-12-ci-green/05-corrections.md` §END |
 | inc-5 F-2 | A machine whose login or host is not in the digest list is not caught; add a session-close step that hashes the running login and host and warns when either is unlisted | `inc-5/03-rulings.md` |
 | trace slice | The dev-flow trace with `src=.` counts every untracked file (241 gaps on this checkout), so an increment with no product file had to use `src=.github` | `inc-5/03-rulings.md` §E4 |
