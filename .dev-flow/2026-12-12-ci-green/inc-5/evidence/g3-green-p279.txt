@@ -1,0 +1,322 @@
+== cwd: <home>/Github/s19_app
+== git: 31ab73d91 docs(dev-flow): CI-green inc-5 E1+E2 — requirements (24) and graph from the head full-run diagnosis
+s19_app.__file__ = <home>/Github/s19_app/s19_app/__init__.py
+== loadavg before: 0.84 0.94 1.08 2/2423 2038922
+== start: 04:58:02
+R-A2L-CACHE.051 attach/software_a/cold: spans=4 span_ms=57.3 ticks_inside=6 ticks_total=699
+.R-A2L-CACHE.051 attach/software_a/warm: spans=2 span_ms=61.1 ticks_inside=6 ticks_total=659
+.R-A2L-CACHE.051 image/software_a/cold: spans=4 span_ms=51.5 ticks_inside=5 ticks_total=1753
+.R-A2L-CACHE.051 image/software_a/warm: spans=2 span_ms=39.9 ticks_inside=4 ticks_total=1755
+.R-A2L-CACHE.051 attach/d171/cold: spans=4 span_ms=1.6 ticks_inside=1 ticks_total=632
+.R-A2L-CACHE.051 attach/d171/warm: spans=2 span_ms=3.5 ticks_inside=1 ticks_total=616
+.R-A2L-CACHE.051 image/d171/cold: spans=4 span_ms=6.0 ticks_inside=0 ticks_total=1635
+.R-A2L-CACHE.051 image/d171/warm: spans=2 span_ms=1.3 ticks_inside=0 ticks_total=1632
+.
+==================================== PASSES ====================================
+_ test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-attach-warm] _
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:deps.py:237 A2L cache miss: path=<home>/Github/s19_app/examples/case_00_public/software_a.a2l size_bytes=5193091
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=5193091 hash_seconds=0.003
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=11541260 write_seconds=0.043
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_1 workarea=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_00_public/software_a.a2l'
+WARNING  s19tui:file_load.py:912 Large A2L detected before copy: path=<home>/Github/s19_app/examples/case_00_public/software_a.a2l size_bytes=5193091 threshold_bytes=2097152
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_1/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091 copy_seconds=0.005
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_1/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091
+INFO     s19tui:deps.py:130 A2L parse cache hit: entry_bytes=11541260 read_seconds=0.054
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_1/.s19tool/workarea/temp/software_a.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=3452
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_1/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.434 sections=1 tags=13990 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=13990 elapsed=0.006
+INFO     s19tui:file_load.py:1284 A2L load GC: route=attach unreachable=8853 seconds=0.153
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_1/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.067
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_1/.s19tool/workarea/temp/software_a.a2l
+_ test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-image-cold] _
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2 workarea=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_00_public/software_a.a2l'
+WARNING  s19tui:file_load.py:912 Large A2L detected before copy: path=<home>/Github/s19_app/examples/case_00_public/software_a.a2l size_bytes=5193091 threshold_bytes=2097152
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091 copy_seconds=0.005
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=5193091 hash_seconds=0.007
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=11541260 write_seconds=0.048
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/software_a.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=3452
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.835 sections=1 tags=13990 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=13990 elapsed=0.005
+INFO     s19tui:file_load.py:1284 A2L load GC: route=attach unreachable=42384 seconds=0.183
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.062
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/software_a.a2l
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=5193091 hash_seconds=0.004
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=11541260 write_seconds=0.045
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.459s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/software_a.a2l a2l_generation=2 image_generation=1 mem_size=97 names=3452
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13990
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=17442 elapsed_seconds=0.059
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=17442
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.402s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=40 total=17442 elapsed=0.016
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.016
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=13990 elapsed=0.007
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:loaded_state.py:904 A2L load GC: route=image unreachable=98591 seconds=0.252
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_2/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=1.593 has_mac=False precomputed=True
+_ test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-image-warm] _
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:deps.py:237 A2L cache miss: path=<home>/Github/s19_app/examples/case_00_public/software_a.a2l size_bytes=5193091
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=5193091 hash_seconds=0.003
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=11541260 write_seconds=0.040
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3 workarea=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_00_public/software_a.a2l'
+WARNING  s19tui:file_load.py:912 Large A2L detected before copy: path=<home>/Github/s19_app/examples/case_00_public/software_a.a2l size_bytes=5193091 threshold_bytes=2097152
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091 copy_seconds=0.005
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091
+INFO     s19tui:deps.py:130 A2L parse cache hit: entry_bytes=11541260 read_seconds=0.058
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/software_a.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=3452
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.444 sections=1 tags=13990 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=13990 elapsed=0.006
+INFO     s19tui:file_load.py:1284 A2L load GC: route=attach unreachable=9072 seconds=0.197
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/software_a.a2l elapsed_seconds=0.068
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/software_a.a2l
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/software_a.a2l size_bytes=5193091
+INFO     s19tui:deps.py:130 A2L parse cache hit: entry_bytes=11541260 read_seconds=0.033
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.055s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/software_a.a2l a2l_generation=2 image_generation=1 mem_size=97 names=3452
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13990
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=17442 elapsed_seconds=0.064
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=17442
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.404s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=40 total=17442 elapsed=0.017
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.018
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=200 total=13990 elapsed=0.008
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:loaded_state.py:904 A2L load GC: route=image unreachable=69312 seconds=0.257
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_3/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=1.270 has_mac=False precomputed=True
+_ test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-attach-cold] _
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_4 workarea=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_4/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_4/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_4/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=247667 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=215388 write_seconds=0.001
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_4/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=118
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_4/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.032 sections=1 tags=118 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=118 total=118 elapsed=0.004
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_4/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.049
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_4/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l
+_ test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-attach-warm] _
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:deps.py:237 A2L cache miss: path=<home>/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=247667 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=215388 write_seconds=0.001
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_5 workarea=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_5/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_5/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_5/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:deps.py:130 A2L parse cache hit: entry_bytes=215388 read_seconds=0.003
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_5/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=118
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_5/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.019 sections=1 tags=118 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=118 total=118 elapsed=0.004
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_5/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.048
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_5/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l
+_ test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-image-cold] _
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6 workarea=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=247667 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=215388 write_seconds=0.001
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=118
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.032 sections=1 tags=118 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=118 total=118 elapsed=0.004
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.049
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=247667 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=215388 write_seconds=0.001
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.018s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l a2l_generation=2 image_generation=1 mem_size=97 names=118
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=118
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=236 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=236
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.015s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=40 total=236 elapsed=0.010
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.010
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=118 total=118 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_6/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.282 has_mac=False precomputed=True
+_ test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-image-warm] _
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:deps.py:237 A2L cache miss: path=<home>/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=247667 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=215388 write_seconds=0.001
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7 workarea=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_00_public/ASAP2_Demo_V171.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:deps.py:130 A2L parse cache hit: entry_bytes=215388 read_seconds=0.003
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=118
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.019 sections=1 tags=118 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=118 total=118 elapsed=0.004
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l elapsed_seconds=0.048
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l size_bytes=247667
+INFO     s19tui:deps.py:130 A2L parse cache hit: entry_bytes=215388 read_seconds=0.001
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.003s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/ASAP2_Demo_V171.a2l a2l_generation=2 image_generation=1 mem_size=97 names=118
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=118
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=236 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=236
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=7
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=firmware.s19 precomputed=True elapsed=0.020s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=firmware.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=firmware.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=40 total=236 elapsed=0.010
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.010
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=118 total=118 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
+INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-1580/test_r_a2l_cache_051_ui_ticks_7/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.268 has_mac=False precomputed=True
+=========================== short test summary info ============================
+PASSED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-attach-cold]
+PASSED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-attach-warm]
+PASSED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-image-cold]
+PASSED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-image-warm]
+PASSED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-attach-cold]
+PASSED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-attach-warm]
+PASSED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-image-cold]
+PASSED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-image-warm]
+8 passed in 134.29s (0:02:14)
+== end: 05:00:17 rc=0
+== loadavg after: 0.38 0.72 0.98 1/2425 2040999

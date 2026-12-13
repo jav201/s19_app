@@ -66,12 +66,21 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list) -> None:
     config.hook.pytest_deselected(items=deselected)
 
 
-def pytest_report_header(config: pytest.Config) -> Optional[str]:
-    """Name the shard this session runs (R-TST.212); ``None`` when unsharded."""
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """Name the shard this session runs, before the first result (R-TST.212).
+
+    Writes through the terminal reporter, which ``-q`` does not silence (pytest
+    prints no report header at ``-q``). Nothing is written when unsharded, in a
+    session rooted elsewhere, or without a terminal reporter.
+    """
+    config = session.config
     shard = config.stash.get(_SHARD_KEY, None)
     if shard is None or not config.stash.get(_OWN_SESSION_KEY, False):
-        return None
-    return f"{SHARD_ENV}: {shard[0]}/{shard[1]}"
+        return
+    reporter = config.pluginmanager.getplugin("terminalreporter")
+    if reporter is None:
+        return
+    reporter.write_line(f"{SHARD_ENV}: {shard[0]}/{shard[1]}")
 
 if TYPE_CHECKING:
     from s19_app.tui.changes import ChangeDocument

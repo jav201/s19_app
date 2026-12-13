@@ -286,20 +286,30 @@ def test_hostile_setting_stops_the_session_under_two_workers(tmp_path, raw) -> N
     assert result.returncode == 4, output[-2000:]
 
 
+# A first result line: ``PASSED`` under ``-v``; under ``-q`` the progress line
+# (one character per result, then the percentage).
+_QUIET_PROGRESS = re.compile(r"^[.FEsxX]+\s+\[\s*\d+%\]$")
+
+
 @pytest.mark.parametrize("workers", [None, "2"], ids=["serial", "two-workers"])
-def test_valid_setting_prints_the_shard_header_first(tmp_path, workers) -> None:
-    """R-TST.212/1 (serial), R-TST.212/2 (two workers): the header line
-    ``S19_TEST_SHARD: 2/4`` is printed before the first test result."""
+@pytest.mark.parametrize("verbosity", ["-v", "-q"])
+def test_valid_setting_prints_the_shard_header_first(tmp_path, verbosity, workers) -> None:
+    """R-TST.212/1 (serial), R-TST.212/2 (two workers), each at ``-v`` and at
+    ``-q`` (CI-green inc-5, T-6, T-7, T-9): the line ``S19_TEST_SHARD: 2/4`` is
+    printed exactly once, before the first test result."""
     root = _mini_repo(tmp_path / "mini", _syn_names(per_residue=1))
-    args = ["-v", "tests/test_syn.py"] + (["-n", workers] if workers else [])
+    args = [verbosity, "tests/test_syn.py"] + (["-n", workers] if workers else [])
     result = _run_pytest(root, _child_env("2/4", first=root), *args)
     lines = result.stdout.splitlines()
     header = [i for i, line in enumerate(lines) if line.strip() == "S19_TEST_SHARD: 2/4"]
-    results = [i for i, line in enumerate(lines) if "PASSED" in line]
+    if verbosity == "-v":
+        results = [i for i, line in enumerate(lines) if "PASSED" in line]
+    else:
+        results = [i for i, line in enumerate(lines) if _QUIET_PROGRESS.match(line.strip())]
     assert len(header) == 1, result.stdout[-3000:]
     assert results, result.stdout[-3000:]
-    assert header[0] < results[0]
-    assert result.returncode == 0
+    assert header[0] < results[0], result.stdout[-3000:]
+    assert result.returncode == 0, result.stdout[-3000:]
 
 
 # ---------------------------------------------------------------------------
@@ -330,6 +340,8 @@ def test_inner_session_runs_every_test_under_a_shard(pytester, monkeypatch) -> N
     result.assert_outcomes(passed=2)
     for name in names:
         assert f"test_inner.py::{name} PASSED" in result.stdout.str()
+    # R-TST.212 (CI-green inc-5, T-8): a session rooted elsewhere names no shard.
+    assert "S19_TEST_SHARD:" not in result.stdout.str()
 
 
 # ---------------------------------------------------------------------------

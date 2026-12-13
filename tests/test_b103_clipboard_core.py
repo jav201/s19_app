@@ -162,6 +162,21 @@ def _run_one(box_kind: str, body):
     return asyncio.run(_main())
 
 
+@pytest.fixture(autouse=True)
+def _headless_display(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Clear ``DISPLAY`` and ``WAYLAND_DISPLAY`` for every test of this file.
+
+    Summary:
+        The LinuxH arms need no OS clipboard reachable; clearing the display
+        variables here (CI-green inc-5, R-TST.220) gives the file the same
+        verdict on a desktop as on a headless runner, and keeps the product's
+        Linux clipboard path from reaching a desktop clipboard. A test that
+        needs a display sets one in its own body.
+    """
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+
+
 def _assert_linuxh_headless() -> None:
     assert not os.environ.get("DISPLAY"), "LinuxH requires DISPLAY unset"
     assert not os.environ.get("WAYLAND_DISPLAY"), "LinuxH requires WAYLAND_DISPLAY unset"
@@ -1991,6 +2006,90 @@ def test_r_paste_23_2_passing_probe_passes_the_probe_test(pytester) -> None:
 
 
 # ---------------------------------------------------------------------------
+# R-TST.220 — the headless clipboard files give one verdict, display set or not
+# ---------------------------------------------------------------------------
+
+# One LinuxH read, one LinuxH write and one copy-views write: the arms whose
+# product path would reach a desktop clipboard if a display variable survived.
+_R_TST_220_NODES = (
+    "tests/test_b103_clipboard_core.py::test_r_tui_043_6_1_linux_ctrl_v_pastes_app_clipboard",
+    "tests/test_b103_clipboard_core.py::test_r_paste_9_1_write_failure_warning_on_linux[single]",
+    "tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/1]",
+)
+
+# Display values that name no display on any machine (no real display is set).
+_R_TST_220_DISPLAYS = {
+    "DISPLAY": "zq9-no-such-host:0",
+    "WAYLAND_DISPLAY": "zq9-no-such-wayland-0",
+}
+
+# Loaded into the inner session: every OS clipboard attempt of the product's
+# Linux path (it resolves its tool only once a display variable is set) is
+# written to a log, and no tool is ever resolved, so nothing is spawned.
+_R_TST_220_PROBE = """
+import os
+from s19_app.tui import os_clipboard_input as _clip
+
+
+def _record(tool_name):
+    with open(os.environ["ZQ9_CLIP_PROBE_LOG"], "a", encoding="utf-8") as log:
+        log.write(tool_name + "\\n")
+    return None
+
+
+_clip._resolve_linux_clipboard_tool = _record
+"""
+
+
+def _r_tst_220_run(tmp_path: Path, name: str, displays: dict) -> tuple:
+    """Run the R-TST.220 nodes in a child session with ``displays`` set (or
+    both display variables unset when empty); return (summary counts, the
+    OS clipboard attempts the probe logged)."""
+    import re as _re
+
+    repo = Path(__file__).resolve().parents[1]
+    probe_dir = tmp_path / "probe"
+    probe_dir.mkdir(exist_ok=True)
+    (probe_dir / "zq9_clip_probe.py").write_text(_R_TST_220_PROBE, encoding="utf-8")
+    log = tmp_path / f"{name}.log"
+    env = dict(os.environ)
+    for variable in ("S19_TEST_SHARD", "PYTEST_ADDOPTS", "PYTEST_XDIST_WORKER",
+                     "PYTEST_XDIST_WORKER_COUNT", "PYTEST_CURRENT_TEST",
+                     "DISPLAY", "WAYLAND_DISPLAY"):
+        env.pop(variable, None)
+    env.update(displays)
+    env["ZQ9_CLIP_PROBE_LOG"] = str(log)
+    env["PYTHONPATH"] = os.pathsep.join([str(probe_dir), str(repo)])
+    run = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+         "-p", "zq9_clip_probe", *_R_TST_220_NODES],
+        cwd=str(repo), env=env, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", timeout=600,
+    )
+    summary = run.stdout.strip().splitlines()[-1] if run.stdout.strip() else ""
+    counts = {
+        word: int(number)
+        for number, word in _re.findall(r"(\d+) (passed|failed|errors?|skipped)", summary)
+    }
+    attempts = log.read_text(encoding="utf-8").split() if log.exists() else []
+    return counts, attempts, run.stdout[-3000:] + run.stderr[-2000:]
+
+
+@pytest.mark.skipif(not _LINUXH, reason="the display variables are the Linux clipboard path")
+def test_r_tst_220_headless_files_give_one_verdict_with_display_variables_set(
+    tmp_path: Path,
+) -> None:
+    """R-TST.220 (T-18, T-19): the same arms of both headless clipboard files
+    give the same counts with ``DISPLAY`` and ``WAYLAND_DISPLAY`` set as with
+    both unset, every arm passing, and no OS clipboard attempt either way."""
+    unset, unset_attempts, unset_out = _r_tst_220_run(tmp_path, "unset", {})
+    displayed, set_attempts, set_out = _r_tst_220_run(tmp_path, "set", _R_TST_220_DISPLAYS)
+    assert unset == {"passed": len(_R_TST_220_NODES)}, unset_out
+    assert displayed == unset, set_out
+    assert unset_attempts == [] and set_attempts == [], (unset_attempts, set_attempts)
+
+
+# ---------------------------------------------------------------------------
 # R-PASTE.36/1 — the redaction gate scans the batch-103 folder
 # ---------------------------------------------------------------------------
 
@@ -2000,9 +2099,9 @@ def test_r_paste_36_1_redaction_gate_scans_batch_103_and_names_planted_leaks(
 ) -> None:
     """R-PASTE.36/1 (LinuxH): ``_redaction_roots`` covers both batch folders and
     names the planted batch-103 leaks."""
+    from tests.test_no_private_tokens import FORBIDDEN_DIGESTS
     from tests.test_suite_hygiene import (
         _PLANTED_LEAKS,
-        _local_identity_names,
         _redaction_hits,
         _redaction_roots,
     )
@@ -2019,7 +2118,7 @@ def test_r_paste_36_1_redaction_gate_scans_batch_103_and_names_planted_leaks(
         shape / ".dev-flow" / "2026-11-01-batch-101",
         shape / ".dev-flow" / "2026-11-05-batch-103",
     ], roots
-    hits = _redaction_hits(shape / ".dev-flow" / "2026-11-05-batch-103", _local_identity_names())
+    hits = _redaction_hits(shape / ".dev-flow" / "2026-11-05-batch-103", FORBIDDEN_DIGESTS)
     named = {hit.split(": ")[1] for hit in hits}
     assert "lan address" in named and "posix home path outside the runner image" in named, hits
 

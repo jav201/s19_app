@@ -73,6 +73,10 @@ def clipboard(monkeypatch: pytest.MonkeyPatch):
         if not usable:
             pytest.skip(f"runner clipboard unusable: {detail}")
     else:
+        # CI-green inc-5 (R-TST.220): the same verdict on a desktop as on a
+        # headless runner; the ledger below still stands in for every OS write.
+        monkeypatch.delenv("DISPLAY", raising=False)
+        monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
         assert not os.environ.get("DISPLAY"), "LinuxH requires DISPLAY unset"
         assert not os.environ.get("WAYLAND_DISPLAY"), "LinuxH requires WAYLAND_DISPLAY unset"
 

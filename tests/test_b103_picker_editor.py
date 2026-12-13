@@ -586,6 +586,13 @@ def test_r011_patch_pick_controls_and_id_isolation(tmp_path: Path, case: str, mo
             assert picker.picked_params == ["ARR12"]
             await pilot.pause()
             assert getattr(app.focused, "id", None) == "patch_param_include_button", app.focused
+            # The toolkit drops a press while the button's pressed state (0.2 s,
+            # real time) lasts; enter is sent once that state has ended.
+            await wait_until(
+                pilot,
+                lambda: not include.has_class("-active"),
+                "the include control's pressed state did not end",
+            )
             await pilot.press("enter")
             await pilot.pause()
             await pilot.pause()

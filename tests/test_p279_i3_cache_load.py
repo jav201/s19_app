@@ -1556,23 +1556,48 @@ def test_r_a2l_cache_051_r_a2l_refresh_051_image_worker_holds_the_collector_for_
     assert mine[0][2] is True and gc_after is True, (outcome, outcomes, gc_after)
 
 
+#: R-A2L-CACHE.051 (CI-green inc-5): the row's 50 ms UI timer, run as five timers whose due times are 10 ms apart,
+#: so every span of 10 ms or more holds a due tick whatever the phase of the load against the timers.
+TICK_PERIOD_S = 0.05
+TICK_PHASES_S = (0.0, 0.01, 0.02, 0.03, 0.04)
+
+
 class _Ticks:
-    """A self-re-arming 50 ms timer on the UI loop: (due, fired, lateness) per tick."""
+    """
+    Summary:
+        Five self-re-arming 50 ms timers on the UI loop, started ``TICK_PHASES_S`` apart, recording
+        ``(due, fired, lateness)`` per tick into one observation list.
+
+    Args:
+        app: The running app whose UI loop the timers run on.
+
+    Data Flow:
+        - Each timer's due times stay on its own 50 ms grid (``due += TICK_PERIOD_S`` at every fire, re-armed for
+          the time left to it), so the five grids stay 10 ms apart and a late fire never shifts a later due time.
+        - A due time already past when a timer re-arms fires after 1 ms, and its lateness is counted from that due time.
+
+    Dependencies:
+        Used by: ``test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work``
+    """
 
     def __init__(self, app) -> None:
         self.app = app
         self.observations: list = []
         self.stopped = False
-        self._due = time.perf_counter() + 0.05
-        app.set_timer(0.05, self._fire)
+        start = time.perf_counter()
+        for phase in TICK_PHASES_S:
+            self._arm(start + TICK_PERIOD_S + phase)
 
-    def _fire(self) -> None:
+    def _arm(self, due: float) -> None:
+        # Textual's timer divides by its interval, so a past due time re-arms with a 1 ms delay, never 0.
+        self.app.set_timer(max(0.001, due - time.perf_counter()), lambda: self._fire(due))
+
+    def _fire(self, due: float) -> None:
         if self.stopped:
             return
         fired = time.perf_counter()
-        self.observations.append((self._due, fired, fired - self._due))
-        self._due = fired + 0.05
-        self.app.set_timer(0.05, self._fire)
+        self.observations.append((due, fired, fired - due))
+        self._arm(due + TICK_PERIOD_S)
 
 
 @pytest.mark.serial_timing
@@ -1582,7 +1607,10 @@ class _Ticks:
 def test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work(tmp_path, env, monkeypatch, name, a2l, route, warm) -> None:
     """R-A2L-CACHE.051 (CI arms, 8): every due tick of a 50 ms UI timer inside a hash, read or store of the cache
     (the parse between them is not bounded by this row) fires at most 100 ms late, on the direct-attach and image+A2L routes, cold and warm.
-    The whole-body negative control goes RED only on the host (E3 F-14): these arms are partial."""
+    The whole-body negative control goes RED only on the host (E3 F-14): these arms are partial.
+    The timer runs as five 50 ms timers 10 ms apart (``_Ticks``, CI-green inc-5): with one timer the ~51-60 ms of
+    spans of the warm ``software_a`` arms held a due tick only by the phase of the load, so the non-vacuity check
+    below was a coin flip; with a due tick every 10 ms any span of 10 ms or more holds one."""
     if warm:
         _warm_up(a2l)
     spans: list = []

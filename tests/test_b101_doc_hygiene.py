@@ -22,8 +22,8 @@ from __future__ import annotations
 import ast
 import fnmatch
 import functools
+import hashlib
 import json
-import os
 import posixpath
 import re
 import socket
@@ -32,7 +32,10 @@ import tomllib
 from pathlib import Path
 from urllib.parse import unquote
 
+import pytest
+
 from tests.support import package_source as ps
+from tests.test_no_private_tokens import FORBIDDEN_DIGESTS, find_forbidden_tokens
 
 ROOT = Path(__file__).resolve().parents[1]
 THIS_FILE_REL = "tests/test_b101_doc_hygiene.py"
@@ -1228,27 +1231,17 @@ def _hygiene_namespace() -> dict:
     return found
 
 
-def _local_account_and_host_names() -> set[str]:
-    names = set()
-    for value in (
-        os.environ.get("USERNAME"),
-        os.environ.get("USER"),
-        Path.home().name,
-        socket.gethostname(),
-        os.environ.get("COMPUTERNAME"),
-        os.environ.get("HOSTNAME"),
-    ):
-        if value:
-            short = value.split(".")[0]
-            if len(short) >= 3 and short.lower() not in ("runner", "root"):
-                names.add(short)
-    return names
-
-
 _CLOUD_DRIVE_RX = re.compile(r"[A-Za-z]:[\\/]+My Drive[\\/]", re.I)
 
 
-def _local_identity_hits(text: str) -> list[str]:
+def _local_identity_hits(text: str, identity_digests: dict | None = None) -> list[str]:
+    """The local identities in ``text``: each leak form of the redaction gate,
+    each drive-letter cloud-folder path, and `local account or host name: line
+    <n>` for each word whose sha256 is in ``identity_digests`` (default: the
+    private-token list). The token is never echoed, and nothing is read from
+    the machine running the suite (CI-green inc-5, R-TST.219)."""
+    if identity_digests is None:
+        identity_digests = FORBIDDEN_DIGESTS
     ns = _hygiene_namespace()
     placeholder = ns["_PLACEHOLDER"]
     hits: list[str] = []
@@ -1259,9 +1252,8 @@ def _local_identity_hits(text: str) -> list[str]:
                 hits.append(f"{label}: {match.group(0).strip()}")
     for match in _CLOUD_DRIVE_RX.finditer(text):
         hits.append(f"drive-letter cloud folder: {match.group(0)}")
-    for name in sorted(_local_account_and_host_names()):
-        for match in re.finditer(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])", text, re.I):
-            hits.append(f"local account or host name: {match.group(0)}")
+    for where in find_forbidden_tokens("", text.encode("utf-8"), identity_digests):
+        hits.append(f"local account or host name: line {where.rsplit(':', 1)[1]}")
     return hits
 
 
@@ -1282,6 +1274,64 @@ def test_r_doc_archive_4_1_archive_holds_no_local_identity():
             continue
         hits += [f"{rel}: {h}" for h in _local_identity_hits(text)]
     assert not hits, "local identities in the archive folder:\n" + "\n".join(hits)
+
+
+# A synthetic account listed by its digest, as the scan lists the operator's
+# (R-DOC-ARCHIVE.4, T-21); never a real account.
+_PLANTED_ACCOUNT = "zq9plantedacct"
+_PLANTED_ACCOUNT_DIGESTS = {
+    hashlib.sha256(_PLANTED_ACCOUNT.encode("ascii")).hexdigest(): len(_PLANTED_ACCOUNT)
+}
+
+
+def test_r_doc_archive_4_3_scan_reports_a_listed_account():
+    """Verifies R-DOC-ARCHIVE.4 (T-21, instrument check): a planted line holding
+    a token listed by its digest gives 1 hit naming its line and not the token;
+    with an empty list it gives none, and the default list is the private-token
+    list."""
+    text = "clean first line\nran by " + _PLANTED_ACCOUNT + "\n"
+    listed = _local_identity_hits(text, _PLANTED_ACCOUNT_DIGESTS)
+    assert listed == ["local account or host name: line 2"], listed
+    assert _local_identity_hits(text, {}) == []
+    assert _local_identity_hits(text) == _local_identity_hits(text, FORBIDDEN_DIGESTS)
+
+
+# CI-green inc-5 (R-TST.219): the machines the archive scan's verdict must not
+# depend on, as (home folder's last part, login, host); None keeps the running one.
+# The running machine's own verdict is test_r_doc_archive_4_1.
+_MACHINE_STANDINS = {
+    "home-named-home": ("home", "home", None),
+    "login-test-host-build": (None, "test", "build"),
+}
+
+
+@pytest.mark.parametrize("standin", list(_MACHINE_STANDINS.values()), ids=list(_MACHINE_STANDINS))
+def test_r_tst_219_archive_scan_verdict_is_the_same_on_any_machine(monkeypatch, tmp_path, standin):
+    """Verifies R-TST.219 (T-20): the archive folder gives 0 local-identity hits
+    on the running machine, with the home folder named ``home`` and the login
+    ``home``, and with the login ``test`` on the host ``build``."""
+    if standin is not None:
+        home_name, login, host = standin
+        if home_name is not None:
+            home = tmp_path / "machine" / home_name
+            home.mkdir(parents=True)
+            monkeypatch.setenv("HOME", str(home))
+            monkeypatch.setenv("USERPROFILE", str(home))
+            assert Path.home().name == home_name
+        for variable in ("USER", "USERNAME", "LOGNAME"):
+            monkeypatch.setenv(variable, login)
+        if host is not None:
+            monkeypatch.setenv("HOSTNAME", host)
+            monkeypatch.setenv("COMPUTERNAME", host)
+            monkeypatch.setattr(socket, "gethostname", lambda: host)
+    files = _ls(_ARCHIVE_DIR)
+    assert files, "archive files not tracked, nothing to scan"
+    hits = []
+    for rel in files:
+        text = _read(rel)
+        if text is not None:
+            hits += [f"{rel}: {h}" for h in _local_identity_hits(text)]
+    assert hits == [], f"{len(hits)} hits, first: {hits[:5]}"
 
 
 def test_r_doc_archive_4_2_scan_reports_a_local_path():

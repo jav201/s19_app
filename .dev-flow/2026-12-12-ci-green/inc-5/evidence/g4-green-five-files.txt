@@ -1,0 +1,13 @@
+### tree: s19_app  rev: 31ab73d91  dirty-files: 99
+### date: 2026-12-13T10:34:48Z
+s19_app.__file__ = <home>/Github/s19_app/s19_app/__init__.py
+### loadavg: 1.27 1.43 1.12 3/2433 2023463
+### cmd: python -m pytest -q -p no:cacheprovider -n 2 tests/test_tui_commandbar.py tests/test_u1_inc3_palette_nav.py tests/test_b101_help_legend_docs.py tests/test_b102_patch_picker.py tests/test_b103_picker_editor.py
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 40%]
+........................................................................ [ 81%]
+.................................                                        [100%]
+177 passed in 688.44s (0:11:28)
+### exit: 0

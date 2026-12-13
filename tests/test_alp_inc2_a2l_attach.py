@@ -748,17 +748,105 @@ async def _key_ack_latency(
     return elapsed
 
 
-async def _focus_key_pair(pilot, app: S19TuiApp, *, bound: float = 1.0) -> tuple[float, float]:
-    """``tab`` then ``shift+tab``; each latency measured from delivery to
-    the existing focus acknowledgement, individually recorded."""
+#: The key pair of R-A2L-REFRESH.033 (CI-green inc-5): ``alt+1`` opens the
+#: Work group of the top menu (focus on a menu entry) and ``escape`` closes
+#: it (focus back). ``tab`` then ``shift+tab`` cannot move the focus back in
+#: the empty workspace, whose focus chain is one widget since R-U1.8.1 and
+#: R-U1.9.
+_KEY_PAIR = ("alt+1", "escape")
+
+
+async def _focus_key_pair(
+    pilot, app: S19TuiApp, *, bound: float = 1.0, keys: tuple[str, str] = _KEY_PAIR
+) -> tuple[float, float]:
+    """
+    Summary:
+        Deliver the two keys of ``keys`` and return the latency of each from
+        its delivery to its focus acknowledgement (the focus moved).
+
+    Args:
+        pilot: The Textual pilot.
+        app (S19TuiApp): The app the keys are delivered to.
+        bound (float): The latency bound each key is asserted against.
+        keys (tuple[str, str]): The key pair; ``_KEY_PAIR`` by default.
+
+    Returns:
+        tuple[float, float]: The two latencies, individually recorded.
+
+    Raises:
+        AssertionError: If a key is not acknowledged within ``bound``, or if
+            the focus chain holds one widget after the first key (the second
+            key could not move the focus, so the pair fails at once with the
+            chain rather than after the 20 s acknowledgement wait).
+
+    Data Flow:
+        - First key through ``_key_ack_latency``.
+        - Check the focus chain holds more than one widget.
+        - Second key through ``_key_ack_latency``.
+
+    Dependencies:
+        Uses: ``_key_ack_latency``
+        Used by: the R-A2L-REFRESH.033 arms and AT-ALP-I2-2
+    """
     latencies = []
-    for key in ("tab", "shift+tab"):
+    for index, key in enumerate(keys):
         before = app.focused
         lat = await _key_ack_latency(
             pilot, app, key, lambda: app.focused is not None and app.focused != before, bound=bound
         )
         latencies.append(lat)
+        if index == 0:
+            chain = app.screen.focus_chain
+            assert len(chain) > 1, (
+                f"after {key!r} the focus chain holds {len(chain)} widget(s) "
+                f"{[repr(w) for w in chain]}: {keys[1]!r} cannot move the focus"
+            )
     return tuple(latencies)
+
+
+def _release_held_workers(holds, gates) -> None:
+    """
+    Summary:
+        Release every held load worker of an arm: set each ``Hold``'s
+        ``release`` and each gate event (R-TST.217).
+
+    Args:
+        holds (list[Hold]): The arm's forced slow steps.
+        gates (list[threading.Event]): The arm's own gates (the parse arm's
+            ``release_parse``).
+
+    Returns:
+        None
+
+    Data Flow:
+        - Set every event; a worker blocked on one returns at once instead
+          of waiting out its 180 s timeout while the app is torn down.
+
+    Dependencies:
+        Used by: ``_run_releasing``
+    """
+    for hold in holds:
+        hold.release.set()
+    for gate in gates:
+        gate.set()
+
+
+def _run_releasing(base: Path, body, *, holds=(), gates=()):
+    """Run ``body`` through ``_run`` and release the arm's held workers in a
+    ``finally`` inside the app's run, so a failing arm frees its worker
+    before the app is torn down (R-TST.217); the success path's own release
+    is unchanged."""
+
+    async def releasing(app, pilot):
+        try:
+            return await body(app, pilot)
+        finally:
+            _release_held_workers(list(holds), list(gates))
+
+    try:
+        return _run(base, releasing)
+    finally:
+        _release_held_workers(list(holds), list(gates))
 
 
 # ---------------------------------------------------------------------------
@@ -1409,7 +1497,7 @@ def test_r033_key_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, arm: 
             assert app.current_a2l_path is not None
             return None
 
-        _run(base, body)
+        _run_releasing(base, body, holds=[hold])
         assert len(latencies) == 2, latencies
         return
 
@@ -1440,7 +1528,7 @@ def test_r033_key_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, arm: 
             )
             return None
 
-        _run(base, copy_body)
+        _run_releasing(base, copy_body, holds=[hold])
     elif arm == "parse":
         entered = threading.Event()
         release_parse = threading.Event()
@@ -1485,7 +1573,7 @@ def test_r033_key_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, arm: 
             )
             return None
 
-        _run(base, parse_body)
+        _run_releasing(base, parse_body, gates=[release_parse])
     else:
         fl = _fl_module()
         if arm == "enrichment":
@@ -1519,7 +1607,7 @@ def test_r033_key_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, arm: 
             )
             return None
 
-        _run(base, held_body)
+        _run_releasing(base, held_body, holds=[hold])
 
     assert len(latencies) == 2, latencies
     assert all(lat <= bound for lat in latencies), latencies
@@ -1579,6 +1667,116 @@ def test_r033_key_ack_instrument_controls(tmp_path: Path, arm: str) -> None:
         return None
 
     _run(base, body)
+
+
+@pytest.mark.serial_timing
+def test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once(tmp_path: Path) -> None:
+    """R-A2L-REFRESH.033 instrument control (CI-green inc-5): in the empty
+    workspace the arms' pair ``alt+1`` then ``escape`` moves the focus with
+    each key within the bound, and the pair ``tab`` then ``shift+tab``, which
+    cannot move the focus back in a one-widget focus chain (R-U1.8.1,
+    R-U1.9), fails at once naming the chain, not after the 20 s
+    acknowledgement wait.
+    Why: a pair that cannot move the focus turns every key-latency arm into
+    a 20 s timeout per key that says nothing about latency."""
+    _guard_attach_snapshot_seams()
+    base = tmp_path / "app"
+    bound = timing_bound(1.0)
+    seen: dict = {}
+
+    async def base_pair(app, pilot):
+        app.set_focus(app.query_one("#files_list"))
+        await pilot.pause()
+        t0 = time.monotonic()
+        try:
+            await _focus_key_pair(pilot, app, bound=bound, keys=("tab", "shift+tab"))
+        except AssertionError as exc:
+            seen["base_error"] = str(exc)
+        seen["base_elapsed"] = time.monotonic() - t0
+        return None
+
+    async def arms_pair(app, pilot):
+        app.set_focus(app.query_one("#files_list"))
+        await pilot.pause()
+        seen["pair"] = await _focus_key_pair(pilot, app, bound=bound)
+        return None
+
+    # Each pair starts from the arms' own start state, in a fresh app.
+    _run(tmp_path / "base_pair", base_pair)
+    _run(base, arms_pair)
+    assert len(seen["pair"]) == 2 and all(lat <= bound for lat in seen["pair"]), seen["pair"]
+    assert "base_error" in seen, "the pair tab then shift+tab passed in a one-widget focus chain"
+    assert "focus chain holds 1 widget" in seen["base_error"], seen["base_error"]
+    # "At once": well under the 20 s acknowledgement wait the chain check replaces.
+    at_once = timing_bound(5.0)
+    assert seen["base_elapsed"] <= report_margin("one-widget chain failure", seen["base_elapsed"], at_once), (
+        f"the one-widget chain failed after {seen['base_elapsed']:.1f} s, not at once: {seen['base_error']}"
+    )
+
+
+@pytest.mark.serial_timing
+def test_r_tst_217_a_failing_parse_arm_releases_its_held_worker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R-TST.217 (CI-green inc-5): the R-A2L-REFRESH.033 parse arm, with a
+    failure planted inside its parse hold (the key pair raises while the
+    parse is held), releases its held parse worker: the held parse has
+    returned 5 s after the planted failure, and the arm ends with the
+    planted failure, not a 180 s wait for the gate.
+    Why: a failing arm that leaves its worker blocked on its gate holds the
+    app's teardown (or a thread) for up to 180 s and lets the parse run
+    while later tests are measured."""
+    module = sys.modules[__name__]
+    real_parse = app_module.deps.parse_a2l_cached
+    parse_returned = threading.Event()
+    planted_at: list = []
+    alive_at_5s: list = []
+    arm_gates: list = []
+
+    def recorded_parse(path, *args, **kwargs):
+        try:
+            return real_parse(path, *args, **kwargs)
+        finally:
+            parse_returned.set()
+
+    # The arm reads ``app_module.deps.parse_a2l_cached`` as its real parse and
+    # wraps it in its gate, so this recorder runs under the arm's hold.
+    monkeypatch.setattr(app_module.deps, "parse_a2l_cached", recorded_parse)
+
+    def watchdog() -> None:
+        alive_at_5s.append(not parse_returned.is_set())
+        # Free a worker the arm left blocked, so a failing run ends now.
+        for gate in arm_gates:
+            gate.set()
+
+    async def planted_failure(pilot, app, **_kwargs):
+        # The arm's gate is a cell of its installed ``gated`` parse; the
+        # watchdog takes it so it can free a gate the arm did not release.
+        gated = app_module.deps.parse_a2l_cached
+        arm_gates.extend(
+            cell.cell_contents
+            for cell in (getattr(gated, "__closure__", None) or ())
+            if isinstance(cell.cell_contents, threading.Event)
+        )
+        planted_at.append(time.monotonic())
+        timer = threading.Timer(5.0, watchdog)
+        timer.daemon = True
+        timer.start()
+        raise AssertionError("planted failure inside the parse hold")
+
+    monkeypatch.setattr(module, "_focus_key_pair", planted_failure)
+    with pytest.raises(AssertionError, match="planted failure inside the parse hold"):
+        test_r033_key_latency(tmp_path, monkeypatch, "parse")
+    ended = time.monotonic()
+    assert planted_at, "the arm never reached its parse hold"
+    assert arm_gates, "the arm's parse gate was not found"
+    deadline = planted_at[0] + 15.0
+    while not alive_at_5s and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert alive_at_5s == [False], (
+        f"the held parse worker was still blocked 5 s after the planted failure "
+        f"(the arm ended {ended - planted_at[0]:.1f} s after it)"
+    )
 
 
 class _ParsedHold:
@@ -1743,7 +1941,7 @@ def test_r034_progress_throughout(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
             assert app.current_a2l_path is not None
             return None
 
-        _run(base, body)
+        _run_releasing(base, body, holds=[hold])
         return
 
     # The two 1.5 s held arms.
@@ -1782,7 +1980,7 @@ def test_r034_progress_throughout(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         )
         return None
 
-    _run(base, held_progress_body)
+    _run_releasing(base, held_progress_body, holds=[hold])
 
 
 # ===========================================================================

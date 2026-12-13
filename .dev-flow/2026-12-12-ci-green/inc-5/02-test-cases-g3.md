@@ -1,0 +1,24 @@
+# Test cases, increment 5, group g3
+
+The cache arms stay partial as the module states: their whole-body negative control goes red on the reference host only.
+
+Expected values are read from `graph.md` (the backticked text of the cited example) and from the requirement rows' fit criteria; no bound is retyped into a test, each test takes it from `timing_bound` or from the module constants `_KEY_PAIR`, `TICK_PERIOD_S` and `TICK_PHASES_S`. The key-latency arms take the focus acknowledgement from the shipped app (the focus moved), the cache arms the lateness of the app's own UI timers.
+
+| Case | Example | Test | Full or partial |
+|---|---|---|---|
+| R-A2L-REFRESH.033/1 | T-31: with the copy held on the worker, `alt+1` then `escape` each move the focus within 1.0 s, the chain after `alt+1` longer than 1 widget | `tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[copy]` | full |
+| R-A2L-REFRESH.033/2 | T-31: with the parse held on the worker (gate `release_parse`), both keys of the pair move the focus within 1.0 s | `tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[parse]` | full |
+| R-A2L-REFRESH.033/3 | T-31: with the post-parse enrichment held on the worker, both keys move the focus within 1.0 s | `tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[enrichment]` | full |
+| R-A2L-REFRESH.033/4 | T-31: with the describe context held on the worker, both keys move the focus within 1.0 s | `tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[context]` | full |
+| R-A2L-REFRESH.033/5 | T-31: the real `case_06` attach, no hold, both keys move the focus within 1.0 s and the attach installs `firmware.a2l` [the pair is delivered right after the request, so it samples the first tens of ms of the attach, not the parse] | `tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[case06-full-processing]` | partial |
+| R-A2L-REFRESH.033/6 | T-31: the real `case_06` attach keeps both keys within 1.0 s and every progress gap within 1.0 s up to the preserved refresh [the keys sample the first tens of ms of the attach; the progress gaps cover the parse] | `tests/test_alp_inc2_a2l_attach.py::test_at_alp_i2_2_case06_keys_and_progress` | partial |
+| R-A2L-REFRESH.033/7 | T-31, T-32: in the empty workspace `alt+1` then `escape` move the focus within the bound; `tab` then `shift+tab` fails at once naming `focus chain holds 1 widget`, under 5 s, not after the 20 s wait [no attach in flight: an instrument control] | `tests/test_alp_inc2_a2l_attach.py::test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once` | partial |
+| R-TST.217/1 | T-33: the parse arm with a failure planted inside its parse hold ends with that failure and its held parse has returned 5 s after the failure (watched from the failure, since the app's run cannot end before its worker) | `tests/test_alp_inc2_a2l_attach.py::test_r_tst_217_a_failing_parse_arm_releases_its_held_worker` | full |
+| R-A2L-CACHE.051/1 | T-35, T-36: `software_a` direct attach, cold: every due tick inside the hash, read and store spans fires at most 100 ms late, at least 1 due tick inside the spans | `tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-attach-cold]` | partial |
+| R-A2L-CACHE.051/2 | T-35, T-36: `software_a` direct attach, warm: the same two checks over the hash and read spans | `tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-attach-warm]` | partial |
+| R-A2L-CACHE.051/3 | T-35, T-36: `software_a` image route, cold: the same two checks | `tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-image-cold]` | partial |
+| R-A2L-CACHE.051/4 | T-35, T-36: `software_a` image route, warm, the arm that held no due tick with one timer (`no tick fell inside the cache spans`): the same two checks | `tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-image-warm]` | partial |
+| R-A2L-CACHE.051/5 | T-36: `d171` direct attach, cold: every due tick inside the spans fires at most 100 ms late | `tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-attach-cold]` | partial |
+| R-A2L-CACHE.051/6 | T-36: `d171` direct attach, warm: the same lateness check | `tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-attach-warm]` | partial |
+| R-A2L-CACHE.051/7 | T-36: `d171` image route, cold: the same lateness check | `tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-image-cold]` | partial |
+| R-A2L-CACHE.051/8 | T-36: `d171` image route, warm: the same lateness check | `tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-image-warm]` | partial |

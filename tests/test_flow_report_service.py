@@ -14,7 +14,6 @@ review caught the original CommonMark-only escape set (bare URLs autolinked and
 
 from __future__ import annotations
 
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List
@@ -366,16 +365,50 @@ def test_diagnostics_are_reported_so_a_failed_run_says_why() -> None:
     assert "missing.s19" in rendered                    # the actual reason
 
 
-def test_tc016b_exception_diagnostics_do_not_leak_absolute_paths() -> None:
+# CI-green inc-5 (R-FLOW-RPT.7, R-TST.221): a synthetic account planted in a
+# Windows and a POSIX absolute path; nothing is read from the machine.
+_PLANTED_ACCOUNT = "zq9PlantedAcct"
+_PLANTED_DIAGNOSTICS = {
+    "windows": (r"FileExistsError: [WinError 183] Cannot create a file when that "
+                r"file already exists: 'C:\Users\{0}\AppData\Local\Temp\x\reports'"
+                ).format(_PLANTED_ACCOUNT),
+    "posix": "FileExistsError: [Errno 17] File exists: '/home/{0}/.cache/x/reports'".format(
+        _PLANTED_ACCOUNT),
+}
+# The machines the verdict must not depend on: (home folder's last part, login).
+_MACHINES = {
+    "running-machine": None,
+    "home-named-h": ("h", None),
+    "home-named-home": ("home", "home"),
+}
+
+
+@pytest.mark.parametrize("machine", list(_MACHINES.values()), ids=list(_MACHINES))
+@pytest.mark.parametrize("leaky", list(_PLANTED_DIAGNOSTICS.values()), ids=list(_PLANTED_DIAGNOSTICS))
+def test_tc016b_exception_diagnostics_do_not_leak_absolute_paths(
+    leaky, machine, monkeypatch, tmp_path
+) -> None:
     """F2: `_display_path` guards `written_paths`, but an OSError message reaches
     the report through a block's FINDINGS and carries the full host path
     (username + local layout) into a document meant to be shareable.
 
+    R-FLOW-RPT.7 (T-22, T-23): a Windows and a POSIX absolute path holding a
+    planted account reach the report with 0 occurrences of the account,
+    ``C:``, ``Users`` and ``/home/``, and keep ``FileExistsError`` and
+    ``reports``. R-TST.221 (T-24): the same verdict on the running machine,
+    with the home folder named ``h``, and named ``home`` with the login ``home``.
+
     # TC-16b
     """
-    _home = os.environ.get("USERPROFILE") or str(Path.home())
-    leaky = (r"FileExistsError: [WinError 183] Cannot create a file when that "
-             rf"file already exists: '{_home}\AppData\Local\Temp\x\reports'")
+    if machine is not None:
+        home_name, login = machine
+        home = tmp_path / home_name
+        home.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("USERPROFILE", str(home))
+        if login is not None:
+            for variable in ("USER", "USERNAME", "LOGNAME"):
+                monkeypatch.setenv(variable, login)
     # BOTH channels: run_flow puts exception text in `diagnostics` (the real
     # vector — 5th positional of BlockResult), and a rule may put it in
     # `findings`. Redaction must hold on either.
@@ -383,15 +416,13 @@ def test_tc016b_exception_diagnostics_do_not_leak_absolute_paths() -> None:
         BlockResult(0, "report", BLOCK_STATUS_ERROR, "report write failed",
                     [leaky], [Finding("error", leaky)]),
     ])
+    assert _PLANTED_ACCOUNT in leaky
     report = compose_flow_report(state, _AT)
     assert "(diagnostic)" in report          # the vector is actually rendered
+    assert _PLANTED_ACCOUNT not in report
     assert "Users" not in report
-    # the account name, however this platform spells it; an unset or empty name
-    # cannot be searched for (an empty string is in every report)
-    for account in {os.environ.get("USERNAME"), os.environ.get("USER"), os.path.basename(os.path.expanduser("~"))}:
-        if account:
-            assert account not in report
     assert "C:" not in report
+    assert "/home/" not in report
     # The useful part survives — this is redaction, not deletion.
     assert "FileExistsError" in report and "reports" in report
 

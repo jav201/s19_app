@@ -1,0 +1,90 @@
+== cwd: <home>/Github/s19_app
+== git: 31ab73d91 docs(dev-flow): CI-green inc-5 E1+E2 — requirements (24) and graph from the head full-run diagnosis
+s19_app.__file__ = <home>/Github/s19_app/s19_app/__init__.py
+== loadavg before: 0.36 0.66 0.84 2/2394 2061425
+== start: 05:22:20
+......                                                                   [100%]
+==================================== PASSES ====================================
+__________________ test_r034_progress_throughout[enrichment] ___________________
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_1/app workarea=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_1/app/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_1/src/old.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_1/app/.s19tool/workarea/temp/old.a2l size_bytes=1950 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_1/app/.s19tool/workarea/temp/old.a2l size_bytes=1950
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1950 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=4719 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_1/app/.s19tool/workarea/temp/old.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=3
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_1/app/.s19tool/workarea/temp/old.a2l elapsed_seconds=1.670 sections=1 tags=3 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=3 total=3 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_1/app/.s19tool/workarea/temp/old.a2l elapsed_seconds=0.043
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_1/app/.s19tool/workarea/temp/old.a2l
+____________________ test_r034_progress_throughout[context] ____________________
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_2/app workarea=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_2/app/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_2/src/old.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_2/app/.s19tool/workarea/temp/old.a2l size_bytes=1950 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_2/app/.s19tool/workarea/temp/old.a2l size_bytes=1950
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1950 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=4719 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_2/app/.s19tool/workarea/temp/old.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=3
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_2/app/.s19tool/workarea/temp/old.a2l elapsed_seconds=1.727 sections=1 tags=3 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=3 total=3 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_2/app/.s19tool/workarea/temp/old.a2l elapsed_seconds=0.042
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-1625/test_r034_progress_throughout_2/app/.s19tool/workarea/temp/old.a2l
+_________ test_r_tst_217_a_failing_parse_arm_releases_its_held_worker __________
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1625/test_r_tst_217_a_failing_parse0/app workarea=/tmp/pytest-of-<user>/pytest-1625/test_r_tst_217_a_failing_parse0/app/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:227 Load file action triggered.
+INFO     s19tui:file_load.py:544 Load phase boundary: modal_dismiss_scheduled kind=path value='/tmp/pytest-of-<user>/pytest-1625/test_r_tst_217_a_failing_parse0/src/old.a2l'
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-1625/test_r_tst_217_a_failing_parse0/app/.s19tool/workarea/temp/old.a2l size_bytes=1950 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-1625/test_r_tst_217_a_failing_parse0/app/.s19tool/workarea/temp/old.a2l size_bytes=1950
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1950 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=4719 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-1625/test_r_tst_217_a_failing_parse0/app/.s19tool/workarea/temp/old.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=3
+___ test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once ____
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1625/test_r033_key_pair_moves_the_f0/base_pair workarea=/tmp/pytest-of-<user>/pytest-1625/test_r033_key_pair_moves_the_f0/base_pair/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-1625/test_r033_key_pair_moves_the_f0/app workarea=/tmp/pytest-of-<user>/pytest-1625/test_r033_key_pair_moves_the_f0/app/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+============================= QC-TM timing margins =============================
+96.5%  0.035 s / 1.000 s  key alt+1  tests/test_alp_inc2_a2l_attach.py::test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once
+98.3%  0.017 s / 1.000 s  key escape  tests/test_alp_inc2_a2l_attach.py::test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once
+98.9%  0.011 s / 1.000 s  key tab  tests/test_alp_inc2_a2l_attach.py::test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once
+99.8%  0.011 s / 5.000 s  one-widget chain failure  tests/test_alp_inc2_a2l_attach.py::test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once
+QC-TM: 4 bounds, 0 under 20 % margin
+============================== slowest durations ===============================
+33.73s call     tests/test_suite_hygiene.py::test_r_tst_040_041_every_upper_timing_bound_is_reported
+21.53s call     tests/test_alp_inc2_a2l_attach.py::test_r034_progress_throughout[request-snapshot]
+12.21s call     tests/test_alp_inc2_a2l_attach.py::test_r_tst_217_a_failing_parse_arm_releases_its_held_worker
+9.04s call     tests/test_alp_inc2_a2l_attach.py::test_r034_progress_throughout[enrichment]
+8.88s call     tests/test_alp_inc2_a2l_attach.py::test_r034_progress_throughout[context]
+2.78s call     tests/test_alp_inc2_a2l_attach.py::test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once
+
+(12 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+PASSED tests/test_alp_inc2_a2l_attach.py::test_r034_progress_throughout[request-snapshot]
+PASSED tests/test_alp_inc2_a2l_attach.py::test_r034_progress_throughout[enrichment]
+PASSED tests/test_alp_inc2_a2l_attach.py::test_r034_progress_throughout[context]
+PASSED tests/test_alp_inc2_a2l_attach.py::test_r_tst_217_a_failing_parse_arm_releases_its_held_worker
+PASSED tests/test_alp_inc2_a2l_attach.py::test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once
+PASSED tests/test_suite_hygiene.py::test_r_tst_040_041_every_upper_timing_bound_is_reported
+6 passed in 88.34s (0:01:28)
+== end: 05:23:54 rc=0
+== loadavg after: 0.67 0.66 0.82 3/2386 2062693

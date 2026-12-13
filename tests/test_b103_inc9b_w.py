@@ -71,7 +71,10 @@ def top_row(app) -> str:
     win = win_of(app)
     rows = painted_rows(app, win)
     row = rows[0] if rows and win.region.height else ""
-    if "╭" not in row:  # the panel scrolled by the focus under the ribbon (80x24): bring the window's top into view
+    # Neither top-left corner painted (`╭` of the round border, `┏` of the heavy accent border drawn while the focus
+    # is within, CTX-PE-BENCH as amended by CI-green inc-5): the panel scrolled by the focus under the ribbon
+    # (80x24), so bring the window's top into view. A painted corner of either weight is never a reason to scroll.
+    if "╭" not in row and "┏" not in row:
         win.scroll_visible(animate=False, top=True)
     return row
 
@@ -443,18 +446,26 @@ def test_r_pe_bench_96_2_the_pill_is_bold_dark_on_amber_and_the_title_keeps_its_
         sheet = sheet_of(panel)
         prime(app)
         await decoded(pilot, sheet, "LARGE", "OTHER")
+        # The idle title is read in the focus state of the busy read: `reselect` drives the selection keys inside
+        # the sheet, so the busy title is painted with the focus within (R-U1.10's accent). Reading the idle title
+        # with the focus outside compared two focus states, not the busy title against its idle look.
+        sheet.query_one("#patch_sheet_body").focus()
         await pilot.pause(0.2)
         idle_title = cell_style(app, IDLE_TITLE)
+        idle_focus_within = app.focused is not None and win_of(app) in app.focused.ancestors_with_self
         try:
             gate.hold.add("LARGE")
             await reselect(pilot, sheet, "LARGE", "OTHER")
             await cue_shown(pilot, app, "decode", "LARGE")
             await pilot.pause(0.15)
-            return idle_title, cell_style(app, "BUSY"), cell_style(app, IDLE_TITLE), top_row(app)
+            busy_focus_within = app.focused is not None and win_of(app) in app.focused.ancestors_with_self
+            return (idle_title, cell_style(app, "BUSY"), cell_style(app, IDLE_TITLE), top_row(app),
+                    (idle_focus_within, busy_focus_within))
         finally:
             gate.release()
 
-    idle_title, pill, title, row = run(tmp_path, defc_dir, body, a2l=a2l, image=s19)
+    idle_title, pill, title, row, focus_within = run(tmp_path, defc_dir, body, a2l=a2l, image=s19)
+    assert focus_within == (True, True), f"precondition: the idle and the busy read not both with the focus within: {focus_within}"
     assert idle_title is not None and idle_title.color is not None, "the idle title was not painted"
     assert pill is not None and pill.bgcolor is not None and pill.color is not None, f"no painted pill: {row!r}"
     assert pill.bgcolor.triplet.hex.lower() == BUSY_HEX, (pill, row)

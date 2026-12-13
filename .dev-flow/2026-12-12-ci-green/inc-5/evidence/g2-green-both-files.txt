@@ -1,0 +1,29 @@
+cwd: <home>/Github/s19_app
+git: 31ab73d91 0 product files changed
+s19_app.__file__ = <home>/Github/s19_app/s19_app/__init__.py
+loadavg before: 0.78 0.83 0.96 1/2406 2047942
+2026-12-13T05:06:24-06:00
+...................................                                      [100%]
+============================= QC-TM timing margins =============================
+LOW 14.3%  0.428 s / 0.500 s  R-PE-BENCH.94/4 queued decode cue  tests/test_b103_inc9b_w.py::test_r_pe_bench_94_4_a_queued_decode_shows_its_cue_while_another_rows_summary_runs
+29.8%  0.211 s / 0.300 s  R-PE-BENCH.101/2 idle after a refused record  tests/test_b103_inc9b_at.py::test_r_pe_bench_101_2_a_record_refused_by_its_encode_returns_the_window_to_its_idle_look_within_0_3_s
+34.9%  0.326 s / 0.500 s  R-PE-BENCH.97/3 max gap  tests/test_b103_inc9b_at.py::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds
+39.6%  0.302 s / 0.500 s  R-PE-BENCH.94/3 stage cue after alt+s  tests/test_b103_inc9b_at.py::test_r_pe_bench_94_3_a_gated_record_stage_shows_the_busy_title_within_half_a_second_of_alt_s
+41.8%  0.291 s / 0.500 s  R-PE-BENCH.94/2 preview cue after Enter  tests/test_b103_inc9b_at.py::test_r_pe_bench_94_2_a_gated_preview_shows_the_busy_title_within_half_a_second_of_enter
+44.2%  0.279 s / 0.500 s  R-PE-BENCH.94/1 cue after the key  tests/test_b103_inc9b_at.py::test_r_pe_bench_94_1_large_selected_shows_the_busy_border_and_title_within_half_a_second
+44.7%  0.277 s / 0.500 s  R-PE-BENCH.98/1 max gap write-to-leave  tests/test_b103_inc9b_at.py::test_r_pe_bench_98_1_the_cue_keeps_ticking_through_the_write_and_refresh_of_a_large_record
+50.0%  0.150 s / 0.300 s  R-PE-BENCH.102/2 idle after the filter keystroke  tests/test_b103_inc9b_w.py::test_r_pe_bench_102_2_a_filter_that_drops_the_row_returns_the_idle_look_within_0_3_s
+51.8%  0.096 s / 0.200 s  R-PE-BENCH.97/3 median gap  tests/test_b103_inc9b_at.py::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds
+59.2%  0.122 s / 0.300 s  R-PE-BENCH idle after decode MAP_DEF_0001  tests/test_b103_inc9b_w.py::test_r_pe_bench_101_6_a_decode_whose_worker_raises_returns_the_idle_look_within_0_3_s
+73.3%  0.080 s / 0.300 s  R-PE-BENCH idle after decode LARGE  tests/test_b103_inc9b_w.py::test_r_pe_bench_100_1_the_cue_leaves_within_0_3_s_of_a_decode_result_and_the_values_show
+83.6%  0.164 s / 1.000 s  R-PE-BENCH.99/1 key at the write step  tests/test_b103_inc9b_at.py::test_r_pe_bench_99_1_a_key_pressed_when_the_write_step_ends_is_handled_within_one_second
+84.8%  0.046 s / 0.300 s  R-PE-BENCH idle after preview VAL_BLK_DEF_0001  tests/test_b103_inc9b_w.py::test_r_pe_bench_101_1_a_preview_refusal_returns_the_idle_look_within_0_3_s
+86.3%  0.041 s / 0.300 s  R-PE-BENCH idle after preview VAL_BLK_DEF_0001  tests/test_b103_inc9b_w.py::test_r_pe_bench_100_2_the_cue_leaves_within_0_3_s_of_a_preview_result
+91.8%  0.025 s / 0.300 s  R-PE-BENCH.101/5 idle after a stale record  tests/test_b103_inc9b_at.py::test_r_pe_bench_101_5_a_record_made_stale_by_an_undo_returns_the_window_to_its_idle_look_within_0_3_s
+99.2%  0.042 s / 5.000 s  R-PE-BENCH idle after decode MAP_DEF_0001  tests/test_b103_inc9b_w.py::test_r_pe_bench_95_0_control_a_decode_held_past_the_grace_does_paint_the_cue
+100.0%  0.000 s / 0.300 s  R-PE-BENCH.100/3 idle after the last step  tests/test_b103_inc9b_at.py::test_r_pe_bench_100_3_a_written_record_returns_the_window_to_its_idle_look_within_0_3_s_of_the_last_step
+QC-TM: 17 bounds, 1 under 20 % margin
+35 passed in 421.87s (0:07:01)
+loadavg after: 0.83 0.91 0.97 1/2407 2053822
+2026-12-13T05:13:27-06:00
+exit=0

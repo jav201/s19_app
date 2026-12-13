@@ -1,0 +1,40 @@
+== R3 (summary) old headless clipboard nodes, display variables set to values naming no display (R-TST.220) ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+FAILED tests/test_b103_clipboard_core.py::test_r_tui_043_6_1_linux_ctrl_v_pastes_app_clipboard
+FAILED tests/test_b103_clipboard_core.py::test_r_paste_9_1_write_failure_warning_on_linux[single]
+ERROR tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/1]
+2 failed, 1 error in 0.10s
+base HEAD: 31ab73d91546189d4eb12f241d3fbfabdcf54de8
+ M tests/test_b101_doc_hygiene.py
+ M tests/test_b103_clipboard_core.py
+ M tests/test_ci_green_shard.py
+ M tests/test_flow_report_service.py
+ M tests/test_suite_hygiene.py
+== R4 workflow tests on the base workflows (R-TST.12, R-TST.214, R-TST.215, R-TST.216) ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       AssertionError: ["github.event_name == 'pull_request' && !cancelled() && steps.install.outcome == 'success'", "github.event_name == 'push' && !cancelled() && steps.install.outcome == 'success'"]
+E       AssertionError: assert None == 'compile'
+E       AssertionError: the push serial-lane condition is not the pinned one
+FAILED tests/test_suite_hygiene.py::test_r_tst_012_serial_lane_runs_after_a_red_lane
+FAILED tests/test_suite_hygiene.py::test_r_tst_214_a_failed_compile_starts_no_test_lane
+FAILED tests/test_suite_hygiene.py::test_r_tst_214_lane_reader_names_a_serial_lane_after_a_failed_compile
+FAILED tests/test_suite_hygiene.py::test_r_tst_215_216_clipboard_workflow_limits
+4 failed, 2 passed, 77 deselected in 0.19s
+== R5 shard header test on the base conftest (R-TST.212) ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+FAILED tests/test_ci_green_shard.py::test_valid_setting_prints_the_shard_header_first[-q-serial]
+FAILED tests/test_ci_green_shard.py::test_valid_setting_prints_the_shard_header_first[-q-two-workers]
+2 failed, 4 passed, 28 deselected in 2.90s
+== R6 R-TST.220 test, new core file, base copy-views fixture (R-TST.220 negative control) ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       AssertionError: ..E                                                                      [100%]
+FAILED tests/test_b103_clipboard_core.py::test_r_tst_220_headless_files_give_one_verdict_with_display_variables_set
+1 failed in 17.68s
+== O1 oracle-fixed tests on the base product (the product already behaves right) ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+10 passed in 0.17s

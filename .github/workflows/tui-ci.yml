@@ -78,6 +78,7 @@ jobs:
       - name: Compile every source on the supported Python floor
         # R-TST.208: a syntax only a newer Python accepts (PEP 701 f-strings)
         # fails here in seconds, before any lane. -f ignores cached .pyc files.
+        id: compile
         run: python -m compileall -q -f s19_app tests
 
       - name: Run lean test suite (pull requests)
@@ -88,7 +89,7 @@ jobs:
         run: pytest -v -rs -n auto -m "not slow and not serial_timing"
 
       - name: Run timing arms (pull requests)
-        if: github.event_name == 'pull_request' && !cancelled() && steps.install.outcome == 'success'
+        if: github.event_name == 'pull_request' && !cancelled() && steps.install.outcome == 'success' && steps.compile.outcome == 'success'
         timeout-minutes: 45
         env:
           S19_TEST_SHARD: ${{ matrix.shard }}/4
@@ -102,7 +103,7 @@ jobs:
         run: pytest -v -rs -n auto -m "not serial_timing"
 
       - name: Run timing arms (pushes)
-        if: github.event_name == 'push' && !cancelled() && steps.install.outcome == 'success'
+        if: github.event_name == 'push' && !cancelled() && steps.install.outcome == 'success' && steps.compile.outcome == 'success'
         timeout-minutes: 45
         env:
           S19_TEST_SHARD: ${{ matrix.shard }}/4
@@ -149,6 +150,7 @@ jobs:
       - name: Compile every source on the supported Python floor
         # R-TST.208: a syntax only a newer Python accepts (PEP 701 f-strings)
         # fails here in seconds, before any lane. -f ignores cached .pyc files.
+        id: compile
         run: python -m compileall -q -f s19_app tests
 
       - name: Run heavy timing arms (pushes)

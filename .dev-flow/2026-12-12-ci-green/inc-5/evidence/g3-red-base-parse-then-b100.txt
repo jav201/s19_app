@@ -1,0 +1,317 @@
+== cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-G3
+== git: 31ab73d91 docs(dev-flow): CI-green inc-5 E1+E2 — requirements (24) and graph from the head full-run diagnosis
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-G3/s19_app/__init__.py
+== loadavg before: 1.17 1.17 0.79 4/2418 2006482
+== start: 04:24:13
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+_________________________ test_r033_key_latency[parse] _________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-1549/test_r033_key_latency_parse_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c30be0decd0>
+arm = 'parse'
+
+    @pytest.mark.serial_timing
+    @pytest.mark.parametrize(
+        "arm",
+        [
+            "copy",
+            "parse",
+            "enrichment",
+            "context",
+            pytest.param("case06-full-processing", marks=pytest.mark.slow),
+            "request-snapshot",
+        ],
+        ids=lambda x: x,
+    )
+    def test_r033_key_latency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, arm: str) -> None:
+        """R-A2L-REFRESH.033/1-/6: two existing navigation keys are acknowledged
+        within 1.0 s during the named phase, each latency recorded; no median
+        substitution. The ``request-snapshot`` arm adds R-A2L-REFRESH.049 (the
+        1.0 s capture bound) and keeps R-A2L-REFRESH.030 (the read-only image
+        mapping independence)."""
+        _guard_attach_snapshot_seams()
+    
+        base = tmp_path / "app"
+        src = tmp_path / "src"
+        src.mkdir(parents=True)
+        old = _old_a2l(src / "old.a2l")
+        bound = timing_bound(1.0)
+        latencies: list = []
+    
+        if arm == "case06-full-processing":
+            async def body(app, pilot):
+                app.set_focus(app.query_one("#files_list"))
+                await pilot.pause()
+                deadline = time.monotonic() + 240
+                app.load_a2l_from_path(CASE06)
+                phase_keys = await _focus_key_pair(pilot, app, bound=bound)
+                latencies.extend(phase_keys)
+                while not (
+                    app.current_a2l_path is not None
+                    and Path(app.current_a2l_path).name == "firmware.a2l"
+                ):
+                    if time.monotonic() > deadline:
+                        raise AssertionError("the case_06 attach never installed")
+                    await pilot.pause(0.05)
+                await settle_workers(pilot)
+                assert any("A2L loaded" in line for line in _log_lines(app))
+                snapshot_map = _accepted_snapshots(app)
+                assert snapshot_map is not None and set(snapshot_map) == {"check", "patch"}, snapshot_map
+                return None
+    
+            _run(base, body)
+            assert len(latencies) == 2, latencies
+            assert all(lat <= bound for lat in latencies), latencies
+            return
+    
+        if arm == "request-snapshot":
+            big = _write_big_image(src / "big1m.s19")
+            fl = _fl_module()
+            service = _service_module()
+            enrich_calls: list = []
+            real_enrich = getattr(fl, "enrich_tags_and_render", None)
+    
+            def enrich_spy(*args, **kwargs):
+                enrich_calls.append(threading.get_ident())
+                return real_enrich(*args, **kwargs) if real_enrich is not None else None
+    
+            monkeypatch.setattr(fl, "enrich_tags_and_render", enrich_spy, raising=False)
+            monkeypatch.setattr(service, "enrich_tags_and_render", enrich_spy, raising=False)
+            # The worker blocks at parse until released, so preparation cannot
+            # start while the keys acknowledge (D-11 phase assertion).
+            hold = Hold(monkeypatch, [(app_module.deps, "parse_a2l_cached")])
+    
+            async def body(app, pilot):
+                app.set_focus(app.query_one("#files_list"))
+                await pilot.pause()
+                await _load_image(app, pilot, big)
+                live_map = app.current_file.mem_map
+                live_len = len(live_map)
+                first_byte = next(iter(live_map))
+                original_value = live_map[first_byte]
+                requests: list = []
+    
+                real_worker = app._a2l_attach_worker
+    
+                def worker_spy(request):
+                    requests.append(request)
+                    return real_worker(request)
+    
+                monkeypatch.setattr(app, "_a2l_attach_worker", worker_spy)
+                # R-A2L-REFRESH.049: ``tab`` is delivered immediately before the
+                # synchronous request-snapshot capture and its acknowledgement is
+                # polled only after ``load_a2l_from_path`` returns, measured from
+                # the delivery instant — the capture window is bounded at 1.0 s.
+                before_tab = app.focused
+                tab_t0 = _deliver_key(app, "tab")
+                app.load_a2l_from_path(old)
+                # The existing busy progress line was painted before the capture
+                # and stays visible through it.
+                _assert_busy_progress(
+                    _status_text(app), name="old.a2l", step="step 1/3", step_label="Copy into the work area"
+                )
+                tab_latency = await _poll_ack(
+                    pilot,
+                    "tab",
+                    lambda: app.focused is not None and app.focused != before_tab,
+                    tab_t0,
+                    timeout=30.0,
+                )
+                assert tab_latency <= report_margin("key tab (capture)", tab_latency, bound), (
+                    f"key 'tab' not acknowledged within {bound:.1f} s ({tab_latency:.3f} s)"
+                )
+                before_shift = app.focused
+                shift_t0 = _deliver_key(app, "shift+tab")
+                shift_latency = await _poll_ack(
+                    pilot,
+                    "shift+tab",
+                    lambda: app.focused is not None and app.focused != before_shift,
+                    shift_t0,
+                    timeout=30.0,
+                )
+                assert shift_latency <= report_margin("key shift+tab (capture)", shift_latency, bound), (
+                    f"key 'shift+tab' not acknowledged within {bound:.1f} s ({shift_latency:.3f} s)"
+                )
+                latencies.extend([tab_latency, shift_latency])
+                # Phase assertions: both keys acknowledged while the parse was
+                # still held and preparation had not started — the
+                # acknowledgements did not wait for parse or preparation (D-11).
+                assert len(requests) == 1, requests
+                assert enrich_calls == [], enrich_calls
+                hold.release.set()
+                await settle_workers(pilot)
+                mapping = getattr(requests[0], "image_mem_map", None)
+                assert mapping is not None and len(mapping) == live_len, (
+                    "the worker did not receive an independent read-only image copy"
+                )
+                with pytest.raises(Exception):
+                    mapping[first_byte] = 0xFF
+                # Source-mutation control: the captured copy is independent of
+                # the live map — a later live-byte change cannot alter it.
+                live_map[first_byte] = 0xFF
+                assert mapping[first_byte] == original_value, (mapping[first_byte], original_value)
+                assert live_map[first_byte] == 0xFF, "the test-controlled source change did not land"
+                assert app.current_a2l_path is not None
+                return None
+    
+            _run(base, body)
+            assert len(latencies) == 2, latencies
+            return
+    
+        # The four held-phase arms.
+        async def typed_submit(app, pilot):
+            await _submit_typed(app, pilot, str(old))
+    
+        if arm == "copy":
+            hold = Hold(monkeypatch, [(app_module.deps, "copy_into_workarea")])
+    
+            async def copy_body(app, pilot):
+                app.set_focus(app.query_one("#files_list"))
+                await pilot.pause()
+                await typed_submit(app, pilot)
+                await reached(pilot, hold, "the held copy phase")
+                assert app.current_a2l_path is None, "an install/outcome happened during the hold"
+                phase_keys = await _focus_key_pair(pilot, app, bound=bound)
+                latencies.extend(phase_keys)
+                _assert_busy_progress(
+                    _status_text(app), name="old.a2l", step="step 1/3", step_label="Copy into the work area"
+                )
+                await release(pilot, hold)
+                await wait_until(
+                    pilot,
+                    lambda: app.current_a2l_path is not None
+                    and Path(app.current_a2l_path).name == "old.a2l",
+                    "the held copy outcome",
+                )
+                return None
+    
+            _run(base, copy_body)
+        elif arm == "parse":
+            entered = threading.Event()
+            release_parse = threading.Event()
+            progress_reports: list = []
+            real_parse = app_module.deps.parse_a2l_cached
+    
+            def gated(path, *args, **kwargs):
+                progress = kwargs.get("progress")
+    
+                def wrapped(done, total):
+                    progress_reports.append((done, total))
+                    if not entered.is_set():
+                        entered.set()
+                        assert release_parse.wait(180), "the held parse was never released"
+                    if progress is not None:
+                        return progress(done, total)
+                    return None
+    
+                kwargs["progress"] = wrapped
+                return real_parse(path, *args, **kwargs)
+    
+            monkeypatch.setattr(app_module.deps, "parse_a2l_cached", gated)
+    
+            async def parse_body(app, pilot):
+                app.set_focus(app.query_one("#files_list"))
+                await pilot.pause()
+                await typed_submit(app, pilot)
+                await reached(pilot, _ParsedHold(entered), "the held parse phase")
+                assert progress_reports, "the parse made no byte-progress report"
+                assert app.current_a2l_path is None, "an install/outcome happened during the hold"
+                phase_keys = await _focus_key_pair(pilot, app, bound=bound)
+                latencies.extend(phase_keys)
+                assert 33 <= _bar(app) <= 66, _bar(app)
+                _assert_busy_progress(_status_text(app), name="old.a2l", step="step 2/3", step_label="Parse")
+                release_parse.set()
+                await settle_workers(pilot)
+                await wait_until(
+                    pilot,
+                    lambda: app.current_a2l_path is not None
+                    and Path(app.current_a2l_path).name == "old.a2l",
+                    "the held parse outcome",
+                )
+                return None
+    
+>           _run(base, parse_body)
+
+tests/test_alp_inc2_a2l_attach.py:1488: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_alp_inc2_a2l_attach.py:319: in _run
+    return asyncio.run(drive())
+           ^^^^^^^^^^^^^^^^^^^^
+<home>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<home>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<home>/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_alp_inc2_a2l_attach.py:317: in drive
+    return await body(app, pilot)
+           ^^^^^^^^^^^^^^^^^^^^^^
+tests/test_alp_inc2_a2l_attach.py:1474: in parse_body
+    phase_keys = await _focus_key_pair(pilot, app, bound=bound)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_alp_inc2_a2l_attach.py:757: in _focus_key_pair
+    lat = await _key_ack_latency(
+tests/test_alp_inc2_a2l_attach.py:744: in _key_ack_latency
+    elapsed = await _poll_ack(pilot, key, acked, t0, timeout=timeout)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+pilot = <Pilot app=S19TuiApp(title='Hex Edit Tool', classes={'-dark-mode'}, pseudo_classes={'focus', 'dark'})>
+key = 'shift+tab'
+acked = <function _focus_key_pair.<locals>.<lambda> at 0x7c30bcfbcd60>
+t0 = 63196.275511976, timeout = 20.0
+
+    async def _poll_ack(pilot, key: str, acked, t0: float, *, timeout: float = 20.0) -> float:
+        """
+        Summary:
+            Poll the acknowledgement predicate every 5 ms from the delivery
+            instant and return the wall-clock latency once it becomes truthy.
+    
+        Args:
+            pilot: The Textual pilot (kept for call-site symmetry; not used here
+                because polling must not go through ``pilot.pause``).
+            key (str): The key string, used only for the timeout message.
+            acked: A zero-argument predicate for the key's acknowledgement.
+            t0 (float): The ``time.monotonic()`` delivery instant.
+            timeout (float): Seconds before the acknowledgement must arrive.
+    
+        Returns:
+            float: ``time.monotonic() - t0`` at the acknowledgement.
+    
+        Raises:
+            AssertionError: If the acknowledgement never arrives within ``timeout``.
+    
+        Data Flow:
+            - Loop with a 5 ms ``asyncio.sleep`` yield (never ``pilot.pause``).
+            - Fail at the timeout deadline.
+            - Return the measured delivery-to-acknowledgement latency.
+    
+        Dependencies:
+            Uses: ``asyncio.sleep`` / ``time.monotonic``
+            Used by: ``_key_ack_latency`` and the ``request-snapshot`` capture arm
+        """
+        while not acked():
+            await asyncio.sleep(0.005)
+            if time.monotonic() - t0 > timeout:
+>               raise AssertionError(f"key {key!r} never acknowledged")
+E               AssertionError: key 'shift+tab' never acknowledged
+
+tests/test_alp_inc2_a2l_attach.py:706: AssertionError
+============================= QC-TM timing margins =============================
+73.5%  0.265 s / 1.000 s  TC-B100-05 merge  tests/test_b100_save_guards.py::test_tc_b100_05_merge_keeps_a_too_large_document_under_one_second
+98.8%  0.012 s / 1.000 s  key tab  tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[parse]
+QC-TM: 2 bounds, 0 under 20 % margin
+============================== slowest durations ===============================
+186.73s call     tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[parse]
+1.93s call     tests/test_b100_save_guards.py::test_tc_b100_05_merge_keeps_a_too_large_document_under_one_second
+
+(4 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[parse] - Asse...
+1 failed, 1 passed in 188.98s (0:03:08)
+== end: 04:27:23 rc=1
+== loadavg after: 0.16 0.66 0.65 1/2430 2009098

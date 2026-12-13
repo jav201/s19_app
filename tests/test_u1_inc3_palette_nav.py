@@ -592,7 +592,15 @@ def test_r_u1_14_deduped_palette_labels_and_compare_hub_entries(
         "open_full_cal_compare",
         "open_a2l_compare",
         "open_mac_compare",
+        # R-CHIP-001.20 (CI-green inc-3): `Open project folder`, a live-only
+        # delta; the frozen artifact is not regenerated.
+        "open_project_folder",
     }
+    # each live-only delta is a palette member, so a delta dropped from the
+    # palette is reported instead of being filtered out unseen
+    assert sorted(live_deltas - set(actions)) == [], (
+        f"live-only deltas missing from the palette: {sorted(live_deltas - set(actions))}"
+    )
     observed_pre = [a for a in actions if a not in live_deltas]
     assert observed_pre == list(expected_frozen), (
         f"frozen 38 action IDs drifted: missing={set(expected_frozen)-set(observed_pre)}, "
