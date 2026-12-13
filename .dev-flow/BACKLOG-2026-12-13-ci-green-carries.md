@@ -46,6 +46,7 @@
 |---|---|---|
 | R-TST.17 | Withdrawn but kept in `REQUIREMENTS.md`, because `id-map.tsv` line 194 needs a canon row; retire it with its id-map line | `REQUIREMENTS.md`, `docs/requirements/id-map.tsv` |
 | CTX-HELP | The "No section" note in the CTX-HELP definitions is stale | `REQUIREMENTS.md` |
+| hints | `StagingSheet._paint_v2_pane` (`row`, `preview`) and `ArrayBenchSheet._derive` (`definition`, `decoded`, `values`) have unannotated parameters (pre-existing); annotate at their next change | `2026-12-12-ci-green/05-corrections.md` §Batch extraction |
 
 ## Process lane (B)
 

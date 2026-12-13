@@ -58,3 +58,22 @@ Three canon rows changed while folding the batch into `REQUIREMENTS.md`. The bat
 | R-PE-DEF.70 | … formula text in the staging sheet as plain text. | … formula text in the staging sheet as plain text, cut with `…` where it is wider than its fitted column. |
 
 Files: `REQUIREMENTS.md`.
+
+## Batch extraction, `extract/diff-report.md`
+
+How it was made:
+- **Marks:** written into a throwaway clone of `15e189031`; the working tree was never marked. The marks tool parses Python only, so its copies of the five graphs dropped the 12 node blocks whose module is not a `.py` file (workflows, `pyproject.toml`, `.tcss`, a text record).
+- **Extraction:** read the five committed graphs, layered inc-1 to inc-5, over the 37 Python files they name.
+- **Result:** 86 graph nodes, 66 marks, 23 real calls, 94 findings (92 drift, 2 info).
+
+Rulings, by kind; no node is updated:
+
+| Kind | Count | Ruling |
+|---|---|---|
+| Graph node without mark | 20 | Not code drift.<br>• 12 are non-Python nodes (no mark is possible).<br>• `pytest_report_header` was removed by inc-5; its node records the removal.<br>• 7 are constants, a class attribute and data with no `def`. |
+| Graph input not a parameter / parameter not a graph input | 12 + 21 | Test nodes. The graph's inputs are the data each test observes (a workflow text, the palette actions, a painted colour). The code's parameters are pytest fixtures (`tmp_path`, `monkeypatch`, `defc_dir`, …). The contract is held at the level of what is observed. |
+| Input type mismatch | 4 | The code's annotation is compatible: wider (`Mapping` for `dict`, `dict \| None` with default `None`) or more concrete (`S19TuiApp` for `App`, bare `list`). |
+| Parameter unannotated | 12 | 7 in tests (no rule). 5 in two product methods, `StagingSheet._paint_v2_pane` (`row`, `preview`) and `ArrayBenchSheet._derive` (`definition`, `decoded`, `values`). Their signatures predate this batch and it did not change them, so these go to the backlog (type hints at the next change of either method). |
+| Default value mismatch | 7 | The code adds optional defaults; every caller the graph names still passes the value. |
+| Output type mismatch / return unannotated | 13 + 3 | Test nodes: the graph models the test's verdict (`bool`, `list[str]` of failure lines), and a pytest test returns `None` and asserts. |
+| Info | 2 | `tui_ci_job` and `pytest_report_header`: inc-5 replaced them, as intended. |
