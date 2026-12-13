@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CI-green batch — review</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; color: #1d2330; background: #fbfbfd; }
+  h1 { font-size: 1.6rem; margin-bottom: .2rem; } h2 { margin-top: 2.2rem; border-bottom: 1px solid #d8dbe4; padding-bottom: .3rem; }
+  .bluf { background: #eef6ee; border-left: 4px solid #3c8f4a; padding: .8rem 1rem; }
+  table { border-collapse: collapse; width: 100%; margin: .6rem 0; } th, td { border: 1px solid #d8dbe4; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #eef0f6; } code { background: #eef0f6; padding: 0 .25rem; border-radius: 3px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } figure { margin: 0; } figure img { width: 100%; border: 1px solid #d8dbe4; background: #0c1020; }
+  figcaption { font-size: .85rem; color: #4a5266; } .ok { color: #2f7d3b; font-weight: 600; } .warn { color: #a36a00; font-weight: 600; }
+  fieldset { border: 1px solid #d8dbe4; margin: .8rem 0; padding: .6rem 1rem; } legend { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>CI-green batch (<code>2026-12-12-ci-green</code>) — review</h1>
+<p>Branch <code>fix/ci-green</code> on GitHub · not merged · <code>main</code> untouched</p>
+
+<div class="bluf">
+<p><b>The batch is done and waits for your decisions.</b> All five increments passed every stage. The batch-end full run of 11 333 tests had <b>2 failures, down from 25</b>; one is fixed and one was caused by my own load during the run (re-runs pass 6/6). <b>No app regression was found</b>: every failure was a stale test, a test-environment issue or a CI limit.</p>
+<p>What CI still has to confirm: the 4-shard run on GitHub and the 2 snapshot baselines, which are regenerated only in canonical CI. That needs a pull request (decision 1).</p>
+</div>
+
+<h2>Change map</h2>
+<table>
+<tr><th>Increment</th><th>What changed</th><th>You will notice</th></tr>
+<tr><td>inc-1 · CI gate</td><td>The full suite split into 4 shard jobs (<code>tui-ci (0)</code>…<code>(3)</code>) that fit the step limit; a Python 3.11 compile check before the tests; <code>pytest -q</code> from the root works again (<code>testpaths</code>).</td><td>Four CI checks instead of one, each sized to fit the step limit (the PR run confirms it).</td></tr>
+<tr><td>inc-2 · Patch Editor</td><td>Tests brought in line with the V2 split sheet; Δ restored as your <b>R1 = C</b> pick: Δ for the cursor cell in the right pane, plus the summary line <code>max |Δ| … · n staged</code>, and <code>Δ n/a</code> when current is NaN.</td><td>The Δ and summary lines; see captures.</td></tr>
+<tr><td>inc-3 · shell and navigation</td><td>Flow panel focus cue without layout shift (<b>R5 = A</b>); top-menu folder entry dimmed with tooltip + toast when there is no project (<b>R7 = A + toast</b>); folder opener hardened (no real file manager in tests).</td><td>Captures below.</td></tr>
+<tr><td>inc-4 · law guards</td><td>Import and safe-text censuses re-pinned only to members an approved requirement added; records redacted (no personal paths in tracked files). No guard weakened.</td><td>Nothing visible.</td></tr>
+<tr><td>inc-5 · CI-only failures</td><td>Stale timing and census oracles fixed; serial lanes start only after a passed compile; clipboard job budget; the same result on any machine (no real display, no real clipboard); a stronger private-token scan.</td><td>Nothing visible.</td></tr>
+<tr><td>Batch end</td><td>R-PE-BENCH.95/1 now runs serially and releases its decode at 0.12 s; canon fold of the batch's requirements into <code>REQUIREMENTS.md</code>; backlog brief of the deferred findings.</td><td>Nothing visible.</td></tr>
+</table>
+
+<h2>Captures (headless, the real app)</h2>
+<div class="grid">
+<figure><img src="inc-2/evidence/captures/inc2-1-scalar-pending-delta.svg" alt=""><figcaption>inc-2 · a scalar with a pending edit: the Δ line (R1 = C)</figcaption></figure>
+<figure><img src="inc-2/evidence/captures/inc2-2-curve-cursor-and-summary.svg" alt=""><figcaption>inc-2 · a curve: cursor cell and the summary line</figcaption></figure>
+<figure><img src="inc-3/evidence/captures/inc3-1-flow-focused.svg" alt=""><figcaption>inc-3 · Flow panel focused: the cue recolours a reserved column (R5 = A)</figcaption></figure>
+<figure><img src="inc-3/evidence/captures/inc3-2-flow-unfocused.svg" alt=""><figcaption>inc-3 · Flow panel unfocused: same geometry</figcaption></figure>
+<figure><img src="inc-3/evidence/captures/inc3-3-folder-no-project-tooltip.svg" alt=""><figcaption>inc-3 · folder entry with no project: dimmed, with tooltip (R7)</figcaption></figure>
+<figure><img src="inc-3/evidence/captures/inc3-4-folder-no-project-toast.svg" alt=""><figcaption>inc-3 · click with no project: the toast (R7 + toast)</figcaption></figure>
+</div>
+
+<h2>Numbers</h2>
+<table>
+<tr><th>Run</th><th>Result</th><th>Record</th></tr>
+<tr><td>Last CI push run on <code>main</code> before the batch</td><td>115 failed before the 220-min timeout (91 %), heavy job 6 failed, 2 stale snapshots</td><td><code>00-increments.md</code></td></tr>
+<tr><td>Local full run at the batch head</td><td>25 failed</td><td><code>inc-5/evidence/head-full-run.txt</code></td></tr>
+<tr><td>Local full run at the batch end, CI's order</td><td class="ok">2 failed of 11 333 → 1 fixed (C-1), 1 ruled (C-2)</td><td><code>05-corrections.md</code>, <code>evidence/end-full-run.txt</code></td></tr>
+<tr><td>Mutants (inc-5)</td><td class="ok">24 of 24 killed</td><td><code>inc-5/evidence/mutants.txt</code></td></tr>
+<tr><td>Batch extraction</td><td>94 findings, all signature-level; no node updated</td><td><code>05-corrections.md</code> §Batch extraction</td></tr>
+<tr><td>END stage</td><td id="end">see the line pasted in the report</td><td><code>stages/</code>, <code>steps.log</code></td></tr>
+</table>
+
+<h2>What you must know</h2>
+<ul>
+<li><b>Two machines were used.</b> The RTX PC (<code>~/s19_ci</code>, conda env <code>s19ci311</code>) ran the timing checks after the fixes; nothing outside that folder was touched, and nothing was committed from it.</li>
+<li><span class="warn">Personal paths remain in old history on <code>origin/main</code>.</span> The tracked files are clean and guarded, but purging the history needs a force push. Not done (decision 3).</li>
+<li><b>Branch protection</b> has no required checks today. A future required check named <code>tui-ci</code> would never report; it must name the 4 shard checks (decision 4).</li>
+<li><b>Load-sensitive timing tests remain</b> (R-PE-BENCH.102/2, .94/4, the r033 flake, <code>tc_b100_05</code>): they pass serially but sit near their bounds. Listed in the backlog brief.</li>
+<li><b>Deferred findings</b>: 26 rows in <code>.dev-flow/BACKLOG-2026-12-13-ci-green-carries.md</code>; 5 go to the curve-editor batch.</li>
+</ul>
+
+<h2>Decisions</h2>
+<form>
+<fieldset><legend>1 · Pull request (needed for the CI verdict and the snapshot regeneration)</legend>
+<label><input type="radio" name="d1"> Open a PR <code>fix/ci-green → main</code> now, and I compare its CI failures with the last <code>main</code> run (recommended)</label><br>
+<label><input type="radio" name="d1"> Not yet</label></fieldset>
+<fieldset><legend>2 · Merge</legend>
+<label><input type="radio" name="d2"> Merge after the PR's CI is green (squash)</label><br>
+<label><input type="radio" name="d2"> Merge after the PR's CI is green (merge commit, keeps the stage commits)</label><br>
+<label><input type="radio" name="d2"> Hold</label></fieldset>
+<fieldset><legend>3 · History rewrite to purge old personal paths (force push to <code>main</code>)</legend>
+<label><input type="radio" name="d3"> Yes, after the merge, with a plan shown first</label><br>
+<label><input type="radio" name="d3"> No, keep the history</label></fieldset>
+<fieldset><legend>4 · Branch protection</legend>
+<label><input type="radio" name="d4"> Require the 4 shard checks</label><br>
+<label><input type="radio" name="d4"> Add one fan-in check and require it</label><br>
+<label><input type="radio" name="d4"> Leave as is</label></fieldset>
+<fieldset><legend>5 · Next batch</legend>
+<label><input type="radio" name="d5"> CDFX fixes (round to nearest + warning), as planned</label><br>
+<label><input type="radio" name="d5"> Usability/efficiency audit first</label></fieldset>
+</form>
+</body>
+</html>
