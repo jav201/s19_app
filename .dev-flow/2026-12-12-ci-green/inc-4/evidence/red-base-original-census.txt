@@ -1,0 +1,159 @@
+$ cwd=/tmp/claude-1000/s/539991627187/scratchpad/inc4base
+$ git rev-parse HEAD: 0b1c3704e29df137b3a0def313841d5a716ab4a5
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc4base/s19_app/__init__.py
+tests.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc4base/tests/__init__.py
+$ python -m pytest -q -p no:cacheprovider -n 3 tests/test_b103_copy_quit_dialog.py::test_r_dlg_14_101_copy_quit_has_reachable_shared_opener tests/test_import_census.py::test_tc653_safe_text_import_census tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete
+bringing up nodes...
+bringing up nodes...
+
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____________________ test_tc079_5c_hue_census_is_complete _____________________
+[gw2] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+
+    def test_tc079_5c_hue_census_is_complete() -> None:
+        """Every colour literal in ``s19_app/`` is CLAIMED or EXCLUDED-with-a-reason.
+    
+        ⚠ **This test exists because Inc-5's census was hand-curated and wrong, and
+        nothing could see it.** ``test_tc079_5_magenta_hue_distance`` certifies a
+        universal ("MAGENTA is far from EVERY claimant"), and a universal is only as
+        true as its input set. Mutating the code under test cannot catch a missing
+        input — the mutant passes. The only oracle for a census is a sweep of the
+        thing being censused, so that is what this is.
+    
+        It does NOT replace the hand-written census: a sweep cannot tell a live rule
+        from a commented-out one (``styles.tcss`` says ``was #4ec9d4`` right next to
+        a live ``#4ec9d4``), and it cannot see rich's NAMED colours at all. What it
+        CAN do is make the hand-curation checkable — a new colour literal lands in
+        neither dict and this fails, forcing a human to classify it rather than
+        letting it be omitted in silence.
+    
+        ⚠ **Known gap, stated rather than papered over:** rich named styles
+        (``"orange3"``, ``"green"``, ``"red"``, ``"grey50"``) are invisible to a hex
+        sweep. They are enumerated in ``_CLAIMED_HUES`` by hand from
+        ``app.py::_SEVERITY_TO_RICH_STYLE`` and the ``_MAC_GLYPH_*`` pairs, and a new
+        named chromatic style would NOT be caught here. Widening the sweep to resolve
+        named colours is the honest next step; it is out of Inc-5b's scope.
+    
+        # TC-79c
+        """
+        source_root = pathlib.Path(__file__).resolve().parents[1] / "s19_app"
+        assert source_root.is_dir(), f"cannot locate the package at {source_root}"
+    
+        literal = re.compile(r"#[0-9a-fA-F]{6}\b")
+        swept: dict[str, list[str]] = {}
+        for path in sorted(source_root.rglob("*")):
+            if path.suffix not in (".py", ".tcss"):
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                for match in literal.findall(line):
+                    swept.setdefault(match.lower(), []).append(
+                        f"{path.relative_to(source_root).as_posix()}:{number}"
+                    )
+        assert swept, "the sweep found no colour literals at all — it is broken"
+    
+        # MAGENTA is the SUBJECT of the census, not a claimant against itself.
+        accounted = (
+            {c.lower() for c in _CLAIMED_HUES.values()}
+            | set(_EXCLUDED_LITERALS)
+            | {MAGENTA.lower()}
+        )
+        unaccounted = {c: sites for c, sites in swept.items() if c not in accounted}
+>       assert not unaccounted, (
+            f"colour literals in s19_app/ are in NEITHER _CLAIMED_HUES nor "
+            f"_EXCLUDED_LITERALS: { {c: s[:2] for c, s in unaccounted.items()} }. "
+            f"Add each to _CLAIMED_HUES (if it paints a foreground cue an analyst "
+            f"could confuse with the gauge) or to _EXCLUDED_LITERALS WITH A REASON. "
+            f"Do not omit it — an omitted claimant is exactly the Inc-5 defect this "
+            f"guard exists to prevent: it makes the hue test certify a universal "
+            f"that is false. If you add a claimant, re-run "
+            f"test_tc079_5_magenta_hue_distance: MAGENTA may need to move."
+        )
+E       AssertionError: colour literals in s19_app/ are in NEITHER _CLAIMED_HUES nor _EXCLUDED_LITERALS: {'#0f131a': ['tui/services/check_report_service.py:1011'], '#e6edf3': ['tui/services/check_report_service.py:1011'], '#58d1eb': ['tui/services/check_report_service.py:1012'], '#161b24': ['tui/services/check_report_service.py:1013', 'tui/services/check_report_service.py:1016'], '#2b3445': ['tui/services/check_report_service.py:1013', 'tui/services/check_report_service.py:1016'], '#1b2230': ['tui/services/check_report_service.py:1020', 'tui/services/check_report_service.py:1022'], '#9ccfd8': ['tui/services/check_report_service.py:1020'], '#141922': ['tui/services/check_report_service.py:1021'], '#ff6b81': ['tui/services/check_report_service.py:1024'], '#f5c542': ['tui/services/check_report_service.py:1025', 'tui/services/check_report_service.py:1027'], '#2d2210': ['tui/services/check_report_service.py:1027']}. Add each to _CLAIMED_HUES (if it paints a foreground cue an analyst could confuse with the gauge) or to _EXCLUDED_LITERALS WITH A REASON. Do not omit it — an omitted claimant is exactly the Inc-5 defect this guard exists to prevent: it makes the hue test certify a universal that is false. If you add a claimant, re-run test_tc079_5_magenta_hue_distance: MAGENTA may need to move.
+E       assert not {'#0f131a': ['tui/services/check_report_service.py:1011'], '#e6edf3': ['tui/services/check_report_service.py:1011'], '...eport_service.py:1013', 'tui/services/check_report_service.py:1016', 'tui/services/check_report_service.py:1026'], ...}
+
+tests/test_tui_patch_json.py:1121: AssertionError
+______________________ test_tc653_safe_text_import_census ______________________
+[gw1] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+
+    def test_tc653_safe_text_import_census() -> None:
+        """TC-653 — live-tree AST census over the safe_text move (LLR-003.1/003.3).
+    
+        Traces: R-DOC-ARCH.10.
+        """
+        # LLR-003.1: exactly one definition site per symbol in the product tree,
+        # and it is s19_app/utils.py.
+        def_sites: dict = {}
+        scrub_sites: dict = {}
+        for path in sorted(PRODUCT_ROOT.rglob("*.py")):
+            if "__pycache__" in path.parts:
+                continue
+            module = _product_module_of(path)
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and node.name == "safe_text"
+                ):
+                    def_sites.setdefault(module, []).append(node.lineno)
+                if isinstance(node, ast.Assign):
+                    for target in node.targets:
+                        if isinstance(target, ast.Name) and target.id == "_CONTROL_SCRUB":
+                            scrub_sites.setdefault(module, []).append(node.lineno)
+        assert sorted(def_sites) == [UTILS_MODULE], (
+            f"safe_text must be defined only at {UTILS_MODULE}, found: {def_sites}"
+        )
+        assert sorted(scrub_sites) == [UTILS_MODULE], (
+            f"_CONTROL_SCRUB must be defined only at {UTILS_MODULE}, found: {scrub_sites}"
+        )
+    
+        # LLR-003.3: the measured consumer set imports the NAME safe_text from
+        # s19_app.utils — set-equality, drift in either direction fails.
+        names = _census_names(PRODUCT_ROOT, _product_package_of, _product_module_of)
+        importers = names.get((UTILS_MODULE, "safe_text"), set())
+>       assert importers == MEASURED_SAFE_TEXT_CONSUMERS, (
+            f"safe_text importer set drifted from the measured set: "
+            f"extra={sorted(importers - MEASURED_SAFE_TEXT_CONSUMERS)} "
+            f"missing={sorted(MEASURED_SAFE_TEXT_CONSUMERS - importers)}"
+        )
+E       AssertionError: safe_text importer set drifted from the measured set: extra=['s19_app.tui.open_folder_chip', 's19_app.tui.screens_directionb.cdfx_export_modal', 's19_app.tui.screens_directionb.full_cal_compare'] missing=[]
+E       assert {'s19_app.tui...rojects', ...} == {'s19_app.tui...rojects', ...}
+E         
+E         Extra items in the left set:
+E         's19_app.tui.open_folder_chip'
+E         's19_app.tui.screens_directionb.full_cal_compare'
+E         's19_app.tui.screens_directionb.cdfx_export_modal'
+E         Use -v to get more diff
+
+tests/test_import_census.py:273: AssertionError
+___________ test_r_dlg_14_101_copy_quit_has_reachable_shared_opener ____________
+[gw0] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+
+clipboard = _ClipboardRecorder(os_value='SEED-1b', os_seeded=False, writes=[], reads=[], base_calls=[], entries=[], skips=[], workers=[], osc52=[], pushes=[])
+
+    def test_r_dlg_14_101_copy_quit_has_reachable_shared_opener(clipboard) -> None:
+        """R-DLG.14/101; mutations: orphan N9, wrong count, or unreachable opener.
+    
+        WinCI also round-trips Unicode and exact line endings through the shared
+        external writer and reader.
+        """
+        from tests.test_b101_reach_and_reports_escape import _read_tree, census_sources
+    
+        tree = _read_tree()
+        census = census_sources(tree)
+        # 23 since batch-103 Inc 7: the paste window ``LabelListPasteModal``
+        # (opened by alt+p and the ``Paste list…`` button) is a dialog in the
+        # census's sense, and like every dialog it must have an opener.
+>       assert len(census.dialogs) == 23, sorted(census.dialogs)
+E       AssertionError: ['BulkParameterAddScreen', 'CdfxExportPatchScreen', 'ChangeSetJsonScreen', 'ConfirmDiscardScreen', 'ConfirmQuestionScreen', 'ConfirmWriteScreen', ...]
+E       assert 24 == 23
+E        +  where 24 = len({'BulkParameterAddScreen', 'CdfxExportPatchScreen', 'ChangeSetJsonScreen', 'ConfirmDiscardScreen', 'ConfirmQuestionScreen', 'ConfirmWriteScreen', ...})
+E        +    where {'BulkParameterAddScreen', 'CdfxExportPatchScreen', 'ChangeSetJsonScreen', 'ConfirmDiscardScreen', 'ConfirmQuestionScreen', 'ConfirmWriteScreen', ...} = Census(dialogs={'ConfirmWriteScreen', 'CdfxExportPatchScreen', 'ConfirmQuestionScreen', 'CurveDescriptionScreen', 'Loa...n_close_window_help': {'string'}, 'WindowSection.action_show_window_usage_help': {'string'}}, actions_without_reach=[]).dialogs
+
+tests/test_b103_copy_quit_dialog.py:1014: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete - A...
+FAILED tests/test_import_census.py::test_tc653_safe_text_import_census - Asse...
+FAILED tests/test_b103_copy_quit_dialog.py::test_r_dlg_14_101_copy_quit_has_reachable_shared_opener
+3 failed in 2.27s
+exit=1

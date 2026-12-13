@@ -22,7 +22,7 @@ in: dict[str, str] tree
 out: bool passed
 func: the opener law over the dialog census of the package; its pinned count moves from 23 to 24 with a comment citing R-CDFX-EXP.13 (the CDFX export dialog and its opener, `62661e616`); every other assertion is kept as it is
 examples: (T-2) the tree after inc-3 -> 24 dialogs, `CdfxExportPatchScreen` and `_CopyQuitScreen` among them, dialogs without opener `[]`, passed True (base pin 23: passed False, `assert 24 == 23`)
-examples: (T-3) a mutant that removes the push from `on_cdfx_import_panel_export_json_requested` -> dialogs without opener `['CdfxExportPatchScreen']`, passed False
+examples: (T-3) a mutant that removes the construction and the push of `CdfxExportPatchScreen` from `on_cdfx_import_panel_export_json_requested` -> dialogs without opener `['CdfxExportPatchScreen']`, passed False (the census counts the construction in a reached function as the opener, so removing the push alone leaves it counted)
 module: tests/test_b103_copy_quit_dialog.py
 
 MEASURED_SAFE_TEXT_CONSUMERS
@@ -49,7 +49,7 @@ req: R-HYG.9, R-HYG.10
 in: list[str] tracked; set[str] names; str wsl_account
 out: list[str] hits
 func: new law guard; reads every file `git ls-files -- .dev-flow` lists, skips a file holding a NUL byte or not decoding as UTF-8, and reports `<file>: <form>` for each home path `/home/<a>` and pytest temp folder `pytest-of-<a>` of each operator account `<a>` (R-HYG.9) and each word-bounded operator name (R-HYG.10); the login account is read from the operating system's user database and the host name from the socket layer, never from the home folder's name, and `runner` is excluded; the WSL account is the one name written in the test, and only its two path forms are read (its bare name is the repository owner's public handle in every GitHub link)
-examples: (T-9) a tracked record holding `cd /home/<account>/Github/s19_app`, account the run's login -> 1 hit `home path of an operator account`; `/tmp/pytest-of-<account>/pytest-3` -> 1 hit `pytest temp folder of an operator account`
+examples: (T-9) a tracked record holding `cd /home/<account>/Github/s19_app`, account the run's login -> 1 R-HYG.9 hit `home path of an operator account` and 1 R-HYG.10 hit `operator name` (the name form is not hidden inside a path, else R-HYG.10 could never fail on the measured records); `/tmp/pytest-of-<account>/pytest-3` -> 1 R-HYG.9 hit `pytest temp folder of an operator account`
 examples: (T-10) a tracked record holding `/home/runner/work`, `<home>/Github`, `pytest-of-<user>` and `/home/end` -> 0 hits
 examples: (T-11) the records folder after the redaction, run with `HOME` set to a folder named `home` -> 0 hits (the guard does not take `home` as an account)
 examples: (T-12) the records folder at `e9045696a` -> hits in 82 files: 69 of the local account, 13 of the WSL account (`evidence/measured-guards.txt`)

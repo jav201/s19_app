@@ -1,11 +1,11 @@
-/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+<home>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
 ============================= test session starts ==============================
-platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/deskenv/bin/python
 cachedir: .pytest_cache
-rootdir: /home/javiergranados/Github/s19_app
+rootdir: <home>/Github/s19_app
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
@@ -44,7 +44,7 @@ tests/test_u1_inc4_keybar_help_bracket.py:263: in test_r_u1_20_mode_aware_keybar
 E   AssertionError:  Patch Editor  ^z Undo  ^y Redo  v Select variant  k Legend  · go = Check Editor  9 Checks                                              
 E   assert ('Reports Hub' in ' Patch Editor  ^z Undo  ^y Redo  v Select variant  k Legend  · go = Check Editor  9 Checks                                              ')
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-469/test_r_u1_20_mode_aware_keybar0 workarea=/tmp/pytest-of-javiergranados/pytest-469/test_r_u1_20_mode_aware_keybar0/.s19tool/workarea
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-469/test_r_u1_20_mode_aware_keybar0 workarea=/tmp/pytest-of-<user>/pytest-469/test_r_u1_20_mode_aware_keybar0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
 ______ test_r_u1_21_window_help_all_14_surfaces_menubar_and_question_key _______
@@ -61,7 +61,7 @@ E
 E     - diff
 E     + flow_execution
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-469/test_r_u1_22_right_bracket_gua0 workarea=/tmp/pytest-of-javiergranados/pytest-469/test_r_u1_22_right_bracket_gua0/.s19tool/workarea
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-469/test_r_u1_22_right_bracket_gua0 workarea=/tmp/pytest-of-<user>/pytest-469/test_r_u1_22_right_bracket_gua0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
 ____ test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity _____

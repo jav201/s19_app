@@ -10,7 +10,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
 PRODUCT = Path("s19_app/tui/os_clipboard_input.py")
-PY = "/home/javiergranados/miniforge3/envs/deskenv/bin/python"
+PY = "<home>/miniforge3/envs/deskenv/bin/python"
 OUT = REPO / ".dev-flow/2026-12-07-compare-cdfx-reports/inc-1/evidence/mutant-run.txt"
 SCRATCH = Path(tempfile.gettempdir()) / "s19-inc1-mutants"
 TREE = SCRATCH / "tree"

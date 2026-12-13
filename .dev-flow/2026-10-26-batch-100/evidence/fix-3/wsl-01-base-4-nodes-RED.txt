@@ -1,9 +1,9 @@
-/home/jav201/s19fix3/s19_app/__init__.py 3.12.7 | packaged by Anaconda, Inc. | (main, Oct  4 2024, 13:27:36) [GCC 11.2.0]
+<home>/s19fix3/s19_app/__init__.py 3.12.7 | packaged by Anaconda, Inc. | (main, Oct  4 2024, 13:27:36) [GCC 11.2.0]
 FFF.                                                                     [100%]
 =================================== FAILURES ===================================
 __________ test_tc_b100_73_small_a2l_reports_once_and_parses_the_same __________
 
-tmp_path = PosixPath('/tmp/pytest-of-jav201/pytest-0/test_tc_b100_73_small_a2l_repo0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-0/test_tc_b100_73_small_a2l_repo0')
 
     def test_tc_b100_73_small_a2l_reports_once_and_parses_the_same(tmp_path: Path) -> None:
         """LLR-176.4 boundary, LLR-176.4a (D12b-02, D12b-04): case_01's A2L
@@ -25,7 +25,7 @@ E         Use -v to get more diff
 tests/test_b100_a2l_progress.py:118: AssertionError
 ________________ test_tc_b100_51_a2l_load_ends_once_on_success _________________
 
-tmp_path = PosixPath('/tmp/pytest-of-jav201/pytest-0/test_tc_b100_51_a2l_load_ends_0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-0/test_tc_b100_51_a2l_load_ends_0')
 monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d0a88798500>
 
     def test_tc_b100_51_a2l_load_ends_once_on_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -68,7 +68,7 @@ E         Use -v to get more diff
 tests/test_b100_busy.py:1838: AssertionError
 ___ test_at_b100_18_quit_confirm_half_slow_save_as_leaves_no_partial_folder ____
 
-tmp_path = PosixPath('/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0')
 
     def test_at_b100_18_quit_confirm_half_slow_save_as_leaves_no_partial_folder(tmp_path: Path) -> None:
         """AT-B100-18 quit-confirm half, HLR-177c: the engineer opens project
@@ -111,30 +111,30 @@ E       assert False is True
 
 tests/test_b100_workers.py:3090: AssertionError
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:app.py:2943 App initialized. base_dir=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app workarea=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea
+INFO     s19tui:app.py:2943 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app workarea=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea
 INFO     s19tui:app.py:7957 Workarea refreshed. files=0
 INFO     s19tui:app.py:16202 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
 INFO     s19tui:app.py:8104 Load project action triggered.
 INFO     s19tui:app.py:15054 Load phase boundary: modal_dismiss_scheduled kind=project value='S'
 WARNING  s19tui:app.py:13515 Project S: no project.json project.json (None)
-INFO     s19tui:app.py:921 A2L cache miss: path=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.a2l size_bytes=1391
+INFO     s19tui:app.py:921 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.a2l size_bytes=1391
 INFO     s19tui:app.py:13757 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
-INFO     s19tui:app.py:18161 Load summary: file_type=s19 path=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:app.py:18161 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
 INFO     s19tui:app.py:13774 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
 INFO     s19tui:app.py:13757 Load phase boundary: parse_branch_entry path=firmware.mac suffix=.mac
 INFO     s19tui:app.py:16461 Load phase boundary: mac_parse_entry path=firmware.mac
 INFO     s19tui:app.py:16467 Load phase boundary: mac_parse_done path=firmware.mac rows=2 diagnostics=1 elapsed=0.000s
-INFO     s19tui:app.py:16481 MAC parse summary (mirrored): path=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac rows=2 parse_ok=1 diagnostics=1 valid_addresses=1
-INFO     s19tui:app.py:16502 Load phase boundary: mac_a2l_resolve_entry path=firmware.mac a2l_path=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.a2l
+INFO     s19tui:app.py:16481 MAC parse summary (mirrored): path=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac rows=2 parse_ok=1 diagnostics=1 valid_addresses=1
+INFO     s19tui:app.py:16502 Load phase boundary: mac_a2l_resolve_entry path=firmware.mac a2l_path=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.a2l
 INFO     s19tui:app.py:16508 Load phase boundary: mac_a2l_resolve_done path=firmware.mac has_a2l_data=True
-INFO     s19tui:app.py:16514 MAC parse summary: path=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac total_records=2 parse_ok=1 diagnostics=1 valid_addresses=1 a2l_path=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.a2l elapsed_seconds=0.000
+INFO     s19tui:app.py:16514 MAC parse summary: path=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac total_records=2 parse_ok=1 diagnostics=1 valid_addresses=1 a2l_path=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.a2l elapsed_seconds=0.000
 INFO     s19tui:app.py:13799 Load phase boundary: mac_merge_entry path=firmware.mac has_primary=True
 INFO     s19tui:app.py:13806 Load phase boundary: mac_merge_done path=firmware.mac file_type=s19
-INFO     s19tui:app.py:18161 Load summary: file_type=s19+mac path=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:app.py:18161 Load summary: file_type=s19+mac path=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac addresses=97 range_count=2 range_bytes=97 errors=0
 INFO     s19tui:app.py:13828 Load phase boundary: parse_branch_done path=firmware.mac branch=mac
 INFO     s19tui:app.py:17679 Load phase boundary: apply_install_state path=firmware.s19 precomputed=False
 INFO     s19tui:app.py:17679 Load phase boundary: apply_install_state path=firmware.mac precomputed=False
-INFO     s19tui:app.py:13710 Project loaded. name=S file=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.s19 mac=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac
+INFO     s19tui:app.py:13710 Project loaded. name=S file=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.s19 mac=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac
 INFO     s19tui:app.py:18289 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:app.py:17695 Load phase boundary: apply_sections_done path=firmware.s19
 INFO     s19tui:app.py:18289 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
@@ -152,13 +152,13 @@ INFO     s19tui:app.py:18874 Load phase boundary: populate_mac_table_done rows=2
 INFO     s19tui:app.py:19252 Load phase boundary: populate_a2l_table_done rows=3 total=3 elapsed=0.000
 INFO     s19tui:app.py:17720 Load phase boundary: apply_a2l_done path=firmware.mac
 INFO     s19tui:app.py:18516 Memory Map updated. ranges=2
-INFO     s19tui:app.py:17737 Loaded file successfully: path=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.s19 file_type=s19 elapsed_seconds=0.455 has_mac=False precomputed=False
+INFO     s19tui:app.py:17737 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.s19 file_type=s19 elapsed_seconds=0.455 has_mac=False precomputed=False
 INFO     s19tui:app.py:18516 Memory Map updated. ranges=2
-INFO     s19tui:app.py:17737 Loaded file successfully: path=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac file_type=s19 elapsed_seconds=0.495 has_mac=True precomputed=False
-INFO     s19tui:app.py:8039 Save project action triggered for /tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.s19
-INFO     s19tui:app.py:11769 Project saved image. name=S9 file=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S9/firmware.s19
-INFO     s19tui:app.py:11769 Project saved mac. name=S9 file=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S9/firmware.mac
-INFO     s19tui:app.py:11769 Project saved a2l. name=S9 file=/tmp/pytest-of-jav201/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S9/firmware.a2l
+INFO     s19tui:app.py:17737 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.mac file_type=s19 elapsed_seconds=0.495 has_mac=True precomputed=False
+INFO     s19tui:app.py:8039 Save project action triggered for /tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S/firmware.s19
+INFO     s19tui:app.py:11769 Project saved image. name=S9 file=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S9/firmware.s19
+INFO     s19tui:app.py:11769 Project saved mac. name=S9 file=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S9/firmware.mac
+INFO     s19tui:app.py:11769 Project saved a2l. name=S9 file=/tmp/pytest-of-<user>/pytest-0/test_at_b100_18_quit_confirm_h0/app/.s19tool/workarea/S9/firmware.a2l
 INFO     s19tui:app.py:7957 Workarea refreshed. files=0
 =========================== short test summary info ============================
 FAILED tests/test_b100_a2l_progress.py::test_tc_b100_73_small_a2l_reports_once_and_parses_the_same

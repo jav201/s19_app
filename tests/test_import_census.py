@@ -65,6 +65,11 @@ SERVICES_DIR = PRODUCT_ROOT / "tui" / "services"
 #: ``__init__`` re-export and the four consumer modules (a2l_picker, checks,
 #: layout, panel); the a2l parameter picker never actually imported the name (a
 #: pre-existing stale entry at 4f721985) and is dropped.
+#: CI-green inc-4 (R-HYG.7) measures three approved members in, each importing
+#: the NAME at its module top: the CDFX export dialog ``cdfx_export_modal``
+#: (R-CDFX-EXP.17, `62661e616`), the full calibration compare
+#: ``full_cal_compare`` (R-FULL-CMP.22, `aa0c4537b`) and the open-folder chip
+#: ``open_folder_chip`` (R-CHIP-001.25, CI-green inc-3 E5).
 MEASURED_SAFE_TEXT_CONSUMERS = {
     "s19_app.tui.app",
     "s19_app.tui.app.a2l_view",
@@ -80,12 +85,15 @@ MEASURED_SAFE_TEXT_CONSUMERS = {
     "s19_app.tui.checks_view",
     "s19_app.tui.flow_screens",
     "s19_app.tui.issues_view",
+    "s19_app.tui.open_folder_chip",
     "s19_app.tui.screens",
     "s19_app.tui.screens_directionb",
     "s19_app.tui.screens_directionb.ab_diff",
     "s19_app.tui.screens_directionb.a2l_compare",
     "s19_app.tui.screens_directionb.cdfx_import",
+    "s19_app.tui.screens_directionb.cdfx_export_modal",
     "s19_app.tui.screens_directionb.check_editor",
+    "s19_app.tui.screens_directionb.full_cal_compare",
     "s19_app.tui.screens_directionb.loaded_artifacts",
     "s19_app.tui.screens_directionb.mac_compare",
     "s19_app.tui.screens_directionb.map_parts",

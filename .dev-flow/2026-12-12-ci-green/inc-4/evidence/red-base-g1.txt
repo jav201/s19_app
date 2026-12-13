@@ -1,0 +1,59 @@
+$ cwd=/tmp/claude-1000/s/539991627187/scratchpad/inc4base
+$ git rev-parse HEAD: 0b1c3704e29df137b3a0def313841d5a716ab4a5
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc4base/s19_app/__init__.py
+tests.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc4base/tests/__init__.py
+$ python -m pytest -q -p no:cacheprovider -n 4 -rA tests/test_b103_copy_quit_dialog.py::test_r_dlg_14_101_copy_quit_has_reachable_shared_opener tests/test_import_census.py tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete tests/test_ci_green_inc4_records_privacy.py
+bringing up nodes...
+bringing up nodes...
+
+.............FF                                                          [100%]
+=================================== FAILURES ===================================
+_______ test_r_hyg_9_records_folder_holds_no_operator_home_or_temp_path ________
+[gw2] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+
+    def test_r_hyg_9_records_folder_holds_no_operator_home_or_temp_path() -> None:
+        """R-HYG.9: 0 home paths and 0 pytest temp folders of an operator account
+        in every tracked text file of the records folder."""
+        hits = [h for h in _sweep_records() if not h.endswith(f": {NAME_FORM}")]
+>       assert hits == [], _summary(hits)
+E       AssertionError: 559 hits in 82 files: ['.dev-flow/2026-10-26-batch-100/evidence/fix-3/item2-probe-timeline-wsl-run1.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/item2-probe-timeline-wsl-run2-answer-exit.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-01-base-4-nodes-RED.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-02-fix-4-nodes-GREEN.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-03-fix-4-modules.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-04-at17-parse-half-alone-1.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-04-at17-parse-half-alone-2.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-04-at17-parse-half-alone-3.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-05-at17-repin-alone-1.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-05-at17-repin-alone-2.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-05-at17-repin-alone-3.txt', '.dev-flow/2026-10-26-batch-100/evidence/fix-3/wsl-06-module-workers-after-at17.txt', '.dev-flow/2026-10-26-batch-100/fix-round-3.md', '.dev-flow/2026-12-07-compare-cdfx-reports/PLAN.md', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/batch-census-fixes.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/serial-timing-lane.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-0.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-1.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-2.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-3.txt']
+E       assert ['.dev-flow/2...account', ...] == []
+E         
+E         Left contains 559 more items, first extra item: '.dev-flow/2026-10-26-batch-100/evidence/fix-3/item2-probe-timeline-wsl-run1.txt: pytest temp folder of an operator account'
+E         Use -v to get more diff
+
+tests/test_ci_green_inc4_records_privacy.py:156: AssertionError
+_____________ test_r_hyg_10_records_folder_holds_no_operator_name ______________
+[gw2] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+
+    def test_r_hyg_10_records_folder_holds_no_operator_name() -> None:
+        """R-HYG.10: 0 operator names, in any form, in every tracked text file of
+        the records folder."""
+        hits = [h for h in _sweep_records() if h.endswith(f": {NAME_FORM}")]
+>       assert hits == [], _summary(hits)
+E       AssertionError: 508 hits in 69 files: ['.dev-flow/2026-12-07-compare-cdfx-reports/PLAN.md', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/batch-census-fixes.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/serial-timing-lane.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-0.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-1.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-2.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-3.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-4.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-5.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-6.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/evidence/shards/shard-7.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/inc-1/evidence/green-inc1.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/inc-1/evidence/mutant_runner.py', '.dev-flow/2026-12-07-compare-cdfx-reports/inc-2a/evidence/green-inc2a.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/inc-2a/evidence/mutant_runner.py', '.dev-flow/2026-12-07-compare-cdfx-reports/inc-2b/evidence/green-inc2b.txt', '.dev-flow/2026-12-07-compare-cdfx-reports/inc-2b/evidence/mac-compare-120x34.svg', '.dev-flow/2026-12-07-compare-cdfx-reports/inc-2b/evidence/mac-compare-80x24.svg', '.dev-flow/2026-12-07-compare-cdfx-reports/inc-2b/evidence/mutant_runner.py', '.dev-flow/2026-12-07-compare-cdfx-reports/inc-3/evidence/green-inc3.txt']
+E       assert ['.dev-flow/2...or name', ...] == []
+E         
+E         Left contains 508 more items, first extra item: '.dev-flow/2026-12-07-compare-cdfx-reports/PLAN.md: operator name'
+E         Use -v to get more diff
+
+tests/test_ci_green_inc4_records_privacy.py:163: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_9_home_path_of_the_login_account_is_one_hit
+PASSED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_9_pytest_temp_folder_of_the_login_account_is_one_hit
+PASSED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_9_both_path_forms_of_the_wsl_account_are_hits
+PASSED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_9_allowed_forms_are_not_hits
+PASSED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_9_binary_and_non_utf8_files_are_skipped
+PASSED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_10_operator_name_and_host_name_are_hits
+PASSED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_9_only_files_git_tracks_are_swept
+PASSED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_9_names_are_not_read_from_home
+PASSED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_10_runner_and_wsl_account_are_never_bare_names
+PASSED tests/test_import_census.py::test_tc654_format_census_and_shim_identity
+PASSED tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete
+PASSED tests/test_b103_copy_quit_dialog.py::test_r_dlg_14_101_copy_quit_has_reachable_shared_opener
+PASSED tests/test_import_census.py::test_tc653_safe_text_import_census
+FAILED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_9_records_folder_holds_no_operator_home_or_temp_path
+FAILED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_10_records_folder_holds_no_operator_name
+2 failed, 13 passed in 12.98s
+exit=1

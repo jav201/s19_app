@@ -1,0 +1,16 @@
+mutant-run: 5 mutant(s)
+R-DLG.14: KILLED
+    1 failed, 14 passed in 7.32s
+
+R-HYG.7: KILLED
+    1 failed, 14 passed in 7.64s
+
+R-HYG.8: KILLED
+    1 failed, 14 passed in 7.31s
+
+R-HYG.9: KILLED
+    1 failed, 14 passed in 7.31s
+
+R-HYG.10: KILLED
+    1 failed, 14 passed in 7.32s
+

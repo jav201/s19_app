@@ -4,7 +4,7 @@
 - **Branch:** `feat/compare-and-cdfx`
 - **Product base commit:** `b5ebdb0dbe5cacaee324c62f8387a90d4da3a2e9`
 - **Code-Wire version:** `b6cd30d62bf46abbe2f9375e8c04b296f1eeaf05` (v3.2)
-- **Test interpreter:** `/home/javiergranados/miniforge3/envs/deskenv/bin/python`
+- **Test interpreter:** `<home>/miniforge3/envs/deskenv/bin/python`
 - **Frozen engine paths (never modified):** `s19_app/core.py`, `s19_app/hexfile.py`, `s19_app/range_index.py`, `s19_app/validation/`, `s19_app/tui/a2l.py`, `s19_app/tui/mac.py`, `s19_app/tui/color_policy.py`
 
 ## Commission & UI Prototype Verdicts

@@ -1,4 +1,4 @@
-/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+<home>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
@@ -52,20 +52,20 @@ E     Skipping 41 identical leading characters in diff, use -v to show
 E     - config is not valid JSON: nesting too deep
 E     + config is structurally invalid: field 'init' is not a number: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[…
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0 workarea=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea
+INFO     s19tui:core.py:489 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-290/test_r_crc_config_001_11_10_op0 workarea=/tmp/pytest-of-<user>/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/k.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/k.s19
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-290/test_r_crc_config_001_11_10_op0/k.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-290/test_r_crc_config_001_11_10_op0/k.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=k.s19 elapsed=0.001s
-WARNING  s19tui:file_load.py:642 Recent sources not updated: '/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/k.s19'
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '/tmp/pytest-of-<user>/pytest-290/test_r_crc_config_001_11_10_op0/k.s19'
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 size_bytes=51 copy_seconds=0.001
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 size_bytes=51 copy_seconds=0.001
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=k.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=k.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 suffix=.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 suffix=.s19
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=k.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 addresses=9 range_count=1 range_bytes=9 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 addresses=9 range_count=1 range_bytes=9 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=k.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=k.s19 elapsed=0.016s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=k.s19 file_type=s19
@@ -86,7 +86,7 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
 INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=k.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=k.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 file_type=s19 elapsed_seconds=0.119 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-290/test_r_crc_config_001_11_10_op0/.s19tool/workarea/temp/k.s19 file_type=s19 elapsed_seconds=0.119 has_mac=False precomputed=True
 INFO     s19tui:projects.py:292 Operations view action. options=['crc', 'extract', 'split_by_segment']
 INFO     s19tui:screens.py:3911 OperationsScreen executing operation: crc
 INFO     s19tui:screens.py:3946 OperationsScreen CRC config error: ["CRC config is structurally invalid: field 'init' is not a number: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[…"]

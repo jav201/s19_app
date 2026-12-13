@@ -1,9 +1,9 @@
-/home/jav201/s19fix3/s19_app/__init__.py 3.12.7 | packaged by Anaconda, Inc. | (main, Oct  4 2024, 13:27:36) [GCC 11.2.0]
+<home>/s19fix3/s19_app/__init__.py 3.12.7 | packaged by Anaconda, Inc. | (main, Oct  4 2024, 13:27:36) [GCC 11.2.0]
 F                                                                        [100%]
 =================================== FAILURES ===================================
 ________________ test_at_b100_17_parse_half_case06_a2l_by_keys _________________
 
-tmp_path = PosixPath('/tmp/pytest-of-jav201/pytest-27/test_at_b100_17_parse_half_cas0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-27/test_at_b100_17_parse_half_cas0')
 
     def test_at_b100_17_parse_half_case06_a2l_by_keys(tmp_path: Path) -> None:
         """AT-B100-17 parse half, LLR-177.5, LLR-176.4: the engineer types the

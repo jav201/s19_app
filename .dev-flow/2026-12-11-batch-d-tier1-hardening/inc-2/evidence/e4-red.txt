@@ -1,4 +1,4 @@
-/home/javiergranados/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+<home>/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
@@ -6,7 +6,7 @@ FFFFFFF                                                                  [100%]
 =================================== FAILURES ===================================
 _ test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls __
 
-tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-897/test_r_bd_5_patch_inspector_ex0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-897/test_r_bd_5_patch_inspector_ex0')
 
     def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
         tmp_path: Path,
@@ -179,7 +179,7 @@ E       assert '#patch_editor_panel #patch_inspector.-expanded' in ''
 tests/test_batch_d_inc2_hardening.py:314: AssertionError
 ___________ test_at088b_every_render_sink_renders_hostile_literally ____________
 
-tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-897/test_at088b_every_render_sink_0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-897/test_at088b_every_render_sink_0')
 
     def test_at088b_every_render_sink_renders_hostile_literally(tmp_path: Path) -> None:
         """AT-088b (black-box, US-088, C-17): a hostile bracket/ANSI payload placed
@@ -296,12 +296,12 @@ E        +    where <built-in method count of str object at 0x5b84e1c33600> = ' 
 
 tests/test_flow_builder_render.py:458: AssertionError
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-897/test_at088b_every_render_sink_0 workarea=/tmp/pytest-of-javiergranados/pytest-897/test_at088b_every_render_sink_0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-897/test_at088b_every_render_sink_0 workarea=/tmp/pytest-of-<user>/pytest-897/test_at088b_every_render_sink_0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 ________________ test_at_b94_03_expanded_editor_primary_surface ________________
 
-tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-897/test_at_b94_03_expanded_editor0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-897/test_at_b94_03_expanded_editor0')
 
     def test_at_b94_03_expanded_editor_primary_surface(tmp_path: Path) -> None:
         """AT-B94-03 — table and editor on sequential tabs; reachable at 80x24.
@@ -355,12 +355,12 @@ E       assert False
 
 tests/test_tui_patch_editor_b94.py:234: AssertionError
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-897/test_at_b94_03_expanded_editor0 workarea=/tmp/pytest-of-javiergranados/pytest-897/test_at_b94_03_expanded_editor0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-897/test_at_b94_03_expanded_editor0 workarea=/tmp/pytest-of-<user>/pytest-897/test_at_b94_03_expanded_editor0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
 ____________________ test_r_fb_save_8_1_refused_home_status ____________________
 
-tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-897/test_r_fb_save_8_1_refused_hom0')
 
     def test_r_fb_save_8_1_refused_home_status(tmp_path: Path) -> None:
         """R-FB-SAVE.8 (case /1): with ``flows/`` replaced by a link to a folder
@@ -402,12 +402,12 @@ E         - Flow not saved - the project's flows folder is a link or is outside 
 
 tests/test_b101_flow_names_ui.py:443: AssertionError
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0 workarea=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-897/test_r_fb_save_8_1_refused_hom0 workarea=/tmp/pytest-of-<user>/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
 INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
@@ -422,11 +422,11 @@ INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done ro
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
 INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
 INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=11
-INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=/tmp/pytest-of-<user>/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea/proj1/prg.s19 mac=None
 INFO     s19tui:workspace_view.py:334 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.463 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-897/test_r_fb_save_8_1_refused_hom0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.463 has_mac=False precomputed=True
 =========================== short test summary info ============================
 FAILED tests/test_batch_d_inc2_hardening.py::test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls
 FAILED tests/test_batch_d_inc2_hardening.py::test_r_bd_6_v2_button_homes_and_chip_guards_remain_active
