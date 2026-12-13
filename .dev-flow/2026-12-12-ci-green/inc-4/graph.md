@@ -29,8 +29,8 @@ MEASURED_SAFE_TEXT_CONSUMERS
 req: R-HYG.7
 in: set[str] measured
 out: set[str] pinned
-func: the declared safe-text consumer set; two modules are added with a comment citing R-CDFX-EXP.17 (`cdfx_export_modal`, `62661e616`) and R-FULL-CMP.22 (`full_cal_compare`, `aa0c4537b`), each importing the name at its module top; the set-equality assertion is kept, so drift either way still fails
-examples: (T-4) measured 33 importers of `s19_app.utils.safe_text` -> pinned 33, extra `[]`, missing `[]` (base: pinned 31, extra `['s19_app.tui.screens_directionb.cdfx_export_modal', 's19_app.tui.screens_directionb.full_cal_compare']`)
+func: the declared safe-text consumer set; three modules are added with a comment citing R-CDFX-EXP.17 (`cdfx_export_modal`, `62661e616`), R-FULL-CMP.22 (`full_cal_compare`, `aa0c4537b`) and R-CHIP-001.25 (`open_folder_chip`, CI-green inc-3 E5), each importing the name at its module top; the set-equality assertion is kept, so drift either way still fails
+examples: (T-4) measured 34 importers of `s19_app.utils.safe_text` -> pinned 34, extra `[]`, missing `[]` (base: pinned 31, extra `['s19_app.tui.open_folder_chip', 's19_app.tui.screens_directionb.cdfx_export_modal', 's19_app.tui.screens_directionb.full_cal_compare']`)
 examples: (T-5) a mutant that removes `from ...utils import safe_text` from `full_cal_compare` -> missing `['s19_app.tui.screens_directionb.full_cal_compare']`, census fails
 module: tests/test_import_census.py
 
