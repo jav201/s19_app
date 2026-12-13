@@ -14,7 +14,7 @@ from typing import Optional, Sequence
 
 from rich.text import Text
 
-from .a2l_definition import Decoded, Definition, Encoded, Refusal
+from .a2l_definition import Decoded, Definition, Encoded, Refusal, _parse_number_text
 from .definition_bench import (
     BenchState,
     BenchValues,
@@ -522,7 +522,7 @@ def _percent_part(row: SheetRow, delta: float) -> str:
     span = upper - lower
     if not (math.isfinite(lower) and math.isfinite(upper) and math.isfinite(span) and span > 0):
         return ""
-    percent = 100 * delta / span
+    percent = delta / span * 100
     if not math.isfinite(percent):
         return ""
     return f" ({_signed_delta(round(percent, 1))}% of range)"
@@ -570,11 +570,14 @@ def _scalar_delta_lines(row: SheetRow, pending: Optional[str], preview: Optional
 
 
 def _parse_cell(text: object) -> Optional[float]:
-    """The number a bench-edit text parses to, or None for a text that is not a number."""
-    try:
-        return float(text)
-    except (TypeError, ValueError):
+    """The number a bench-edit text parses to under the encoder's number-text
+    grammar (R-A2L-DEF.40: ASCII digits, an optional point and exponent; the
+    text trimmed of spaces as the encoder trims it), or None for any other text
+    — ``nan``, ``inf``, ``1_000`` and other digit scripts included, so the
+    cursor line refuses exactly what the encoder refuses (E5 F-17)."""
+    if not isinstance(text, str):
         return None
+    return _parse_number_text(text.strip(" "))
 
 
 def _cell_differs(current: float, new: float) -> bool:

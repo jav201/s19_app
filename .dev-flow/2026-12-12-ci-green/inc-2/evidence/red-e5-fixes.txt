@@ -1,0 +1,7 @@
+commit: c22b90835 + uncommitted E5 tests, product unchanged
+FAILED tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_9_an_edit_the_encoder_refuses_is_refused_on_the_cursor_line[inf]
+FAILED tests/test_ci_green_inc2_g1.py::test_r_pe_def_26_the_percent_survives_a_delta_whose_hundredfold_overflows
+FAILED tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_9_an_edit_the_encoder_refuses_is_refused_on_the_cursor_line[underscore]
+FAILED tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_9_an_edit_the_encoder_refuses_is_refused_on_the_cursor_line[nan]
+FAILED tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_9_an_edit_the_encoder_refuses_is_refused_on_the_cursor_line[arabic_digits]
+5 failed in 0.67s

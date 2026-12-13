@@ -110,3 +110,12 @@ R-PE-BENCH.16.4: KILLED
 R-PE-BENCH.16.5: KILLED
     7 failed, 217 passed in 156.41s (0:02:36)
 
+R-PE-DEF.26: KILLED
+    9 failed, 220 passed in 149.99s (0:02:29)
+
+R-PE-DEF.77: KILLED
+    1 failed, 228 passed in 158.29s (0:02:38)
+
+R-PE-BENCH.16.9: KILLED
+    5 failed, 224 passed in 149.11s (0:02:29)
+

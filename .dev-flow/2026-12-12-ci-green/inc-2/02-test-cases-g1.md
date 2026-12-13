@@ -9,6 +9,7 @@
 | R-PE-DEF.26/5 | FLOAT64 0 to 1e300: `Δ +1e+300` | `tests/test_ci_green_inc2_g1.py::test_r_pe_def_26_float64_bounded_and_signed_zero` | full |
 | R-PE-DEF.26/6 | 0.0 staged as -0.0, limits 0 and 10: `Δ +0 (+0% of range)` | `tests/test_ci_green_inc2_g1.py::test_r_pe_def_26_float64_bounded_and_signed_zero` | full |
 | R-PE-DEF.26/7 | text row erased to empty in the sheet: pane `Δ <n> chars` (pane form of the 24_4 id) | `tests/test_b103_inc8_s2_sheet_rows.py::test_r_pe_def_24_4_a_text_row_erased_to_empty_is_pending` | full |
+| R-PE-DEF.26/8 | FLOAT64 0 to 1e307, limits 0 and 1e308: `Δ +1e+307 (+10% of range)` [E5 F-19: 100 times the delta overflows] | `tests/test_ci_green_inc2_g1.py::test_r_pe_def_26_the_percent_survives_a_delta_whose_hundredfold_overflows` | full |
 | R-PE-DEF.27/1 | formula `abc`, current 10: `✗ refused` bold RED | `tests/test_ci_green_inc2_g1.py::test_r_pe_def_27_a_refused_preview_shows_the_refused_line_in_bold_red[ten]` | full |
 | R-PE-DEF.27/2 | formula `abc`, current NaN: `✗ refused` bold RED | `tests/test_ci_green_inc2_g1.py::test_r_pe_def_27_a_refused_preview_shows_the_refused_line_in_bold_red[nan]` | full |
 | R-PE-DEF.27/3 | formula `abc`, no current value: `✗ refused` bold RED | `tests/test_ci_green_inc2_g1.py::test_r_pe_def_27_a_refused_preview_shows_the_refused_line_in_bold_red[absent]` | full |
@@ -69,7 +70,7 @@
 | R-PE-BENCH.16.1/4 | point 0 of NaN, no edit: `Δ cell [0] unchanged` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_1_unchanged_cursor_cells` | full |
 | R-PE-BENCH.16.1/5 | point 3 of 0.05 edited to 0.072: `Δ cell [3] 0.05 → 0.072  +0.022` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_1_cell_numbers_below_one[small]` | full |
 | R-PE-BENCH.16.1/6 | point 3 of 0 edited to 0.00001: `Δ cell [3] 0 → 1e-05  +1e-05` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_1_cell_numbers_below_one[zero]` | full |
-| R-PE-BENCH.16.1/7 | point 0 of 24.6913 at 2 decimals edited to `24.69`: `Δ cell [0] 24.7 → 24.7  -0.0013` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_1_cell_numbers_below_one[decimals]` | full |
+| R-PE-BENCH.16.1/7 | point 0 of 24.6913 at 2 decimals edited to `24.69`: `Δ cell [0] 24.7 → 24.7  -0.0013` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_1_cell_numbers_below_one[decimals]` | partial |
 | R-PE-BENCH.16.2/1 | point 0 of NaN edited to 5: `Δ cell [0] n/a — current is NaN` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_2_nan_current_with_an_edit` | full |
 | R-PE-BENCH.16.3/1 | map cell x1 y2 infinite, edit 5: `Δ cell [x1,y2] n/a — not finite` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_3_not_finite_cursor_cells[map_inf]` | full |
 | R-PE-BENCH.16.3/2 | FLOAT64 point 1 of -1.7e308 edited to 1.7e308: `Δ cell [1] n/a — not finite` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_3_not_finite_cursor_cells[curve_overflow]` | full |
@@ -80,7 +81,7 @@
 | R-PE-BENCH.16.4/5 | raw entry over VAL_BLK while not selected, then selected: pane summary ends `staged` (pane form of the 25_3 id) | `tests/test_b103_inc9_w_mutants.py::test_r_pe_bench_25_3_a_raw_entry_over_a_row_that_is_not_selected_gives_it_a_staged_delta` | full |
 | R-PE-BENCH.16.5/1 | point 2 edited 24691 to 1200: `max \|Δ\| 23.5k · 1 pending` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_1_cursor_lines_of_an_edit_and_of_the_staged_value` | full |
 | R-PE-BENCH.16.5/2 | point 3 edited 0.05 to 0.072: `max \|Δ\| 0.022 · 1 pending` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_1_cell_numbers_below_one[small]` | full |
-| R-PE-BENCH.16.5/3 | point 0 of 24.6913 edited to `24.69`: `max \|Δ\| 0.0013 · 1 pending` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_1_cell_numbers_below_one[decimals]` | full |
+| R-PE-BENCH.16.5/3 | point 0 of 24.6913 edited to `24.69`: `max \|Δ\| 0.0013 · 1 pending` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_1_cell_numbers_below_one[decimals]` | partial |
 | R-PE-BENCH.16.5/4 | VAL_BLK set 10: pane `max \|Δ\| <v> · 1 pending` (pane form of the 15_16_18 id) | `tests/test_b103_inc9_w_stage.py::test_r_pe_bench_15_16_18_the_painted_row_shows_mark_new_count_and_delta_after_an_apply_and_a_stage` | full |
 | R-PE-BENCH.16.5/5 | CURVE_DEF_0002 point 2 set to 1200 on screen: pane summary `· 1 pending` | `tests/test_ci_green_inc2_g1.py::test_r_pe_def_120_a_curve_with_a_pending_edit_shows_cursor_then_summary` | full |
 | R-PE-BENCH.16.6/1 | only edited point has a NaN current: `max \|Δ\| n/a · 1 pending` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_2_nan_current_with_an_edit` | full |
@@ -89,5 +90,9 @@
 | R-PE-BENCH.16.8/1 | bench row held in its decode: no Delta line | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_8_no_line_before_the_values_are_decoded` | full |
 | R-PE-BENCH.16.8/2 | staged row whose staged decode has not landed: no Delta line | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_8_no_line_before_the_values_are_decoded` | full |
 | R-PE-BENCH.16.9/1 | point 2 edited to `abc`: `Δ cell [2] ✗ refused` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_7_and_16_9_a_refused_edit` | full |
+| R-PE-BENCH.16.9/2 | point 2 edited to `nan`: `Δ cell [2] ✗ refused` [E5 F-17] | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_9_an_edit_the_encoder_refuses_is_refused_on_the_cursor_line[nan]` | full |
+| R-PE-BENCH.16.9/3 | point 2 edited to `inf`: `Δ cell [2] ✗ refused` [E5 F-17] | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_9_an_edit_the_encoder_refuses_is_refused_on_the_cursor_line[inf]` | full |
+| R-PE-BENCH.16.9/4 | point 2 edited to `1_000`: `Δ cell [2] ✗ refused` [E5 F-17] | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_9_an_edit_the_encoder_refuses_is_refused_on_the_cursor_line[underscore]` | full |
+| R-PE-BENCH.16.9/5 | point 2 edited to `two Arabic-Indic digits`: `Δ cell [2] ✗ refused` [E5 F-17] | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_9_an_edit_the_encoder_refuses_is_refused_on_the_cursor_line[arabic_digits]` | full |
 | R-PE-BENCH.16.10/1 | point outside the image edited to 5: `Δ cell [4] n/a — no current value` [stand-in missing element: I-2 refuses a whole record with a byte outside the image] | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_10_no_current_value_cursor_cells[outside_image]` | partial |
 | R-PE-BENCH.16.10/2 | text element edited to 5: `Δ cell [4] n/a — no current value` | `tests/test_ci_green_inc2_g1.py::test_r_pe_bench_16_10_no_current_value_cursor_cells[text_element]` | full |

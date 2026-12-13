@@ -301,6 +301,15 @@ def test_r_pe_def_77_the_delta_line_drops_the_percent_without_a_usable_span(case
     assert plains(lines_of(row)) == [f"{DELTA} {signed(12.0 - 10.0)}"]
 
 
+def test_r_pe_def_26_the_percent_survives_a_delta_whose_hundredfold_overflows(case):
+    """R-PE-DEF.26/8 (E5 F-19): FLOAT64 limits 0 and 1e308, current 0, staged 1e307: the span and the percent are
+    finite, so the line keeps its percent `(+10% of range)` even though 100 times the delta overflows."""
+    d = dataclasses.replace(case.defs["F64W"], limits=Limits(0.0, 1e308, "0", "1e308"))
+    row, _, _ = scalar(case, "F64W", current=f64(0.0), staged=f64(1e307), definition=d)
+    percent = signed(round(1e307 / 1e308 * 100, 1))
+    assert plains(lines_of(row)) == [f"{DELTA} {signed(1e307)} ({percent}% of range)"], plains(lines_of(row))
+
+
 def test_r_pe_def_118_a_nan_current_staged(case):
     """R-PE-DEF.118/1: erased FLOAT32 (current NaN) staged at 25.5 shows the current-is-NaN line, in the staged
     style (R-PE-DEF.98)."""
@@ -472,6 +481,18 @@ def test_r_pe_bench_16_7_and_16_9_a_refused_edit(case):
     got = lines_of(row, None, None, state)
     assert plains(got) == [f"{DELTA} cell [2] {REFUSED}", REFUSED], plains(got)
     assert all(is_tone(line, RED) for line in got), [tones(line) for line in got]
+
+
+@pytest.mark.parametrize("text", ["nan", "inf", "1_000", "\u0661\u0662"], ids=["nan", "inf", "underscore", "arabic_digits"])
+def test_r_pe_bench_16_9_an_edit_the_encoder_refuses_is_refused_on_the_cursor_line(case, text):
+    """R-PE-BENCH.16.9/2-5 (E5 F-17): curve point 2 edited to a text Python's float() reads but the number-text
+    grammar of R-A2L-DEF.40 refuses (`nan`, `inf`, `1_000`, Arabic-Indic digits): the encoder refuses the preview, and
+    the cursor line says `Δ cell [2] ✗ refused`, never a numeric delta or the not-finite form."""
+    image = curve_image(case, "CU16", [10, 20, POINT2, 40, 50], lambda v: u16(int(v)))
+    row, state = bench(case, "CU16", image, edit={(2,): text}, cursor=(2, 0))
+    assert isinstance(state.preview, Refusal), state.preview
+    got = plains(lines_of(row, None, None, state))
+    assert got == [f"{DELTA} cell [2] {REFUSED}", REFUSED], got
 
 
 def test_r_pe_bench_16_8_no_line_before_the_values_are_decoded(case):

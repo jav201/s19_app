@@ -66,7 +66,7 @@ _REFUSED_SCALAR = "        return [Text(_REFUSED_LINE, style=_REFUSED_STYLE)]"
 _TONE = "    tone = _tone(row, is_pending, preview) or DGRAY"
 _NOTHING = '        return [Text(f"{_DELTA} — nothing new on this row", style=DGRAY)]'
 _SPAN = ("    if not (math.isfinite(lower) and math.isfinite(upper) and math.isfinite(span) and span > 0):\n"
-         '        return ""\n    percent = 100 * delta / span')
+         '        return ""\n    percent = delta / span * 100')
 _DELTA_PANE = (
     "            yield delta\n"
     '            with Horizontal(classes="v2-field-row"):\n'
