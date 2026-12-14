@@ -1,0 +1,10 @@
+# C-5b R-U1.10, fixed tree (C-5b applied), starved: taskset -c 0 shared with 3 busy loops, CI=true, 2026-12-14T04:04:13Z
+# RED on base: see c5-red-green-starved.txt (R-U1.10, base f063c0f6b, 3 of 3 failed)
+fixed, starved, round 1: 1 passed in 37.22s 
+
+fixed, starved, round 2: 1 passed in 37.67s 
+
+fixed, starved, round 3: 1 passed in 37.44s 
+
+negative control (styles.tcss .map-region-row:focus rule removed), starved: E       AssertionError: Direct focus deltas failed: {'RegionRow': False, '#memory_map_panel': True, '#mac_records_list': True, '#hex_scroll': True, '#a2l_scroll': True, '#alt_hex_scroll': True, '#mac_
+

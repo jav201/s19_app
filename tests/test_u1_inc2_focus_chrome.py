@@ -15,6 +15,8 @@ from textual.app import App, ComposeResult
 from textual.widgets import Button, HelpPanel, Input, Static
 from textual.widgets.input import Selection
 
+from tests.support.timing import wait_until
+
 from s19_app.tui.a2l_label_list import AddNameInput, LabelSuggestBox, ListAwareFilterInput
 from s19_app.tui.a2l_parameter_picker import ListFilterInput
 from s19_app.tui.app import S19TuiApp
@@ -661,6 +663,19 @@ def test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls(tmp_path: Pat
             app.action_show_screen("map")
             await pilot.pause(0.14)
             rr = list(app.query(".map-region-row"))[0]
+            # Wait for the map's deferred auto-focus to settle (LLR-116.5 / the
+            # post-layout re-assert hook) before measuring the focus delta: the
+            # row is focused while its region is still 0, and the re-assert can
+            # re-focus it after a blur that lands in that window. Under a
+            # starved event loop the fixed 0.14 s pause is not enough, so the
+            # blur in ``_check_delta`` is undone and the capture is focused on
+            # both sides (no delta).
+            await wait_until(
+                pilot,
+                lambda: rr.region.area > 0,
+                f"map region row never laid out (region={rr.region})",
+            )
+            await pilot.pause()
             rr_delta, rr_fg_u, rr_fg_f = await _check_delta(app, pilot, rr)
             direct_deltas["RegionRow"] = rr_delta
             mmp_d, _, _ = await _check_delta(app, pilot, app.query_one("#memory_map_panel"))
