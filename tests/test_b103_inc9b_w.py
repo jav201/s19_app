@@ -384,8 +384,11 @@ def test_r_pe_bench_95_2_summaries_of_a_page_turn_are_not_busy_jobs(tmp_path, de
             sheet.show_page(page, describe_definitions(page, a2l), a2l, image)
             await wait_for(pilot, gate.entered.is_set, "a summary of the new page held", 20)
             start = time.monotonic()
-            while time.monotonic() < start + 1.0:
-                seen.append((time.monotonic() - start, top_row(app), border_hex(app)))
+            while True:  # the last sample is taken at or after 1 s, the summaries still gated (ci-green C-5)
+                at = time.monotonic() - start
+                seen.append((at, top_row(app), border_hex(app)))
+                if at >= 1.0:
+                    break
                 await pilot.pause(0.01)
             return seen, gate.running
         finally:
@@ -393,7 +396,10 @@ def test_r_pe_bench_95_2_summaries_of_a_page_turn_are_not_busy_jobs(tmp_path, de
 
     seen, running = run(tmp_path, defc_dir, body)
     assert running >= 1, "no summary was running during the observation"
-    assert len(seen) >= 8, f"only {len(seen)} polls in 1 s"
+    # The observation is valid when it reaches past the grace with the summaries still gated: the loop above ends
+    # with a sample at or after 1 s, so a persisting cue cannot be missed however few polls a loaded runner allows
+    # (a poll count measured the test's own loop: "only 5 polls in 1 s" on CI, ci-green C-5).
+    assert seen[-1][0] >= 1.0, f"the observation ended at {seen[-1][0]:.2f} s, before the end of the 1 s gated window"
     for at, row, colour in seen:
         assert "BUSY" not in row and IDLE_TITLE in row and colour != BUSY_HEX, (
             f"cue painted {at:.3f} s into a page turn's gated summaries: {row!r}, corner {colour}"

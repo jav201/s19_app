@@ -1,0 +1,11 @@
+# C-5 b100 save race on fix/ci-green + C-5 b100 helpers: same selection and load, 5 rounds
+=== ROUND 1
+54 passed, 2 skipped in 191.04s (0:03:11)
+=== ROUND 2
+54 passed, 2 skipped in 197.09s (0:03:17)
+=== ROUND 3
+54 passed, 2 skipped in 190.94s (0:03:10)
+=== ROUND 4
+54 passed, 2 skipped in 185.96s (0:03:05)
+=== ROUND 5
+54 passed, 2 skipped in 192.36s (0:03:12)

@@ -81,6 +81,7 @@ from tests.support import b100_save_dialog as sd
 from tests.support.b100_workers import settle_workers
 from tests.support.b103_inc8_p import click_visible, show_tab
 from tests.support.timing import report_margin
+from tests.support.timing import wait_until
 from tests.support import package_source as ps
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -180,6 +181,17 @@ def _save_project_from(base: Path, name: str, sources: list) -> Path:
                     await pilot.pause()
                 else:
                     raise AssertionError(f"the load of {path.name} did not land")
+            # CI-green: the load's ``done()`` gate reads ``current_file``,
+            # which the install sets before the ``file_load`` busy run ends
+            # (its ``end_busy`` is deferred through ``call_after_refresh``).
+            # On a slow runner the Save issued right here is refused with
+            # "Request refused while busy: Loading …", so wait for the load
+            # to finish before saving.
+            await wait_until(
+                pilot,
+                lambda: not app._busy.runs,
+                "the load to finish before the save",
+            )
             app._handle_save_dialog(SaveProjectPayload(parent_folder=str(app.workarea), project_name=name))
             for _ in range(400):
                 if app.current_project is not None and app.current_project.casefold() == name.casefold():

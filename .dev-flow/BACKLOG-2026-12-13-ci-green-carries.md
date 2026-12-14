@@ -22,6 +22,8 @@
 | inc-3 F-14 | Folder opener: add `start_new_session=True` on POSIX (R-CHIP-001.21), with a session-id test | same |
 | inc-3 F-15 | No product path closes a project: retire R-CHIP-001.5 or name the event; R-CHIP-001.5/1 stays partial | same |
 | inc-3 E5 note | Two older `Path.exists()` crash routes (`update_project_labels`, the Reports chip's mount) re-raise EACCES/EIO | `inc-3/04-validation.md` |
+| C-5 focus | **OPEN, pre-existing.** R-U1.10: under load, a focused `.map-region-row` never paints its `:focus` look (`bold underline`, `$odd-row`). The row is focused, `:focus` is set and the style resolved, yet its strips stay unchanged in 10 s, even after `refresh()`. Possibly a real defect, a focus cue missing under load. Diagnosis in progress. | `2026-12-12-ci-green/05-corrections.md` C-5 |
+| C-5 timer hop | R-PE-BENCH.100/1: a decode/preview result restores the idle look only on the next 0.1 s `_busy_tick`. Calling `_busy_tick()` at the end of `_job_done` (as `record_done` does) measured 0.10 s → 0.04 s. Not taken at C-5 for want of a RED. | same |
 
 ## Code lane — tests and CI
 

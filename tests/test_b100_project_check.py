@@ -1920,6 +1920,16 @@ async def _reopen_and_read(base: Path, size: tuple) -> tuple:
             await pilot.pause()
         await _open_panel_through_the_dialog(pilot, app)
         text = await projects.read_load_result_panel(pilot, app)
+        # CI-green: the Load-result panel is laid out before the project
+        # load's ``end_busy`` paints the summary line (it is deferred
+        # through ``call_after_refresh``); on a slow runner reading the log
+        # line here still sees "Loaded firmware.s19 (S19 only)". Wait for
+        # the load's summary outcome before reading it.
+        await wait_until(
+            pilot,
+            lambda: "project_load" not in app._busy.runs,
+            "the project load summary line",
+        )
         line = _log_line_4(app)
         painted_log = [str(app.query_one(f"#log_line_{i}", Label).render()) for i in (1, 2, 3, 4)]
         await pilot.press("escape")

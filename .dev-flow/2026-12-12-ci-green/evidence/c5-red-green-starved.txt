@@ -1,0 +1,51 @@
+# C-5 RED vs GREEN under starvation (taskset -c 0 shared with 3 busy loops, CI=true), 2026-12-14T03:13:10Z
+== tree: base f063c0f6b
+test_r_pe_bench_98_2_the_stepped_stage_writes_the_base_bytes_and_yields_between_write_and_refresh round 1: E       AssertionError: the ledger already held 1 row(s) when the entry appeared: the write and the refresh ran in one call E       assert 1 == 0 
+
+test_r_pe_bench_98_2_the_stepped_stage_writes_the_base_bytes_and_yields_between_write_and_refresh round 2: E       AssertionError: the ledger already held 1 row(s) when the entry appeared: the write and the refresh ran in one call E       assert 1 == 0 
+
+test_r_pe_bench_98_2_the_stepped_stage_writes_the_base_bytes_and_yields_between_write_and_refresh round 3: E       AssertionError: the ledger already held 1 row(s) when the entry appeared: the write and the refresh ran in one call E       assert 1 == 0 
+
+test_r_pe_bench_95_2_summaries_of_a_page_turn_are_not_busy_jobs round 1: E       AssertionError: only 5 polls in 1 s E       assert 5 >= 8 
+
+test_r_pe_bench_95_2_summaries_of_a_page_turn_are_not_busy_jobs round 2: E       AssertionError: only 3 polls in 1 s E       assert 3 >= 8 
+
+test_r_pe_bench_95_2_summaries_of_a_page_turn_are_not_busy_jobs round 3: E       AssertionError: only 3 polls in 1 s E       assert 3 >= 8 
+
+test_r024_initial_busy_refusal[R-A2L-REFRESH.024/1] round 1: 1 passed in 9.38s 
+
+test_r024_initial_busy_refusal[R-A2L-REFRESH.024/1] round 2: 1 passed in 9.29s 
+
+test_r024_initial_busy_refusal[R-A2L-REFRESH.024/1] round 3: 1 passed in 9.75s 
+
+test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls round 1: E       AssertionError: Direct focus deltas failed: {'RegionRow': False, '#memory_map_panel': True, '#mac_records_list': True, '#hex_scroll': True, '#a2l_scroll': True, '#alt_hex_scroll': True, '#mac_hex_scroll': True, '
+
+test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls round 2: E       AssertionError: Direct focus deltas failed: {'RegionRow': False, '#memory_map_panel': True, '#mac_records_list': True, '#hex_scroll': True, '#a2l_scroll': True, '#alt_hex_scroll': True, '#mac_hex_scroll': True, '
+
+test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls round 3: E       AssertionError: Direct focus deltas failed: {'RegionRow': False, '#memory_map_panel': True, '#mac_records_list': True, '#hex_scroll': True, '#a2l_scroll': True, '#alt_hex_scroll': True, '#mac_hex_scroll': True, '
+
+== tree: fixed (C-5)
+test_r_pe_bench_98_2_the_stepped_stage_writes_the_base_bytes_and_yields_between_write_and_refresh round 1: 1 passed in 20.53s 
+
+test_r_pe_bench_98_2_the_stepped_stage_writes_the_base_bytes_and_yields_between_write_and_refresh round 2: 1 passed in 21.02s 
+
+test_r_pe_bench_98_2_the_stepped_stage_writes_the_base_bytes_and_yields_between_write_and_refresh round 3: 1 passed in 21.71s 
+
+test_r_pe_bench_95_2_summaries_of_a_page_turn_are_not_busy_jobs round 1: 1 passed in 14.93s 
+
+test_r_pe_bench_95_2_summaries_of_a_page_turn_are_not_busy_jobs round 2: 1 passed in 14.99s 
+
+test_r_pe_bench_95_2_summaries_of_a_page_turn_are_not_busy_jobs round 3: 1 passed in 14.86s 
+
+test_r024_initial_busy_refusal[R-A2L-REFRESH.024/1] round 1: 1 passed in 8.72s 
+
+test_r024_initial_busy_refusal[R-A2L-REFRESH.024/1] round 2: 1 passed in 8.57s 
+
+test_r024_initial_busy_refusal[R-A2L-REFRESH.024/1] round 3: 1 passed in 9.06s 
+
+test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls round 1: E       AssertionError: Direct focus deltas failed: {'RegionRow': False, '#memory_map_panel': True, '#mac_records_list': True, '#hex_scroll': True, '#a2l_scroll': True, '#alt_hex_scroll': True, '#mac_hex_scroll': True, '
+
+test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls round 2: E       AssertionError: Direct focus deltas failed: {'RegionRow': False, '#memory_map_panel': True, '#mac_records_list': True, '#hex_scroll': True, '#a2l_scroll': True, '#alt_hex_scroll': True, '#mac_hex_scroll': True, '
+
+test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls round 3: E       AssertionError: Direct focus deltas failed: {'RegionRow': False, '#memory_map_panel': True, '#mac_records_list': True, '#hex_scroll': True, '#a2l_scroll': True, '#alt_hex_scroll': True, '#mac_hex_scroll': True, '
+

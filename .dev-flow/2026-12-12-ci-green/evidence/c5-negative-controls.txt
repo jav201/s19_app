@@ -1,0 +1,11 @@
+# C-5 negative controls (copy of the fixed tree), 2026-12-14T03:23:16Z
+== mutant M98 (patch.py: set_timer(STEP_GAP_S, run) -> run(index)): both must FAIL
+test_b103_inc9b_s.py: E       AssertionError: the ledger already held 1 row(s) when the entry appeared: the write and the refresh ran in one call E       assert 1 == 0 
+
+test_b103_inc9b_s_PRE.py: E       AssertionError: the ledger already held 1 row(s) when the entry appeared: the write and the refresh ran in one call E       assert 1 == 0 
+
+== mutant M95 (bench_sheet.py: page-turn summaries counted as busy jobs, asked, timer resumed): both must FAIL
+test_b103_inc9b_w.py: E           AssertionError: cue painted 0.208 s into a page turn's gated summaries: '╭─ STAGING SHEET   ◐ BUSY · summary VAL_BLK_DEF_0001 · 0.3 s · keys still work  ───────────────────────────────────
+
+test_b103_inc9b_w_PRE.py: E           AssertionError: cue painted 0.167 s into a page turn's gated summaries: '╭─ STAGING SHEET   ◐ BUSY · summary VAL_BLK_DEF_0001 · 0.2 s · keys still work  ───────────────────────────────────
+

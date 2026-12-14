@@ -69,6 +69,26 @@ Three canon rows changed while folding the batch into `REQUIREMENTS.md`. The bat
 
 Files: `REQUIREMENTS.md`.
 
+## C-5 · PR #217 CI run 49134999707: 10 failures: 8 fixed, 1 ruled, 1 open
+
+- **Failure:** PR CI on `f063c0f6b`. All 4 `tui-ci` shards failed: 9 tests in lane 1, plus 1 in lane 2 of shard 1. `snapshot` and `clipboard-windows` passed. Compared with the last `main` run, 48921232369:
+  - 7 of the 9 lane-1 tests passed there;
+  - R-A2L-REFRESH.024/1 already failed there;
+  - R-U1.10 never ran there (that run timed out at 91 %).
+- **Method:** two diagnosis workers (DeepSeek), each in a detached copy of the branch. The conductor reviewed every diff, then re-derived RED and GREEN.
+  - RED and GREEN are compared on one core shared with 3 busy loops, `CI=true` (`evidence/c5-red-green-starved.txt`).
+  - The save race is compared on 2 cores, `-n 8` (`evidence/c5-b100-*.txt`).
+  - Law guards: 102 passed (`evidence/c5-guards.txt`).
+
+| Test | Cause | Ruling | Evidence |
+|---|---|---|---|
+| TC-B100-65 ×3 (`save_dialog`), TC-B100-71 (`active_variant`), AT-B100-07 (`project_check`) | **Test race.** The load's `done()` gate reads `current_file`, which is set before the `file_load` busy run ends (`end_busy` is deferred through `call_after_refresh`). A save sent then is refused, `Request refused while busy` (HLR-177a, the intended guard). The same deferral makes AT-B100-07 read the log line before the summary is painted. | **Fixed.** The helpers wait `wait_until(not app._busy.runs)` (the project-load run, for AT-B100-07) before acting. Files: the 3 test files. | **Pre-existing:** `origin/main` fails 5 of 5 rounds (54 tests, 1–3 failures each, `c5-b100-main-red.txt`). Fixed: 5 of 5 rounds, 54 passed (`c5-b100-green.txt`). |
+| R-PE-BENCH.98/2 | **Observation race.** The helper polled for the new entry with 3 ms pauses, then read the ledger. On a loaded runner a pause outlasts the 0.1 s step gap, so the ledger step had already run. | **Fixed by the conductor.** The worker's version read the row count inside `stage_record`, before the refresh starts, so it passed under the very defect it guards (**vacuous, rejected**). The helper now reads the ledger when the record stage's synchronous call returns, by wrapping `_run_refresh_steps`. | RED base 3 of 3, GREEN 3 of 3. Negative control M98 (no step gap): the new and the previous test both fail on their assertion (`c5-negative-controls.txt`). |
+| R-PE-BENCH.95/2 | **The poll count measured the test's own loop.** `only 5 polls in 1 s` on CI; 3–5 under starvation. | **Fixed by the conductor.** The worker's `seen[0][0] <= 0.3` was trivially true (the first sample is taken at 0 s), so it is not kept. The loop now always takes its last sample at or after 1 s with the summaries still gated, and the test asserts that. A persisting cue cannot be missed, however few polls the runner allows. | RED base 3 of 3, GREEN 3 of 3. Negative control M95 (summaries counted, asked and ticked as busy jobs): both versions fail on `cue painted … into a page turn's gated summaries`. |
+| R-A2L-REFRESH.024/1 | **Wall-clock equality.** The busy line's `mm:ss` field ticked between the two reads (`00:00` → `00:01`). | **Fixed.** The test compares the label and the step, not the ticking elapsed field. | It already failed on `main`'s CI run. It does not reproduce locally: base 3 of 3 passed. GREEN 3 of 3. |
+| R-PE-BENCH.100/1 (lane 2) | `idle look came 0.748 s` against 0.6 s, at load 2.48. The worker proposed a product line: `_busy_tick()` at the end of `_job_done` for decode/preview, which avoids one 0.1 s timer hop. | **No change (runner load), like C-2/C-4.** No local RED: base passed in every starved round. A product change without RED is not taken; it is sent to the backlog with the worker's measurement (0.10 s → 0.04 s). | `c5-red-green-starved.txt` holds no row for it. The starved base runs were printed only, not saved. |
+| R-U1.10 | `Direct focus deltas failed: {'RegionRow': False}`. Under starvation it fails on base 3 of 3. The conductor's probes (printed, not saved) show the row attached, the same row, focused, `:focus` set, with `bold underline` resolved; yet its painted strips never change in 10 s, even after `refresh()`. Unstarved it passes (`CI=true` is not the trigger). This branch did not change `RegionRow` or its CSS. | **OPEN.** The worker's change (a 1 s wait for the delta) does not fix it, so it is not kept. Diagnosis was handed to a separate worker; it may be a real defect, a focus cue that does not paint under load. | `c5-red-green-starved.txt`, R-U1.10 rows: base and worker fix both fail 3 of 3. |
+
 ## Batch extraction, `extract/diff-report.md`
 
 How it was made:

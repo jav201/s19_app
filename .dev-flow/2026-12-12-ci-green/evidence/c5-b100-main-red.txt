@@ -1,0 +1,21 @@
+# C-5 b100 save race on origin/main 7d75a4588: taskset -c 0-1, -n 8, CI=true, -k tc_b100_65 (54 tests), 5 rounds
+=== ROUND 1
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_save_executes_the_painted_plan[merge] - AssertionError: Save project ab did not land
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_merge_names_the_active_variant_it_sets - AssertionError: Save project ab did not land
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_active_variant_stem_collision_is_predicted_exactly - AssertionError: Save project ab did not land
+3 failed, 51 passed, 2 skipped in 226.93s (0:03:46)
+=== ROUND 2
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_merge_names_the_active_variant_it_sets - AssertionError: Save project ab did not land
+1 failed, 53 passed, 2 skipped in 210.00s (0:03:30)
+=== ROUND 3
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_save_executes_the_painted_plan[merge] - AssertionError: Save project ab did not land
+1 failed, 53 passed, 2 skipped in 199.83s (0:03:19)
+=== ROUND 4
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_save_executes_the_painted_plan[merge] - AssertionError: Save project ab did not land
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_merge_names_the_active_variant_it_sets - AssertionError: Save project ab did not land
+2 failed, 52 passed, 2 skipped in 198.86s (0:03:18)
+=== ROUND 5
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_save_executes_the_painted_plan[merge] - AssertionError: Save project ab did not land
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_merge_names_the_active_variant_it_sets - AssertionError: Save project ab did not land
+FAILED tests/test_b100_save_dialog.py::test_tc_b100_65_active_variant_change_counts_as_out_of_date - AssertionError: Save project ab did not land
+3 failed, 51 passed, 2 skipped in 210.00s (0:03:29)

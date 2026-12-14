@@ -123,15 +123,26 @@ async def quiet_digest(pilot, panel, sheet, quiet: float = 1.0, limit: float = 3
 
 
 async def alt_s_and_catch_the_write(pilot, app, panel, before_count: int = 0) -> int:
-    """alt+s, then poll (event loop free) until the document holds the entry; return the ledger's row count at that
-    moment. In a stepped refresh the ledger is still empty (step 2 has not run); in a one-call write and refresh it is full."""
+    """alt+s, then return the ledger's row count at the moment the record stage's synchronous call returns, read
+    by wrapping ``_run_refresh_steps``: a stepped refresh has run only its first step (serialize) then, so the
+    ledger is still empty; a one-call write and refresh has run every step, so it is full. (A poll that waits for
+    the entry instead lets a loaded runner's 0.1 s step gap pass before it reads, ci-green C-5.)"""
     table = need(panel, TABLE, DataTable)
-    await pilot.press("alt+s")
-    end = time.monotonic() + 60
-    while len(entries_of(app)) != before_count + 1:
-        assert time.monotonic() < end, "the record stage never wrote its entry"
-        await pilot.pause(0.003)
-    return table.row_count
+    caught: list[int] = []
+    real_steps = app._run_refresh_steps
+
+    def at_return(steps, on_done):
+        real_steps(steps, on_done)
+        caught.append(table.row_count)
+
+    app._run_refresh_steps = at_return
+    try:
+        await pilot.press("alt+s")
+        await wait_for(pilot, lambda: bool(caught), "the record stage write", 60)
+    finally:
+        del app._run_refresh_steps
+    assert len(entries_of(app)) == before_count + 1, "the record stage never wrote its entry"
+    return caught[0]
 
 
 # ------------------------------------------------------------------ R-PE-BENCH.98/2
