@@ -1,0 +1,27 @@
+# C-6 RED vs GREEN under starvation (taskset -c 0 shared with 3 busy loops, CI=true), 2026-12-14T06:02:02Z
+== tree: base 6efcb4227
+test_tc_b99_ux_c10_save_project_filename_renders_literally round 1: 1 passed in 7.65s 
+
+test_tc_b99_ux_c10_save_project_filename_renders_literally round 2: 1 passed in 7.47s 
+
+test_tc_b99_ux_c10_save_project_filename_renders_literally round 3: 1 passed in 7.14s 
+
+test_r_pe_bench_22_1_and_2_a_decode_ended_after_the_selection_moved_is_discarded round 1: 1 passed in 14.43s 
+
+test_r_pe_bench_22_1_and_2_a_decode_ended_after_the_selection_moved_is_discarded round 2: 1 passed in 14.00s 
+
+test_r_pe_bench_22_1_and_2_a_decode_ended_after_the_selection_moved_is_discarded round 3: 1 passed in 13.69s 
+
+== tree: fixed (C-6)
+test_tc_b99_ux_c10_save_project_filename_renders_literally round 1: 1 passed in 7.62s 
+
+test_tc_b99_ux_c10_save_project_filename_renders_literally round 2: 1 passed in 7.25s 
+
+test_tc_b99_ux_c10_save_project_filename_renders_literally round 3: 1 passed in 7.21s 
+
+test_r_pe_bench_22_1_and_2_a_decode_ended_after_the_selection_moved_is_discarded round 1: E       AssertionError: re-selecting BIG must start a new decode E       assert (2, 3) == (1, 2) 
+
+test_r_pe_bench_22_1_and_2_a_decode_ended_after_the_selection_moved_is_discarded round 2: E       AssertionError: re-selecting BIG must start a new decode E       assert (2, 3) == (1, 2) 
+
+test_r_pe_bench_22_1_and_2_a_decode_ended_after_the_selection_moved_is_discarded round 3: E       AssertionError: re-selecting BIG must start a new decode E       assert (2, 3) == (1, 2) 
+

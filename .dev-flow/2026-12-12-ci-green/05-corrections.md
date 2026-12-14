@@ -89,6 +89,28 @@ Files: `REQUIREMENTS.md`.
 | R-PE-BENCH.100/1 (lane 2) | `idle look came 0.748 s` against 0.6 s, at load 2.48. The worker proposed a product line: `_busy_tick()` at the end of `_job_done` for decode/preview, which avoids one 0.1 s timer hop. | **No change (runner load), like C-2/C-4.** No local RED: base passed in every starved round. A product change without RED is not taken; it is sent to the backlog with the worker's measurement (0.10 s → 0.04 s). | `c5-red-green-starved.txt` holds no row for it. The starved base runs were printed only, not saved. |
 | R-U1.10 | **Test race with the map's deferred auto-focus.** `Direct focus deltas failed: {'RegionRow': False}`. Under load the first row is focused while its region is still 0×0 (layout pending). The test's blur is undone by the map's post-layout re-assert (`memory_map.py` `_reassert_row_focus_after_layout`, LLR-116.5, which re-focuses only when focus sits on the panel or nothing), so both captures are the focused look. The cue itself paints once the map settles: no product defect. Found by a third worker, building on the conductor's probes; the first worker's 1 s delta wait did not fix it and is not kept. | **Fixed (C-5b, commit after `dd53050a4`).** Before the delta check, wait `wait_until(rr.region.area > 0)` plus one frame. File: `tests/test_u1_inc2_focus_chrome.py`. | RED base 3 of 3 (`c5-red-green-starved.txt`). GREEN starved 3 of 3. Negative control (the `.map-region-row:focus` rule removed) fails on its assertion (`c5b-u1-10-starved.txt`). Unstarved, the file plus hygiene: 89 passed (`c5b-u1-10-unstarved.txt`). |
 
+## C-6 · PR #217 CI run 49210365208: 2 failures, fixed at their sites
+
+- **Failure:** CI on `6efcb4227`. Shards 0 and 3 passed; shards 1 and 2 each failed 1 test in lane 1:
+  - TC-B99-UX-C10 (`test_b99_staging.py`), `timed out waiting for the Save dialog`;
+  - R-PE-BENCH.22/1–2 (`test_b103_inc9_w_select.py`, through `tests/support/b103_inc8_p.py::drive`), `the image did not load`.
+
+  Both captured logs end in `Request refused while busy: Loading <file>`. This is the C-5 race family: the next session action is sent after the previous load's install, but before its deferred `end_busy`.
+- **First fix, rejected by its own impact run.** `settle_workers` was made to also wait for `not app._busy.runs` (ruling Q6's one helper). The run over the 62 files that use it failed 33 + 5 (`evidence/c6-impact.txt`):
+  - `'ModalHost' object has no attribute '_busy'`, because the helper also serves non-app hosts;
+  - R-PE-BENCH.22/1–2 failed on its decode count (`evidence/c6-red-green-starved.txt`), because a settle placed after the image load changed what the test observes.
+
+  The helper is unchanged. Separately, `test_alp_inc3` fails locally on `case_06 fixture moved or changed size`, a local fixture, not this change.
+- **Fix, at the two sites:** a bounded wait for `not app._busy.runs`, exactly between the two session actions.
+  - `tests/support/b103_inc8_p.py::drive`: between the A2L load and the image load.
+  - `tests/test_b99_staging.py` C10: between the load and the save.
+- **RED:** the CI run only. Locally, base `6efcb4227` passes 3 of 3 even starved.
+- **GREEN:**
+  - Starved, 3 of 3 each (`evidence/c6-site-green-starved.txt`).
+  - Impact over the 50 test files that reach `drive` (directly or via `b103_clipboard` / `b103_inc9_w`) plus `test_b99_staging.py`: lane 1 1,694 passed, 111 skipped; lane 2 66 passed (`evidence/c6-site-impact.txt`).
+- **Not done here:** other sites of the same shape that have not failed yet. A census is running (DeepSeek, read-only); its at-risk list goes to the backlog brief or to C-7.
+- **Requirement:** HLR-177a (unchanged). **Files:** `tests/support/b103_inc8_p.py`, `tests/test_b99_staging.py`.
+
 ## Batch extraction, `extract/diff-report.md`
 
 How it was made:

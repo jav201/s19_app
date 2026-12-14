@@ -16,6 +16,7 @@ from pathlib import Path
 
 from tests.b97_probes import painted_rows
 from tests.support.b100_workers import settle_workers
+from tests.support.timing import wait_until
 from tests.support.b103_a2l_arrays import BASE_LAYOUTS, meas
 from s19_app.tui.app import S19TuiApp
 
@@ -120,6 +121,9 @@ def drive(tmp_path: Path, size, body, *, a2l: Path | None = None, image: Path | 
                 await settle_workers(pilot)
                 assert app._compute_a2l_enriched_tags(), f"the A2L did not load: {list(app.log_lines)[-3:]}"
             if image is not None:
+                # ci-green C-6: the A2L's busy run ends through a deferred end_busy that settle_workers' two
+                # pauses do not reach on a loaded runner; an image load sent before it ends is refused (HLR-177a).
+                await wait_until(pilot, lambda: not app._busy.runs, lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}")
                 app.load_from_path(Path(image))
                 for _ in range(100):
                     if app.current_file is not None:

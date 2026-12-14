@@ -1,0 +1,14 @@
+# C-6 (site fix) GREEN under starvation (taskset -c 0 shared with 3 busy loops, CI=true), fixed tree, 2026-12-14T06:53:14Z
+# RED: CI run 49210365208 only (captured log: 'Request refused while busy: Loading <file>'); base 6efcb4227 passed 3 of 3 starved locally (c6-red-green-starved.txt)
+test_tc_b99_ux_c10_save_project_filename_renders_literally round 1: 1 passed in 10.39s 
+
+test_tc_b99_ux_c10_save_project_filename_renders_literally round 2: 1 passed in 8.19s 
+
+test_tc_b99_ux_c10_save_project_filename_renders_literally round 3: 1 passed in 7.09s 
+
+test_r_pe_bench_22_1_and_2_a_decode_ended_after_the_selection_moved_is_discarded round 1: 1 passed in 14.34s 
+
+test_r_pe_bench_22_1_and_2_a_decode_ended_after_the_selection_moved_is_discarded round 2: 1 passed in 14.49s 
+
+test_r_pe_bench_22_1_and_2_a_decode_ended_after_the_selection_moved_is_discarded round 3: 1 passed in 14.15s 
+

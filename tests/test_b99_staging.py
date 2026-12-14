@@ -1694,6 +1694,9 @@ def test_tc_b99_ux_c10_save_project_filename_renders_literally(tmp_path: Path) -
             statuses = _statuses(app)
             app.load_from_path(image)
             await _poll(pilot, lambda: app.current_file is not None)
+            # ci-green C-6: the load's busy run ends through a deferred end_busy after current_file is set; a save
+            # sent before it ends is refused (HLR-177a).
+            await sd.wait_for(pilot, lambda: not app._busy.runs, "the load's busy run to end")
             work_copy = tmp_path / ".s19tool" / "workarea" / "temp" / hostile
             assert work_copy.is_file()
             work_copy.unlink()

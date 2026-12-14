@@ -1,0 +1,6 @@
+# C-6 (site fix) impact: the 50 test files that reach tests/support/b103_inc8_p.py (directly or via b103_clipboard / b103_inc9_w) plus test_b99_staging.py, fixed tree, CI unset, not slow, 2026-12-14T06:54:34Z
+## lane 1 (-n 8, not serial_timing)
+1694 passed, 111 skipped in 1710.27s (0:28:30)
+## lane 2 (serial, serial_timing)
+QC-TM: 63 bounds, 2 under 20 % margin
+66 passed, 21 skipped, 1817 deselected in 344.98s (0:05:44)
