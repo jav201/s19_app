@@ -31,7 +31,7 @@ from tests.b97_probes import painted_rows, painted_style
 from tests.support.b103_inc9_w import (  # noqa: F401  (defc_dir is a fixture used by name)
     VB, Gate, apply_tool, defc_dir, entries_of, need, open_bench, run, sheet_of, st, wait_for,
 )
-from tests.support.timing import report_margin
+from tests.support.timing import report_margin, timing_bound
 
 NO_A2L = "Patch Editor: no A2L is loaded — nothing staged."
 IDLE_LATENCY_S = 0.3  # R-PE-BENCH.101: the idle look within 0.3 s
@@ -222,8 +222,9 @@ def test_r_pe_bench_101_3_a_record_stage_refused_at_its_write_with_the_a2l_unloa
 
     latency, entries, job = run(tmp_path, defc_dir, body)
     assert entries == [] and job is None, (entries, job)
-    assert latency <= report_margin("R-PE-BENCH.101/3 idle after a refused write", latency, IDLE_LATENCY_S), (
-        f"the idle look came {latency:.3f} s after the refusal; the bound is {IDLE_LATENCY_S} s"
+    bound = timing_bound(IDLE_LATENCY_S)
+    assert latency <= report_margin("R-PE-BENCH.101/3 idle after a refused write", latency, bound), (
+        f"the idle look came {latency:.3f} s after the refusal; the bound is {bound:g} s"
     )
 
 
@@ -244,8 +245,9 @@ def test_r_pe_bench_101_4_a_record_stage_refused_at_its_write_by_a_running_sessi
 
     latency, entries, job = run(tmp_path, defc_dir, body)
     assert entries == [] and job is None, (entries, job)
-    assert latency <= report_margin("R-PE-BENCH.101/4 idle after a refused write", latency, IDLE_LATENCY_S), (
-        f"the idle look came {latency:.3f} s after the refusal; the bound is {IDLE_LATENCY_S} s"
+    bound = timing_bound(IDLE_LATENCY_S)
+    assert latency <= report_margin("R-PE-BENCH.101/4 idle after a refused write", latency, bound), (
+        f"the idle look came {latency:.3f} s after the refusal; the bound is {bound:g} s"
     )
 
 

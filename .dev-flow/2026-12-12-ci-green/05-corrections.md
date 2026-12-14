@@ -111,6 +111,23 @@ Files: `REQUIREMENTS.md`.
 - **Not done here:** other sites of the same shape that have not failed yet. The read-only DeepSeek census hit its 90-minute limit with no report. The sweep is in the backlog brief (row "C-6 busy race") as a mechanical, script-driven census.
 - **Requirement:** HLR-177a (unchanged). **Files:** `tests/support/b103_inc8_p.py`, `tests/test_b99_staging.py`.
 
+## C-7 · PR #217 CI run 49235939275: 0 lane-1 failures; 2 lane-2 timing failures (1 fixed, 1 known C-1 carry)
+
+- **Failure:** CI on `b9ebb3d04`. All 4 shards passed lane 1 with 0 failures (~10,732 passed); `snapshot`, `clipboard-windows`, and shards 2–3 passed completely. Two lane-2 (`serial_timing`) tests failed:
+  1. **Shard 1 — R-PE-BENCH.101/3** (`tests/test_b103_inc9b_s.py`), `the idle look came 0.429 s after the refusal; the bound is 0.3 s` (`LOW -43.0%`).
+  2. **Shard 0 — R-PE-BENCH.95/1** (`tests/test_b103_inc9b_w.py`), `the decode lasted 0.213 s, not inside the 0.2 s grace (load 1.06 1.49 2.70)` (`LOW -6.7%`).
+- **Cause & rulings:**
+  - **R-PE-BENCH.101/3 (and sibling .101/4) — FIXED.** `tests/test_b103_inc9b_s.py` was the only file in the `R-PE-BENCH.100/.101/.102` family (`inc9b_at.py` ×3, `inc9b_w.py` ×5, `inc9_w_jobs.py` ×5) still using a bare `IDLE_LATENCY_S = 0.3` instead of `timing_bound(IDLE_LATENCY_S)` (`0.3 s` locally, `0.6 s` on CI). No product defect: `s19_app/tui/app/patch.py:451–454` executes `set_status(NO_A2L)` and `sheet.record_done` → `_busy_tick` → `_busy_idle_look` synchronously in the same UI-thread handler (runs 1–2 measured `0.023 s` and `0.029 s`; run 3 hit a runner stall where the 256-byte `.s19` load right before took `0.851 s`). Both `101/3` and `101/4` were already wrapped on `main`, so `R-TST.49` permits wrapping their bound in `timing_bound(IDLE_LATENCY_S)`.
+  - **R-PE-BENCH.95/1 — NO CHANGE (known C-1 carry).** Passed CI runs 1 and 2 at `0.151 s / 0.200 s` (24.3–24.5% margin); run 3 exceeded the 50 ms hand-off slack by 13 ms under runner load. As ruled at C-1 (`19c2e9d82`), changing `0.15 → 0.12 s` on this branch is forbidden by `R-TST.49` and stays the first post-merge follow-up (backlog row "95/1 release").
+- **RED:** CI run 49235939275 shard 1 (`0.429 s > 0.300 s`). Locally on base `d00e0e925` with `CI=true`, `101/3` still ran against `0.300 s` (starved 0.135–0.181 s / 0.300 s).
+- **GREEN (`evidence/c7-red-green-starved.txt`, `evidence/c7-guards.txt`):**
+  - Unstarved, `CI` unset (bound stays `0.300 s`): full `test_b103_inc9b_s.py` 10 passed (`101/3` 0.018 s, `101/4` 0.026 s).
+  - Unstarved, `CI=true` (bound `0.600 s`): 2 passed (`101/3` 0.017 s, `101/4` 0.016 s).
+  - Starved (`taskset -c 0` + 3 busy loops, `CI=true`), 3 rounds: 6/6 passed (`101/3` 0.159–0.271 s / 0.600 s, 54.9–73.5% margin; `101/4` 0.077–0.080 s / 0.600 s, 86.7–87.1% margin).
+  - Negative control (`record_done` delayed 0.7 s on refusal, `CI=true`): both `101/3` (0.743 s) and `101/4` (0.744 s) fail on their `0.6 s` assertion.
+  - Law guards (`test_suite_hygiene`, `test_engine_unchanged`, `test_no_private_tokens`, `test_deps_seam_law`, `test_requirements_canon`, `test_id_registry`): 117 passed.
+- **Requirement:** R-PE-BENCH.101 (unchanged). **Files:** `tests/test_b103_inc9b_s.py`.
+
 ## Batch extraction, `extract/diff-report.md`
 
 How it was made:

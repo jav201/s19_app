@@ -1,0 +1,4 @@
+# C-7 law guards, tree = fix/ci-green working tree (test_b103_inc9b_s.py updated), 2026-12-14T20:56Z
+# Suites: test_suite_hygiene.py test_engine_unchanged.py test_no_private_tokens.py test_deps_seam_law.py test_requirements_canon.py test_id_registry.py
+QC-TM: 2 bounds, 0 under 20 % margin
+117 passed in 335.14s (0:05:35)
