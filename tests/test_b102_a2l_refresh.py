@@ -34,6 +34,8 @@ from pathlib import Path
 import pytest
 from textual.widgets import DataTable, Input, Label, Static
 
+from tests.support.timing import wait_until
+
 import s19_app.tui.app as app_module
 from s19_app.tui.app import (
     A2LAttachRequest,
@@ -179,6 +181,11 @@ async def _drain(app: S19TuiApp, pilot) -> None:
     """Wait for the worker-path attach/load to fully install and repaint."""
     await app.workers.wait_for_complete()
     await _settle(pilot)
+    await wait_until(
+        pilot,
+        lambda: not app._busy.runs,
+        lambda: f"the load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+    )
 
 
 def _attach_result(app: S19TuiApp, a2l_path: Path) -> A2LAttachResult:

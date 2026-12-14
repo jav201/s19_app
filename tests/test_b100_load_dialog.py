@@ -3071,12 +3071,20 @@ def test_tc_b100_64_file_row_preview_marks_what_the_session_keeps(tmp_path: Path
         for name in preload:
             if name.endswith(".a2l"):
                 app.load_a2l_from_path(src / name)
-                await ld.wait_for(pilot, lambda: app.current_a2l_path is not None, "the preload A2L")
+                await ld.wait_for(
+                    pilot,
+                    lambda: app.current_a2l_path is not None and not app._busy.runs,
+                    "the preload A2L",
+                )
             elif name.endswith(".mac"):
                 app.load_from_path(src / name)
                 await ld.wait_for(
                     pilot,
-                    lambda: app.current_file is not None and app.current_file.mac_path is not None,
+                    lambda: (
+                        app.current_file is not None
+                        and app.current_file.mac_path is not None
+                        and not app._busy.runs
+                    ),
                     "the preload MAC",
                 )
             else:

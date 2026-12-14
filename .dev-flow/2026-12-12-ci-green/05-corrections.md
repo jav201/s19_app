@@ -128,6 +128,19 @@ Files: `REQUIREMENTS.md`.
   - Law guards (`test_suite_hygiene`, `test_engine_unchanged`, `test_no_private_tokens`, `test_deps_seam_law`, `test_requirements_canon`, `test_id_registry`): 117 passed.
 - **Requirement:** R-PE-BENCH.101 (unchanged). **Files:** `tests/test_b103_inc9b_s.py`.
 
+## C-8 · PR #217 CI run 49391770741: 1 failure (C-5/C-6 busy-race family) + script-driven twin sweep
+
+- **Failure:** CI on `6661ff781`. Shards 1, 2, 3, `snapshot`, `clipboard-windows`, and shard 0 lane 2 (including `R-PE-BENCH.95/1` at `0.151 s / 0.200 s`) all passed. Only 1 test failed across the entire suite:
+  - Shard 0 lane 1: `tests/test_b97_key_bar.py::test_tc_b97_69_page_keys_do_nothing_where_disabled`, `AssertionError: did not settle: A2L loaded`, with captured log `Request refused while busy: Loading prg.s19` (HLR-177a).
+- **Cause:** The test waited only for `app.current_file is not None` (installed in phase 1 of the multi-phase load tail) before immediately calling `app.load_a2l_from_path(DEMO_A2L)`, losing to the deferred `end_busy` on a loaded runner — the exact C-5/C-6 race family.
+- **Script-driven census & fix (21 test/support files, 0 product files):** Ran a Python AST/source census across `tests/` (closing the C-6 backlog sweep) for setup sequences that send a second session action (`load_*`, `action_save_project`, `_handle_save_dialog`, `action_select_variant`) after a previous load without waiting for `not app._busy.runs`. Added a bounded `not app._busy.runs` wait at `test_b97_key_bar.py` and the 20 unambiguous twin setup sites (`b97_fixtures.py`, `test_b99_staging.py`, `tests/support/b100_projects.py`, `test_b100_load_dialog.py`, `test_b100_save_dialog.py`, `test_b100_reuse.py`, `test_b100_workers.py`, `test_b102_a2l_refresh.py`, `test_b102_patch_picker.py`, `test_b103_clipboard_tail.py`, `test_b103_copy_paste_matrix.py`, `test_b103_copy_quit_dialog.py`, `test_b103_copy_views.py`, `test_b103_inc10_g2_arms.py`, `test_b103_inc8_a2_app.py`, `test_b103_inc8_at.py`, `test_b103_inc8b_at.py`, `test_b103_picker_editor.py`, `test_list_record_filter.py`, `test_tui_variants.py`). In `tests/support/b100_projects.py::save_case01_project`, `not app._busy.runs` is folded into the existing `done`/`current_project` predicates so the pinned `wait_until` count of `R-TST.20/21/24` stays exact.
+- **RED:** CI run 49391770741 shard 0 + local starved (`taskset -c 0` + 3 busy loops, `CI=true`) on base `6661ff781`: `test_tc_b97_69_page_keys_do_nothing_where_disabled` failed on round 1 with `AssertionError: did not settle: A2L loaded` (`evidence/c8-red-green-starved.txt`).
+- **GREEN:**
+  - Starved (`taskset -c 0` + 3 busy loops, `CI=true`), 3 rounds: 3/3 passed (`82.10 s`, `75.89 s`, `77.76 s`; `evidence/c8-red-green-starved.txt`).
+  - Impact across 25 touched/caller test files (`evidence/c8-impact.txt`): `compileall` clean; lane 1 `1,295 passed, 140 skipped, 1 xfailed`; lane 2 `53 passed, 2 skipped` (0 under 20% margin); post-adjustment `test_b100_reuse` + `test_b100_load_dialog` `175 passed, 22 skipped`.
+  - Law guards (`evidence/c8-guards.txt`): 117 passed (`test_suite_hygiene`, `test_engine_unchanged`, `test_no_private_tokens`, `test_deps_seam_law`, `test_requirements_canon`, `test_id_registry`).
+- **Requirement:** HLR-177a (unchanged). **Files:** the 21 test/support files listed above (0 source files).
+
 ## Batch extraction, `extract/diff-report.md`
 
 How it was made:

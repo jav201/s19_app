@@ -115,6 +115,12 @@ def run(tmp_path: Path, size, body, *, a2l=None, image: dict | None = None):
                     f"the A2L did not load: {list(app.log_lines)[-3:]}"
                 )
             if image is not None:
+                # ci-green C-8: wait for the A2L load's deferred end_busy before loading the image (HLR-177a).
+                await wait_until(
+                    pilot,
+                    lambda: not app._busy.runs,
+                    lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+                )
                 image_path = write_bytes_s19(tmp_path / "cover.s19", image)
                 app.load_from_path(image_path)
                 for _ in range(100):

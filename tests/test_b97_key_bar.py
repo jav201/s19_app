@@ -715,9 +715,10 @@ def test_tc_b97_69_page_keys_do_nothing_where_disabled(tmp_path: Path) -> None:
         async with app.run_test(size=(118, 54)) as pilot:
             await settle(pilot)
             app.load_from_path(EXAMPLES_DIR / "prg.s19")
-            await settled(pilot, lambda: app.current_file is not None, "image loaded", 200)
+            # ci-green C-8: wait for the image load's deferred end_busy before starting the A2L load (HLR-177a).
+            await settled(pilot, lambda: app.current_file is not None and not app._busy.runs, "image loaded", 200)
             app.load_a2l_from_path(DEMO_A2L)
-            await settled(pilot, lambda: bool(app.current_a2l_data), "A2L loaded", 200)
+            await settled(pilot, lambda: bool(app.current_a2l_data) and not app._busy.runs, "A2L loaded", 200)
             await settle(pilot, 3)
             app.a2l_tags_page_size = 10
             for window in _windows():

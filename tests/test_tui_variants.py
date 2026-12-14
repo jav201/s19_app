@@ -51,6 +51,7 @@ from s19_app.tui.screens import SelectVariantScreen
 from s19_app.tui.screens_directionb import LoadedArtifactsPanel
 from tests.support import package_source as ps
 from tests.support.b100_workers import settle_workers
+from tests.support.timing import wait_until
 
 # Minimal valid S19 images (checksums verified against s19_app.core.S19File).
 S19_A = "S107100001020304DE\nS9030000FC\n"
@@ -165,6 +166,11 @@ def test_select_variant_updates_label(tmp_path: Path) -> None:
             await pilot.pause()
             app._handle_load_project("proj")
             await _flush(pilot)
+            await wait_until(
+                pilot,
+                lambda: not app._busy.runs,
+                lambda: f"the project load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+            )
             app.action_select_variant()
             await pilot.pause()
             screen = app.screen

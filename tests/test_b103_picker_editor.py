@@ -195,6 +195,11 @@ def _run(
                 await settle_workers(pilot)
                 assert app.current_a2l_path == a2l, list(app.log_lines)[-5:]
             if image is not None:
+                await wait_until(
+                    pilot,
+                    lambda: not app._busy.runs,
+                    lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+                )
                 image_path = _write_s19(tmp_path / "image.s19", image)
                 app.load_from_path(image_path)
                 await settle_workers(pilot)

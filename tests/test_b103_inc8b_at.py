@@ -36,6 +36,7 @@ from textual.widgets import Button, Input
 
 from s19_app.tui.app import S19TuiApp
 from tests.support.b100_workers import settle_workers
+from tests.support.timing import wait_until
 from tests.test_b103_inc8b_bw import fitted_grid_width, fitted_widths, painted_widths
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -220,6 +221,11 @@ def run(tmp_path: Path, case, body, *, size=SIZE_118):
             app.load_a2l_from_path(Path(case["a2l"]))
             await settle_workers(pilot)
             assert app._compute_a2l_enriched_tags(), f"the A2L did not load: {list(app.log_lines)[-3:]}"
+            await wait_until(
+                pilot,
+                lambda: not app._busy.runs,
+                lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+            )
             app.load_from_path(Path(case["s19"]))
             for _ in range(100):
                 if app.current_file is not None:

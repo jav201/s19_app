@@ -281,6 +281,7 @@ def test_r_pe_export_17_5_a_stage_from_the_staging_sheet_hides_the_prompt(tmp_pa
         app.load_a2l_from_path(defc["a2l_path"])
         await settle_workers(pilot)
         assert app.current_a2l_data is not None, "the A2L did not load"
+        await t.wait_for(pilot, lambda: not app._busy.runs, "the A2L load's busy run to end")
         app.load_from_path(defc["s19_path"])
         await t.wait_for(pilot, lambda: app.current_file is not None, "the image load")
         await t.open_patch_editor(pilot, app)

@@ -197,7 +197,8 @@ async def _load_census(app, pilot) -> None:
             await _wait(
                 pilot,
                 lambda: getattr(app, "current_a2l_data", None) is not None
-                and Path(app.current_a2l_path).name == name,
+                and Path(app.current_a2l_path).name == name
+                and not app._busy.runs,
                 f"A2L census load {name}",
             )
         else:
@@ -206,7 +207,8 @@ async def _load_census(app, pilot) -> None:
                 await _wait(
                     pilot,
                     lambda: app.current_file is not None
-                    and Path(app.current_file.path).name == name,
+                    and Path(app.current_file.path).name == name
+                    and not app._busy.runs,
                     f"image census load {name}",
                 )
             else:
@@ -214,7 +216,8 @@ async def _load_census(app, pilot) -> None:
                     pilot,
                     lambda: app.current_file is not None
                     and getattr(app.current_file, "mac_path", None) is not None
-                    and Path(app.current_file.mac_path).name == name,
+                    and Path(app.current_file.mac_path).name == name
+                    and not app._busy.runs,
                     f"MAC census load {name}",
                 )
         await _settle(app, pilot, 3)

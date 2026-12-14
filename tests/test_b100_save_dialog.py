@@ -3444,12 +3444,22 @@ def test_tc_b100_65_session_decided_once_per_open_case06(tmp_path: Path, monkeyp
         await _load_direct(pilot, app, src / "firmware.s19")
         await _load_direct(pilot, app, src / "firmware.mac")
         app.load_a2l_from_path(src / "firmware.a2l")
-        await sd.wait_for(pilot, lambda: app.current_a2l_path is not None, "the case_06 A2L", 120.0)
+        await sd.wait_for(
+            pilot,
+            lambda: app.current_a2l_path is not None and not app._busy.runs,
+            "the case_06 A2L",
+            120.0,
+        )
         await _settle(pilot, 6)
         # F-case06: a project holding the case_06 files (saved by the
         # shipped handler, LED .42), so the dialog opens prefilled.
         app._handle_save_dialog(SaveProjectPayload(parent_folder=str(app.workarea), project_name="P"))
-        await sd.wait_for(pilot, lambda: app.current_project == "P", "the case_06 project P", 60.0)
+        await sd.wait_for(
+            pilot,
+            lambda: app.current_project == "P" and not app._busy.runs,
+            "the case_06 project P",
+            60.0,
+        )
         await _settle(pilot, 6)
         first = min(app.current_file.mem_map)
         _add_direct(app, first, (0x5A,))

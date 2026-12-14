@@ -17,6 +17,7 @@ import shutil
 import sys
 from pathlib import Path
 from tests.support.b100_workers import settle_workers
+from tests.support.timing import wait_until
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES_DIR = REPO_ROOT / "examples" / "case_00_public"
@@ -425,6 +426,12 @@ async def open_check_editor(app, pilot, *, a2l=DEMO_A2L, cover_image: bool = Fal
         tags = app._compute_a2l_enriched_tags()
         assert tags, f"the A2L did not load: {list(app.log_lines)[-3:]}"
         if cover_image:
+            # ci-green C-8: wait for the A2L load's deferred end_busy before the cover image load (HLR-177a).
+            await wait_until(
+                pilot,
+                lambda: not app._busy.runs,
+                lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+            )
             image = write_cover_s19(app.base_dir / "a2l_cover.s19", tags)
             app.load_from_path(image)
             for _ in range(100):

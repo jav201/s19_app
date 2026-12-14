@@ -1770,6 +1770,8 @@ def test_tc_b99_ux_c10_placement_error_path_renders_literally(
             app.load_from_path(image)
             await _poll(pilot, lambda: app.current_file is not None)
             await settle_workers(pilot)  # E4 integration re-pin: the load's run ends first
+            # ci-green C-8: wait for deferred end_busy before opening Save (HLR-177a).
+            await sd.wait_for(pilot, lambda: not app._busy.runs, "the load's busy run to end")
             monkeypatch.setattr(os, "replace", _always_locked)
             app.action_save_project()
             # E4 integration: wait for the composed field, not only the push.
