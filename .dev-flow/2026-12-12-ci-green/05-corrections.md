@@ -108,7 +108,7 @@ Files: `REQUIREMENTS.md`.
 - **GREEN:**
   - Starved, 3 of 3 each (`evidence/c6-site-green-starved.txt`).
   - Impact over the 50 test files that reach `drive` (directly or via `b103_clipboard` / `b103_inc9_w`) plus `test_b99_staging.py`: lane 1 1,694 passed, 111 skipped; lane 2 66 passed (`evidence/c6-site-impact.txt`).
-- **Not done here:** other sites of the same shape that have not failed yet. A census is running (DeepSeek, read-only); its at-risk list goes to the backlog brief or to C-7.
+- **Not done here:** other sites of the same shape that have not failed yet. The read-only DeepSeek census hit its 90-minute limit with no report. The sweep is in the backlog brief (row "C-6 busy race") as a mechanical, script-driven census.
 - **Requirement:** HLR-177a (unchanged). **Files:** `tests/support/b103_inc8_p.py`, `tests/test_b99_staging.py`.
 
 ## Batch extraction, `extract/diff-report.md`

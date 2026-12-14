@@ -41,6 +41,7 @@
 | timing | `tc_b100_05` once took 2.278 s; the held-worker cause is contradicted, source unknown | `inc-5/03-rulings.md` §E4 |
 | timing | `test_r033_key_ack_instrument_controls[busy-worker-not-penalized]` failed once at 1.970 s | same |
 | timing | R-PE-BENCH.102/2 and .94/4 sit near their bounds under load | same; `inc-5/evidence/r102-2-ab.txt` |
+| C-6 busy race | Sweep the suite for test sites that send a load or save after waiting only for the previous load's installed state (`current_file`, `current_project`, A2L tags, fixed pauses, or `settle_workers`, whose 2 pauses miss the deferred `end_busy`). They lose to `Request refused while busy` on a loaded runner: 7 tests so far (C-5, C-6). The fix is a bounded `not app._busy.runs` wait between the two actions. A global `settle_workers` change is refused (`evidence/c6-impact.txt`). Do the census with a script, not a model (the model attempt timed out). | `2026-12-12-ci-green/05-corrections.md` C-6 |
 
 ## Code lane — canon
 
