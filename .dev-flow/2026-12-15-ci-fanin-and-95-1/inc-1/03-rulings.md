@@ -11,6 +11,10 @@ E3 independent design and security review findings (`2026-12-15`), all ruled and
 | F-5 | E3 | MINOR | fixed | `01-requirements.md` `R-TST.222`; `graph.md` `tui_ci_done_job`; `.github/workflows/tui-ci.yml` |
 | F-6 | E3 | MINOR | fixed | `01-requirements.md` Slice; `graph.md` `claude_md_ci_paragraph`; `CLAUDE.md` |
 | F-7 | E3 | MINOR | fixed | `graph.md` `_job_needs` and `test_r_tst_222_fan_in_needs_the_shards_and_the_heavy_job` |
+| F-8 | E5 | MAJOR | fixed | `tests/test_suite_hygiene.py` `_step_run` and `test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests` |
+| F-9 | E5 | MAJOR | fixed | `tests/test_suite_hygiene.py` `_job_steps` and `test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests` |
+| F-10 | E5 | MINOR | fixed | `tests/test_suite_hygiene.py` `_strip_yaml_comment`, `_job_field`, `_job_needs` |
+| F-11 | E5 | MINOR | fixed | `tests/test_b103_inc9b_w.py` `test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue`; `01-requirements.md`; `graph.md` |
 
 ## E3 finding notes
 
@@ -21,3 +25,10 @@ E3 independent design and security review findings (`2026-12-15`), all ruled and
 - **F-5 (MINOR, design-gap):** Added least-privilege `permissions: {}` on `tui-ci-done` and asserted it in `R-TST.222`.
 - **F-6 (MINOR, design-gap):** Added `CLAUDE.md` CI paragraph to `01-requirements.md` Slice and `graph.md`.
 - **F-7 (MINOR, impl):** `_job_needs` also parses scalar `needs: <job>` (with quote and comment stripping), exercised in `T-10`/`T-13`.
+
+## E5 finding notes
+
+- **F-8 (MAJOR, impl):** Hardened `_step_run` to strip inline `#` comments on block scalar headers (`run: | # note`), compute body indent dynamically from the `run:` column (`indent > run_indent`), and fold consecutive base-indented lines for YAML folded scalars (`>`, `>-`, `>+`), with planted assertions covering all three cases.
+- **F-9 (MAJOR, impl):** Hardened `_job_steps` to skip 6-space-indented `#` comment lines inside `steps:` while still terminating on `< 6`-space lines before the next job, with a planted 2-step-with-comment check.
+- **F-10 (MINOR, impl):** Made `_strip_yaml_comment` quote-aware, tightened `_job_needs` indent check (`5`-space exclusion) and commented block-list handling (`needs: # upstream`), and made `_job_field` and `_job_needs` fail closed on duplicate 4-space job keys.
+- **F-11 (MINOR, impl):** Moved `Stamps(...)` construction after `gc.collect()` alongside `gate.hold.add(MAP)` in `test_r_pe_bench_95_1` and synchronized `01-requirements.md` and `graph.md` to document the `pick(DISPLAY)` + `gc.collect()` + `pick(MAP)` sequence.

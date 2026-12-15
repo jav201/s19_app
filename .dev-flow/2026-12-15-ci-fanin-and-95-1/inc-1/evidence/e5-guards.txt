@@ -1,0 +1,19 @@
+=== compileall -q -f s19_app tests ===
+compileall rc=0
+=== law guards (serial_timing) ===
+.                                                                        [100%]
+============================= QC-TM timing margins =============================
+49.9%  0.201 s / 0.400 s  R-TST.20 fast return  tests/test_suite_hygiene.py::test_r_tst_020_shared_wait_is_bounded_by_the_wall_clock
+66.6%  0.502 s / 1.500 s  R-TST.20 wall-clock bound  tests/test_suite_hygiene.py::test_r_tst_020_shared_wait_is_bounded_by_the_wall_clock
+QC-TM: 2 bounds, 0 under 20 % margin
+1 passed, 173 deselected in 0.87s
+guards_serial rc=0
+=== law guards (parallel -n 4) ===
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 41%]
+........................................................................ [ 83%]
+.............................                                            [100%]
+173 passed in 133.54s (0:02:13)
+guards_parallel rc=0

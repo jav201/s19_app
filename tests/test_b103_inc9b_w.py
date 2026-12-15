@@ -339,13 +339,14 @@ def test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cu
             seen.append((time.monotonic(), top_row(app), border_hex(app)))
 
         timer = threading.Timer(0.12, gate.release)
-        stamps = Stamps(sheet, on_ask={("decode", MAP): lambda: None if timer.is_alive() or timer.finished.is_set() else timer.start()})
+        stamps = None
         try:
             # Walk away to DISPLAY before installing the compositor hook and flush
             # collection/setup garbage so a Gen-2 GC pause (~90 ms on a cold
             # checkout without pytest pycache) cannot land inside the 0.2 s grace.
             await pick(pilot, sheet, DISPLAY)
             gc.collect()
+            stamps = Stamps(sheet, on_ask={("decode", MAP): lambda: None if timer.is_alive() or timer.finished.is_set() else timer.start()})
             gate.hold.add(MAP)
             screen._compositor_refresh = hooked
             await pick(pilot, sheet, MAP)
@@ -360,7 +361,8 @@ def test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cu
             screen.__dict__.pop("_compositor_refresh", None)
             timer.cancel()
             gate.release()
-            stamps.close()
+            if stamps is not None:
+                stamps.close()
 
     asked, done, seen = run(tmp_path, defc_dir, body)
     assert done - asked < report_margin("R-PE-BENCH.95/1 decode inside the grace", done - asked, GRACE_S), f"the decode lasted {done - asked:.3f} s, not inside the 0.2 s grace ({load()})"

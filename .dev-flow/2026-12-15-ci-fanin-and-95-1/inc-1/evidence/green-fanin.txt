@@ -1,6 +1,4 @@
-# GREEN fan-in and workflow/doc callers, 2026-12-15
-s19_app.__file__ = s19_app/__init__.py
-.....                                                                    [100%]
-5 passed, 83 deselected in 0.07s
+.........                                                                [100%]
+9 passed, 79 deselected in 0.14s
 ....................................................                     [100%]
-52 passed in 3.30s
+52 passed in 2.82s

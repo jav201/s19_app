@@ -1,6 +1,6 @@
 # CI fan-in and 95/1 release, increment 1 graph
 
-The prototype is this graph only, written as the differences from `main` (`bca4d2fde`), updated for E3 findings F-1 through F-7. No `s19_app/` product module changes; shared interfaces: none.
+The prototype is this graph only, written as the differences from `main` (`bca4d2fde`), updated for E3 findings F-1 through F-7 and E5 findings F-8 through F-11. No `s19_app/` product module changes; shared interfaces: none.
 
 ## Nodes
 
@@ -24,12 +24,20 @@ func: existing YAML job splitter hardened for E3 F-3 so 2-space-indented comment
 examples: (T-6) workflow with `  # Fan-in gate:` comment before `  tui-ci-done:` -> keys exclude `# Fan-in gate` and include `tui-ci-done`
 module: tests/test_suite_hygiene.py
 
+_job_steps
+req: R-TST.222
+in: list[str] job_lines
+out: list[list[str]] steps
+func: existing step splitter hardened for E5 F-9 to skip 6-space-indented `#` comment lines between steps while still breaking on `< 6`-space lines so 2-space comments before the next job terminate `steps:` cleanly
+examples: (T-6b) job with `      # second step` between two steps -> returns both steps so `_script_injections` inspects step 2
+module: tests/test_suite_hygiene.py
+
 _step_run
 req: R-TST.222
 in: list[str] step
 out: str | None script
-func: existing step `run:` extractor hardened for E3 F-3 to recognize YAML block scalar headers `|`, `|-`, `|+`, `>`, `>-`, `>+` instead of returning `|-` as a literal one-line script
-examples: (T-7) step with `run: |-` holding `${{ github.event.pull_request.title }}` -> returns body line so `_script_injections` catches it
+func: existing step `run:` extractor hardened for E3 F-3 and E5 F-8 to strip inline `#` comments on block scalar headers (`|`, `|-`, `|+`, `>`, `>-`, `>+`), compute body indentation dynamically from the `run:` column (`indent > run_indent`), and fold consecutive base-indented lines for YAML folded scalars (`>`, `>-`, `>+`)
+examples: (T-7) step with `run: |- # inline note` and 9-space body holding `${{ github.event.pull_request.title }}` -> returns body line so `_script_injections` catches it; folded `run: >` joins lines with spaces so broken shell syntax fails `R-TST.223`
 module: tests/test_suite_hygiene.py
 
 _step_env
@@ -44,16 +52,16 @@ _job_field
 req: R-TST.222
 in: list[str] job_lines; str field
 out: str | None value
-func: reads a 4-space-indented job-level YAML `field:` value from `job_lines` (stripping trailing inline `#` comment), or returns `None` when absent
-examples: (T-9) `    name: tui-ci done` -> `'tui-ci done'`; `    permissions: {}` -> `'{}'`; absent `continue-on-error` -> `None`
+func: reads a 4-space-indented job-level YAML `field:` value from `job_lines` (stripping trailing inline `#` comment outside quotes via `_strip_yaml_comment`), returns `None` when absent, and fails closed with `AssertionError` on duplicate 4-space keys (E5 F-10)
+examples: (T-9) `    name: tui-ci done` -> `'tui-ci done'`; `    permissions: {}` -> `'{}'`; duplicate `permissions:` -> AssertionError
 module: tests/test_suite_hygiene.py
 
 _job_needs
 req: R-TST.222
 in: list[str] job_lines
 out: list[str] needs
-func: reads job ids from a 4-space-indented `needs:` field supporting YAML flow list `[a, b]`, block sequence `- a`, and single scalar `needs: a` (stripping quotes and inline `#` comments)
-examples: (T-10) `    needs: [tui-ci, tui-ci-heavy]` -> `['tui-ci', 'tui-ci-heavy']`; scalar `    needs: tui-ci` -> `['tui-ci']`
+func: reads job ids from a 4-space-indented `needs:` field supporting YAML flow list `[a, b]`, block sequence `- a` (including `needs: # comment`), and single scalar `needs: a` (stripping quotes and inline `#` comments outside quotes, refusing duplicate `needs:` keys; E5 F-10)
+examples: (T-10) `    needs: [tui-ci, tui-ci-heavy]` -> `['tui-ci', 'tui-ci-heavy']`; scalar `    needs: tui-ci` -> `['tui-ci']`; `    needs: # upstream` + `- tui-ci` -> `['tui-ci']`
 module: tests/test_suite_hygiene.py
 
 _fan_in_job
@@ -108,7 +116,7 @@ test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue
 req: R-PE-BENCH.95
 in: Path tmp_path; Path defc_dir; MonkeyPatch monkeypatch
 out: None
-func: changes `threading.Timer(0.15, gate.release)` to `threading.Timer(0.12, gate.release)` and updates its docstring to state `0.12 s` (past the first `0.1 s` cue tick, leaving `80 ms` hand-off slack inside the `0.2 s` grace); keeps `@pytest.mark.serial_timing`, `report_margin(..., GRACE_S)`, and every paint assertion unchanged
+func: changes `threading.Timer(0.15, gate.release)` to `threading.Timer(0.12, gate.release)` and updates its docstring to state `0.12 s` (past the first `0.1 s` cue tick, leaving `80 ms` hand-off slack inside the `0.2 s` grace); walks away to `DISPLAY` and calls `gc.collect()` before arming `Stamps`, `gate.hold.add(MAP)`, and the `_compositor_refresh` hook and walking to `MAP` so cold-checkout Gen-2 GC pauses cannot land inside the `0.2 s` grace; keeps `@pytest.mark.serial_timing`, `report_margin(..., GRACE_S)`, and every paint assertion unchanged (E5 F-11)
 examples: (T-17) 5 consecutive serial runs -> all 5 complete in `< 0.2 s` with 0 busy paints; negative control `BUSY_GRACE_S = 0` -> fails on `cue painted ... after the ask`
 module: tests/test_b103_inc9b_w.py
 

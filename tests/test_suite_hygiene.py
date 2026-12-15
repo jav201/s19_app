@@ -713,6 +713,8 @@ def _job_steps(job_lines) -> list:
         if line.startswith("      - "):
             current = [line]
             steps.append(current)
+        elif line.startswith("      ") and line.lstrip().startswith("#"):
+            continue
         elif current is not None and (line.startswith("        ") or not line.strip()):
             current.append(line)
         elif current is not None:
@@ -733,22 +735,49 @@ def _step_value(step, field: str):
 
 def _step_run(step):
     for i, line in enumerate(step):
+        run_indent = len(line) - len(line.lstrip())
         stripped = line.strip()
         if stripped.startswith("- "):
+            run_indent += 2
             stripped = stripped[2:].strip()
         if stripped.startswith("run:"):
-            rest = stripped[4:].strip()
+            rest = _strip_yaml_comment(stripped[4:])
             if rest not in ("|", "|-", "|+", ">", ">-", ">+"):
                 return rest
-            block = []
+            raw_lines = []
             for more in step[i + 1 :]:
-                if more.startswith("          "):
-                    block.append(more.strip())
-                elif not more.strip():
+                if not more.strip():
+                    raw_lines.append("")
                     continue
+                if len(more) - len(more.lstrip()) > run_indent:
+                    raw_lines.append(more)
                 else:
                     break
-            return "\n".join(block)
+            non_empty = [ln for ln in raw_lines if ln]
+            if not non_empty:
+                return ""
+            base = min(len(ln) - len(ln.lstrip()) for ln in non_empty)
+            if rest.startswith("|"):
+                return "\n".join(ln[base:] if ln else "" for ln in raw_lines).strip("\n")
+            # YAML folded block scalar (>, >-, >+): join consecutive base-indented
+            # lines with a single space; preserve blank and more-indented newlines.
+            folded = []
+            prev_base = False
+            for ln in raw_lines:
+                if not ln:
+                    folded.append("\n")
+                    prev_base = False
+                    continue
+                is_base = (len(ln) - len(ln.lstrip())) == base
+                content = ln[base:]
+                if prev_base and is_base:
+                    folded.append(" " + content)
+                else:
+                    if folded and not folded[-1].endswith("\n"):
+                        folded.append("\n")
+                    folded.append(content)
+                prev_base = is_base
+            return "".join(folded).strip("\n")
     return None
 
 
@@ -1343,10 +1372,29 @@ FAN_IN_ENV = {
 
 
 def _strip_yaml_comment(value: str) -> str:
-    """Drop a trailing `` # ...`` comment outside quotes."""
-    for i, ch in enumerate(value):
-        if ch == "#" and (i == 0 or value[i - 1].isspace()):
-            return value[:i].strip()
+    """Drop a trailing `` # ...`` comment outside single/double quotes."""
+    quote = None
+    i = 0
+    while i < len(value):
+        ch = value[i]
+        if quote == "'":
+            if ch == "'":
+                if i + 1 < len(value) and value[i + 1] == "'":
+                    i += 2
+                    continue
+                quote = None
+        elif quote == '"':
+            if ch == "\\" and i + 1 < len(value):
+                i += 2
+                continue
+            if ch == '"':
+                quote = None
+        else:
+            if ch in ("'", '"') and (i == 0 or value[i - 1].isspace()):
+                quote = ch
+            elif ch == "#" and (i == 0 or value[i - 1].isspace()):
+                return value[:i].strip()
+        i += 1
     return value.strip()
 
 
@@ -1358,21 +1406,26 @@ def _unquote_yaml_scalar(value: str) -> str:
 
 
 def _job_field(job_lines, field: str):
-    """The value of a 4-space-indented job-level ``field:``, or None."""
+    """The value of a 4-space-indented job-level ``field:``, or None.
+    Fails closed if the same 4-space key appears more than once."""
     prefix = f"    {field}:"
-    for line in job_lines:
-        if line.startswith(prefix):
-            return _strip_yaml_comment(line.strip().split(":", 1)[1])
-    return None
+    matches = [
+        _strip_yaml_comment(line.strip().split(":", 1)[1])
+        for line in job_lines
+        if line.startswith(prefix)
+    ]
+    assert len(matches) <= 1, f"duplicate job key {field!r}: {matches}"
+    return matches[0] if matches else None
 
 
 def _job_needs(job_lines) -> list:
     """The job ids a job's ``needs:`` names (flow list, block list, or scalar)."""
+    found = []
     for i, line in enumerate(job_lines):
-        if not line.startswith("    ") or line.startswith("      "):
+        if not line.startswith("    ") or line.startswith("     "):
             continue
-        stripped = line.strip()
-        if stripped == "needs:":
+        body = _strip_yaml_comment(line.strip())
+        if body == "needs:":
             ids = []
             for more in job_lines[i + 1 :]:
                 s = more.strip()
@@ -1382,14 +1435,16 @@ def _job_needs(job_lines) -> list:
                     ids.append(_unquote_yaml_scalar(s[2:]))
                 else:
                     break
-            return ids
-        if stripped.startswith("needs:"):
-            value = _strip_yaml_comment(stripped.split(":", 1)[1])
+            found.append(ids)
+        elif body.startswith("needs:"):
+            value = body.split(":", 1)[1].strip()
             if value.startswith("[") and value.endswith("]"):
                 inner = value[1:-1].strip()
-                return [_unquote_yaml_scalar(item) for item in inner.split(",")] if inner else []
-            return [_unquote_yaml_scalar(value)] if value else []
-    return []
+                found.append([_unquote_yaml_scalar(item) for item in inner.split(",")] if inner else [])
+            else:
+                found.append([_unquote_yaml_scalar(value)] if value else [])
+    assert len(found) <= 1, f"duplicate job key 'needs': {found}"
+    return found[0] if found else []
 
 
 def _fan_in_job() -> list:
@@ -1446,16 +1501,38 @@ def test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests() -> None
     assert script is not None and script.strip()
     assert not _PYTEST_RUN.search(script), "fan-in must not run tests"
     assert "${{" not in script, "fan-in run script must read env, not ${{ interpolation"
-    # E3 F-3: chomping block scalar ``run: |-``, comment in jobs:, comment in env:
+    # E3 F-3 & E5 F-8/F-9/F-10: parser hardening against block-header comments,
+    # 8/9-space body indents, folded scalars, 6-space inter-step comments,
+    # quoted '#' values, commented block needs, and duplicate job keys.
     planted = (
         "on:\n  push:\njobs:\n  # Fan-in gate:\n  a:\n    steps:\n"
         "      - name: x\n        env:\n          # comment\n          A: 1\n"
-        "        run: |-\n          echo ${{ github.event.pull_request.title }}\n"
+        "        run: |- # inline note\n         echo ${{ github.event.pull_request.title }}\n"
+        "      # second step after comment\n"
+        "      - run: |\n         echo ${{ github.head_ref }}\n"
     )
     jobs = _workflow_jobs(planted)
     assert list(jobs) == ["a"], jobs
-    assert _step_env(_job_steps(jobs["a"])[0]) == {"A": "1"}
-    assert _script_injections(planted) == ["a: echo ${{ github.event.pull_request.title }}"]
+    a_steps = _job_steps(jobs["a"])
+    assert len(a_steps) == 2
+    assert _step_env(a_steps[0]) == {"A": "1"}
+    assert _script_injections(planted) == [
+        "a: echo ${{ github.event.pull_request.title }}",
+        "a: echo ${{ github.head_ref }}",
+    ]
+    folded_step = [
+        "      - name: folded",
+        "        run: >",
+        "          set -euo pipefail",
+        '          if [ "$A" != "ok" ]; then',
+        "            exit 1",
+        "          fi",
+    ]
+    assert _step_run(folded_step).splitlines()[0] == 'set -euo pipefail if [ "$A" != "ok" ]; then'
+    assert _unquote_yaml_scalar('"tui-ci #1" # note') == "tui-ci #1"
+    assert _job_needs(["    needs: # upstream", "      - tui-ci"]) == ["tui-ci"]
+    with pytest.raises(AssertionError, match="duplicate job key"):
+        _job_field(["    permissions: {}", "    permissions: write-all"], "permissions")
 
 
 def test_r_tst_223_fan_in_gate_refuses_a_non_green_shard_and_accepts_a_skipped_heavy() -> None:
