@@ -31,13 +31,18 @@ from ..a2l_definition import (
     Encoded,
     Limits,
     Refusal,
+    _bounded_message,
+    _echo,
     _element_indexes,
     _limit_greater,
     _limit_less,
+    _limit_zero_abs_tol,
+    _operator_echo,
     _parse_number_text,
     decode_definition,
     decode_values,
     describe_definitions,
+    display_text,
     encode_definition,
     encode_values,
 )
@@ -492,20 +497,48 @@ def _can_stamp_symbol(
     return tag_addr == address and tag_len == byte_length
 
 
+def _limit_tolerance_for(definition: Definition) -> Tuple[bool, float]:
+    """Return ``(float_tol, abs_tol)`` matching :func:`a2l_definition._check_limits`."""
+    float_tol = (
+        definition.kind != "enum"
+        and definition.conversion_type != "TAB_VERB"
+        and definition.datatype != "FLOAT32_IEEE"
+        and (
+            definition.datatype == "FLOAT64_IEEE"
+            or (
+                definition.conversion_type is not None
+                and definition.conversion_type != "IDENTICAL"
+            )
+        )
+    )
+    abs_tol = _limit_zero_abs_tol(definition) if float_tol else 0.0
+    return float_tol, abs_tol
+
+
 def _relax_definition_limits(definition: Definition) -> Definition:
-    """Return a copy of ``definition`` (and its axes) with limits cleared for soft-limit encoding."""
+    """Return a copy of ``definition`` (and its axes) clearing ONLY regular
+    declared ``limits`` on numeric definitions/axes while preserving
+    ``extended_limits`` unconditionally so ``A2L-DEF-EXTENDED`` stays hard."""
     no_limits = Limits(None, None, "", "")
     relaxed_axes = tuple(
         replace(
             axis,
-            points=replace(axis.points, limits=no_limits, extended_limits=None),
+            points=(
+                replace(axis.points, limits=no_limits)
+                if axis.points.kind == "number"
+                and axis.points.conversion_type != "TAB_VERB"
+                else axis.points
+            ),
         )
         for axis in definition.axes
     )
+    relax_self = (
+        definition.kind in ("number", "array", "curve", "map")
+        and definition.conversion_type != "TAB_VERB"
+    )
     return replace(
         definition,
-        limits=no_limits,
-        extended_limits=None,
+        limits=no_limits if relax_self else definition.limits,
         axes=relaxed_axes,
     )
 
@@ -514,66 +547,280 @@ def _check_scalar_limits(
     definition: Definition,
     value_text: str,
     warnings: List[str],
-) -> bool:
-    """Check one numeric scalar against ``definition.limits``; return True if out-of-limits."""
+) -> Tuple[bool, bool]:
+    """Check one finite numeric scalar against ``definition.limits``; return
+    ``(below_warned, above_warned)``."""
     if definition.kind != "number":
-        return False
+        return False, False
     parsed = _parse_number_text(value_text)
-    if parsed is None:
-        return False
-    violated = False
+    if parsed is None or not math.isfinite(parsed):
+        return False, False
+    float_tol, abs_tol = _limit_tolerance_for(definition)
+    below_warned = False
+    above_warned = False
     limits = definition.limits
+    echo_val = _operator_echo(value_text)
     if limits.lower is not None and _limit_less(
-        parsed, limits.lower, definition.datatype
+        parsed,
+        limits.lower,
+        definition.datatype,
+        float_tol=float_tol,
+        abs_tol=abs_tol,
     ):
         warnings.append(
-            f"Value {value_text} is below A2L lower limit {limits.lower_text}"
+            _bounded_message(
+                f"Value {echo_val} is below A2L lower limit {_operator_echo(limits.lower_text)}"
+            )
         )
-        violated = True
+        below_warned = True
     if limits.upper is not None and _limit_greater(
-        parsed, limits.upper, definition.datatype
+        parsed,
+        limits.upper,
+        definition.datatype,
+        float_tol=float_tol,
+        abs_tol=abs_tol,
     ):
         warnings.append(
-            f"Value {value_text} exceeds A2L upper limit {limits.upper_text}"
+            _bounded_message(
+                f"Value {echo_val} exceeds A2L upper limit {_operator_echo(limits.upper_text)}"
+            )
         )
-        violated = True
-    return violated
+        above_warned = True
+    return below_warned, above_warned
 
 
 def _check_series_limits(
-    limits: Limits,
-    datatype: Optional[str],
+    target_def: Definition,
     values: Sequence[str],
     label: str,
     warnings: List[str],
-) -> bool:
-    """Check a sequence of numeric value strings against ``limits``; return True if any violate."""
+) -> Tuple[bool, bool]:
+    """Check a sequence of finite numeric value strings against ``target_def.limits``;
+    return ``(below_warned, above_warned)``."""
+    limits = target_def.limits
+    float_tol, abs_tol = _limit_tolerance_for(target_def)
     below_vals: List[Tuple[float, str]] = []
     above_vals: List[Tuple[float, str]] = []
     for raw in values:
         parsed = _parse_number_text(raw)
-        if parsed is None:
+        if parsed is None or not math.isfinite(parsed):
             continue
-        if limits.lower is not None and _limit_less(parsed, limits.lower, datatype):
+        if limits.lower is not None and _limit_less(
+            parsed,
+            limits.lower,
+            target_def.datatype,
+            float_tol=float_tol,
+            abs_tol=abs_tol,
+        ):
             below_vals.append((parsed, raw))
-        if limits.upper is not None and _limit_greater(parsed, limits.upper, datatype):
+        if limits.upper is not None and _limit_greater(
+            parsed,
+            limits.upper,
+            target_def.datatype,
+            float_tol=float_tol,
+            abs_tol=abs_tol,
+        ):
             above_vals.append((parsed, raw))
-    violated = False
     if below_vals:
-        min_text = min(below_vals, key=lambda pair: pair[0])[1]
+        min_text = _operator_echo(min(below_vals, key=lambda pair: pair[0])[1])
         warnings.append(
-            f"{len(below_vals)} {label} value(s) below A2L lower limit "
-            f"{limits.lower_text} (min {min_text})"
+            _bounded_message(
+                f"{len(below_vals)} {label} value(s) below A2L lower limit "
+                f"{_operator_echo(limits.lower_text)} (min {min_text})"
+            )
         )
-        violated = True
     if above_vals:
-        max_text = max(above_vals, key=lambda pair: pair[0])[1]
+        max_text = _operator_echo(max(above_vals, key=lambda pair: pair[0])[1])
         warnings.append(
-            f"{len(above_vals)} {label} value(s) exceed A2L upper limit "
-            f"{limits.upper_text} (max {max_text})"
+            _bounded_message(
+                f"{len(above_vals)} {label} value(s) exceed A2L upper limit "
+                f"{_operator_echo(limits.upper_text)} (max {max_text})"
+            )
         )
-        violated = True
-    return violated
+    return bool(below_vals), bool(above_vals)
+
+
+def _post_encode_value_text(
+    target_def: Definition,
+    rendered_text: str,
+    phys: float,
+    bound: float,
+    bound_text: str,
+) -> str:
+    """Format a post-encode physical value, falling back to ``:.15g`` when a
+    coarse A2L ``FORMAT`` renders the overrun identically to the bound."""
+    if rendered_text == bound_text or display_text(target_def, bound) == rendered_text:
+        return _operator_echo(f"{phys:.15g}")
+    return _operator_echo(rendered_text)
+
+
+def _check_post_encode_scalar_limits(
+    definition: Definition,
+    a2l_data: dict,
+    working_image: Mapping[int, int],
+    encoded: Encoded,
+    warned_sides: Tuple[bool, bool],
+    warnings: List[str],
+) -> None:
+    """Check the decoded physical scalar against any unwarned declared limit."""
+    if definition.kind != "number":
+        return
+    limits = definition.limits
+    check_lo = not warned_sides[0] and limits.lower is not None
+    check_hi = not warned_sides[1] and limits.upper is not None
+    if not check_lo and not check_hi:
+        return
+    written_image = dict(working_image)
+    for offset, byte in enumerate(encoded.data):
+        written_image[encoded.address + offset] = byte
+    decoded = decode_definition(definition, a2l_data, written_image)
+    if isinstance(decoded, Refusal):
+        return
+    phys = decoded.value
+    if isinstance(phys, bool) or not isinstance(phys, (int, float)) or not math.isfinite(phys):
+        return
+    float_tol, abs_tol = _limit_tolerance_for(definition)
+    if check_lo and _limit_less(
+        phys,
+        limits.lower,
+        definition.datatype,
+        float_tol=float_tol,
+        abs_tol=abs_tol,
+    ):
+        val_txt = _post_encode_value_text(
+            definition, decoded.text, phys, limits.lower, limits.lower_text
+        )
+        warnings.append(
+            _bounded_message(
+                f"Rounded stored value {val_txt} is below A2L lower limit "
+                f"{_operator_echo(limits.lower_text)}"
+            )
+        )
+    if check_hi and _limit_greater(
+        phys,
+        limits.upper,
+        definition.datatype,
+        float_tol=float_tol,
+        abs_tol=abs_tol,
+    ):
+        val_txt = _post_encode_value_text(
+            definition, decoded.text, phys, limits.upper, limits.upper_text
+        )
+        warnings.append(
+            _bounded_message(
+                f"Rounded stored value {val_txt} exceeds A2L upper limit "
+                f"{_operator_echo(limits.upper_text)}"
+            )
+        )
+
+
+def _check_post_encode_multi_limits(
+    definition: Definition,
+    a2l_data: dict,
+    working_image: Mapping[int, int],
+    encoded: Encoded,
+    elem_warned: Tuple[bool, bool],
+    axis_checks: Sequence[Tuple[AxisDefinition, bool, bool]],
+    warnings: List[str],
+) -> None:
+    """Check decoded physical multi-element values and CDFX-supplied ``STD_AXIS``
+    points against any unwarned declared limits."""
+    elem_limits = definition.limits
+    elem_lo = (
+        definition.conversion_type != "TAB_VERB"
+        and not elem_warned[0]
+        and elem_limits.lower is not None
+    )
+    elem_hi = (
+        definition.conversion_type != "TAB_VERB"
+        and not elem_warned[1]
+        and elem_limits.upper is not None
+    )
+    active_axes: List[Tuple[AxisDefinition, bool, bool]] = []
+    for axis, ax_lo_warned, ax_hi_warned in axis_checks:
+        if axis.points.conversion_type == "TAB_VERB":
+            continue
+        ax_lim = axis.points.limits
+        need_lo = not ax_lo_warned and ax_lim.lower is not None
+        need_hi = not ax_hi_warned and ax_lim.upper is not None
+        if need_lo or need_hi:
+            active_axes.append((axis, need_lo, need_hi))
+    if not (elem_lo or elem_hi) and not active_axes:
+        return
+
+    written_image = dict(working_image)
+    for offset, byte in enumerate(encoded.data):
+        written_image[encoded.address + offset] = byte
+    decoded = decode_values(definition, a2l_data, written_image)
+    if isinstance(decoded, Refusal):
+        return
+
+    def _scan_cells(
+        target_def: Definition,
+        cells: Sequence[Any],
+        need_lo: bool,
+        need_hi: bool,
+        label: str,
+    ) -> None:
+        limits = target_def.limits
+        float_tol, abs_tol = _limit_tolerance_for(target_def)
+        below_vals: List[Tuple[float, str]] = []
+        above_vals: List[Tuple[float, str]] = []
+        for cell in cells:
+            if isinstance(cell, Refusal):
+                continue
+            phys = cell.value
+            if isinstance(phys, bool) or not isinstance(phys, (int, float)) or not math.isfinite(phys):
+                continue
+            if need_lo and limits.lower is not None and _limit_less(
+                phys,
+                limits.lower,
+                target_def.datatype,
+                float_tol=float_tol,
+                abs_tol=abs_tol,
+            ):
+                below_vals.append((phys, cell.text))
+            if need_hi and limits.upper is not None and _limit_greater(
+                phys,
+                limits.upper,
+                target_def.datatype,
+                float_tol=float_tol,
+                abs_tol=abs_tol,
+            ):
+                above_vals.append((phys, cell.text))
+        if below_vals and limits.lower is not None:
+            min_phys, min_raw_txt = min(below_vals, key=lambda pair: pair[0])
+            min_disp = _post_encode_value_text(
+                target_def, min_raw_txt, min_phys, limits.lower, limits.lower_text
+            )
+            warnings.append(
+                _bounded_message(
+                    f"{len(below_vals)} rounded {label} value(s) below A2L lower limit "
+                    f"{_operator_echo(limits.lower_text)} (min {min_disp})"
+                )
+            )
+        if above_vals and limits.upper is not None:
+            max_phys, max_raw_txt = max(above_vals, key=lambda pair: pair[0])
+            max_disp = _post_encode_value_text(
+                target_def, max_raw_txt, max_phys, limits.upper, limits.upper_text
+            )
+            warnings.append(
+                _bounded_message(
+                    f"{len(above_vals)} rounded {label} value(s) exceed A2L upper limit "
+                    f"{_operator_echo(limits.upper_text)} (max {max_disp})"
+                )
+            )
+
+    if elem_lo or elem_hi:
+        _scan_cells(definition, decoded.values, elem_lo, elem_hi, "element")
+    if active_axes:
+        decoded_axes_by_letter = {da.letter: da for da in decoded.axes}
+        for axis, need_lo, need_hi in active_axes:
+            da = decoded_axes_by_letter.get(axis.letter)
+            if da is not None and da.points is not None:
+                _scan_cells(
+                    axis.points, da.points, need_lo, need_hi, f"axis {axis.letter}"
+                )
 
 
 def _normalize_boolean_value(
@@ -595,6 +842,7 @@ def _normalize_boolean_value(
 def _build_multi_element_edit(
     inst: CdfxInstance,
     definition: Definition,
+    warnings: List[str],
 ) -> Tuple[Optional[Dict[tuple, str]], List[str], List[Tuple[AxisDefinition, List[str]]], Optional[str]]:
     """
     Summary:
@@ -732,6 +980,25 @@ def _build_multi_element_edit(
                     edit[(letter, k)] = pt_val
                     pts_clean.append(pt_val)
                 std_axis_checks.append((a2l_axis, pts_clean))
+            elif a2l_axis.axis_kind == "COM_AXIS":
+                ref_suffix = (
+                    f" ({_echo(a2l_axis.axis_object)})"
+                    if a2l_axis.axis_object
+                    else ""
+                )
+                warnings.append(
+                    _bounded_message(
+                        f"Axis {letter} inline CDFX points ({len(cdfx_axis.points)}) ignored "
+                        f"because A2L axis is COM_AXIS{ref_suffix}; edit the shared AXIS_PTS separately"
+                    )
+                )
+            else:
+                warnings.append(
+                    _bounded_message(
+                        f"Axis {letter} inline CDFX points ({len(cdfx_axis.points)}) ignored "
+                        f"because A2L axis is {_echo(a2l_axis.axis_kind)} (not stored in this record)"
+                    )
+                )
 
     return edit, elem_texts, std_axis_checks, None
 
@@ -769,15 +1036,26 @@ def _encode_scalar_instance(
     else:
         val_text = inst.values[0].strip()
 
-    limit_violated = _check_scalar_limits(definition, val_text, warnings)
-    encode_def = _relax_definition_limits(definition) if limit_violated else definition
-    encoded = encode_definition(encode_def, a2l_data, val_text, working_image)
+    warned_sides = _check_scalar_limits(definition, val_text, warnings)
+    encode_def = _relax_definition_limits(definition)
+    encoded = encode_definition(
+        encode_def,
+        a2l_data,
+        val_text,
+        working_image,
+        round_to_nearest=True,
+    )
     if isinstance(encoded, Refusal):
         return None, f"[{encoded.code}] {encoded.message}"
-    if not limit_violated and encoded.notices:
+    if encoded.notices:
+        seen = set(warnings)
         for notice in encoded.notices:
-            if notice not in warnings:
+            if notice not in seen:
                 warnings.append(notice)
+                seen.add(notice)
+    _check_post_encode_scalar_limits(
+        definition, a2l_data, working_image, encoded, warned_sides, warnings
+    )
     return encoded, None
 
 
@@ -790,36 +1068,50 @@ def _encode_multi_element_instance(
 ) -> Tuple[Optional[Encoded], Optional[str]]:
     """Encode a ``VAL_BLK``, ``CURVE``, or ``MAP`` CDFX instance into raw ECU bytes."""
     edit, elem_texts, std_axis_checks, shape_err = _build_multi_element_edit(
-        inst, definition
+        inst, definition, warnings
     )
     if shape_err is not None or edit is None:
         return None, shape_err or "Invalid multi-element shape"
 
-    limit_violated = False
+    elem_warned = (False, False)
     if definition.conversion_type != "TAB_VERB":
-        if _check_series_limits(
-            definition.limits, definition.datatype, elem_texts, "element", warnings
-        ):
-            limit_violated = True
+        elem_warned = _check_series_limits(definition, elem_texts, "element", warnings)
+    axis_checks: List[Tuple[AxisDefinition, bool, bool]] = []
     for axis, pts_clean in std_axis_checks:
         if axis.points.conversion_type != "TAB_VERB":
-            if _check_series_limits(
-                axis.points.limits,
-                axis.points.datatype,
+            ax_lo, ax_hi = _check_series_limits(
+                axis.points,
                 pts_clean,
                 f"axis {axis.letter}",
                 warnings,
-            ):
-                limit_violated = True
+            )
+            axis_checks.append((axis, ax_lo, ax_hi))
 
-    encode_def = _relax_definition_limits(definition) if limit_violated else definition
-    encoded = encode_values(encode_def, a2l_data, edit, working_image)
+    encode_def = _relax_definition_limits(definition)
+    encoded = encode_values(
+        encode_def,
+        a2l_data,
+        edit,
+        working_image,
+        round_to_nearest=True,
+    )
     if isinstance(encoded, Refusal):
         return None, f"[{encoded.code}] {encoded.message}"
-    if not limit_violated and encoded.notices:
+    if encoded.notices:
+        seen = set(warnings)
         for notice in encoded.notices:
-            if notice not in warnings:
+            if notice not in seen:
                 warnings.append(notice)
+                seen.add(notice)
+    _check_post_encode_multi_limits(
+        definition,
+        a2l_data,
+        working_image,
+        encoded,
+        elem_warned,
+        axis_checks,
+        warnings,
+    )
     return encoded, None
 
 

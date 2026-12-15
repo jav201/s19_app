@@ -1611,6 +1611,19 @@ def _axis_format(header: tuple[str, ...]) -> Optional[str]:
     return None
 
 
+def _axis_extended_limits(header: tuple[str, ...]) -> Optional[Limits]:
+    """The first valid EXTENDED_LIMITS pair after the 6-word AXIS_DESCR header,
+    else ``None`` (mirroring ``_object_record``)."""
+    body = header[6:]
+    n = len(body)
+    for i, word in enumerate(body):
+        if word == "EXTENDED_LIMITS" and i + 2 < n:
+            limits = _read_limits(body[i + 1], body[i + 2])
+            if limits.lower is not None and limits.upper is not None:
+                return limits
+    return None
+
+
 def _axis_byte_order(
     axis_object_section: dict,
     axis_object_layout_section: Optional[dict],
@@ -2472,7 +2485,7 @@ def _read_axis(
         decimals=points_decimals,
         unit=points_fields["record_unit"] or "",
         limits=_read_limits(lower_word, upper_word),
-        extended_limits=None,
+        extended_limits=_axis_extended_limits(header),
         enum_table=points_fields["enum_table"],
         enum_entries=points_fields["enum_entries"],
         default_text=points_fields["default_text"],
