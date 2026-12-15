@@ -1182,3 +1182,352 @@ def test_r_rpt_theme_11_css_byte_budgets_and_lf_only() -> None:
         assert required in compact_style, f"compact CSS missing {required}"
         assert required in rs.REPORT_BASE_CSS, f"base CSS missing {required}"
 
+
+# ---------------------------------------------------------------------------
+# R-RPT-THEME.38 / .39 / .40 — Cross-cutting 11-report (+ flow-a2b) parity,
+# security, HTML5, canonical UTC, ASD-STE100 brevity, and batch invariants
+# ---------------------------------------------------------------------------
+
+
+def _render_all_12_html_reports(tmp_path: Path) -> dict[str, str]:
+    """Generate all 11 canonical report families plus flow-a2b HTML with hostile payloads."""
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from s19_app.compare import ComparisonResult, ImageRef, diff_mem_maps
+    from s19_app.tui.services.a2l_compare_service import compare_a2l_files
+    from s19_app.tui.services.mac_compare_service import compare_mac_files
+    from s19_app.tui.changes.model import ChangeSummaryEntry, CheckRunEntry, CheckRunResult
+    from s19_app.tui.models import ProjectVariantSet, VariantDescriptor
+    from s19_app.tui.services import artifact_diff_report_service as adrs
+    from s19_app.tui.services import before_after_service as bas
+    from s19_app.tui.services import check_report_service as crs
+    from s19_app.tui.services import diff_report_service as drs
+    from s19_app.tui.services import flow_execution_service as fes
+    from s19_app.tui.services import flow_fused_report_service as ffrs
+    from s19_app.tui.services import flow_report_service as frs
+    from s19_app.tui.services import report_service as rsvc
+    from s19_app.tui.services.cdfx_import_service import (
+        reconcile_cdfx_with_a2l,
+    )
+    from s19_app.tui.services.cdfx_reader import parse_cdfx_file
+    from s19_app.tui.services.flow_model import (
+        A2BBlock,
+        BLOCK_STATUS_OK,
+        BlockResult,
+        FLOW_STATUS_OK,
+        Flow,
+        FlowContext,
+        REPORT_FMT_BOTH,
+        ReportBlock,
+        SourceBlock,
+        parse_a2b_binding,
+    )
+    from s19_app.tui.services.full_calibration_compare_service import (
+        CalibrationSetSpec,
+        compare_full_calibration_sets,
+    )
+    from s19_app.tui.services.variant_execution_service import VariantExecutionResult
+
+    at = datetime(2026, 12, 15, 11, 42, 8, tzinfo=timezone.utc)
+    clock = lambda: at
+    hostile = "<script>alert(1)</script>\u202e"
+
+    # 1. Project Summary HTML
+    proj_dir = tmp_path / "p_proj"
+    proj_dir.mkdir()
+    p_vset = ProjectVariantSet(
+        project_name=f"proj_{hostile}",
+        variants=(VariantDescriptor("v1", proj_dir / "a.s19", "s19"),),
+        active_id="v1",
+    )
+    p_res = VariantExecutionResult(variant_id="v1", status="ok", mem_map={0x1000: 0x3C})
+    p_html = rsvc.generate_project_report_html(
+        proj_dir, [p_res], rsvc.ReportOptions(context_bytes=0), variant_set=p_vset, now_fn=clock
+    ).read_text(encoding="utf-8")
+
+    # 2. A2B Image Diff HTML & 3. Before-After HTML
+    map_a = {0x1000: 0x01, 0x1001: 0x02}
+    map_b = {0x1000: 0x01, 0x1001: 0xFF}
+    runs, stats = diff_mem_maps(map_a, map_b)
+    comp = ComparisonResult(
+        image_a=ImageRef(label=f"a_{hostile}.s19", path=str(tmp_path / "a.s19"), source_kind="file"),
+        image_b=ImageRef(label="b.s19", path=str(tmp_path / "b.s19"), source_kind="file"),
+        runs=runs,
+        stats=stats,
+    )
+    ab_dir = tmp_path / "p_ab"
+    ab_dir.mkdir()
+    ab_html = drs.generate_diff_report_html(
+        comp, mem_map_a=map_a, mem_map_b=map_b, dest_input=str(ab_dir), now_fn=clock
+    ).path.read_text(encoding="utf-8")
+
+    ba_dir = tmp_path / "p_ba"
+    ba_dir.mkdir()
+    prov = drs.BeforeAfterProvenance(
+        original_path=tmp_path / "orig.s19",
+        saved_path=tmp_path / "patched.s19",
+        applied_at_utc="2026-12-15 11:00:00 UTC",
+        change_doc_path=tmp_path / "chg.json",
+    )
+    ba_html = drs.generate_diff_report_html(
+        comp, mem_map_a=map_a, mem_map_b=map_b, dest_input=str(ba_dir),
+        provenance=prov, filename_stem=bas._BEFORE_AFTER_REPORT_STEM, now_fn=clock,
+    ).path.read_text(encoding="utf-8")
+
+    # 4. Check Report HTML (with real parsed A2L so <details> disclosure renders)
+    from s19_app.tui.a2l_parse import parse_a2l_file
+
+    examples_dir = Path(__file__).resolve().parent.parent / "examples" / "case_00_public"
+    real_a2l = parse_a2l_file(examples_dir / "ASAP2_Demo_V161.a2l")
+    chk_res = CheckRunResult(
+        source_path=tmp_path / "gate.chk.json",
+        timestamp_utc="2026-12-15 11:42:08 UTC",
+        variant_id="",
+        aggregates={"passed": 1, "failed": 1, "uncheckable": 0},
+        entries=[
+            CheckRunEntry("bytes", 0x1000, 0x1001, (0x01,), (0x01,), "pass", "symbol", "ASAM.C.SCALAR.UBYTE.IDENTICAL"),
+            CheckRunEntry("bytes", 0x1001, 0x1002, (0x02,), (0xFF,), "fail", "direct", None, "MISMATCH", hostile),
+        ],
+        issues=[],
+    )
+    chk_html = crs.generate_check_report_html(
+        chk_res, a2l_data=real_a2l, spec_name=f"gate_{hostile}.chk.json", image_name="ecu.s19", generated_at=at
+    )
+
+    # 5. MAC Diff HTML
+    mac_dir = tmp_path / "p_mac"
+    mac_dir.mkdir()
+    mac_a = mac_dir / "a.mac"
+    mac_b = mac_dir / "b.mac"
+    mac_a.write_text("SYM_MOVED 00001000\nSYM_KEEP 00003000\n", encoding="utf-8")
+    mac_b.write_text("SYM_MOVED 00002000\nSYM_KEEP 00003000\n", encoding="utf-8")
+    mac_res = compare_mac_files(mac_a, mac_b)
+    mac_html = adrs.generate_mac_diff_report_html(mac_res, dest_input=str(mac_dir), clock=clock).path.read_text(encoding="utf-8")
+
+    # 6. A2L Diff HTML
+    a2l_dir = tmp_path / "p_a2l"
+    a2l_dir.mkdir()
+    a2l_res = compare_a2l_files(
+        examples_dir / "ASAP2_Demo_V161.a2l",
+        examples_dir / "ASAP2_Demo_V171.a2l",
+    )
+    a2l_html = adrs.generate_a2l_diff_report_html(a2l_res, dest_input=str(a2l_dir), clock=clock).path.read_text(encoding="utf-8")
+
+    # 7. CDFX Import HTML
+    from tests.test_report_hub_service import _build_cdfx_plan
+    from s19_app.tui.a2l_parse import parse_a2l_file
+
+    cdfx_dir = tmp_path / "p_cdfx"
+    cdfx_dir.mkdir()
+    cdfx_plan = _build_cdfx_plan(cdfx_dir)
+    cdfx_a2l = parse_a2l_file(examples_dir / "ASAP2_Demo_V161.a2l")
+    cdfx_html = adrs.generate_cdfx_import_report_html(
+        cdfx_plan, dest_input=str(cdfx_dir), clock=clock, a2l_data=cdfx_a2l
+    ).path.read_text(encoding="utf-8")
+
+    # 8. H2 Full Calibration Release Dossier HTML (Print-First Paper Light)
+    h2_dir = tmp_path / "p_h2"
+    h2_dir.mkdir()
+    h2_s19_a = h2_dir / "base.s19"
+    h2_s19_b = h2_dir / "rel.s19"
+    h2_s19_a.write_text("S107100001020304DE\nS9030000FC\n", encoding="utf-8")
+    h2_s19_b.write_text("S107100001020305DD\nS9030000FC\n", encoding="utf-8")
+    h2_res = compare_full_calibration_sets(
+        CalibrationSetSpec(h2_s19_a, examples_dir / "ASAP2_Demo_V161.a2l"),
+        CalibrationSetSpec(h2_s19_b, examples_dir / "ASAP2_Demo_V171.a2l"),
+        base_dir=tmp_path,
+    )
+    h2_html = adrs.generate_full_cal_compare_report_html(h2_res, dest_input=str(h2_dir), clock=clock).path.read_text(encoding="utf-8")
+
+    # 9. Flow Execution HTML
+    flow_html = frs.compose_flow_report_html(
+        frs.FlowReportState(
+            flow_name=f"flow_{hostile}",
+            block_results=[BlockResult(0, "source", BLOCK_STATUS_OK, f"loaded {hostile}")],
+        ),
+        at,
+    )
+
+    # 10. Fused Flow HTML
+    fused_html = ffrs.compose_fused_flow_report_html(
+        ffrs.FusedFlowReportState(
+            flow_name=f"fused_{hostile}",
+            status=FLOW_STATUS_OK,
+            sections=[
+                ffrs.FusedVariantSection(
+                    variant_id=f"v_{hostile}",
+                    status=FLOW_STATUS_OK,
+                    block_results=[BlockResult(0, "source", BLOCK_STATUS_OK, "ok")],
+                    image_ranges=[(0x1000, 0x1002)],
+                    written_paths=(),
+                )
+            ],
+            n_ok=1,
+        ),
+        at,
+    )
+
+    # 11. Chain-Set HTML
+    cs_html = fes.compose_chain_set_report_html(
+        fes.ChainSetRunRecord(
+            mode="sequential",
+            outcomes=[
+                fes.ChainRunOutcome(
+                    chain=f"lane_{hostile}",
+                    template="tpl",
+                    status=FLOW_STATUS_OK,
+                    block_results=[BlockResult(0, "source", BLOCK_STATUS_OK, "ok")],
+                    written_paths=[],
+                    inputs=[],
+                    started_at=0.0,
+                    finished_at=0.1,
+                )
+            ],
+        ),
+        f"set_{hostile}",
+        at,
+    )
+
+    # 12. Flow A2B HTML
+    a2b_proj = tmp_path / "p_flow_a2b"
+    a2b_proj.mkdir()
+    (a2b_proj / "a.s19").write_text("S107100001020304DE\nS9030000FC\n", encoding="utf-8")
+    (a2b_proj / "b.s19").write_text("S107100001020305DD\nS9030000FC\n", encoding="utf-8")
+    ba_bind = parse_a2b_binding("#1")
+    bb_bind = parse_a2b_binding("b.s19")
+    assert ba_bind is not None and bb_bind is not None
+    orig_now = drs._default_now
+    drs._default_now = clock
+    try:
+        fes.run_flow(
+            Flow(
+                name=f"a2b_{hostile}",
+                blocks=[SourceBlock("a.s19"), A2BBlock(ba_bind, bb_bind), ReportBlock(report_format=REPORT_FMT_BOTH)],
+            ),
+            FlowContext(project_dir=a2b_proj),
+        )
+    finally:
+        drs._default_now = orig_now
+    flow_a2b_html = next((a2b_proj / "reports").glob("*-flow-a2b.html")).read_text(encoding="utf-8")
+
+    return {
+        "project": p_html,
+        "ab_diff": ab_html,
+        "before_after": ba_html,
+        "check_report": chk_html,
+        "mac_diff": mac_html,
+        "a2l_diff": a2l_html,
+        "cdfx_import": cdfx_html,
+        "full_cal_compare": h2_html,
+        "flow_run": flow_html,
+        "fused_flow": fused_html,
+        "chain_set": cs_html,
+        "flow_a2b": flow_a2b_html,
+    }
+
+
+def test_r_rpt_theme_38_all_12_reports_theme_print_html5_security_and_widgets(
+    tmp_path: Path,
+) -> None:
+    """R-RPT-THEME.38/1: All 11 report families + flow-a2b satisfy Calm Dark /
+    H2 Print-First, @media print, version stamps, HTML5 nesting, zero scripts /
+    handlers / external URLs / bidi, CSS radio filters, and details cards."""
+    import re
+    from html.parser import HTMLParser
+    from s19_app.version import __version__
+
+    docs = _render_all_12_html_reports(tmp_path)
+    assert len(docs) == 12
+
+    class _NestingParser(HTMLParser):
+        VOID = frozenset({"meta", "br", "hr", "input", "img", "link", "area", "base", "col", "embed", "param", "source", "track", "wbr"})
+        def __init__(self) -> None:
+            super().__init__()
+            self.stack: list[str] = []
+            self.errors: list[str] = []
+        def handle_starttag(self, tag: str, attrs) -> None:
+            if tag not in self.VOID:
+                self.stack.append(tag)
+        def handle_endtag(self, tag: str) -> None:
+            if tag in self.VOID:
+                return
+            if not self.stack or self.stack[-1] != tag:
+                self.errors.append(f"mismatch </{tag}> vs {self.stack[-1:]}")
+            else:
+                self.stack.pop()
+
+    for name, html_doc in docs.items():
+        low = html_doc.lower()
+        assert "@media print" in html_doc, name
+        assert "<script" not in low, name
+        assert "javascript:" not in low, name
+        assert re.search(r"\bon[a-z]+\s*=", low) is None, name
+        assert "http://" not in low and "https://" not in low, name
+        assert "\u202e" not in html_doc, name
+
+        style_part = html_doc.split("<style>", 1)[1].split("</style>", 1)[0]
+        screen_css = style_part.split("@media print", 1)[0]
+        if name == "full_cal_compare":
+            assert "color-scheme: light" in screen_css and "#ffffff" in screen_css, name
+            assert f"Engine: s19_app {__version__}" in html_doc, name
+        else:
+            assert "#0a0e1b" in screen_css, name
+            assert f"Tool version: {__version__}" in html_doc, name
+
+        p = _NestingParser()
+        p.feed(html_doc)
+        assert not p.errors and not p.stack, (name, p.errors, p.stack)
+
+    for dense in ("cdfx_import", "check_report", "a2l_diff", "mac_diff"):
+        assert 'type="radio"' in docs[dense] and 'class="filter-group"' in docs[dense], dense
+    for det in ("cdfx_import", "check_report", "mac_diff", "full_cal_compare"):
+        assert "<details" in docs[det], det
+
+
+def test_r_rpt_theme_39_all_12_reports_canonical_utc_and_ste100_copy(
+    tmp_path: Path,
+) -> None:
+    """R-RPT-THEME.39/1: All 12 rendered HTML reports emit canonical UTC
+    generated timestamps, zero ISO T..Z generated stamps, and <= 20-word STE100 prose."""
+    import re
+
+    docs = _render_all_12_html_reports(tmp_path)
+    iso_re = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\b")
+    for name, html_doc in docs.items():
+        assert "2026-12-15 11:42:08 UTC" in html_doc, name
+        assert not iso_re.search(html_doc), f"ISO T..Z found in {name}"
+        for tag in ("h1", "h2", "p"):
+            for raw in re.findall(rf"<{tag}[^>]*>(.*?)</{tag}>", html_doc, flags=re.S):
+                clean = re.sub(r"<[^>]+>", " ", raw).strip()
+                if not clean:
+                    continue
+                for sentence in re.split(r"[.!?]+", clean):
+                    words = [w for w in sentence.strip().split() if w]
+                    assert len(words) <= 20, f"{name} <{tag}> > 20 words: {sentence!r}"
+
+
+def test_r_rpt_theme_40_whole_batch_invariants_purity_and_allowlist() -> None:
+    """R-RPT-THEME.40/1: Staging allowlist, binary-only writes, hub/style AST
+    purity, and hue completeness census all hold cleanly."""
+    import ast
+    from pathlib import Path
+    from tests import test_b99_staging, test_report_document_bytes, test_tui_patch_json
+
+    assert "generate_project_report_html" in test_b99_staging._FINAL_NAME_ALLOWLIST[
+        "s19_app/tui/services/report_service.py"
+    ]
+    test_report_document_bytes.test_at193_no_accounting_module_writes_in_text_mode()
+    test_tui_patch_json.test_tc079_5c_hue_census_is_complete()
+
+    root = Path(__file__).resolve().parent.parent
+    hub_src = (root / "s19_app" / "tui" / "services" / "report_hub_service.py").read_text(encoding="utf-8")
+    tree = ast.parse(hub_src)
+    forbidden = {"textual", "rich", "insight_style", "logging"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                assert forbidden.isdisjoint(alias.name.split("."))
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            assert forbidden.isdisjoint(node.module.split("."))
+
+

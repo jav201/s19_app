@@ -39,6 +39,7 @@ synthetic in-memory fixtures / public example data exclusively.
 from __future__ import annotations
 
 import bisect
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -61,6 +62,18 @@ from .entropy_service import ENTROPY_BANDS, compute_entropy
 from .markdown_safety import md_code, md_safe
 from .report_addendum import DECLARED_REGION_NAME_MAX, DeclaredRegion
 from .report_filter import ReportFilterMatcher, _merge_ranges
+from .report_style import (
+    KpiCard,
+    escape_html,
+    format_report_utc,
+    render_callout,
+    render_footer,
+    render_html_document,
+    render_kpi_strip,
+    render_pill,
+    render_report_header,
+    render_toc,
+)
 from ..models import ProjectVariantSet
 from .variant_execution_service import (
     SCOPE_ACTIVE,
@@ -1366,45 +1379,43 @@ def _format_length(value: int) -> str:
     )
 
 
-def _report_filename(reports_dir: Path, timestamp: datetime) -> str:
+def _report_filename(
+    reports_dir: Path,
+    timestamp: datetime,
+    ext: str = ".md",
+) -> str:
     """
     Summary:
         Build the report filename for ``timestamp``, resolving a
         same-second collision with a zero-padded two-digit counter
-        (LLR-007.5: ``<ts>-report.md``, then ``<ts>-01-report.md`` ..
-        ``<ts>-99-report.md``).
+        (LLR-007.5: ``<ts>-report<ext>``, then ``<ts>-01-report<ext>`` ..
+        ``<ts>-99-report<ext>``) using ``os.path.lexists`` so dangling
+        symlinks are never followed or overwritten.
 
     Args:
         reports_dir (Path): The project's ``reports/`` directory.
         timestamp (datetime): The (UTC) generation instant from the
             injectable clock.
+        ext (str): File extension including leading dot (default ``".md"``).
 
     Returns:
-        str: A filename matching :data:`REPORT_FILENAME_REGEX` that does
-        not yet exist inside ``reports_dir``.
+        str: A collision-free filename that does not exist (nor as a dangling
+        symlink) inside ``reports_dir``.
 
     Raises:
         FileExistsError: When the base name and all 99 counter slots for
             this second are taken — never a silent overwrite.
-
-    Data Flow:
-        - Format the UTC timestamp, probe the un-suffixed base name, then
-          ``-01`` .. ``-99`` in order; first free slot wins.
-
-    Dependencies:
-        Used by:
-            - generate_project_report
     """
     base = timestamp.strftime(REPORT_TIMESTAMP_FORMAT)
-    candidate = f"{base}-report.md"
-    if not (reports_dir / candidate).exists():
+    candidate = f"{base}-report{ext}"
+    if not os.path.lexists(reports_dir / candidate):
         return candidate
     for counter in range(1, 100):
-        candidate = f"{base}-{counter:02d}-report.md"
-        if not (reports_dir / candidate).exists():
+        candidate = f"{base}-{counter:02d}-report{ext}"
+        if not os.path.lexists(reports_dir / candidate):
             return candidate
     raise FileExistsError(
-        f"100 reports already exist for second {base} - refusing to "
+        f"100 reports ({ext}) already exist for second {base} - refusing to "
         f"overwrite an existing report"
     )
 
@@ -3216,4 +3227,695 @@ def generate_project_report(
 
     target = reports_dir / filename
     target.write_bytes(document_bytes("\n".join(gate.lines)))
+    return target
+
+
+_PROJECT_HTML_EXTRA_CSS: str = (
+    "pre.hex{background:var(--al);border:1px solid var(--bd);border-radius:4px;"
+    "padding:8px 10px;overflow-x:auto;font:12px/1.45 var(--mn);margin:6px 0 12px;"
+    "white-space:pre}\n"
+    "@media print{pre.hex{overflow:visible;white-space:pre-wrap}}\n"
+)
+
+_PROJECT_HTML_TITLE_CAP = 240
+
+
+def _raw_project_text(value: object, limit: int = _PROJECT_HTML_TITLE_CAP) -> str:
+    if value is None:
+        return ""
+    text = str(value)
+    if len(text) > limit:
+        return text[:limit] + "..."
+    return text
+
+
+def _project_status_tone(status: str) -> str:
+    norm = str(status or "").strip().lower()
+    if norm in ("ok", "clean", "passed"):
+        return "ok"
+    if norm in ("error", "failed", "refused"):
+        return "err"
+    if norm in ("issues", "notices", "warning", "completed-with-issues", "partial"):
+        return "warn"
+    return "neutral"
+
+
+def _project_verdict_pill(result: str) -> str:
+    raw = str(result or "").strip()
+    norm = raw.lower()
+    if norm == "pass":
+        return render_pill("PASS", "ok", glyph="✓")
+    if norm == "fail":
+        return render_pill("FAIL", "err", glyph="✗")
+    if norm == "uncheckable":
+        return render_pill("UNCHECKABLE", "warn", glyph="▲")
+    return render_pill(_raw_project_text(raw.upper() if raw else "UNKNOWN", limit=32), "neutral")
+
+
+def _project_bounded_omitted(sections: Sequence[str], max_utf8_bytes: int = 180) -> str:
+    parts: List[str] = []
+    used = 0
+    dropped = 0
+    cap = max(40, max_utf8_bytes - 24)
+    for idx, name in enumerate(sections):
+        piece = escape_html(_raw_project_text(name, limit=32), limit=32)
+        piece_bytes = len(piece.encode("utf-8"))
+        sep = 2 if parts else 0
+        if parts and used + sep + piece_bytes > cap:
+            dropped = len(sections) - idx
+            break
+        if not parts and piece_bytes > cap:
+            piece = escape_html(str(name)[:16], limit=16)
+            piece_bytes = len(piece.encode("utf-8"))
+            if piece_bytes > cap:
+                piece = "section"
+                piece_bytes = len(piece)
+        parts.append(piece)
+        used += sep + piece_bytes
+    joined = ", ".join(parts)
+    if dropped > 0:
+        return f"{joined} (+{dropped} more)" if joined else f"{dropped} section(s)"
+    return joined
+
+
+def generate_project_report_html(
+    project_dir: Path,
+    variant_results: Sequence[VariantExecutionResult],
+    options: ReportOptions,
+    *,
+    variant_set: ProjectVariantSet,
+    now_fn: Optional[NowFn] = None,
+) -> Path:
+    """Compose and write a self-contained Calm Dark + print Paper Light Project Summary HTML report."""
+    clock = now_fn if now_fn is not None else _default_now
+    generated_at = clock()
+    reports_dir = Path(project_dir) / REPORTS_DIR_NAME
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    filename = _report_filename(reports_dir, generated_at, ext=".html")
+
+    raw_proj = _raw_project_text(variant_set.project_name, limit=_PROJECT_HTML_TITLE_CAP)
+    doc_title = f"Project summary — {raw_proj}"
+    utc_str = format_report_utc(generated_at)
+
+    total_applied = sum(
+        sum(1 for e in s.entries if e.disposition == DISPOSITION_APPLIED)
+        for r in variant_results
+        for s in r.change_summaries
+    )
+    total_chk_pass = sum(
+        int(c.aggregates.get("passed", 0))
+        for r in variant_results
+        for c in r.check_results
+    )
+    total_chk_fail = sum(
+        int(c.aggregates.get("failed", 0))
+        for r in variant_results
+        for c in r.check_results
+    )
+    total_chk_unc = sum(
+        int(c.aggregates.get("uncheckable", 0))
+        for r in variant_results
+        for c in r.check_results
+    )
+    total_chk = total_chk_pass + total_chk_fail + total_chk_unc
+    total_errors = sum(
+        len(s.issues) for r in variant_results for s in r.change_summaries
+    ) + sum(len(c.issues) for r in variant_results for c in r.check_results)
+    err_variants = sum(1 for r in variant_results if str(r.status).lower() in ("error", "failed", "refused"))
+    issue_variants = sum(
+        1 for r in variant_results if str(r.status).lower() in ("issues", "notices", "warning", "partial")
+    )
+
+    if err_variants or total_chk_fail:
+        stamp_text, stamp_tone = "FAILED", "err"
+    elif issue_variants or total_errors or total_chk_unc:
+        stamp_text, stamp_tone = "ISSUES", "warn"
+    elif variant_results:
+        stamp_text, stamp_tone = "CLEAN", "ok"
+    else:
+        stamp_text, stamp_tone = "EMPTY", "neutral"
+
+    footer_html = render_footer(
+        [
+            f"Tool version: {__version__}",
+            utc_str,
+            f"Mode: {options.execution_mode}",
+            f"Source: {options.assignment_source}",
+        ]
+    )
+    all_candidate_toc: List[Tuple[str, str]] = [
+        ("inventory", "Variant inventory"),
+        ("overview", "Consolidated overview"),
+        ("legend", "Classification legend"),
+        ("variants", "Variants"),
+        ("addendum", "Declared regions"),
+        ("truncation-appendix", "Truncation appendix"),
+    ]
+    max_toc_bytes = len(render_toc(all_candidate_toc).encode("utf-8")) + 2
+    shell_overhead = len(
+        render_html_document(
+            title=doc_title,
+            body_html="",
+            extra_css=_PROJECT_HTML_EXTRA_CSS,
+            compact_css=True,
+        ).encode("utf-8")
+    )
+    footer_bytes = len(footer_html.encode("utf-8")) + 2
+    worst_trunc = render_callout(
+        "Truncated",
+        f"<p>Output exceeded the {REPORT_MAX_TOTAL_BYTES:,}-byte budget. "
+        f"Omitted: {'x' * 180}.</p>",
+        tone="warn",
+    )
+    trunc_reserve = len(worst_trunc.encode("utf-8")) + 24
+    variants_close_reserve = len("</section>\n".encode("utf-8"))
+    budget = _ByteBudget(
+        limit=max(
+            0,
+            REPORT_MAX_TOTAL_BYTES
+            - shell_overhead
+            - max_toc_bytes
+            - footer_bytes
+            - trunc_reserve
+            - variants_close_reserve,
+        )
+    )
+
+    preamble_chunks: List[str] = []
+    body_chunks: List[str] = []
+    admitted_toc: List[Tuple[str, str]] = []
+    truncated_sections: List[str] = []
+
+    def put_chunk(dest: List[str], batch: Sequence[str], label: str) -> bool:
+        cost = _line_bytes(batch)
+        if not budget.fits(cost):
+            truncated_sections.append(label)
+            return False
+        budget.consume(cost)
+        dest.extend(batch)
+        return True
+
+    header_html = render_report_header(
+        eyebrow="Project Summary Report",
+        title=raw_proj,
+        meta_items=[
+            ("Generated", utc_str),
+            ("Mode", options.execution_mode),
+            ("Source", options.assignment_source),
+            ("Context", f"{options.context_bytes} B"),
+        ],
+        stamp_text=stamp_text,
+        stamp_tone=stamp_tone,
+    )
+    put_chunk(preamble_chunks, [header_html], "Header")
+
+    # S-F6 filter audit callout placed FIRST after header, BEFORE TOC, excluded from TOC
+    if options.report_filter is not None:
+        mod_counts, check_counts, region_counts = _filter_section_counts(
+            variant_results, options.report_filter
+        )
+        fname_esc = escape_html(_filter_display_name(options.report_filter), limit=REPORT_CELL_CHARS)
+        audit_body = (
+            f"<p>Filter file: <code>{fname_esc}</code></p><ul>"
+            f"<li>Modifications rows: shown {mod_counts[0]} of {mod_counts[1]} "
+            f"(hidden {mod_counts[1] - mod_counts[0]})</li>"
+            f"<li>Checklist rows: shown {check_counts[0]} of {check_counts[1]} "
+            f"(hidden {check_counts[1] - check_counts[0]})</li>"
+            f"<li>Applied regions: shown {region_counts[0]} of {region_counts[1]} "
+            f"(hidden {region_counts[1] - region_counts[0]})</li></ul>"
+        )
+        put_chunk(
+            preamble_chunks,
+            [render_callout("Report filter applied", audit_body, tone="info")],
+            "Filter audit",
+        )
+
+    kpi_html = render_kpi_strip(
+        [
+            KpiCard(
+                label="Variants",
+                value=str(len(variant_results)),
+                sub=f"{len(variant_set.variants)} configured",
+                tone=stamp_tone,
+            ),
+            KpiCard(
+                label="Applied",
+                value=str(total_applied),
+                sub="Modified entries",
+                tone="ok" if total_applied else "neutral",
+            ),
+            KpiCard(
+                label="Checks",
+                value=f"{total_chk_pass}/{total_chk}" if total_chk else "0",
+                sub=(
+                    f"{total_chk_fail} failed, {total_chk_unc} uncheckable"
+                    if total_chk
+                    else "No checks"
+                ),
+                tone=(
+                    "err"
+                    if total_chk_fail
+                    else ("warn" if total_chk_unc else ("ok" if total_chk_pass else "neutral"))
+                ),
+            ),
+            KpiCard(
+                label="Errors",
+                value=str(total_errors + err_variants),
+                sub=f"{total_errors} declaration issue(s)",
+                tone="err" if (total_errors or err_variants) else "ok",
+            ),
+        ]
+    )
+    put_chunk(body_chunks, [kpi_html], "Summary KPIs")
+
+    # 1. Variant inventory
+    inv_batch: List[str] = ['<section id="inventory"><h2>Variant inventory</h2>']
+    if not variant_set.variants:
+        inv_batch.append('<p class="muted">No variants configured.</p>')
+    else:
+        inv_batch.append(
+            '<div class="table-wrap"><table class="data"><thead>'
+            "<tr><th>Variant</th><th>File</th><th>Format</th><th>Active</th></tr>"
+            "</thead><tbody>"
+        )
+        for desc in variant_set.variants:
+            active_cell = render_pill("active", "ok") if desc.variant_id == variant_set.active_id else "-"
+            inv_batch.append(
+                f"<tr><td><code>{escape_html(desc.variant_id, limit=REPORT_CELL_CHARS)}</code></td>"
+                f"<td><code>{escape_html(desc.path.name, limit=REPORT_CELL_CHARS)}</code></td>"
+                f"<td>{escape_html(desc.file_type, limit=32)}</td>"
+                f"<td>{active_cell}</td></tr>"
+            )
+        inv_batch.append("</tbody></table></div>")
+    inv_batch.append("</section>")
+    if put_chunk(body_chunks, inv_batch, "Variant inventory"):
+        admitted_toc.append(("inventory", "Variant inventory"))
+
+    # 2. Consolidated overview
+    ov_batch: List[str] = ['<section id="overview"><h2>Consolidated overview</h2>']
+    if not variant_results:
+        ov_batch.append('<p class="muted">No variants ran.</p>')
+    else:
+        ov_batch.append(
+            '<div class="table-wrap"><table class="data"><thead>'
+            "<tr><th>Variant</th><th>Status</th><th>Applied</th><th>Checks</th><th>Issues</th></tr>"
+            "</thead><tbody>"
+        )
+        for res in variant_results:
+            app_n = sum(
+                1
+                for s in res.change_summaries
+                for e in s.entries
+                if e.disposition == DISPOSITION_APPLIED
+            )
+            chk_p = sum(int(c.aggregates.get("passed", 0)) for c in res.check_results)
+            chk_f = sum(int(c.aggregates.get("failed", 0)) for c in res.check_results)
+            chk_u = sum(int(c.aggregates.get("uncheckable", 0)) for c in res.check_results)
+            iss_n = sum(len(s.issues) for s in res.change_summaries) + sum(
+                len(c.issues) for c in res.check_results
+            )
+            st_pill = render_pill(
+                _raw_project_text(res.status, limit=32), _project_status_tone(res.status)
+            )
+            ov_batch.append(
+                f"<tr><td><code>{escape_html(res.variant_id, limit=REPORT_CELL_CHARS)}</code></td>"
+                f"<td>{st_pill}</td><td>{app_n}</td>"
+                f"<td>{chk_p} pass / {chk_f} fail / {chk_u} uncheckable</td>"
+                f"<td>{iss_n}</td></tr>"
+            )
+        ov_batch.append("</tbody></table></div>")
+    ov_batch.append("</section>")
+    if put_chunk(body_chunks, ov_batch, "Consolidated overview"):
+        admitted_toc.append(("overview", "Consolidated overview"))
+
+    # 3. Optional classification legend
+    if options.include_legend:
+        leg_batch: List[str] = [
+            '<section id="legend"><h2>Classification legend</h2>',
+            '<div class="table-wrap"><table class="data"><thead>'
+            "<tr><th>Label</th><th>Range / Meaning</th></tr></thead><tbody>",
+        ]
+        for row in LEGEND_TABLE:
+            lbl = row[0] if len(row) > 0 else ""
+            desc_txt = " — ".join(str(x) for x in row[1:] if x)
+            leg_batch.append(
+                f"<tr><td><strong>{escape_html(lbl, limit=80)}</strong></td>"
+                f"<td>{escape_html(desc_txt, limit=240)}</td></tr>"
+            )
+        leg_batch.append("</tbody></table></div></section>")
+        if put_chunk(body_chunks, leg_batch, "Classification legend"):
+            admitted_toc.append(("legend", "Classification legend"))
+
+    # 4. Per-variant sections (balanced <section id="variants"> open/close guaranteed)
+    notes: List[Tuple[int, str]] = []
+    variants_open_batch = ['<section id="variants"><h2>Variants</h2>']
+    variants_opened = False
+    if not variant_results:
+        empty_v = [*variants_open_batch, '<p class="muted">No variant results.</p>', "</section>"]
+        if put_chunk(body_chunks, empty_v, "Variants"):
+            admitted_toc.append(("variants", "Variants"))
+    else:
+        if put_chunk(body_chunks, variants_open_batch, "Variants"):
+            variants_opened = True
+            admitted_toc.append(("variants", "Variants"))
+            for v_idx, res in enumerate(variant_results):
+                vid_esc = escape_html(res.variant_id, limit=REPORT_CELL_CHARS)
+                v_head = [
+                    f"<h3>Variant: <code>{vid_esc}</code> "
+                    f"{render_pill(_raw_project_text(res.status, limit=32), _project_status_tone(res.status))}</h3>"
+                ]
+                if not put_chunk(body_chunks, v_head, f"variant[{res.variant_id}]"):
+                    continue
+
+                # 4a. Modified files
+                saved_paths = [
+                    s.saved_path for s in res.change_summaries if s.saved_path is not None
+                ]
+                if saved_paths:
+                    mf_batch = ["<h4>Modified files</h4><ul>"]
+                    for sp in saved_paths:
+                        mf_batch.append(f"<li><code>{escape_html(str(sp), limit=REPORT_CELL_CHARS)}</code></li>")
+                    mf_batch.append("</ul>")
+                    put_chunk(body_chunks, mf_batch, f"modified-files[{res.variant_id}]")
+
+                # 4b. Modifications table (filtered + MAX_REPORT_ROWS_PER_VARIANT)
+                all_mod_entries = [
+                    (s.source_path.name if s.source_path is not None else "-", e)
+                    for s in res.change_summaries
+                    for e in s.entries
+                ]
+                if all_mod_entries:
+                    if options.report_filter is not None:
+                        kept_mods = [
+                            pair for pair in all_mod_entries
+                            if _matches_entry(options.report_filter, pair[1])
+                        ]
+                    else:
+                        kept_mods = all_mod_entries
+                    mod_batch: List[str] = ["<h4>Modifications</h4>"]
+                    if not kept_mods and options.report_filter is not None:
+                        mod_batch.append(
+                            f'<p class="muted">{escape_html(_zero_match_notice(len(all_mod_entries)), limit=240)}</p>'
+                        )
+                    else:
+                        shown_mods = kept_mods[:MAX_REPORT_ROWS_PER_VARIANT]
+                        mod_batch.append(
+                            '<div class="table-wrap"><table class="data"><thead>'
+                            "<tr><th>Document</th><th>Address</th><th>Length</th>"
+                            "<th>Disposition</th><th>Before</th><th>After</th></tr>"
+                            "</thead><tbody>"
+                        )
+                        for doc_name, entry in shown_mods:
+                            addr_s = _format_address(entry.address_start)
+                            len_s = _format_length(entry.address_end - entry.address_start)
+                            bef_s = _format_bytes(entry.before_bytes, max_bytes=REPORT_BYTES_PER_CELL)
+                            aft_s = _format_bytes(entry.after_bytes, max_bytes=REPORT_BYTES_PER_CELL)
+                            disp_tone = "ok" if entry.disposition == DISPOSITION_APPLIED else (
+                                "err" if entry.disposition == "blocked" else "warn"
+                            )
+                            mod_batch.append(
+                                f"<tr><td><code>{escape_html(doc_name, limit=REPORT_CELL_CHARS)}</code></td>"
+                                f'<td class="mono">{escape_html(addr_s, limit=REPORT_CELL_CHARS)}</td>'
+                                f'<td class="mono">{escape_html(len_s, limit=REPORT_CELL_CHARS)}</td>'
+                                f"<td>{render_pill(_raw_project_text(entry.disposition, limit=32), disp_tone)}</td>"
+                                f'<td class="mono">{escape_html(bef_s, limit=REPORT_CELL_CHARS)}</td>'
+                                f'<td class="mono">{escape_html(aft_s, limit=REPORT_CELL_CHARS)}</td></tr>'
+                            )
+                        mod_batch.append("</tbody></table></div>")
+                        omitted_m = len(kept_mods) - len(shown_mods)
+                        if omitted_m > 0:
+                            mod_batch.append(
+                                f'<p class="muted">{omitted_m} modification row(s) omitted '
+                                f"(cap {MAX_REPORT_ROWS_PER_VARIANT}).</p>"
+                            )
+                            notes.append(
+                                (v_idx, f"Variant {res.variant_id}: {omitted_m} modification row(s) omitted.")
+                            )
+                    put_chunk(body_chunks, mod_batch, f"modifications[{res.variant_id}]")
+
+                # 4c. Declaration errors (MAX_REPORT_ISSUES_PER_VARIANT)
+                all_issues = [
+                    iss for s in res.change_summaries for iss in s.issues
+                ] + [iss for c in res.check_results for iss in c.issues]
+                if all_issues:
+                    shown_iss = all_issues[:MAX_REPORT_ISSUES_PER_VARIANT]
+                    iss_items = ["<ul>"]
+                    for iss in shown_iss:
+                        iss_items.append(
+                            f"<li>{render_pill(_raw_project_text(iss.code, limit=64), 'err')} "
+                            f"{escape_html(iss.message, limit=REPORT_CELL_CHARS)}</li>"
+                        )
+                    iss_items.append("</ul>")
+                    omitted_iss = len(all_issues) - len(shown_iss)
+                    if omitted_iss > 0:
+                        iss_items.append(
+                            f'<p class="muted">{omitted_iss} issue(s) omitted '
+                            f"(cap {MAX_REPORT_ISSUES_PER_VARIANT}).</p>"
+                        )
+                    err_callout = render_callout(
+                        "Declaration errors", "".join(iss_items), tone="err"
+                    )
+                    put_chunk(body_chunks, [err_callout], f"declaration-errors[{res.variant_id}]")
+
+                # 4d. Checklists (filtered + exact normalized verdict pills + MAX_REPORT_ROWS_PER_VARIANT)
+                all_chk_entries = [
+                    (c.source_path.name if c.source_path is not None else "-", e)
+                    for c in res.check_results
+                    for e in c.entries
+                ]
+                if all_chk_entries:
+                    if options.report_filter is not None:
+                        kept_chks = [
+                            pair for pair in all_chk_entries
+                            if _matches_entry(options.report_filter, pair[1])
+                        ]
+                    else:
+                        kept_chks = all_chk_entries
+                    chk_batch: List[str] = ["<h4>Checklists</h4>"]
+                    if not kept_chks and options.report_filter is not None:
+                        chk_batch.append(
+                            f'<p class="muted">{escape_html(_zero_match_notice(len(all_chk_entries)), limit=240)}</p>'
+                        )
+                    else:
+                        shown_chks = kept_chks[:MAX_REPORT_ROWS_PER_VARIANT]
+                        chk_batch.append(
+                            '<div class="table-wrap"><table class="data"><thead>'
+                            "<tr><th>Document</th><th>Address</th><th>Symbol</th>"
+                            "<th>Expected</th><th>Actual</th><th>Verdict</th></tr>"
+                            "</thead><tbody>"
+                        )
+                        for doc_name, entry in shown_chks:
+                            addr_s = _format_address(entry.address_start)
+                            sym_s = escape_html(entry.linkage_symbol, limit=REPORT_CELL_CHARS) if entry.linkage_symbol else "-"
+                            exp_s = _format_bytes(entry.expected_bytes, max_bytes=REPORT_BYTES_PER_CELL)
+                            act_s = (
+                                _format_bytes(entry.actual_bytes, max_bytes=REPORT_BYTES_PER_CELL)
+                                if entry.actual_bytes is not None
+                                else "absent"
+                            )
+                            chk_batch.append(
+                                f"<tr><td><code>{escape_html(doc_name, limit=REPORT_CELL_CHARS)}</code></td>"
+                                f'<td class="mono">{escape_html(addr_s, limit=REPORT_CELL_CHARS)}</td>'
+                                f"<td>{sym_s}</td>"
+                                f'<td class="mono">{escape_html(exp_s, limit=REPORT_CELL_CHARS)}</td>'
+                                f'<td class="mono">{escape_html(act_s, limit=REPORT_CELL_CHARS)}</td>'
+                                f"<td>{_project_verdict_pill(entry.result)}</td></tr>"
+                            )
+                        chk_batch.append("</tbody></table></div>")
+                        omitted_c = len(kept_chks) - len(shown_chks)
+                        if omitted_c > 0:
+                            chk_batch.append(
+                                f'<p class="muted">{omitted_c} checklist row(s) omitted '
+                                f"(cap {MAX_REPORT_ROWS_PER_VARIANT}).</p>"
+                            )
+                    put_chunk(body_chunks, chk_batch, f"checklists[{res.variant_id}]")
+
+                # 4e. Memory-region hexdumps (escaped ASCII gutter + REPORT_MAX_REGIONS_PER_VARIANT)
+                unfiltered_regs = _applied_regions(res, None)
+                matched_regs = (
+                    _applied_regions(res, options.report_filter)
+                    if options.report_filter is not None
+                    else unfiltered_regs
+                )
+                if unfiltered_regs:
+                    if not matched_regs and options.report_filter is not None:
+                        put_chunk(
+                            body_chunks,
+                            [
+                                "<h4>Memory regions</h4>",
+                                f'<p class="muted">{escape_html(_zero_match_notice(len(unfiltered_regs)), limit=240)}</p>',
+                            ],
+                            f"hexdumps[{res.variant_id}]",
+                        )
+                    elif res.mem_map:
+                        capped_regs = matched_regs[:REPORT_MAX_REGIONS_PER_VARIANT]
+                        omitted_r = len(matched_regs) - len(capped_regs)
+                        image_top = max(res.mem_map) + 1
+                        windows = compute_hexdump_windows(
+                            capped_regs, options.context_bytes, image_top
+                        )
+                        if windows:
+                            put_chunk(body_chunks, ["<h4>Memory regions</h4>"], f"hexdumps[{res.variant_id}]")
+                            for low, high in windows:
+                                row_bases = list(range(low, high, HEX_WIDTH))
+                                rendered = render_hex_view(
+                                    res.mem_map, row_bases=row_bases, max_rows=MAX_HEX_ROWS
+                                )
+                                safe_hex = escape_html(rendered, preserve_newlines=True)
+                                win_batch = [
+                                    f'<p class="mono">Window 0x{low:08X}-0x{high:08X}</p>',
+                                    f'<pre class="hex">{safe_hex}</pre>',
+                                ]
+                                if not put_chunk(body_chunks, win_batch, f"hexdump[{res.variant_id}]"):
+                                    notes.append(
+                                        (v_idx, f"Variant {res.variant_id}: window 0x{low:08X}-0x{high:08X} omitted (budget).")
+                                    )
+                                    break
+                        if omitted_r > 0:
+                            notes.append(
+                                (v_idx, f"Variant {res.variant_id}: {omitted_r} region(s) omitted (cap {REPORT_MAX_REGIONS_PER_VARIANT}).")
+                            )
+
+                # 4f. Optional entropy band summary
+                if options.include_entropy:
+                    ent_batch = ["<h4>Entropy</h4>"]
+                    if not res.mem_map:
+                        ent_batch.append('<p class="muted">No mapped bytes.</p>')
+                    else:
+                        ewindows = compute_entropy(res.mem_map)
+                        ecounts: dict[str, int] = {lbl: 0 for lbl, _lo, _hi in ENTROPY_BANDS}
+                        low_conf: dict[str, int] = {lbl: 0 for lbl, _lo, _hi in ENTROPY_BANDS}
+                        for w in ewindows:
+                            if w.band in ecounts:
+                                ecounts[w.band] += 1
+                                if getattr(w, "low_confidence", False):
+                                    low_conf[w.band] += 1
+                        ent_items = [
+                            f"<li><strong>{escape_html(lbl, limit=64)}:</strong> {ecounts[lbl]} window(s)"
+                            + (f" ({low_conf[lbl]} low-confidence)" if low_conf[lbl] else "")
+                            + "</li>"
+                            for lbl, _lo, _hi in ENTROPY_BANDS
+                            if ecounts[lbl] > 0
+                        ]
+                        if ent_items:
+                            ent_batch.extend(["<ul>", *ent_items, "</ul>"])
+                        else:
+                            ent_batch.append('<p class="muted">No entropy windows.</p>')
+                    put_chunk(body_chunks, ent_batch, f"entropy[{res.variant_id}]")
+
+            # Always close the opened <section id="variants"> (reserved upfront)
+            body_chunks.append("</section>")
+
+    # 5. Optional declared-region addendum (bounded via MAX_ADDENDUM_HITS_PER_CLASS_PER_REGION)
+    if options.declared_regions:
+        regions = tuple(options.declared_regions)
+        reg_index = _build_addendum_region_index(regions)
+        per_reg_hits: List[List[str]] = [[] for _ in regions]
+        per_reg_dropped: List[List[int]] = [[0, 0, 0] for _ in regions]
+        per_reg_counts: List[List[int]] = [[0, 0, 0] for _ in regions]
+        for res in variant_results:
+            vid_esc = escape_html(res.variant_id, limit=REPORT_CELL_CHARS)
+            for s in res.change_summaries:
+                for entry in s.entries:
+                    matched_ids, _ = _addendum_regions_for(entry.address_start, reg_index)
+                    for rid in matched_ids:
+                        if per_reg_counts[rid][0] < MAX_ADDENDUM_HITS_PER_CLASS_PER_REGION:
+                            per_reg_counts[rid][0] += 1
+                            per_reg_hits[rid].append(
+                                f'<li>modification @ <span class="mono">0x{entry.address_start:X}</span> '
+                                f"(variant <code>{vid_esc}</code>)</li>"
+                            )
+                        else:
+                            per_reg_dropped[rid][0] += 1
+                for iss in s.issues:
+                    addr = getattr(iss, "address", None)
+                    if isinstance(addr, int):
+                        matched_ids, _ = _addendum_regions_for(addr, reg_index)
+                        for rid in matched_ids:
+                            if per_reg_counts[rid][1] < MAX_ADDENDUM_HITS_PER_CLASS_PER_REGION:
+                                per_reg_counts[rid][1] += 1
+                                per_reg_hits[rid].append(
+                                    f'<li>change issue @ <span class="mono">0x{addr:X}</span> '
+                                    f"(variant <code>{vid_esc}</code>)</li>"
+                                )
+                            else:
+                                per_reg_dropped[rid][1] += 1
+            for chk in res.check_results:
+                for iss in chk.issues:
+                    addr = getattr(iss, "address", None)
+                    if isinstance(addr, int):
+                        matched_ids, _ = _addendum_regions_for(addr, reg_index)
+                        for rid in matched_ids:
+                            if per_reg_counts[rid][2] < MAX_ADDENDUM_HITS_PER_CLASS_PER_REGION:
+                                per_reg_counts[rid][2] += 1
+                                per_reg_hits[rid].append(
+                                    f'<li>check issue @ <span class="mono">0x{addr:X}</span> '
+                                    f"(variant <code>{vid_esc}</code>)</li>"
+                                )
+                            else:
+                                per_reg_dropped[rid][2] += 1
+        add_batch: List[str] = ['<section id="addendum"><h2>Declared regions</h2>']
+        for rid, reg in enumerate(regions):
+            rname = escape_html(reg.name, limit=DECLARED_REGION_NAME_MAX)
+            add_batch.append(
+                f'<h3>{rname} (<span class="mono">0x{reg.start:X}-0x{reg.end:X}</span>)</h3>'
+            )
+            if per_reg_hits[rid]:
+                add_batch.extend(["<ul>", *per_reg_hits[rid], "</ul>"])
+            else:
+                add_batch.append('<p class="muted">No hits.</p>')
+            for cls_idx, cls_lbl in enumerate(ADDENDUM_CLASS_LABELS):
+                if per_reg_dropped[rid][cls_idx]:
+                    add_batch.append(
+                        f'<p class="muted">{per_reg_dropped[rid][cls_idx]} {cls_lbl} hit(s) omitted '
+                        f"(cap {MAX_ADDENDUM_HITS_PER_CLASS_PER_REGION}).</p>"
+                    )
+        add_batch.append("</section>")
+        if put_chunk(body_chunks, add_batch, "Declared regions"):
+            admitted_toc.append(("addendum", "Declared regions"))
+
+    # 6. Budgeted Truncation appendix
+    if notes:
+        itemised, not_itemised, distinct = _select_notes(
+            notes, REPORT_MAX_TRUNCATION_NOTES
+        )
+        tr_batch: List[str] = ['<section id="truncation-appendix"><h2>Truncation appendix</h2><ul>']
+        for note in itemised:
+            tr_batch.append(f"<li>{escape_html(note, limit=REPORT_CELL_CHARS)}</li>")
+        if not_itemised:
+            tr_batch.append(
+                f"<li>{not_itemised} further note(s) across {distinct} variant(s) omitted "
+                f"(cap {REPORT_MAX_TRUNCATION_NOTES}).</li>"
+            )
+        tr_batch.append("</ul></section>")
+        if put_chunk(body_chunks, tr_batch, "Truncation appendix"):
+            admitted_toc.append(("truncation-appendix", "Truncation appendix"))
+
+    # Splice dynamic TOC (covering ONLY admitted top-level sections) after header & filter audit
+    final_chunks: List[str] = list(preamble_chunks)
+    toc_html = render_toc(admitted_toc)
+    if toc_html:
+        final_chunks.append(toc_html)
+    final_chunks.extend(body_chunks)
+
+    if truncated_sections:
+        omitted_txt = _project_bounded_omitted(truncated_sections, max_utf8_bytes=180)
+        final_chunks.append(
+            render_callout(
+                "Truncated",
+                f"<p>Output exceeded the {REPORT_MAX_TOTAL_BYTES:,}-byte budget. "
+                f"Omitted: {omitted_txt}.</p>",
+                tone="warn",
+            )
+        )
+
+    final_chunks.append(footer_html)
+    html_doc = render_html_document(
+        title=doc_title,
+        body_html="\n".join(final_chunks),
+        extra_css=_PROJECT_HTML_EXTRA_CSS,
+        compact_css=True,
+    )
+    target = reports_dir / filename
+    target.write_bytes(document_bytes(html_doc))
     return target

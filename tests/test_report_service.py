@@ -1777,3 +1777,200 @@ def test_at288_report_hex_sections_identical_after_move(
         )
         _AT288_CAPTURE.parent.mkdir(parents=True, exist_ok=True)
         _AT288_CAPTURE.write_bytes(tokenized)
+
+
+# ---------------------------------------------------------------------------
+# R-RPT-THEME.34 — Project Summary HTML (Calm Dark + print, S-F6 filter,
+# exact verdict pills, escaped hexdump XSS, strict byte cap, symlink guard)
+# ---------------------------------------------------------------------------
+
+
+def test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """R-RPT-THEME.34/1: generate_project_report_html renders Calm Dark + print
+    compact HTML with S-F6 filter audit, exact verdict pills, escaped hexdump
+    gutter, strict budget ceiling, lexists symlink guard, and untouched MD."""
+    import re
+    from html.parser import HTMLParser
+    from s19_app.version import __version__
+    from s19_app.tui.changes.model import CheckRunEntry
+    from s19_app.tui.services import report_service as rsvc
+    from s19_app.tui.services.report_addendum import DeclaredRegion
+    from s19_app.validation.model import ValidationIssue, ValidationSeverity
+
+    # 1. Dangling-symlink guard via os.path.lexists on _report_filename
+    sym_dir = tmp_path / "sym_dir"
+    sym_dir.mkdir()
+    outside_target = tmp_path / "escaped_project_report.html"
+    at = _fixed_clock()
+    dangling = sym_dir / f"{at.strftime(rsvc.REPORT_TIMESTAMP_FORMAT)}-report.html"
+    dangling.symlink_to(outside_target)
+    assert not dangling.exists() and dangling.is_symlink()
+    picked = rsvc._report_filename(sym_dir, at, ext=".html")
+    assert picked.endswith("-01-report.html")
+    assert not outside_target.exists()
+
+    # 2. Rich project with <script> bytes in mem_map, 4 check verdicts, errors, legend, entropy, addendum, filter
+    xss_bytes = b"<script>alert(1)</script>"
+    mem_map = {0x1000 + i: b for i, b in enumerate(xss_bytes)}
+    entries = [
+        _applied_entry(0x1000, tuple(b"\x00" * len(xss_bytes)), tuple(xss_bytes)),
+        _applied_entry(0x2000, (0xAA,), (0xBB,)),
+    ]
+    mem_map[0x2000] = 0xBB
+    chk_entries = [
+        CheckRunEntry("bytes", 0x1000, 0x1002, (0x3C, 0x73), (0x3C, 0x73), "pass", "direct", "SYM_PASS", None, None),
+        CheckRunEntry("bytes", 0x1004, 0x1006, (0x01, 0x02), (0x03, 0x04), "fail", "direct", "SYM_FAIL", "MISMATCH", "diff"),
+        CheckRunEntry("bytes", 0x1008, 0x100A, (0x05, 0x06), None, "uncheckable", "direct", "SYM_UNC", "ABSENT", "gap"),
+        CheckRunEntry("bytes", 0x2000, 0x2001, (0xBB,), (0xBB,), "unpassed", "direct", "SYM_CUST", None, None),
+    ]
+    issue = ValidationIssue(
+        code="ERR_DECL",
+        severity=ValidationSeverity.ERROR,
+        message="bad decl <img onerror=1>",
+        artifact="chg.json",
+    )
+    res_a = VariantExecutionResult(
+        variant_id="var_alpha",
+        status="issues",
+        change_summaries=[_summary(entries, issues=[issue])],
+        check_results=[_check(chk_entries)],
+        mem_map=mem_map,
+    )
+    hostile_proj_name = '"' * 400 + "<script>x</script>\u202e"
+    vset = ProjectVariantSet(
+        project_name=hostile_proj_name,
+        variants=(VariantDescriptor(variant_id="var_alpha", path=tmp_path / "a.s19", file_type="s19"),),
+        active_id="var_alpha",
+    )
+    proj_dir = tmp_path / "s19-rpt-proj-leaked-temp-name"
+    proj_dir.mkdir()
+    matcher = _resolved_matcher(_TC314_FILTER_JSON, name="only_1000.json")
+    opts = ReportOptions(
+        context_bytes=0,
+        include_legend=True,
+        include_entropy=True,
+        declared_regions=(DeclaredRegion(name="CAL_AREA", start=0x1000, end=0x10FF),),
+        report_filter=matcher,
+    )
+    md_before = generate_project_report(proj_dir, [res_a], opts, variant_set=vset, now_fn=_fixed_clock).read_bytes()
+    html_path = rsvc.generate_project_report_html(proj_dir, [res_a], opts, variant_set=vset, now_fn=_fixed_clock)
+    assert html_path.is_file() and html_path.suffix == ".html"
+    raw_html_bytes = html_path.read_bytes()
+    assert b"\r" not in raw_html_bytes
+    doc = raw_html_bytes.decode("utf-8")
+
+    # Theme, print, pre.hex CSS var, title bounding & no project_dir leak
+    assert "#0a0e1b" in doc and "@media print" in doc
+    assert "pre.hex" in doc
+    assert "s19-rpt-proj-leaked-temp-name" not in doc
+    assert "&amp;quot;" not in doc
+    title_m = re.search(r"<title>(.*?)</title>", doc, flags=re.S)
+    assert title_m is not None and len(title_m.group(1)) < 1700
+    assert "<script" not in doc.lower()
+    assert "http://" not in doc and "https://" not in doc
+    assert "\u202e" not in doc
+    assert "&lt;script&gt;" in doc  # escaped hexdump gutter
+    assert "<pre class=\"hex\">" in doc
+
+    # S-F6 filter audit callout FIRST after header, BEFORE TOC, not in TOC
+    hdr_end = doc.index("</header>")
+    audit_pos = doc.index("Report filter applied")
+    toc_pos = doc.index('<nav class="toc"')
+    assert hdr_end < audit_pos < toc_pos
+    assert "only_1000.json" in doc
+    toc_links = re.findall(r'href="#([^"]+)"', doc)
+    section_ids = set(re.findall(r'<section\s+id="([^"]+)"', doc))
+    assert toc_links and set(toc_links).issubset(section_ids)
+    assert "filter-audit" not in toc_links
+
+    # 4 KPI cards, exact verdict pills, optional legend/entropy/addendum, footer & canonical UTC
+    assert doc.count('class="kpi-card ') == 4
+    for lbl in ("Variants", "Applied", "Checks", "Errors"):
+        assert lbl in doc
+    assert '<span class="pill pill-ok">✓ PASS</span>' in doc
+    assert "0x00002000" not in doc  # filtered out by only_1000.json
+    assert "CAL_AREA" in doc
+    assert "Classification legend" in doc or "Legend" in doc
+    assert "Entropy" in doc
+    assert "ERR_DECL" in doc
+    assert f"Tool version: {__version__}" in doc
+    assert at.strftime("%Y-%m-%d %H:%M:%S UTC") in doc
+
+    # Unfiltered check confirms all 4 exact normalized verdict pills (never substring-matched)
+    unfiltered_path = rsvc.generate_project_report_html(
+        tmp_path / "unfiltered",
+        [res_a],
+        ReportOptions(context_bytes=0),
+        variant_set=vset,
+        now_fn=_fixed_clock,
+    )
+    unf_doc = unfiltered_path.read_text(encoding="utf-8")
+    assert '<span class="pill pill-ok">✓ PASS</span>' in unf_doc
+    assert '<span class="pill pill-err">✗ FAIL</span>' in unf_doc
+    assert '<span class="pill pill-warn">▲ UNCHECKABLE</span>' in unf_doc
+    assert '<span class="pill pill-neutral">UNPASSED</span>' in unf_doc
+
+    # Strict HTML5 tag balance
+    class _BalanceParser(HTMLParser):
+        VOID = frozenset({"meta", "br", "hr", "input", "img", "link", "area", "base", "col", "embed", "param", "source", "track", "wbr"})
+        def __init__(self) -> None:
+            super().__init__()
+            self.stack: list[str] = []
+            self.errors: list[str] = []
+        def handle_starttag(self, tag: str, attrs) -> None:
+            if tag not in self.VOID:
+                self.stack.append(tag)
+        def handle_endtag(self, tag: str) -> None:
+            if tag in self.VOID:
+                return
+            if not self.stack or self.stack[-1] != tag:
+                self.errors.append(f"mismatch </{tag}> vs {self.stack[-1:]}")
+            else:
+                self.stack.pop()
+
+    parser = _BalanceParser()
+    parser.feed(doc)
+    assert not parser.errors and not parser.stack, (parser.errors, parser.stack)
+
+    # Strict 16 KiB budget enforcement across 30 quote-heavy variants
+    thirty_results = [
+        VariantExecutionResult(
+            variant_id=f'v{i}_' + '"' * 25,
+            status="ok",
+            change_summaries=[_summary([_applied_entry(0x1000, (0x01,), (0x02,))])],
+            mem_map={0x1000: 0x02},
+        )
+        for i in range(30)
+    ]
+    thirty_vset = ProjectVariantSet(
+        project_name="budget_proj",
+        variants=tuple(
+            VariantDescriptor(variant_id=r.variant_id, path=tmp_path / f"{idx}.s19", file_type="s19")
+            for idx, r in enumerate(thirty_results)
+        ),
+        active_id=thirty_results[0].variant_id,
+    )
+    monkeypatch.setattr(rsvc, "REPORT_MAX_TOTAL_BYTES", 16_384)
+    cap_path = rsvc.generate_project_report_html(
+        tmp_path / "capped",
+        thirty_results,
+        ReportOptions(context_bytes=0),
+        variant_set=thirty_vset,
+        now_fn=_fixed_clock,
+    )
+    cap_bytes = cap_path.read_bytes()
+    assert len(cap_bytes) <= 16_384, len(cap_bytes)
+    cap_doc = cap_bytes.decode("utf-8")
+    assert "callout-warn" in cap_doc
+    assert cap_doc.rstrip().endswith("</html>")
+    cap_parser = _BalanceParser()
+    cap_parser.feed(cap_doc)
+    assert not cap_parser.errors and not cap_parser.stack, (cap_parser.errors, cap_parser.stack)
+
+    # Markdown output remains untouched
+    monkeypatch.undo()
+    md_after = generate_project_report(tmp_path / "md_check", [res_a], opts, variant_set=vset, now_fn=_fixed_clock).read_bytes()
+    assert md_after == md_before
+

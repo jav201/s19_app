@@ -2206,7 +2206,7 @@ _FINAL_NAME_ALLOWLIST = {
         {"write_fused_flow_report", "write_fused_flow_report_outputs"}
     ),
     "s19_app/tui/services/report_service.py": frozenset(
-        {"generate_project_report"}
+        {"generate_project_report", "generate_project_report_html"}
     ),
     # batch-101 Inc 7 (R-CMP-005.16, R-CMP-005.17; E3 findings S-3, N-1): a
     # diff report file is written whole or not at all. ``_write_report``
