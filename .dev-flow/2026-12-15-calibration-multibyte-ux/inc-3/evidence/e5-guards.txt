@@ -1,0 +1,20 @@
+=== compileall ===
+compileall: PASS
+=== tui_lint --strict ===
+tui_lint: 0 error(s), 0 warning(s) · files 4 · rules 18: inspected 9 · none present 9 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-COL-01, TUI-COL-02, TUI-COL-03, TUI-CSS-03, TUI-CSS-05, TUI-PY-01, TUI-PY-04, TUI-PY-05, TUI-PY-08
+=== visual compositor audit (80x24 & 118x34, S19-only RawTargetPane) ===
+size=(80, 24) current=patch_raw_target_pane focused=patch_raw_addr_input oob=0 scroll_x=(0, 0) pane_region=Region(x=2, y=5, width=75, height=10)
+size=(118, 34) current=patch_raw_target_pane focused=patch_raw_addr_input oob=0 scroll_x=(0, 0) pane_region=Region(x=2, y=5, width=115, height=16)
+visual_audit: PASS
+=== law & regression guards ===
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 19%]
+........................................................................ [ 39%]
+........................................................................ [ 59%]
+........................................................................ [ 78%]
+........................................................................ [ 98%]
+.....                                                                    [100%]
+365 passed in 203.42s (0:03:23)
