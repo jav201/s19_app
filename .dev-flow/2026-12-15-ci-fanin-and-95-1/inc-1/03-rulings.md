@@ -15,6 +15,7 @@ E3 independent design and security review findings (`2026-12-15`), all ruled and
 | F-9 | E5 | MAJOR | fixed | `tests/test_suite_hygiene.py` `_job_steps` and `test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests` |
 | F-10 | E5 | MINOR | fixed | `tests/test_suite_hygiene.py` `_strip_yaml_comment`, `_job_field`, `_job_needs` |
 | F-11 | E5 | MINOR | fixed | `tests/test_b103_inc9b_w.py` `test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue`; `01-requirements.md`; `graph.md` |
+| F-12 | E5 | MAJOR | fixed | `tests/test_suite_hygiene.py` `_job_steps` and `test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests`; `graph.md` |
 
 ## E3 finding notes
 
@@ -32,3 +33,4 @@ E3 independent design and security review findings (`2026-12-15`), all ruled and
 - **F-9 (MAJOR, impl):** Hardened `_job_steps` to skip 6-space-indented `#` comment lines inside `steps:` while still terminating on `< 6`-space lines before the next job, with a planted 2-step-with-comment check.
 - **F-10 (MINOR, impl):** Made `_strip_yaml_comment` quote-aware, tightened `_job_needs` indent check (`5`-space exclusion) and commented block-list handling (`needs: # upstream`), and made `_job_field` and `_job_needs` fail closed on duplicate 4-space job keys.
 - **F-11 (MINOR, impl):** Moved `Stamps(...)` construction after `gc.collect()` alongside `gate.hold.add(MAP)` in `test_r_pe_bench_95_1` and synchronized `01-requirements.md` and `graph.md` to document the `pick(DISPLAY)` + `gc.collect()` + `pick(MAP)` sequence.
+- **F-12 (MAJOR, impl):** In `_job_steps`, moved the 8-space step-body branch ahead of the 6-space inter-step `#`-comment skip so `#` lines inside `run: |` (including shell-comment `${{ ... }}` template injections) and inside `env:` remain intact for `_script_injections` and `_step_env`, with a planted `# PR: ${{ github.head_ref }}` regression check.

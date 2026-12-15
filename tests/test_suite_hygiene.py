@@ -713,10 +713,10 @@ def _job_steps(job_lines) -> list:
         if line.startswith("      - "):
             current = [line]
             steps.append(current)
-        elif line.startswith("      ") and line.lstrip().startswith("#"):
-            continue
         elif current is not None and (line.startswith("        ") or not line.strip()):
             current.append(line)
+        elif line.startswith("      ") and line.lstrip().startswith("#"):
+            continue
         elif current is not None:
             break
     return steps
@@ -1509,16 +1509,17 @@ def test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests() -> None
         "      - name: x\n        env:\n          # comment\n          A: 1\n"
         "        run: |- # inline note\n         echo ${{ github.event.pull_request.title }}\n"
         "      # second step after comment\n"
-        "      - run: |\n         echo ${{ github.head_ref }}\n"
+        "      - run: |\n         # PR: ${{ github.head_ref }}\n         echo ok\n"
     )
     jobs = _workflow_jobs(planted)
     assert list(jobs) == ["a"], jobs
     a_steps = _job_steps(jobs["a"])
     assert len(a_steps) == 2
+    assert any(ln.strip() == "# comment" for ln in a_steps[0])
     assert _step_env(a_steps[0]) == {"A": "1"}
     assert _script_injections(planted) == [
         "a: echo ${{ github.event.pull_request.title }}",
-        "a: echo ${{ github.head_ref }}",
+        "a: # PR: ${{ github.head_ref }}\necho ok",
     ]
     folded_step = [
         "      - name: folded",

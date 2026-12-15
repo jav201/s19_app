@@ -1,6 +1,6 @@
 # CI fan-in and 95/1 release, increment 1 graph
 
-The prototype is this graph only, written as the differences from `main` (`bca4d2fde`), updated for E3 findings F-1 through F-7 and E5 findings F-8 through F-11. No `s19_app/` product module changes; shared interfaces: none.
+The prototype is this graph only, written as the differences from `main` (`bca4d2fde`), updated for E3 findings F-1 through F-7 and E5 findings F-8 through F-12. No `s19_app/` product module changes; shared interfaces: none.
 
 ## Nodes
 
@@ -28,8 +28,8 @@ _job_steps
 req: R-TST.222
 in: list[str] job_lines
 out: list[list[str]] steps
-func: existing step splitter hardened for E5 F-9 to skip 6-space-indented `#` comment lines between steps while still breaking on `< 6`-space lines so 2-space comments before the next job terminate `steps:` cleanly
-examples: (T-6b) job with `      # second step` between two steps -> returns both steps so `_script_injections` inspects step 2
+func: existing step splitter hardened for E5 F-9 and F-12 to preserve 8+-space step body lines (including `#` lines inside `run:` and `env:`), skip 6-space `#` comment lines between steps, and break on `< 6`-space lines so 2-space comments before the next job terminate `steps:` cleanly
+examples: (T-6b) job with `      # second step` between two steps and `# PR: ${{ github.head_ref }}` inside step 2's `run: |` -> returns both steps with shell comments intact so `_script_injections` catches step 2
 module: tests/test_suite_hygiene.py
 
 _step_run

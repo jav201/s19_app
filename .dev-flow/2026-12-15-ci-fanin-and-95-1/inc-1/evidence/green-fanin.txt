@@ -1,4 +1,4 @@
 .........                                                                [100%]
-9 passed, 79 deselected in 0.14s
+9 passed, 79 deselected in 0.15s
 ....................................................                     [100%]
-52 passed in 2.82s
+52 passed in 2.81s
