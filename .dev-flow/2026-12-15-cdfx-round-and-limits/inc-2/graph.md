@@ -1,6 +1,6 @@
 # CDFX round-to-nearest and limits, increment 2 graph
 
-Prototype graph for `inc-2`, written as differences from `inc-1` (`7a564c35c`) and updated for E3 findings F-1 through F-8. Two edited source modules (within <= 4 budget): `s19_app/tui/a2l_definition.py` (parse `AXIS_DESCR` `EXTENDED_LIMITS`, E3 F-2) and `s19_app/tui/services/cdfx_import_service.py`.
+Prototype graph for `inc-2`, written as differences from `inc-1` (`7a564c35c`) and updated for E3 findings F-1 through F-8 and E5 findings F-9 through F-13. Two edited source modules (within <= 4 budget): `s19_app/tui/a2l_definition.py` (parse `AXIS_DESCR` `EXTENDED_LIMITS`, E3 F-2, E5 F-11, F-12) and `s19_app/tui/services/cdfx_import_service.py`.
 
 ## Nodes
 
@@ -8,15 +8,15 @@ _axis_extended_limits
 req: R-CDFX.26
 in: tuple[str, ...] header
 out: Optional[Limits] extended_limits
-func: scans `header[6:]` (tokens after the 6-word `AXIS_DESCR` header) for the first `EXTENDED_LIMITS` keyword followed by two finite numbers parsed via `_read_limits`, mirroring `_object_record`; returns `None` when absent or malformed (E3 F-2)
-examples: (T-0) `("STD_AXIS", "NO_INPUT_QUANTITY", "CM_X3", "4", "0", "5000", "EXTENDED_LIMITS", "0", "8000")` -> `Limits(0.0, 8000.0, "0", "8000")`; `("STD_AXIS", ..., "EXTENDED_LIMITS", "a", "b")` -> `None`
+func: scans `header[6:]` (tokens after the 6-word `AXIS_DESCR` header) for the first `EXTENDED_LIMITS` keyword followed by two finite numbers parsed via `_read_limits`, mirroring `_object_record` and skipping single-argument `AXIS_DESCR` keyword operands (`FORMAT`, `PHYS_UNIT`, `UNIT`, `AXIS_PTS_REF`, `CURVE_AXIS_REF`, `MONOTONY`, `DEPOSIT`, `MAX_GRAD`, `BYTE_ORDER`, `STEP_SIZE`) so a quoted format operand like `FORMAT "EXTENDED_LIMITS" 0 8000` is never misread; returns `None` when absent or malformed (E3 F-2, E5 F-11)
+examples: (T-0) `("STD_AXIS", "NO_INPUT_QUANTITY", "CM_X3", "4", "0", "5000", "EXTENDED_LIMITS", "0", "8000")` -> `Limits(0.0, 8000.0, "0", "8000")`; `("STD_AXIS", ..., "FORMAT", "EXTENDED_LIMITS", "0", "8000")` -> `None`; `("STD_AXIS", ..., "EXTENDED_LIMITS", "a", "b")` -> `None`
 module: s19_app/tui/a2l_definition.py
 
-_describe_axis
+_read_axis
 req: R-CDFX.26
 in: str name; str name_echo; str byte_order; str letter; dict axis_section; Optional[Mapping] layout; dict a2l_data; dict maps
 out: AxisDefinition | Refusal axis_def
-func: populates `AxisDefinition.points.extended_limits=_axis_extended_limits(header)` instead of hardcoding `None`, enabling end-to-end A2L `AXIS_DESCR` `EXTENDED_LIMITS` enforcement during `encode_values` and CDFX reconciliation (E3 F-2)
+func: populates `AxisDefinition.points.extended_limits=_axis_extended_limits(header)` instead of hardcoding `None`, enabling end-to-end A2L `AXIS_DESCR` `EXTENDED_LIMITS` enforcement during `encode_values` and CDFX reconciliation (E3 F-2, E5 F-12)
 examples: (T-0b) `CHARACTERISTIC CURVE` with `/begin AXIS_DESCR STD_AXIS ... 0 5000 EXTENDED_LIMITS 0 8000 /end AXIS_DESCR` -> `axis.points.extended_limits == Limits(0.0, 8000.0, "0", "8000")`
 module: s19_app/tui/a2l_definition.py
 
@@ -56,7 +56,7 @@ _check_post_encode_scalar_limits
 req: R-CDFX.25, R-CDFX.26
 in: Definition definition; dict a2l_data; Mapping[int, int] working_image; Encoded encoded; Tuple[bool, bool] warned_sides; List[str] warnings
 out: None
-func: when `definition.kind == "number"` and either unwarned side has a bound (`(not warned_sides[0] and limits.lower is not None) or (not warned_sides[1] and limits.upper is not None)`), overlays `encoded.data` onto a shallow copy `dict(working_image)` (E3 F-1), decodes via `decode_definition`, checks physical `decoded.value` (guarded against `Refusal`, `bool`, non-numeric, non-finite; never raw `decoded.stored`, E3 F-1) against unwarned bounds with `_limit_tolerance_for(definition)`, and appends a `_bounded_message` warning using `decoded.text` or `f"{phys:.15g}"` when `decoded.text == bound_text or display_text(definition, bound) == decoded.text` (coarse `FORMAT` fallback, E3 F-6)
+func: when `definition.kind == "number"` and either unwarned side has a bound (`(not warned_sides[0] and limits.lower is not None) or (not warned_sides[1] and limits.upper is not None)`), overlays `encoded.data` onto a shallow copy `dict(working_image)` (E3 F-1), decodes via `decode_definition`, checks physical `decoded.value` (guarded against `Refusal`, `bool`, non-numeric, non-finite; never raw `decoded.stored`, E3 F-1) against unwarned bounds with `_limit_tolerance_for(definition)`, and appends a `_bounded_message` warning using `decoded.text` or `f"{phys:.15g}"` when `decoded.text == bound_text`, `display_text(definition, bound) == decoded.text`, or `_parse_number_text(decoded.text) == bound` (handling coarse `FORMAT` and signed-zero `-0.00` vs `0.0`, E3 F-6, E5 F-10)
 examples: (T-5) UWORD `LINEAR 3.0` limits `0..5000` no extended limits, `"5000"` -> `decoded.value == 5001.0` -> appends `"Rounded stored value 5001 exceeds A2L upper limit 5000"`; `UWORD LINEAR 1e8` `"99999999.9"` (`notices=()`) -> `decoded.value == 100000000.0` -> appends upper warning; `TAB_INTP` `FORMAT %.2` `1.0000000005` vs `1.0` -> appends `"1.0000000005"` rather than `"1.00"`
 module: s19_app/tui/services/cdfx_import_service.py
 

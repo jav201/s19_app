@@ -13,7 +13,7 @@
 ## Scope
 
 - In (`s19_app/tui/a2l_definition.py`, `s19_app/tui/services/cdfx_import_service.py` — 2 source files total, within the <= 4 budget):
-  - In `s19_app/tui/a2l_definition.py`: add `_axis_extended_limits(header)` and wire it in `_describe_axis` (mirroring `_object_record`) so `/begin AXIS_DESCR ... EXTENDED_LIMITS lo hi ... /end AXIS_DESCR` populates `AxisDefinition.points.extended_limits` end-to-end from real A2L files (E3 F-2).
+  - In `s19_app/tui/a2l_definition.py`: add `_axis_extended_limits(header)` (mirroring `_object_record` and skipping single-argument `AXIS_DESCR` keyword operands) and wire it in `_read_axis` so `/begin AXIS_DESCR ... EXTENDED_LIMITS lo hi ... /end AXIS_DESCR` populates `AxisDefinition.points.extended_limits` end-to-end from real A2L files (E3 F-2, E5 F-11, F-12).
   - In `s19_app/tui/services/cdfx_import_service.py`:
     - Pass `round_to_nearest=True` to `encode_definition` and `encode_values` for numeric scalar and multi-element CDFX instances (leaving `ASCII` and Patch Editor default mode untouched).
     - In `_relax_definition_limits`, clear ONLY regular declared `limits` when `definition.kind in ("number", "array", "curve", "map") and definition.conversion_type != "TAB_VERB"` (and on `axis.points` when `axis.points.kind == "number" and axis.points.conversion_type != "TAB_VERB"`), preserving `extended_limits` unconditionally on both definitions and axes (E3 F-4) so `EXTENDED_LIMITS` violations before or after rounding return `A2L-DEF-EXTENDED` and classify as `blocked` with zero encoded bytes.
@@ -53,5 +53,5 @@ New rows take ids after `R-CDFX.24`, the last `R-CDFX` row in `REQUIREMENTS.md`.
 
 | Function | File | Requirements |
 |---|---|---|
-| _axis_extended_limits, _describe_axis | s19_app/tui/a2l_definition.py | R-CDFX.26 |
+| _axis_extended_limits, _read_axis | s19_app/tui/a2l_definition.py | R-CDFX.26 |
 | _limit_tolerance_for, _relax_definition_limits, _check_scalar_limits, _check_series_limits, _check_post_encode_scalar_limits, _check_post_encode_multi_limits, _build_multi_element_edit, _encode_scalar_instance, _encode_multi_element_instance | s19_app/tui/services/cdfx_import_service.py | R-CDFX.25, R-CDFX.26, R-CDFX.27, R-CDFX.28 |

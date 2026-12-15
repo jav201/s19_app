@@ -1611,16 +1611,38 @@ def _axis_format(header: tuple[str, ...]) -> Optional[str]:
     return None
 
 
+_AXIS_SINGLE_ARG_KEYWORDS = frozenset(
+    {
+        "FORMAT",
+        "PHYS_UNIT",
+        "UNIT",
+        "AXIS_PTS_REF",
+        "CURVE_AXIS_REF",
+        "MONOTONY",
+        "DEPOSIT",
+        "MAX_GRAD",
+        "BYTE_ORDER",
+        "STEP_SIZE",
+    }
+)
+
+
 def _axis_extended_limits(header: tuple[str, ...]) -> Optional[Limits]:
     """The first valid EXTENDED_LIMITS pair after the 6-word AXIS_DESCR header,
-    else ``None`` (mirroring ``_object_record``)."""
+    else ``None`` (mirroring ``_object_record`` and skipping single-argument
+    AXIS_DESCR keyword operands)."""
     body = header[6:]
+    i = 0
     n = len(body)
-    for i, word in enumerate(body):
+    while i < n:
+        word = body[i]
         if word == "EXTENDED_LIMITS" and i + 2 < n:
             limits = _read_limits(body[i + 1], body[i + 2])
             if limits.lower is not None and limits.upper is not None:
                 return limits
+        elif word in _AXIS_SINGLE_ARG_KEYWORDS and i + 1 < n:
+            i += 1
+        i += 1
     return None
 
 

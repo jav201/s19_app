@@ -1,6 +1,6 @@
 === compileall -q -f s19_app tests ===
 compileall rc=0
-=== law guards + CDFX/A2L/funnel/staging suites (parallel -n 4) ===
+=== law guards + CDFX/A2L/funnel suites (parallel -n 4) ===
 bringing up nodes...
 bringing up nodes...
 
@@ -12,7 +12,7 @@ bringing up nodes...
 ........................................................................ [ 98%]
 ......                                                                   [100%]
 ============================= QC-TM timing margins =============================
-94.5%  0.028 s / 0.500 s  R-A2L-DEF.131/2  tests/test_b103_a2l_definition_arrays_write.py::test_r_a2l_def_131_2_inverse_table_cost_does_not_grow_per_cell
+94.0%  0.030 s / 0.500 s  R-A2L-DEF.131/2  tests/test_b103_a2l_definition_arrays_write.py::test_r_a2l_def_131_2_inverse_table_cost_does_not_grow_per_cell
 QC-TM: 1 bounds, 0 under 20 % margin
-438 passed in 69.09s (0:01:09)
+438 passed in 72.56s (0:01:12)
 guards rc=0

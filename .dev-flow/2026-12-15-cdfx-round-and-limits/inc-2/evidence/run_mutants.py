@@ -50,6 +50,18 @@ ANCHORS = [
         "    return\n",
     ),
     (
+        "R-CDFX.25/5",
+        SVC,
+        "    check_lo = not warned_sides[0] and limits.lower is not None\n",
+        "    check_lo = False\n",
+    ),
+    (
+        "R-CDFX.25/6",
+        SVC,
+        "    elem_lo = (\n        definition.conversion_type != \"TAB_VERB\"\n        and not elem_warned[0]\n        and elem_limits.lower is not None\n    )\n",
+        "    elem_lo = False\n",
+    ),
+    (
         "R-CDFX.26/1",
         A2L_DEF,
         "        extended_limits=_axis_extended_limits(header),\n",
@@ -72,6 +84,12 @@ ANCHORS = [
         SVC,
         "    abs_tol = _limit_zero_abs_tol(definition) if float_tol else 0.0\n    return float_tol, abs_tol\n",
         "    return False, 0.0\n",
+    ),
+    (
+        "R-CDFX.26/5",
+        SVC,
+        "        definition.kind in (\"number\", \"array\", \"curve\", \"map\")\n        and definition.conversion_type != \"TAB_VERB\"\n",
+        "        definition.kind in (\"number\", \"array\", \"curve\", \"map\")\n",
     ),
     (
         "R-CDFX.27/1",

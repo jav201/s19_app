@@ -1,34 +1,43 @@
-mutant-run: 11 mutant(s)
+mutant-run: 14 mutant(s)
 R-CDFX.25/1: KILLED
-    3 failed, 2 passed, 6 deselected in 0.17s | E   AssertionError: CdfxImportItem(short_name='C_X3_OPEN', long_name='', category='VALUE', feature_ref='', variant_id='', status='blocked'...PEN: the converted raw value 1666.6666666666667 is not integral', a2l_present=True, can_stamp_symbol=False, line_no=17)
+    3 failed, 2 passed, 6 deselected in 0.19s | E   AssertionError: CdfxImportItem(short_name='C_X3_OPEN', long_name='', category='VALUE', feature_ref='', variant_id='', status='blocked'...PEN: the converted raw value 1666.6666666666667 is not integral', a2l_present=True, can_stamp_symbol=False, line_no=17)
 
 R-CDFX.25/2: KILLED
-    3 failed, 2 passed, 6 deselected in 0.19s | E   AssertionError: assert 'blocked' == 'warning'
+    3 failed, 2 passed, 6 deselected in 0.21s | E   AssertionError: assert 'blocked' == 'warning'
 
 R-CDFX.25/3: KILLED
-    2 failed, 3 passed, 6 deselected in 0.17s | E   AssertionError: ('C_X3_LIM5000: 5000 rounded to nearest stored value 5001',)
+    2 failed, 3 passed, 6 deselected in 0.21s | E   AssertionError: ('C_X3_LIM5000: 5000 rounded to nearest stored value 5001',)
 
 R-CDFX.25/4: KILLED
-    1 failed, 4 passed, 6 deselected in 0.17s | E   AssertionError: ('C_BLK_POST[0]: 5000 rounded to nearest stored value 5001', 'C_BLK_POST[1]: 5000 rounded to nearest stored value 5001')
+    1 failed, 4 passed, 6 deselected in 0.19s | E   AssertionError: ('C_BLK_POST[0]: 5000 rounded to nearest stored value 5001', 'C_BLK_POST[1]: 5000 rounded to nearest stored value 5001')
+
+R-CDFX.25/5: KILLED
+    1 failed, 4 passed, 6 deselected in 0.20s | E   AssertionError: ('C_LOWER_POST: 1 rounded to nearest stored value 0',)
+
+R-CDFX.25/6: KILLED
+    1 failed, 4 passed, 6 deselected in 0.19s | E   AssertionError: ('C_BLK_LOWER[0]: 1 rounded to nearest stored value 0',)
 
 R-CDFX.26/1: KILLED
-    1 failed, 4 passed, 6 deselected in 0.17s | E   AssertionError: assert None is not None
+    1 failed, 4 passed, 6 deselected in 0.19s | E   AssertionError: assert None is not None
 
 R-CDFX.26/2: KILLED
-    1 failed, 4 passed, 6 deselected in 0.17s | E   AssertionError: ('C_X3_EXT5000', CdfxImportItem(short_name='C_X3_EXT5000', long_name='', category='VALUE', feature_ref='', variant_id=...tored value 5001 exceeds A2L upper limit 5000'), block_reason='', a2l_present=True, can_stamp_symbol=True, line_no=17))
+    1 failed, 4 passed, 6 deselected in 0.19s | E   AssertionError: ('C_X3_EXT5000', CdfxImportItem(short_name='C_X3_EXT5000', long_name='', category='VALUE', feature_ref='', variant_id=...tored value 5001 exceeds A2L upper limit 5000'), block_reason='', a2l_present=True, can_stamp_symbol=True, line_no=17))
 
 R-CDFX.26/3: KILLED
-    1 failed, 4 passed, 6 deselected in 0.17s | E   AssertionError: assert 'blocked' == 'warning'
+    1 failed, 4 passed, 6 deselected in 0.21s | E   AssertionError: assert 'blocked' == 'warning'
 
 R-CDFX.26/4: KILLED
-    1 failed, 4 passed, 6 deselected in 0.19s | E   AssertionError: ('C_F64', 'warning', ('Rounded stored value 1000 exceeds A2L upper limit 1000.0',))
+    1 failed, 4 passed, 6 deselected in 0.20s | E   AssertionError: ('C_F64', 'warning', ('Rounded stored value 1000 exceeds A2L upper limit 1000.0',))
+
+R-CDFX.26/5: KILLED
+    1 failed, 4 passed, 6 deselected in 0.21s | E   AssertionError: assert ('ready' == 'blocked'
 
 R-CDFX.27/1: KILLED
-    1 failed, 4 passed, 6 deselected in 0.17s | E   AssertionError: ('C_CRV_STD', '[A2L-DEF-MONOTONY] C_CRV_STD.X[2]: 0 breaks the STRICT_INCREASE order of the axis')
+    1 failed, 4 passed, 6 deselected in 0.20s | E   AssertionError: ('C_CRV_STD', '[A2L-DEF-MONOTONY] C_CRV_STD.X[2]: 0 breaks the STRICT_INCREASE order of the axis')
 
 R-CDFX.28/1: KILLED
-    1 failed, 4 passed, 6 deselected in 0.17s | E   AssertionError: ('Value 5005 exceeds A2L upper limit 5000',)
+    1 failed, 4 passed, 6 deselected in 0.20s | E   AssertionError: ('Value 5005 exceeds A2L upper limit 5000',)
 
 R-CDFX.28/2: KILLED
-    1 failed, 4 passed, 6 deselected in 0.17s | E   AssertionError: ('Axis X inline CDFX points (4) ignored because A2L axis is COM_AXIS (not stored in this record)',)
+    1 failed, 4 passed, 6 deselected in 0.20s | E   AssertionError: ('Axis X inline CDFX points (4) ignored because A2L axis is COM_AXIS (not stored in this record)',)
 

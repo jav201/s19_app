@@ -648,8 +648,14 @@ def _post_encode_value_text(
     bound_text: str,
 ) -> str:
     """Format a post-encode physical value, falling back to ``:.15g`` when a
-    coarse A2L ``FORMAT`` renders the overrun identically to the bound."""
-    if rendered_text == bound_text or display_text(target_def, bound) == rendered_text:
+    coarse A2L ``FORMAT`` renders the overrun identically (or numerically equal,
+    such as ``-0.00`` vs ``0.0``) to the bound."""
+    parsed_rendered = _parse_number_text(rendered_text)
+    if (
+        rendered_text == bound_text
+        or display_text(target_def, bound) == rendered_text
+        or (parsed_rendered is not None and parsed_rendered == bound)
+    ):
         return _operator_echo(f"{phys:.15g}")
     return _operator_echo(rendered_text)
 

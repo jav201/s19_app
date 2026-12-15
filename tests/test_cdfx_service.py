@@ -2251,6 +2251,23 @@ def _build_round_limits_a2l(tmp_path: Path) -> dict:
       COEFFS_LINEAR -0.1 0.3
     /end COMPU_METHOD
 
+    /begin COMPU_METHOD CM_NEGZ "negz"
+      LINEAR "%.2" ""
+      COEFFS_LINEAR 0.003 0.002
+    /end COMPU_METHOD
+
+    /begin COMPU_VTAB VT_SMALL "Small verb table"
+      TAB_VERB 3
+      0 "ZERO"
+      1 "ONE"
+      2 "ERR"
+    /end COMPU_VTAB
+
+    /begin COMPU_METHOD CM_VERB_SMALL "Small enum"
+      TAB_VERB "%s" ""
+      COMPU_TAB_REF VT_SMALL
+    /end COMPU_METHOD
+
     /begin COMPU_TAB TB_INTP ""
       TAB_INTP 3
       10 1.0
@@ -2290,6 +2307,19 @@ def _build_round_limits_a2l(tmp_path: Path) -> dict:
     /begin CHARACTERISTIC C_X3_EXT5010 "Scalar LINEAR 3.0 declared 0..5000 ext 0..5010"
       VALUE 0x810030 RL_U16 0 CM_X3 0 5000
       EXTENDED_LIMITS 0 5010
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_EXT_BELOW "Scalar below EXTENDED_LIMITS"
+      VALUE 0x810034 RL_S16 0 NO_COMPU_METHOD 0 5000
+      EXTENDED_LIMITS -30 5010
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_LOWER_POST "Scalar post-encode lower limit overrun"
+      VALUE 0x810038 RL_U16 0 CM_X3 1 6000
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_NEGZ "Scalar signed-zero -0.00 post-encode lower limit"
+      VALUE 0x81003C RL_S16 0 CM_NEGZ 0.0 10.0
     /end CHARACTERISTIC
 
     /begin CHARACTERISTIC C_1E8 "Scalar empty-notices rounding overrun"
@@ -2347,6 +2377,21 @@ def _build_round_limits_a2l(tmp_path: Path) -> dict:
 
     /begin CHARACTERISTIC C_BLK_F64 "VAL_BLK FLOAT64 ULP"
       VAL_BLK 0x8101C0 RL_F64 0 CM_F64 -1000.0 1000.0
+      MATRIX_DIM 2
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_ZOFF "VAL_BLK zero-bound offset ULP"
+      VAL_BLK 0x8101D8 RL_U16 0 CM_Z_OFF 0.0 0.3
+      MATRIX_DIM 2
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_LOWER "VAL_BLK post-encode lower limit overrun"
+      VAL_BLK 0x8101E0 RL_U16 0 CM_X3 1 6000
+      MATRIX_DIM 2
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_VERB "VAL_BLK TAB_VERB strict limits"
+      VAL_BLK 0x8101E8 RL_U16 0 CM_VERB_SMALL 0 1
       MATRIX_DIM 2
     /end CHARACTERISTIC
 
@@ -2451,6 +2496,14 @@ def test_r_cdfx_25_1_round_to_nearest_scalar_and_post_encode_overruns(tmp_path: 
         <SHORT-NAME>C_U64</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
         <SW-VALUE-CONT><SW-VALUES-PHYS><V>9007199254740993</V></SW-VALUES-PHYS></SW-VALUE-CONT>
       </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_LOWER_POST</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>1</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_NEGZ</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>0.0</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
     """
     items = _reconcile_xml(tmp_path, "r25_1.cdfx", xml, a2l_data)
 
@@ -2488,6 +2541,14 @@ def test_r_cdfx_25_1_round_to_nearest_scalar_and_post_encode_overruns(tmp_path: 
     # 6. Exact A_UINT64 > 2^53 stays blocked with 0 bytes
     it_u64 = items["C_U64"]
     assert it_u64.status == "blocked" and it_u64.encoded_bytes == (), it_u64
+
+    # 6b. Scalar post-encode LOWER limit overrun + signed-zero -0.00 fallback (E5 F-10, F-13)
+    it_lo = items["C_LOWER_POST"]
+    assert it_lo.status == "warning" and bytes(it_lo.encoded_bytes) == struct.pack("<H", 0)
+    assert any("below A2L lower limit 1" in w and "0" in w for w in it_lo.warnings), it_lo.warnings
+    it_nz = items["C_NEGZ"]
+    assert it_nz.status == "warning" and bytes(it_nz.encoded_bytes) == struct.pack("<h", -1)
+    assert any("-0.001" in w and "below A2L lower limit 0.0" in w for w in it_nz.warnings), it_nz.warnings
 
     # 7. Rounded bytes matching mem_map stay 'warning' (never 'unchanged'), and out-of-datatype-range blocks
     mem_match = {0x810000: 0x83, 0x810001: 0x06}  # raw 1667 LE
@@ -2531,6 +2592,10 @@ def test_r_cdfx_25_2_round_to_nearest_multi_element_axis_and_mixed_side(tmp_path
         <SW-VALUE-CONT><SW-VALUES-PHYS><V>-3</V><V>5000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
       </SW-INSTANCE>
       <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_LOWER</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>1</V><V>30</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
         <SHORT-NAME>C_CRV_STD_POST</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
         <SW-VALUE-CONT><SW-VALUES-PHYS><V>10</V><V>20</V><V>31</V></SW-VALUES-PHYS></SW-VALUE-CONT>
         <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY>
@@ -2560,6 +2625,11 @@ def test_r_cdfx_25_2_round_to_nearest_multi_element_axis_and_mixed_side(tmp_path
     assert any("lower limit 0" in w for w in it_mix.warnings), it_mix.warnings
     assert any("upper limit 5000" in w and "5001" in w for w in it_mix.warnings), it_mix.warnings
 
+    # 3b. Multi-element post-encode LOWER limit overrun (E5 F-13)
+    it_blo = items["C_BLK_LOWER"]
+    assert it_blo.status == "warning" and bytes(it_blo.encoded_bytes) == struct.pack("<2H", 0, 10)
+    assert any("rounded element value(s) below A2L lower limit 1" in w for w in it_blo.warnings), it_blo.warnings
+
     # 4. CURVE STD_AXIS rounds both axis & values AND emits post-encode axis upper limit warning
     it_crv = items["C_CRV_STD_POST"]
     assert it_crv.status == "warning"
@@ -2575,7 +2645,7 @@ def test_r_cdfx_25_2_round_to_nearest_multi_element_axis_and_mixed_side(tmp_path
           <SHORT-NAME>C_CRV_STD_POST</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
           <SW-VALUE-CONT><SW-VALUES-PHYS><V>10</V><V>20</V><V>30</V></SW-VALUES-PHYS></SW-VALUE-CONT>
           <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY>
-            <SW-VALUES-PHYS><V>31</V><V>30</V><V>60</V></SW-VALUES-PHYS>
+            <SW-VALUES-PHYS><V>29</V><V>31</V><V>60</V></SW-VALUES-PHYS>
           </SW-AXIS-CONT></SW-AXIS-CONTS>
         </SW-INSTANCE>
         """,
@@ -2594,7 +2664,13 @@ def test_r_cdfx_26_1_extended_limits_hard_block_and_ulp_tolerance(tmp_path: Path
     importer = _load_importer()
     a2l_data = _build_round_limits_a2l(tmp_path)
 
-    # Confirm malformed AXIS_DESCR EXTENDED_LIMITS a b is ignored (None) while valid parses
+    # Confirm malformed AXIS_DESCR EXTENDED_LIMITS a b is ignored (None) while valid parses;
+    # also confirm header[6:] slice & single-arg keyword skip (E5 F-11, F-13)
+    a2l_def_mod = importlib.import_module("s19_app.tui.a2l_definition")
+    assert a2l_def_mod._axis_extended_limits(("STD_AXIS", "EXTENDED_LIMITS", "0", "8000", "0", "5000")) is None
+    assert a2l_def_mod._axis_extended_limits(
+        ("STD_AXIS", "NO_INPUT_QUANTITY", "CM_X3", "4", "0", "5000", "FORMAT", "EXTENDED_LIMITS", "0", "8000")
+    ) is None
     defs = _load_importer().describe_definitions(("C_CRV_STD", "C_CRV_STD_POST"), a2l_data)
     assert defs["C_CRV_STD"].axes[0].points.extended_limits is not None
     assert (defs["C_CRV_STD"].axes[0].points.extended_limits.lower, defs["C_CRV_STD"].axes[0].points.extended_limits.upper) == (0.0, 8000.0)
@@ -2611,8 +2687,16 @@ def test_r_cdfx_26_1_extended_limits_hard_block_and_ulp_tolerance(tmp_path: Path
         <SW-VALUE-CONT><SW-VALUES-PHYS><V>5020</V></SW-VALUES-PHYS></SW-VALUE-CONT>
       </SW-INSTANCE>
       <SW-INSTANCE>
+        <SHORT-NAME>C_EXT_BELOW</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>-31</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
         <SHORT-NAME>C_BLK_EXT</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
         <SW-VALUE-CONT><SW-VALUES-PHYS><V>100</V><V>5020</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_VERB</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><VT>ZERO</VT><VT>ERR</VT></SW-VALUES-PHYS></SW-VALUE-CONT>
       </SW-INSTANCE>
       <SW-INSTANCE>
         <SHORT-NAME>C_CRV_STD</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
@@ -2638,6 +2722,10 @@ def test_r_cdfx_26_1_extended_limits_hard_block_and_ulp_tolerance(tmp_path: Path
         <SW-VALUE-CONT><SW-VALUES-PHYS><V>-1000.0</V><V>1000.0</V></SW-VALUES-PHYS></SW-VALUE-CONT>
       </SW-INSTANCE>
       <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_ZOFF</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>0.0</V><V>0.3</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
         <SHORT-NAME>C_DBLMAX</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
         <SW-VALUE-CONT><SW-VALUES-PHYS><V>-1000000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
       </SW-INSTANCE>
@@ -2656,14 +2744,18 @@ def test_r_cdfx_26_1_extended_limits_hard_block_and_ulp_tolerance(tmp_path: Path
     """
     items = _reconcile_xml(tmp_path, "r26_1.cdfx", xml, a2l_data)
 
-    # Hard EXTENDED_LIMITS blocks (post-rounding scalar, pre-encode scalar, VAL_BLK, and end-to-end AXIS_DESCR STD_AXIS)
-    for name in ("C_X3_EXT5000", "C_X3_EXT5010", "C_BLK_EXT", "C_CRV_STD"):
+    # Hard EXTENDED_LIMITS blocks (above/below scalar, post-rounding scalar, VAL_BLK, and end-to-end AXIS_DESCR STD_AXIS)
+    for name in ("C_X3_EXT5000", "C_X3_EXT5010", "C_EXT_BELOW", "C_BLK_EXT", "C_CRV_STD"):
         it = items[name]
         assert it.status == "blocked" and it.encoded_bytes == (), (name, it)
         assert "A2L-DEF-EXTENDED" in it.block_reason, (name, it.block_reason)
 
-    # Float64 and converted ULP boundaries -> ready with ZERO warnings
-    for name in ("C_F64", "C_P1", "C_Z_OFF", "C_BLK_F64"):
+    # Multi-element TAB_VERB keeps strict limits unrelaxed (E3 F-4, E5 F-9)
+    assert items["C_BLK_VERB"].status == "blocked" and items["C_BLK_VERB"].encoded_bytes == ()
+    assert "A2L-DEF-LIMITS" in items["C_BLK_VERB"].block_reason
+
+    # Float64 and converted ULP boundaries (scalar AND array zero-bound offset) -> ready with ZERO warnings
+    for name in ("C_F64", "C_P1", "C_Z_OFF", "C_BLK_F64", "C_BLK_ZOFF"):
         it = items[name]
         assert it.status == "ready" and it.warnings == (), (name, it.status, it.warnings)
 
