@@ -1,0 +1,36 @@
+FFF.F                                                                    [100%]
+=================================== FAILURES ===================================
+______ test_r_cdfx_25_1_round_to_nearest_scalar_and_post_encode_overruns _______
+tests/test_cdfx_service.py:2459: in test_r_cdfx_25_1_round_to_nearest_scalar_and_post_encode_overruns
+    assert it_open.status == "warning", it_open
+E   AssertionError: CdfxImportItem(short_name='C_X3_OPEN', long_name='', category='VALUE', feature_ref='', variant_id='', status='blocked'...PEN: the converted raw value 1666.6666666666667 is not integral', a2l_present=True, can_stamp_symbol=False, line_no=17)
+E   assert 'blocked' == 'warning'
+E     
+E     - warning
+E     + blocked
+_____ test_r_cdfx_25_2_round_to_nearest_multi_element_axis_and_mixed_side ______
+tests/test_cdfx_service.py:2545: in test_r_cdfx_25_2_round_to_nearest_multi_element_axis_and_mixed_side
+    assert it_25.status == "warning"
+E   AssertionError: assert 'blocked' == 'warning'
+E     
+E     - warning
+E     + blocked
+________ test_r_cdfx_26_1_extended_limits_hard_block_and_ulp_tolerance _________
+tests/test_cdfx_service.py:2599: in test_r_cdfx_26_1_extended_limits_hard_block_and_ulp_tolerance
+    assert defs["C_CRV_STD"].axes[0].points.extended_limits is not None
+E   AssertionError: assert None is not None
+E    +  where None = Definition(name='C_CRV_STD.X', section='AXIS_DESCR', char_type=None, kind='number', address=None, byte_length=2, datat...ared_with=None, refusal=None, shape=(), element_count=1, index_mode=None, values_offset=0, record_layout=None, axes=()).extended_limits
+E    +    where Definition(name='C_CRV_STD.X', section='AXIS_DESCR', char_type=None, kind='number', address=None, byte_length=2, datat...ared_with=None, refusal=None, shape=(), element_count=1, index_mode=None, values_offset=0, record_layout=None, axes=()) = AxisDefinition(letter='X', axis_kind='STD_AXIS', point_count=4, points=Definition(name='C_CRV_STD.X', section='AXIS_DE...e, axis_object_address=None, axis_object_record=None, monotony='STRICT_INCREASE', has_points=True, count_datatype=None).points
+____ test_r_cdfx_28_1_notice_preservation_and_ignored_com_fix_axis_warnings ____
+tests/test_cdfx_service.py:2813: in test_r_cdfx_28_1_notice_preservation_and_ignored_com_fix_axis_warnings
+    assert it_s.status == "warning" and bytes(it_s.encoded_bytes) == struct.pack("<H", 1668)
+E   AssertionError: assert ('blocked' == 'warning'
+E     
+E     - warning
+E     + blocked)
+=========================== short test summary info ============================
+FAILED tests/test_cdfx_service.py::test_r_cdfx_25_1_round_to_nearest_scalar_and_post_encode_overruns
+FAILED tests/test_cdfx_service.py::test_r_cdfx_25_2_round_to_nearest_multi_element_axis_and_mixed_side
+FAILED tests/test_cdfx_service.py::test_r_cdfx_26_1_extended_limits_hard_block_and_ulp_tolerance
+FAILED tests/test_cdfx_service.py::test_r_cdfx_28_1_notice_preservation_and_ignored_com_fix_axis_warnings
+4 failed, 1 passed, 6 deselected in 0.22s

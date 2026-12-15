@@ -1,0 +1,22 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+E   AssertionError: Refusal(code='A2L-DEF-LIMITS', message='C_F64: 1000.0000 is outside the limits 0.0..1000.0')
+    assert (False)
+     +  where False = isinstance(Refusal(code='A2L-DEF-LIMITS', message='C_F64: 1000.0000 is outside the limits 0.0..1000.0'), Encoded)
+<home>/Github/_parallel/s19-cdfx-round/tests/test_b103_a2l_definition.py:3747: AssertionError: Refusal(code='A2L-DEF-LIMITS', message='C_F64: 1000.0000 is outside the limits 0.0..1000.0')
+E   TypeError: encode_definition() got an unexpected keyword argument 'round_to_nearest'
+<home>/Github/_parallel/s19-cdfx-round/tests/test_b103_a2l_definition.py:3811: TypeError: encode_definition() got an unexpected keyword argument 'round_to_nearest'
+E   TypeError: encode_values() got an unexpected keyword argument 'round_to_nearest'
+<home>/Github/_parallel/s19-cdfx-round/tests/test_b103_a2l_definition.py:3886: TypeError: encode_values() got an unexpected keyword argument 'round_to_nearest'
+E   TypeError: encode_definition() got an unexpected keyword argument 'round_to_nearest'
+<home>/Github/_parallel/s19-cdfx-round/tests/test_b103_a2l_definition.py:3936: TypeError: encode_definition() got an unexpected keyword argument 'round_to_nearest'
+E   AssertionError: assert Encoded(address=20480, data=b'3\x00', notices=()) == Refusal(code='A2L-DEF-EXTENDED', message='C_EXT_ONLY: 51 is outside the extended limits -10..50')
+     +  where Refusal(code='A2L-DEF-EXTENDED', message='C_EXT_ONLY: 51 is outside the extended limits -10..50') = Refusal('A2L-DEF-EXTENDED', 'C_EXT_ONLY: 51 is outside the extended limits -10..50')
+<home>/Github/_parallel/s19-cdfx-round/tests/test_b103_a2l_definition.py:3987: AssertionError: assert Encoded(address=20480, data=b'3\x00', notices=()) == Refusal(code='A2L-DEF-EXTENDED', message='C_EXT_ONLY: 51 is outside the extended limits -10..50')
+=========================== short test summary info ============================
+FAILED tests/test_b103_a2l_definition.py::test_r_a2l_def_175_1_float64_and_converted_limits_tolerate_roundtrip_ulp
+FAILED tests/test_b103_a2l_definition.py::test_r_a2l_def_176_1_round_to_nearest_integer_raw_and_notices
+FAILED tests/test_b103_a2l_definition.py::test_r_a2l_def_176_2_round_to_nearest_multi_element_values_and_notice_cap
+FAILED tests/test_b103_a2l_definition.py::test_r_a2l_def_177_1_round_to_nearest_precision_tab_intp_and_guards
+FAILED tests/test_b103_a2l_definition.py::test_r_a2l_def_178_1_extended_limits_enforced_regardless_of_regular_limits
+5 failed, 310 deselected in 0.40s
