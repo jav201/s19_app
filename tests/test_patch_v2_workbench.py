@@ -468,18 +468,24 @@ def _write_inc1_fixture_files(workdir: Path) -> tuple[Path, Path, dict, dict[int
 
 
 def test_r_pe_v2_15_live_rat_func_hex_stages_exact_bytes(tmp_path: Path) -> None:
-    """R-PE-V2.15/2: Live RAT_FUNC hex DC 05 syncs Phys=150 and NOW=DC 05 (never 98 3A)."""
+    """R-PE-V2.15/2: Live RAT_FUNC hex DC 05, TAB_INTP hex C8 00, and bench secondary hex decode canonically."""
     from s19_app.tui.a2l_definition import describe_definition
 
     _, _, a2l_data, mem = _write_inc1_fixture_files(tmp_path)
     d_rat = describe_definition("CAL_RPM_LIM", a2l_data)
     d_ti = describe_definition("CAL_LUT_INTP", a2l_data)
+    d_blk = describe_definition("CAL_BLK_U16", a2l_data)
 
     async def _drive():
-        app = _SheetHost()
+        app = _SheetHost(bench=True)
         async with app.run_test(size=(118, 34)) as pilot:
-            sheet = app.query_one("#patch_sheet", StagingSheet)
-            sheet.show_page(["CAL_RPM_LIM", "CAL_LUT_INTP"], {"CAL_RPM_LIM": d_rat, "CAL_LUT_INTP": d_ti}, a2l_data, mem)
+            sheet = app.query_one("#patch_sheet", ArrayBenchSheet)
+            sheet.show_page(
+                ["CAL_RPM_LIM", "CAL_LUT_INTP", "CAL_BLK_U16"],
+                {"CAL_RPM_LIM": d_rat, "CAL_LUT_INTP": d_ti, "CAL_BLK_U16": d_blk},
+                a2l_data,
+                mem,
+            )
             await pilot.pause()
             hex_inp = sheet.query_one("#v2_inp_hex", Input)
             hex_inp.focus()
@@ -490,11 +496,39 @@ def test_r_pe_v2_15_live_rat_func_hex_stages_exact_bytes(tmp_path: Path) -> None
             mem_rat = str(sheet.query_one("#v2_mem", Static).render())
             sheet.query_one("#v2_btn_stage", Button).press()
             await pilot.pause()
-            return phys_rat, mem_rat, list(app.staged)
 
-    phys_rat, mem_rat, staged = asyncio.run(_drive())
+            # Row 1: TAB_INTP (CAL_LUT_INTP) C8 00 (raw 200) -> phys 150
+            sheet.query_one("#patch_sheet_body").focus()
+            await pilot.pause()
+            sheet.action_move(1)
+            await pilot.pause()
+            hex_inp.focus()
+            await pilot.pause()
+            hex_inp.value = "C8 00"
+            await pilot.pause()
+            phys_ti = sheet.query_one("#patch_sheet_input", Input).value
+
+            # Row 2: Bench row (CAL_BLK_U16) secondary Hex 0x01F4 -> phys 500
+            sheet.query_one("#patch_sheet_body").focus()
+            await pilot.pause()
+            sheet.action_move(1)
+            await pilot.pause()
+            vals = BenchValues(array("d", [100.0, 200.0, 300.0, 400.0]), None, frozenset())
+            sheet.states["CAL_BLK_U16"] = BenchState(values=vals, staged=vals, focus=True, cursor=(0, 0), anchor=(0, 0), tool="s")
+            sheet._paint()
+            await pilot.pause()
+            hex_inp.focus()
+            await pilot.pause()
+            hex_inp.value = "0x01F4"
+            await pilot.pause()
+            phys_blk = sheet.query_one("#patch_sheet_input", Input).value
+            return phys_rat, mem_rat, phys_ti, phys_blk, list(app.staged)
+
+    phys_rat, mem_rat, phys_ti, phys_blk, staged = asyncio.run(_drive())
     assert float(phys_rat) == 150.0
     assert "DC 05" in mem_rat and "98 3A" not in mem_rat
+    assert float(phys_ti) == 150.0
+    assert float(phys_blk) == 500.0
     assert staged == [("CAL_RPM_LIM", phys_rat)]
 
 
@@ -581,39 +615,107 @@ def test_r_pe_v2_17_live_alt_n_and_snap_button_scalar_and_bench(tmp_path: Path) 
             await pilot.pause()
             bench_snap_vis = snap_btn.display
             snap_btn.press()
+            for _ in range(30):
+                if sheet.states["CAL_TRQ_CRV"].job is None:
+                    break
+                await pilot.pause(0.02)
             await pilot.pause()
             bench_edit = dict(sheet.states["CAL_TRQ_CRV"].edit)
-            return vis_before, verdict_before, val_after, verdict_after, vis_after, bench_snap_vis, bench_edit
+            bench_snap_after = snap_btn.display
 
-    vis_b, verd_b, val_a, verd_a, vis_a, b_vis, b_edit = asyncio.run(_drive())
+            # Also exercise unsaved bench live_draft snap from tool='d' ("0.3" -> 100.3 -> snaps to 100.5 & tool='s')
+            sheet.states["CAL_TRQ_CRV"] = BenchState(
+                values=vals, staged=vals, focus=True, cursor=(0, 0), anchor=(0, 0), tool="d"
+            )
+            sheet._paint()
+            await pilot.pause()
+            inp.focus()
+            await pilot.pause()
+            inp.value = "0.3"
+            await pilot.pause()
+            draft_snap_vis = snap_btn.display
+            await pilot.press("alt+n")
+            await pilot.pause()
+            draft_tool_after = sheet.states["CAL_TRQ_CRV"].tool
+            draft_val_after = inp.value
+            draft_snap_after = snap_btn.display
+            return (
+                vis_before, verdict_before, val_after, verdict_after, vis_after,
+                bench_snap_vis, bench_edit, bench_snap_after,
+                draft_snap_vis, draft_tool_after, draft_val_after, draft_snap_after,
+            )
+
+    (
+        vis_b, verd_b, val_a, verd_a, vis_a,
+        b_vis, b_edit, b_vis_after,
+        d_vis, d_tool, d_val, d_vis_after,
+    ) = asyncio.run(_drive())
     assert vis_b is True and "✗" in verd_b
     assert float(val_a) == 10.0 and "✓" in verd_a and vis_a is False
-    assert b_vis is True
+    assert b_vis is True and b_vis_after is False
     assert list(b_edit.keys()) == [(0,)] and float(b_edit[(0,)]) == 100.5
+    assert d_vis is True and d_tool == "s" and float(d_val) == 100.5 and d_vis_after is False
 
 
 def test_r_pe_v2_18_live_bounded_inputs_and_c17_snap_label(tmp_path: Path) -> None:
-    """R-PE-V2.18/2: Secondary base inputs carry explicit max_length caps and Snap button uses v2-btn class."""
+    """R-PE-V2.18/2: Secondary inputs cap length, hostile 0x refuses staging fail-closed, and C-17 labels stay literal."""
+    from rich.text import Text as _Text
+    from s19_app.tui.a2l_definition import describe_definition
+
+    _, _, a2l_data, mem = _write_inc1_fixture_files(tmp_path)
+    d_lin = describe_definition("CAL_GAIN_LIN", a2l_data)
+
     async def _drive():
         app = _SheetHost()
         async with app.run_test(size=(118, 34)) as pilot:
             sheet = app.query_one("#patch_sheet", StagingSheet)
+            sheet.show_page(["CAL_GAIN_LIN"], {"CAL_GAIN_LIN": d_lin}, a2l_data, mem)
             await pilot.pause()
             dec_cap = sheet.query_one("#v2_inp_dec", Input).max_length
             hex_cap = sheet.query_one("#v2_inp_hex", Input).max_length
             utf_cap = sheet.query_one("#v2_inp_utf", Input).max_length
             snap_btn = sheet.query_one("#v2_btn_snap", Button)
-            return dec_cap, hex_cap, utf_cap, "v2-btn" in snap_btn.classes, snap_btn.compact
 
-    dec_cap, hex_cap, utf_cap, has_cls, is_compact = asyncio.run(_drive())
+            # Enter refused scalar (lights up Snap), then hostile hex -> Snap hides (F-16) and Stage refuses
+            phys_inp = sheet.query_one("#patch_sheet_input", Input)
+            phys_inp.focus()
+            phys_inp.value = "10.1"
+            await pilot.pause()
+            hex_inp = sheet.query_one("#v2_inp_hex", Input)
+            hex_inp.focus()
+            hex_inp.value = "0x12345"
+            await pilot.pause()
+            verdict_hostile = str(sheet.query_one("#v2_verdict", Static).render())
+            snap_hidden_on_err = not snap_btn.display
+            sheet.query_one("#v2_btn_stage", Button).press()
+            await pilot.press("enter")
+            await pilot.pause()
+
+            # Verify C-17 literal Button.label assignment via Text(...) leaves brackets unparsed
+            snap_btn.label = _Text("Snap [red]10[/]")
+            label_plain = snap_btn.label.plain
+            label_spans = list(snap_btn.label.spans)
+            return (
+                dec_cap, hex_cap, utf_cap,
+                "v2-btn" in snap_btn.classes, snap_btn.compact,
+                verdict_hostile, snap_hidden_on_err, list(app.staged),
+                label_plain, label_spans,
+            )
+
+    (
+        dec_cap, hex_cap, utf_cap, has_cls, is_compact,
+        verd_h, snap_hidden, staged, lbl_plain, lbl_spans,
+    ) = asyncio.run(_drive())
     assert 0 < dec_cap <= 16384
     assert 0 < hex_cap <= 16384
     assert 0 < utf_cap <= 4096
     assert has_cls is True and is_compact is True
+    assert "✗" in verd_h and snap_hidden is True and staged == []
+    assert lbl_plain == "Snap [red]10[/]" and lbl_spans == []
 
 
 def test_r_pe_v2_19_live_bench_typing_updates_memory_before_enter(tmp_path: Path) -> None:
-    """R-PE-V2.19/2: Typing '500' on CAL_BLK_U16[0] before Enter paints editing verdict and NOW F4 01."""
+    """R-PE-V2.19/2: Live bench typing in Phys (Set & +Delta) and Hex (0x) paints editing verdict and NOW before Enter."""
     from s19_app.tui.a2l_definition import describe_definition
 
     _, _, a2l_data, mem = _write_inc1_fixture_files(tmp_path)
@@ -634,15 +736,35 @@ def test_r_pe_v2_19_live_bench_typing_updates_memory_before_enter(tmp_path: Path
             inp.action_select_all()
             await pilot.press("5", "0", "0")
             await pilot.pause()
-            verdict = str(sheet.query_one("#v2_verdict", Static).render())
-            mem_txt = str(sheet.query_one("#v2_mem", Static).render())
-            hex_val = sheet.query_one("#v2_inp_hex", Input).value
-            return verdict, mem_txt, hex_val
+            verdict_s = str(sheet.query_one("#v2_verdict", Static).render())
+            mem_s = str(sheet.query_one("#v2_mem", Static).render())
+            hex_s = sheet.query_one("#v2_inp_hex", Input).value
 
-    verdict, mem_txt, hex_val = asyncio.run(_drive())
-    assert "editing" in verdict.lower()
-    assert "F4 01" in mem_txt
-    assert hex_val == "F4 01"
+            # Live secondary Hex 0x012C (300 -> 2C 01) before Enter
+            hex_inp = sheet.query_one("#v2_inp_hex", Input)
+            hex_inp.focus()
+            await pilot.pause()
+            hex_inp.value = "0x012C"
+            await pilot.pause()
+            phys_h = inp.value
+            mem_h = str(sheet.query_one("#v2_mem", Static).render())
+
+            # Live +Delta tool ("-20" on 100 -> 80 -> 50 00) before Enter
+            sheet.states["CAL_BLK_U16"] = BenchState(values=vals, staged=vals, focus=True, cursor=(0, 0), anchor=(0, 0), tool="d")
+            sheet._paint()
+            await pilot.pause()
+            inp.focus()
+            await pilot.pause()
+            inp.value = "-20"
+            await pilot.pause()
+            hex_d = hex_inp.value
+            verd_d = str(sheet.query_one("#v2_verdict", Static).render())
+            return verdict_s, mem_s, hex_s, phys_h, mem_h, hex_d, verd_d
+
+    verdict_s, mem_s, hex_s, phys_h, mem_h, hex_d, verd_d = asyncio.run(_drive())
+    assert "editing" in verdict_s.lower() and "F4 01" in mem_s and hex_s == "F4 01"
+    assert phys_h == "300" and "2C 01" in mem_h
+    assert hex_d == "50 00" and "editing" in verd_d.lower()
 
 
 def test_r_pe_v2_21_base_jump_hotkeys_and_select_after_overwrite(tmp_path: Path) -> None:
@@ -709,12 +831,12 @@ def test_r_pe_v2_21_base_jump_hotkeys_and_select_after_overwrite(tmp_path: Path)
 
 
 def test_r_pe_v2_22_inline_was_zero_clip_at_118x34(tmp_path: Path) -> None:
-    """R-PE-V2.22/1: Real S19TuiApp at 118x34 with A2L has 0 clipped rows in #v2_right_pane and usable inputs."""
+    """R-PE-V2.22/1: Real S19TuiApp has 0 clipped rows at 118x34 (clean & edited bench refusal) and usable inputs at 80x24."""
     s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
 
-    async def _drive():
+    async def _drive(size: tuple[int, int]):
         app = S19TuiApp(base_dir=tmp_path)
-        async with app.run_test(size=(118, 34)) as pilot:
+        async with app.run_test(size=size) as pilot:
             app.load_a2l_from_path(a2l_path)
             for _ in range(80):
                 if app._compute_a2l_enriched_tags() and not app._busy.runs:
@@ -730,18 +852,61 @@ def test_r_pe_v2_22_inline_was_zero_clip_at_118x34(tmp_path: Path) -> None:
                 await pilot.pause(0.02)
             panel = app.query_one("#patch_editor_panel")
             pane = panel.query_one("#v2_right_pane")
+            sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
             phys_inp = panel.query_one("#patch_sheet_input", Input)
             was_phys = panel.query_one("#v2_was_phys", Static)
-            return (
+            clean_metrics = (
                 pane.virtual_size.height,
                 pane.content_size.height,
                 phys_inp.region.width,
                 phys_inp.region.y,
                 was_phys.region.y,
+                was_phys.display,
+                min(panel.query_one(wid, Input).region.width for wid in ("#patch_sheet_input", "#v2_inp_dec", "#v2_inp_hex", "#v2_inp_utf")),
             )
+            # Also check worst-case edited-bench live refusal on CAL_TRQ_CRV at 118x34
+            bench_refusal = None
+            if size == (118, 34):
+                sheet.query_one("#patch_sheet_body").focus()
+                names = [r.name for r in sheet.rows]
+                idx = names.index("CAL_TRQ_CRV")
+                sheet._select(idx)
+                for _ in range(60):
+                    st = sheet.states.get("CAL_TRQ_CRV")
+                    if st is not None and st.values is not None and st.job is None:
+                        break
+                    await pilot.pause(0.025)
+                st = sheet.states["CAL_TRQ_CRV"]
+                sheet.states["CAL_TRQ_CRV"] = BenchState(
+                    values=st.values, staged=st.staged, focus=True, cursor=(0, 0), anchor=(0, 0),
+                    tool="s", edit={(1,): "125"},
+                )
+                sheet._paint()
+                phys_inp.focus()
+                phys_inp.value = "100.3"
+                await pilot.pause()
+                await pilot.pause()
+                snap_btn = panel.query_one("#v2_btn_snap", Button)
+                bench_refusal = (
+                    pane.virtual_size.height,
+                    pane.content_size.height,
+                    snap_btn.display,
+                    snap_btn.region.bottom <= pane.region.bottom,
+                    snap_btn.region.right <= pane.content_region.right,
+                )
+            return clean_metrics, bench_refusal
 
-    virt_h, cont_h, inp_w, inp_y, was_y = asyncio.run(_drive())
+    (virt_h, cont_h, inp_w, inp_y, was_y, was_disp, min_w_118), bench_ref = asyncio.run(_drive((118, 34)))
     assert virt_h <= cont_h, f"Right pane clipped at 118x34: virtual={virt_h} > content={cont_h}"
-    assert inp_w >= 14, f"Base input too narrow: {inp_w}"
-    assert inp_y == was_y, f"Expected inline was on same row: inp_y={inp_y}, was_y={was_y}"
+    assert inp_w >= 14 and min_w_118 >= 14, f"Base input too narrow at 118x34: {inp_w}/{min_w_118}"
+    assert was_disp is True and inp_y == was_y, f"Expected inline was on same row: inp_y={inp_y}, was_y={was_y}"
+    assert bench_ref is not None
+    b_virt, b_cont, b_snap, b_in_vert, b_in_horiz = bench_ref
+    assert b_virt <= b_cont and b_snap is True and b_in_vert is True and b_in_horiz is True, (
+        f"Edited-bench live refusal clipped at 118x34: {bench_ref}"
+    )
+
+    # Narrow floor 80x24: inline was hides so all 4 base inputs stay usable (>= 12 cols, F-11)
+    (_, _, _, _, _, was_disp_80, min_w_80), _ = asyncio.run(_drive((80, 24)))
+    assert was_disp_80 is False and min_w_80 >= 12, f"80x24 inputs collapsed: was_disp={was_disp_80}, min_w={min_w_80}"
 

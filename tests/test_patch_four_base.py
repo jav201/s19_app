@@ -649,6 +649,13 @@ def test_r_pe_v2_15_canonical_transcoding_rat_func_tab_bitmask_float_linear(tmp_
     assert isinstance(enc_fl, Encoded) and enc_fl.data == b"\x00\x00\xa0\x40"
     assert m._pack_scalar(11.0, d_fl, a2l_data=a2l_data) == (0x00, 0x00, 0xA0, 0x40)
 
+    # 6. FLOAT16_IEEE + LINEAR round-trip and overflow (T-5)
+    from dataclasses import replace as _replace
+    d_f16 = _replace(d_fl, datatype="FLOAT16_IEEE", byte_length=2)
+    packed_f16 = m._pack_scalar(11.0, d_f16, a2l_data=a2l_data)
+    assert packed_f16 == tuple(struct.pack("<e", 5.0))
+    assert m._pack_scalar(200000.0, d_f16, a2l_data=a2l_data) == (None, None)
+
 
 def test_r_pe_v2_16_logical_hex_word_vs_wire_bytes_le_and_be(tmp_path: Path):
     """R-PE-V2.16/1: 0x logical word decodes MSB-first in parameter byte order; pair exposes hex_word."""
@@ -726,10 +733,12 @@ def test_r_pe_v2_17_snap_candidate_precision_non_integral_and_tab_nointp(tmp_pat
     assert cand_tni is not None and float(cand_tni) == pytest.approx(50.0)
     assert isinstance(encode_definition(d_tni, a2l_data, cand_tni, mem), Encoded)
 
-    # 5. Limits refusal returns None (must NOT silently clamp out-of-limits)
+    # 5. Limits refusal returns None (must NOT silently clamp out-of-limits); shared_with returns None
     ref_lim = encode_definition(d_lin, a2l_data, "9999", mem)
     assert isinstance(ref_lim, Refusal) and ref_lim.code == "A2L-DEF-LIMITS"
     assert snap_fn(d_lin, ref_lim, a2l_data, mem) is None
+    from dataclasses import replace as _replace
+    assert snap_fn(_replace(d_lin, shared_with="OTHER_SYM"), ref_lin, a2l_data, mem) is None
 
     # 6. FourBasePair exposes snap_candidate for refused scalar preview
     row_lin = build_row(d_lin, a2l_data, mem, ov)
@@ -749,10 +758,25 @@ def test_r_pe_v2_18_fail_closed_hostile_inputs_and_bitmask_guard(tmp_path: Path)
 
     d_lin = describe_definition("CAL_GAIN_LIN", a2l_data)
     row_lin = build_row(d_lin, a2l_data, mem, ov)
-    # Over-width / empty / multi-token 0x logical hex
-    for bad_hex in ("0x12345", "0x", "0x28 0x00", "0xZZ"):
+    # Over-width (including leading-zero 0x00001 that fits int.to_bytes), empty, multi-token 0x logical hex
+    for bad_hex in ("0x12345", "0x00001", "0x", "0x28 0x00", "0xZZ"):
         _, err = m.decode_base_input(row_lin, bad_hex, "hex", a2l_data=a2l_data)
         assert err is not None, f"expected refusal for {bad_hex!r}"
+
+    # Malformed / refused definitions (datatype=None, bit_mask=0) fail closed without crashing (F-14)
+    from dataclasses import replace as _replace
+    from s19_app.tui.a2l_definition import Refusal as _Refusal
+    d_bad_dt = _replace(d_lin, datatype=None, refusal=_Refusal("A2L-DEF-LAYOUT", "missing FNC_VALUES"))
+    row_bad_dt = build_row(d_bad_dt, a2l_data, mem, ov)
+    _, err_dt = m.decode_base_input(row_bad_dt, "64 00", "hex", a2l_data=a2l_data)
+    assert err_dt is not None
+    _, err_bdt = m.decode_bench_base_input(row_bad_dt, "64 00", "hex", 0, 1, a2l_data=a2l_data)
+    assert err_bdt is not None
+    d_bm0 = _replace(d_lin, bit_mask=0, bit_mask_text="0x0")
+    row_bm0 = build_row(d_bm0, a2l_data, mem, ov)
+    _, err_bm0 = m.decode_base_input(row_bm0, "5", "dec", a2l_data=a2l_data)
+    assert err_bm0 is not None
+    assert m.snap_candidate_for_refusal(d_bm0, encode_definition(d_lin, a2l_data, "10.1", mem), a2l_data, mem) is None
 
     # Unicode digits, underscore separators, and >20-digit bignum decimal
     for bad_dec in ("1_000", "١٢٣", "9" * 40):
@@ -870,7 +894,7 @@ def test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits(tmp_path: Path):
     after_bad = db.apply_tool(d_blk, st_bad, grid, vals, "")
     assert after_bad.status is not None and dict(after_bad.edit) == dict(st_bad.edit)
 
-    # +Delta preserves image-baseline contract (R-PE-BENCH.51/.58): 100 + 50 = 150, NOT 500 + 50
+    # +Delta and x% preserve image-baseline contract (R-PE-BENCH.51/.58): 100 + 50 = 150, 100 * 1.5 = 150
     st_d = BenchState(
         values=vals,
         staged=vals,
@@ -882,6 +906,33 @@ def test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits(tmp_path: Path):
     )
     after_d = db.apply_tool(d_blk, st_d, grid, vals, "50")
     assert after_d.edit[(0,)] == "150"
+    st_p = BenchState(
+        values=vals,
+        staged=vals,
+        focus=True,
+        cursor=(0, 0),
+        anchor=(0, 0),
+        tool="p",
+        edit={(0,): "500"},
+    )
+    after_p = db.apply_tool(d_blk, st_p, grid, vals, "50")
+    assert after_p.edit[(0,)] == "150"
+
+    # 2D map overlay + safe skip of ("X", k) axis keys (future inc-5 compatibility)
+    d_map = _map_def(address=0x8000)
+    map_grid = db.bench_grid(d_map)
+    map_vals = BenchValues(array("d", [float(i * 10) for i in range(64)]), None, frozenset())
+    st_map = BenchState(
+        values=map_vals,
+        staged=map_vals,
+        focus=True,
+        cursor=(0, 0),
+        anchor=(2, 0),
+        tool="i",
+        edit={(0, 0): "100", (2, 0): "300", ("X", 0): "999"},
+    )
+    after_map = db.apply_tool(d_map, st_map, map_grid, map_vals, "")
+    assert after_map.status is None and after_map.edit[(1, 0)] == "200"
 
 
 def test_r_pe_v2_22_c7_purity_and_zero_new_raw_hex_literals():

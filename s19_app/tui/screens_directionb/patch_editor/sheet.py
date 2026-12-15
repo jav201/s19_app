@@ -619,15 +619,15 @@ class StagingSheet(Vertical):
             if pane.content_size.width > 10:
                 pane_w = pane.content_size.width
 
-        hdr = Text()
-        hdr.append(pair.target_label, style=f"bold {VALUE}")
+        hdr = Text(no_wrap=True, overflow="ellipsis")
+        hdr.append(clip(pair.target_label, max(16, pane_w)), style=f"bold {VALUE}")
         addr_s = f"0x{pair.address:08X}" if pair.address is not None else "--------"
         meta_parts = [addr_s, pair.type_tag]
         if pair.hex_word:
             meta_parts.append(f"Word {pair.hex_word}")
         meta_parts.append(pair.formula)
         meta_line = " · ".join(meta_parts)
-        hdr.append(f"\n{clip(meta_line, max(32, pane_w * 2 - 2))}", style=CYAN)
+        hdr.append(f"\n{clip(meta_line, max(16, pane_w))}", style=CYAN)
         for w in self.query("#v2_hdr"):
             w.update(hdr)
         self._paint_delta(delta_lines(row, self.pending.get(row.name), preview, state))
@@ -682,6 +682,7 @@ class StagingSheet(Vertical):
             t.append(clip(before_s, 26), style=DGRAY)
             return t
 
+        show_was = pane_w >= 30
         phys_was = (
             f"{pair.phys_before} → {pair.phys_after}"
             if pair.bench_tool in ("d", "p")
@@ -695,6 +696,7 @@ class StagingSheet(Vertical):
         ):
             for w in self.query(qid):
                 w.update(_was_line(b_s, a_s))
+                w.display = show_was
 
         ver = Text()
         if self._v2_base_error is not None:
@@ -705,9 +707,10 @@ class StagingSheet(Vertical):
         for w in self.query("#v2_verdict"):
             w.update(ver)
 
+        snap_budget = max(4, min(7, pane_w - 28))
         for btn in self.query("#v2_btn_snap"):
-            if pair.snap_candidate:
-                btn.label = Text(f"Snap {clip(plain(pair.snap_candidate), 10)}")
+            if pair.snap_candidate and self._v2_base_error is None:
+                btn.label = Text(f"Snap {clip(plain(pair.snap_candidate), snap_budget)}")
                 btn.display = True
             else:
                 btn.display = False

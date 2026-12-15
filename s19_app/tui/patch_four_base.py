@@ -374,6 +374,8 @@ def snap_candidate_for_refusal(
             for k in cands:
                 if scalar_def.bit_mask is not None:
                     mask = scalar_def.bit_mask
+                    if mask <= 0:
+                        return None
                     shift = (mask & -mask).bit_length() - 1
                     if k < 0 or ((k << shift) & ~mask) != 0:
                         continue
@@ -598,6 +600,9 @@ def four_base_for_row(
             live_diff = sum(1 for a, b in zip(b_slice, a_slice) if a != b)
             verdict, vstyle, refused = "◆ editing · enter apply cell", PURPLE, False
             delta_note = f"{live_diff} of {elem_sz} B differ (draft)"
+        elif live_active:
+            verdict, vstyle, refused = "✓ matches image (draft)", GREEN, False
+            delta_note = "cursor cell (unchanged)"
         elif isinstance(state.preview, Refusal):
             verdict, vstyle, refused = "✗ " + plain(state.preview.message), RED, True
             delta_note = f"{n_diff} of {span} B differ" if n_diff else "refused"
@@ -1060,7 +1065,11 @@ def _decode_chunk_bytes(
 ) -> tuple[str, Optional[str]]:
     """Decode one exact-width wire byte chunk through canonical ``decode_definition`` (R-PE-V2.15, R-PE-V2.18)."""
     d = row.definition
-    dt = d.datatype or "UWORD"
+    if d.refusal is not None:
+        return "", name_echo(d.refusal.message)
+    if d.datatype is None:
+        return "", "Unsupported or missing datatype"
+    dt = d.datatype
     order = ">" if d.byte_order == "big" else "<"
     if dt == "FLOAT16_IEEE":
         fval = float(struct.unpack(order + "e", chunk)[0])
@@ -1164,8 +1173,12 @@ def decode_base_input(
 
     if not raw and base != "utf":
         return "", "Empty input"
+    if d.refusal is not None:
+        return "", name_echo(d.refusal.message)
+    if d.datatype is None:
+        return "", "Unsupported or missing datatype"
 
-    dt = d.datatype or "UWORD"
+    dt = d.datatype
     order = ">" if d.byte_order == "big" else "<"
     endian_name = "big" if d.byte_order == "big" else "little"
     elem_sz = _elem_size_for_datatype(dt)
@@ -1191,6 +1204,8 @@ def decode_base_input(
             bs = struct.pack(order + "Q", ival)
         elif d.bit_mask is not None:
             mask = d.bit_mask
+            if mask <= 0:
+                return "", "Invalid zero BIT_MASK"
             shift = (mask & -mask).bit_length() - 1
             if ival < 0 or ((ival << shift) & ~mask) != 0:
                 mask_lbl = name_echo(d.bit_mask_text or hex(mask))
@@ -1251,7 +1266,11 @@ def decode_bench_base_input(
     if start_index < 0 or remaining <= 0:
         return [], "Cursor is outside parameter element range"
     d = row.definition
-    dt = d.datatype or "UWORD"
+    if d.refusal is not None:
+        return [], name_echo(d.refusal.message)
+    if d.datatype is None:
+        return [], "Unsupported or missing datatype"
+    dt = d.datatype
     elem_sz = _elem_size_for_datatype(dt)
     max_bytes = remaining * elem_sz
     raw = user_text.strip()

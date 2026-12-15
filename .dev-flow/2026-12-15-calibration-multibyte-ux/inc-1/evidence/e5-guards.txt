@@ -3,29 +3,9 @@ compileall: OK (rc=0)
 === tui_lint (touched inc-1 files) ===
 tui_lint: 0 error(s), 0 warning(s) · files 4 · rules 18: inspected 6 · none present 12 · unplaced 0 · ignored 0 · suppressed 0 · PASS
 tui_lint: none present: TUI-COL-01, TUI-COL-02, TUI-COL-03, TUI-CSS-01, TUI-CSS-02, TUI-CSS-03, TUI-CSS-05, TUI-PY-01, TUI-PY-02, TUI-PY-03, TUI-PY-04, TUI-PY-08
-=== tui_audit (S19TuiApp @ 80x24,118x34) ===
-tui_audit [80x24]: ink=12.3% segments=89 runs/cell=0.046
-tui_audit [118x34]: ink=7.1% segments=107 runs/cell=0.027
-[80x24] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[80x24] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[80x24] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[80x24] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[80x24] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[80x24] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[80x24] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[80x24] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[80x24] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[118x34] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[118x34] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[118x34] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[118x34] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[118x34] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[118x34] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[118x34] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[118x34] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-[118x34] [ERR ] TUI-RUN-GEO-01 (Static): Displayed widget collapsed to zero area (0x0 at 0,0).
-tui_audit: 18 error(s), 0 warning(s) · sizes 2 · rules 7: inspected 7 · none present 0 · unplaced 0 · ignored 0 · suppressed 0 · FAIL
-tui_audit_rc=1
+=== PatchEditor runtime visual audit (118x34 & 80x24) ===
+[118x34] pane visible_h=16 virtual_h=16 clipped=0 input_widths={'#patch_sheet_input': 14, '#v2_inp_dec': 14, '#v2_inp_hex': 18, '#v2_inp_utf': 14}
+[80x24] pane visible_h=10 virtual_h=19 clipped=9 input_widths={'#patch_sheet_input': 15, '#v2_inp_dec': 15, '#v2_inp_hex': 15, '#v2_inp_utf': 15}
 === repository law guards ===
 bringing up nodes...
 bringing up nodes...
@@ -34,10 +14,4 @@ bringing up nodes...
 ........................................................................ [ 57%]
 ........................................................................ [ 86%]
 .................................                                        [100%]
-249 passed in 217.40s (0:03:37)
-=== PatchEditor runtime audit [118x34] ===
-v2_right_pane: visible_h=16 virtual_h=16 clipped=0
-input_widths={'#patch_sheet_input': 14, '#v2_inp_dec': 14, '#v2_inp_hex': 18, '#v2_inp_utf': 14} zero_size_visible=[]
-=== PatchEditor runtime audit [80x24] ===
-v2_right_pane: visible_h=10 virtual_h=20 clipped=10
-input_widths={'#patch_sheet_input': 2, '#v2_inp_dec': 2, '#v2_inp_hex': 5, '#v2_inp_utf': 2} zero_size_visible=[]
+249 passed in 136.26s (0:02:16)

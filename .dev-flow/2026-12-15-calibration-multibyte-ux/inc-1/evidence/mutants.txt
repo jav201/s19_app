@@ -1,28 +1,25 @@
 mutant-run: 8 mutant(s)
 R-PE-V2.15: KILLED
-    3 failed, 11 passed, 19 deselected in 5.29s
+    3 failed, 11 passed, 19 deselected in 10.08s
 
 R-PE-V2.16: KILLED
-    1 failed, 13 passed, 19 deselected in 5.24s
+    2 failed, 12 passed, 19 deselected in 10.03s
 
 R-PE-V2.17: KILLED
-    2 failed, 12 passed, 19 deselected in 5.28s
+    3 failed, 11 passed, 19 deselected in 7.14s
 
 R-PE-V2.18: KILLED
-    1 failed, 13 passed, 19 deselected in 5.32s
+    2 failed, 12 passed, 19 deselected in 10.76s
 
 R-PE-V2.19: KILLED
-    1 failed, 13 passed, 19 deselected in 5.25s
+    3 failed, 11 passed, 19 deselected in 7.26s
 
 R-PE-V2.20: KILLED
-    1 failed, 13 passed, 19 deselected in 5.13s
-
-R-PE-V2.21: SURVIVED
-    14 passed, 19 deselected in 5.12s
-
-R-PE-V2.22: KILLED
-    1 failed, 13 passed, 19 deselected in 5.13s
+    1 failed, 13 passed, 19 deselected in 10.03s
 
 R-PE-V2.21: KILLED
-    1 failed, 13 passed, 19 deselected in 5.86s
+    1 failed, 13 passed, 19 deselected in 9.61s
+
+R-PE-V2.22: KILLED
+    1 failed, 13 passed, 19 deselected in 6.93s
 

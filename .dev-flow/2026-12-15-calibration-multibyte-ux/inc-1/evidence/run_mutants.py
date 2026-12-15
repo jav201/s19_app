@@ -33,8 +33,8 @@ ANCHORS = [
     (
         "R-PE-V2.16",
         "tui/patch_four_base.py",
-        "    elif base == \"hex\":\n        if \"0x\" in raw.lower():",
-        "    elif base == \"hex\":\n        if False and \"0x\" in raw.lower():",
+        "        if \"0x\" in raw.lower():\n            bs, err = _parse_logical_hex_word(raw, elem_sz, endian_name)",
+        "        if False and \"0x\" in raw.lower():\n            bs, err = _parse_logical_hex_word(raw, elem_sz, endian_name)\n        else:\n            raw = raw.lower().replace(\"0x\", \"\")\n        if False:",
     ),
     (
         "R-PE-V2.17",
