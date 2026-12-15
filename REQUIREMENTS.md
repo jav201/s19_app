@@ -816,6 +816,8 @@ R-DOC-ARCHIVE.2 (keep in the architecture archive each line that batch-101 Inc 1
 | R-TST.219 | U | The system shall give the archive identity scan the same verdict whatever the home folder, login account and host name of the machine that runs the suite. |
 | R-TST.220 | U | The system shall give the headless clipboard tests the same verdict with the display variables set or unset in the environment that runs the suite. |
 | R-TST.221 | U | The system shall give the flow report path test the same verdict whatever the home folder and login account of the machine that runs the suite. |
+| R-TST.222 | U | The system shall provide a `tui-ci` workflow fan-in job displayed as `tui-ci done` on `ubuntu-latest` with empty permissions, a 5-minute job limit, unconditional execution, dependencies on `tui-ci` and `tui-ci-heavy`, and one ungated shell step with no checkout, no test runner, no error suppression, and both upstream results passed via environment variables. |
+| R-TST.223 | If | If `tui-ci` concludes other than `success`, or `tui-ci-heavy` concludes other than `success` or `skipped`, then the system shall fail the `tui-ci done` job. |
 
 #### S0.15 · The old→new id map (CTX-IDMAP; from batch 2026-11-20-cleanup I0)
 

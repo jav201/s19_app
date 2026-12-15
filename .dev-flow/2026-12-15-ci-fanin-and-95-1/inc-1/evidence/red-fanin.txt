@@ -1,0 +1,26 @@
+# RED on unmodified .github/workflows/tui-ci.yml (base bca4d2fde), 2026-12-15
+s19_app.__file__ = s19_app/__init__.py
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+E   AssertionError: fan-in job 'tui-ci-done' must be present
+    assert 'tui-ci-done' in {'tui-ci': ['    # Four shard jobs (CI-green batch inc-1, R-TST.204): the full suite needs', "    # about 235 min of w... true', '    steps:', '      - name: Check out repository', '        uses: actions/checkout@v4', '        with:', ...]}
+<home>/Github/_parallel/s19-ci-followup/tests/test_suite_hygiene.py:1399: AssertionError: fan-in job 'tui-ci-done' must be present
+E   AssertionError: fan-in job 'tui-ci-done' must be present
+    assert 'tui-ci-done' in {'tui-ci': ['    # Four shard jobs (CI-green batch inc-1, R-TST.204): the full suite needs', "    # about 235 min of w... true', '    steps:', '      - name: Check out repository', '        uses: actions/checkout@v4', '        with:', ...]}
+<home>/Github/_parallel/s19-ci-followup/tests/test_suite_hygiene.py:1399: AssertionError: fan-in job 'tui-ci-done' must be present
+E   AssertionError: fan-in job 'tui-ci-done' must be present
+    assert 'tui-ci-done' in {'tui-ci': ['    # Four shard jobs (CI-green batch inc-1, R-TST.204): the full suite needs', "    # about 235 min of w... true', '    steps:', '      - name: Check out repository', '        uses: actions/checkout@v4', '        with:', ...]}
+<home>/Github/_parallel/s19-ci-followup/tests/test_suite_hygiene.py:1399: AssertionError: fan-in job 'tui-ci-done' must be present
+E   AssertionError: fan-in job 'tui-ci-done' must be present
+    assert 'tui-ci-done' in {'tui-ci': ['    # Four shard jobs (CI-green batch inc-1, R-TST.204): the full suite needs', "    # about 235 min of w... true', '    steps:', '      - name: Check out repository', '        uses: actions/checkout@v4', '        with:', ...]}
+<home>/Github/_parallel/s19-ci-followup/tests/test_suite_hygiene.py:1399: AssertionError: fan-in job 'tui-ci-done' must be present
+E   AssertionError: fan-in job 'tui-ci-done' must be present
+    assert 'tui-ci-done' in {'tui-ci': ['    # Four shard jobs (CI-green batch inc-1, R-TST.204): the full suite needs', "    # about 235 min of w... true', '    steps:', '      - name: Check out repository', '        uses: actions/checkout@v4', '        with:', ...]}
+<home>/Github/_parallel/s19-ci-followup/tests/test_suite_hygiene.py:1399: AssertionError: fan-in job 'tui-ci-done' must be present
+=========================== short test summary info ============================
+FAILED tests/test_suite_hygiene.py::test_r_tst_222_fan_in_job_displays_the_one_required_check
+FAILED tests/test_suite_hygiene.py::test_r_tst_222_fan_in_needs_the_shards_and_the_heavy_job
+FAILED tests/test_suite_hygiene.py::test_r_tst_222_fan_in_runs_always - Asser...
+FAILED tests/test_suite_hygiene.py::test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests
+FAILED tests/test_suite_hygiene.py::test_r_tst_223_fan_in_gate_refuses_a_non_green_shard_and_accepts_a_skipped_heavy
+5 failed, 83 deselected in 0.11s

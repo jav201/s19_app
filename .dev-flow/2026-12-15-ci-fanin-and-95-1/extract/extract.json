@@ -1,0 +1,783 @@
+{
+  "marks": [
+    {
+      "name": "test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue",
+      "reqs": [
+        "R-PE-BENCH.95"
+      ],
+      "file": "tests/test_b103_inc9b_w.py",
+      "line": 322,
+      "def": {
+        "qualname": "test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue",
+        "line": 324,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "defc_dir",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "monkeypatch",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": null
+      }
+    },
+    {
+      "name": "_workflow_jobs",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 684,
+      "def": {
+        "qualname": "_workflow_jobs",
+        "line": 685,
+        "params": [
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "dict"
+      }
+    },
+    {
+      "name": "_job_steps",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 704,
+      "def": {
+        "qualname": "_job_steps",
+        "line": 705,
+        "params": [
+          {
+            "name": "job_lines",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "list"
+      }
+    },
+    {
+      "name": "_step_run",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 738,
+      "def": {
+        "qualname": "_step_run",
+        "line": 739,
+        "params": [
+          {
+            "name": "step",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": null
+      }
+    },
+    {
+      "name": "_step_env",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 878,
+      "def": {
+        "qualname": "_step_env",
+        "line": 879,
+        "params": [
+          {
+            "name": "step",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "dict"
+      }
+    },
+    {
+      "name": "_job_field",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1412,
+      "def": {
+        "qualname": "_job_field",
+        "line": 1413,
+        "params": [
+          {
+            "name": "job_lines",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "field",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": null
+      }
+    },
+    {
+      "name": "_job_needs",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1426,
+      "def": {
+        "qualname": "_job_needs",
+        "line": 1427,
+        "params": [
+          {
+            "name": "job_lines",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "list"
+      }
+    },
+    {
+      "name": "_fan_in_job",
+      "reqs": [
+        "R-TST.222",
+        "R-TST.223"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1456,
+      "def": {
+        "qualname": "_fan_in_job",
+        "line": 1457,
+        "params": [],
+        "returns": "list"
+      }
+    },
+    {
+      "name": "test_r_tst_222_fan_in_job_displays_the_one_required_check",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1465,
+      "def": {
+        "qualname": "test_r_tst_222_fan_in_job_displays_the_one_required_check",
+        "line": 1466,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_tst_222_fan_in_needs_the_shards_and_the_heavy_job",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1478,
+      "def": {
+        "qualname": "test_r_tst_222_fan_in_needs_the_shards_and_the_heavy_job",
+        "line": 1479,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_tst_222_fan_in_runs_always",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1491,
+      "def": {
+        "qualname": "test_r_tst_222_fan_in_runs_always",
+        "line": 1492,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1497,
+      "def": {
+        "qualname": "test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests",
+        "line": 1498,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_tst_223_fan_in_gate_refuses_a_non_green_shard_and_accepts_a_skipped_heavy",
+      "reqs": [
+        "R-TST.223"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1550,
+      "def": {
+        "qualname": "test_r_tst_223_fan_in_gate_refuses_a_non_green_shard_and_accepts_a_skipped_heavy",
+        "line": 1551,
+        "params": [],
+        "returns": "None"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "tui_ci_done_job",
+      "reqs": [
+        "R-TST.222",
+        "R-TST.223"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "shards_result",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "heavy_result",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "exit_code"
+        ],
+        "raw": "int exit_code"
+      },
+      "module": ".github/workflows/tui-ci.yml",
+      "examples": [
+        "(T-1) shards `success`, heavy `success` -> exit_code `0`",
+        "(T-2) shards `success`, heavy `skipped` (pull request) -> exit_code `0`",
+        "(T-3) shards `failure`, heavy `skipped` (failed PR) -> exit_code `1`",
+        "(T-4) all 23 other non-green pairs in `{success, failure, cancelled, skipped, \"\"}^2` -> exit_code `1`",
+        "(T-5) unset env pairs `(unset, success)`, `(success, unset)`, `(unset, skipped)` -> exit_code `1` (unbound variable under `set -u`)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "new fan-in job `tui-ci-done` in `.github/workflows/tui-ci.yml` placed directly after `tui-ci-heavy` (before `snapshot`, keeping `snapshot` unchanged for `R-TST.13`); sets `name: tui-ci done`, `permissions: {}`, `if: always()`, `needs: [tui-ci, tui-ci-heavy]`, `runs-on: ubuntu-latest`, `timeout-minutes: 5`, no job-level or step-level `continue-on-error`, no step-level `if`, no `uses:` checkout, no pytest invocation; single shell step binds `SHARDS_RESULT: ${{ needs.tui-ci.result }}` and `HEAVY_RESULT: ${{ needs.tui-ci-heavy.result }}` in `env` (no `${{` in `run`) and runs `set -euo pipefail` exiting 0 iff `SHARDS_RESULT == \"success\"` and `HEAVY_RESULT` is `\"success\"` or `\"skipped\"`",
+      "volatile": [],
+      "oracle": [],
+      "key": "tui_ci_done_job"
+    },
+    {
+      "name": "_workflow_jobs",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "text",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "dict[str, list[str]]",
+        "names": [
+          "jobs"
+        ],
+        "raw": "dict[str, list[str]] jobs"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-6) workflow with `  # Fan-in gate:` comment before `  tui-ci-done:` -> keys exclude `# Fan-in gate` and include `tui-ci-done`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "existing YAML job splitter hardened for E3 F-3 so 2-space-indented comment lines starting with `#` and ending with `:` are never parsed as job keys",
+      "volatile": [],
+      "oracle": [],
+      "key": "_workflow_jobs"
+    },
+    {
+      "name": "_job_steps",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[str]",
+          "name": "job_lines",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[list[str]]",
+        "names": [
+          "steps"
+        ],
+        "raw": "list[list[str]] steps"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-6b) job with `      # second step` between two steps and `# PR: ${{ github.head_ref }}` inside step 2's `run: |` -> returns both steps with shell comments intact so `_script_injections` catches step 2"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "existing step splitter hardened for E5 F-9 and F-12 to preserve 8+-space step body lines (including `#` lines inside `run:` and `env:`), skip 6-space `#` comment lines between steps, and break on `< 6`-space lines so 2-space comments before the next job terminate `steps:` cleanly",
+      "volatile": [],
+      "oracle": [],
+      "key": "_job_steps"
+    },
+    {
+      "name": "_step_run",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[str]",
+          "name": "step",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str | None",
+        "names": [
+          "script"
+        ],
+        "raw": "str | None script"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-7) step with `run: |- # inline note` and 9-space body holding `${{ github.event.pull_request.title }}` -> returns body line so `_script_injections` catches it; folded `run: >` joins lines with spaces so broken shell syntax fails `R-TST.223`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "existing step `run:` extractor hardened for E3 F-3 and E5 F-8 to strip inline `#` comments on block scalar headers (`|`, `|-`, `|+`, `>`, `>-`, `>+`), compute body indentation dynamically from the `run:` column (`indent > run_indent`), and fold consecutive base-indented lines for YAML folded scalars (`>`, `>-`, `>+`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_step_run"
+    },
+    {
+      "name": "_step_env",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[str]",
+          "name": "step",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "dict[str, str]",
+        "names": [
+          "env"
+        ],
+        "raw": "dict[str, str] env"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-8) `env:` block containing `# note` plus `SHARDS_RESULT: ${{ needs.tui-ci.result }}` -> `{'SHARDS_RESULT': '${{ needs.tui-ci.result }}'}`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "existing step `env:` parser hardened for E3 F-3 to skip `#` comment lines inside an `env:` block",
+      "volatile": [],
+      "oracle": [],
+      "key": "_step_env"
+    },
+    {
+      "name": "_job_field",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[str]",
+          "name": "job_lines",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "field",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str | None",
+        "names": [
+          "value"
+        ],
+        "raw": "str | None value"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-9) `    name: tui-ci done` -> `'tui-ci done'`; `    permissions: {}` -> `'{}'`; duplicate `permissions:` -> AssertionError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads a 4-space-indented job-level YAML `field:` value from `job_lines` (stripping trailing inline `#` comment outside quotes via `_strip_yaml_comment`), returns `None` when absent, and fails closed with `AssertionError` on duplicate 4-space keys (E5 F-10)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_job_field"
+    },
+    {
+      "name": "_job_needs",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[str]",
+          "name": "job_lines",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "needs"
+        ],
+        "raw": "list[str] needs"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-10) `    needs: [tui-ci, tui-ci-heavy]` -> `['tui-ci', 'tui-ci-heavy']`; scalar `    needs: tui-ci` -> `['tui-ci']`; `    needs: # upstream` + `- tui-ci` -> `['tui-ci']`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads job ids from a 4-space-indented `needs:` field supporting YAML flow list `[a, b]`, block sequence `- a` (including `needs: # comment`), and single scalar `needs: a` (stripping quotes and inline `#` comments outside quotes, refusing duplicate `needs:` keys; E5 F-10)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_job_needs"
+    },
+    {
+      "name": "_fan_in_job",
+      "reqs": [
+        "R-TST.222",
+        "R-TST.223"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "job_lines"
+        ],
+        "raw": "list[str] job_lines"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-11) workflow with `tui-ci-done` -> job lines; base `bca4d2fde` without `tui-ci-done` -> AssertionError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "parses `.github/workflows/tui-ci.yml` via `_workflow_jobs` and returns the `tui-ci-done` job lines, failing with an assertion when absent",
+      "volatile": [],
+      "oracle": [],
+      "key": "_fan_in_job"
+    },
+    {
+      "name": "test_r_tst_222_fan_in_job_displays_the_one_required_check",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-12) `tui-ci-done` job with all 5 fields -> passes; mutant renaming display name or adding `continue-on-error: true` -> fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "asserts `_job_field(_fan_in_job(), \"name\") == \"tui-ci done\"`, `permissions == \"{}\"`, `runs-on == \"ubuntu-latest\"`, `timeout-minutes == \"5\"`, and job-level `continue-on-error is None`",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_tst_222_fan_in_job_displays_the_one_required_check"
+    },
+    {
+      "name": "test_r_tst_222_fan_in_needs_the_shards_and_the_heavy_job",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-13) `needs: [tui-ci, tui-ci-heavy]` -> passes; mutant dropping `tui-ci-heavy` (scalar `needs: tui-ci`) -> fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "asserts `_job_needs(_fan_in_job()) == [\"tui-ci\", \"tui-ci-heavy\"]` and verifies `_job_needs` parses scalar `needs: tui-ci` and block-list forms",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_tst_222_fan_in_needs_the_shards_and_the_heavy_job"
+    },
+    {
+      "name": "test_r_tst_222_fan_in_runs_always",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-14) `if: always()` -> passes; mutant removing `if: always()` -> fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "asserts `_job_field(_fan_in_job(), \"if\") == \"always()\"`",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_tst_222_fan_in_runs_always"
+    },
+    {
+      "name": "test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests",
+      "reqs": [
+        "R-TST.222"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-15) compliant single bash step -> passes; mutant adding step `if: false`, step `continue-on-error: true`, checkout, pytest, or `${{` in `run` -> fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "asserts `_fan_in_job()` has 1 step with `uses` None, `if` None, `continue-on-error` None, `shell` in `(None, \"bash\")`, `env` equal to `{\"SHARDS_RESULT\": \"${{ needs.tui-ci.result }}\", \"HEAVY_RESULT\": \"${{ needs.tui-ci-heavy.result }}\"}`, non-empty `run` matching no `_PYTEST_RUN` and containing no `${{`; also verifies `run: |-` planted injection is caught by `_script_injections` (E3 F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests"
+    },
+    {
+      "name": "test_r_tst_223_fan_in_gate_refuses_a_non_green_shard_and_accepts_a_skipped_heavy",
+      "reqs": [
+        "R-TST.223"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-16) 2 green pairs exit 0 and 26 non-green pairs (including `(failure, skipped)`) exit non-zero -> passes; bash precedence mutant fails on `(failure, skipped)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "extracts the `tui-ci-done` step `run:` script and executes it unmodified under `bash --noprofile --norc -eo pipefail -c` with a minimal scrubbed `env` (`PATH`, plus `SHARDS_RESULT`/`HEAVY_RESULT` when set, no `BASH_ENV`) over all 28 pairs (5x5 Cartesian product of `success`, `failure`, `cancelled`, `skipped`, `\"\"` plus `(None, \"success\")`, `(\"success\", None)`, `(None, \"skipped\")`); asserts exit 0 iff `(shards, heavy) in {(\"success\", \"success\"), (\"success\", \"skipped\")}` and non-zero on all 26 other pairs",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_tst_223_fan_in_gate_refuses_a_non_green_shard_and_accepts_a_skipped_heavy"
+    },
+    {
+      "name": "test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue",
+      "reqs": [
+        "R-PE-BENCH.95"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "tmp_path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "defc_dir",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "MonkeyPatch",
+          "name": "monkeypatch",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_b103_inc9b_w.py",
+      "examples": [
+        "(T-17) 5 consecutive serial runs -> all 5 complete in `< 0.2 s` with 0 busy paints; negative control `BUSY_GRACE_S = 0` -> fails on `cue painted ... after the ask`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "changes `threading.Timer(0.15, gate.release)` to `threading.Timer(0.12, gate.release)` and updates its docstring to state `0.12 s` (past the first `0.1 s` cue tick, leaving `80 ms` hand-off slack inside the `0.2 s` grace); walks away to `DISPLAY` and calls `gc.collect()` before arming `Stamps`, `gate.hold.add(MAP)`, and the `_compositor_refresh` hook and walking to `MAP` so cold-checkout Gen-2 GC pauses cannot land inside the `0.2 s` grace; keeps `@pytest.mark.serial_timing`, `report_margin(..., GRACE_S)`, and every paint assertion unchanged (E5 F-11)",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue"
+    },
+    {
+      "name": "claude_md_ci_paragraph",
+      "reqs": [
+        "R-TST.222",
+        "R-TST.223"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "ci_paragraph",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "updated_ci_paragraph"
+        ],
+        "raw": "str updated_ci_paragraph"
+      },
+      "module": "CLAUDE.md",
+      "examples": [
+        "(T-18) `CLAUDE.md` line 46 names `tui-ci done`, passes `test_b101_doc_hygiene.py` (`doc_dev_3_1`, `5_1`, `6_1`)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "extends the single CI paragraph in `CLAUDE.md` (line 46) with one sentence noting the `tui-ci done` fan-in job (`tui-ci-done`), keeping `main`, `main-tui`, `-m \"not serial_timing\"`, `-m serial_timing`, and zero `.py:<line>` / size claims (`test_b101_doc_hygiene.py`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "claude_md_ci_paragraph"
+    }
+  ],
+  "calls": [],
+  "top_level_sites": {},
+  "findings": [
+    {
+      "kind": "graph_node_without_mark",
+      "where": ".github/workflows/tui-ci.yml",
+      "msg": "`tui_ci_done_job`"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "tests/test_suite_hygiene.py:684",
+      "msg": "output: graph `dict[str, list[str]]` vs code `dict`"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_suite_hygiene.py:704",
+      "msg": "`job_lines` has no annotation (graph: `list[str]`)"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_suite_hygiene.py:704",
+      "msg": "graph `list[list[str]]` vs code `list`"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_suite_hygiene.py:738",
+      "msg": "`step` has no annotation (graph: `list[str]`)"
+    },
+    {
+      "kind": "output_untyped_in_code",
+      "where": "tests/test_suite_hygiene.py:738",
+      "msg": "graph `str | None`, no return annotation"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_suite_hygiene.py:878",
+      "msg": "`step` has no annotation (graph: `list[str]`)"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "tests/test_suite_hygiene.py:878",
+      "msg": "output: graph `dict[str, str]` vs code `dict`"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_suite_hygiene.py:1412",
+      "msg": "`job_lines` has no annotation (graph: `list[str]`)"
+    },
+    {
+      "kind": "output_untyped_in_code",
+      "where": "tests/test_suite_hygiene.py:1412",
+      "msg": "graph `str | None`, no return annotation"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_suite_hygiene.py:1426",
+      "msg": "`job_lines` has no annotation (graph: `list[str]`)"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_suite_hygiene.py:1426",
+      "msg": "graph `list[str]` vs code `list`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_suite_hygiene.py:1456",
+      "msg": "graph `list[str]` vs code `list`"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_b103_inc9b_w.py:322",
+      "msg": "`tmp_path` has no annotation (graph: `Path`)"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_b103_inc9b_w.py:322",
+      "msg": "`defc_dir` has no annotation (graph: `Path`)"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_b103_inc9b_w.py:322",
+      "msg": "`monkeypatch` has no annotation (graph: `MonkeyPatch`)"
+    },
+    {
+      "kind": "output_untyped_in_code",
+      "where": "tests/test_b103_inc9b_w.py:322",
+      "msg": "graph `None`, no return annotation"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "CLAUDE.md",
+      "msg": "`claude_md_ci_paragraph`"
+    }
+  ],
+  "parse_failures": []
+}
