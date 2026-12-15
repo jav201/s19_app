@@ -513,7 +513,18 @@ class ArrayBenchSheet(StagingSheet):
 
     @staticmethod
     def _valid_inline_numeric(text: str) -> bool:
-        tokens = [tok for tok in text.strip().replace(",", " ").split() if tok]
+        s = text.strip()
+        if not s:
+            return False
+        if "," in s:
+            segments = [seg.strip() for seg in s.split(",")]
+            if any(not seg for seg in segments):
+                return False
+            tokens = [tok for seg in segments for tok in seg.split()]
+            return bool(tokens) and all(parse_operand(tok) is not None for tok in tokens)
+        tokens = s.split()
+        if len(tokens) == 1:
+            return parse_operand(s) is not None
         return bool(tokens) and all(parse_operand(tok) is not None for tok in tokens)
 
     def _start_inline_edit(self, row, state: BenchState, char: str) -> None:
@@ -959,11 +970,18 @@ class ArrayBenchSheet(StagingSheet):
         self._open_paste_modal("", "phys")
 
     async def action_paste_clipboard(self) -> None:
-        """Panel-local Ctrl+V on bench body: open 2D Bulk Paste modal for multi-line/tabbed clipboard (F-2)."""
-        if self._input_has_focus() or self._bench_row() is None:
+        """Panel-local Ctrl+V on bench body: open 2D Bulk Paste modal for multi-line/tabbed clipboard (F-2, F-16)."""
+        row = self._bench_row()
+        if self._input_has_focus() or row is None:
             return
+        row_name = row.name
         text = await asyncio.get_running_loop().run_in_executor(None, read_os_clipboard)
-        if not text and self.is_attached:
+        if not self.is_attached or not self.has_focus_within or self._input_has_focus():
+            return
+        cur = self._bench_row()
+        if cur is None or cur.name != row_name:
+            return
+        if not text:
             text = self.app.clipboard or ""
         if text and any(ch in text for ch in ("\n", "\r", "\t")):
             self._open_paste_modal(text, "phys")

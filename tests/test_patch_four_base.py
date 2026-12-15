@@ -1215,6 +1215,46 @@ def test_r_pe_v2_36_parse_and_apply_2d_paste_tsv_csv_hex_and_purity():
     plan_rat = db.parse_2d_paste("64 00\tC8 00", "hex", rat_def, grid, vals, st)
     assert plan_rat.ok and dict(plan_rat.updates) == {(0, 0): "10", (1, 0): "20"}, plan_rat
 
+    # 4. VAL_BLK (flat layout), CURVE (chart mode), BE hex, BIT_MASK, TAB_VERB valid hex (F-12), FLOAT64 bit-exact (F-15)
+    from s19_app.tui.a2l_definition import EnumEntry
+    vb_def = _map_def(char_type="VAL_BLK", kind="array", shape=(4,), element_count=4, byte_length=8, index_mode=None)
+    vb_grid = db.bench_grid(vb_def)
+    vb_vals = db.BenchValues(array("d", [10, 20, 30, 40]), None, frozenset())
+    vb_st = db.BenchState(cursor=(0, 0), anchor=(0, 0), focus=True, values=vb_vals)
+    p_vb = db.parse_2d_paste("100\t200\t300\t400", "phys", vb_def, vb_grid, vb_vals, vb_st)
+    assert p_vb.ok and dict(p_vb.updates) == {(0,): "100", (1,): "200", (2,): "300", (3,): "400"}, p_vb
+
+    crv_def = _map_def(char_type="CURVE", kind="curve", shape=(4,), element_count=4, byte_length=8, index_mode=None)
+    crv_grid = db.bench_grid(crv_def)
+    p_crv = db.parse_2d_paste("15\t25\t35\t45", "phys", crv_def, crv_grid, vb_vals, vb_st)
+    assert p_crv.ok and dict(p_crv.updates) == {(0,): "15", (1,): "25", (2,): "35", (3,): "45"}, p_crv
+
+    be_def = _map_def(byte_order="big")
+    p_be = db.parse_2d_paste("01 02\t00 64", "hex", be_def, grid, vals, st)
+    assert p_be.ok and dict(p_be.updates) == {(0, 0): "258", (1, 0): "100"}, p_be
+
+    bm_def = _map_def(datatype="UBYTE", byte_length=6, bit_mask=0xF0, bit_mask_text="0xF0")
+    p_bm = db.parse_2d_paste("30\t40", "hex", bm_def, grid, vals, st)
+    assert p_bm.ok and dict(p_bm.updates) == {(0, 0): "3", (1, 0): "4"}, p_bm
+
+    enum_def = _map_def(
+        datatype="UBYTE",
+        byte_length=6,
+        conversion_type="TAB_VERB",
+        method_name="CM_ENUM",
+        enum_entries=(EnumEntry(0, 0, "OFF"), EnumEntry(1, 1, "ON")),
+    )
+    enum_vals = db.BenchValues(array("d", [float("nan")] * 6), ("OFF",) * 6, frozenset(range(6)))
+    p_enum_ok = db.parse_2d_paste("01\t00", "hex", enum_def, grid, enum_vals, st)
+    assert p_enum_ok.ok and dict(p_enum_ok.updates) == {(0, 0): "ON", (1, 0): "OFF"}, p_enum_ok
+
+    f64_def = _map_def(datatype="FLOAT64_IEEE", byte_length=48)
+    f64_raw = "01 00 00 00 00 00 F0 3F"  # 1.0 + 2^-52
+    p_f64 = db.parse_2d_paste(f64_raw, "hex", f64_def, grid, vals, st)
+    assert p_f64.ok
+    enc_f64 = encode_definition(db._scalar_paste_def(f64_def, 8), {}, dict(p_f64.updates)[(0, 0)], {i: 0 for i in range(8)})
+    assert getattr(enc_f64, "data", None) == bytes.fromhex(f64_raw), (p_f64.updates, enc_f64)
+
 
 def test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow():
     """R-PE-V2.37/1: Fail-closed refusal on all 5+ hostile classes mutating zero cells."""
@@ -1264,8 +1304,8 @@ def test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow():
     vals = db.BenchValues(array("d", [10, 20, 30, 40, 50, 60]), None, frozenset())
     st = db.BenchState(cursor=(0, 0), anchor=(0, 0), edit={(0, 0): "11"}, focus=True, values=vals)
 
-    # 1. Empty / oversized >65536 chars / >4096 cells
-    for bad in ("", "   \n  ", "1 " * 33000):
+    # 1. Empty / oversized >=65536 chars (F-13) / >4096 cells
+    for bad in ("", "   \n  ", "1" * 65536, "1 " * 33000):
         p = db.parse_2d_paste(bad, "phys", mdef, grid, vals, st)
         assert not p.ok and p.updates == () and p.error
         after = db.apply_2d_paste(mdef, st, grid, vals, p)
@@ -1311,6 +1351,11 @@ def test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow():
     p_nan16 = db.parse_2d_paste("00 7E", "hex", f16_def, grid, vals, st)
     assert not p_nan16.ok, p_nan16
 
+    f64_def = _mdef(datatype="FLOAT64_IEEE", byte_length=48)
+    p_nan64 = db.parse_2d_paste("00 00 00 00 00 00 F8 7F", "hex", f64_def, grid, vals, st)
+    p_inf64 = db.parse_2d_paste("00 00 00 00 00 00 F0 FF", "hex", f64_def, grid, vals, st)
+    assert not p_nan64.ok and not p_inf64.ok, (p_nan64, p_inf64)
+
     enum_def = _mdef(
         datatype="UBYTE",
         byte_length=6,
@@ -1320,7 +1365,10 @@ def test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow():
     )
     enum_vals = db.BenchValues(array("d", [float("nan")] * 6), ("OFF",) * 6, frozenset(range(6)))
     p_enum = db.parse_2d_paste("09", "hex", enum_def, grid, enum_vals, st)
-    assert not p_enum.ok, p_enum
+    assert not p_enum.ok and p_enum.error and "Unmatched enum code" in p_enum.error, p_enum
+    # Verify apply_2d_paste mutates zero cells across refused plans from classes 2-5
+    for refused_plan in (p_mis, p_ov, p_nan, p_enum):
+        assert dict(db.apply_2d_paste(mdef, st, grid, vals, refused_plan).edit) == {(0, 0): "11"}
 
     # 5. Control / surrogate / bidi / bad base / hostile markup scrubbing
     for bad_c in ("1\x002", "1\x1b[31m2", "1\x7f2", "1\ud8002", "1\u202e2"):

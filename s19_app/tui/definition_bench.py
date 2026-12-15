@@ -713,7 +713,7 @@ def bench_preview(
 
 # --------------------------------------------------------------------------- Track 3 inc-4: 2D Bulk Paste
 
-BENCH_PASTE_MAX_CHARS = 65536
+BENCH_PASTE_MAX_CHARS = 65535
 BENCH_PASTE_MAX_CELLS = 4096
 
 _PASTE_ELEM_BYTES: Mapping[str, int] = {
@@ -853,7 +853,7 @@ def _scalar_paste_def(definition: Definition, elem_size: int) -> Definition:
 
 
 def _canonical_paste_number(value: int | float) -> str:
-    """Format a finite numeric value losslessly without rounding to display decimals (F-3)."""
+    """Format a finite numeric value losslessly without rounding to display decimals (F-3, F-15)."""
     if isinstance(value, int) and not isinstance(value, bool):
         return str(value)
     fv = float(value)
@@ -861,7 +861,7 @@ def _canonical_paste_number(value: int | float) -> str:
         return "0"
     if fv.is_integer() and abs(fv) < 1e15:
         return str(int(fv))
-    return f"{fv:.15g}"
+    return repr(fv)
 
 
 def _decode_hex_paste_cell(
@@ -933,8 +933,11 @@ def parse_2d_paste(
         return _fail("Bench grid has no editable cells.")
 
     elem_size = _PASTE_ELEM_BYTES.get((definition.datatype or "").upper(), 0)
-    if base == "hex" and (values.texts is not None or elem_size <= 0):
-        return _fail("Hex 2D paste requires a numeric datatype with fixed byte width.")
+    if base == "hex" and (
+        (values.texts is not None and definition.conversion_type != "TAB_VERB")
+        or elem_size <= 0
+    ):
+        return _fail("Hex 2D paste requires a numeric or TAB_VERB datatype with fixed byte width.")
 
     matrix, err = _parse_paste_matrix(text, base, elem_size)
     if err is not None or matrix is None:

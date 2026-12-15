@@ -10,7 +10,7 @@ _parse_paste_matrix
 req: R-PE-V2.36, R-PE-V2.37
 in: str text; str base; int elem_size
 out: tuple[list[list[str]] | None, str | None] rows_and_error
-func: refuses empty text, `len(text) > BENCH_PASTE_MAX_CHARS`, and any character outside ASCII printable `0x20..0x7E` plus `\t\r\n` (rejecting C0/C1/DEL, lone surrogates, bidi controls, NBSP, `\u2028`/`\u2029`, and non-ASCII digits); normalizes `\r\n`/`\r` to `\n`, splits strictly on `"\n"`, strips trailing blank lines, refuses leading/internal blank lines; chooses delimiter (`\t` TSV, `,` CSV, else whitespace); in whitespace `hex` mode guards `elem_size <= 0`, preserves 1 cell per token if all tokens start with `0x`/`0X`, groups `elem_size` bare hex tokens when none start with `0x`/`0X`, and refuses mixed `0x` and bare tokens; enforces rectangular `rows x cols` with `1 <= rows*cols <= BENCH_PASTE_MAX_CELLS` and zero empty cells
+func: refuses empty text, `len(text) > BENCH_PASTE_MAX_CHARS` (`65535`, strictly below `_CLIPBOARD_CAP_CHARS = 65536` so clipboard-capped payloads refuse fail-closed across every ingress), and any character outside ASCII printable `0x20..0x7E` plus `\t\r\n` (rejecting C0/C1/DEL, lone surrogates, bidi controls, NBSP, `\u2028`/`\u2029`, and non-ASCII digits); normalizes `\r\n`/`\r` to `\n`, splits strictly on `"\n"`, strips trailing blank lines, refuses leading/internal blank lines; chooses delimiter (`\t` TSV, `,` CSV, else whitespace); in whitespace `hex` mode guards `elem_size <= 0`, preserves 1 cell per token if all tokens start with `0x`/`0X`, groups `elem_size` bare hex tokens when none start with `0x`/`0X`, and refuses mixed `0x` and bare tokens; enforces rectangular `rows x cols` with `1 <= rows*cols <= BENCH_PASTE_MAX_CELLS` and zero empty cells
 examples: (T-1) `"10\t20\t30\n40\t50\t60"` (`phys`, 2) -> `([["10","20","30"],["40","50","60"]], None)`
 examples: (T-2) `"64 00 C8 00\n2C 01 90 01"` (`hex`, 2) -> `([["64 00","C8 00"],["2C 01","90 01"]], None)`; `"0x0064 0x00C8"` (`hex`, 2) -> `([["0x0064","0x00C8"]], None)`
 examples: (T-3) `"10\t20\n30"` or `"\u00a0"` or `"1\n\n2"` -> `(None, error)`
@@ -63,7 +63,7 @@ BenchPasteModal.on_mount
 req: R-PE-V2.41
 in: None
 out: None
-func: seeds `#bench_paste_textarea` with `initial_text[:BENCH_PASTE_MAX_CHARS + 1]` (preserving `>65536` refusal without silent truncation while bounding UI memory), calls `_refresh_plan()`, and focuses `#bench_paste_textarea`
+func: seeds `#bench_paste_textarea` with `initial_text[:BENCH_PASTE_MAX_CHARS + 1]` (`65536` chars, preserving `>65535` refusal without silent truncation across every clipboard ingress while bounding UI memory), calls `_refresh_plan()`, and focuses `#bench_paste_textarea`
 examples: (T-12) mounting with `"10\t20\n30\t40"` populates textarea and computes initial `2x2` plan; mounting with 70000 chars shows oversized refusal
 module: s19_app/tui/screens_directionb/patch_editor/bench_paste_modal.py
 
@@ -234,7 +234,7 @@ ArrayBenchSheet.action_paste_clipboard
 req: R-PE-V2.41
 in: None
 out: None
-func: async `Ctrl+V` action on bench body (`not self._input_has_focus()`): reads clipboard via `os_clipboard_input.read_os_clipboard` in executor with `self.app.clipboard` fallback; if text contains `\n`, `\r`, or `\t`, calls `_open_paste_modal(text, "phys")`
+func: async `Ctrl+V` action on bench body (`not self._input_has_focus()`): snapshots active row name, reads clipboard via `os_clipboard_input.read_os_clipboard` in executor, re-checks focus and row identity after `await` (F-16), falls back to `self.app.clipboard`, and calls `_open_paste_modal(text, "phys")` if text contains `\n`, `\r`, or `\t`
 examples: (T-31a) `Ctrl+V` on `#patch_sheet_body` with `"10\t20\n30\t40"` in clipboard -> opens `BenchPasteModal` seeded with `2x2` matrix
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 

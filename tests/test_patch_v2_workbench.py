@@ -2205,7 +2205,7 @@ def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(
             cursor_after_right = sheet.states["CAL_BLK_U16"].cursor
             foc_after_right = getattr(app.focused, "id", None)
 
-            # 2. Invalid inline '-' + Right refuses fail-closed keeping focus in input
+            # 2. Invalid inline '-' + Right, trailing comma '500,' + Right/Enter (F-14), empty + Enter refuse fail-closed
             await pilot.press("-", "right")
             await pilot.pause(0.04)
             edit_after_minus = dict(sheet.states["CAL_BLK_U16"].edit)
@@ -2216,8 +2216,26 @@ def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(
             foc_after_esc = getattr(app.focused, "id", None)
             inp_after_esc = panel.query_one("#patch_sheet_input", Input).value
 
-            # 3. Direct typing '6','5','0' + Enter commits and returns focus to body
-            await pilot.press("6", "5", "0", "enter")
+            # Trailing comma '500,' refused on both Right and Enter (F-14)
+            await pilot.press("5", "0", "0", ",", "right")
+            await pilot.pause(0.03)
+            edit_after_comma_r = dict(sheet.states["CAL_BLK_U16"].edit)
+            foc_after_comma_r = getattr(app.focused, "id", None)
+            await pilot.press("enter")
+            await pilot.pause(0.03)
+            edit_after_comma_e = dict(sheet.states["CAL_BLK_U16"].edit)
+            # Backspace to empty + Enter refused fail-closed
+            await pilot.press("ctrl+a", "delete", "enter")
+            await pilot.pause(0.03)
+            foc_after_empty = getattr(app.focused, "id", None)
+            await pilot.press("escape")
+            await pilot.pause(0.03)
+
+            # 3. Direct typing '.' and '+' and '650' + Enter commits and returns focus to body
+            await pilot.press(".", "5", "enter")
+            await pilot.pause(0.03)
+            dot_val = sheet.states["CAL_BLK_U16"].edit.get((1,))
+            await pilot.press("+", "6", "5", "0", "enter")
             await pilot.pause(0.04)
             edit_after_enter = dict(sheet.states["CAL_BLK_U16"].edit)
             foc_after_enter = getattr(app.focused, "id", None)
@@ -2230,7 +2248,7 @@ def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(
             edit_after_shift = dict(sheet.states["CAL_BLK_U16"].edit)
             sel_after_shift = (sheet.states["CAL_BLK_U16"].anchor, sheet.states["CAL_BLK_U16"].cursor)
 
-            # 5. Blur resets inline state & restores select_on_focus=True
+            # 5. Blur and Revert reset inline state & restore select_on_focus=True
             await pilot.press("9")
             await pilot.pause(0.02)
             inline_active_during = sheet._inline_editing
@@ -2239,7 +2257,7 @@ def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(
             inline_after_blur = sheet._inline_editing
             sof_after_blur = sheet._input.select_on_focus
 
-            # 6. Explicit Enter #2 preserves R-PE-BENCH.51 (focus stays in op input on Enter)
+            # 6. Explicit Enter #2 preserves R-PE-BENCH.51 (focus stays on Enter) & R-PE-BENCH.47 (Esc keeps operand)
             panel.query_one("#patch_sheet_body").focus()
             await pilot.pause(0.02)
             await pilot.press("enter")
@@ -2248,6 +2266,9 @@ def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(
             await pilot.press("enter")
             await pilot.pause(0.03)
             foc_explicit_enter = getattr(app.focused, "id", None)
+            await pilot.press("escape")
+            await pilot.pause(0.03)
+            explicit_esc_kept = panel.query_one("#patch_sheet_input", Input).value
 
             return (
                 off_bench_ws,
@@ -2258,6 +2279,11 @@ def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(
                 foc_after_minus,
                 foc_after_esc,
                 inp_after_esc,
+                edit_after_comma_r,
+                foc_after_comma_r,
+                edit_after_comma_e,
+                foc_after_empty,
+                dot_val,
                 edit_after_enter,
                 foc_after_enter,
                 edit_after_shift,
@@ -2266,6 +2292,7 @@ def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(
                 inline_after_blur,
                 sof_after_blur,
                 foc_explicit_enter,
+                explicit_esc_kept,
             )
 
     (
@@ -2277,6 +2304,11 @@ def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(
         foc_m,
         foc_e,
         inp_e,
+        ed_cr,
+        foc_cr,
+        ed_ce,
+        foc_emp,
+        dot_v,
         ed_ent,
         foc_ent,
         ed_sh,
@@ -2285,15 +2317,19 @@ def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(
         in_blur,
         sof_blur,
         foc_exp,
+        exp_esc,
     ) = asyncio.run(_drive())
     assert off_ws == "workspace", off_ws
     assert ed_r == {(0,): "500"} and cur_r == (1, 0) and foc_r == "patch_sheet_body", (ed_r, cur_r, foc_r)
     assert ed_m == {(0,): "500"} and foc_m == "patch_sheet_input", (ed_m, foc_m)
     assert foc_e == "patch_sheet_body" and inp_e == "", (foc_e, inp_e)
-    assert ed_ent == {(0,): "500", (1,): "650"} and foc_ent == "patch_sheet_body", (ed_ent, foc_ent)
+    assert ed_cr == {(0,): "500"} and foc_cr == "patch_sheet_input" and ed_ce == {(0,): "500"}
+    assert foc_emp == "patch_sheet_input", foc_emp
+    assert dot_v == ".5", dot_v
+    assert ed_ent == {(0,): "500", (1,): "+650"} and foc_ent == "patch_sheet_body", (ed_ent, foc_ent)
     assert ed_sh[(2,)] == "700" and sel_sh == ((2, 0), (3, 0)), (ed_sh, sel_sh)
     assert in_dur is True and in_blur is False and sof_blur is True, (in_dur, in_blur, sof_blur)
-    assert foc_exp == "patch_sheet_input", foc_exp
+    assert foc_exp == "patch_sheet_input" and exp_esc == "111", (foc_exp, exp_esc)
 
 
 def test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells(tmp_path: Path) -> None:
@@ -2325,6 +2361,25 @@ def test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells(tmp_path: P
             one_col_edit = dict(sheet.states["CAL_BLK_U16"].edit)
             one_col_status = sheet.states["CAL_BLK_U16"].status
 
+            # Undersized 2-col selection: m selects tool='m', refuses (<3 cols), 0 edit
+            await pilot.press("shift+right", "m")
+            await pilot.pause(0.03)
+            two_col_m_tool = sheet.states["CAL_BLK_U16"].tool
+            two_col_m_status = sheet.states["CAL_BLK_U16"].status
+            await pilot.press("left")
+            await pilot.pause(0.02)
+
+            # Decoding guard (F-10): i while job=='decode' preserves tool='i' and refuses without editing
+            from dataclasses import replace as dc_replace
+            prev_st = sheet.states["CAL_BLK_U16"]
+            sheet.states["CAL_BLK_U16"] = dc_replace(prev_st, job="decode", anchor=(0, 0), cursor=(3, 0))
+            await pilot.press("i")
+            await pilot.pause(0.02)
+            dec_tool = sheet.states["CAL_BLK_U16"].tool
+            dec_edit = dict(sheet.states["CAL_BLK_U16"].edit)
+            dec_status = sheet.states["CAL_BLK_U16"].status
+            sheet.states["CAL_BLK_U16"] = dc_replace(prev_st, anchor=(0, 0), cursor=(0, 0))
+
             # Edit [0]=500 and [3]=800, select [0..3], press single key 'i'
             await pilot.press("5", "0", "0", "right", "right", "right", "8", "0", "0", "shift+left", "shift+left", "shift+left")
             await pilot.pause(0.03)
@@ -2337,7 +2392,7 @@ def test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells(tmp_path: P
             await pilot.pause(0.03)
             after_undo_i = dict(sheet.states["CAL_BLK_U16"].edit)
 
-            # Edit [1]=900 so [0]=500, [1]=900, [2]=300, [3]=800 -> select [0..3], press single key 'm'
+            # Edit [1]=900 so [0]=500, [1]=900, [2]=300, [3]=800 -> select [0..3], press single key 'm' -> 'u' undo
             await pilot.press("right", "9", "0", "0", "enter")
             await pilot.pause(0.03)
             await pilot.press("left", "shift+right", "shift+right", "shift+right")
@@ -2345,14 +2400,27 @@ def test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells(tmp_path: P
             await pilot.press("m")
             await pilot.pause(0.04)
             after_m = dict(sheet.states["CAL_BLK_U16"].edit)
-            return one_col_tool, one_col_edit, one_col_status, after_i, after_undo_i, after_m
+            await pilot.press("u")
+            await pilot.pause(0.03)
+            after_undo_m = dict(sheet.states["CAL_BLK_U16"].edit)
+            no_app_fallthrough = len(app.screen_stack) == 1 and not app.query_one("#screen_patch").has_class("hidden")
+            return (
+                one_col_tool, one_col_edit, one_col_status,
+                two_col_m_tool, two_col_m_status,
+                dec_tool, dec_edit, dec_status,
+                after_i, after_undo_i, after_m, after_undo_m, no_app_fallthrough,
+            )
 
-    tool1, ed1, st1, ed_i, ed_u, ed_m = asyncio.run(_drive())
+    tool1, ed1, st1, tm2, sm2, d_t, d_e, d_s, ed_i, ed_u, ed_m, ed_um, no_fall = asyncio.run(_drive())
     assert tool1 == "i" and ed1 == {} and st1 and "2 columns" in st1, (tool1, ed1, st1)
+    assert tm2 == "m" and sm2 and "3 columns" in sm2, (tm2, sm2)
+    assert d_t == "i" and d_e == {} and d_s and "still decoding" in d_s, (d_t, d_e, d_s)
     assert ed_i == {(0,): "500", (1,): "600", (2,): "700", (3,): "800"}, ed_i
     assert ed_u == {(0,): "500", (3,): "800"}, ed_u
-    # Smooth averages (500+900+300)/3=567 and (900+300+800)/3=667
+    # Smooth averages (500+900+300)/3=567 and (900+300+800)/3=667; 'u' restores pre-smooth edits
     assert ed_m[(1,)] == "567" and ed_m[(2,)] == "667", ed_m
+    assert ed_um == {(0,): "500", (1,): "900", (3,): "800"}, ed_um
+    assert no_fall is True
 
 
 def test_r_pe_v2_40_j_bench_real_key_budget_stage_and_apply(tmp_path: Path) -> None:
@@ -2493,7 +2561,34 @@ def test_r_pe_v2_41_bulk_paste_modal_alt_b_ctrl_v_cancel_undo_and_fit(tmp_path: 
             await pilot.pause(0.04)
             after_undo = dict(sheet.states["CAL_IGN_MAP"].edit)
 
-            # 3. Ctrl+V from #v2_inp_hex opens modal in 'hex' mode; >65536 chars refused without silent truncation
+            # 3. Ctrl+V on #patch_sheet_body, #patch_sheet_input, and #v2_inp_hex + Alt+T + hostile markup + REAL Ctrl+V 65541-char refusal (F-13)
+            app.copy_to_clipboard("11\t22\n33\t44")
+            await pilot.press("ctrl+v")
+            await pilot.pause(0.06)
+            assert isinstance(app.screen, BenchPasteModal) and app.screen._base == "phys"
+            # Alt+T toggles base phys -> hex -> phys inside modal
+            await pilot.press("alt+t")
+            await pilot.pause(0.03)
+            alt_t_base = app.screen._base
+            await pilot.press("alt+t")
+            await pilot.pause(0.03)
+            # Hostile markup renders literally in summary with Insert disabled
+            app.screen.query_one("#bench_paste_textarea", CappedTextArea).text = "[red]PWN[/red][/nope]"
+            await pilot.pause(0.03)
+            hostile_sum = str(app.screen.query_one("#bench_paste_summary", Static).render())
+            await pilot.press("escape")
+            await pilot.pause(0.04)
+
+            # Ctrl+V from #patch_sheet_input opens phys modal
+            await pilot.press("alt+p")
+            await pilot.pause(0.02)
+            await pilot.press("ctrl+v")
+            await pilot.pause(0.06)
+            assert isinstance(app.screen, BenchPasteModal) and app.screen._base == "phys"
+            await pilot.press("escape")
+            await pilot.pause(0.04)
+
+            # Ctrl+V from #v2_inp_hex opens modal in 'hex' mode; REAL Ctrl+V of 65541 chars refused fail-closed (F-13)
             app.copy_to_clipboard("64 00\tC8 00\n2C 01\t90 01")
             await pilot.press("alt+x")
             await pilot.pause(0.03)
@@ -2501,21 +2596,24 @@ def test_r_pe_v2_41_bulk_paste_modal_alt_b_ctrl_v_cancel_undo_and_fit(tmp_path: 
             await pilot.pause(0.06)
             assert isinstance(app.screen, BenchPasteModal)
             hex_mode_opened = app.screen._base
-            # Test oversized >65536 char refusal (F-6)
-            app.screen.query_one("#bench_paste_textarea", CappedTextArea).text = "1 " * 33000
-            await pilot.pause(0.04)
+            # REAL Ctrl+V oversized payload (65541 chars -> CappedTextArea caps to 65536 > 65535 -> refused!)
+            ta_m = app.screen.query_one("#bench_paste_textarea", CappedTextArea)
+            ta_m.text = ""
+            app.copy_to_clipboard("100\t200\n" + (" " * 65530) + "999")
+            await pilot.press("ctrl+v")
+            await pilot.pause(0.06)
             oversize_disabled = app.screen.query_one("#bench_paste_insert", Button).disabled
             # Test stale dismissal (F-9): bump generation before confirming valid text -> 0 mutations!
-            app.screen.query_one("#bench_paste_textarea", CappedTextArea).text = "64 00\tC8 00\n2C 01\t90 01"
+            ta_m.text = "64 00\tC8 00\n2C 01\t90 01"
             await pilot.pause(0.03)
             sheet.generation += 1
             await pilot.press("alt+i")
             await pilot.pause(0.05)
             after_stale = dict(sheet.states["CAL_IGN_MAP"].edit)
-            return all_inside, after_cancel, summary_ok, after_insert, after_undo, hex_mode_opened, oversize_disabled, after_stale
+            return all_inside, after_cancel, summary_ok, after_insert, after_undo, alt_t_base, hostile_sum, hex_mode_opened, oversize_disabled, after_stale
 
     for size in ((80, 24), (118, 34)):
-        ok_fit, ed_can, sum_ok, ed_ins, ed_u, hex_b, ov_dis, ed_stale = asyncio.run(_drive(size))
+        ok_fit, ed_can, sum_ok, ed_ins, ed_u, t_base, h_sum, hex_b, ov_dis, ed_stale = asyncio.run(_drive(size))
         assert ok_fit is True, (size, ok_fit)
         assert ed_can == {}, (size, ed_can)
         assert "3×2" in sum_ok or "3x2" in sum_ok, (size, sum_ok)
@@ -2524,6 +2622,7 @@ def test_r_pe_v2_41_bulk_paste_modal_alt_b_ctrl_v_cancel_undo_and_fit(tmp_path: 
             (0, 1): "400", (1, 1): "500", (2, 1): "600",
         }, (size, ed_ins)
         assert ed_u == {}, (size, ed_u)
+        assert t_base == "hex" and "[red]PWN[/red]" in h_sum, (size, t_base, h_sum)
         assert hex_b == "hex", (size, hex_b)
         assert ov_dis is True, (size, ov_dis)
         assert ed_stale == {}, (size, ed_stale)
