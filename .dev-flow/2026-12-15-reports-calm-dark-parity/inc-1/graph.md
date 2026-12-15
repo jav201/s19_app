@@ -59,8 +59,8 @@ sanitize_extra_css
 req: R-RPT-THEME.2, R-RPT-THEME.5
 in: str extra_css
 out: str safe_css
-func: neutralizes CSS breakout and external-resource vectors in `extra_css` without single-pass reassembly: replaces `<` with `\3c ` (eliminating `</style>`, `</st</styleyle>`, and `<script` while preserving `>` child combinators), neutralizes `@import`, `url(`, `expression(`, `http://`, `https://`, `file://`, `data:`, and `//`, and normalizes `\r\n`/`\r` to `\n`
-examples: (T-3a) `"</st</styleyle><script>x</script> @import url(https://evil.test/x.css);"` -> zero `</style`, zero `<script`, zero `@import`, zero `url(`, zero `https://`; valid `.a > .b { color: var(--ok); }` -> preserved intact
+func: normalizes `\r\n`/`\r` to `\n`, substitutes `\ufffd` for dropped Unicode categories (`Cc`, `Cf`, `Cs`, `Zl`, `Zp` exempting `\n` and `\t`), decodes ASCII CSS backslash escapes (`\00..\7f`), replaces `<` with `\3c ` (eliminating `</style>`, `</st</styleyle>`, and `<script` while preserving `>` child combinators), and repeatedly replaces `@import`, `url(`, `expression(`, `http://`, `https://`, `file://`, `data:`, and non-comment `//` with space so patterns cannot reassemble and adjacent `/* a *//* b */` comments remain intact
+examples: (T-3a) `"</st</styleyle>@\69 mport \75 rl(https://evil.test/x.css); \ud800 /* a *//* b */ .a > .b {}"` -> zero `</style`, zero `<script`, zero `@import`, zero `url(`, zero `https://`, UTF-8 encodable, `/* a *//* b */` and `.a > .b` preserved
 module: s19_app/tui/services/report_style.py
 
 render_html_document

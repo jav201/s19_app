@@ -43,8 +43,10 @@ _VALID_ANCHOR_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
 _NON_ANCHOR_RE = re.compile(r"[^A-Za-z0-9_-]+")
 _NON_ID_SLUG_RE = re.compile(r"[^a-z0-9-]+")
 _NON_STATUS_RE = re.compile(r"[^a-z0-9_-]+")
+_CSS_ASCII_HEX_ESCAPE_RE = re.compile(r"\\([0-9a-fA-F]{1,6})[ \t\n\f]?")
+_CSS_ASCII_CHAR_ESCAPE_RE = re.compile(r"\\([^\n\r\f0-9a-fA-F])")
 _EXTRA_CSS_FORBIDDEN_RE = re.compile(
-    r"@import\b|url\s*\(|expression\s*\(|https?://|file://|data:|//",
+    r"@import\b|url\s*\(|expression\s*\(|https?://|file://|data:|(?<!\*)//(?!\*)",
     re.IGNORECASE,
 )
 
@@ -180,7 +182,7 @@ _EXT_COMPONENTS_CSS: str = (
     ".byte-del{background:var(--byte-del-bg);color:var(--byte-del-fg);border-bottom:2px solid var(--byte-del-line);border-radius:2px;padding:0 1px;font-weight:700}"
     ".byte-add{background:var(--byte-add-bg);color:var(--byte-add-fg);border-bottom:2px solid var(--byte-add-line);border-radius:2px;padding:0 1px;font-weight:700}"
     "details.item-card{background:var(--surface-alt);border:1px solid var(--border);border-left:3px solid var(--border-strong);border-radius:5px;margin-bottom:8px;overflow:hidden}"
-    "details.card-err{border-left-color:var(--err)}details.card-warn{border-left-color:var(--amber)}details.card-ok{border-left-color:var(--ok)}details.card-info{border-left-color:var(--info)}details.card-shift{border-left-color:var(--shift)}details.card-neutral{border-left-color:var(--muted)}"
+    "details.card-err{border-left-color:var(--err)}details.card-warn{border-left-color:var(--amber)}details.card-ok{border-left-color:var(--ok)}details.card-info{border-left-color:var(--info)}details.card-shift{border-left-color:var(--shift)}details.card-accent{border-left-color:var(--accent)}details.card-neutral{border-left-color:var(--muted)}"
     "details.item-card>summary{cursor:pointer;list-style:none;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px}"
     "details.item-card>summary::-webkit-details-marker{display:none}details.item-card>summary:hover{background:var(--accent-bg)}"
     ".chev::before{content:\"\\25B8\";display:inline-block;color:var(--accent);margin-right:6px}details[open] .chev::before{transform:rotate(90deg)}"
@@ -205,40 +207,46 @@ _PRINT_SHARED_RULES: str = (
     ".kpi-card,.prov-card,.callout,.hm-card,details.item-card,.hex-pane{break-inside:avoid}h2{break-after:avoid}\n"
 )
 
-# Compact minimal CSS for byte-budgeted Flow/Fused/Project reports (<= 4096 B).
+_REPORT_MINIMAL_LIGHT_ROOT_CSS: str = (
+    ":root{color-scheme: light;--bg: #ffffff;--sf:#ffffff;--al:#f8fafc;--bd:#cbd5e1;--bs:#94a3b8;"
+    "--text: #0f172a;--tx:#0f172a;--hi:#020617;--mu:#475569;--ac:#1d4ed8;--ok:#0f766e;--am:#b45309;--er:#b91c1c;--in:#0369a1;--sh:#6d28d9}\n"
+)
+
+# Compact minimal CSS for byte-budgeted Flow/Fused/Project reports (<= 4096 B,
+# including _REPORT_MINIMAL_LIGHT_ROOT_CSS when light_default=True).
 REPORT_MINIMAL_CSS: str = (
     ":root{color-scheme: dark;--bg: #0a0e1b;--sf:#0f1525;--al:#131a2c;--bd:#1b233a;--bs:#2a3759;"
     "--tx:#e9e9e9;--hi:#f8fafc;--mu:#969aad;--ac:#91abec;--ok:#54efae;--am:#f5c26b;--er:#fd8383;--in:#7dd3fc;--sh:#b565f3;"
-    "--sn:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;--mn:ui-monospace,Menlo,Consolas,monospace}\n"
+    "--sn:system-ui,sans-serif;--mn:ui-monospace,Menlo,monospace}\n"
     "*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--tx);font:13.5px/1.5 var(--sn)}"
-    ".report-sheet{max-width:1180px;margin:0 auto;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:18px 22px}"
-    ".report-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-bottom:9px;border-bottom:2px solid var(--bs);margin-bottom:12px}"
+    ".report-sheet{max-width:1180px;margin:0 auto;background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:18px 22px}"
+    ".report-header,.report-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}"
+    ".report-header{padding-bottom:9px;border-bottom:2px solid var(--bs);margin-bottom:12px}"
     ".eyebrow{font:700 11px var(--mn);text-transform:uppercase;color:var(--ac)}"
     ".report-header h1{margin:2px 0 0;font-size:1.3rem;color:var(--hi)}"
     ".header-meta{margin-top:5px;display:flex;flex-wrap:wrap;gap:6px 12px;font:12px var(--mn);color:var(--mu)}"
-    ".status-stamp,.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font:700 11px var(--mn);border:1px solid var(--bs);white-space:nowrap}"
-    ".pill-ok,.stamp-ok{color:var(--ok);border-color:var(--ok)}.pill-warn,.stamp-warn{color:var(--am);border-color:var(--am)}"
-    ".pill-err,.stamp-err{color:var(--er);border-color:var(--er)}.pill-info,.stamp-info{color:var(--in);border-color:var(--in)}"
-    ".pill-shift,.stamp-shift{color:var(--sh);border-color:var(--sh)}.pill-neutral,.stamp-neutral{color:var(--mu)}.pill-accent,.pill-kind,.stamp-accent{color:var(--ac);border-color:var(--ac)}"
-    "nav.toc{display:flex;flex-wrap:wrap;gap:6px;padding:6px 9px;margin:0 0 12px;background:var(--al);border:1px solid var(--bd);border-radius:5px;font-size:12px}"
+    ".status-stamp,.pill{display:inline-flex;padding:2px 8px;border-radius:999px;font:700 11px var(--mn);border:1px solid;white-space:nowrap}"
+    ".pill-ok,.stamp-ok{color:var(--ok)}.pill-warn,.stamp-warn{color:var(--am)}.pill-err,.stamp-err{color:var(--er)}"
+    ".pill-info,.stamp-info{color:var(--in)}.pill-shift,.stamp-shift{color:var(--sh)}.pill-neutral,.stamp-neutral{color:var(--mu)}.pill-accent,.pill-kind,.stamp-accent{color:var(--ac)}"
+    "nav.toc{display:flex;flex-wrap:wrap;gap:6px;padding:6px 9px;margin:0 0 12px;background:var(--al);border:1px solid var(--bd);border-radius:4px;font-size:12px}"
     "nav.toc a{color:var(--ac);text-decoration:none}h2{margin:16px 0 7px;font-size:.93rem;text-transform:uppercase;color:var(--ac);padding-bottom:4px;border-bottom:1px solid var(--bd)}"
-    "h3{margin:11px 0 5px;font-size:.9rem;color:var(--hi)}"
+    "h3{margin:10px 0 5px;font-size:.9rem;color:var(--hi)}"
     ".kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin:0 0 12px}"
-    ".kpi-card{background:var(--al);border:1px solid var(--bd);border-top:3px solid var(--ac);border-radius:5px;padding:8px 10px}"
+    ".kpi-card{background:var(--al);border:1px solid var(--bd);border-top:3px solid var(--ac);border-radius:4px;padding:8px 10px}"
+    ".kpi-ok{border-top-color:var(--ok)}.kpi-warn{border-top-color:var(--am)}.kpi-err{border-top-color:var(--er)}"
     ".kpi-label{font:700 11px var(--sn);text-transform:uppercase;color:var(--mu)}.kpi-val{font:800 1.2rem var(--mn);color:var(--hi)}.kpi-sub{font:11px var(--mn);color:var(--mu)}"
-    ".callout,.trunc-banner{border-radius:5px;padding:8px 10px;margin:0 0 10px;background:var(--al);border:1px solid var(--bd);border-left:4px solid var(--in);font-size:12.5px}"
-    ".callout-ok{border-left-color:var(--ok)}.callout-warn,.trunc-banner{border-left-color:var(--am)}.callout-err{border-left-color:var(--er)}.callout-title{font:800 11px var(--mn);text-transform:uppercase;margin-bottom:3px}"
-    ".table-wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:5px;margin-bottom:10px}"
+    ".callout,.trunc-banner{border-radius:4px;padding:8px 10px;margin:0 0 10px;background:var(--al);border:1px solid var(--bd);border-left:4px solid var(--in);font-size:12.5px}"
+    ".callout-ok{border-left-color:var(--ok)}.callout-warn,.trunc-banner{border-left-color:var(--am)}.callout-err{border-left-color:var(--er)}.callout-neutral{border-left-color:var(--mu)}.callout-title{font:800 11px var(--mn);text-transform:uppercase;margin-bottom:3px}"
+    ".table-wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:4px;margin-bottom:10px}"
     "table.data{width:100%;border-collapse:collapse;font-size:12.5px}"
     "table.data th{background:var(--al);color:var(--ac);font:700 11px var(--mn);text-align:left;padding:6px 8px;border-bottom:1px solid var(--bs)}"
     "table.data td{padding:5px 8px;border-bottom:1px solid var(--bd)}table.data tbody tr:nth-child(even) td{background:var(--al)}"
     "code,.mono{font:12px var(--mn)}.muted{color:var(--mu)}"
-    ".report-footer{margin-top:14px;padding-top:8px;border-top:1px solid var(--bd);display:flex;justify-content:space-between;flex-wrap:wrap;font:11.5px var(--mn);color:var(--mu)}\n"
+    ".report-footer{margin-top:14px;padding-top:8px;border-top:1px solid var(--bd);font:11.5px var(--mn);color:var(--mu)}\n"
     "@media print {\n"
-    ":root{color-scheme: light !important;--bg: #ffffff !important;--sf:#ffffff !important;--al:#f8fafc !important;--bd:#cbd5e1 !important;--bs:#94a3b8 !important;--tx:#0f172a !important;--hi:#020617 !important;--mu:#475569 !important;--ac:#1d4ed8 !important;--ok:#0f766e !important;--am:#b45309 !important;--er:#b91c1c !important;--in:#0369a1 !important;--sh:#6d28d9 !important}\n"
-    "body{background:#ffffff !important;color:#0f172a !important;padding:0 !important;print-color-adjust: exact}"
-    "nav.toc{display:none !important}.report-sheet{margin:0;padding:0;border:none;max-width:none}"
-    ".kpi-card,.callout{break-inside:avoid}h2{break-after:avoid}\n"
+    ":root{color-scheme: light;--bg:#ffffff;--sf:#ffffff;--al:#f8fafc;--bd:#cbd5e1;--bs:#94a3b8;--tx:#0f172a;--hi:#020617;--mu:#475569;--ac:#1d4ed8;--ok:#0f766e;--am:#b45309;--er:#b91c1c;--in:#0369a1;--sh:#6d28d9}\n"
+    "body{background:#ffffff;color:#0f172a;padding:0;-webkit-print-color-adjust:exact;print-color-adjust: exact}"
+    "nav.toc{display:none}.report-sheet{margin:0;padding:0;border:none;max-width:none}.table-wrap{overflow:visible}.kpi-card,.callout{break-inside:avoid}h2{break-after:avoid}\n"
     "}\n"
 )
 
@@ -345,19 +353,44 @@ def escape_html(
     return html.escape(cleaned, quote=True)
 
 
+def _decode_css_ascii_escapes(text: str) -> str:
+    """Decode ASCII CSS backslash escapes so obfuscated directives cannot bypass scanning."""
+    def _hex_sub(match: re.Match[str]) -> str:
+        code = int(match.group(1), 16)
+        if 0x20 <= code <= 0x7E:
+            return chr(code)
+        if code <= 0x1F or code == 0x7F:
+            return _LOSS_MARKER
+        return match.group(0)
+
+    def _char_sub(match: re.Match[str]) -> str:
+        ch = match.group(1)
+        return ch if ord(ch) <= 0x7E else match.group(0)
+
+    text = _CSS_ASCII_HEX_ESCAPE_RE.sub(_hex_sub, text)
+    return _CSS_ASCII_CHAR_ESCAPE_RE.sub(_char_sub, text)
+
+
 def sanitize_extra_css(extra_css: str) -> str:
-    """Neutralize style-tag breakouts and external-resource directives without reassembly."""
+    """Neutralize style-tag breakouts, CSS escapes, dropped Unicode, and external directives."""
     if not extra_css:
         return ""
     text = str(extra_css).replace("\r\n", "\n").replace("\r", "\n")
+    text = "".join(
+        ch
+        if ch in ("\n", "\t") or unicodedata.category(ch) not in _DROP_CATEGORIES
+        else _LOSS_MARKER
+        for ch in text
+    )
+    text = _decode_css_ascii_escapes(text)
     # '<' is never valid in CSS; escaping it blocks '</style>', '</st</styleyle>',
     # and '<script' while preserving '>' child combinators.
     text = text.replace("<", "\\3c ")
-    # Repeated neutralization guarantees no pattern reassembles after stripping.
+    # Repeated space replacement guarantees no pattern reassembles and preserves /* a *//* b */.
     prev = None
     while prev != text:
         prev = text
-        text = _EXTRA_CSS_FORBIDDEN_RE.sub("/* blocked */", text)
+        text = _EXTRA_CSS_FORBIDDEN_RE.sub(" ", text)
     return text
 
 
@@ -371,6 +404,7 @@ def render_html_document(
 ) -> str:
     """Render a self-contained HTML5 report document (zero scripts, zero URLs, LF-only)."""
     base_css = REPORT_MINIMAL_CSS if compact_css else REPORT_BASE_CSS
+    light_css = _REPORT_MINIMAL_LIGHT_ROOT_CSS if compact_css else REPORT_LIGHT_ROOT_CSS
     css_parts = [base_css]
     if light_default:
         # Insert screen Paper Light overrides right before @media print so they
@@ -378,9 +412,9 @@ def render_html_document(
         marker = "@media print {"
         if marker in base_css:
             before, after = base_css.split(marker, 1)
-            css_parts = [before + REPORT_LIGHT_ROOT_CSS + marker + after]
+            css_parts = [before + light_css + marker + after]
         else:
-            css_parts.append(REPORT_LIGHT_ROOT_CSS)
+            css_parts.append(light_css)
     safe_extra = sanitize_extra_css(extra_css)
     if safe_extra:
         css_parts.append("\n" + safe_extra.strip() + "\n")
@@ -499,9 +533,13 @@ def render_footer(items: Sequence[str]) -> str:
 
 
 def _safe_nonneg_count(raw: object) -> int:
+    if isinstance(raw, bool):
+        return 0
+    if isinstance(raw, int):
+        return raw if raw > 0 else 0
     try:
         val = float(raw)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0
     if not math.isfinite(val) or val <= 0:
         return 0
@@ -541,7 +579,7 @@ def render_stacked_bar_svg(
 
     legend_items = []
     for lbl, cnt, cls in cleaned:
-        pct = (100.0 * cnt / total) if total > 0 else 0.0
+        pct = ((cnt / total) * 100.0) if total > 0 else 0.0
         legend_items.append(
             f'<span><svg class="viz-dot" viewBox="0 0 10 10" aria-hidden="true">'
             f'<rect class="{cls}" width="10" height="10" rx="2"/></svg>'
@@ -576,10 +614,15 @@ def _norm_ratio(val: float, lo: float, hi: float) -> float:
     hi_h = hi * 0.5
     val_h = val * 0.5
     span_h = hi_h - lo_h
-    if not math.isfinite(span_h) or span_h <= 0:
-        return 0.5
-    r = (val_h - lo_h) / span_h
-    return r if math.isfinite(r) else 0.5
+    if math.isfinite(span_h) and span_h > 0:
+        r = (val_h - lo_h) / span_h
+        if math.isfinite(r):
+            return r
+    if val > hi:
+        return 2.0
+    if val < lo:
+        return -1.0
+    return 0.5
 
 
 def render_limit_gauge_svg(
@@ -807,14 +850,17 @@ def render_status_filter(
     safe_group = _safe_id_slug(group_id, "group")
     radio_name = f"flt-{safe_group}"
 
-    # Ensure unique option IDs via deterministic collision suffix (-2, -3, ...).
-    used_slugs: dict[str, int] = {}
+    # Ensure unique option IDs across first- and second-order slug collisions.
+    used_slugs: set[str] = set()
     resolved: list[Tuple[str, FilterOption]] = []
     for opt in options:
         base = _safe_id_slug(opt.key, "opt")
-        seen = used_slugs.get(base, 0) + 1
-        used_slugs[base] = seen
-        slug = base if seen == 1 else f"{base}-{seen}"
+        slug = base
+        suffix = 2
+        while slug in used_slugs:
+            slug = f"{base}-{suffix}"
+            suffix += 1
+        used_slugs.add(slug)
         resolved.append((f"flt-{safe_group}-{slug}", opt))
 
     # Guarantee exactly one checked radio (first default=True, else option 0).

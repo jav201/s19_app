@@ -57,8 +57,8 @@ ANCHORS = [
     (
         "R-RPT-THEME.5/2",
         "tui/services/report_style.py",
-        '    text = text.replace("<", "\\\\3c ")\n',
-        '    text = text.replace("</style>", "")\n',
+        "    text = _decode_css_ascii_escapes(text)\n",
+        "    # mutant: skip CSS ASCII escape decoding\n",
     ),
     (
         "R-RPT-THEME.6",
@@ -82,13 +82,13 @@ ANCHORS = [
         "R-RPT-THEME.8",
         "tui/services/report_style.py",
         '                    if fd > 0:\n                        cls = "hm-pos2" if ratio >= 0.5 else "hm-pos1"\n                    else:\n                        cls = "hm-neg2" if ratio >= 0.5 else "hm-neg1"\n',
-        '                    cls = "hm-pos1"\n',
+        '                    if fd < 0:\n                        cls = "hm-pos2" if ratio >= 0.5 else "hm-pos1"\n                    else:\n                        cls = "hm-neg2" if ratio >= 0.5 else "hm-neg1"\n',
     ),
     (
         "R-RPT-THEME.9",
         "tui/services/report_style.py",
-        '    open_part = " open" if open_by_default else ""\n',
-        '    open_part = ""\n',
+        '_NON_STATUS_RE = re.compile(r"[^a-z0-9_-]+")\n',
+        '_NON_STATUS_RE = re.compile(r"[^a-z0-9-]+")\n',
     ),
     (
         "R-RPT-THEME.10",

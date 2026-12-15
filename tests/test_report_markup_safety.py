@@ -742,16 +742,37 @@ def test_r_rpt_theme_3_light_default_screen_paper_light() -> None:
     assert "color-scheme: light" in light_screen
     assert "--bg: #ffffff" in light_screen
     assert "--text: #0f172a" in light_screen
+    for hue in ("#0f766e", "#b45309", "#b91c1c", "#1d4ed8"):
+        assert hue in light_screen
     # Light root block must cascade AFTER Calm Dark :root tokens
     assert light_screen.index("--bg: #0a0e1b") < light_screen.index("--bg: #ffffff")
     assert "print-color-adjust: exact" in light_print
+
+    # F-13: light_default=True + compact_css=True overrides compact short tokens & stays <= 4096 B
+    cl_doc = rs.render_html_document(
+        title="CompactLight", body_html="<p>Ok.</p>", light_default=True, compact_css=True
+    )
+    cl_style = cl_doc.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert len(cl_style.encode("utf-8")) <= 4096
+    cl_screen = cl_style.split("@media print", 1)[0]
+    assert "--tx:#0f172a" in cl_screen
+    assert "--sf:#ffffff" in cl_screen
+    assert "--bg: #ffffff" in cl_screen
 
 
 def test_r_rpt_theme_4_canonical_utc_timestamp() -> None:
     """R-RPT-THEME.4: format_report_utc normalizes aware, naive, and None timestamps."""
     import re
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta, timezone, tzinfo
     from s19_app.tui.services import report_style as rs
+
+    class _NullOffsetTZ(tzinfo):
+        def utcoffset(self, dt):
+            return None
+        def dst(self, dt):
+            return None
+        def tzname(self, dt):
+            return None
 
     assert rs.REPORT_BODY_UTC_FORMAT == "%Y-%m-%d %H:%M:%S UTC"
     aware_neg = datetime(2026, 12, 15, 6, 42, 8, tzinfo=timezone(timedelta(hours=-5)))
@@ -760,8 +781,14 @@ def test_r_rpt_theme_4_canonical_utc_timestamp() -> None:
     assert rs.format_report_utc(aware_utc) == "2026-12-15 11:42:08 UTC"
     naive = datetime(2026, 12, 15, 11, 42, 8)
     assert rs.format_report_utc(naive) == "2026-12-15 11:42:08 UTC"
+    null_tz = datetime(2026, 12, 15, 11, 42, 8, tzinfo=_NullOffsetTZ())
+    assert rs.format_report_utc(null_tz) == "2026-12-15 11:42:08 UTC"
+    before = datetime.now(timezone.utc) - timedelta(seconds=2)
     now_str = rs.format_report_utc(None)
+    after = datetime.now(timezone.utc) + timedelta(seconds=2)
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC", now_str)
+    parsed = datetime.strptime(now_str, rs.REPORT_BODY_UTC_FORMAT).replace(tzinfo=timezone.utc)
+    assert before <= parsed <= after
 
 
 def test_r_rpt_theme_5_escape_html_and_limits() -> None:
@@ -798,9 +825,12 @@ def test_r_rpt_theme_5_sanitize_extra_css_blocks_breakout_and_urls() -> None:
         "</st</styleyle><script>alert(1)</script>\n"
         "</STYLE\t><img src=x onerror=1>\n"
         "@import url(https://evil.test/a.css);\n"
-        "body { background: url('http://evil.test/b.png'); width: expression(alert(1)); }\n"
-        "/* protocol relative */ .x { content: '//evil.test/c'; }\n"
-        ".ok-parent > .ok-child { color: var(--ok); }\n"
+        "@\\69 mport 'https:\\2f\\2f evil.test/esc.css';\n"
+        "body { background: \\75 rl('file:///etc/passwd'); width: expr\\65 ssion(alert(1)); }\n"
+        ".d { background: url(data:text/css,evil); }\n"
+        ".x { content: '//evil.test/c'; }\n"
+        "/* a *//* b */ .ok-parent > .ok-child { color: var(--ok); }\n"
+        ".ctrl { content: 'x\x00\u202e\ud800y'; }\n"
     )
     safe = rs.sanitize_extra_css(hostile)
     low = safe.lower()
@@ -808,15 +838,27 @@ def test_r_rpt_theme_5_sanitize_extra_css_blocks_breakout_and_urls() -> None:
     assert "<script" not in low
     assert "<" not in safe
     assert "@import" not in low
+    assert "@\\69" not in low
     assert "url(" not in low
+    assert "\\75" not in low
     assert "expression(" not in low
+    assert "expr\\65" not in low
     assert "http://" not in low
     assert "https://" not in low
-    assert "//" not in low
-    # Valid child combinator '>' survives
+    assert "\\2f\\2f" not in low
+    assert "file://" not in low
+    assert "data:" not in low
+    assert "//evil" not in low
+    import re
+    assert re.search(r"(?<!\*)//(?!\*)", low) is None
+    # Adjacent comments & valid child combinator survive; UTF-8 encoding succeeds
+    assert "/* a *//* b */" in safe
     assert ".ok-parent > .ok-child" in safe
+    assert "\ufffd\ufffd\ufffd" in safe
+    safe.encode("utf-8")
 
     doc = rs.render_html_document(title="T", body_html="<p>Ok.</p>", extra_css=hostile)
+    doc.encode("utf-8")
     assert doc.lower().count("</style>") == 1
     assert "<script" not in doc.lower()
     assert "http://" not in doc.lower()
@@ -840,7 +882,14 @@ def test_r_rpt_theme_6_chrome_builders_escape_and_normalize() -> None:
     assert "stamp-neutral" in hdr
     assert "onclick" not in hdr
 
+    hdr_plain = rs.render_report_header(eyebrow="EB", title="Plain")
+    assert "header-meta" not in hdr_plain
+    assert "status-stamp" not in hdr_plain
+
     assert rs.render_toc([]) == ""
+    toc_def = rs.render_toc([("!!!", "BlankSlug")])
+    assert '<span class="toc-label">Sections</span>' in toc_def
+    assert 'href="#sec-item"' in toc_def
     toc = rs.render_toc(
         [("runs", "Diff Runs"), ("javascript:alert(1)", "<b>Bad</b>"), ("123", "Num")],
         label="Jump <here>",
@@ -861,6 +910,7 @@ def test_r_rpt_theme_6_chrome_builders_escape_and_normalize() -> None:
     assert "&lt;Bad&gt;" in kpi
 
     assert rs.render_pill("PASS", "ok", glyph="✓") == '<span class="pill pill-ok">✓ PASS</span>'
+    assert rs.render_pill("MAP", "kind") == '<span class="pill pill-kind">MAP</span>'
     bad_pill = rs.render_pill("<b>X</b>", "not-a-tone", glyph="<")
     assert "pill-neutral" in bad_pill
     assert "&lt;b&gt;X&lt;/b&gt;" in bad_pill
@@ -870,8 +920,10 @@ def test_r_rpt_theme_6_chrome_builders_escape_and_normalize() -> None:
     assert "Refusals &lt;1&gt;" in co
 
     assert rs.render_footer([]) == ""
-    ft = rs.render_footer(["s19_app", "2026-12-15 11:42:08 UTC", "<end>"])
+    assert rs.render_footer(["", ""]) == ""
+    ft = rs.render_footer(["s19_app", "", "2026-12-15 11:42:08 UTC", "<end>"])
     assert "<footer class=\"report-footer\">" in ft
+    assert ft.count("<span>") == 3
     assert "&lt;end&gt;" in ft
 
 
@@ -891,18 +943,31 @@ def test_r_rpt_theme_7_stacked_bar_svg_and_edge_cases() -> None:
     assert "<svg " in html_bar
     assert "xmlns=" not in html_bar.lower()
     assert "onload" not in html_bar.lower()
-    assert 'class="svg-a2l"' in html_bar
-    assert 'class="svg-mac"' in html_bar
+    assert 'class="svg-a2l" x="0.00" y="0" width="480.00"' in html_bar
+    assert 'class="svg-mac" x="480.00" y="0" width="120.00"' in html_bar
+    assert 'class="svg-muted-bar"' in html_bar
+    assert "A2L: 24 (80.0%)" in html_bar
+    assert "MAC: 6 (20.0%)" in html_bar
     assert "&lt;Bad&gt;" in html_bar
     assert "30 B &lt;all&gt;" in html_bar
     assert "Coverage &lt;bar&gt;" in html_bar
 
     zero_bar = rs.render_stacked_bar_svg(
-        [rs.BarSegment("Empty", 0, "svg-ok"), rs.BarSegment("Neg", -10, "svg-err")],
+        [
+            rs.BarSegment("Empty", 0, "svg-ok"),
+            rs.BarSegment("Neg", -10, "svg-err"),
+            rs.BarSegment("Nan", float("nan"), "svg-warn"),  # type: ignore[arg-type]
+            rs.BarSegment("Inf", float("inf"), "svg-info"),  # type: ignore[arg-type]
+            rs.BarSegment("Bool", True, "svg-ok"),  # type: ignore[arg-type]
+        ],
         total_label="0 B",
     )
+    assert 'aria-label="Breakdown"' in zero_bar
     assert "svg-track" in zero_bar
     assert "NaN" not in zero_bar
+    # Huge integer count (F-17) must not raise OverflowError
+    huge_bar = rs.render_stacked_bar_svg([rs.BarSegment("Huge", 10**400, "svg-ok")])
+    assert 'class="svg-ok"' in huge_bar
 
 
 def test_r_rpt_theme_7_limit_gauge_svg_overflow_and_edges() -> None:
@@ -910,9 +975,11 @@ def test_r_rpt_theme_7_limit_gauge_svg_overflow_and_edges() -> None:
     from s19_app.tui.services import report_style as rs
 
     over_hi = rs.render_limit_gauge_svg(
-        lo=0.0, hi=100.0, val_a=40.0, val_b=120.0, unit="Nm", symbol="T_ENG<1>"
+        lo=0.0, hi=100.0, val_a=40.0, val_b=120.0, unit="Nm<x>", symbol="T_ENG<1>"
     )
     assert 'aria-label="Limit gauge for T_ENG&lt;1&gt;"' in over_hi
+    assert "<title>T_ENG&lt;1&gt; (Nm&lt;x&gt;)</title>" in over_hi
+    assert 'class="svg-span"' in over_hi
     assert '<circle class="svg-dot-err"' in over_hi
     assert '<circle class="svg-dot-ok"' not in over_hi
     assert "&gt;" in over_hi
@@ -927,12 +994,17 @@ def test_r_rpt_theme_7_limit_gauge_svg_overflow_and_edges() -> None:
     assert "svg-rail-ext" in over_lo
 
     in_range_single = rs.render_limit_gauge_svg(
-        lo=0.0, hi=100.0, val_a=None, val_b=50.0, symbol="CDFX_SINGLE"
+        lo=0.0, hi=100.0, val_a=None, val_b=50.0, symbol=""
     )
+    assert 'aria-label="Limit gauge for parameter"' in in_range_single
     assert "svg-dot-ok" in in_range_single
     assert "svg-span" not in in_range_single
 
-    # Huge finite span where hi - lo overflows float64
+    only_a = rs.render_limit_gauge_svg(lo=0.0, hi=100.0, val_a=25.0, val_b=None, symbol="ONLY_A")
+    assert "svg-dot-a" in only_a
+    assert "svg-dot-ok" not in only_a
+
+    # Huge finite span where hi - lo overflows float64, plus extreme overflow vs tiny span (F-16)
     huge = rs.render_limit_gauge_svg(
         lo=-1e308, hi=1e308, val_a=0.0, val_b=1e308, symbol="F64_SPAN"
     )
@@ -940,11 +1012,21 @@ def test_r_rpt_theme_7_limit_gauge_svg_overflow_and_edges() -> None:
     assert "NaN" not in huge
     assert "inf" not in huge.lower()
 
+    extreme_hi = rs.render_limit_gauge_svg(
+        lo=0.0, hi=1e-100, val_a=0.0, val_b=1e300, symbol="EXTREME"
+    )
+    assert 'cx="168.9"' in extreme_hi
+    extreme_lo = rs.render_limit_gauge_svg(
+        lo=0.0, hi=1e-100, val_a=0.0, val_b=-1e300, symbol="EXTREME"
+    )
+    assert 'cx="11.1"' in extreme_lo
+
     # Equal / inverted / non-finite limits or both values missing -> neutral span
     for bad in (
         rs.render_limit_gauge_svg(lo=10.0, hi=10.0, val_a=10.0, val_b=10.0),
         rs.render_limit_gauge_svg(lo=20.0, hi=10.0, val_a=15.0, val_b=15.0),
         rs.render_limit_gauge_svg(lo=float("nan"), hi=100.0, val_a=1.0, val_b=2.0),
+        rs.render_limit_gauge_svg(lo=0.0, hi=float("inf"), val_a=1.0, val_b=2.0),
         rs.render_limit_gauge_svg(lo=0.0, hi=100.0, val_a=None, val_b=float("nan")),
         rs.render_limit_gauge_svg(lo=None, hi=None, val_a=1.0, val_b=2.0),
     ):
@@ -964,29 +1046,35 @@ def test_r_rpt_theme_8_diverging_heatmap_and_edge_cases() -> None:
         x_headers=["1000", "<2000>"],
         y_headers=["20%"],
         values=[[10.0, 20.0, 30.0], [40.0, 50.0]],
-        deltas=[[-10.0, -2.0, 0.0], [3.0, 10.0]],
-        unit="Nm",
+        deltas=[[-10.0, -2.0, 0.0], [3.0, 5.0]],
+        unit="Nm<u1>",
     )
     assert 'class="hm-card"' in hm
     assert '<table class="hm-tbl">' in hm
+    assert "<th>Nm&lt;u1&gt;</th>" in hm
     assert "Torque &lt;Map&gt;" in hm
     assert "&lt;2000&gt;" in hm
     # Short headers synthesized cleanly
     assert "X2" in hm
     assert "Y1" in hm
-    for cls in ("hm-neg2", "hm-neg1", "hm-zero", "hm-pos1", "hm-pos2"):
-        assert cls in hm
+    # F-15: bind exact cell value/delta pairs to exact classes (kills sign-flip mutant)
+    assert '<td class="hm-neg2"><span class="hm-val">10</span><span class="hm-delta">-10</span></td>' in hm
+    assert '<td class="hm-neg1"><span class="hm-val">20</span><span class="hm-delta">-2</span></td>' in hm
+    assert '<td class="hm-zero"><span class="hm-val">30</span><span class="hm-delta">0</span></td>' in hm
+    assert '<td class="hm-pos1"><span class="hm-val">40</span><span class="hm-delta">+3</span></td>' in hm
+    assert '<td class="hm-pos2"><span class="hm-val">50</span><span class="hm-delta">+5</span></td>' in hm
 
-    # CDFX no-baseline mode: finite value with None or NaN delta keeps value in hm-zero
+    # All-zero / epsilon / Inf / CDFX no-baseline mode + default Y / X corner
     no_base = rs.render_diverging_heatmap(
         title="CDFX Map",
-        x_headers=["X0", "X1"],
+        x_headers=["X0", "X1", "X2"],
         y_headers=["Y0"],
-        values=[[42.5, float("nan")]],
-        deltas=[[None, float("nan")]],
+        values=[[42.5, float("nan"), 7.0]],
+        deltas=[[None, float("inf"), 1e-15]],
     )
-    assert "42.5" in no_base
-    assert "hm-zero" in no_base
+    assert "<th>Y / X</th>" in no_base
+    assert '<td class="hm-zero"><span class="hm-val">42.5</span><span class="hm-delta">—</span></td>' in no_base
+    assert '<td class="hm-zero"><span class="hm-val">7</span><span class="hm-delta">0</span></td>' in no_base
     assert "NaN" not in no_base
 
 
@@ -1012,47 +1100,61 @@ def test_r_rpt_theme_9_details_and_css_status_filter() -> None:
     assert '<details class="item-card card-ok" data-status="ready">' in closed_card
     assert " open" not in closed_card.split(">", 1)[0]
 
+    # Hostile status_attr is scrubbed; empty after scrub omits data-status
+    scrub_card = rs.render_details_card(
+        summary_html="<span>X</span>", body_html="<p>Y</p>", status_attr='!!!"'
+    )
+    assert "data-status" not in scrub_card
+
     css_empty, html_empty = rs.render_status_filter(
         group_id="mac", options=[], items_html="<p>Keep</p>"
     )
     assert css_empty == ""
     assert html_empty == "<p>Keep</p>"
 
+    # F-14: first- and second-order ID collisions ("err", "err!", "err-2") stay unique
     flt_css, flt_html = rs.render_status_filter(
         group_id="mac_1",
         options=[
-            rs.FilterOption("all", "All", 3, True, ()),
-            rs.FilterOption("err!", "Parse <Err>", 1, False, ("parse_error",)),
-            rs.FilterOption("err?", "Alias Err", 1, False, ("alias_changed",)),
+            rs.FilterOption("all", "All", 3, False, ()),
+            rs.FilterOption("err", "Parse <Err>", 1, False, ("parse_error",)),
+            rs.FilterOption("err!", "Alias Err", 1, False, ("alias_changed",)),
+            rs.FilterOption("err-2", "Other Err", 1, False, ("other_err",)),
         ],
         items_html=open_card + closed_card,
-        label="Filter <Rows>",
     )
     assert "<script" not in (flt_css + flt_html).lower()
     assert 'class="filter-group"' in flt_html
     assert 'class="filter-items"' in flt_html
-    assert "Filter &lt;Rows&gt;" in flt_html
+    assert '<span class="filter-label">Filter</span>' in flt_html
     assert "Parse &lt;Err&gt;" in flt_html
-    # Collision disambiguation: err! -> err, err? -> err-2
-    assert 'id="flt-mac-1-err"' in flt_html
-    assert 'id="flt-mac-1-err-2"' in flt_html
+    # Single default fallback checks option 0 exactly once
+    assert flt_html.count(" checked>") == 1
+    assert 'id="flt-mac-1-all" checked>' in flt_html
+    # All 4 emitted radio IDs are distinct
+    import re
+    emitted_ids = re.findall(r'id="(flt-[^"]+)"', flt_html)
+    assert len(emitted_ids) == 4
+    assert len(set(emitted_ids)) == 4
     # Underscore status tokens survive in CSS selectors
     assert '[data-status="parse_error"]' in flt_css
     assert '[data-status="alias_changed"]' in flt_css
     # Print rules restore native table-row and details display types
     assert "@media print" in flt_css
-    assert "tr[data-status]" in flt_css
-    assert "table-row !important" in flt_css
-    assert "details[data-status]" in flt_css
+    assert "tr[data-status] { display: table-row !important; }" in flt_css
+    assert "details[data-status] { display: block !important; }" in flt_css
 
 
 def test_r_rpt_theme_10_hue_census_excludes_new_browser_hexes() -> None:
     """R-RPT-THEME.10: every hex literal in report_style.py passes the hue census."""
-    from tests.test_tui_patch_json import test_tc079_5c_hue_census_is_complete
+    from tests import test_tui_patch_json as tpj
     from s19_app.tui.services import report_style as rs
 
     assert rs.REPORT_BASE_CSS
-    test_tc079_5c_hue_census_is_complete()
+    claimed = {c.lower() for c in tpj._CLAIMED_HUES.values()}
+    excluded = {c.lower() for c in tpj._EXCLUDED_LITERALS}
+    assert not (claimed & excluded), f"claimed and excluded overlap: {claimed & excluded}"
+    tpj.test_tc079_5c_hue_census_is_complete()
 
 
 def test_r_rpt_theme_11_css_byte_budgets_and_lf_only() -> None:
@@ -1068,11 +1170,15 @@ def test_r_rpt_theme_11_css_byte_budgets_and_lf_only() -> None:
     assert "\r" not in rs.REPORT_LIGHT_ROOT_CSS
 
     compact_doc = rs.render_html_document(
-        title="Flow", body_html="<p>Ok.</p>", compact_css=True
+        title="Flow", body_html="<p>Line1\r\nLine2</p>", extra_css=".x{color:red}\r\n", compact_css=True
     )
     assert "\r" not in compact_doc
     compact_style = compact_doc.split("<style>", 1)[1].split("</style>", 1)[0]
     assert len(compact_style.encode("utf-8")) <= 4096
-    for required in ("#0a0e1b", "@media print", "#ffffff", "#0f172a", ".pill-ok", ".callout-err", ".report-header"):
+    for required in (
+        "#0a0e1b", "@media print", "#ffffff", "#0f172a",
+        ".pill-ok", ".callout-err", ".report-header", ".kpi-grid", "table.data", ".trunc-banner", ".report-footer",
+    ):
         assert required in compact_style, f"compact CSS missing {required}"
+        assert required in rs.REPORT_BASE_CSS, f"base CSS missing {required}"
 
