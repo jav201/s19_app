@@ -58,6 +58,7 @@
 
 | Function | File | Requirements |
 |---|---|---|
+| package init | s19_app/folio_plugin/__init__.py | R-FPLG-001, R-FPLG-016 |
 | parse_query_lines | s19_app/folio_plugin/query.py | R-FPLG-001, R-FPLG-002, R-FPLG-003, R-FPLG-004, R-FPLG-005, R-FPLG-006, R-FPLG-007, R-FPLG-008, R-FPLG-009, R-FPLG-010, R-FPLG-011, R-FPLG-012, R-FPLG-013, R-FPLG-014 |
 | check_regex_safety | s19_app/folio_plugin/query.py | R-FPLG-006 |
 | sanitize_query_label | s19_app/folio_plugin/query.py | R-FPLG-014 |
