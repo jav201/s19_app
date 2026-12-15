@@ -3702,3 +3702,296 @@ def test_at_b103_i2_1_write_arm_nine_overlap_refusals_and_only_ascii_encodes(v17
     for addr, b in image_before.items():
         if not (0x810200 <= addr < 0x810200 + 42):
             assert image[addr] == b, hex(addr)
+
+
+# --------------------------------------------------------------------------
+# R-A2L-DEF.175 .. R-A2L-DEF.178 — float64/converted limit ULP tolerance,
+# opt-in round_to_nearest encoding, and unconditional extended-limit guard
+# --------------------------------------------------------------------------
+
+
+def test_r_a2l_def_175_1_float64_and_converted_limits_tolerate_roundtrip_ulp(tmp_path):
+    """R-A2L-DEF.175/1: FLOAT64_IEEE and non-FLOAT32_IEEE converted limits absorb
+    1e-12 relative (and scale-proportional zero-bound) float round-trip error,
+    while rejecting real out-of-range values, IDENTICAL A_UINT64 limit + 1 above
+    10^12, and NaN."""
+    from dataclasses import replace as dc_replace
+    from s19_app.tui.a2l_definition import Limits, _check_limits, _limit_greater, _limit_less
+
+    a2l = _inline(
+        tmp_path,
+        "    /begin RECORD_LAYOUT RL_U64\n      FNC_VALUES 1 A_UINT64 ROW_DIR DIRECT\n    /end RECORD_LAYOUT",
+        _cm("CM_F64", "LINEAR", "6.483416969014915", "0.0", fmt='"%.4"'),
+        _cm("CM_P1", "LINEAR", "0.1", "0.0", fmt='"%.3"'),
+        _cm("CM_Z_INT", "LINEAR", "-0.1", "0.3", fmt='"%.3"'),
+        _cm("CM_Z_F64", "LINEAR", "0.3", "100.0", fmt='"%.6"'),
+        _cm("CM_TINY", "LINEAR", "1e-11", "0.0", fmt='"%.14"'),
+        _val("C_F64", "0x1000", "RL_F64", "CM_F64", "0.0", "1000.0"),
+        _val("C_P1", "0x1010", "RL_U16", "CM_P1", "0.0", "0.3"),
+        _val("C_Z_INT", "0x1020", "RL_U16", "CM_Z_INT", "0.0", "0.3"),
+        _val("C_Z_F64", "0x1030", "RL_F64", "CM_Z_F64", "0.0", "1000.0"),
+        _val("C_TINY", "0x1040", "RL_F64", "CM_TINY", "0.0", "1e-10"),
+        _val("C_U64", "0x1050", "RL_U64", "NO_COMPU_METHOD", "0", "10000000000000"),
+        byte_order="MSB_LAST",
+    )
+
+    d_f64 = describe_definition("C_F64", a2l)
+    r_f64 = encode_definition(d_f64, a2l, "1000.0", _img(0x1000, bytes(8)))
+    assert isinstance(r_f64, Encoded) and r_f64.notices == (), r_f64
+    r_over = encode_definition(d_f64, a2l, "1000.001", _img(0x1000, bytes(8)))
+    assert isinstance(r_over, Refusal) and r_over.code == "A2L-DEF-LIMITS", r_over
+
+    d_p1 = describe_definition("C_P1", a2l)
+    r_p1 = encode_definition(d_p1, a2l, "0.3", _img(0x1010, bytes(2)))
+    assert isinstance(r_p1, Encoded) and struct.unpack("<H", r_p1.data)[0] == 3, r_p1
+
+    d_z_int = describe_definition("C_Z_INT", a2l)
+    r_z_int = encode_definition(d_z_int, a2l, "0.0", _img(0x1020, bytes(2)))
+    assert isinstance(r_z_int, Encoded) and struct.unpack("<H", r_z_int.data)[0] == 3, r_z_int
+
+    d_z_f64 = describe_definition("C_Z_F64", a2l)
+    r_z_f64 = encode_definition(d_z_f64, a2l, "0.0", _img(0x1030, bytes(8)))
+    assert isinstance(r_z_f64, Encoded), r_z_f64
+
+    # Small range 0.0..1e-10 keeps proportional abs_tol (~1e-22), rejecting -1e-12
+    d_tiny = describe_definition("C_TINY", a2l)
+    r_tiny_bad = encode_definition(d_tiny, a2l, "-1e-12", _img(0x1040, bytes(8)))
+    assert isinstance(r_tiny_bad, Refusal) and r_tiny_bad.code == "A2L-DEF-LIMITS", r_tiny_bad
+
+    # IDENTICAL A_UINT64 above 10^12 stays strict: 10^13 + 1 must refuse
+    d_u64 = describe_definition("C_U64", a2l)
+    r_u64 = encode_definition(d_u64, a2l, "10000000000001", _img(0x1050, bytes(8)))
+    assert isinstance(r_u64, Refusal) and r_u64.code == "A2L-DEF-LIMITS", r_u64
+
+    # Non-finite values fail closed in _limit_less, _limit_greater, _check_limits
+    assert _limit_less(float("nan"), 0.0, "FLOAT64_IEEE", float_tol=True) is True
+    assert _limit_greater(float("nan"), 1000.0, "FLOAT64_IEEE", float_tol=True) is True
+    nan_res = _check_limits(d_f64, float("nan"), "nan")
+    assert isinstance(nan_res, Refusal) and nan_res.code == "A2L-DEF-LIMITS", nan_res
+    d_ext = dc_replace(d_f64, extended_limits=Limits(0.0, 2000.0, "0.0", "2000.0"))
+    nan_ext = _check_limits(d_ext, float("nan"), "nan")
+    assert isinstance(nan_ext, Refusal) and nan_ext.code == "A2L-DEF-EXTENDED", nan_ext
+
+
+def test_r_a2l_def_176_1_round_to_nearest_integer_raw_and_notices(tmp_path):
+    """R-A2L-DEF.176/1: opt-in round_to_nearest=True rounds finite in-range
+    integer raw values half-to-even via frozen _invert_physical_to_raw and emits
+    bounded sanitized notices, while guarding RAT_FUNC overflow, BIT_MASK, enum,
+    datatype overflow, FORMAT %.0 display collision, and default-mode refusals."""
+    from dataclasses import replace as dc_replace
+    from s19_app.tui.a2l_definition import Limits
+
+    a2l = _inline(
+        tmp_path,
+        _cm("CM_X3", "LINEAR", "3.0", "0.0", fmt='"%.0"'),
+        _cm("CM_RAT", "RAT_FUNC", "0", "1", "0", "0", "0", "3", fmt='"%.2"'),
+        _cm("CM_RAT_QUAD", "RAT_FUNC", "1", "0", "0", "0", "0", "1", fmt='"%.2"'),
+        _cm("CM_FINE", "LINEAR", "0.003", "0.0", fmt='"%.0"'),
+        *_enum_blocks("CM_ENUM", "VT_ENUM", "2", '0 "OFF"', '1 "ON"'),
+        *_enum_blocks("CM_ENUM_FRAC", "VT_ENUM_FRAC", "1", '1.5 "FRAC"'),
+        _val("C_U16_X3", "0x2000", "RL_U16", "CM_X3", "0", "6000"),
+        _val("C_RAT", "0x2010", "RL_U16", "CM_RAT", "0", "6000"),
+        _val("C_RAT_QUAD", "0x2020", "RL_U16", "CM_RAT_QUAD", "0", "6000"),
+        _val("C_MASK", "0x2030", "RL_U16", "CM_X3", "0", "100", "BIT_MASK 0x00F0"),
+        _val("C_FINE", "0x2040", "RL_U16", "CM_FINE", "0", "10"),
+        _val("C_ENUM", "0x2050", "RL_U16", "CM_ENUM", "0", "1"),
+        _val("C_ENUM_FRAC", "0x2060", "RL_U16", "CM_ENUM_FRAC", "0", "10"),
+        byte_order="MSB_LAST",
+    )
+
+    # 1. LINEAR 3.0 UWORD 5000 -> default refuses, round_to_nearest writes raw 1667 (5001) + notice
+    d_x3 = describe_definition("C_U16_X3", a2l)
+    r_def = encode_definition(d_x3, a2l, "5000", _img(0x2000, bytes(2)))
+    assert isinstance(r_def, Refusal) and r_def.code == "A2L-DEF-ENCODE" and "not integral" in r_def.message
+    r_rnd = encode_definition(d_x3, a2l, "5000", _img(0x2000, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_rnd, Encoded), r_rnd
+    assert struct.unpack("<H", r_rnd.data)[0] == 1667
+    assert len(r_rnd.notices) == 1
+    assert "5001" in r_rnd.notices[0] and "rounded" in r_rnd.notices[0]
+
+    # 2. Out-of-datatype-range still refuses A2L-DEF-ENCODE even with round_to_nearest=True
+    d_x3_open = dc_replace(d_x3, limits=Limits(None, None, "", ""))
+    r_oof = encode_definition(d_x3_open, a2l, "300000", _img(0x2000, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_oof, Refusal) and r_oof.code == "A2L-DEF-ENCODE" and "outside the UWORD range" in r_oof.message
+
+    # 3. RAT_FUNC rounding + OverflowError on 1e200 caught cleanly as A2L-DEF-ENCODE
+    d_rat = describe_definition("C_RAT", a2l)
+    r_rat = encode_definition(d_rat, a2l, "5000", _img(0x2010, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_rat, Encoded) and struct.unpack("<H", r_rat.data)[0] == 1667 and r_rat.notices
+    d_quad = dc_replace(describe_definition("C_RAT_QUAD", a2l), limits=Limits(None, None, "", ""))
+    r_quad = encode_definition(d_quad, a2l, "1e200", _img(0x2020, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_quad, Refusal) and r_quad.code == "A2L-DEF-ENCODE" and "not finite" in r_quad.message
+
+    # 4. BIT_MASK: in-mask rounded field merges cleanly; out-of-mask rounded field refuses
+    d_mask = describe_definition("C_MASK", a2l)
+    r_m_ok = encode_definition(d_mask, a2l, "44", _img(0x2030, bytes([0x05, 0x12])), round_to_nearest=True)
+    assert isinstance(r_m_ok, Encoded) and r_m_ok.data == bytes([0xF5, 0x12]) and r_m_ok.notices
+    r_m_bad = encode_definition(d_mask, a2l, "47", _img(0x2030, bytes([0x05, 0x12])), round_to_nearest=True)
+    assert isinstance(r_m_bad, Refusal) and r_m_bad.code == "A2L-DEF-MASK-VALUE"
+
+    # 5. Enum (TAB_VERB): works cleanly and never silently rounds a fractional enum raw
+    d_enum = describe_definition("C_ENUM", a2l)
+    r_en = encode_definition(d_enum, a2l, "ON", _img(0x2050, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_en, Encoded) and struct.unpack("<H", r_en.data)[0] == 1 and r_en.notices == ()
+    d_enum_frac = describe_definition("C_ENUM_FRAC", a2l)
+    r_en_frac = encode_definition(d_enum_frac, a2l, "FRAC", _img(0x2060, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_en_frac, Refusal) and r_en_frac.code == "A2L-DEF-ENCODE"
+
+    # 6. FORMAT %.0 sub-unit rounding shows distinct stored value (0.999, not '1 to 1')
+    d_fine = describe_definition("C_FINE", a2l)
+    r_fine = encode_definition(d_fine, a2l, "1", _img(0x2040, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_fine, Encoded) and struct.unpack("<H", r_fine.data)[0] == 333
+    assert len(r_fine.notices) == 1 and "0.999" in r_fine.notices[0], r_fine.notices
+
+    # 7. Long numeric input is echo-sanitized and bounded (R-A2L-DEF.151)
+    r_long = encode_definition(d_x3, a2l, "0" * 5000 + "5000", _img(0x2000, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_long, Encoded) and len(r_long.notices) == 1
+    assert len(r_long.notices[0]) <= 1024 and "5001" in r_long.notices[0], r_long.notices
+
+
+def test_r_a2l_def_176_2_round_to_nearest_multi_element_values_and_notice_cap(tmp_path):
+    """R-A2L-DEF.176/2: encode_values forwards round_to_nearest to VAL_BLK and
+    CURVE/STD_AXIS elements and caps rounding notices at 10 entries + 1 summary."""
+    from s19_app.tui.a2l_definition import encode_values
+
+    a2l = _inline(
+        tmp_path,
+        "    /begin RECORD_LAYOUT RL_CURVE_X3\n"
+        "      AXIS_PTS_X 1 UWORD INDEX_INCR DIRECT\n"
+        "      FNC_VALUES 2 UWORD COLUMN_DIR DIRECT\n"
+        "    /end RECORD_LAYOUT",
+        _cm("CM_X3", "LINEAR", "3.0", "0.0", fmt='"%.0"'),
+        _char("C_BLK", "VAL_BLK", "0x3000", "RL_U16", "CM_X3", "0", "6000", "MATRIX_DIM 25"),
+        _char(
+            "C_CRV",
+            "CURVE",
+            "0x3100",
+            "RL_CURVE_X3",
+            "CM_X3",
+            "0",
+            "6000",
+            "/begin AXIS_DESCR STD_AXIS NO_INPUT_QUANTITY CM_X3 3 0 6000\n    MONOTONY STRICT_INCREASE\n  /end AXIS_DESCR",
+        ),
+        byte_order="MSB_LAST",
+    )
+
+    d_blk = describe_definition("C_BLK", a2l)
+    img_blk = _img(0x3000, bytes(50))
+    edit_25 = {(i,): "5000" for i in range(25)}
+    r_blk = encode_values(d_blk, a2l, edit_25, img_blk, round_to_nearest=True)
+    assert isinstance(r_blk, Encoded), r_blk
+    assert struct.unpack("<25H", r_blk.data) == (1667,) * 25
+    assert len(r_blk.notices) == 11, r_blk.notices
+    assert "25 value(s) rounded" in r_blk.notices[-1] and "showing first 10" in r_blk.notices[-1]
+
+    # CURVE with STD_AXIS rounds both axis points and values while preserving monotony
+    d_crv = describe_definition("C_CRV", a2l)
+    img_crv = _img(0x3100, struct.pack("<6H", 10, 20, 30, 1, 2, 3))
+    r_crv = encode_values(
+        d_crv,
+        a2l,
+        {("X", 0): "31", ("X", 1): "62", ("X", 2): "92", (0,): "10", (1,): "20", (2,): "31"},
+        img_crv,
+        round_to_nearest=True,
+    )
+    assert isinstance(r_crv, Encoded), r_crv
+    assert struct.unpack("<6H", r_crv.data) == (10, 21, 31, 3, 7, 10)
+    assert len(r_crv.notices) == 6, r_crv.notices
+
+
+def test_r_a2l_def_177_1_round_to_nearest_precision_tab_intp_and_guards(tmp_path):
+    """R-A2L-DEF.177/1: round_to_nearest=True accepts display-precision mismatch
+    and TAB_INTP off-grid values with notices without clobbering R-A2L-DEF.44
+    extended-limit notices, while still refusing exact A_UINT64 > 2^53 precision
+    loss, non-finite decoded values, TAB_NOINTP off-grid, and default mode."""
+    from dataclasses import replace as dc_replace
+    from s19_app.tui.a2l_definition import Limits
+
+    a2l = _inline(
+        tmp_path,
+        "    /begin RECORD_LAYOUT RL_U64\n      FNC_VALUES 1 A_UINT64 ROW_DIR DIRECT\n    /end RECORD_LAYOUT",
+        _cm("CM_TABI", "TAB_INTP", fmt='"%.2"', ref="TB_I"),
+        _ctab("TB_I", "TAB_INTP", "10 1.0", "20 3.0", "30 6.0"),
+        _cm("CM_TABN", "TAB_NOINTP", fmt='"%.2"', ref="TB_N"),
+        _ctab("TB_N", "TAB_NOINTP", "10 1.0", "20 3.0", "30 6.0"),
+        _cm("CM_X3", "LINEAR", "3.0", "0.0", fmt='"%.0"'),
+        _cm("CM_HUGE", "LINEAR", "1e308", "0.0", fmt='"%.2"'),
+        _val("C_TABI", "0x4000", "RL_U16", "CM_TABI", "0.0", "10.0"),
+        _val("C_TABN", "0x4010", "RL_U16", "CM_TABN", "0.0", "10.0"),
+        _val("C_EXT", "0x4020", "RL_U16", "CM_X3", "0", "5000", "EXTENDED_LIMITS 0 5010"),
+        _val("C_U64", "0x4030", "RL_U64", "NO_COMPU_METHOD", "0", "18446744073709551615"),
+        _val("C_HUGE", "0x4040", "RL_U8", "CM_HUGE", "0", "1e309"),
+        byte_order="MSB_LAST",
+    )
+
+    # 1. TAB_INTP off-grid 2.1: default refuses A2L-DEF-PRECISION; round_to_nearest accepts with notice naming 2.2
+    d_ti = describe_definition("C_TABI", a2l)
+    r_ti_def = encode_definition(d_ti, a2l, "2.1", _img(0x4000, bytes(2)))
+    assert isinstance(r_ti_def, Refusal) and r_ti_def.code == "A2L-DEF-PRECISION"
+    r_ti = encode_definition(d_ti, a2l, "2.1", _img(0x4000, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_ti, Encoded) and struct.unpack("<H", r_ti.data)[0] == 16
+    assert any("2.2" in n for n in r_ti.notices), r_ti.notices
+
+    # Hand-built TAB_INTP with _table_form=None still propagates notice from a2l.py
+    d_ti_noform = dc_replace(d_ti, _table_form=None)
+    r_ti_nf = encode_definition(d_ti_noform, a2l, "2.1", _img(0x4000, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_ti_nf, Encoded) and any("2.2" in n for n in r_ti_nf.notices), r_ti_nf.notices
+
+    # 2. TAB_NOINTP off-grid still refuses
+    d_tn = describe_definition("C_TABN", a2l)
+    r_tn = encode_definition(d_tn, a2l, "2.1", _img(0x4010, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_tn, Refusal) and r_tn.code == "A2L-DEF-ENCODE"
+
+    # 3. Post-rounding R-A2L-DEF.44 extended-limit notice is NOT clobbered by rounding notice
+    d_ext = describe_definition("C_EXT", a2l)
+    r_ext = encode_definition(d_ext, a2l, "5000", _img(0x4020, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_ext, Encoded) and struct.unpack("<H", r_ext.data)[0] == 1667
+    assert any("rounded" in n and "5001" in n for n in r_ext.notices), r_ext.notices
+    assert any("outside the limits 0..5000 and inside the extended limits 0..5010" in n for n in r_ext.notices), r_ext.notices
+
+    # 4. Exact A_UINT64 integers > 2^53 still refuse A2L-DEF-PRECISION (no silent 64-bit corruption)
+    d_u64 = describe_definition("C_U64", a2l)
+    for big in ("9007199254740993", "18446744073709550000"):
+        r_big = encode_definition(d_u64, a2l, big, _img(0x4030, bytes(8)), round_to_nearest=True)
+        assert isinstance(r_big, Refusal) and r_big.code == "A2L-DEF-PRECISION", (big, r_big)
+
+    # 5. Non-finite decoded value (inf) after rounding refuses A2L-DEF-PRECISION
+    d_huge = dc_replace(describe_definition("C_HUGE", a2l), limits=Limits(None, None, "", ""))
+    r_huge = encode_definition(d_huge, a2l, "1.6e308", _img(0x4040, bytes(1)), round_to_nearest=True)
+    assert isinstance(r_huge, Refusal) and r_huge.code == "A2L-DEF-PRECISION", r_huge
+
+
+def test_r_a2l_def_178_1_extended_limits_enforced_regardless_of_regular_limits(tmp_path):
+    """R-A2L-DEF.178/1: extended_limits are enforced unconditionally whether
+    regular limits are empty, one-sided, or wider, and inside-extended with
+    empty regular limits produces zero notices."""
+    from dataclasses import replace as dc_replace
+    from s19_app.tui.a2l_definition import Limits
+
+    a2l = _inline(
+        tmp_path,
+        _val("C_EXT_ONLY", "0x5000", "RL_S16", "NO_COMPU_METHOD", "0", "100", "EXTENDED_LIMITS -10 50"),
+        byte_order="MSB_LAST",
+    )
+    base = describe_definition("C_EXT_ONLY", a2l)
+    img = _img(0x5000, bytes(2))
+
+    # Empty regular limits + extended -10..50
+    d_empty = dc_replace(base, limits=Limits(None, None, "", ""))
+    r_hi = encode_definition(d_empty, a2l, "51", img)
+    assert r_hi == Refusal("A2L-DEF-EXTENDED", "C_EXT_ONLY: 51 is outside the extended limits -10..50")
+    r_lo = encode_definition(d_empty, a2l, "-11", img)
+    assert r_lo == Refusal("A2L-DEF-EXTENDED", "C_EXT_ONLY: -11 is outside the extended limits -10..50")
+    r_ok = encode_definition(d_empty, a2l, "25", img)
+    assert isinstance(r_ok, Encoded) and r_ok.notices == (), r_ok
+
+    # One-sided regular limits (0..None) + extended -10..50 -> 100 refuses A2L-DEF-EXTENDED
+    d_one = dc_replace(base, limits=Limits(0.0, None, "0", ""))
+    r_one = encode_definition(d_one, a2l, "100", img)
+    assert isinstance(r_one, Refusal) and r_one.code == "A2L-DEF-EXTENDED", r_one
+
+    # Narrower extended limits (10..90) inside regular (0..100) -> 5 refuses A2L-DEF-EXTENDED
+    d_nar = dc_replace(base, limits=Limits(0.0, 100.0, "0", "100"), extended_limits=Limits(10.0, 90.0, "10", "90"))
+    r_nar = encode_definition(d_nar, a2l, "5", img)
+    assert isinstance(r_nar, Refusal) and r_nar.code == "A2L-DEF-EXTENDED", r_nar
+

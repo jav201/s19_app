@@ -34,6 +34,7 @@ from .a2l import (
     _byte_order_from_section_lines,
     _decode_scalar,
     _flatten_body_tokens,
+    _invert_physical_to_raw,
     _resolve_record_layout,
     _split_line_respecting_quotes,
     _strip_a2l_comments,
@@ -3867,19 +3868,64 @@ def _pack_float32(value: float) -> float:
         return float(value)
 
 
-def _limit_less(value: float, limit: float, datatype: Optional[str]) -> bool:
-    """``value < limit``, compared packed as FLOAT32 for a FLOAT32_IEEE
-    datatype (E3S-06)."""
+_LIMIT_REL_TOL = 1e-12
+_MAX_ROUNDING_NOTICES = 10
+
+
+def _limit_scale(definition: Definition) -> float:
+    """Positive finite scale of ``definition`` for zero-bound float tolerance (R-A2L-DEF.175)."""
+    candidates = [
+        definition.limits.lower,
+        definition.limits.upper,
+        definition.extended_limits.lower if definition.extended_limits is not None else None,
+        definition.extended_limits.upper if definition.extended_limits is not None else None,
+        definition.coeffs_linear[1]
+        if definition.coeffs_linear is not None and len(definition.coeffs_linear) > 1
+        else None,
+    ]
+    finite = [abs(x) for x in candidates if x is not None and math.isfinite(x) and x != 0.0]
+    return max(finite) if finite else 1.0
+
+
+def _limit_less(
+    value: float,
+    limit: float,
+    datatype: Optional[str],
+    *,
+    float_tol: bool = False,
+    abs_tol: float = 0.0,
+) -> bool:
+    """``value < limit``, packed as FLOAT32 for FLOAT32_IEEE, with optional float64
+    round-trip ULP tolerance (R-A2L-DEF.175; fails closed on non-finite values)."""
+    if not math.isfinite(value):
+        return True
     if datatype == "FLOAT32_IEEE":
         return _pack_float32(value) < _pack_float32(limit)
+    if (datatype == "FLOAT64_IEEE" or float_tol) and math.isclose(
+        value, limit, rel_tol=_LIMIT_REL_TOL, abs_tol=abs_tol if limit == 0.0 else 0.0
+    ):
+        return False
     return value < limit
 
 
-def _limit_greater(value: float, limit: float, datatype: Optional[str]) -> bool:
-    """``value > limit``, compared packed as FLOAT32 for a FLOAT32_IEEE
-    datatype (E3S-06)."""
+def _limit_greater(
+    value: float,
+    limit: float,
+    datatype: Optional[str],
+    *,
+    float_tol: bool = False,
+    abs_tol: float = 0.0,
+) -> bool:
+    """``value > limit``, packed as FLOAT32 for FLOAT32_IEEE, with optional float64
+    round-trip ULP tolerance (R-A2L-DEF.175; fails closed on non-finite values)."""
+    if not math.isfinite(value):
+        return True
     if datatype == "FLOAT32_IEEE":
         return _pack_float32(value) > _pack_float32(limit)
+    if (datatype == "FLOAT64_IEEE" or float_tol) and math.isclose(
+        value, limit, rel_tol=_LIMIT_REL_TOL, abs_tol=abs_tol if limit == 0.0 else 0.0
+    ):
+        return False
     return value > limit
 
 
@@ -3900,20 +3946,61 @@ def _bounded_message(message: str) -> str:
 def _check_limits(
     definition: Definition, limit_value: float, text: str
 ) -> Refusal | str | None:
-    """The limit check of the encode order (R-A2L-DEF.43 … .45).
+    """The limit check of the encode order (R-A2L-DEF.43 … .45, .175, .178).
 
     ``text`` is the final ``<text>`` of the message (the echoed operator text
     for the limit value, the stored display text for the written value).
-    Returns a refusal outside the (extended) limits, the at-most-one notice
-    inside the extended limits, or ``None``.
+    Unconditionally enforces ``extended_limits`` whenever declared (whether
+    regular limits are empty, one-sided, or wider), fails closed on non-finite
+    values, and returns a refusal outside the (extended) limits, the at-most-one
+    notice inside the extended limits, or ``None``.
     """
     name_echo = _name_echo_of(definition)
+    float_tol = definition.datatype != "FLOAT32_IEEE" and (
+        definition.datatype == "FLOAT64_IEEE"
+        or definition.conversion_type not in (None, "IDENTICAL")
+    )
+    abs_tol = _LIMIT_REL_TOL * _limit_scale(definition) if float_tol else 0.0
+
+    if definition.extended_limits is not None:
+        extended = definition.extended_limits
+        ebelow = extended.lower is not None and _limit_less(
+            limit_value,
+            extended.lower,
+            definition.datatype,
+            float_tol=float_tol,
+            abs_tol=abs_tol,
+        )
+        eabove = extended.upper is not None and _limit_greater(
+            limit_value,
+            extended.upper,
+            definition.datatype,
+            float_tol=float_tol,
+            abs_tol=abs_tol,
+        )
+        if ebelow or eabove:
+            return Refusal(
+                "A2L-DEF-EXTENDED",
+                _bounded_message(
+                    f"{name_echo}: {text} is outside the extended limits "
+                    f"{extended.lower_text}..{extended.upper_text}"
+                ),
+            )
+
     limits = definition.limits
     below = limits.lower is not None and _limit_less(
-        limit_value, limits.lower, definition.datatype
+        limit_value,
+        limits.lower,
+        definition.datatype,
+        float_tol=float_tol,
+        abs_tol=abs_tol,
     )
     above = limits.upper is not None and _limit_greater(
-        limit_value, limits.upper, definition.datatype
+        limit_value,
+        limits.upper,
+        definition.datatype,
+        float_tol=float_tol,
+        abs_tol=abs_tol,
     )
     if not (below or above):
         return None
@@ -3926,20 +4013,6 @@ def _check_limits(
             ),
         )
     extended = definition.extended_limits
-    ebelow = extended.lower is not None and _limit_less(
-        limit_value, extended.lower, definition.datatype
-    )
-    eabove = extended.upper is not None and _limit_greater(
-        limit_value, extended.upper, definition.datatype
-    )
-    if ebelow or eabove:
-        return Refusal(
-            "A2L-DEF-EXTENDED",
-            _bounded_message(
-                f"{name_echo}: {text} is outside the extended limits "
-                f"{extended.lower_text}..{extended.upper_text}"
-            ),
-        )
     return _bounded_message(
         f"{name_echo}: {text} is outside the limits {limits.lower_text}.."
         f"{limits.upper_text} and inside the extended limits "
@@ -4054,27 +4127,38 @@ def _reverse_table_form(
     )
 
 
-def _encode_number(
-    definition: Definition, a2l_data: dict, value: float
-) -> bytes | Refusal:
-    """The encode direction (R-A2L-DEF.41, .42, .131) through the shared
-    inverse table when present, then the frozen scalar byte packing."""
+def _encode_number_with_meta(
+    definition: Definition,
+    a2l_data: dict,
+    value: float,
+    *,
+    round_to_nearest: bool = False,
+) -> tuple[bytes, bool, tuple[str, ...]] | Refusal:
+    """The encode direction (R-A2L-DEF.41, .42, .131, .176, .177) through the
+    shared inverse table when present, then the frozen scalar byte packing."""
     name_echo = _name_echo_of(definition)
     method_name = (
         "NO_COMPU_METHOD" if definition.kind == "enum" else definition.method_name
     )
     conversion_type = definition.conversion_type
     table_form = definition._table_form
+    encode_notices: list[str] = []
+    was_raw_rounded = False
+    compu_tabs = a2l_data.get("compu_tabs_by_name") or {}
+
     if conversion_type in ("TAB_INTP", "TAB_NOINTP") and isinstance(
         table_form, _TabForm
     ):
-        raw_value, reason, _flag = _reverse_table_form(
+        raw_value, reason, flag = _reverse_table_form(
             table_form, value, conversion_type == "TAB_INTP"
         )
         if raw_value is None:
             return Refusal("A2L-DEF-ENCODE", f"{name_echo}: {reason}")
+        if round_to_nearest and flag:
+            encode_notices.append(_bounded_message(f"{name_echo}: {flag}"))
         value = raw_value
         conversion_type = "IDENTICAL"
+
     method_table: dict = {}
     if method_name is not None and method_name != "NO_COMPU_METHOD":
         method_table = {
@@ -4085,26 +4169,84 @@ def _encode_number(
                 "compu_tab_ref": definition.compu_tab_ref,
             }
         }
+
+    pack_method_name = method_name
+    pack_method_table = method_table
+    pack_value = value
+
+    if (
+        round_to_nearest
+        and definition.kind == "number"
+        and definition.datatype in _COUNT_DATATYPES
+    ):
+        method_entry = method_table.get(method_name) if method_name else None
+        try:
+            inv_raw, conv_err, conv_flags = _invert_physical_to_raw(
+                float(value), method_entry, compu_tabs
+            )
+        except OverflowError:
+            return Refusal(
+                "A2L-DEF-ENCODE", f"{name_echo}: the converted raw value is not finite"
+            )
+        if conv_err is not None or inv_raw is None:
+            return Refusal(
+                "A2L-DEF-ENCODE", f"{name_echo}: {conv_err or 'conversion failed'}"
+            )
+        if not math.isfinite(inv_raw):
+            return Refusal(
+                "A2L-DEF-ENCODE", f"{name_echo}: the converted raw value is not finite"
+            )
+        for flag in conv_flags:
+            if flag:
+                encode_notices.append(_bounded_message(f"{name_echo}: {flag}"))
+        nearest = round(inv_raw)
+        if not math.isclose(inv_raw, nearest, rel_tol=0.0, abs_tol=1e-6):
+            was_raw_rounded = True
+        pack_value = float(nearest)
+        pack_method_name = "NO_COMPU_METHOD"
+        pack_method_table = {}
+
     tag = {
         "char_type": None,
         "matrix_dim": None,
         "datatype": definition.datatype,
         "length": definition.byte_length,
         "effective_byte_order": definition.byte_order,
-        "compu_method_name": method_name,
+        "compu_method_name": pack_method_name,
         "lower_limit": None,
         "upper_limit": None,
     }
-    raw, reason, _flags = encode_physical_to_raw_bytes(
-        tag,
-        value,
-        method_table,
-        a2l_data.get("compu_tabs_by_name") or {},
-        None,
-    )
+    try:
+        raw, reason, flags = encode_physical_to_raw_bytes(
+            tag,
+            pack_value,
+            pack_method_table,
+            compu_tabs,
+            None,
+        )
+    except OverflowError:
+        return Refusal(
+            "A2L-DEF-ENCODE", f"{name_echo}: the converted raw value is not finite"
+        )
     if reason is not None:
         return Refusal("A2L-DEF-ENCODE", f"{name_echo}: {reason}")
-    return bytes(raw)
+    if round_to_nearest and flags:
+        for flag in flags:
+            if flag:
+                msg = _bounded_message(f"{name_echo}: {flag}")
+                if msg not in encode_notices:
+                    encode_notices.append(msg)
+    return bytes(raw), was_raw_rounded, tuple(encode_notices)
+
+
+def _encode_number(
+    definition: Definition, a2l_data: dict, value: float
+) -> bytes | Refusal:
+    """Backward-compatible default-mode wrapper around :func:`_encode_number_with_meta`."""
+    outcome = _encode_number_with_meta(definition, a2l_data, value, round_to_nearest=False)
+    if isinstance(outcome, Refusal):
+        return outcome
+    return outcome[0]
 
 
 def _merge_bit_mask(
@@ -4785,6 +4927,8 @@ def encode_definition(
     a2l_data: dict,
     text: str,
     image: Mapping[int, int],
+    *,
+    round_to_nearest: bool = False,
 ) -> Encoded | Refusal:
     """Encode an operator's text into the bytes of the definition's whole span
     (I-2; the encode order of R-A2L-DEF.40 … .57, .138, .152).
@@ -4858,9 +5002,12 @@ def encode_definition(
     if isinstance(limits_outcome, Refusal):
         return limits_outcome
 
-    data = _encode_number(definition, a2l_data, limit_value)
-    if isinstance(data, Refusal):
-        return data
+    encoded_num = _encode_number_with_meta(
+        definition, a2l_data, limit_value, round_to_nearest=round_to_nearest
+    )
+    if isinstance(encoded_num, Refusal):
+        return encoded_num
+    data, was_raw_rounded, encode_notices = encoded_num
 
     byte_refusal = _image_span_refusal(definition, image, name_echo)
     if byte_refusal is not None:
@@ -4872,9 +5019,10 @@ def encode_definition(
         if isinstance(data, Refusal):
             return data
 
-    notices: tuple[str, ...] = ()
+    limit_notices: list[str] = []
     if isinstance(limits_outcome, str):
-        notices = (limits_outcome,)
+        limit_notices.append(limits_outcome)
+    round_notices: list[str] = list(encode_notices)
 
     if definition.kind == "number":
         written_image = {definition.address + i: byte for i, byte in enumerate(data)}
@@ -4887,8 +5035,15 @@ def encode_definition(
             )
         p = decoded.value
         stored_text = decoded.text
+        if not math.isfinite(p):
+            return Refusal(
+                "A2L-DEF-PRECISION",
+                f"{name_echo}: {_operator_echo(trimmed)} cannot be stored at the "
+                f"display precision — the nearest stored value is {stored_text}",
+            )
 
-        rejects = False
+        exact_int_loss = False
+        precision_mismatch = False
         if (
             definition.datatype is not None
             and definition.datatype not in _FLOAT_DATATYPES
@@ -4896,23 +5051,36 @@ def encode_definition(
         ):
             exact = _exact_decimal(trimmed)
             if exact is not None and exact != Decimal(int(p)):
-                rejects = True
-        if not rejects and not _agrees_at_display_precision(
+                if definition.datatype in _COUNT_DATATYPES and exact == exact.to_integral_value():
+                    exact_int_loss = True
+                else:
+                    precision_mismatch = True
+        if not exact_int_loss and not precision_mismatch and not _agrees_at_display_precision(
             definition, p, limit_value
         ):
-            rejects = True
-        if rejects:
+            precision_mismatch = True
+
+        if exact_int_loss or (precision_mismatch and not round_to_nearest):
             return Refusal(
                 "A2L-DEF-PRECISION",
                 f"{name_echo}: {_operator_echo(trimmed)} cannot be stored at the "
                 f"display precision — the nearest stored value is {stored_text}",
             )
 
+        if round_to_nearest and (was_raw_rounded or precision_mismatch) and not round_notices:
+            shown = f"{p:.15g}" if was_raw_rounded and stored_text == trimmed else stored_text
+            round_notices.append(
+                _bounded_message(
+                    f"{name_echo}: {_operator_echo(trimmed)} rounded to nearest "
+                    f"stored value {shown}"
+                )
+            )
+
         written_outcome = _check_limits(definition, p, stored_text)
         if isinstance(written_outcome, Refusal):
             return written_outcome
-        if not notices and isinstance(written_outcome, str):
-            notices = (written_outcome,)
+        if not limit_notices and isinstance(written_outcome, str):
+            limit_notices.append(written_outcome)
 
     if definition.shared_with is not None:
         return Refusal(
@@ -4920,7 +5088,7 @@ def encode_definition(
             f"{name_echo}: its bytes at {_fmt_address(definition.address)} "
             f"are shared with {_echo(definition.shared_with)}",
         )
-    return Encoded(definition.address, data, notices)
+    return Encoded(definition.address, data, tuple(limit_notices + round_notices))
 
 
 _SUPPORTED_MONOTONY = frozenset(
@@ -5076,12 +5244,14 @@ def encode_values(
     a2l_data: dict,
     edit: Mapping,
     image: Mapping[int, int],
+    *,
+    round_to_nearest: bool = False,
 ) -> Encoded | Refusal:
     """Encode edited elements and axis points into the object's whole record.
 
     The order is definition refusal, PARSE, decode, positions, edits and
     monotony, with the scalar ``(0,)`` case delegated to
-    :func:`encode_definition` (R-A2L-DEF.122 … .132, .153 … .155).
+    :func:`encode_definition` (R-A2L-DEF.122 … .132, .153 … .155, .176, .177).
     """
     if definition.refusal is not None:
         return definition.refusal
@@ -5097,7 +5267,13 @@ def encode_values(
     ordered = _ordered_edits(definition, edit)
     scalar = definition.kind in ("number", "enum", "text")
     if scalar and len(ordered) == 1 and _scalar_position(ordered[0][0]):
-        return encode_definition(definition, a2l_data, ordered[0][1], image)
+        return encode_definition(
+            definition,
+            a2l_data,
+            ordered[0][1],
+            image,
+            round_to_nearest=round_to_nearest,
+        )
 
     decoded = decode_values(definition, a2l_data, image)
     if isinstance(decoded, Refusal):
@@ -5142,6 +5318,7 @@ def encode_values(
     )
     working_image = {address + offset: byte for offset, byte in enumerate(record)}
     notices: list[str] = []
+    rounding_notice_count = 0
     edited_axes: set[str] = set()
 
     for position, text, axis in validated:
@@ -5181,14 +5358,38 @@ def encode_values(
                 )
 
         element = _element_definition(definition, position)
-        encoded = encode_definition(element, a2l_data, text, working_image)
+        encoded = encode_definition(
+            element,
+            a2l_data,
+            text,
+            working_image,
+            round_to_nearest=round_to_nearest,
+        )
         if isinstance(encoded, Refusal):
             return encoded
         offset = encoded.address - address
         record[offset : offset + len(encoded.data)] = encoded.data
         for index, byte in enumerate(encoded.data):
             working_image[encoded.address + index] = byte
-        notices.extend(encoded.notices)
+        for notice in encoded.notices:
+            is_rounding = (
+                "rounded to nearest stored value" in notice
+                or "not a table value - the write proceeds as" in notice
+            )
+            if is_rounding:
+                rounding_notice_count += 1
+                if rounding_notice_count <= _MAX_ROUNDING_NOTICES:
+                    notices.append(notice)
+            else:
+                notices.append(notice)
+
+    if rounding_notice_count > _MAX_ROUNDING_NOTICES:
+        notices.append(
+            _bounded_message(
+                f"{name_echo}: {rounding_notice_count} value(s) rounded to nearest "
+                f"stored value (showing first {_MAX_ROUNDING_NOTICES})"
+            )
+        )
 
     if not scalar:
         for axis in definition.axes:
