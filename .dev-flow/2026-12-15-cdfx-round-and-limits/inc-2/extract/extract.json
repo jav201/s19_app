@@ -1,0 +1,770 @@
+{
+  "marks": [
+    {
+      "name": "_limit_zero_abs_tol",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 3875,
+      "def": {
+        "qualname": "_limit_zero_abs_tol",
+        "line": 3876,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          }
+        ],
+        "returns": "float"
+      }
+    },
+    {
+      "name": "_limit_less",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 3905,
+      "def": {
+        "qualname": "_limit_less",
+        "line": 3906,
+        "params": [
+          {
+            "name": "value",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "limit",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "datatype",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "float_tol",
+            "type": "bool",
+            "default": "False"
+          },
+          {
+            "name": "abs_tol",
+            "type": "float",
+            "default": "0.0"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "_limit_greater",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 3928,
+      "def": {
+        "qualname": "_limit_greater",
+        "line": 3929,
+        "params": [
+          {
+            "name": "value",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "limit",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "datatype",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "float_tol",
+            "type": "bool",
+            "default": "False"
+          },
+          {
+            "name": "abs_tol",
+            "type": "float",
+            "default": "0.0"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "_check_limits",
+      "reqs": [
+        "R-A2L-DEF.175",
+        "R-A2L-DEF.178"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 3965,
+      "def": {
+        "qualname": "_check_limits",
+        "line": 3966,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "limit_value",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "Refusal | str | None"
+      }
+    },
+    {
+      "name": "_encode_number_with_meta",
+      "reqs": [
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 4179,
+      "def": {
+        "qualname": "_encode_number_with_meta",
+        "line": 4180,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "value",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "round_to_nearest",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "tuple[bytes, bool, tuple[str, ...]] | Refusal"
+      }
+    },
+    {
+      "name": "_encode_number",
+      "reqs": [
+        "R-A2L-DEF.176"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 4292,
+      "def": {
+        "qualname": "_encode_number",
+        "line": 4293,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "value",
+            "type": "float",
+            "default": null
+          }
+        ],
+        "returns": "bytes | Refusal"
+      }
+    },
+    {
+      "name": "encode_definition",
+      "reqs": [
+        "R-A2L-DEF.175",
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177",
+        "R-A2L-DEF.178"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 4976,
+      "def": {
+        "qualname": "encode_definition",
+        "line": 4977,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "image",
+            "type": "Mapping[int, int]",
+            "default": null
+          },
+          {
+            "name": "round_to_nearest",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "Encoded | Refusal"
+      }
+    },
+    {
+      "name": "encode_values",
+      "reqs": [
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 5305,
+      "def": {
+        "qualname": "encode_values",
+        "line": 5306,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "edit",
+            "type": "Mapping",
+            "default": null
+          },
+          {
+            "name": "image",
+            "type": "Mapping[int, int]",
+            "default": null
+          },
+          {
+            "name": "round_to_nearest",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "Encoded | Refusal"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "_limit_zero_abs_tol",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "float",
+        "names": [
+          "abs_tol"
+        ],
+        "raw": "float abs_tol"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-0) `LINEAR (0.3, 100.0)` -> `1e-10`; `LINEAR (6.48, 0.0)` with `0..DBL_MAX` -> `0.0`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes the zero-bound float round-trip `abs_tol` strictly from the conversion's offset at physical `0.0` (`_LIMIT_REL_TOL * abs(b)` for `LINEAR` with finite non-zero `b`, or `_LIMIT_REL_TOL * scale` from `RAT_FUNC` constant term `c`; `0.0` for `NO_COMPU_METHOD`, `IDENTICAL`, `TAB_VERB`, `TAB_INTP`, or `LINEAR` with `b == 0.0`); never uses opposite-side `limits` or `extended_limits` bounds so `0..FLT_MAX` and `0..DBL_MAX` never blow up `abs_tol` (E5 F-11)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_limit_zero_abs_tol"
+    },
+    {
+      "name": "_limit_less",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "limit",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "datatype",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "float_tol",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "abs_tol",
+          "default": "0.0"
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "is_below"
+        ],
+        "raw": "bool is_below"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-1) `FLOAT64_IEEE` `float_tol=True` value `-1000.0000000000001`, limit `-1000.0` -> `False`; `UWORD` `float_tol=True`, `abs_tol=3e-13`, value `-5.55e-17`, limit `0.0` -> `False`; `NaN`/`-inf` -> `True`; `A_UINT64` `float_tol=False` `10**13 - 1` vs `10**13` -> `True`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `True` if `not math.isfinite(value)` (fail closed, E3 F-5); uses float32 packing for `FLOAT32_IEEE`; only when `float_tol` is True (keeping 3-arg external callers strictly unchanged per Q5=A, E5 F-16), returns `False` if `math.isclose(value, limit, rel_tol=1e-12, abs_tol=abs_tol if limit == 0.0 else 0.0)`; stays strict for `IDENTICAL` integer datatypes (E3 F-1, F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_limit_less"
+    },
+    {
+      "name": "_limit_greater",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "limit",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "datatype",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "float_tol",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "abs_tol",
+          "default": "0.0"
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "is_above"
+        ],
+        "raw": "bool is_above"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-2) `FLOAT64_IEEE` `float_tol=True` value `1000.0000000000001`, limit `1000.0` -> `False`; `UWORD` `float_tol=True` value `0.30000000000000004`, limit `0.3` -> `False`; `NaN`/`inf` -> `True`; `A_UINT64` `float_tol=False` `10**13 + 1` vs `10**13` -> `True`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `True` if `not math.isfinite(value)` (fail closed, E3 F-5); uses float32 packing for `FLOAT32_IEEE`; only when `float_tol` is True (keeping 3-arg external callers strictly unchanged per Q5=A, E5 F-16), returns `False` if `math.isclose(value, limit, rel_tol=1e-12, abs_tol=abs_tol if limit == 0.0 else 0.0)`; stays strict for `IDENTICAL` integer datatypes (E3 F-1, F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_limit_greater"
+    },
+    {
+      "name": "_check_limits",
+      "reqs": [
+        "R-A2L-DEF.175",
+        "R-A2L-DEF.178"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "limit_value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "text",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Refusal | str | None",
+        "names": [
+          "outcome"
+        ],
+        "raw": "Refusal | str | None outcome"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-3) `FLOAT64_IEEE` `LINEAR 6.483416969014915`, limits `0..1000`, `1000.0000000000001` -> `None`; `0..DBL_MAX` `-1000000` -> `Refusal(\"A2L-DEF-LIMITS\", ...)`; `TAB_VERB` `0..1e308` `-1` -> `Refusal(\"A2L-DEF-LIMITS\", ...)`; `UWORD` `LINEAR -0.1 + 0.3`, limits `0..0.3`, `-5.55e-17` -> `None`; empty/one-sided/wider regular limits with `extended_limits=(-10, 50)` and `100.0` -> `Refusal(\"A2L-DEF-EXTENDED\", ...)`; empty regular limits with `extended_limits=(-10, 50)` and `25.0` -> `None`; `NaN` with empty `extended_limits` -> `Refusal(\"A2L-DEF-LIMITS\", ...)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes `float_tol = (definition.kind != \"enum\" and definition.conversion_type != \"TAB_VERB\" and definition.datatype != \"FLOAT32_IEEE\" and (definition.datatype == \"FLOAT64_IEEE\" or definition.conversion_type not in (None, \"IDENTICAL\")))` (E5 F-11) and `abs_tol = _limit_zero_abs_tol(definition)` when `float_tol`; fails closed immediately on `not math.isfinite(limit_value)` so empty hand-built `extended_limits` never emit an inside-extended notice (E5 F-13); unconditionally checks `definition.extended_limits` FIRST whenever declared (handling empty, one-sided, and narrower regular limits, E3 F-7), returning `Refusal(\"A2L-DEF-EXTENDED\", ...)` when outside extended bounds; then checks regular `definition.limits`, returning `None` when inside, `Refusal(\"A2L-DEF-LIMITS\", ...)` when outside without extended limits, or the `R-A2L-DEF.44` notice string when outside regular limits and inside extended limits",
+      "volatile": [],
+      "oracle": [],
+      "key": "_check_limits"
+    },
+    {
+      "name": "_encode_number_with_meta",
+      "reqs": [
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "round_to_nearest",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "tuple[bytes, bool, tuple[str, ...]] | Refusal",
+        "names": [
+          "encoded_raw"
+        ],
+        "raw": "tuple[bytes, bool, tuple[str, ...]] | Refusal encoded_raw"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-4) UWORD `LINEAR 3.0` `5000.0`, `round_to_nearest=True` -> `(b'\\x83\\x06', True, ())`; `round_to_nearest=False` -> `Refusal(\"A2L-DEF-ENCODE\", ...)`",
+        "(T-5) UWORD `LINEAR 3.0` `300000.0`, `round_to_nearest=True` -> `Refusal(\"A2L-DEF-ENCODE\", \"... outside the UWORD range\")`; `RAT_FUNC` `1e200` -> `Refusal(\"A2L-DEF-ENCODE\", \"... not finite\")`",
+        "(T-6) `TAB_INTP` off-grid `2.1` (both `_table_form` and `_table_form=None`), `round_to_nearest=True` -> `(raw_bytes_for_2_2, False, (\"C_TAB: the value 2.1 is not a table value - the write proceeds as 2.2\",))`; `enum` (`TAB_VERB`) with `round_to_nearest=True` -> unchanged enum encoding"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "encodes `value` via `_reverse_table_form` (capturing sanitized `_flag` when `round_to_nearest=True`) and frozen `s19_app/tui/a2l.py`; when `round_to_nearest and definition.kind == \"number\" and definition.datatype in _COUNT_DATATYPES` (strictly excluding `enum`/`TAB_VERB` and `None`/unknown datatypes, E3 F-3, F-8), looks up `method = method_table.get(method_name)` and calls frozen `_invert_physical_to_raw` wrapped in `except OverflowError:` (E3 F-8), returning `Refusal(\"A2L-DEF-ENCODE\", ...)` on conversion error or non-finite raw, rounding non-integral raw via `round()` (half-to-even) with `was_raw_rounded=True`, and packing via frozen `encode_physical_to_raw_bytes` with `IDENTICAL` (preserving `lo <= round(raw) <= hi` range and length gates); also wraps `encode_physical_to_raw_bytes` in `except OverflowError:` and collects any conversion flags returned when `round_to_nearest=True` (handling hand-built `_table_form=None` `TAB_INTP`, E3 F-8); returns `(bytes, was_raw_rounded, encode_notices)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_encode_number_with_meta"
+    },
+    {
+      "name": "_encode_number",
+      "reqs": [
+        "R-A2L-DEF.176"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "value",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bytes | Refusal",
+        "names": [
+          "raw_bytes"
+        ],
+        "raw": "bytes | Refusal raw_bytes"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-7) UWORD `LINEAR 3.0` `5000.0` -> `Refusal(\"A2L-DEF-ENCODE\", ...)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "backward-compatible wrapper delegating to `_encode_number_with_meta(definition, a2l_data, value, round_to_nearest=False)` and returning bytes or `Refusal`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_encode_number"
+    },
+    {
+      "name": "encode_definition",
+      "reqs": [
+        "R-A2L-DEF.175",
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177",
+        "R-A2L-DEF.178"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "text",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "image",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "round_to_nearest",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "Encoded | Refusal",
+        "names": [
+          "encoded"
+        ],
+        "raw": "Encoded | Refusal encoded"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-8) UWORD `LINEAR 3.0` empty limits `\"5000\"`, `round_to_nearest=True` -> `Encoded` with raw `1667` and notice `\"C_U16_X3: 5000 rounded to nearest stored value 5001\"`; limits `0..5000` + `EXTENDED_LIMITS 0..5010` emits BOTH rounding notice and `R-A2L-DEF.44` notice",
+        "(T-9) `TAB_INTP` `\"2.1\"`, `round_to_nearest=True` -> `Encoded` with notice naming `2.2`; `A_UINT64` `\"9007199254740993\"` with `round_to_nearest=True` -> `Refusal(\"A2L-DEF-PRECISION\", ...)`; `UBYTE` `LINEAR 1e308` `\"1.6e308\"` (`p=inf`) -> `Refusal(\"A2L-DEF-PRECISION\", ...)`",
+        "(T-10) `FLOAT64_IEEE` `LINEAR 6.483416969014915` limits `0.0..1000.0` `\"1000.0\"`, `round_to_nearest=False` -> `Encoded` with zero notices"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds keyword-only `round_to_nearest: bool = False`; calls `_encode_number_with_meta`; tracks `limit_notices` separately from `round_notices` so post-rounding `R-A2L-DEF.44` extended-limit notices are never clobbered (E3 F-6); always refuses `A2L-DEF-PRECISION` when `not math.isfinite(p)` (E3 F-5) or when `definition.datatype in _COUNT_DATATYPES` with `conversion_type in (None, \"IDENTICAL\")` and `_exact_decimal(trimmed)` differs from `Decimal(int(p))` either as an exact integer or by `> 0.5` (protecting `A_UINT64`/`A_INT64 > 2^53` for both exact and fractional inputs, E3 F-2, E5 F-15); when `round_to_nearest=True`, converts display-precision mismatch and `was_raw_rounded` into a `_bounded_message` notice using `_operator_echo(trimmed)` and `stored_text` (or `f\"{p:.15g}\"` if `stored_text == trimmed` or `display_text(definition, limit_value) == stored_text` on coarse formats like `%.0`, E3 F-10, E5 F-14), deduplicated against any `TAB_INTP` notice; preserves all refusals unchanged when `round_to_nearest=False`",
+      "volatile": [],
+      "oracle": [],
+      "key": "encode_definition"
+    },
+    {
+      "name": "encode_values",
+      "reqs": [
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[object, str]",
+          "name": "edit",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "image",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "round_to_nearest",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "Encoded | Refusal",
+        "names": [
+          "encoded"
+        ],
+        "raw": "Encoded | Refusal encoded"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-11) `VAL_BLK` UWORD `LINEAR 3.0` 25 non-integral elements, `round_to_nearest=True` -> `Encoded` writing all 25 nearest raws with 11 notices (first 10 individual + 1 summary naming 25)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds keyword-only `round_to_nearest: bool = False` and forwards it to `encode_definition` on both the scalar fast path and the multi-element / `STD_AXIS` loop; bounds rounding notices (`_MAX_ROUNDING_NOTICES = 10`) by retaining the first 10 individual rounding notices plus 1 folded summary notice `<name>: <total> value(s) rounded to nearest stored value (showing first 10)` when more than 10 elements round (E3 F-4), while preserving axis monotony and span checks unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "encode_values"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "_check_limits",
+      "callee": "_limit_greater",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:4023",
+        "s19_app/tui/a2l_definition.py:4047"
+      ]
+    },
+    {
+      "caller": "_check_limits",
+      "callee": "_limit_less",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:4016",
+        "s19_app/tui/a2l_definition.py:4040"
+      ]
+    },
+    {
+      "caller": "_check_limits",
+      "callee": "_limit_zero_abs_tol",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:3988"
+      ]
+    },
+    {
+      "caller": "_encode_number",
+      "callee": "_encode_number_with_meta",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:4297"
+      ]
+    },
+    {
+      "caller": "encode_definition",
+      "callee": "_check_limits",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:5053",
+        "s19_app/tui/a2l_definition.py:5142"
+      ]
+    },
+    {
+      "caller": "encode_definition",
+      "callee": "_encode_number_with_meta",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:5057"
+      ]
+    },
+    {
+      "caller": "encode_values",
+      "callee": "encode_definition",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:5334",
+        "s19_app/tui/a2l_definition.py:5425"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "encode_definition": [
+      "s19_app/tui/definition_sheet.py:452",
+      "s19_app/tui/services/cdfx_import_service.py:759",
+      "s19_app/tui/services/cdfx_import_service.py:774",
+      "s19_app/tui/services/change_service.py:1381",
+      "s19_app/tui/services/full_calibration_compare_service.py:1244"
+    ],
+    "encode_values": [
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:285",
+      "s19_app/tui/services/cdfx_import_service.py:816",
+      "s19_app/tui/services/full_calibration_compare_service.py:1273"
+    ],
+    "_limit_greater": [
+      "s19_app/tui/services/cdfx_import_service.py:1536",
+      "s19_app/tui/services/cdfx_import_service.py:533",
+      "s19_app/tui/services/cdfx_import_service.py:559"
+    ],
+    "_limit_less": [
+      "s19_app/tui/services/cdfx_import_service.py:1534",
+      "s19_app/tui/services/cdfx_import_service.py:526",
+      "s19_app/tui/services/cdfx_import_service.py:557"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/a2l_definition.py:5305",
+      "msg": "`edit`: graph `Mapping[object, str]` vs code `Mapping`"
+    }
+  ],
+  "parse_failures": []
+}
