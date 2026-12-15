@@ -3726,20 +3726,54 @@ def test_r_a2l_def_175_1_float64_and_converted_limits_tolerate_roundtrip_ulp(tmp
         _cm("CM_Z_INT", "LINEAR", "-0.1", "0.3", fmt='"%.3"'),
         _cm("CM_Z_F64", "LINEAR", "0.3", "100.0", fmt='"%.6"'),
         _cm("CM_TINY", "LINEAR", "1e-11", "0.0", fmt='"%.14"'),
-        _val("C_F64", "0x1000", "RL_F64", "CM_F64", "0.0", "1000.0"),
+        *_enum_blocks("CM_ENUM_BIG", "VT_BIG", "2", '-1 "NEG"', '1 "POS"'),
+        *_enum_blocks("CM_ENUM_U64", "VT_U64", "2", '0 "ZERO"', '10000000000001 "OVER"'),
+        _val("C_F64", "0x1000", "RL_F64", "CM_F64", "-1000.0", "1000.0"),
         _val("C_P1", "0x1010", "RL_U16", "CM_P1", "0.0", "0.3"),
         _val("C_Z_INT", "0x1020", "RL_U16", "CM_Z_INT", "0.0", "0.3"),
         _val("C_Z_F64", "0x1030", "RL_F64", "CM_Z_F64", "0.0", "1000.0"),
         _val("C_TINY", "0x1040", "RL_F64", "CM_TINY", "0.0", "1e-10"),
         _val("C_U64", "0x1050", "RL_U64", "NO_COMPU_METHOD", "0", "10000000000000"),
+        _val("C_DBLMAX", "0x1060", "RL_F64", "NO_COMPU_METHOD", "0.0", "1.7976931348623157e+308"),
+        _val("C_FLTMAX", "0x1070", "RL_F64", "NO_COMPU_METHOD", "0.0", "3.4028234663852886e+38", "EXTENDED_LIMITS 0.0 3.4028234663852886e+38"),
+        _val("C_ENUM_BIG", "0x1080", "RL_S16", "CM_ENUM_BIG", "0", "1e308"),
+        _val("C_ENUM_U64", "0x1088", "RL_U64", "CM_ENUM_U64", "0", "10000000000000"),
+        _val("C_F32", "0x1090", "RL_F32", "CM_F64", "0.0", "1000.0"),
         byte_order="MSB_LAST",
     )
 
     d_f64 = describe_definition("C_F64", a2l)
     r_f64 = encode_definition(d_f64, a2l, "1000.0", _img(0x1000, bytes(8)))
     assert isinstance(r_f64, Encoded) and r_f64.notices == (), r_f64
+    r_f64_lo = encode_definition(d_f64, a2l, "-1000.0", _img(0x1000, bytes(8)))
+    assert isinstance(r_f64_lo, Encoded) and r_f64_lo.notices == (), r_f64_lo
     r_over = encode_definition(d_f64, a2l, "1000.001", _img(0x1000, bytes(8)))
     assert isinstance(r_over, Refusal) and r_over.code == "A2L-DEF-LIMITS", r_over
+
+    # E5 F-11: large upper limits (0..DBL_MAX, 0..FLT_MAX) and TAB_VERB enums never bypass LOWER_LIMIT 0
+    d_dbl = describe_definition("C_DBLMAX", a2l)
+    r_dbl_neg = encode_definition(d_dbl, a2l, "-1000000", _img(0x1060, bytes(8)))
+    assert isinstance(r_dbl_neg, Refusal) and r_dbl_neg.code == "A2L-DEF-LIMITS", r_dbl_neg
+    d_flt = describe_definition("C_FLTMAX", a2l)
+    r_flt_neg = encode_definition(d_flt, a2l, "-1000000", _img(0x1070, bytes(8)))
+    assert isinstance(r_flt_neg, Refusal) and r_flt_neg.code == "A2L-DEF-EXTENDED", r_flt_neg
+    d_ebig = describe_definition("C_ENUM_BIG", a2l)
+    r_ebig = encode_definition(d_ebig, a2l, "NEG", _img(0x1080, bytes(2)))
+    assert isinstance(r_ebig, Refusal) and r_ebig.code == "A2L-DEF-LIMITS", r_ebig
+    d_eu64 = describe_definition("C_ENUM_U64", a2l)
+    r_eu64 = encode_definition(d_eu64, a2l, "OVER", _img(0x1088, bytes(8)))
+    assert isinstance(r_eu64, Refusal) and r_eu64.code == "A2L-DEF-LIMITS", r_eu64
+
+    # E5 F-11: narrow regular + wide extended keeps zero-bound strict when offset b == 0
+    d_tiny = describe_definition("C_TINY", a2l)
+    d_tiny_ext = dc_replace(d_tiny, extended_limits=Limits(0.0, 1000.0, "0.0", "1000.0"))
+    r_tiny_ext = encode_definition(d_tiny_ext, a2l, "-5e-10", _img(0x1040, bytes(8)))
+    assert isinstance(r_tiny_ext, Refusal) and r_tiny_ext.code == "A2L-DEF-EXTENDED", r_tiny_ext
+
+    # FLOAT32_IEEE stays on float32 packing; 3-arg _limit_greater stays strict (E5 F-16)
+    assert _limit_greater(1000.0 + 1e-10, 1000.0, "FLOAT32_IEEE", float_tol=True) is False
+    assert _limit_greater(1000.0 + 1e-3, 1000.0, "FLOAT32_IEEE", float_tol=True) is True
+    assert _limit_greater(1000.0 + 5e-13, 1000.0, "FLOAT64_IEEE") is True
 
     d_p1 = describe_definition("C_P1", a2l)
     r_p1 = encode_definition(d_p1, a2l, "0.3", _img(0x1010, bytes(2)))
@@ -3753,8 +3787,6 @@ def test_r_a2l_def_175_1_float64_and_converted_limits_tolerate_roundtrip_ulp(tmp
     r_z_f64 = encode_definition(d_z_f64, a2l, "0.0", _img(0x1030, bytes(8)))
     assert isinstance(r_z_f64, Encoded), r_z_f64
 
-    # Small range 0.0..1e-10 keeps proportional abs_tol (~1e-22), rejecting -1e-12
-    d_tiny = describe_definition("C_TINY", a2l)
     r_tiny_bad = encode_definition(d_tiny, a2l, "-1e-12", _img(0x1040, bytes(8)))
     assert isinstance(r_tiny_bad, Refusal) and r_tiny_bad.code == "A2L-DEF-LIMITS", r_tiny_bad
 
@@ -3763,11 +3795,15 @@ def test_r_a2l_def_175_1_float64_and_converted_limits_tolerate_roundtrip_ulp(tmp
     r_u64 = encode_definition(d_u64, a2l, "10000000000001", _img(0x1050, bytes(8)))
     assert isinstance(r_u64, Refusal) and r_u64.code == "A2L-DEF-LIMITS", r_u64
 
-    # Non-finite values fail closed in _limit_less, _limit_greater, _check_limits
-    assert _limit_less(float("nan"), 0.0, "FLOAT64_IEEE", float_tol=True) is True
-    assert _limit_greater(float("nan"), 1000.0, "FLOAT64_IEEE", float_tol=True) is True
+    # Non-finite values (NaN, +inf, -inf) fail closed even with empty hand-built extended_limits (E5 F-13)
+    for bad_f in (float("nan"), float("inf"), float("-inf")):
+        assert _limit_less(bad_f, 0.0, "FLOAT64_IEEE", float_tol=True) is True
+        assert _limit_greater(bad_f, 1000.0, "FLOAT64_IEEE", float_tol=True) is True
     nan_res = _check_limits(d_f64, float("nan"), "nan")
     assert isinstance(nan_res, Refusal) and nan_res.code == "A2L-DEF-LIMITS", nan_res
+    d_empty_ext = dc_replace(d_f64, extended_limits=Limits(None, None, "", ""))
+    nan_empty_ext = _check_limits(d_empty_ext, float("nan"), "nan")
+    assert isinstance(nan_empty_ext, Refusal) and nan_empty_ext.code == "A2L-DEF-LIMITS", nan_empty_ext
     d_ext = dc_replace(d_f64, extended_limits=Limits(0.0, 2000.0, "0.0", "2000.0"))
     nan_ext = _check_limits(d_ext, float("nan"), "nan")
     assert isinstance(nan_ext, Refusal) and nan_ext.code == "A2L-DEF-EXTENDED", nan_ext
@@ -3837,13 +3873,20 @@ def test_r_a2l_def_176_1_round_to_nearest_integer_raw_and_notices(tmp_path):
     r_en_frac = encode_definition(d_enum_frac, a2l, "FRAC", _img(0x2060, bytes(2)), round_to_nearest=True)
     assert isinstance(r_en_frac, Refusal) and r_en_frac.code == "A2L-DEF-ENCODE"
 
-    # 6. FORMAT %.0 sub-unit rounding shows distinct stored value (0.999, not '1 to 1')
+    # 6. FORMAT %.0 sub-unit rounding shows distinct stored value even for '1.0', '+1', '0.35' (E5 F-14)
     d_fine = describe_definition("C_FINE", a2l)
-    r_fine = encode_definition(d_fine, a2l, "1", _img(0x2040, bytes(2)), round_to_nearest=True)
-    assert isinstance(r_fine, Encoded) and struct.unpack("<H", r_fine.data)[0] == 333
-    assert len(r_fine.notices) == 1 and "0.999" in r_fine.notices[0], r_fine.notices
+    for spelling, want_raw, want_txt in (("1", 333, "0.999"), ("1.0", 333, "0.999"), ("+1", 333, "0.999"), ("0.35", 117, "0.351")):
+        r_fine = encode_definition(d_fine, a2l, spelling, _img(0x2040, bytes(2)), round_to_nearest=True)
+        assert isinstance(r_fine, Encoded) and struct.unpack("<H", r_fine.data)[0] == want_raw
+        assert len(r_fine.notices) == 1 and want_txt in r_fine.notices[0], (spelling, r_fine.notices)
 
-    # 7. Long numeric input is echo-sanitized and bounded (R-A2L-DEF.151)
+    # 7. Half-to-even tie breaking (0.5->0, 1.5->2, 2.5->2, 3.5->4) (E5 F-17)
+    d_id = dc_replace(d_x3, method_name="NO_COMPU_METHOD", conversion_type=None, coeffs_linear=None)
+    for inp, want in (("0.5", 0), ("1.5", 2), ("2.5", 2), ("3.5", 4)):
+        r_tie = encode_definition(d_id, a2l, inp, _img(0x2000, bytes(2)), round_to_nearest=True)
+        assert isinstance(r_tie, Encoded) and struct.unpack("<H", r_tie.data)[0] == want and r_tie.notices
+
+    # 8. Long numeric input is echo-sanitized and bounded (R-A2L-DEF.151)
     r_long = encode_definition(d_x3, a2l, "0" * 5000 + "5000", _img(0x2000, bytes(2)), round_to_nearest=True)
     assert isinstance(r_long, Encoded) and len(r_long.notices) == 1
     assert len(r_long.notices[0]) <= 1024 and "5001" in r_long.notices[0], r_long.notices
@@ -3861,7 +3904,11 @@ def test_r_a2l_def_176_2_round_to_nearest_multi_element_values_and_notice_cap(tm
         "      FNC_VALUES 2 UWORD COLUMN_DIR DIRECT\n"
         "    /end RECORD_LAYOUT",
         _cm("CM_X3", "LINEAR", "3.0", "0.0", fmt='"%.0"'),
+        _cm("CM_TABI", "TAB_INTP", fmt='"%.2"', ref="TB_I"),
+        _ctab("TB_I", "TAB_INTP", "10 1.0", "20 3.0", "30 6.0"),
+        _val("C_SCAL", "0x2F00", "RL_U16", "CM_X3", "0", "6000"),
         _char("C_BLK", "VAL_BLK", "0x3000", "RL_U16", "CM_X3", "0", "6000", "MATRIX_DIM 25"),
+        _char("C_TAB_BLK", "VAL_BLK", "0x3080", "RL_U16", "CM_TABI", "0", "10", "MATRIX_DIM 15"),
         _char(
             "C_CRV",
             "CURVE",
@@ -3875,14 +3922,28 @@ def test_r_a2l_def_176_2_round_to_nearest_multi_element_values_and_notice_cap(tm
         byte_order="MSB_LAST",
     )
 
+    # Scalar fast-path forwarding in encode_values (E5 F-17)
+    d_scal = describe_definition("C_SCAL", a2l)
+    r_sc_def = encode_values(d_scal, a2l, {(0,): "5000"}, _img(0x2F00, bytes(2)))
+    assert isinstance(r_sc_def, Refusal) and r_sc_def.code == "A2L-DEF-ENCODE"
+    r_sc_rnd = encode_values(d_scal, a2l, {(0,): "5000"}, _img(0x2F00, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_sc_rnd, Encoded) and struct.unpack("<H", r_sc_rnd.data)[0] == 1667 and r_sc_rnd.notices
+
     d_blk = describe_definition("C_BLK", a2l)
     img_blk = _img(0x3000, bytes(50))
     edit_25 = {(i,): "5000" for i in range(25)}
+    r_blk_def = encode_values(d_blk, a2l, edit_25, img_blk)
+    assert isinstance(r_blk_def, Refusal) and r_blk_def.code == "A2L-DEF-ENCODE"
     r_blk = encode_values(d_blk, a2l, edit_25, img_blk, round_to_nearest=True)
     assert isinstance(r_blk, Encoded), r_blk
     assert struct.unpack("<25H", r_blk.data) == (1667,) * 25
     assert len(r_blk.notices) == 11, r_blk.notices
     assert "25 value(s) rounded" in r_blk.notices[-1] and "showing first 10" in r_blk.notices[-1]
+
+    # TAB_INTP multi-element notice cap (E5 F-17)
+    d_tblk = describe_definition("C_TAB_BLK", a2l)
+    r_tblk = encode_values(d_tblk, a2l, {(i,): "2.1" for i in range(15)}, _img(0x3080, bytes(30)), round_to_nearest=True)
+    assert isinstance(r_tblk, Encoded) and len(r_tblk.notices) == 11 and "15 value(s) rounded" in r_tblk.notices[-1]
 
     # CURVE with STD_AXIS rounds both axis points and values while preserving monotony
     d_crv = describe_definition("C_CRV", a2l)
@@ -3897,6 +3958,8 @@ def test_r_a2l_def_176_2_round_to_nearest_multi_element_values_and_notice_cap(tm
     assert isinstance(r_crv, Encoded), r_crv
     assert struct.unpack("<6H", r_crv.data) == (10, 21, 31, 3, 7, 10)
     assert len(r_crv.notices) == 6, r_crv.notices
+    r_mono = encode_values(d_crv, a2l, {("X", 0): "31", ("X", 1): "30"}, img_crv, round_to_nearest=True)
+    assert isinstance(r_mono, Refusal) and r_mono.code == "A2L-DEF-MONOTONY", r_mono
 
 
 def test_r_a2l_def_177_1_round_to_nearest_precision_tab_intp_and_guards(tmp_path):
@@ -3910,6 +3973,7 @@ def test_r_a2l_def_177_1_round_to_nearest_precision_tab_intp_and_guards(tmp_path
     a2l = _inline(
         tmp_path,
         "    /begin RECORD_LAYOUT RL_U64\n      FNC_VALUES 1 A_UINT64 ROW_DIR DIRECT\n    /end RECORD_LAYOUT",
+        "    /begin RECORD_LAYOUT RL_I64\n      FNC_VALUES 1 A_INT64 ROW_DIR DIRECT\n    /end RECORD_LAYOUT",
         _cm("CM_TABI", "TAB_INTP", fmt='"%.2"', ref="TB_I"),
         _ctab("TB_I", "TAB_INTP", "10 1.0", "20 3.0", "30 6.0"),
         _cm("CM_TABN", "TAB_NOINTP", fmt='"%.2"', ref="TB_N"),
@@ -3920,11 +3984,21 @@ def test_r_a2l_def_177_1_round_to_nearest_precision_tab_intp_and_guards(tmp_path
         _val("C_TABN", "0x4010", "RL_U16", "CM_TABN", "0.0", "10.0"),
         _val("C_EXT", "0x4020", "RL_U16", "CM_X3", "0", "5000", "EXTENDED_LIMITS 0 5010"),
         _val("C_U64", "0x4030", "RL_U64", "NO_COMPU_METHOD", "0", "18446744073709551615"),
+        _val("C_I64", "0x4050", "RL_I64", "NO_COMPU_METHOD", "-9223372036854775808", "9223372036854775807"),
         _val("C_HUGE", "0x4040", "RL_U8", "CM_HUGE", "0", "1e309"),
+        _val("C_U16_ID", "0x4060", "RL_U16", "NO_COMPU_METHOD", "0", "65535"),
         byte_order="MSB_LAST",
     )
 
-    # 1. TAB_INTP off-grid 2.1: default refuses A2L-DEF-PRECISION; round_to_nearest accepts with notice naming 2.2
+    # 1. Pure display-precision mismatch (was_raw_rounded=False, precision_mismatch=True) (E5 F-12)
+    d_id = describe_definition("C_U16_ID", a2l)
+    r_pm_def = encode_definition(d_id, a2l, "1.0000001", _img(0x4060, bytes(2)))
+    assert isinstance(r_pm_def, Refusal) and r_pm_def.code == "A2L-DEF-PRECISION", r_pm_def
+    r_pm_rnd = encode_definition(d_id, a2l, "1.0000001", _img(0x4060, bytes(2)), round_to_nearest=True)
+    assert isinstance(r_pm_rnd, Encoded) and struct.unpack("<H", r_pm_rnd.data)[0] == 1
+    assert len(r_pm_rnd.notices) == 1 and "rounded to nearest stored value 1" in r_pm_rnd.notices[0], r_pm_rnd.notices
+
+    # 2. TAB_INTP off-grid 2.1: default refuses A2L-DEF-PRECISION; round_to_nearest accepts with notice naming 2.2
     d_ti = describe_definition("C_TABI", a2l)
     r_ti_def = encode_definition(d_ti, a2l, "2.1", _img(0x4000, bytes(2)))
     assert isinstance(r_ti_def, Refusal) and r_ti_def.code == "A2L-DEF-PRECISION"
@@ -3937,25 +4011,28 @@ def test_r_a2l_def_177_1_round_to_nearest_precision_tab_intp_and_guards(tmp_path
     r_ti_nf = encode_definition(d_ti_noform, a2l, "2.1", _img(0x4000, bytes(2)), round_to_nearest=True)
     assert isinstance(r_ti_nf, Encoded) and any("2.2" in n for n in r_ti_nf.notices), r_ti_nf.notices
 
-    # 2. TAB_NOINTP off-grid still refuses
+    # 3. TAB_NOINTP off-grid still refuses
     d_tn = describe_definition("C_TABN", a2l)
     r_tn = encode_definition(d_tn, a2l, "2.1", _img(0x4010, bytes(2)), round_to_nearest=True)
     assert isinstance(r_tn, Refusal) and r_tn.code == "A2L-DEF-ENCODE"
 
-    # 3. Post-rounding R-A2L-DEF.44 extended-limit notice is NOT clobbered by rounding notice
+    # 4. Post-rounding R-A2L-DEF.44 extended-limit notice is NOT clobbered by rounding notice
     d_ext = describe_definition("C_EXT", a2l)
     r_ext = encode_definition(d_ext, a2l, "5000", _img(0x4020, bytes(2)), round_to_nearest=True)
     assert isinstance(r_ext, Encoded) and struct.unpack("<H", r_ext.data)[0] == 1667
     assert any("rounded" in n and "5001" in n for n in r_ext.notices), r_ext.notices
     assert any("outside the limits 0..5000 and inside the extended limits 0..5010" in n for n in r_ext.notices), r_ext.notices
 
-    # 4. Exact A_UINT64 integers > 2^53 still refuse A2L-DEF-PRECISION (no silent 64-bit corruption)
+    # 5. Exact & fractional A_UINT64 / A_INT64 > 2^53 precision loss still refuses (E3 F-2, E5 F-15)
     d_u64 = describe_definition("C_U64", a2l)
-    for big in ("9007199254740993", "18446744073709550000"):
+    for big in ("9007199254740993", "18446744073709550000", "18446744073709550000.1", "9007199254740995.1"):
         r_big = encode_definition(d_u64, a2l, big, _img(0x4030, bytes(8)), round_to_nearest=True)
         assert isinstance(r_big, Refusal) and r_big.code == "A2L-DEF-PRECISION", (big, r_big)
+    d_i64 = describe_definition("C_I64", a2l)
+    r_i64 = encode_definition(d_i64, a2l, "-9007199254740993", _img(0x4050, bytes(8)), round_to_nearest=True)
+    assert isinstance(r_i64, Refusal) and r_i64.code == "A2L-DEF-PRECISION", r_i64
 
-    # 5. Non-finite decoded value (inf) after rounding refuses A2L-DEF-PRECISION
+    # 6. Non-finite decoded value (inf) after rounding refuses A2L-DEF-PRECISION
     d_huge = dc_replace(describe_definition("C_HUGE", a2l), limits=Limits(None, None, "", ""))
     r_huge = encode_definition(d_huge, a2l, "1.6e308", _img(0x4040, bytes(1)), round_to_nearest=True)
     assert isinstance(r_huge, Refusal) and r_huge.code == "A2L-DEF-PRECISION", r_huge

@@ -3872,19 +3872,33 @@ _LIMIT_REL_TOL = 1e-12
 _MAX_ROUNDING_NOTICES = 10
 
 
-def _limit_scale(definition: Definition) -> float:
-    """Positive finite scale of ``definition`` for zero-bound float tolerance (R-A2L-DEF.175)."""
-    candidates = [
-        definition.limits.lower,
-        definition.limits.upper,
-        definition.extended_limits.lower if definition.extended_limits is not None else None,
-        definition.extended_limits.upper if definition.extended_limits is not None else None,
-        definition.coeffs_linear[1]
-        if definition.coeffs_linear is not None and len(definition.coeffs_linear) > 1
-        else None,
-    ]
-    finite = [abs(x) for x in candidates if x is not None and math.isfinite(x) and x != 0.0]
-    return max(finite) if finite else 1.0
+def _limit_zero_abs_tol(definition: Definition) -> float:
+    """Zero-bound float round-trip tolerance derived strictly from conversion
+    offset at physical 0.0 (never from opposite-side limits; R-A2L-DEF.175, E5 F-11)."""
+    ctype = definition.conversion_type
+    if ctype == "LINEAR":
+        coeffs = definition.coeffs_linear
+        if coeffs is not None and len(coeffs) > 1 and coeffs[1] is not None:
+            b = float(coeffs[1])
+            if math.isfinite(b) and b != 0.0:
+                return _LIMIT_REL_TOL * abs(b)
+        return 0.0
+    if ctype == "RAT_FUNC":
+        coeffs = definition.coeffs
+        if coeffs is not None and len(coeffs) >= 6:
+            _, b, c, _, e, f = (float(x) if x is not None else 0.0 for x in coeffs[:6])
+            if math.isfinite(c) and c != 0.0:
+                denom = (b - e * (c / f)) if (math.isfinite(f) and f != 0.0) else b
+                if math.isfinite(denom) and denom != 0.0:
+                    scale = abs(c / denom)
+                elif math.isfinite(b) and b != 0.0:
+                    scale = abs(c / b)
+                else:
+                    scale = abs(c)
+                if math.isfinite(scale) and scale > 0.0:
+                    return _LIMIT_REL_TOL * scale
+        return 0.0
+    return 0.0
 
 
 def _limit_less(
@@ -3895,13 +3909,14 @@ def _limit_less(
     float_tol: bool = False,
     abs_tol: float = 0.0,
 ) -> bool:
-    """``value < limit``, packed as FLOAT32 for FLOAT32_IEEE, with optional float64
-    round-trip ULP tolerance (R-A2L-DEF.175; fails closed on non-finite values)."""
+    """``value < limit``, packed as FLOAT32 for FLOAT32_IEEE, with opt-in float64
+    round-trip ULP tolerance when ``float_tol=True`` (R-A2L-DEF.175, E5 F-16;
+    fails closed on non-finite values)."""
     if not math.isfinite(value):
         return True
     if datatype == "FLOAT32_IEEE":
         return _pack_float32(value) < _pack_float32(limit)
-    if (datatype == "FLOAT64_IEEE" or float_tol) and math.isclose(
+    if float_tol and math.isclose(
         value, limit, rel_tol=_LIMIT_REL_TOL, abs_tol=abs_tol if limit == 0.0 else 0.0
     ):
         return False
@@ -3916,13 +3931,14 @@ def _limit_greater(
     float_tol: bool = False,
     abs_tol: float = 0.0,
 ) -> bool:
-    """``value > limit``, packed as FLOAT32 for FLOAT32_IEEE, with optional float64
-    round-trip ULP tolerance (R-A2L-DEF.175; fails closed on non-finite values)."""
+    """``value > limit``, packed as FLOAT32 for FLOAT32_IEEE, with opt-in float64
+    round-trip ULP tolerance when ``float_tol=True`` (R-A2L-DEF.175, E5 F-16;
+    fails closed on non-finite values)."""
     if not math.isfinite(value):
         return True
     if datatype == "FLOAT32_IEEE":
         return _pack_float32(value) > _pack_float32(limit)
-    if (datatype == "FLOAT64_IEEE" or float_tol) and math.isclose(
+    if float_tol and math.isclose(
         value, limit, rel_tol=_LIMIT_REL_TOL, abs_tol=abs_tol if limit == 0.0 else 0.0
     ):
         return False
@@ -3956,11 +3972,40 @@ def _check_limits(
     notice inside the extended limits, or ``None``.
     """
     name_echo = _name_echo_of(definition)
-    float_tol = definition.datatype != "FLOAT32_IEEE" and (
-        definition.datatype == "FLOAT64_IEEE"
-        or definition.conversion_type not in (None, "IDENTICAL")
+    float_tol = (
+        definition.kind != "enum"
+        and definition.conversion_type != "TAB_VERB"
+        and definition.datatype != "FLOAT32_IEEE"
+        and (
+            definition.datatype == "FLOAT64_IEEE"
+            or definition.conversion_type not in (None, "IDENTICAL")
+        )
     )
-    abs_tol = _LIMIT_REL_TOL * _limit_scale(definition) if float_tol else 0.0
+    abs_tol = _limit_zero_abs_tol(definition) if float_tol else 0.0
+
+    if not math.isfinite(limit_value):
+        if definition.extended_limits is not None and (
+            definition.extended_limits.lower is not None
+            or definition.extended_limits.upper is not None
+        ):
+            ext = definition.extended_limits
+            return Refusal(
+                "A2L-DEF-EXTENDED",
+                _bounded_message(
+                    f"{name_echo}: {text} is outside the extended limits "
+                    f"{ext.lower_text}..{ext.upper_text}"
+                ),
+            )
+        if definition.limits.lower is not None or definition.limits.upper is not None:
+            lim = definition.limits
+            return Refusal(
+                "A2L-DEF-LIMITS",
+                _bounded_message(
+                    f"{name_echo}: {text} is outside the limits "
+                    f"{lim.lower_text}..{lim.upper_text}"
+                ),
+            )
+        return None
 
     if definition.extended_limits is not None:
         extended = definition.extended_limits
@@ -5051,7 +5096,10 @@ def encode_definition(
         ):
             exact = _exact_decimal(trimmed)
             if exact is not None and exact != Decimal(int(p)):
-                if definition.datatype in _COUNT_DATATYPES and exact == exact.to_integral_value():
+                if definition.datatype in _COUNT_DATATYPES and (
+                    exact == exact.to_integral_value()
+                    or abs(exact - Decimal(int(p))) > Decimal("0.5")
+                ):
                     exact_int_loss = True
                 else:
                     precision_mismatch = True
@@ -5068,7 +5116,15 @@ def encode_definition(
             )
 
         if round_to_nearest and (was_raw_rounded or precision_mismatch) and not round_notices:
-            shown = f"{p:.15g}" if was_raw_rounded and stored_text == trimmed else stored_text
+            shown = (
+                f"{p:.15g}"
+                if was_raw_rounded
+                and (
+                    stored_text == trimmed
+                    or display_text(definition, limit_value) == stored_text
+                )
+                else stored_text
+            )
             round_notices.append(
                 _bounded_message(
                     f"{name_echo}: {_operator_echo(trimmed)} rounded to nearest "

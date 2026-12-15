@@ -33,8 +33,14 @@ ANCHORS = [
     (
         "R-A2L-DEF.175/2",
         TARGET,
-        "    abs_tol = _LIMIT_REL_TOL * _limit_scale(definition) if float_tol else 0.0\n",
+        "    abs_tol = _limit_zero_abs_tol(definition) if float_tol else 0.0\n",
         "    abs_tol = 0.0\n",
+    ),
+    (
+        "R-A2L-DEF.175/3",
+        TARGET,
+        "        definition.kind != \"enum\"\n        and definition.conversion_type != \"TAB_VERB\"\n",
+        "        True\n",
     ),
     (
         "R-A2L-DEF.176/1",
@@ -49,15 +55,21 @@ ANCHORS = [
         "_MAX_ROUNDING_NOTICES = 1000\n",
     ),
     (
+        "R-A2L-DEF.176/3",
+        TARGET,
+        "        return encode_definition(\n            definition,\n            a2l_data,\n            ordered[0][1],\n            image,\n            round_to_nearest=round_to_nearest,\n        )\n",
+        "        return encode_definition(\n            definition,\n            a2l_data,\n            ordered[0][1],\n            image,\n            round_to_nearest=False,\n        )\n",
+    ),
+    (
         "R-A2L-DEF.177/1",
         TARGET,
         "        if round_to_nearest and (was_raw_rounded or precision_mismatch) and not round_notices:\n",
-        "        if False:\n",
+        "        if round_to_nearest and was_raw_rounded and not round_notices:\n",
     ),
     (
         "R-A2L-DEF.177/2",
         TARGET,
-        "                if definition.datatype in _COUNT_DATATYPES and exact == exact.to_integral_value():\n                    exact_int_loss = True\n",
+        "                if definition.datatype in _COUNT_DATATYPES and (\n                    exact == exact.to_integral_value()\n                    or abs(exact - Decimal(int(p))) > Decimal(\"0.5\")\n                ):\n                    exact_int_loss = True\n",
         "                if False:\n                    exact_int_loss = True\n",
     ),
     (
