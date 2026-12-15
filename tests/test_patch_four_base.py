@@ -955,3 +955,121 @@ def test_r_pe_v2_22_c7_purity_and_zero_new_raw_hex_literals():
                 for lit in hex_re.findall(node.value):
                     assert lit.lower() in allowed, f"Forbidden new raw hex {lit!r} in {rel}"
 
+
+# ===========================================================================
+# Track 3 inc-3 — Pure C-7 Multi-Byte Raw Target Packer (R-PE-V2.30..31)
+# ===========================================================================
+
+
+def test_r_pe_v2_30_pure_raw_packer_kinds_endian_slices_and_purity():
+    """R-PE-V2.30/1: All 6 payload kinds in LE and BE produce exact wire bytes, canonical 0x address,
+    word_hex, 16-byte WAS/NOW slices, 0 Textual imports, and 0 raw hex colour literals."""
+    from s19_app.tui import patch_raw_packer as prp
+
+    # C-7 purity & 0 raw hex literals (including comments!)
+    source = Path("s19_app/tui/patch_raw_packer.py").read_text(encoding="utf-8")
+    assert not re.search(r"#[0-9a-fA-F]{6}\b", source), "Raw hex literal found in patch_raw_packer.py"
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                assert not alias.name.startswith("textual")
+        elif isinstance(node, ast.ImportFrom):
+            assert not (node.module or "").startswith("textual")
+
+    mem = {0x1000 + i: i for i in range(32)}
+
+    # 1. raw (spaced & continuous, canonical address from decimal & hex)
+    r_raw = prp.pack_raw_target("0x1000", "de ad be ef", "raw", "little", mem)
+    assert r_raw.ok and r_raw.address == 0x1000 and r_raw.address_text == "0x1000"
+    assert r_raw.packed == (0xDE, 0xAD, 0xBE, 0xEF) and r_raw.bytes_hex == "DE AD BE EF"
+    assert r_raw.in_image_count == 4 and r_raw.out_of_range is False
+    assert "0x1000" in r_raw.was_slice.plain and "DE AD BE EF" in r_raw.now_slice.plain
+    r_dec_addr = prp.pack_raw_target("4096", "0xCAFE", "raw", "little", mem)
+    assert r_dec_addr.ok and r_dec_addr.address_text == "0x1000" and r_dec_addr.bytes_hex == "CA FE"
+
+    # 2. u8
+    r_u8 = prp.pack_raw_target("0x1000", "255", "u8", "little", mem)
+    assert r_u8.ok and r_u8.bytes_hex == "FF" and r_u8.word_hex == ""
+
+    # 3. u16 LE vs BE (decimal and 0x logical word)
+    r_u16_le = prp.pack_raw_target("0x1000", "500", "u16", "little", mem)
+    r_u16_be = prp.pack_raw_target("0x1000", "500", "u16", "big", mem)
+    assert r_u16_le.ok and r_u16_le.bytes_hex == "F4 01" and r_u16_le.word_hex == "0x01F4"
+    assert r_u16_be.ok and r_u16_be.bytes_hex == "01 F4" and r_u16_be.word_hex == "0x01F4"
+    r_u16_hx = prp.pack_raw_target("0x1000", "0x1F4", "u16", "little", mem)
+    assert r_u16_hx.ok and r_u16_hx.bytes_hex == "F4 01"
+
+    # 4. u32 LE vs BE
+    r_u32_le = prp.pack_raw_target("0x1000", "0x12345678", "u32", "little", mem)
+    r_u32_be = prp.pack_raw_target("0x1000", "0x12345678", "u32", "big", mem)
+    assert r_u32_le.ok and r_u32_le.bytes_hex == "78 56 34 12" and r_u32_le.word_hex == "0x12345678"
+    assert r_u32_be.ok and r_u32_be.bytes_hex == "12 34 56 78" and r_u32_be.word_hex == "0x12345678"
+
+    # 5. f32 LE vs BE + -0.0 and finite subnormal 0x00000001
+    r_f32_le = prp.pack_raw_target("0x1000", "1.5", "f32", "little", mem)
+    r_f32_be = prp.pack_raw_target("0x1000", "1.5", "f32", "big", mem)
+    assert r_f32_le.ok and r_f32_le.bytes_hex == "00 00 C0 3F" and r_f32_le.word_hex == "0x3FC00000"
+    assert r_f32_be.ok and r_f32_be.bytes_hex == "3F C0 00 00" and r_f32_be.word_hex == "0x3FC00000"
+    assert prp.pack_raw_target("0x1000", "-0.0", "f32", "little", mem).ok
+    assert prp.pack_raw_target("0x1000", "0x00000001", "f32", "little", mem).ok
+
+    # 6. utf8 preserving intentional spaces
+    r_utf = prp.pack_raw_target("0x1000", " A1 ", "utf8", "little", mem)
+    assert r_utf.ok and r_utf.bytes_hex == "20 41 31 20"
+
+    # Reload helper
+    assert prp.format_raw_entry_reload(0x1000, (0xDE, 0xAD, 0xBE, 0xEF)) == ("0x1000", "DE AD BE EF")
+
+
+def test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range():
+    """R-PE-V2.31/1: Fail-closed refusal on all 6 hostile classes plus out-of-range flagging."""
+    from s19_app.tui import patch_raw_packer as prp
+
+    mem = {0x1000 + i: i for i in range(16)}
+
+    # 1. Invalid / non-ASCII / overflowing addresses & 32-bit span end overflow (F-5)
+    for bad_addr in ("", "-1", "0xZZ", "0x100000000", "\uff11\uff10", "0x" + "F" * 40):
+        res = prp.pack_raw_target(bad_addr, "AA", "raw", "little", mem)
+        assert not res.ok and res.error is not None, (bad_addr, res)
+    res_span = prp.pack_raw_target("0xFFFFFFFE", "DE AD BE EF", "raw", "little", mem)
+    assert not res_span.ok and res_span.error is not None
+
+    # 2. Malformed / odd-nibble / comma hex in raw
+    for bad_raw in ("", "ABC", "DE,AD", "GG", "0x123", "\uff11\uff12"):
+        res = prp.pack_raw_target("0x1000", bad_raw, "raw", "little", mem)
+        assert not res.ok and res.error is not None, (bad_raw, res)
+
+    # 3. Out-of-range / non-ASCII integers
+    for kind, bad_int in (
+        ("u8", "256"), ("u8", "-1"), ("u16", "70000"), ("u32", "0x100000000"), ("u16", "\uff11\uff12")
+    ):
+        res = prp.pack_raw_target("0x1000", bad_int, kind, "little", mem)
+        assert not res.ok and res.error is not None, (kind, bad_int, res)
+
+    # 4. Non-finite / overflowing f32 and non-finite 0x IEEE754 patterns (F-5)
+    for bad_f32 in ("nan", "inf", "-inf", "1e39", "-1e39", "0x7FC00000", "0x7F800000", "0xFF800000", "\uff11.5"):
+        res = prp.pack_raw_target("0x1000", bad_f32, "f32", "little", mem)
+        assert not res.ok and res.error is not None, (bad_f32, res)
+
+    # 5. Empty / control-char / DEL / lone surrogate utf8
+    for bad_utf in ("", "a\tb", "a\nb", "a\x00b", "a\x7fb", "a\x85b", "bad\ud800"):
+        res = prp.pack_raw_target("0x1000", bad_utf, "utf8", "little", mem)
+        assert not res.ok and res.error is not None, (bad_utf, res)
+
+    # 6. Payload cap (>256 bytes) & bad kind/endian & C-17 scrubbed error
+    res_big = prp.pack_raw_target("0x1000", "AA " * 257, "raw", "little", mem)
+    assert not res_big.ok and res_big.error is not None
+    res_big_utf = prp.pack_raw_target("0x1000", "A" * 257, "utf8", "little", mem)
+    assert not res_big_utf.ok and res_big_utf.error is not None
+    res_kind = prp.pack_raw_target("0x1000", "AA", "i64", "little", mem)
+    assert not res_kind.ok and res_kind.error is not None
+    res_mark = prp.pack_raw_target("[red]bad[/red]\x1b[31m", "AA", "raw", "little", mem)
+    assert not res_mark.ok and res_mark.error is not None and "\x1b" not in res_mark.error
+
+    # Out-of-range flag on valid address outside loaded image
+    res_oor = prp.pack_raw_target("0x9000", "DE AD", "raw", "little", mem)
+    assert res_oor.ok and res_oor.out_of_range is True and res_oor.in_image_count == 0
+    assert "--" in res_oor.was_slice.plain
+
+

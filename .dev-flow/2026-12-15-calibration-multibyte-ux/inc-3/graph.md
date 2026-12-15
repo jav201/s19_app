@@ -213,6 +213,14 @@ func: calls `super()._on_a2l_parameter_picker_view_changed(event)`, checks curre
 examples: (T-31) loading A2L after S19 transitions top canvas automatically back to `#patch_sheet`
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
 
+PatchEditorPanel.hide_save_prompt
+req: R-PE-V2.35
+in: self
+out: None
+func: temporarily clears `_raw_focus_armed` around `super().hide_save_prompt()` so post-save-back focus returns to `#patch_editor_panel` (never trapping global single-key bindings like `s` inside `#patch_raw_addr_input`), then restores `_raw_focus_armed` in `finally`
+examples: (T-32) save-back completion in S19-only mode focuses `#patch_editor_panel` rather than `#patch_raw_addr_input`, leaving `s` Save project reachable
+module: s19_app/tui/screens_directionb/patch_editor/panel.py
+
 ## Edges
 
 LayoutMixin.compose ──▶ RawTargetPane.compose
@@ -261,3 +269,5 @@ PatchEditorPanel.set_image_mem_map ──▶ PatchEditorPanel._sync_raw_target_m
 when: image unload updates top canvas mode
 PatchEditorPanel._on_a2l_parameter_picker_view_changed ──▶ PatchEditorPanel._sync_raw_target_mode
 when: A2L load or unload updates top canvas mode
+PatchEditorPanel.hide_save_prompt ──▶ PatchEditorPanel.primary_focus_target
+when: closing save-back prompt restores non-Input focus in S19-only mode

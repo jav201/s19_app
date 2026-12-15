@@ -1031,8 +1031,8 @@ def test_r_pe_v2_23_direct_focus_landing_and_post_load_rehome(tmp_path: Path) ->
     assert direct_focus == "patch_sheet_body", f"Direct landing failed: {direct_focus}"
     assert fallback_after_direct is None, fallback_after_direct
     assert row1 == row0 + 1, (row0, row1)
-    assert after_alt_r == "patch_entry_address_input", after_alt_r
-    assert raw_override_focus == "patch_entry_address_input", raw_override_focus
+    assert after_alt_r == "patch_raw_addr_input", after_alt_r
+    assert raw_override_focus == "patch_raw_addr_input", raw_override_focus
 
 
 def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> None:
@@ -1190,7 +1190,7 @@ def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> 
         assert tok in hints_painted, f"Missing {tok} in painted pipeline hints: {hints_painted!r}"
     assert val_logs, "Alt+V did not dispatch Validate"
     assert saved_count >= 1, "Alt+J did not save JSON"
-    assert raw_focused == "patch_entry_address_input", raw_focused
+    assert raw_focused == "patch_raw_addr_input", raw_focused
     assert tab_after_val == "patch_win_json", f"Alt+V yanked tab: {tab_after_val}"
     assert tab_after_apply == "patch_win_json", f"Alt+A yanked tab: {tab_after_apply}"
     assert saveback_shown is True
@@ -1386,10 +1386,12 @@ def test_r_pe_v2_27_inspector_and_saveback_enter_submit(tmp_path: Path) -> None:
             for _ in range(6):
                 await pilot.pause(0.02)
             panel = app.query_one("#patch_editor_panel")
-            # Toggle into Inspector raw form via Alt+R
-            await pilot.press("alt+r")
-            for _ in range(6):
+            # Open Inspector tab directly and focus Inspector address input (inc-3 F-4)
+            panel.query_one("#patch_tab_inspector", Button).press()
+            for _ in range(4):
                 await pilot.pause(0.02)
+            panel.query_one("#patch_entry_address_input", Input).focus()
+            await pilot.pause(0.02)
             # 1) Enter in address advances focus to bytes
             await pilot.press(*list("0x1000"), "enter")
             await pilot.pause(0.03)
@@ -1674,5 +1676,329 @@ def test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow(tmp_path: Path) -> N
     assert post118 is True and no_ov118 is True, (post118, no_ov118)
     assert sc118 == 0, sc118
     assert rib118.endswith("_TAIL_MARK.json · change"), rib118
+
+
+# ===========================================================================
+# Track 3 inc-3 — Adaptive Top Target Raw / Multi-Byte Packer (R-PE-V2.32..35)
+# ===========================================================================
+
+
+def test_r_pe_v2_32_adaptive_top_target_activation_and_alt_t_e_r(tmp_path: Path) -> None:
+    """R-PE-V2.32/1: Adaptive Top Target activates automatically on S19-only load (0% dead sheet),
+    supports Alt+T kind cycling and Alt+E LE/BE toggling, keeps StagingSheet on empty startup
+    and zero-match A2L filter, toggles via Alt+R, and returns to StagingSheet on fresh A2L attach."""
+    s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            # 1. Empty startup (a2l=False, image=False) -> StagingSheet stays active
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            panel = app.query_one("#patch_editor_panel")
+            sw = panel.query_one("#patch_sheet_switcher")
+            empty_mode = sw.current
+            empty_title = panel.query_one("#patch_sheet_win").border_title
+
+            # 2. Load S19 only on Workspace then switch 6 -> RawTargetPane active (0% dead sheet)
+            await pilot.press("1")
+            await pilot.pause(0.03)
+            await _load_inc2_session(app, pilot, s19_path, None)
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            s19_only_mode = sw.current
+            s19_only_title = panel.query_one("#patch_sheet_win").border_title
+            s19_only_sub = panel.query_one("#patch_sheet_win").border_subtitle or ""
+            s19_only_buttons = list(panel.query_one("#patch_raw_target_pane").query(Button))
+
+            # Alt+T cycles raw -> u8 -> u16; Alt+E toggles LE -> BE with live byte flip
+            await pilot.press(*list("0x1000"), "enter", *list("500"))
+            await pilot.pause(0.03)
+            await pilot.press("alt+t")  # u8
+            await pilot.press("alt+t")  # u16 LE
+            await pilot.pause(0.03)
+            verdict_u16_le = str(panel.query_one("#patch_raw_verdict", Static).render())
+            await pilot.press("alt+e")  # u16 BE
+            await pilot.pause(0.03)
+            verdict_u16_be = str(panel.query_one("#patch_raw_verdict", Static).render())
+
+            # Alt+R toggles back to StagingSheet even with S19-only (F-3), and Alt+R toggles back to Raw
+            await pilot.press("alt+r")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            after_toggle_off = sw.current
+            await pilot.press("alt+r")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            after_toggle_on = sw.current
+
+            # 3. Fresh A2L attach automatically transitions back to StagingSheet
+            app.load_a2l_from_path(a2l_path)
+            for _ in range(100):
+                if panel._sheet.rows and not app._busy.runs:
+                    break
+                await pilot.pause(0.025)
+            for _ in range(6):
+                await pilot.pause(0.02)
+            after_a2l_mode = sw.current
+
+            # Zero-match A2L filter keeps StagingSheet active (NOT RawTargetPane)
+            filt = panel.query_one("#patch_param_filter", Input)
+            filt.value = "__NO_MATCH_ZZZ__"
+            for _ in range(8):
+                await pilot.pause(0.02)
+            zero_match_mode = sw.current
+            return (
+                empty_mode,
+                empty_title,
+                s19_only_mode,
+                s19_only_title,
+                s19_only_sub,
+                len(s19_only_buttons),
+                verdict_u16_le,
+                verdict_u16_be,
+                after_toggle_off,
+                after_toggle_on,
+                after_a2l_mode,
+                zero_match_mode,
+            )
+
+    (
+        empty_mode,
+        empty_title,
+        s19_only_mode,
+        s19_only_title,
+        s19_only_sub,
+        raw_btn_cnt,
+        v_le,
+        v_be,
+        off_mode,
+        on_mode,
+        a2l_mode,
+        zero_mode,
+    ) = asyncio.run(_drive())
+    assert empty_mode == "patch_sheet" and empty_title == "STAGING SHEET", (empty_mode, empty_title)
+    assert s19_only_mode == "patch_raw_target_pane" and s19_only_title == "RAW TARGET PACKER", (s19_only_mode, s19_only_title)
+    assert "●" not in s19_only_sub, s19_only_sub
+    assert raw_btn_cnt == 0, raw_btn_cnt
+    assert "F4 01" in v_le and "01 F4" in v_be, (v_le, v_be)
+    assert off_mode == "patch_sheet" and on_mode == "patch_raw_target_pane", (off_mode, on_mode)
+    assert a2l_mode == "patch_sheet", a2l_mode
+    assert zero_mode == "patch_sheet", zero_mode
+
+
+def test_r_pe_v2_33_j_raw_real_key_budget_118x34_and_80x24(tmp_path: Path) -> None:
+    """R-PE-V2.33/1: Real-key Pilot J-Raw (no .focus(), <= 23 keys, <= 2 Tabs) patches 4 bytes
+    end-to-end on disk at both 118x34 and 80x24 with 0% dead sheet."""
+    from s19_app.core import S19File
+
+    async def _run_raw(sub: Path, size: tuple[int, int]) -> tuple[int, int, str, bytes]:
+        sub.mkdir(parents=True, exist_ok=True)
+        s19_path, _, _, _ = _write_inc1_fixture_files(sub)
+        app = S19TuiApp(base_dir=sub)
+        async with app.run_test(size=size) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, None)
+            keys = ["6", *list("0x1000"), "tab", *list("DE AD BE EF"), "enter", "alt+a", "enter"]
+            tab_cnt = sum(1 for k in keys if k == "tab")
+            first_focus = ""
+            for idx, k in enumerate(keys):
+                await pilot.press(k)
+                await pilot.pause(0.03)
+                if idx == 0:
+                    for _ in range(6):
+                        await pilot.pause(0.02)
+                    first_focus = getattr(app.focused, "id", "") or ""
+            for _ in range(15):
+                if app._change_service.last_summary and app._change_service.last_summary.saved_path:
+                    break
+                await pilot.pause(0.03)
+            saved = app._change_service.last_summary.saved_path
+            assert saved is not None and Path(saved).exists(), f"J-Raw did not write patched S19 at {size}"
+            mm = S19File(str(saved)).get_memory_map()
+            got = bytes([mm[0x1000 + i] for i in range(4)])
+            return len(keys), tab_cnt, first_focus, got
+
+    for label, size in (("118x34", (118, 34)), ("80x24", (80, 24))):
+        n_keys, n_tabs, focused_6, got_bytes = asyncio.run(_run_raw(tmp_path / label, size))
+        assert focused_6 == "patch_raw_addr_input", (label, focused_6)
+        assert n_keys <= 23 and n_tabs <= 2, (label, n_keys, n_tabs)
+        assert got_bytes == b"\xde\xad\xbe\xef", (label, got_bytes.hex())
+
+
+def test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit(tmp_path: Path) -> None:
+    """R-PE-V2.34/1: Enter advances address -> value, refuses invalid raw payload with 0 staged entries,
+    stages valid bytes, and Enter on a ledger row reloads into visible RawTargetPane and replaces bytes
+    in place via edit_entry without duplicate-address refusal (F-2, F-6)."""
+    s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            panel = app.query_one("#patch_editor_panel")
+            # Toggle into RawTargetPane via Alt+R
+            await pilot.press("alt+r")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            # 1. Enter in address advances to value
+            await pilot.press(*list("0x1000"), "enter")
+            await pilot.pause(0.03)
+            after_addr_enter = getattr(app.focused, "id", None)
+            # 2. Invalid raw payload stages 0 entries
+            await pilot.press(*list("ZZ"), "enter")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            cnt_invalid = len(app._change_service.document.entries)
+            # 3. Valid raw payload stages 1 entry
+            await pilot.press("ctrl+a", "delete", *list("DE AD BE EF"), "enter")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            cnt_after_add = len(app._change_service.document.entries)
+            first_bytes = tuple(app._change_service.document.entries[0].encoded_bytes)
+            # Toggle back to A2L sheet so RawTargetPane is hidden (F-6 check!)
+            await pilot.press("alt+r")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            assert panel.query_one("#patch_sheet_switcher").current == "patch_sheet"
+            # 4. Press Enter on ledger row 0 -> switches to visible RawTargetPane & focuses value input
+            table = panel.query_one("#patch_doc_entries_table")
+            table.focus()
+            await pilot.pause(0.03)
+            await pilot.press("enter")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            mode_after_row_enter = panel.query_one("#patch_sheet_switcher").current
+            focused_after_row_enter = getattr(app.focused, "id", None)
+            reloaded_addr = panel.query_one("#patch_raw_addr_input", Input).value
+            reloaded_val = panel.query_one("#patch_raw_value_input", Input).value
+            insp_addr = panel.query_one("#patch_entry_address_input", Input).value
+            insp_bytes = panel.query_one("#patch_entry_bytes_input", Input).value
+            # 5. Overwrite reloaded bytes and press Enter -> updates entry in place via edit_entry (F-2)!
+            await pilot.press(*list("CA FE BA BE"), "enter")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            cnt_after_edit = len(app._change_service.document.entries)
+            edited_bytes = tuple(app._change_service.document.entries[0].encoded_bytes)
+            return (
+                after_addr_enter,
+                cnt_invalid,
+                cnt_after_add,
+                first_bytes,
+                mode_after_row_enter,
+                focused_after_row_enter,
+                reloaded_addr,
+                reloaded_val,
+                insp_addr,
+                insp_bytes,
+                cnt_after_edit,
+                edited_bytes,
+            )
+
+    (
+        after_addr,
+        cnt_invalid,
+        cnt_add,
+        first_b,
+        mode_row,
+        foc_row,
+        r_addr,
+        r_val,
+        i_addr,
+        i_bytes,
+        cnt_edit,
+        edit_b,
+    ) = asyncio.run(_drive())
+    assert after_addr == "patch_raw_value_input", after_addr
+    assert cnt_invalid == 0, cnt_invalid
+    assert cnt_add == 1 and first_b == (0xDE, 0xAD, 0xBE, 0xEF), (cnt_add, first_b)
+    assert mode_row == "patch_raw_target_pane" and foc_row == "patch_raw_value_input", (mode_row, foc_row)
+    assert (r_addr, r_val, i_addr, i_bytes) == ("0x1000", "DE AD BE EF", "0x1000", "DE AD BE EF")
+    assert cnt_edit == 1 and edit_b == (0xCA, 0xFE, 0xBA, 0xBE), (cnt_edit, edit_b)
+
+
+def test_r_pe_v2_35_raw_pane_fit_80x24_and_background_load_focus(tmp_path: Path) -> None:
+    """R-PE-V2.35/1: RawTargetPane fits unclipped with 0 overlap inside #patch_sheet_win at 80x24
+    and 118x34, and background image load onto open empty Patch Editor activates RawTargetPane
+    while keeping focus on #patch_editor_panel so single-key 'p' opens Load Project."""
+    from tests.b97_probes import painted_rows
+
+    s19_path, _, _, _ = _write_inc1_fixture_files(tmp_path)
+
+    async def _check_fit(size: tuple[int, int]):
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, None)
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            await pilot.press(*list("0x1000"), "tab", *list("DE AD BE EF"))
+            for _ in range(4):
+                await pilot.pause(0.02)
+            panel = app.query_one("#patch_editor_panel")
+            win = panel.query_one("#patch_sheet_win")
+            pane = panel.query_one("#patch_raw_target_pane")
+            kids = [
+                pane.query_one("#patch_raw_mode_bar"),
+                pane.query_one("#patch_raw_addr_input"),
+                pane.query_one("#patch_raw_value_input"),
+                pane.query_one("#patch_raw_verdict"),
+                pane.query_one("#patch_raw_mem_preview"),
+            ]
+            all_inside = all(
+                win.content_region.contains_region(k.region) and k.region.height >= 1
+                for k in kids
+            )
+            overlaps = [
+                (a.id, b.id)
+                for i, a in enumerate(kids)
+                for b in kids[i + 1:]
+                if a.region.overlaps(b.region)
+            ]
+            mem_painted = "\n".join(painted_rows(app, pane.query_one("#patch_raw_mem_preview")))
+            return all_inside, overlaps, mem_painted
+
+    for size in ((80, 24), (118, 34)):
+        ok_in, ovs, mem_txt = asyncio.run(_check_fit(size))
+        assert ok_in is True and ovs == [], (size, ok_in, ovs)
+        assert "WAS" in mem_txt and "NOW" in mem_txt and "DE AD BE EF" in mem_txt, (size, mem_txt)
+
+    # Background S19 load onto already-open empty Patch Editor (test_b100_focus.py parity, F-1)
+    async def _check_bg_load():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await pilot.pause()
+            app.action_show_screen("patch")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            app.load_from_path(s19_path)
+            for _ in range(100):
+                if app.current_file is not None and not app._busy.runs:
+                    break
+                await pilot.pause(0.025)
+            for _ in range(12):
+                await pilot.pause(0.02)
+            panel = app.query_one("#patch_editor_panel")
+            mode = panel.query_one("#patch_sheet_switcher").current
+            fid = getattr(app.focused, "id", None)
+            # Switch away to Workspace and back via 6 -> now lands directly on #patch_raw_addr_input (F-1)
+            await pilot.press("1")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            fid_after_switch = getattr(app.focused, "id", None)
+            return mode, fid, fid_after_switch
+
+    bg_mode, bg_focus, switch_focus = asyncio.run(_check_bg_load())
+    assert bg_mode == "patch_raw_target_pane", bg_mode
+    assert bg_focus == "patch_editor_panel", f"Background load stole focus: {bg_focus}"
+    assert switch_focus == "patch_raw_addr_input", f"1->6 switch did not focus raw addr: {switch_focus}"
+
 
 

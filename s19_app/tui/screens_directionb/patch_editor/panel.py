@@ -18,7 +18,7 @@ from ....utils import safe_text
 from ..shared import CheckLayout
 from .shared import PatchLayout, _Unset, _UNSET
 from .bench_sheet import ArrayBenchSheet
-from .layout import LayoutMixin
+from .layout import LayoutMixin, RawTargetPane
 from .a2l_picker import A2lPickerMixin
 from .document import DocumentMixin
 from .entries import EntriesMixin
@@ -267,6 +267,9 @@ class PatchEditorPanel(
     _applied_in_ram: bool = False
     _written_to_disk: bool = False
     _raw_target_override: bool = False
+    _raw_target_manual: bool = False
+    _raw_focus_armed: bool = False
+    _had_a2l: bool = False
     _saveback_submitted: bool = False
     _last_stepper_width: int = 0
 
@@ -564,10 +567,13 @@ class PatchEditorPanel(
         self._layout: Optional[PatchLayout] = None
         #: batch-97 LLR-144.7: the document identity the ribbon paints.
         self._identity: Tuple[Optional[str], str] = (None, "change")
-        #: Track 3 inc-2: deterministic lifecycle stepper and raw-target toggle flags.
+        #: Track 3 inc-2/inc-3: deterministic lifecycle stepper and raw-target mode flags.
         self._applied_in_ram: bool = False
         self._written_to_disk: bool = False
         self._raw_target_override: bool = False
+        self._raw_target_manual: bool = False
+        self._raw_focus_armed: bool = False
+        self._had_a2l: bool = False
         self._saveback_submitted: bool = False
         self._last_stepper_width: int = 0
 
@@ -613,24 +619,45 @@ class PatchEditorPanel(
             )
         )
 
+    def _has_a2l_loaded(self) -> bool:
+        sheet = getattr(self, "_sheet", None)
+        picker = getattr(self, "_a2l_picker", None)
+        return bool(
+            (sheet is not None and (sheet.rows or sheet.a2l_data is not None))
+            or (picker is not None and picker.definitions_source is not None)
+        )
+
+    def _raw_target_active(self) -> bool:
+        """True when top canvas should display RawTargetPane (S19-only auto or manual Alt+R)."""
+        if self._raw_target_manual:
+            return bool(self._raw_target_override)
+        return getattr(self, "_mem_map", None) is not None and not self._has_a2l_loaded()
+
     def primary_focus_target(self) -> Widget:
-        """Resolve the active calibration focus landing target inside Patch Editor (R-PE-V2.23)."""
-        if self._raw_target_override:
+        """Resolve the active calibration focus landing target inside Patch Editor (R-PE-V2.23/.33/.35)."""
+        if self._raw_target_active() and self._raw_focus_armed:
             raw_matches = self.query("#patch_raw_addr_input")
             if raw_matches and self._is_focus_candidate(raw_matches.first()):
                 return raw_matches.first()
-            insp_matches = self.query("#patch_entry_address_input")
-            if insp_matches and self._is_focus_candidate(insp_matches.first()):
-                return insp_matches.first()
-        elif getattr(self, "_sheet", None) is not None and self._sheet.rows:
+        elif not self._raw_target_active() and getattr(self, "_sheet", None) is not None and self._sheet.rows:
             body_matches = self.query("#patch_sheet_body")
             if body_matches and self._is_focus_candidate(body_matches.first()):
                 return body_matches.first()
-        else:
-            raw_matches = self.query("#patch_raw_addr_input")
-            if raw_matches and self._is_focus_candidate(raw_matches.first()):
-                return raw_matches.first()
         return self
+
+    def _focus_raw_addr_if_on_panel(self) -> None:
+        """Guarded post-refresh focus onto #patch_raw_addr_input when on_show ran after _land_focus."""
+        if not (self._is_panel_active() and self._raw_target_active() and self._raw_focus_armed):
+            return
+        try:
+            focused = self.screen.focused
+        except Exception:
+            focused = None
+        if focused is not self:
+            return
+        raw_matches = self.query("#patch_raw_addr_input")
+        if raw_matches and self._is_focus_candidate(raw_matches.first()):
+            raw_matches.first().focus()
 
     def _lifecycle_stage(self) -> int:
         """Return deterministic 1..4 stage: Draft, Staged, Applied (RAM), Written (disk)."""
@@ -699,9 +726,27 @@ class PatchEditorPanel(
         self.refresh_lifecycle_stepper()
 
     def _sync_raw_target_mode(self, *, switch_tab: bool = False) -> None:
-        """Extension hook for raw target mode; inc-3 overrides to switch top canvas."""
-        if switch_tab and self._raw_target_override:
-            self._show_tab("patch_tab_inspector")
+        """Drive Adaptive Top Target ContentSwitcher between StagingSheet and RawTargetPane."""
+        if not self.is_mounted:
+            return
+        active = self._raw_target_active()
+        switchers = self.query("#patch_sheet_switcher")
+        if switchers:
+            switchers.first(ContentSwitcher).current = (
+                "patch_raw_target_pane" if active else "patch_sheet"
+            )
+        wins = self.query("#patch_sheet_win")
+        if wins:
+            win = wins.first(Container)
+            if active:
+                win.border_title = "RAW TARGET PACKER"
+                win.border_subtitle = "Alt+T type · Alt+E endian · Enter stage · Alt+R sheet"
+            else:
+                win.border_title = "STAGING SHEET"
+                win.border_subtitle = "enter edit · ↑↓ row · arrays open the bench"
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes:
+            raw_panes.first(RawTargetPane).set_mem_map(self._mem_map)
 
     def action_pipeline_validate(self) -> None:
         """Panel-local Alt+V: validate loaded change document (R-PE-V2.24)."""
@@ -736,19 +781,18 @@ class PatchEditorPanel(
         self.request_action("save_doc")
 
     def action_toggle_raw_target(self) -> None:
-        """Panel-local Alt+R: toggle raw target editing and focus its active control (R-PE-V2.24)."""
+        """Panel-local Alt+R: toggle top canvas between Raw Target Packer and Staging Sheet."""
         if not self._is_panel_active():
             return
-        self._raw_target_override = not self._raw_target_override
-        self._sync_raw_target_mode(switch_tab=True)
-        if self._raw_target_override:
+        target_raw = not self._raw_target_active()
+        self._raw_target_manual = True
+        self._raw_target_override = target_raw
+        self._raw_focus_armed = target_raw
+        self._sync_raw_target_mode()
+        if target_raw:
             raw_inputs = self.query("#patch_raw_addr_input")
-            if raw_inputs and raw_inputs.first().display:
-                raw_inputs.first().focus()
-                return
-            insp_inputs = self.query("#patch_entry_address_input")
-            if insp_inputs:
-                insp_inputs.first(Input).focus()
+            if raw_inputs:
+                raw_inputs.first(Input).focus()
                 return
         else:
             if self._sheet.rows:
@@ -757,6 +801,15 @@ class PatchEditorPanel(
                     bodies.first().focus()
                     return
             self.focus()
+
+    def hide_save_prompt(self) -> None:
+        """Keep post-save-back focus off raw text Inputs so global single-key shortcuts stay reachable."""
+        prev = self._raw_focus_armed
+        self._raw_focus_armed = False
+        try:
+            super().hide_save_prompt()
+        finally:
+            self._raw_focus_armed = prev
 
     def set_change_files(self, names: Sequence[str]) -> None:
         """Populate the change-file dropdown with the patches-folder files.
@@ -917,10 +970,13 @@ class PatchEditorPanel(
         self._mem_map = mem_map
         self._applied_in_ram = False
         self._written_to_disk = False
+        if mem_map is None:
+            self._raw_focus_armed = False
         self._sheet.set_document(self._sheet_entries(self._entry_rows), mem_map)
         if mem_map is None and self.is_mounted:
             self.hide_save_prompt()
             self.hide_before_after_prompt()
+        self._sync_raw_target_mode()
         self.refresh_lifecycle_stepper()
 
     def refresh_entries(
@@ -939,15 +995,35 @@ class PatchEditorPanel(
         skips the sheet's half (R-PE-BENCH.98): the stepped record-stage
         refresh runs it later as :meth:`refresh_sheet_document`.
         """
+        prev_map = self._mem_map
         prev_entries = self._sheet_entries(self._entry_rows)
         super().refresh_entries(rows, mem_map, document)
         new_entries = self._sheet_entries(rows)
         if not new_entries or new_entries != prev_entries:
             self._applied_in_ram = False
             self._written_to_disk = False
+        if not isinstance(mem_map, _Unset):
+            if prev_map is None and self._mem_map is not None:
+                self._raw_focus_armed = not self._is_panel_active()
+            elif self._mem_map is None:
+                self._raw_focus_armed = False
+            self._sync_raw_target_mode()
         if sheet:
             self._sheet.set_document(new_entries, self._mem_map)
         self.refresh_lifecycle_stepper()
+
+    def _on_a2l_parameter_picker_view_changed(
+        self, event: A2LParameterPicker.ViewChanged
+    ) -> None:
+        """Keep Adaptive Top Target in sync when an A2L attaches or unloads (R-PE-V2.32)."""
+        super()._on_a2l_parameter_picker_view_changed(event)
+        has_a2l = self._has_a2l_loaded()
+        if has_a2l and not self._had_a2l:
+            self._raw_target_manual = False
+            self._raw_target_override = False
+            self._raw_focus_armed = False
+        self._had_a2l = has_a2l
+        self._sync_raw_target_mode()
 
     def refresh_sheet_document(self) -> None:
         """The sheet's half of :meth:`refresh_entries`, over the rows and map
@@ -991,6 +1067,10 @@ class PatchEditorPanel(
         self.call_after_refresh(self._apply_layout)
 
     def on_show(self, event: events.Show) -> None:
+        self._sync_raw_target_mode()
+        if self._raw_target_active() and self._is_panel_active():
+            self._raw_focus_armed = True
+            self.call_after_refresh(self._focus_raw_addr_if_on_panel)
         self.call_after_refresh(self._sync_responsive_chrome)
         self.call_after_refresh(self._apply_layout)
 
