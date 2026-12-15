@@ -1,0 +1,1141 @@
+{
+  "marks": [
+    {
+      "name": "load_image_snapshot",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-016",
+        "R-FPLG-017",
+        "R-FPLG-018",
+        "R-FPLG-023"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 734,
+      "def": {
+        "qualname": "load_image_snapshot",
+        "line": 735,
+        "params": [
+          {
+            "name": "path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "max_bytes",
+            "type": "int",
+            "default": "MAX_IMAGE_FILE_BYTES"
+          }
+        ],
+        "returns": "ImageLoadResult"
+      }
+    },
+    {
+      "name": "load_a2l_index",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-027",
+        "R-FPLG-028"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 875,
+      "def": {
+        "qualname": "load_a2l_index",
+        "line": 876,
+        "params": [
+          {
+            "name": "a2l_path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "max_bytes",
+            "type": "int",
+            "default": "MAX_A2L_FILE_BYTES"
+          }
+        ],
+        "returns": "A2LLoadResult"
+      }
+    },
+    {
+      "name": "extract_top_ascii",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-024"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 1072,
+      "def": {
+        "qualname": "extract_top_ascii",
+        "line": 1073,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "min_len",
+            "type": "int",
+            "default": "4"
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "8"
+          }
+        ],
+        "returns": "tuple[TopAsciiString, ...]"
+      }
+    },
+    {
+      "name": "extract_nearby_region",
+      "reqs": [
+        "R-FPLG-025"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 1239,
+      "def": {
+        "qualname": "extract_nearby_region",
+        "line": 1240,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "target_addr",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "target_len",
+            "type": "int",
+            "default": "1"
+          },
+          {
+            "name": "radius",
+            "type": "int",
+            "default": "DEFAULT_NEARBY_RADIUS"
+          },
+          {
+            "name": "rule_line",
+            "type": "int",
+            "default": "0"
+          },
+          {
+            "name": "source_kind",
+            "type": "NearbySourceKind",
+            "default": "'addr'"
+          },
+          {
+            "name": "label",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "a2l_symbol",
+            "type": "A2LEnrichedTag | None",
+            "default": "None"
+          }
+        ],
+        "returns": "NearbyRegion"
+      }
+    },
+    {
+      "name": "build_heatmap_bins",
+      "reqs": [
+        "R-FPLG-022",
+        "R-FPLG-023"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 1318,
+      "def": {
+        "qualname": "build_heatmap_bins",
+        "line": 1319,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "hits",
+            "type": "Sequence[SearchHit]",
+            "default": "()"
+          },
+          {
+            "name": "pinned_addresses",
+            "type": "Sequence[int]",
+            "default": "()"
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": "64"
+          }
+        ],
+        "returns": "tuple[HeatmapBin, ...]"
+      }
+    },
+    {
+      "name": "run_query_list",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-019",
+        "R-FPLG-020",
+        "R-FPLG-021",
+        "R-FPLG-022",
+        "R-FPLG-023",
+        "R-FPLG-025",
+        "R-FPLG-026",
+        "R-FPLG-029",
+        "R-FPLG-030",
+        "R-FPLG-031"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 2135,
+      "def": {
+        "qualname": "run_query_list",
+        "line": 2136,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "query_spec",
+            "type": "QuerySpec",
+            "default": null
+          },
+          {
+            "name": "a2l_index",
+            "type": "A2LIndex | None",
+            "default": "None"
+          },
+          {
+            "name": "radius",
+            "type": "int",
+            "default": "DEFAULT_NEARBY_RADIUS"
+          },
+          {
+            "name": "heatmap_width",
+            "type": "int",
+            "default": "64"
+          },
+          {
+            "name": "max_hits_per_rule",
+            "type": "int",
+            "default": "MAX_HITS_PER_RULE"
+          },
+          {
+            "name": "max_total_hits",
+            "type": "int",
+            "default": "MAX_TOTAL_HITS"
+          },
+          {
+            "name": "max_total_regions",
+            "type": "int",
+            "default": "MAX_TOTAL_NEARBY_REGIONS"
+          }
+        ],
+        "returns": "QueryRunResult"
+      }
+    },
+    {
+      "name": "sanitize_query_label",
+      "reqs": [
+        "R-FPLG-014"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 246,
+      "def": {
+        "qualname": "sanitize_query_label",
+        "line": 247,
+        "params": [
+          {
+            "name": "raw",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "max_len",
+            "type": "int",
+            "default": "MAX_LABEL_LEN"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "check_regex_safety",
+      "reqs": [
+        "R-FPLG-006"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 511,
+      "def": {
+        "qualname": "check_regex_safety",
+        "line": 512,
+        "params": [
+          {
+            "name": "pattern",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "str | None"
+      }
+    },
+    {
+      "name": "parse_query_lines",
+      "reqs": [
+        "R-FPLG-001",
+        "R-FPLG-002",
+        "R-FPLG-003",
+        "R-FPLG-004",
+        "R-FPLG-005",
+        "R-FPLG-006",
+        "R-FPLG-007",
+        "R-FPLG-008",
+        "R-FPLG-009",
+        "R-FPLG-010",
+        "R-FPLG-011",
+        "R-FPLG-012",
+        "R-FPLG-013",
+        "R-FPLG-014"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 905,
+      "def": {
+        "qualname": "parse_query_lines",
+        "line": 906,
+        "params": [
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "QuerySpec"
+      }
+    },
+    {
+      "name": "build_notation_guide",
+      "reqs": [
+        "R-FPLG-015"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 968,
+      "def": {
+        "qualname": "build_notation_guide",
+        "line": 969,
+        "params": [],
+        "returns": "tuple[NotationHint, ...]"
+      }
+    },
+    {
+      "name": "inline_notation_strip",
+      "reqs": [
+        "R-FPLG-015"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 997,
+      "def": {
+        "qualname": "inline_notation_strip",
+        "line": 998,
+        "params": [],
+        "returns": "str"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "sanitize_query_label",
+      "reqs": [
+        "R-FPLG-014"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "raw",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_len",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-1) `sanitize_query_label(\"SW\\x1b]52;c;YQ==\\x07\\x1b[31m\\u202e PN\", max_len=64)` -> `\"SW PN\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips CWE-150 ANSI/OSC/DCS/SOS/PM/APC/CSI/ESC sequences, C0/C1 controls, and Unicode bidirectional override/isolate marks, collapses line breaks to single spaces, strips outer whitespace, and truncates to max(0, max_len)",
+      "volatile": [],
+      "oracle": [],
+      "key": "sanitize_query_label"
+    },
+    {
+      "name": "check_regex_safety",
+      "reqs": [
+        "R-FPLG-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "pattern",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "str?"
+        ],
+        "raw": "str?"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-2) `check_regex_safety(\"(a+)+\")` -> non-None; `check_regex_safety(\"(a|)\"*10)` -> non-None; `check_regex_safety(\".*.{0,16}.{0,16}b\")` -> non-None; `check_regex_safety(\"PN[0-9]{4}\")` -> `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates printable-ASCII-only regex of length `<= MAX_REGEX_LEN` by parsing its AST via `re._parser.parse`; rejects invalid syntax, verbose `(?x)` flag, backreferences, lookarounds, conditional groups, nested quantifiers (including fixed nested multipliers), quantified alternations (`BRANCH` under repeat or parenthesized `|` followed by quantifier ignoring `(?#...)`), repeat counts `> MAX_REGEX_REPEAT` (64), branches with more than 1 wide variable quantifier (unbounded or span `> 16`), branches with more than 4 variable choices (counting both variable quantifiers and sequential `BRANCH` nodes), and branches whose multiplicative choice product exceeds `MAX_REGEX_CHOICE_PRODUCT` (512) or `MAX_REGEX_WIDE_CHOICE_PRODUCT` (4) when a wide quantifier is present; returns None when safe or a sanitized error reason",
+      "volatile": [],
+      "oracle": [],
+      "key": "check_regex_safety"
+    },
+    {
+      "name": "parse_query_lines",
+      "reqs": [
+        "R-FPLG-001",
+        "R-FPLG-002",
+        "R-FPLG-003",
+        "R-FPLG-004",
+        "R-FPLG-005",
+        "R-FPLG-006",
+        "R-FPLG-007",
+        "R-FPLG-008",
+        "R-FPLG-009",
+        "R-FPLG-010",
+        "R-FPLG-011",
+        "R-FPLG-012",
+        "R-FPLG-013",
+        "R-FPLG-014"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "text",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "QuerySpec"
+        ],
+        "raw": "QuerySpec"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-3) multi-line query with `# comment`, `part_number # PN`, `t:A #1`, `g:PN6??5**`, `r!:PL/s`, `h:1A ?? 20`, `0x8008_0000 # cal`, `a:Eng_*` -> `QuerySpec` with 7 valid rules preserving line numbers and 0 errors"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "splits raw query text strictly on `\\r\\n|\\r|\\n` under char/line caps, skips blank and `#` comment lines preserving 1-based line numbers, dispatches Design 1 prefixes (`txt:`/`t:`, `glob:`/`g:`, `re:`/`r:`, `re!:`/`r!:`, `hex:`/`h:`, `addr:`/`0x`/`0X`, `a2l:`/`a:`, default `txt`), splits inline `#` labels before leading-space strip outside explicit `txt:`/`t:`, rejects non-printable-ASCII in `txt`/`glob`/`re`, compiles `glob` into collapsed literal/`?` `glob_segments` capped at 128 chars and 8 stars rejecting `*`-only globs, compiles AST-checked ASCII `re`/`re!`, validates per-token even-length `hex` with `??` wildcards, validates strict unsigned 32-bit `addr`, and records per-line structured errors without aborting valid lines",
+      "volatile": [],
+      "oracle": [],
+      "key": "parse_query_lines"
+    },
+    {
+      "name": "build_notation_guide",
+      "reqs": [
+        "R-FPLG-015"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "tuple[NotationHint,...]"
+        ],
+        "raw": "tuple[NotationHint,...]"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-4) `build_notation_guide()` -> tuple containing entries for `txt`, `glob`, `re`, `re!`, `hex`, `addr`, `a2l`, `comment`, and `label`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns the canonical ordered tuple of NotationHint rows documenting all seven Design 1 query kinds (`txt`, `glob`, `re`, `re!`, `hex`, `addr`, `a2l`) plus comments and inline `# label` syntax with concrete firmware examples",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_notation_guide"
+    },
+    {
+      "name": "inline_notation_strip",
+      "reqs": [
+        "R-FPLG-015"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-5) `inline_notation_strip()` -> single-line string containing `t:`, `g:`, `r:`, `r!:`, `h:`, `0x`, `a:`, `#`, and `?`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds the compact single-row inline notation cheat strip summarizing all seven Design 1 query forms (`txt`, `g:`, `r:`/`r!:`, `h:`, `0x`, `a:`), inline `# label`, and `? Guide`",
+      "volatile": [],
+      "oracle": [],
+      "key": "inline_notation_strip"
+    },
+    {
+      "name": "load_image_snapshot",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-016",
+        "R-FPLG-017",
+        "R-FPLG-018",
+        "R-FPLG-023"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_bytes",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ImageLoadResult"
+        ],
+        "raw": "ImageLoadResult"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-6) valid `.s19` with overlap -> `ImageLoadResult(snapshot=ImageSnapshot(format_name=\"S19\", valid_record_count=..., overlap_addresses=...), error=None)`; symlink, FIFO, binary UTF-8 error, or `>32 MiB` file -> `ImageLoadResult(snapshot=None, error=...)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "opens path with `O_RDONLY | O_NONBLOCK | O_NOFOLLOW` to refuse symlinks and FIFO hangs, verifies regular file and `<= max_bytes` via `fstat` and post-parse identity check (reading `/proc/self/fd/{fd}` on Linux when available), verifies supported extension, parses read-only via `S19File` or `IntelHexFile` catching `(OSError, UnicodeDecodeError, ValueError)`, replays Intel HEX `0x02`/`0x04`/`0x00`/`0x01` records identically to `IntelHexFile` for overlap detection, counts valid records, checksum errors, and integrity notices, sanitizes error samples, builds read-only `MappingProxyType` mem_map, sorted contiguous `ContiguousRun` buffers, `SegmentInfo` share ratios (`byte_count / total_bytes`), and up to 16 head_sample pairs",
+      "volatile": [],
+      "oracle": [],
+      "key": "load_image_snapshot"
+    },
+    {
+      "name": "load_a2l_index",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-027",
+        "R-FPLG-028"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "a2l_path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_bytes",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "A2LLoadResult"
+        ],
+        "raw": "A2LLoadResult"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-7) valid `.a2l` + matching S19 snapshot -> `A2LLoadResult(index=A2LIndex(tags=...), error=None)`; missing or symlink `.a2l` -> `A2LLoadResult(index=None, error=...)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "refuses symlinks, non-regular files, and files `> max_bytes` via `O_NOFOLLOW`/`O_NONBLOCK` + `fstat` + post-parse identity check; lazily imports `s19_app.tui.a2l*` modules, performs read-only `a2l_cache.read_entry` lookup rebuilding `record_layouts_by_name`, `compu_methods_by_name`, and `compu_tabs_by_name` from `sections` on cache hit (degrading any cache `OSError` or miss to `parse_a2l_file` without writing to disk), enriches tags via `enrich_a2l_tags_with_values`, computes true `overlap_conflict` via binary search over `snapshot.overlap_addresses`, normalizes `unit` (`unit` or `compu_method_unit`) and `byte_size` (`None -> 0`), and sanitizes every text field into immutable sorted `A2LEnrichedTag` entries",
+      "volatile": [],
+      "oracle": [],
+      "key": "load_a2l_index"
+    },
+    {
+      "name": "extract_top_ascii",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-024"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "min_len",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "limit",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "tuple[TopAsciiString,...]"
+        ],
+        "raw": "tuple[TopAsciiString,...]"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-8) snapshot containing `b\"BOOT_VER_2026\"` at `0x1000` -> `(TopAsciiString(address=0x1000, text=\"BOOT_VER_2026\", length=13),)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clamps `min_len >= 1` and `limit >= 0`, scans contiguous decoded byte runs for printable ASCII sequences of length `>= min_len`, caps each text at `MAX_TOP_ASCII_LEN` with `length == len(text)`, selects top `limit` entries via `heapq.nlargest` keyed deterministically by `(alphanumeric_score, length, -address)`, and returns sanitized `TopAsciiString` entries",
+      "volatile": [],
+      "oracle": [],
+      "key": "extract_top_ascii"
+    },
+    {
+      "name": "extract_nearby_region",
+      "reqs": [
+        "R-FPLG-025"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "target_addr",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "target_len",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "radius",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "rule_line",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "NearbySourceKind",
+          "name": "source_kind",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[A2LEnrichedTag]",
+          "name": "a2l_symbol",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "NearbyRegion"
+        ],
+        "raw": "NearbyRegion"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-9) target `0x8008` in contiguous range with no overlap -> `NearbyRegion(status=\"OK\", window_start=0x7FE0, ...)`; target `0xFFFFFFFF` -> `window_end == 0x100000000`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clamps radius to `0..MAX_NEARBY_RADIUS` and `target_len >= 1`; classifies full-span `[target_addr, target_addr + target_len)` status (`OVERLAP` via sorted-overlap bisect, `GAP` via `range_in_sorted_ranges` or out-of-32-bit address, else `OK`); aligns `[target_addr - radius, target_addr + min(target_len, MAX_NEARBY_TARGET_DISPLAY_BYTES) + radius)` to 16-byte boundaries within `0..0x100000000` (empty cells when `target_addr` outside 32-bit space); attaches `NearbyByte` cells with safe `hexview._hex_byte_style` (never called on `None`) and theme-neutral `byte_class`",
+      "volatile": [],
+      "oracle": [],
+      "key": "extract_nearby_region"
+    },
+    {
+      "name": "build_heatmap_bins",
+      "reqs": [
+        "R-FPLG-022",
+        "R-FPLG-023"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[SearchHit]",
+          "name": "hits",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[int]",
+          "name": "pinned_addresses",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "tuple[HeatmapBin,...]"
+        ],
+        "raw": "tuple[HeatmapBin,...]"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-10) single-byte snapshot at `0x8000` with 1 hit and 1 pin at `width=16` -> 16 `HeatmapBin` entries with byte, hit, and pin in the exact same non-empty bin"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns empty tuple for zero-byte snapshots; partitions `[min_addr, max_addr]` into `width` clamped to `8..256` half-open proportional bins using `bisect_right` on bin end boundaries so bytes, hits, in-range pins, and overlaps always map to the exact containing bin even for single-byte images, ignoring out-of-range pins cleanly during binning",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_heatmap_bins"
+    },
+    {
+      "name": "run_query_list",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-019",
+        "R-FPLG-020",
+        "R-FPLG-021",
+        "R-FPLG-022",
+        "R-FPLG-023",
+        "R-FPLG-025",
+        "R-FPLG-026",
+        "R-FPLG-029",
+        "R-FPLG-030",
+        "R-FPLG-031"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "QuerySpec",
+          "name": "query_spec",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[A2LIndex]",
+          "name": "a2l_index",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "radius",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "heatmap_width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_hits_per_rule",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_total_hits",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_total_regions",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "QueryRunResult"
+        ],
+        "raw": "QueryRunResult"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-11) mixed query with syntax error + `txt` hit + `hex` wildcard hit + `0x8000` pin + `a:Cal_*` without A2L -> valid hits and nearby card emitted alongside `SYNTAX_ERROR` and `NO_A2L` rule summaries"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "evaluates every line of `query_spec` in order without aborting on syntax errors or missing A2L; executes cross-record ASCII literal, linear non-backtracking glob, bounded-window printable-run regex (skipping zero-length matches, capping `matched_bytes` at 128), and `hex` wildcard searches setting `truncated` only when a hit beyond the cap is dropped; always continues evaluating `addr:` and `a2l:` rules even after hit saturation, capping A2L matches at 50 per rule and total nearby regions at `max_total_regions` (200), building Flash Heatmap bins, and sanitizing all hit previews",
+      "volatile": [],
+      "oracle": [],
+      "key": "run_query_list"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "check_regex_safety",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/query.py:555",
+        "s19_app/folio_plugin/query.py:569"
+      ]
+    },
+    {
+      "caller": "extract_nearby_region",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1174"
+      ]
+    },
+    {
+      "caller": "extract_top_ascii",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1137"
+      ]
+    },
+    {
+      "caller": "load_a2l_index",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1007",
+        "s19_app/folio_plugin/engine.py:1013",
+        "s19_app/folio_plugin/engine.py:1027",
+        "s19_app/folio_plugin/engine.py:1030",
+        "s19_app/folio_plugin/engine.py:1035",
+        "s19_app/folio_plugin/engine.py:1041",
+        "s19_app/folio_plugin/engine.py:1042",
+        "s19_app/folio_plugin/engine.py:1052",
+        "s19_app/folio_plugin/engine.py:384",
+        "s19_app/folio_plugin/engine.py:398",
+        "s19_app/folio_plugin/engine.py:406",
+        "s19_app/folio_plugin/engine.py:414",
+        "s19_app/folio_plugin/engine.py:423",
+        "s19_app/folio_plugin/engine.py:431",
+        "s19_app/folio_plugin/engine.py:439",
+        "s19_app/folio_plugin/engine.py:459",
+        "s19_app/folio_plugin/engine.py:466",
+        "s19_app/folio_plugin/engine.py:478",
+        "s19_app/folio_plugin/engine.py:488",
+        "s19_app/folio_plugin/engine.py:500",
+        "s19_app/folio_plugin/engine.py:521",
+        "s19_app/folio_plugin/engine.py:975"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:384",
+        "s19_app/folio_plugin/engine.py:398",
+        "s19_app/folio_plugin/engine.py:406",
+        "s19_app/folio_plugin/engine.py:414",
+        "s19_app/folio_plugin/engine.py:423",
+        "s19_app/folio_plugin/engine.py:431",
+        "s19_app/folio_plugin/engine.py:439",
+        "s19_app/folio_plugin/engine.py:459",
+        "s19_app/folio_plugin/engine.py:466",
+        "s19_app/folio_plugin/engine.py:478",
+        "s19_app/folio_plugin/engine.py:488",
+        "s19_app/folio_plugin/engine.py:500",
+        "s19_app/folio_plugin/engine.py:521",
+        "s19_app/folio_plugin/engine.py:563",
+        "s19_app/folio_plugin/engine.py:797",
+        "s19_app/folio_plugin/engine.py:830"
+      ]
+    },
+    {
+      "caller": "parse_query_lines",
+      "callee": "check_regex_safety",
+      "sites": [
+        "s19_app/folio_plugin/query.py:713"
+      ]
+    },
+    {
+      "caller": "parse_query_lines",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/query.py:586",
+        "s19_app/folio_plugin/query.py:588",
+        "s19_app/folio_plugin/query.py:589",
+        "s19_app/folio_plugin/query.py:591",
+        "s19_app/folio_plugin/query.py:608",
+        "s19_app/folio_plugin/query.py:618",
+        "s19_app/folio_plugin/query.py:624",
+        "s19_app/folio_plugin/query.py:639",
+        "s19_app/folio_plugin/query.py:687",
+        "s19_app/folio_plugin/query.py:705",
+        "s19_app/folio_plugin/query.py:733",
+        "s19_app/folio_plugin/query.py:768",
+        "s19_app/folio_plugin/query.py:795",
+        "s19_app/folio_plugin/query.py:811",
+        "s19_app/folio_plugin/query.py:839",
+        "s19_app/folio_plugin/query.py:855",
+        "s19_app/folio_plugin/query.py:872"
+      ]
+    },
+    {
+      "caller": "run_query_list",
+      "callee": "build_heatmap_bins",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:2285"
+      ]
+    },
+    {
+      "caller": "run_query_list",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1174",
+        "s19_app/folio_plugin/engine.py:1880",
+        "s19_app/folio_plugin/engine.py:1890",
+        "s19_app/folio_plugin/engine.py:1894",
+        "s19_app/folio_plugin/engine.py:2090",
+        "s19_app/folio_plugin/engine.py:2092",
+        "s19_app/folio_plugin/engine.py:2218",
+        "s19_app/folio_plugin/engine.py:2219",
+        "s19_app/folio_plugin/engine.py:2232"
+      ]
+    }
+  ],
+  "top_level_sites": {},
+  "findings": [
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/query.py:246",
+      "msg": "`max_len`: graph no default vs code default `MAX_LABEL_LEN`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:246",
+      "msg": "graph `None` vs code `str`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:511",
+      "msg": "graph `None` vs code `str | None`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:905",
+      "msg": "graph `None` vs code `QuerySpec`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:968",
+      "msg": "graph `None` vs code `tuple[NotationHint, ...]`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:997",
+      "msg": "graph `None` vs code `str`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:734",
+      "msg": "`max_bytes`: graph no default vs code default `MAX_IMAGE_FILE_BYTES`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:734",
+      "msg": "graph `None` vs code `ImageLoadResult`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:875",
+      "msg": "`max_bytes`: graph no default vs code default `MAX_A2L_FILE_BYTES`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:875",
+      "msg": "graph `None` vs code `A2LLoadResult`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1072",
+      "msg": "`min_len`: graph no default vs code default `4`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1072",
+      "msg": "`limit`: graph no default vs code default `8`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1072",
+      "msg": "graph `None` vs code `tuple[TopAsciiString, ...]`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`target_len`: graph no default vs code default `1`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`radius`: graph no default vs code default `DEFAULT_NEARBY_RADIUS`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`rule_line`: graph no default vs code default `0`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`source_kind`: graph no default vs code default `'addr'`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`label`: graph no default vs code default `''`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`a2l_symbol`: graph no default vs code default `None`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "graph `None` vs code `NearbyRegion`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1318",
+      "msg": "`hits`: graph no default vs code default `()`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1318",
+      "msg": "`pinned_addresses`: graph no default vs code default `()`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1318",
+      "msg": "`width`: graph no default vs code default `64`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1318",
+      "msg": "graph `None` vs code `tuple[HeatmapBin, ...]`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`a2l_index`: graph no default vs code default `None`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`radius`: graph no default vs code default `DEFAULT_NEARBY_RADIUS`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`heatmap_width`: graph no default vs code default `64`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`max_hits_per_rule`: graph no default vs code default `MAX_HITS_PER_RULE`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`max_total_hits`: graph no default vs code default `MAX_TOTAL_HITS`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`max_total_regions`: graph no default vs code default `MAX_TOTAL_NEARBY_REGIONS`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "graph `None` vs code `QueryRunResult`"
+    }
+  ],
+  "parse_failures": []
+}
