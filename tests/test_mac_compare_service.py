@@ -285,3 +285,85 @@ def test_mac_diff_reports_escape_hostile_markdown_and_html_payloads(tmp_path: Pa
     assert "http:\\/\\/evil\\.example" in md_text
     assert "\\|\\[link\\]" in md_text
     assert "```=" not in md_text
+
+
+def test_r_rpt_theme_20_mac_html_calm_dark_filter_details_and_safety(tmp_path: Path) -> None:
+    """R-RPT-THEME.20: MAC HTML renders Calm Dark + print CSS, KPIs, SVG bar, CSS filter, fail-closed status, details."""
+    from dataclasses import replace as dc_replace
+    from s19_app.tui.services import artifact_diff_report_service as adrs
+    from s19_app.tui.services.mac_compare_service import MacCompareResult, MacDiffRow, MacFileRef
+    from s19_app.version import __version__
+
+    mac_a = _write_mac(
+        tmp_path / "m_a.mac",
+        "KEEP_TAG=0x1000\nMOVE_TAG=0x2000\nREM_TAG=0x3000\n",
+    )
+    mac_b = _write_mac(
+        tmp_path / "m_b.mac",
+        "KEEP_TAG=0x1000\nMOVE_TAG=0x2010\nADD_TAG=0x4000\nBAD_LINE_NO_ADDR\n",
+    )
+    res = compare_mac_files(mac_a, mac_b, base_dir=tmp_path)
+    out = generate_mac_diff_report_html(res, project_dir=tmp_path, clock=_fixed_clock)
+    assert not out.refused and out.path is not None
+    html_text = out.path.read_text(encoding="utf-8")
+
+    assert "#0a0e1b" in html_text
+    assert "@media print" in html_text
+    assert "#ffffff" in html_text and "#0f172a" in html_text
+    assert "#98a9c8" not in html_text.lower()
+    assert '<header class="report-header">' in html_text
+    assert '<nav class="toc"' in html_text
+    assert 'class="prov-grid"' in html_text
+    assert html_text.count('class="kpi-card ') == 4
+    assert '<svg role="img"' in html_text
+    assert "svg-shift" in html_text
+    assert 'class="pill pill-shift"' in html_text
+    assert 'class="filter-group"' in html_text
+    for lbl in ("All", "Changed", "Parse Error", "Moved", "Alias Changed", "Removed", "Added", "Unchanged"):
+        assert lbl in html_text
+    assert 'id="flt-mac-rows-all" checked>' in html_text
+    assert '<tr data-status="moved">' in html_text
+    assert '<tr data-status="unchanged">' in html_text
+    assert '<details class="item-card ' in html_text
+    assert 'class="byte-del"' in html_text and 'class="byte-add"' in html_text
+    assert f"Tool version: {__version__}" in html_text
+    assert "<script" not in html_text.lower()
+    assert "http://" not in html_text.lower() and "https://" not in html_text.lower()
+
+    # Unknown/hostile MAC status fails closed to parse_error (triage-visible) and never injects attributes
+    hostile_row = MacDiffRow(
+        name="SYM_<x>",
+        status='bogus" onclick="alert(1)',
+        addr_a=0x10,
+        addr_b=0x20,
+        line_a=1,
+        line_b=1,
+        raw_a="<b>old</b>",
+        raw_b="<script>new</script>",
+        note="note <y>",
+    )
+    hostile_cmp = dc_replace(res, rows=(hostile_row,), diagnostics=("<img src=x onerror=1>",))
+    hostile_html = adrs._render_mac_html(hostile_cmp, _fixed_clock())
+    assert "onclick" not in hostile_html.lower()
+    assert "<img src=x" not in hostile_html.lower()
+    assert "<script" not in hostile_html.lower()
+    assert '<tr data-status="parse_error">' in hostile_html
+    assert 'class="callout callout-warn"' in hostile_html
+
+    # Empty MAC comparison omits the filter bar
+    empty_meta = MacFileRef(label="empty.mac", path=None, total_records=0, valid_records=0, diagnostic_count=0)
+    empty_cmp = MacCompareResult(
+        mac_a=empty_meta,
+        mac_b=empty_meta,
+        rows=(),
+        counts={},
+        diagnostics=(),
+        diags_a=(),
+        diags_b=(),
+        a2l_checked=False,
+        mem_checked=False,
+        refused=False,
+    )
+    empty_html = adrs._render_mac_html(empty_cmp, _fixed_clock())
+    assert 'class="filter-group"' not in empty_html
+

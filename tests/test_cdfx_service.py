@@ -2169,3 +2169,333 @@ def test_r_cdfx_13_14_15_16_reports_safety_and_purity(
     assert secret_payload not in logged_text, (
         f"secret payload leaked to DEBUG logs: {logged_text!r}"
     )
+
+
+def test_r_rpt_theme_22_cdfx_html_calm_dark_7col_table_and_filter(tmp_path: Path) -> None:
+    """R-RPT-THEME.22: CDFX HTML uses Calm Dark + print CSS, 7-col table, KPIs, SVG bar, CSS filter, fail-closed blocked."""
+    from dataclasses import replace as dc_replace
+    from s19_app.tui.services import artifact_diff_report_service as reports
+    from s19_app.tui.services.cdfx_import_service import (
+        CDFX_STATUS_BLOCKED,
+        CDFX_STATUS_READY,
+        CDFX_STATUS_UNCHANGED,
+        CDFX_STATUS_WARNING,
+        CdfxImportItem,
+        CdfxImportPlan,
+        CdfxOrigin,
+    )
+    from s19_app.version import __version__
+
+    fixed_clock = lambda: datetime(2026, 12, 7, 19, 0, 0, tzinfo=timezone.utc)
+    origin = CdfxOrigin(
+        symbolic_file_raw="../cal/demo.a2l",
+        symbolic_file_name="demo.a2l",
+        symbolic_file_posix="cal/demo.a2l",
+        data_file_raw="../img/demo.s19",
+        data_file_name="demo.s19",
+        data_file_posix="img/demo.s19",
+        traversal_flagged=True,
+    )
+    items = (
+        CdfxImportItem(
+            short_name="P_READY", long_name="Ready scalar", category="VALUE",
+            feature_ref="F1", variant_id="V1", status=CDFX_STATUS_READY,
+            address=0x8000, byte_length=2, encoded_bytes=(0x0A, 0x00),
+            a2l_unit="rpm", cdfx_unit="rpm", values_preview="10", values_raw=("10",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=10,
+        ),
+        CdfxImportItem(
+            short_name="P_WARN", long_name="Warn scalar", category="VALUE",
+            feature_ref="F1", variant_id="V1", status=CDFX_STATUS_WARNING,
+            address=0x8004, byte_length=2, encoded_bytes=(0x96, 0x00),
+            a2l_unit="rpm", cdfx_unit="rpm", values_preview="150", values_raw=("150",),
+            axis_x=None, axis_y=None, flags=("LOCKED",), history=(),
+            warnings=("Value 150 exceeds A2L upper limit 100",),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=20,
+        ),
+        CdfxImportItem(
+            short_name="P_BLK", long_name="Blocked item", category="VALUE",
+            feature_ref="F2", variant_id="V1", status=CDFX_STATUS_BLOCKED,
+            address=None, byte_length=None, encoded_bytes=(),
+            a2l_unit="", cdfx_unit="Nm", values_preview="99", values_raw=("99",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="Missing A2L symbol <script>x</script>", a2l_present=False, can_stamp_symbol=False, line_no=30,
+        ),
+        CdfxImportItem(
+            short_name="P_UNCH", long_name="Unchanged scalar", category="VALUE",
+            feature_ref="F1", variant_id="V1", status=CDFX_STATUS_UNCHANGED,
+            address=0x8008, byte_length=1, encoded_bytes=(0x01,),
+            a2l_unit="-", cdfx_unit="-", values_preview="1", values_raw=("1",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=40,
+        ),
+    )
+    plan = CdfxImportPlan(
+        source_label="demo.cdfx",
+        source_path="/tmp/demo.cdfx",
+        origin=origin,
+        items=items,
+        counts={CDFX_STATUS_READY: 1, CDFX_STATUS_WARNING: 1, CDFX_STATUS_BLOCKED: 1, CDFX_STATUS_UNCHANGED: 1},
+        diagnostics=("<img src=x onerror=1>diag",),
+        refused=False,
+        a2l_tag_index={},
+    )
+    out = reports.generate_cdfx_import_report_html(plan, project_dir=tmp_path, clock=fixed_clock)
+    assert not out.refused and out.path is not None
+    html_text = out.path.read_text(encoding="utf-8")
+
+    assert "#0a0e1b" in html_text
+    assert "@media print" in html_text
+    assert "#ffffff" in html_text and "#0f172a" in html_text
+    assert "#98a9c8" not in html_text.lower()
+    assert '<header class="report-header">' in html_text
+    assert '<nav class="toc"' in html_text
+    assert 'class="prov-grid"' in html_text
+    assert html_text.count('class="kpi-card ') == 4
+    for kpi_lbl in ("Ready", "Warning", "Blocked", "Unchanged"):
+        assert f'<div class="kpi-label">{kpi_lbl}</div>' in html_text
+    assert '<svg role="img"' in html_text
+    for seg in ("svg-ok", "svg-warn", "svg-err", "svg-muted-bar"):
+        assert seg in html_text
+    # Compact 7-column summary table
+    items_sec = html_text.split('id="items"', 1)[1].split("</thead>", 1)[0]
+    assert items_sec.count("<th>") == 7
+    for col in ("Status", "Symbol", "Category", "Address / Len", "Values / Gauge", "Units", "Notes &amp; Flags"):
+        assert f"<th>{col}</th>" in items_sec
+    # CSS-only status filter
+    assert 'class="filter-group"' in html_text
+    for lbl in ("All", "Action Needed", "Blocked", "Warning", "Ready", "Unchanged"):
+        assert lbl in html_text
+    assert 'id="flt-cdfx-items-all" checked>' in html_text
+    assert f"Tool version: {__version__}" in html_text
+    assert "<script" not in html_text.lower()
+    assert "<img src=x" not in html_text.lower()
+    assert "http://" not in html_text.lower() and "https://" not in html_text.lower()
+
+    # Unknown/hostile status fails closed to blocked
+    hostile_item = dc_replace(items[0], status='ready" onclick="alert(1)')
+    hostile_plan = dc_replace(plan, items=(hostile_item,))
+    hostile_html = reports._render_cdfx_html(hostile_plan, fixed_clock())
+    assert "onclick" not in hostile_html.lower()
+    assert '<tr data-status="blocked">' in hostile_html
+    assert '<details class="item-card card-err" open data-status="blocked">' in hostile_html
+
+    # Empty plan omits filter bar
+    empty_plan = dc_replace(plan, items=(), counts={})
+    empty_html = reports._render_cdfx_html(empty_plan, fixed_clock())
+    assert 'class="filter-group"' not in empty_html
+
+
+def test_r_rpt_theme_23_cdfx_html_gauges_map_heatmap_and_details(tmp_path: Path) -> None:
+    """R-RPT-THEME.23: CDFX HTML renders gated SVG limit gauges, one-sided bound pill, 2D hm-tbl heatmap, <details> state."""
+    from s19_app.tui.a2l import parse_a2l_file
+    from s19_app.tui.services import artifact_diff_report_service as reports
+    from s19_app.tui.services.cdfx_import_service import (
+        CDFX_STATUS_BLOCKED,
+        CDFX_STATUS_READY,
+        CDFX_STATUS_UNCHANGED,
+        CDFX_STATUS_WARNING,
+        CdfxAxisData,
+        CdfxHistoryEntry,
+        CdfxImportItem,
+        CdfxImportPlan,
+        CdfxOrigin,
+    )
+
+    fixed_clock = lambda: datetime(2026, 12, 7, 19, 0, 0, tzinfo=timezone.utc)
+    a2l_path = tmp_path / "g.a2l"
+    a2l_path.write_text(
+        """ASAP2_VERSION 1 71
+/begin PROJECT P ""
+  /begin MODULE M ""
+    /begin MOD_COMMON ""
+      BYTE_ORDER MSB_LAST
+    /end MOD_COMMON
+    /begin RECORD_LAYOUT RL_U16
+      FNC_VALUES 1 UWORD ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_U8
+      FNC_VALUES 1 UBYTE ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin COMPU_METHOD CM_ID "" IDENTICAL "%6.2" "rpm" /end COMPU_METHOD
+    /begin CHARACTERISTIC P_OVER "over" VALUE 0x8000 RL_U16 0 CM_ID 0.0 100.0 /end CHARACTERISTIC
+    /begin CHARACTERISTIC P_OK "ok" VALUE 0x8002 RL_U16 0 CM_ID 0.0 100.0 /end CHARACTERISTIC
+    /begin CHARACTERISTIC P_TEXT "ascii" ASCII 0x8010 RL_U8 0 NO_COMPU_METHOD 0 255 NUMBER 4 /end CHARACTERISTIC
+  /end MODULE
+/end PROJECT
+""",
+        encoding="utf-8",
+    )
+    a2l_data = parse_a2l_file(a2l_path)
+    long_hex_bytes = tuple(i & 0xFF for i in range(40))
+    long_remark = "REMARK_" + ("X" * 300)
+    origin = CdfxOrigin("a.a2l", "a.a2l", "a.a2l", "b.s19", "b.s19", "b.s19", False)
+    items = (
+        CdfxImportItem(
+            short_name="P_OVER", long_name="Over-limit scalar", category="VALUE",
+            feature_ref="FEAT_A", variant_id="VAR_1", status=CDFX_STATUS_WARNING,
+            address=0x8000, byte_length=2, encoded_bytes=(0x96, 0x00),
+            a2l_unit="rpm", cdfx_unit="rpm", values_preview="150", values_raw=("150",),
+            axis_x=None, axis_y=None, flags=(), history=(),
+            warnings=("Value 150 exceeds A2L upper limit 100",),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=1,
+        ),
+        CdfxImportItem(
+            short_name="P_OK", long_name="In-limit scalar", category="VALUE",
+            feature_ref="FEAT_A", variant_id="VAR_1", status=CDFX_STATUS_READY,
+            address=0x8002, byte_length=2, encoded_bytes=(0x32, 0x00),
+            a2l_unit="rpm", cdfx_unit="rpm", values_preview="50", values_raw=("50",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=2,
+        ),
+        CdfxImportItem(
+            short_name="P_TEXT", long_name="ASCII version", category="ASCII",
+            feature_ref="FEAT_B", variant_id="VAR_1", status=CDFX_STATUS_READY,
+            address=0x8010, byte_length=4, encoded_bytes=(0x32, 0x30, 0x32, 0x36),
+            a2l_unit="", cdfx_unit="", values_preview="2026", values_raw=("2026",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=3,
+        ),
+        CdfxImportItem(
+            short_name="P_MAP2D", long_name="2D torque map", category="MAP",
+            feature_ref="FEAT_C", variant_id="VAR_2", status=CDFX_STATUS_READY,
+            address=0x8020, byte_length=40, encoded_bytes=long_hex_bytes,
+            a2l_unit="Nm", cdfx_unit="Nm", values_preview="10, 20, 30, 40",
+            values_raw=("10", "20", "30", "40"),
+            axis_x=CdfxAxisData(category="STD_AXIS", unit="rpm", points=("1000", "2000"), instance_ref=""),
+            axis_y=CdfxAxisData(category="STD_AXIS", unit="%", points=("20", "80"), instance_ref=""),
+            flags=("LOCKED",),
+            history=(CdfxHistoryEntry("2026-12-01", "eng", "REL", long_remark),),
+            warnings=(), block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=4,
+        ),
+        CdfxImportItem(
+            short_name="P_BLK", long_name="Blocked", category="VALUE",
+            feature_ref="FEAT_D", variant_id="VAR_2", status=CDFX_STATUS_BLOCKED,
+            address=None, byte_length=None, encoded_bytes=(),
+            a2l_unit="", cdfx_unit="", values_preview="1", values_raw=("1",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="Missing symbol", a2l_present=False, can_stamp_symbol=False, line_no=5,
+        ),
+        CdfxImportItem(
+            short_name="P_UNCH", long_name="Unchanged", category="VALUE",
+            feature_ref="FEAT_D", variant_id="VAR_2", status=CDFX_STATUS_UNCHANGED,
+            address=0x8050, byte_length=1, encoded_bytes=(0x05,),
+            a2l_unit="", cdfx_unit="", values_preview="5", values_raw=("5",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=6,
+        ),
+    )
+    plan = CdfxImportPlan(
+        source_label="gauge.cdfx", source_path="", origin=origin, items=items,
+        counts={CDFX_STATUS_WARNING: 1, CDFX_STATUS_READY: 3, CDFX_STATUS_BLOCKED: 1, CDFX_STATUS_UNCHANGED: 1},
+        diagnostics=(), refused=False, a2l_tag_index={},
+    )
+    # 1. With a2l_data supplied: numeric scalars get inline SVG gauges (P_OVER has svg-dot-err; P_TEXT gets NO svg!)
+    out_with_a2l = reports.generate_cdfx_import_report_html(
+        plan, project_dir=tmp_path, clock=fixed_clock, a2l_data=a2l_data
+    )
+    assert not out_with_a2l.refused and out_with_a2l.path is not None
+    html_a2l = out_with_a2l.path.read_text(encoding="utf-8")
+    row_over = [ln for ln in html_a2l.splitlines() if "P_OVER" in ln and "<tr " in ln][0]
+    row_ok = [ln for ln in html_a2l.splitlines() if "P_OK" in ln and "<tr " in ln][0]
+    row_text = [ln for ln in html_a2l.splitlines() if "P_TEXT" in ln and "<tr " in ln][0]
+    assert "<code>150</code>" in row_over and 'class="svg-dot-err"' in row_over
+    assert "<code>50</code>" in row_ok and 'class="svg-dot-ok"' in row_ok
+    assert "<code>2026</code>" in row_text and "<svg" not in row_text
+    # Direct category gate: ASCII item must NOT draw an SVG gauge even when numeric a2l_limits are passed
+    ascii_cell = reports._render_cdfx_limit_gauge(items[2], a2l_limits=(0.0, 255.0))
+    assert "<svg" not in ascii_cell and "<code>2026</code>" in ascii_cell
+
+    # 2. Without a2l_data: one-sided soft-limit warning renders escaped value + warning bound pill
+    html_no_a2l = reports._render_cdfx_html(plan, fixed_clock(), a2l_data=None)
+    row_over_no_a2l = [ln for ln in html_no_a2l.splitlines() if "P_OVER" in ln and "<tr " in ln][0]
+    assert "<code>150</code>" in row_over_no_a2l
+    assert "Above max 100" in row_over_no_a2l
+
+    # 3. 2D MAP renders diverging <table class="hm-tbl"> with explicit mean subtitle and untruncated hex/history
+    assert '<table class="hm-tbl">' in html_a2l
+    assert "hm-neg2" in html_a2l and "hm-pos2" in html_a2l
+    assert "Δ vs mean 25" in html_a2l
+    assert long_remark in html_a2l
+    assert "27" in html_a2l  # final byte 0x27 of 40-byte encoded hex untruncated
+
+    # 4. Progressive disclosure open policy: blocked & warning open; ready & unchanged collapsed
+    assert '<details class="item-card card-err" open data-status="blocked">' in html_a2l
+    assert '<details class="item-card card-warn" open data-status="warning">' in html_a2l
+    assert '<details class="item-card card-ok" data-status="ready">' in html_a2l
+    assert '<details class="item-card card-neutral" data-status="unchanged">' in html_a2l
+    # Guard >64 axis map does not render heatmap
+    huge_axis = CdfxAxisData(category="STD_AXIS", unit="", points=tuple(str(i) for i in range(65)), instance_ref="")
+    huge_map = CdfxImportItem(
+        short_name="HUGE", long_name="", category="MAP", feature_ref="", variant_id="",
+        status=CDFX_STATUS_READY, address=0x1000, byte_length=65, encoded_bytes=(),
+        a2l_unit="", cdfx_unit="", values_preview="", values_raw=tuple("1" for _ in range(65)),
+        axis_x=huge_axis, axis_y=CdfxAxisData(category="STD_AXIS", unit="", points=("0",), instance_ref=""),
+        flags=(), history=(), warnings=(), block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=9,
+    )
+    assert reports._render_cdfx_map_heatmap(huge_map) == ""
+
+
+def test_r_rpt_theme_25_artifact_canonical_utc_and_ste100_copy(tmp_path: Path) -> None:
+    """R-RPT-THEME.25: MAC, A2L, CDFX, and Full Cal MD & HTML bodies emit YYYY-MM-DD HH:MM:SS UTC and zero T..Z."""
+    from s19_app.tui.services import artifact_diff_report_service as reports
+    from s19_app.tui.services.a2l_compare_service import A2lCompareResult, A2lFileRef
+    from s19_app.tui.services.cdfx_import_service import CdfxImportPlan, CdfxOrigin
+    from s19_app.tui.services.mac_compare_service import MacCompareResult, MacFileRef
+    from tests.test_full_cal_compare_report import _sample_compare_result
+
+    ts = datetime(2026, 12, 7, 19, 0, 0, tzinfo=timezone.utc)
+    expected_utc = "2026-12-07 19:00:00 UTC"
+    forbidden_stamps = ("2026-12-07T19:00:00Z", "20261207T190000Z")
+
+    m_meta = MacFileRef("a.mac", None, 0, 0, 0)
+    mac_cmp = MacCompareResult(m_meta, m_meta, (), {}, (), (), (), False, False, False)
+    a_meta = A2lFileRef("a.a2l", None, 0, 0)
+    a2l_cmp = A2lCompareResult(
+        a2l_a=a_meta, a2l_b=a_meta, rows=(), block_diffs=(), counts={},
+        errors_a=(), errors_b=(), addr_min=None, addr_max=None, diagnostics=(), refused=False,
+    )
+    cdfx_plan = CdfxImportPlan(
+        "c.cdfx", "", CdfxOrigin("a.a2l", "a.a2l", "a.a2l", "b.s19", "b.s19", "b.s19", True),
+        (), {}, (), False, {},
+    )
+    h2_res = _sample_compare_result(tmp_path / "h2_utc")
+
+    docs = [
+        ("mac_md", reports._render_mac_markdown(mac_cmp, ts)),
+        ("mac_html", reports._render_mac_html(mac_cmp, ts)),
+        ("a2l_md", reports._render_a2l_markdown(a2l_cmp, ts)),
+        ("a2l_html", reports._render_a2l_html(a2l_cmp, ts)),
+        ("cdfx_md", reports._render_cdfx_markdown(cdfx_plan, ts)),
+        ("cdfx_html", reports._render_cdfx_html(cdfx_plan, ts)),
+        ("h2_md", reports._render_full_cal_markdown(h2_res, ts)),
+        ("h2_html", reports._render_full_cal_html(h2_res, ts)),
+    ]
+    for name, body in docs:
+        assert expected_utc in body, f"{name} missing canonical UTC timestamp"
+        for bad in forbidden_stamps:
+            assert bad not in body, f"{name} still emits legacy {bad}"
+
+    # Filenames retain compact YYYYMMDDTHHMMSSZ scheme
+    out_cdfx = reports.generate_cdfx_import_report_html(cdfx_plan, project_dir=tmp_path, clock=lambda: ts)
+    assert out_cdfx.path is not None and out_cdfx.path.name == "20261207T190000Z-cdfx-import-report.html"
+    # Active-voice ASD-STE100 copy check (<= 20 words per sentence)
+    assert "Tool neutralized parent-directory traversal segments in origin path." in docs[5][1]
+    assert "No supporting block differences." in docs[3][1]
+
+
+def test_r_rpt_theme_26_retired_98a9c8_and_import_purity() -> None:
+    """R-RPT-THEME.26: Legacy _HTML_CSS and #98a9c8 are removed from source and hue census with TC-654 purity."""
+    from s19_app.tui.services import artifact_diff_report_service as reports
+    from tests import test_import_census as tic
+    from tests import test_tui_patch_json as tpj
+
+    src = Path(reports.__file__).read_text(encoding="utf-8")
+    assert "_HTML_CSS" not in src
+    assert "#98a9c8" not in src.lower()
+    assert "#98a9c8" not in tpj._EXCLUDED_LITERALS
+    tpj.test_tc079_5c_hue_census_is_complete()
+    tic.test_tc653_safe_text_import_census()
+    tic.test_tc654_format_census_and_shim_identity()
+

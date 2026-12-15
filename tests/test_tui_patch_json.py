@@ -841,7 +841,6 @@ _CLAIMED_HUES = {
 #: either claimed above or excluded HERE — an omission fails the guard rather
 #: than silently shrinking the census, which is precisely the Inc-5 defect.
 _EXCLUDED_LITERALS = {
-    "#98a9c8": "artifact_diff_report_service HTML export — browser surface, not the TUI",
     "#f8fafc": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
     "#0f172a": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
     "#475569": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
