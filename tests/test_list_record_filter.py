@@ -27,6 +27,7 @@ from s19_app.tui.a2l_parameter_picker import (
 from s19_app.tui.app import S19TuiApp
 from s19_app.tui.os_clipboard_input import OsClipboardInput
 from tests.support.b100_workers import settle_workers
+from tests.support.timing import wait_until
 from tests.test_b103_picker_editor import FULL_IMAGE, _write_editor_a2l, _write_s19
 
 
@@ -101,6 +102,11 @@ def test_tc_list_flt_02_patch_editor_list_filter_and_esc(tmp_path: Path) -> None
             await pilot.pause()
             app.load_a2l_from_path(a2l, copy=False)
             await settle_workers(pilot)
+            await wait_until(
+                pilot,
+                lambda: not app._busy.runs,
+                lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+            )
             app.load_from_path(s19)
             await settle_workers(pilot)
             app.action_show_screen("patch")
@@ -436,6 +442,11 @@ def test_tc_list_flt_07_patch_add_list_filter_sheet_action(tmp_path: Path) -> No
             await pilot.pause()
             app.load_a2l_from_path(a2l, copy=False)
             await settle_workers(pilot)
+            await wait_until(
+                pilot,
+                lambda: not app._busy.runs,
+                lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+            )
             app.load_from_path(s19)
             await settle_workers(pilot)
             app.action_show_screen("patch")

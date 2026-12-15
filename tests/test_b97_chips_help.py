@@ -234,10 +234,18 @@ def test_tc_b97_29_no_project_chips_disabled_with_their_own_reason(
 ) -> None:
     """TC-B97-29 (LLR-148.3, integration): with no project, every family
     whose target is ``None`` (read from ``CHIP_FAMILIES`` at test time) mounts
-    disabled and writes no status line at mount (gate fold, operator decision
-    1, LED-…97.24); after a project is loaded and then dropped — a
-    transition to disabled after mount — the chip's status line names its own
-    folder and never Reports; a press of the disabled chip opens nothing.
+    with no target and writes no status line at mount (gate fold, operator
+    decision 1, LED-…97.24); after a project is loaded and then dropped, the
+    status line names the folder of the Flow Builder and Flow Execution
+    families and never Reports; a press of a chip with no target opens
+    nothing.
+
+    CI-green inc-3: a chip with no target is shown dimmed, not disabled, with
+    the tooltip ``Load or save a project to open its folder`` (R-CHIP-001.4,
+    .14), and its press opens nothing and answers with a toast
+    (R-CHIP-001.16); the close-project status is written for the two flow
+    families only (R-CHIP-001.5 amended: the app's folder-entry refresh
+    announces it, not a mounted chip).
 
     Why: a dimmed Flow chip that says "(Reports)" sends the user to the wrong
     screen, and a reason printed at startup for a chip nobody touched reads
@@ -246,6 +254,8 @@ def test_tc_b97_29_no_project_chips_disabled_with_their_own_reason(
     the pre-fold Inc-5 tree: the reason is written at mount. Mutation:
     restore that single reason; announce on the first refresh.
     """
+    from s19_app.tui.open_folder_chip import TOOLTIP_NO_TARGET
+
     assert len(fos.CHIP_FAMILIES) >= 6
     spy = SeamSpy(monkeypatch)
     none_families = [
@@ -269,39 +279,42 @@ def test_tc_b97_29_no_project_chips_disabled_with_their_own_reason(
                 seen = len(statuses)
                 chip = await mount_chip(app, pilot, family, id_suffix="tc29")
                 at_mount = [line for line in statuses[seen:] if NO_PROJECT_TAIL in line]
-                disabled = chip.disabled
+                state = (chip.disabled, chip.has_class("-dimmed"), chip.tooltip)
                 chip.press()
                 await settle(pilot)
-                await load_project(app)
-                await settle(pilot)
-                seen = len(statuses)
-                unload_project(app)
-                await settle(pilot)
-                after = [line for line in statuses[seen:] if NO_PROJECT_TAIL in line]
-                observed[family] = (disabled, at_mount, after, chip.disabled)
+                observed[family] = (state, at_mount)
                 await chip.remove()
                 await settle(pilot)
-        return observed
+            await load_project(app)
+            await settle(pilot)
+            seen = len(statuses)
+            unload_project(app)
+            await settle(pilot)
+            after = [line for line in statuses[seen:] if NO_PROJECT_TAIL in line]
+        return observed, after
 
-    observed = asyncio.run(_drive())
+    observed, after = asyncio.run(_drive())
     assert len(observed) >= 3
-    for family, (disabled, at_mount, after, disabled_again) in observed.items():
-        assert disabled and disabled_again, f"{family}: a None target disables the chip"
+    for family, ((disabled, dimmed, tooltip), at_mount) in observed.items():
+        assert not disabled and dimmed, f"{family}: a None target dims the chip (R-CHIP-001.4)"
+        assert tooltip == TOOLTIP_NO_TARGET, (family, tooltip)
         assert at_mount == [], (family, at_mount)
-        assert fos.no_project_reason(family) in after, (family, after)
         assert _NO_PROJECT_FOLDER[family] in fos.no_project_reason(family)
-        if family != "reports":
-            assert all("reports" not in line.lower() for line in after), (family, after)
-    assert spy.calls == [], "a disabled chip opens nothing"
+    assert sorted(after) == sorted(fos.no_project_reason(family) for family in ("flows", "session")), after
+    assert all("reports" not in line.lower() for line in after), after
+    assert spy.calls == [], "a chip with no target opens nothing"
 
 
 def test_tc_b97_29_no_status_line_at_startup_without_a_project(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """TC-B97-29 (LLR-148.3 as amended by LED-…97.24, startup arm): an app
-    started with no project writes no chip status line while the header chips
-    mount — on the workspace and after the Flow Builder (its ``📂 Open
-    flows/`` chip) is shown.
+    started with no project writes no chip status line — on the workspace
+    and after the Flow Builder is shown.
+
+    CI-green inc-3: the Flow Builder's folder control is the folder entry of
+    the top menu bar (R-NAV-N1.10), dimmed with no project (R-CHIP-001.4);
+    0 no-project statuses at a start with no project (R-CHIP-001.5).
 
     RED on the pre-fold Inc-5 tree: ``📂 Open flows/: no active project —
     load a project first.`` on the status log at startup (PC-10, 29 of 29
@@ -317,12 +330,12 @@ def test_tc_b97_29_no_status_line_at_startup_without_a_project(
             at_start = [line for line in statuses if NO_PROJECT_TAIL in line]
             app.action_show_screen("flow")
             await settle(pilot)
-            chip = app.query_one("#open_folder_flows", OpenFolderChip)
+            entry = app.query_one("#n1_folder")
             shown = [line for line in statuses if NO_PROJECT_TAIL in line]
-            return at_start, shown, chip.disabled
+            return at_start, shown, entry.region.width > 0 and entry.has_class("-dimmed")
 
-    at_start, shown, disabled = asyncio.run(_drive())
-    assert disabled, "the no-project flows chip is disabled"
+    at_start, shown, dimmed = asyncio.run(_drive())
+    assert dimmed, "the no-project flows entry is shown dimmed"
     assert at_start == [] and shown == [], (at_start, shown)
 
 
@@ -334,23 +347,19 @@ def test_tc_b97_29_no_status_line_at_startup_without_a_project(
 def test_tc_b97_30_check_editor_chip_unique_and_opens_checks_home(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """TC-B97-30 (LLR-148.4): every mounted open-folder chip carries an id no
-    other widget carries — the Check Editor header mounts its ``checks`` chip as
-    ``#open_folder_checks_editor`` (D9) beside the Checks screen's
-    ``#open_folder_checks`` — and both resolve the same ``checks`` home.
+    """TC-B97-30 (LLR-148.4): the Checks screen and the Check Editor each
+    open the same ``checks`` home, and no chip id is mounted twice.
 
-    Named supersession (Inc-3): the Inc-1 arm
-    ``test_tc_b97_30_id_suffix_gives_a_second_checks_chip_its_own_id`` mounted a
-    stand-in ``id_suffix="editor"`` chip because no screen carried one; with the
-    real chip mounted that stand-in would be the duplicate, so the arm now
-    reads the mounted chip. The ``id_suffix`` signature clause is kept.
+    CI-green inc-3: no main window mounts a folder chip (R-NAV-N1.14), so
+    the app holds 0 ``OpenFolderChip`` widgets; each window's folder control
+    is the folder entry of the top menu bar, painted on both windows
+    (R-NAV-N1.10), and a click on it opens the checks home once per window
+    (R-CHIP-001.3, .15; CTX-CHIPS: Checks and Check Editor -> ``checks/``).
+    The ``id_suffix`` signature clause is kept for the Reports chip class.
 
     RED on main (P-19): no Check Editor chip. Mutation: the Check Editor
-    mounts ``OpenFolderChip("checks")`` without ``id_suffix`` (two
-    ``open_folder_checks``).
+    entry mapped to another family.
     """
-    import collections
-
     assert "id_suffix" in inspect.signature(OpenFolderChip.__init__).parameters
     spy = SeamSpy(monkeypatch)
 
@@ -361,24 +370,24 @@ def test_tc_b97_30_check_editor_chip_unique_and_opens_checks_home(
             await settle(pilot)
             project_dir = await load_project(app)
             (project_dir / PROJECT_CHECKS_DIR).mkdir()
-            ids = collections.Counter(w.id for w in app.query(OpenFolderChip))
-            presses = []
-            for screen, chip_id in (("checks", "open_folder_checks"), ("check_editor", "open_folder_checks_editor")):
+            chips = len(app.query(OpenFolderChip))
+            entry = app.query_one("#n1_folder")
+            painted = []
+            for screen in ("checks", "check_editor"):
                 app.action_show_screen(screen)
                 await settle(pilot)
-                chips = list(app.query(f"#{chip_id}"))
-                if len(chips) == 1:
-                    chips[0].press()
-                    await settle(pilot)
-                presses.append(len(chips))
-            return project_dir, ids, presses, list(spy.calls)
+                await _poll(pilot, lambda: entry.region.width > 0)
+                painted.append(entry.region.width > 0)
+                calls = len(spy.calls)
+                await pilot.click("#n1_folder")
+                await _poll(pilot, lambda: len(spy.calls) == calls + 1)
+            return project_dir, chips, painted, list(spy.calls)
 
-    project_dir, ids, presses, calls = asyncio.run(_drive())
-    assert ids["open_folder_checks_editor"] == 1, f"the Check Editor chip is mounted once: {ids}"
-    assert all(count == 1 for count in ids.values()), f"each chip id unique in the app: {ids}"
-    assert presses == [1, 1]
-    home = project_dir / PROJECT_CHECKS_DIR
-    assert [path for path, _ in calls] == [home, home], "both chips open the checks home"
+    project_dir, chips, painted, calls = asyncio.run(_drive())
+    assert chips == 0, f"no folder chip mounted in a main window: {chips}"
+    assert painted == [True, True]
+    home = (project_dir / PROJECT_CHECKS_DIR).resolve()
+    assert [path for path, _ in calls] == [home, home], "both windows open the checks home"
 
 
 # --------------------------------------------------------------------------- #
@@ -456,6 +465,12 @@ def test_tc_b97_57_chip_press_guarded_in_a_loaded_project(
     directory → 1 call; a missing one → created inside the project, guarded,
     1 call. The ``checks`` arms run the shipped Checks chip.
 
+    CI-green inc-3: the Checks window's folder control is the folder entry of
+    the top menu bar (R-NAV-N1.10, R-CHIP-001.3), clicked; the ``flows`` arms
+    keep the mounted chip class (the one the Reports dialog uses). The
+    refusal names the resolved path the real-folder check examined, and the
+    open call carries the resolved path (R-CHIP-001.9, .22).
+
     RED on main (P-34): the shipped guard is ``exists()``, so the ``checks``
     file and junction arms call the seam; the ``flows`` arms stop at the
     membership clause. Mutation: reduce the guard to ``exists()``.
@@ -480,11 +495,10 @@ def test_tc_b97_57_chip_press_guarded_in_a_loaded_project(
             if family == "checks":
                 app.action_show_screen("checks")
                 await settle(pilot)
-                chip = app.query_one("#open_folder_checks", OpenFolderChip)
-                chip.refresh_target()
+                await pilot.click("#n1_folder")
             else:
                 chip = await mount_chip(app, pilot, family)
-            chip.press()
+                chip.press()
             await settle(pilot)
             return folder, last_status(app)
 
@@ -492,9 +506,9 @@ def test_tc_b97_57_chip_press_guarded_in_a_loaded_project(
     if case in ("file", "junction"):
         assert spy.calls == [], f"{case}: the seam must not be called"
         assert status.startswith("Refused to open "), status
-        assert str(folder) in status, "the refusal names the folder"
+        assert str(folder.resolve()) in status, "the refusal names the resolved folder"
     else:
-        assert [path for path, _ in spy.calls] == [folder], f"{case}: one open"
+        assert [path for path, _ in spy.calls] == [folder.resolve()], f"{case}: one open"
         assert folder.is_dir() and not folder.is_symlink()
 
 
@@ -507,6 +521,10 @@ def test_tc_b97_57_no_project_patch_common_home_opens(
 
     Mutation: root = ``base_dir / .s19tool / workarea`` (the templates arm
     reddens, H-C3); a guard that refuses everything (both arms redden).
+
+    CI-green inc-3: each window's folder control is the folder entry of the
+    top menu bar, clicked (R-NAV-N1.10, R-CHIP-001.3,
+    R-CRC-TEMPLATE-001.17).
     """
     spy = SeamSpy(monkeypatch)
 
@@ -514,10 +532,10 @@ def test_tc_b97_57_no_project_patch_common_home_opens(
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=CHIP_TEST_SIZE) as pilot:
             await settle(pilot)
-            for screen, chip_id in (("patch", "#open_folder_patch"), ("crc_designer", "#open_folder_templates")):
+            for screen in ("patch", "crc_designer"):
                 app.action_show_screen(screen)
                 await settle(pilot)
-                app.query_one(chip_id, OpenFolderChip).press()
+                await pilot.click("#n1_folder")
                 await settle(pilot)
         return list(spy.calls)
 
@@ -529,12 +547,14 @@ def test_tc_b97_57_no_project_patch_common_home_opens(
 
 
 async def _press_no_project_patch_chip(base: Path, spy: SeamSpy):
+    """Click the Patch Editor's folder entry with no project (CI-green
+    inc-3: the entry of the top menu bar, R-NAV-N1.10, R-CHIP-001.3)."""
     app = S19TuiApp(base_dir=base)
     async with app.run_test(size=CHIP_TEST_SIZE) as pilot:
         await settle(pilot)
         app.action_show_screen("patch")
         await settle(pilot)
-        app.query_one("#open_folder_patch", OpenFolderChip).press()
+        await pilot.click("#n1_folder")
         await settle(pilot)
         return list(spy.calls), last_status(app)
 
@@ -549,13 +569,17 @@ def test_tc_b97_57_reparse_point_above_the_root_is_not_the_guards(
     Why: a workspace under a redirected folder must not lose every
     no-project chip. Mutation: ``stop_at=None`` (the walk reaches the
     junctioned base dir and refuses).
+
+    CI-green inc-3: the open call carries the resolved path the check
+    accepted, here under ``real_base`` (R-CHIP-001.22, whose threshold is
+    this very link above the parent of the chip root).
     """
     real_base = tmp_path / "real_base"
     base = tmp_path / "linked_base"
     make_junction(base, real_base)
     spy = SeamSpy(monkeypatch)
     calls, status = asyncio.run(_press_no_project_patch_chip(base, spy))
-    assert [path for path, _ in calls] == [_workarea(base) / WORKAREA_PATCHES], status
+    assert [path for path, _ in calls] == [(_workarea(base) / WORKAREA_PATCHES).resolve()], status
 
 
 def test_tc_b97_57_reparse_point_at_the_root_is_refused(
@@ -596,7 +620,15 @@ def test_tc_b97_65_shipped_chips_labelled_with_folder_and_status_path(
     recomputed by ``refresh_target`` survives here, because the
     construction-time label already equals the project folder; the
     no-project Checks arm below is the node that kills it.)
+
+    CI-green inc-3: the Patch, Checks and CRC Designer controls are the
+    folder entry of the top menu bar, labelled ``Open <folder>/`` with no
+    glyph (R-NAV-N1.10, R-CHIP-001.1) and clicked (R-CHIP-001.3); the status
+    line ends with the resolved path (R-CHIP-001.10, .19, .22). The Reports
+    dialog keeps its ``📂 Open reports/`` chip (R-NAV-N1.13).
     """
+    from tests.ci_green_inc3_probes import entry_painted_text
+
     spy = SeamSpy(monkeypatch)
     expected = {
         "patch": PROJECT_PATCHES_DIR,
@@ -612,12 +644,14 @@ def test_tc_b97_65_shipped_chips_labelled_with_folder_and_status_path(
         async with app.run_test(size=CHIP_TEST_SIZE) as pilot:
             await settle(pilot)
             project_dir = await load_project(app)
+            entry = app.query_one("#n1_folder")
             for family, screen in (("patch", "patch"), ("checks", "checks"), ("templates", "crc_designer")):
                 app.action_show_screen(screen)
                 await settle(pilot)
-                chip = app.query_one(f"#open_folder_{family}", OpenFolderChip)
-                label = chip_label(chip)
-                chip.press()
+                want = f"Open {expected[family]}/"
+                await _poll(pilot, lambda: entry.region.width > 0 and entry_painted_text(app) == want)
+                label = entry_painted_text(app)
+                await pilot.click("#n1_folder")
                 await settle(pilot)
                 observed[family] = (label, last_status(app))
             modal = ReportViewerScreen("proj1", [])
@@ -633,8 +667,9 @@ def test_tc_b97_65_shipped_chips_labelled_with_folder_and_status_path(
     project_dir, observed = asyncio.run(_drive())
     for family, folder in expected.items():
         label, status = observed[family]
-        assert label == f"📂 Open {folder}/", (family, label)
-        assert status.endswith(str(project_dir / folder)), (family, status)
+        glyph = "📂 " if family == "reports" else ""
+        assert label == f"{glyph}Open {folder}/", (family, label)
+        assert status.endswith(str((project_dir / folder).resolve())), (family, status)
     assert len(spy.calls) == 4
 
 
@@ -648,7 +683,13 @@ def test_tc_b97_65_no_project_checks_chip_names_the_folder_it_opens(
     Why: the label must name the folder the press opens (H-C1). RED on main:
     ``📂 Open folder``. Mutation: label from the family constant instead of
     the resolved target's leaf (``📂 Open checks/`` with no project).
+
+    CI-green inc-3: the Checks control is the folder entry of the top menu
+    bar, labelled without the glyph (R-NAV-N1.10, R-CHIP-001.1) and clicked
+    (R-CHIP-001.3); the open call carries the resolved path (R-CHIP-001.22).
     """
+    from tests.ci_green_inc3_probes import entry_painted_text
+
     spy = SeamSpy(monkeypatch)
 
     async def _drive():
@@ -658,18 +699,17 @@ def test_tc_b97_65_no_project_checks_chip_names_the_folder_it_opens(
             await settle(pilot)
             app.action_show_screen("checks")
             await settle(pilot)
-            chip = app.query_one("#open_folder_checks", OpenFolderChip)
-            no_project_label = chip_label(chip)
-            chip.press()
+            no_project_label = entry_painted_text(app)
+            await pilot.click("#n1_folder")
             await settle(pilot)
             await load_project(app)
             await settle(pilot)
-            return no_project_label, chip_label(chip), list(spy.calls)
+            return no_project_label, entry_painted_text(app), list(spy.calls)
 
     no_project_label, project_label, calls = asyncio.run(_drive())
-    assert no_project_label == f"📂 Open {WORKAREA_PATCHES}/"
-    assert [path for path, _ in calls] == [_workarea(tmp_path) / WORKAREA_PATCHES]
-    assert project_label == f"📂 Open {PROJECT_CHECKS_DIR}/", "label recomputed on refresh"
+    assert no_project_label == f"Open {WORKAREA_PATCHES}/"
+    assert [path for path, _ in calls] == [(_workarea(tmp_path) / WORKAREA_PATCHES).resolve()]
+    assert project_label == f"Open {PROJECT_CHECKS_DIR}/", "label recomputed on refresh"
 
 
 def test_tc_b97_65_no_project_session_chip_disabled_with_exact_reason(
@@ -684,6 +724,10 @@ def test_tc_b97_65_no_project_session_chip_disabled_with_exact_reason(
     RED on main: ``"session" not in CHIP_FAMILIES``. RED on the pre-fold
     Inc-5 tree: the reason is written at mount. Mutation: ``📂 Open
     session/`` (the folder-suffix rule applied to ``session``).
+
+    CI-green inc-3: a chip with no target is dimmed, not disabled
+    (R-CHIP-001.4), and its press opens nothing (R-CHIP-001.16); the
+    close-project status is R-CHIP-001.5 (amended).
     """
     assert "session" in fos.CHIP_FAMILIES
     spy = SeamSpy(monkeypatch)
@@ -699,7 +743,7 @@ def test_tc_b97_65_no_project_session_chip_disabled_with_exact_reason(
             seen = len(statuses)
             session = await mount_chip(app, pilot, "session")
             at_mount = list(statuses[seen:])
-            state = (chip_label(session), session.disabled)
+            state = (chip_label(session), not session.disabled and session.has_class("-dimmed"))
             session.press()
             await settle(pilot)
             await load_project(app)
@@ -708,12 +752,12 @@ def test_tc_b97_65_no_project_session_chip_disabled_with_exact_reason(
             unload_project(app)
             await settle(pilot)
             after = list(statuses[seen:])
-            return flows_label, state, at_mount, after, session.disabled
+            return flows_label, state, at_mount, after, not session.disabled and session.has_class("-dimmed")
 
-    flows_label, (label, disabled), at_mount, after, disabled_again = asyncio.run(_drive())
+    flows_label, (label, dimmed), at_mount, after, dimmed_again = asyncio.run(_drive())
     assert flows_label == f"📂 Open {FLOWS_SUBDIR}/"
     assert label == "📂 Open session"
-    assert disabled and disabled_again
+    assert dimmed and dimmed_again
     assert [line for line in at_mount if NO_PROJECT_TAIL in line] == [], at_mount
     assert "📂 Open session: no active project — load a project first." in after, after
     assert spy.calls == []
@@ -726,18 +770,51 @@ def test_tc_b97_65_no_project_session_chip_disabled_with_exact_reason(
 CHECK_TABS = ("check_tab_fields", "check_tab_json", "check_tab_addendum")
 
 
+async def _menu_entries_then_two_clicks(app, pilot, screen_key: str, spy) -> tuple:
+    """CI-green inc-3: with ``screen_key`` active, read what replaced the two
+    header chips and click the folder entry twice.
+
+    Returns ``(chips, folder_label, help_label, calls)``: the folder and help
+    chips mounted inside the window (R-NAV-N1.14 wants ``(0, 0)``), the
+    painted label of ``#n1_folder`` (R-NAV-N1.10, R-CHIP-001.1/.2), the
+    painted label of ``#n1_help`` (R-WHELP.2) and the seam calls after two
+    clicks on ``#n1_folder`` (R-CHIP-001.3, .15: one call per click). The
+    folder entry takes no focus (R-U1.8.1), so the old ``enter`` press of
+    the header chip is a second click.
+    """
+    from s19_app.tui.window_help import WindowHelpChip
+    from tests.b97_probes import painted_rows
+
+    screen = app.query_one(f"#screen_{screen_key}")
+    chips = (len(screen.query(OpenFolderChip)), len(screen.query(WindowHelpChip)))
+    entry = app.query_one("#n1_folder")
+    help_entry = app.query_one("#n1_help")
+    await _poll(pilot, lambda: entry.region.width > 0 and not entry.has_class("-dimmed"))
+    folder_rows = painted_rows(app, entry) if entry.region.width else []
+    help_rows = painted_rows(app, help_entry) if help_entry.region.width else []
+    folder_label = folder_rows[0].strip() if folder_rows else ""
+    help_label = help_rows[0].strip() if help_rows else ""
+    for count in (1, 2):
+        await pilot.click("#n1_folder")
+        await _poll(pilot, lambda: len(spy.calls) == count)
+    return chips, folder_label, help_label, list(spy.calls)
+
+
 def test_tc_b97_31_check_editor_header_carries_both_chips(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """TC-B97-31 (LLR-148.5, Check arm): the Check Editor header is a
-    ``titled_header`` row holding one ``OpenFolderChip`` and one
-    ``WindowHelpChip``; with a project, a click and an ``enter`` on the folder
-    chip each make exactly one seam call with ``resolve_chip_target``'s target.
+    """TC-B97-31 (LLR-148.5, Check arm): with a project, a click on the Check
+    Editor's folder control makes exactly one seam call with
+    ``resolve_chip_target``'s target, twice.
+
+    CI-green inc-3: the header chips moved to the top menu bar. The Check
+    Editor holds 0 folder chips and 0 help chips (R-NAV-N1.14); the menu bar
+    paints the folder entry ``Open checks/`` (R-NAV-N1.10, R-CHIP-001.1) and
+    the help entry ``? Help`` (R-WHELP.2); two clicks on the folder entry make
+    two seam calls with the resolved target (R-CHIP-001.3, .15, .22).
 
     RED on main (P-20): the header is a bare ``Label`` — 0 chips.
     """
-    from s19_app.tui.window_help import WindowHelpChip
-
     spy = SeamSpy(monkeypatch)
 
     async def _drive():
@@ -749,27 +826,17 @@ def test_tc_b97_31_check_editor_header_carries_both_chips(
             (project_dir / PROJECT_CHECKS_DIR).mkdir()
             app.action_show_screen("check_editor")
             await settle(pilot)
-            screen = app.query_one("#screen_check_editor")
-            headers = list(screen.query(".db-screen-header"))
-            counts = (
-                sum(len(h.query(OpenFolderChip)) for h in headers),
-                sum(len(h.query(WindowHelpChip)) for h in headers),
-            )
-            if counts[0] == 1:
-                chip = headers[0].query_one(OpenFolderChip)
-                await pilot.click(f"#{chip.id}")
-                await settle(pilot)
-                chip.focus()
-                await pilot.press("enter")
-                await settle(pilot)
+            seen = await _menu_entries_then_two_clicks(app, pilot, "check_editor", spy)
             target = fos.resolve_chip_target(
                 project_dir, family="checks", workarea=app.workarea, base_dir=tmp_path
             )
-            return counts, target, list(spy.calls)
+            return seen, target
 
-    counts, target, calls = asyncio.run(_drive())
-    assert counts == (1, 1), f"one folder chip and one help chip in the header: {counts}"
-    assert [path for path, _ in calls] == [target, target]
+    (chips, folder_label, help_label, calls), target = asyncio.run(_drive())
+    assert chips == (0, 0), f"no folder chip and no help chip inside the window: {chips}"
+    assert folder_label == f"Open {PROJECT_CHECKS_DIR}/", folder_label
+    assert help_label == "? Help", help_label
+    assert [path for path, _ in calls] == [target.resolve(), target.resolve()]
 
 
 def window_keys_text(app, key: str) -> str:
@@ -1310,14 +1377,18 @@ async def _poll(pilot, predicate, attempts: int = 60) -> bool:
 def test_tc_b97_31_flow_builder_header_carries_both_chips(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """TC-B97-31 (LLR-148.5, Builder arm): the Flow Builder header holds one
-    ``OpenFolderChip`` (family ``flows``, ``📂 Open flows/``) and one
-    ``WindowHelpChip``; with a project, a click and an ``enter`` on the folder
-    chip each make exactly one seam call with ``resolve_chip_target``'s target.
+    """TC-B97-31 (LLR-148.5, Builder arm): with a project, a click on the Flow
+    Builder's folder control (family ``flows``) makes exactly one seam call
+    with ``resolve_chip_target``'s target, twice.
+
+    CI-green inc-3: the header chips moved to the top menu bar. The Flow
+    Builder holds 0 folder chips and 0 help chips (R-NAV-N1.14); the menu bar
+    paints the folder entry ``Open flows/`` (R-NAV-N1.10, R-CHIP-001.1) and
+    the help entry ``? Help`` (R-WHELP.2); two clicks on the folder entry make
+    two seam calls with the resolved target (R-CHIP-001.3, .15, .22).
 
     RED on HEAD: the header carries the help chip only (0 folder chips).
     """
-    from s19_app.tui.window_help import WindowHelpChip
     from tests.b97_fixtures import flow_project
 
     spy = SeamSpy(monkeypatch)
@@ -1329,35 +1400,17 @@ def test_tc_b97_31_flow_builder_header_carries_both_chips(
             project_dir = await flow_project(app)
             app.action_show_screen("flow")
             await _poll(pilot, lambda: app.query_one("#flow_panel").region.height > 0)
-            screen = app.query_one("#screen_flow")
-            headers = list(screen.query(".db-screen-header"))
-            counts = (
-                sum(len(h.query(OpenFolderChip)) for h in headers),
-                sum(len(h.query(WindowHelpChip)) for h in headers),
-            )
-            label = None
-            if counts[0] == 1:
-                chip = headers[0].query_one(OpenFolderChip)
-                # The chip refreshes to the loaded project a tick after the
-                # load: click once it is laid out and enabled.
-                await _poll(pilot, lambda: chip.region.width > 0 and not chip.disabled)
-                label = chip_label(chip)
-                await pilot.click(f"#{chip.id}")
-                await _poll(pilot, lambda: len(spy.calls) == 1)
-                chip.focus()
-                # Button ignores a key press during its 0.2 s click effect.
-                await _poll(pilot, lambda: app.focused is chip and not chip.has_class("-active"), 120)
-                await pilot.press("enter")
-                await _poll(pilot, lambda: len(spy.calls) == 2)
+            seen = await _menu_entries_then_two_clicks(app, pilot, "flow", spy)
             target = fos.resolve_chip_target(
                 project_dir, family="flows", workarea=app.workarea, base_dir=tmp_path
             )
-            return counts, label, target, list(spy.calls)
+            return seen, target
 
-    counts, label, target, calls = asyncio.run(_drive())
-    assert counts == (1, 1), f"one folder chip and one help chip in the header: {counts}"
-    assert label == f"📂 Open {FLOWS_SUBDIR}/"
-    assert [path for path, _ in calls] == [target, target]
+    (chips, folder_label, help_label, calls), target = asyncio.run(_drive())
+    assert chips == (0, 0), f"no folder chip and no help chip inside the window: {chips}"
+    assert folder_label == f"Open {FLOWS_SUBDIR}/", folder_label
+    assert help_label == "? Help", help_label
+    assert [path for path, _ in calls] == [target.resolve(), target.resolve()]
 
 
 def _flow_label(screen, widget) -> str:
@@ -1614,15 +1667,22 @@ FX_THREE = ("patch_chain", "flash_chain", "err_chain")
 
 def test_tc_b97_29_session_chip_silent_at_startup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """TC-B97-29 (LLR-148.3 as amended by LED-…97.24, Execution startup arm):
-    an app started with no project mounts the Flow Execution header's
-    ``📂 Open session`` chip disabled and writes no chip status line — on the
-    workspace and after Flow Execution is shown.
+    an app started with no project shows the Flow Execution ``Open session``
+    control with no target and writes no chip status line — on the workspace
+    and after Flow Execution is shown.
+
+    CI-green inc-3: the control is the folder entry of the top menu bar
+    (R-NAV-N1.10), shown dimmed with no target, never disabled
+    (R-CHIP-001.4); 0 no-project statuses at a start with no project
+    (R-CHIP-001.5).
 
     Why: a reason printed at startup for a chip nobody touched reads as an
     error (PC-10: it would add a status row to all 29 snapshot cells). RED on
     HEAD ``b514b07``: no session chip on the screen. Mutation: announce on the
     first refresh.
     """
+    from tests.ci_green_inc3_probes import entry_painted_text
+
     statuses = record_statuses(monkeypatch)
 
     async def _drive():
@@ -1631,11 +1691,12 @@ def test_tc_b97_29_session_chip_silent_at_startup(tmp_path: Path, monkeypatch: p
             await settle(pilot)
             app.action_show_screen("flow_execution")
             await settle(pilot)
-            chips = list(app.query("#open_folder_session"))
-            return [line for line in statuses if NO_PROJECT_TAIL in line], [c.disabled for c in chips]
+            entry = app.query_one("#n1_folder")
+            state = [(entry_painted_text(app), not entry.disabled and entry.has_class("-dimmed"))]
+            return [line for line in statuses if NO_PROJECT_TAIL in line], state
 
-    shown, disabled = asyncio.run(_drive())
-    assert disabled == [True], disabled
+    shown, dimmed = asyncio.run(_drive())
+    assert dimmed == [("Open session", True)], dimmed
     assert shown == [], shown
 
 
@@ -1649,6 +1710,10 @@ def test_tc_b97_30_every_chip_id_unique_with_the_reports_modal_open(
 
     RED on HEAD ``b514b07``: no ``open_folder_session`` (Flow Execution's
     header). Mutation: the Execution header mounting a second ``flows`` chip.
+
+    CI-green inc-3: no main window mounts a folder chip (R-NAV-N1.14), so the
+    main screen holds 0 chips; the Reports dialog holds its one
+    ``open_folder_reports`` (R-NAV-N1.13). Every chip id stays unique.
     """
     import collections
 
@@ -1662,26 +1727,30 @@ def test_tc_b97_30_every_chip_id_unique_with_the_reports_modal_open(
             await settle(pilot)
             composed = collections.Counter(w.id for w in app.query(OpenFolderChip))
             modal = collections.Counter(w.id for w in app.screen.query(OpenFolderChip))
-            return composed + modal
+            return composed, modal
 
-    ids = asyncio.run(_drive())
-    assert set(ids) == set(CHIP_IDS), sorted(ids)
-    assert all(count == 1 for count in ids.values()), ids
+    composed, modal = asyncio.run(_drive())
+    assert composed == collections.Counter(), f"no chip in a main window: {composed}"
+    assert modal == collections.Counter({"open_folder_reports": 1}), modal
+    assert "open_folder_reports" in CHIP_IDS
 
 
 def test_tc_b97_31_flow_execution_header_carries_both_chips(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """TC-B97-31 (LLR-148.5, Execution arm — 4 of 4 screens): the Flow
-    Execution header holds one ``OpenFolderChip`` (family ``session``,
-    ``📂 Open session``) and one ``WindowHelpChip``; with a project, a click
-    and an ``enter`` on the folder chip each make exactly one seam call with
-    ``resolve_chip_target``'s target (the project folder).
+    """TC-B97-31 (LLR-148.5, Execution arm — 4 of 4 screens): with a project,
+    a click on the Flow Execution's folder control (family ``session``) makes
+    exactly one seam call with ``resolve_chip_target``'s target (the project
+    folder), twice.
+
+    CI-green inc-3: the header chips moved to the top menu bar. Flow
+    Execution holds 0 folder chips and 0 help chips (R-NAV-N1.14); the menu
+    bar paints the folder entry ``Open session`` (R-NAV-N1.10, R-CHIP-001.2)
+    and the help entry ``? Help`` (R-WHELP.2); two clicks on the folder entry
+    make two seam calls with the resolved target (R-CHIP-001.3, .15, .22).
 
     RED on HEAD ``b514b07``: a plain title, 0 chips.
     """
-    from s19_app.tui.window_help import WindowHelpChip
-
     spy = SeamSpy(monkeypatch)
 
     async def _drive():
@@ -1692,32 +1761,17 @@ def test_tc_b97_31_flow_execution_header_carries_both_chips(
             project_dir = await load_project(app)
             app.action_show_screen("flow_execution")
             await _poll(pilot, lambda: app.query_one("#fx_panel").region.height > 0)
-            screen = app.query_one("#screen_flow_execution")
-            headers = list(screen.query(".db-screen-header"))
-            counts = (
-                sum(len(h.query(OpenFolderChip)) for h in headers),
-                sum(len(h.query(WindowHelpChip)) for h in headers),
-            )
-            label = None
-            if counts[0] == 1:
-                chip = headers[0].query_one(OpenFolderChip)
-                await _poll(pilot, lambda: chip.region.width > 0 and not chip.disabled)
-                label = chip_label(chip)
-                await pilot.click(f"#{chip.id}")
-                await _poll(pilot, lambda: len(spy.calls) == 1)
-                chip.focus()
-                await _poll(pilot, lambda: app.focused is chip and not chip.has_class("-active"), 120)
-                await pilot.press("enter")
-                await _poll(pilot, lambda: len(spy.calls) == 2)
+            seen = await _menu_entries_then_two_clicks(app, pilot, "flow_execution", spy)
             target = fos.resolve_chip_target(
                 project_dir, family="session", workarea=app.workarea, base_dir=tmp_path
             )
-            return counts, label, target, list(spy.calls)
+            return seen, target
 
-    counts, label, target, calls = asyncio.run(_drive())
-    assert counts == (1, 1), f"one folder chip and one help chip in the header: {counts}"
-    assert label == "📂 Open session"
-    assert [path for path, _ in calls] == [target, target]
+    (chips, folder_label, help_label, calls), target = asyncio.run(_drive())
+    assert chips == (0, 0), f"no folder chip and no help chip inside the window: {chips}"
+    assert folder_label == "Open session", folder_label
+    assert help_label == "? Help", help_label
+    assert [path for path, _ in calls] == [target.resolve(), target.resolve()]
 
 
 def _fx_label(screen, widget) -> List[str]:
@@ -1816,7 +1870,14 @@ def test_tc_b97_33_flow_execution_glyphs_closed_and_in_the_legend(tmp_path: Path
 
     RED on HEAD ``b514b07``: no legend in ``#fx_panel``; ``⚠`` in the pending
     rows. Mutation: a renderer painting a glyph outside its vocabulary.
+
+    CI-green inc-3: the panel now always paints its focus column, the left
+    border column (R-U1.24 to R-U1.26); that column is frame, not content, so
+    the vocabulary census reads the panel right of it, and the column itself
+    paints only the focus-column glyph.
     """
+    from textual.geometry import Region
+
     from s19_app.tui import flow_screens as fs
     from tests.b97_fixtures import fx_project, import_lanes, run_lanes
     from tests.b97_probes import painted_rows
@@ -1831,10 +1892,13 @@ def test_tc_b97_33_flow_execution_glyphs_closed_and_in_the_legend(tmp_path: Path
             await settle(pilot, 4)
             legends = list(panel.query("#fx_legend"))
             legend_rows = [r for r in painted_rows(app, legends[0]) if r.strip()] if legends else []
-            body = "\n".join(painted_rows(app, panel))
-            return legend_rows, body
+            r = panel.region
+            body = "\n".join(painted_rows(app, panel, Region(r.x + 1, r.y, r.width - 1, r.height)))
+            column = {row for row in painted_rows(app, panel, Region(r.x, r.y, 1, r.height))}
+            return legend_rows, body, column
 
-    legend_rows, body = asyncio.run(_drive())
+    legend_rows, body, column = asyncio.run(_drive())
+    assert len(column) == 1 and len(next(iter(column)).strip()) == 1, f"one focus-column glyph: {column}"
     assert len(legend_rows) == 1, f"one legend row in #fx_panel: {legend_rows}"
     cables = set(getattr(fs, "FX_CABLE_GLYPHS", {}))
     pending = {getattr(fs, "FX_PENDING_GLYPH", "")}
@@ -1960,23 +2024,31 @@ def test_tc_b97_65_seven_chips_labelled_and_the_four_screen_chips_open_their_fol
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """TC-B97-65 (LLR-148.10, closed at Inc-6: 7 instances): with a project the
-    seven chip instances read ``📂 Open patches/``, ``checks/`` (×2),
-    ``templates/``, ``flows/``, ``reports/`` and ``📂 Open session``; a press
-    of each of the four screens' chips (Patch, Check Editor, Flow Builder,
-    Flow Execution) paints a status line ending with the opened folder's full
-    path.
+    seven folder controls read ``patches/``, ``checks/`` (×2), ``templates/``,
+    ``flows/``, ``reports/`` and ``session``; a press of each of the four
+    screens' controls (Patch, Check Editor, Flow Builder, Flow Execution)
+    paints a status line ending with the opened folder's full path.
+
+    CI-green inc-3: the six window controls are the folder entry of the top
+    menu bar, painted while each window is active with no glyph —
+    ``Open <folder>/`` (R-NAV-N1.10, R-CHIP-001.1) and ``Open session``
+    (R-CHIP-001.2) — and clicked (R-CHIP-001.3, .15); the status line ends
+    with the resolved target (R-CHIP-001.10, .19, .22). The Reports dialog
+    keeps its ``📂 Open reports/`` chip (R-NAV-N1.13).
 
     RED on HEAD ``b514b07``: no ``📂 Open session`` chip (6 of 7).
     """
+    from tests.ci_green_inc3_probes import entry_painted_text
+
     spy = SeamSpy(monkeypatch)
     expected = {
-        "open_folder_patch": f"📂 Open {PROJECT_PATCHES_DIR}/",
-        "open_folder_checks": f"📂 Open {PROJECT_CHECKS_DIR}/",
-        "open_folder_checks_editor": f"📂 Open {PROJECT_CHECKS_DIR}/",
-        "open_folder_templates": f"📂 Open {PROJECT_TEMPLATES_DIR}/",
-        "open_folder_flows": f"📂 Open {FLOWS_SUBDIR}/",
-        "open_folder_session": "📂 Open session",
-        "open_folder_reports": f"📂 Open {REPORTS_DIR_NAME}/",
+        "patch": f"Open {PROJECT_PATCHES_DIR}/",
+        "checks": f"Open {PROJECT_CHECKS_DIR}/",
+        "check_editor": f"Open {PROJECT_CHECKS_DIR}/",
+        "crc_designer": f"Open {PROJECT_TEMPLATES_DIR}/",
+        "flow": f"Open {FLOWS_SUBDIR}/",
+        "flow_execution": "Open session",
+        "reports": f"📂 Open {REPORTS_DIR_NAME}/",
     }
 
     async def _drive():
@@ -1985,41 +2057,41 @@ def test_tc_b97_65_seven_chips_labelled_and_the_four_screen_chips_open_their_fol
         async with app.run_test(size=CHIP_TEST_SIZE) as pilot:
             await settle(pilot)
             project_dir = await load_project(app)
-            for folder in (PROJECT_PATCHES_DIR, PROJECT_CHECKS_DIR, FLOWS_SUBDIR):
+            for folder in (PROJECT_PATCHES_DIR, PROJECT_CHECKS_DIR, PROJECT_TEMPLATES_DIR, FLOWS_SUBDIR):
                 (project_dir / folder).mkdir(exist_ok=True)
-            labels = {w.id: chip_label(w) for w in app.query(OpenFolderChip)}
+            entry = app.query_one("#n1_folder")
+            labels = {}
+            for screen in ("patch", "checks", "check_editor", "crc_designer", "flow", "flow_execution"):
+                app.action_show_screen(screen)
+                await settle(pilot)
+                await _poll(pilot, lambda: entry.region.width > 0 and entry_painted_text(app) == expected[screen])
+                labels[screen] = entry_painted_text(app)
             modal = ReportViewerScreen("proj1", [])
             app.push_screen(modal)
             await settle(pilot)
-            labels["open_folder_reports"] = chip_label(modal.query_one("#open_folder_reports", OpenFolderChip))
+            labels["reports"] = chip_label(modal.query_one("#open_folder_reports", OpenFolderChip))
             modal.dismiss()
             await settle(pilot)
             statuses = {}
-            for screen, chip_id in (
-                ("patch", "open_folder_patch"),
-                ("check_editor", "open_folder_checks_editor"),
-                ("flow", "open_folder_flows"),
-                ("flow_execution", "open_folder_session"),
-            ):
+            for screen in ("patch", "check_editor", "flow", "flow_execution"):
                 app.action_show_screen(screen)
                 await settle(pilot)
-                chips = list(app.query(f"#{chip_id}"))
-                if chips:
-                    chips[0].press()
-                    await settle(pilot)
-                statuses[chip_id] = last_status(app)
+                await _poll(pilot, lambda: entry.region.width > 0 and entry_painted_text(app) == expected[screen])
+                await pilot.click("#n1_folder")
+                await settle(pilot)
+                statuses[screen] = last_status(app)
             return project_dir, labels, statuses
 
     project_dir, labels, statuses = asyncio.run(_drive())
     assert labels == expected, labels
     targets = {
-        "open_folder_patch": project_dir / PROJECT_PATCHES_DIR,
-        "open_folder_checks_editor": project_dir / PROJECT_CHECKS_DIR,
-        "open_folder_flows": project_dir / FLOWS_SUBDIR,
-        "open_folder_session": project_dir,
+        "patch": project_dir / PROJECT_PATCHES_DIR,
+        "check_editor": project_dir / PROJECT_CHECKS_DIR,
+        "flow": project_dir / FLOWS_SUBDIR,
+        "flow_execution": project_dir,
     }
-    for chip_id, target in targets.items():
-        assert statuses[chip_id].endswith(str(target)), (chip_id, statuses[chip_id])
+    for screen, target in targets.items():
+        assert statuses[screen].endswith(str(target.resolve())), (screen, statuses[screen])
     assert len(spy.calls) == 4
 
 
@@ -2027,13 +2099,21 @@ def test_tc_b97_65_session_header_chip_names_its_reason_after_a_drop(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """TC-B97-65 / TC-B97-29 (LLR-148.10, LLR-148.3 as amended by
-    LED-…97.24, the mounted header chip): Flow Execution's ``📂 Open
-    session`` is enabled while a project is loaded; when the project is
-    dropped it turns disabled and the status line reads ``📂 Open session: no
-    active project — load a project first.``; a press then opens nothing.
+    LED-…97.24): Flow Execution's ``Open session`` control has a target
+    while a project is loaded; when the project is dropped it has none and
+    the status line reads ``📂 Open session: no active project — load a
+    project first.``; a press then opens nothing.
+
+    CI-green inc-3: the control is the folder entry of the top menu bar
+    (R-NAV-N1.10): undimmed with a project, dimmed with the tooltip ``Load or
+    save a project to open its folder`` once it is dropped (R-CHIP-001.4,
+    .14); the drop's status is R-CHIP-001.5; the click opens nothing and
+    answers with the toast (R-CHIP-001.16).
 
     RED on HEAD ``b514b07``: no session chip on the screen.
     """
+    from s19_app.tui.open_folder_chip import TOOLTIP_NO_TARGET
+
     spy = SeamSpy(monkeypatch)
     statuses = record_statuses(monkeypatch)
 
@@ -2044,24 +2124,21 @@ def test_tc_b97_65_session_header_chip_names_its_reason_after_a_drop(
             await settle(pilot)
             app.action_show_screen("flow_execution")
             await settle(pilot)
-            chips = list(app.query("#open_folder_session"))
-            if not chips:
-                return None
-            chip = chips[0]
+            entry = app.query_one("#n1_folder")
             await load_project(app)
-            await _poll(pilot, lambda: not chip.disabled)
-            enabled = not chip.disabled
+            await _poll(pilot, lambda: not entry.has_class("-dimmed"))
+            enabled = entry.region.width > 0 and not entry.has_class("-dimmed")
             seen = len(statuses)
             unload_project(app)
-            await _poll(pilot, lambda: chip.disabled)
-            chip.press()
+            await _poll(pilot, lambda: entry.has_class("-dimmed"))
+            dropped = (not entry.disabled and entry.has_class("-dimmed"), entry.tooltip)
+            await pilot.click("#n1_folder")
             await settle(pilot)
-            return enabled, chip.disabled, list(statuses[seen:])
+            return enabled, dropped, list(statuses[seen:])
 
-    observed = asyncio.run(_drive())
-    assert observed is not None, "Flow Execution's header carries the session chip"
-    enabled, disabled, after = observed
-    assert enabled and disabled
+    enabled, dropped, after = asyncio.run(_drive())
+    assert enabled
+    assert dropped == (True, TOOLTIP_NO_TARGET), dropped
     assert "📂 Open session: no active project — load a project first." in after, after
     assert spy.calls == []
 
@@ -2079,6 +2156,15 @@ FOUR_CHIPS = (
 )
 
 
+#: AT-B97-12's painted folder entry name per family (R-CHIP-001.1, .2).
+_AT12_NAMES = {
+    "patch": f"Open {PROJECT_PATCHES_DIR}/",
+    "checks": f"Open {PROJECT_CHECKS_DIR}/",
+    "flows": f"Open {FLOWS_SUBDIR}/",
+    "session": "Open session",
+}
+
+
 @pytest.mark.parametrize("flows_case", ["real", "absent", "file", "junction", "seam_raises"])
 def test_at_b97_12_four_chips_open_their_folder_or_refuse(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, flows_case: str
@@ -2093,8 +2179,18 @@ def test_at_b97_12_four_chips_open_their_folder_or_refuse(
     and the status line refuses; a raising seam paints a status line, no
     traceback.
 
+    CI-green inc-3: no main window mounts a chip (R-NAV-N1.14); each click
+    goes to the folder entry of the top menu bar with that window active
+    (R-NAV-N1.10, R-CHIP-001.3, .15), labelled without the glyph
+    (R-CHIP-001.1: ``Open patches/`` …; R-CHIP-001.2: ``Open session``); the
+    status line ends with the resolved target (R-CHIP-001.10, .19, .22); the
+    file and the junction are refused (R-CHIP-001.9); the raising seam is
+    R-CHIP-001.11.
+
     RED on main: ``OpenFolderChip("flows")`` raises ``ValueError``.
     """
+    from tests.ci_green_inc3_probes import entry_painted_text
+
     if flows_case == "seam_raises":
         def raising(*args, **kwargs):
             raise OSError("no file manager")
@@ -2121,32 +2217,30 @@ def test_at_b97_12_four_chips_open_their_folder_or_refuse(
             elif flows_case == "junction":
                 make_junction(flows, tmp_path / "outside")
             observed = {}
-            for screen, chip_id, family in FOUR_CHIPS:
+            entry = app.query_one("#n1_folder")
+            for screen, _chip_id, family in FOUR_CHIPS:
                 app.action_show_screen(screen)
                 await settle(pilot)
-                chip = app.query_one(f"#{chip_id}", OpenFolderChip)
-                await _poll(pilot, lambda: chip.region.width > 0 and not chip.disabled)
-                label = chip_label(chip)
+                # CI-green inc-3: the folder entry of the top menu bar replaces
+                # the window's chip (R-NAV-N1.10); wait for its label.
+                await _poll(pilot, lambda: entry.region.width > 0 and entry_painted_text(app) == _AT12_NAMES[family])
+                label = entry_painted_text(app)
                 calls = len(spy.calls)
-                await pilot.click(f"#{chip_id}")
+                await pilot.click("#n1_folder")
                 await settle(pilot, 3)
                 observed[family] = (label, len(spy.calls) - calls, last_status(app))
             return project_dir, observed, [path for path, _ in spy.calls]
 
     project_dir, observed, calls = asyncio.run(_drive())
     labels = {family: label for family, (label, _, _) in observed.items()}
-    assert labels == {
-        "patch": f"📂 Open {PROJECT_PATCHES_DIR}/",
-        "checks": f"📂 Open {PROJECT_CHECKS_DIR}/",
-        "flows": f"📂 Open {FLOWS_SUBDIR}/",
-        "session": "📂 Open session",
-    }, labels
+    assert labels == _AT12_NAMES, labels
     targets = {
         "patch": project_dir / PROJECT_PATCHES_DIR,
         "checks": project_dir / PROJECT_CHECKS_DIR,
         "flows": project_dir / FLOWS_SUBDIR,
         "session": project_dir,
     }
+    targets = {family: path.resolve() for family, path in targets.items()}
     if flows_case != "seam_raises":
         for family in ("patch", "checks", "session"):
             assert observed[family][1] == 1, (family, observed[family])
@@ -2173,6 +2267,11 @@ def test_at_b97_13_no_project_flow_chips_disabled_and_name_their_folder(
     family's folder — never "Reports".
 
     RED on main (P-18): the ``(Reports)`` message for every family.
+
+    CI-green inc-3: each window's folder control is the folder entry of the
+    top menu bar (R-NAV-N1.10); with no project the ``flows`` and ``session``
+    entries are dimmed, not disabled (R-CHIP-001.4), and a click opens
+    nothing (R-CHIP-001.16); the close-project status is R-CHIP-001.5.
     """
     spy = SeamSpy(monkeypatch)
     statuses = record_statuses(monkeypatch)
@@ -2182,14 +2281,14 @@ def test_at_b97_13_no_project_flow_chips_disabled_and_name_their_folder(
         make_project(app)
         async with app.run_test(size=CHIP_TEST_SIZE) as pilot:
             await settle(pilot)
-            disabled = {}
-            for screen, chip_id, family in FOUR_CHIPS:
+            dimmed = {}
+            entry = app.query_one("#n1_folder")
+            for screen, _chip_id, family in FOUR_CHIPS:
                 app.action_show_screen(screen)
                 await settle(pilot)
-                chips = list(app.query(f"#{chip_id}"))
-                if chips and family in ("flows", "session"):
-                    disabled[family] = chips[0].disabled
-                    chips[0].press()
+                if family in ("flows", "session") and entry.region.width > 0:
+                    dimmed[family] = not entry.disabled and entry.has_class("-dimmed")
+                    await pilot.click("#n1_folder")
                     await settle(pilot)
             at_start = [line for line in statuses if NO_PROJECT_TAIL in line]
             await load_project(app)
@@ -2197,10 +2296,10 @@ def test_at_b97_13_no_project_flow_chips_disabled_and_name_their_folder(
             seen = len(statuses)
             unload_project(app)
             await settle(pilot, 3)
-            return disabled, at_start, list(statuses[seen:])
+            return dimmed, at_start, list(statuses[seen:])
 
-    disabled, at_start, after = asyncio.run(_drive())
-    assert disabled == {"flows": True, "session": True}, disabled
+    dimmed, at_start, after = asyncio.run(_drive())
+    assert dimmed == {"flows": True, "session": True}, dimmed
     assert spy.calls == []
     assert at_start == [], at_start
     assert fos.no_project_reason("flows") in after and fos.no_project_reason("session") in after, after
@@ -2276,8 +2375,9 @@ async def _drive_states(app, pilot, screen_key: str, harvest) -> None:
 @pytest.mark.parametrize("screen_key", ["patch", "check_editor", "flow", "flow_execution"])
 def test_at_b97_14_help_chip_opens_a_body_covering_the_screen(tmp_path: Path, screen_key: str) -> None:
     """AT-B97-14 (US-138 / HLR-148, black-box): after each screen is driven
-    through its states, its ``?`` chip — clicked, then focused and pressed
-    with ``enter`` — opens the help modal; the modal body, read as painted,
+    through its states, the ``? Help`` entry of the top menu bar — clicked
+    twice (CI-green inc-3: R-WHELP.4.1; the entry takes no focus, R-U1.8.1, so
+    the old ``enter`` opening is a second click) — opens the help modal; the modal body, read as painted,
     parsed into ``label — effect`` lines covers every control label the
     screen painted over those states (inputs included), with the control
     guard 26 / 12 / 21 / 6.
@@ -2311,15 +2411,11 @@ def test_at_b97_14_help_chip_opens_a_body_covering_the_screen(tmp_path: Path, sc
 
             await _drive_states(app, pilot, screen_key, harvest)
             bodies = []
-            chip_id = f"window_help_{screen_key}"
-            for how in ("click", "enter"):
-                chip = app.query_one(f"#{chip_id}")
-                if how == "click":
-                    await pilot.click(f"#{chip_id}")
-                else:
-                    chip.focus()
-                    await _poll(pilot, lambda: app.focused is chip and not chip.has_class("-active"), 120)
-                    await pilot.press("enter")
+            # CI-green inc-3: the help entry of the top menu bar replaces the
+            # window's ``?`` chip (R-WHELP.2, R-WHELP.4.1); it takes no focus
+            # (R-U1.8.1), so both openings are clicks.
+            for _how in ("click", "click again"):
+                await pilot.click("#n1_help")
                 opened = await _poll(pilot, lambda: type(app.screen).__name__ == "WindowHelpScreen", 120)
                 if opened:
                     await settle(pilot, 2)
@@ -2332,7 +2428,7 @@ def test_at_b97_14_help_chip_opens_a_body_covering_the_screen(tmp_path: Path, sc
             return labels, bodies
 
     labels, bodies = asyncio.run(_drive())
-    assert len(bodies) == 2, "the ? chip opens the help by click and by enter"
+    assert len(bodies) == 2, "the help entry opens the help on each of two clicks"
     lines = {}
     for raw in bodies[0].split("\n"):
         text = raw.strip()

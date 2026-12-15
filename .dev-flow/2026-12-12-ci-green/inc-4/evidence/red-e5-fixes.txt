@@ -1,0 +1,9 @@
+s19_app.__file__ = <home>/Github/s19_app/s19_app/__init__.py
+tree: da2d79c29 + the E5 test edits, the 4 UTF-16 records not yet redacted
+E       AssertionError: 18 hits in 5 files: ['.dev-flow/2026-11-03-batch-102/evidence/green-e5-fixes.txt', '.dev-flow/2026-11-03-batch-102/evidence/inc-7/green-core.txt', '.dev-flow/2026-11-03-batch-102/evidence/inc-7/green-flow-builder.txt', '.dev-flow/2026-1
+E       AssertionError: 16 hits in 4 files: ['.dev-flow/2026-11-03-batch-102/evidence/green-e5-fixes.txt', '.dev-flow/2026-11-03-batch-102/evidence/inc-7/green-core.txt', '.dev-flow/2026-11-03-batch-102/evidence/inc-7/green-flow-builder.txt', '.dev-flow/2026-1
+E       AssertionError: private account / host / LAN-address token in tracked files (write ~, <user>, <host> instead): ['.dev-flow/2026-11-03-batch-102/evidence/green-e5-fixes.txt:1', '.dev-flow/2026-11-03-batch-102/evidence/green-e5-fixes.txt:3', '.dev-flow/2
+FAILED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_9_records_folder_holds_no_operator_home_or_temp_path
+FAILED tests/test_ci_green_inc4_records_privacy.py::test_r_hyg_10_records_folder_holds_no_operator_name
+FAILED tests/test_no_private_tokens.py::test_no_tracked_file_holds_a_private_token
+3 failed, 12 passed in 76.23s (0:01:16)

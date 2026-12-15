@@ -33,6 +33,7 @@ from ...insight_style import CYAN, DGRAY, PURPLE, RED, VALUE
 from ...os_clipboard_input import OsClipboardInput
 from ...patch_four_base import (
     decode_base_input,
+    delta_lines,
     fit_v2_widths as sheet_widths,
     four_base_for_row,
     render_memory_context,
@@ -171,8 +172,12 @@ class StagingSheet(Vertical):
                 yield self._label_label
                 yield self._tail
 
+        delta = Static("", id="v2_delta", markup=False)
+        delta.display = False
+
         with VerticalScroll(id="v2_right_pane", can_focus=False):
             yield Static("", id="v2_hdr", markup=False)
+            yield delta
             with Horizontal(classes="v2-field-row"):
                 yield Label("Phys", id="v2_lbl_phys", classes="v2-flbl -active")
                 yield self._input
@@ -507,6 +512,7 @@ class StagingSheet(Vertical):
         if not self.is_mounted:
             return
         if row is None:
+            self._paint_delta([])
             for w in self.query("#v2_hdr"):
                 w.update(Text("No parameter selected", style=DGRAY))
             for qid in ("#v2_was_phys", "#v2_was_dec", "#v2_was_hex", "#v2_was_utf", "#v2_verdict", "#v2_mem"):
@@ -534,6 +540,7 @@ class StagingSheet(Vertical):
         hdr.append(f"\n{addr_s} · {pair.type_tag} · {pair.formula}", style=CYAN)
         for w in self.query("#v2_hdr"):
             w.update(hdr)
+        self._paint_delta(delta_lines(row, self.pending.get(row.name), preview, state))
 
         lbl1 = "Phys"
         phys_hint = pair.phys_after
@@ -609,6 +616,12 @@ class StagingSheet(Vertical):
         mem_lines = render_memory_context(pair, pane_w)
         for w in self.query("#v2_mem"):
             w.update(Text("\n").join(mem_lines))
+
+    def _paint_delta(self, lines: list[Text]) -> None:
+        """Write the Delta lines into ``#v2_delta``; with none, empty it and hide it so it reserves no row (R-PE-DEF.123)."""
+        for w in self.query("#v2_delta"):
+            w.update(Text("\n").join(lines) if lines else Text(""))
+            w.display = bool(lines)
 
     def _paint_bar(self, row, width: int, preview=None) -> None:
         if self._name_label is None or self._label_label is None or self._tail is None:

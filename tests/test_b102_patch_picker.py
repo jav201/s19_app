@@ -49,6 +49,7 @@ from s19_app.tui.a2l import MAX_A2L_DECODE_BYTES
 from s19_app.tui.app import S19TuiApp
 from tests.b97_probes import is_displayed
 from tests.support.b100_workers import settle_workers
+from tests.support.timing import wait_until
 
 SIZE = (118, 54)
 MIN_SIZE = (80, 24)
@@ -114,6 +115,12 @@ def run(tmp_path: Path, size, body, *, a2l=None, image: dict | None = None):
                     f"the A2L did not load: {list(app.log_lines)[-3:]}"
                 )
             if image is not None:
+                # ci-green C-8: wait for the A2L load's deferred end_busy before loading the image (HLR-177a).
+                await wait_until(
+                    pilot,
+                    lambda: not app._busy.runs,
+                    lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+                )
                 image_path = write_bytes_s19(tmp_path / "cover.s19", image)
                 app.load_from_path(image_path)
                 for _ in range(100):
@@ -500,6 +507,14 @@ def test_tc_b102_pe_02_id_isolation_and_highlight_mode(tmp_path: Path) -> None:
         assert getattr(app.focused, "id", None) == "patch_param_include_button", app.focused
         await pilot.press("space")
         await settle(pilot, 2)
+        # The toolkit drops a press while the button's pressed state (0.2 s,
+        # real time) lasts; enter is sent once that state has ended.
+        include_btn = app.focused
+        await wait_until(
+            pilot,
+            lambda: not include_btn.has_class("-active"),
+            "the include control's pressed state did not end",
+        )
         await pilot.press("enter")
         await settle(pilot, 2)
         picked_after_keys = list(picker.picked_params)

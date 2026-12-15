@@ -283,6 +283,8 @@ def test_at_b94_19_import_mounts_lanes_side_by_side(tmp_path: Path) -> None:
     inside the boxed workspaces; each lane's blocks == its template's;
     a corrupt import is refused with a notice (0 lanes); a cancelled import
     adds 0 lanes.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the rail's columns; R-NAV-N1.7.3, no title row): the boxed workspaces are 120x26 at 120x30 and 160x36 at 160x40.
     """
     project = _project(tmp_path)
     fps.save_flow_json(Flow(name="nightly", blocks=_base_blocks()), "nightly", project)
@@ -342,7 +344,10 @@ def test_at_b94_19_import_mounts_lanes_side_by_side(tmp_path: Path) -> None:
         # both lanes render fully inside it (side by side, no overlap).
         assert state["screen_box"] == (
             # batch-97 Inc-8 (LLR-150.6, named supersession): the two-row key bar costs one row.
-            (96, 17) if size == (120, 30) else (136, 27)
+            # CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2,
+            # the body reclaims the rail's 24 columns; R-NAV-N1.7.3, no title
+            # row): was (96, 17) / (136, 27).
+            (120, 26) if size == (120, 30) else (160, 36)
         ), state["screen_box"]
         assert state["lanes_visible"], "both lanes must be fully visible"
         # Each lane's block list == its template's blocks (kind chain).
@@ -376,6 +381,8 @@ def test_tc_b94_26_lane_mounting_and_render_census(tmp_path: Path) -> None:
     import; lanes render at 120x30 (96x18) and 160x40 (136x28) with the
     chain name, pinned inputs and status region; at 80x24 the overflow is
     reachable by scroll rather than an error (74x12 cannot host two lanes).
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the rail's columns; R-NAV-N1.7.3, no title row): the boxes are 120x26 at 120x30 and 160x36 at 160x40.
     """
     project = _project(tmp_path)
     fps.save_flow_json(Flow(name="nightly", blocks=_base_blocks()), "nightly", project)
@@ -413,6 +420,10 @@ def test_tc_b94_26_lane_mounting_and_render_census(tmp_path: Path) -> None:
             )
             scroll = app.query_one("#fx_lanes_scroll")
             state["max_scroll_x"] = scroll.max_scroll_x
+            state["max_scroll_y"] = scroll.max_scroll_y
+            state["lanes_below"] = sum(
+                1 for lane in lanes if lane.region.bottom > scroll.region.bottom
+            )
             state["paints"] = [
                 panel.lane_paint_plain(i) for i in range(panel.lane_count())
             ]
@@ -425,13 +436,17 @@ def test_tc_b94_26_lane_mounting_and_render_census(tmp_path: Path) -> None:
     )
     assert wide["lane_count"] == 3
     assert wide["after_cancel"] == 3, "a cancelled import adds 0 lanes"
-    assert wide["screen_box"] == (96, 17)  # batch-97 Inc-8 (LLR-150.6, named supersession): the two-row key bar costs one row
+    # batch-97 Inc-8 (LLR-150.6, named supersession): the two-row key bar costs one row.
+    # CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body
+    # reclaims the rail's 24 columns; R-NAV-N1.7.3, no title row): was (96, 17)
+    # at 120x30 and (136, 27) at 160x40.
+    assert wide["screen_box"] == (120, 26)
     assert wide["max_scroll_x"] <= 0 or wide["fit"], (
         "three lanes may scroll at 120x30 only with all lanes still laid out"
     )
 
     wider = asyncio.run(_drive((160, 40)))
-    assert wider["screen_box"] == (136, 27)  # batch-97 Inc-8 (LLR-150.6, named supersession): the two-row key bar costs one row
+    assert wider["screen_box"] == (160, 36)
     assert wider["lane_count"] == 3
     assert wider["after_cancel"] == 3
 
@@ -467,11 +482,19 @@ def test_tc_b94_26_lane_mounting_and_render_census(tmp_path: Path) -> None:
         assert "base.s19" in paint
 
     # The 80x24 floor: the layout errors NOT — the overflow scrolls.
+    # CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the
+    # body reclaims the collapsed rail's 6 columns): at 80x24 the three
+    # 71-column lanes stack in a 79-column list, so the 3-column horizontal
+    # overflow the old 74-column body gave is gone (max_scroll_x 0, measured);
+    # the lanes beyond the budget are the ones below the list viewport,
+    # reachable by vertical scroll (max_scroll_y 4, measured).
     narrow = asyncio.run(_drive((80, 24)))
     assert narrow["lane_count"] == 3, "lanes mount at the floor without error"
     assert narrow["after_cancel"] == 3
-    assert not narrow["fit"] or narrow["max_scroll_x"] > 0, (
-        "at 80x24 the lanes beyond the budget must be reachable by scroll"
+    assert narrow["lanes_below"] >= 1 and narrow["max_scroll_y"] > 0, (
+        "at 80x24 the lanes beyond the budget must be reachable by scroll: "
+        f"{narrow['lanes_below']} below the viewport, max_scroll_y "
+        f"{narrow['max_scroll_y']}"
     )
 
 

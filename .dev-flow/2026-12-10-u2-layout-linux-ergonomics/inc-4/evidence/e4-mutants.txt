@@ -9,7 +9,7 @@ M21a_fx          | KILLED   | rc=1 | E   AssertionError: ('fx_dirty', {'flow-nam
 M21b_fb          | KILLED   | rc=1 | E   AssertionError: ('fb_notice', {'sev-warning'})
 M21b_fx          | KILLED   | rc=1 | E   AssertionError: ('fx_notice', {'sev-warning'})
 M21c_fb_toggle   | KILLED   | rc=1 | E   AssertionError: assert 'sev-neutral' not in {'-textual-compact', 'flow-name-strip', 'nowrap-ribbon', 'sev-neutral', 'sev-warning'}
-M22              | KILLED   | rc=1 | E   AssertionError: /home/javiergranados/Github/s19_app/s19_app/tui/crc_designer_view.py:649: [ERR ] TUI-PY-03 `Select.BLANK` resolves to inherited `Widget.BLANK` (`False`) in Textual 8.2.8; use `Select.NULL` instead.
+M22              | KILLED   | rc=1 | E   AssertionError: <home>/Github/s19_app/s19_app/tui/crc_designer_view.py:649: [ERR ] TUI-PY-03 `Select.BLANK` resolves to inherited `Widget.BLANK` (`False`) in Textual 8.2.8; use `Select.NULL` instead.
 M23_crlf         | KILLED   | rc=1 | E   AssertionError: assert False
 M23_screens_import | KILLED   | rc=1 | E   AssertionError: Unauthorized screens.py imports: ['urllib']
 SUMMARY: total=14 KILLED=14 SURVIVED=0 CRASH=0

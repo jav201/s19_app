@@ -1,0 +1,15 @@
+# C-8 RED/GREEN starved evidence, tree = fix/ci-green, 2026-12-14T23:01Z
+# CI RED: run 49391770741 shard 0 lane 1 (head 6661ff781):
+#   FAILED tests/test_b97_key_bar.py::test_tc_b97_69_page_keys_do_nothing_where_disabled
+#   AssertionError: did not settle: A2L loaded
+#   Captured log: INFO s19tui:shell.py:472 Request refused while busy: Loading prg.s19
+#   (All other ~11,300 tests across shards 0-3, snapshot, clipboard-windows, including shard 0 lane 2 R-PE-BENCH.95/1 at 0.151 s / 0.200 s and shard 1 R-PE-BENCH.101/3, PASSED.)
+#
+# Local RED on base 6661ff781 (taskset -c 0 + 3 busy loops, CI=true):
+#   FAILED tests/test_b97_key_bar.py::test_tc_b97_69_page_keys_do_nothing_where_disabled
+#   AssertionError: did not settle: A2L loaded (1 failed in 68.88s)
+#
+# Local GREEN after C-8 (taskset -c 0 + 3 busy loops, CI=true), 3 rounds:
+#   round 1: 1 passed in 82.10s
+#   round 2: 1 passed in 75.89s
+#   round 3: 1 passed in 77.76s

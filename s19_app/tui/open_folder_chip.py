@@ -1,40 +1,25 @@
-"""The ``📂 Open <folder>/`` chip (batch-95 change 2, HLR-139 / LLR-139.1..139.3;
-batch-97 I-1, HLR-148: the label names its folder, the ``flows`` / ``session``
-families, ``id_suffix``, and the real-directory guard before every open).
+"""The folder entry state and the Reports dialog ``📂 Open <folder>/`` chip.
 
-One ghost chip rides the header row of each of the four windows — Patch
-Editor → the change-set home, Checks → the check-artifact home, CRC
-Designer → the template library, Reports → the project's ``reports/`` dir —
-always visible, no key binding. The chip is a thin Textual shell over the
-headless seam in ``s19_app.tui.services.folder_open_service``: the target
-resolution, the create-on-press offer and the cross-platform open all live
-there (LLR-139.1/.3); this module owns only the rendering states
-(LLR-139.2):
-
-- target present — the enabled ghost chip, no tooltip;
-- target missing (patches / checks / templates) — the chip STAYS ENABLED
-  but renders dimmed (the ``-dimmed`` class) with the contract's tooltip
-  (``no project — files are in the common folders`` /
-  ``folder does not exist yet``); pressing it creates exactly the offered
-  folder and then opens it;
-- no target (Reports, flows, session without a project) — the chip is
-  genuinely ``disabled`` (dimmed + tooltip); a transition to disabled after
-  mount names that family's folder on the status line, the first refresh at
-  mount writes nothing (LLR-148.3, batch-97 LED-…97.24); zero opens are
-  possible.
-
-Dimmed-but-enabled uses an explicit CSS class rather than ``disabled`` on
-purpose: Textual's ``disabled`` swallows the press, and the missing-folder
-limb's create-offer IS a press.
+Since the top-menu design (CI-green inc-3) no main window mounts a folder
+chip: the folder entry of the top menu bar opens the chip target of the active
+chip window, and the only mounted ``OpenFolderChip`` is the one in the Reports
+dialog title row. This module owns the shared pieces: ``folder_entry_state``
+(name, target, dimmed, tooltip), ``open_chip_target`` (create, refuse a target
+that is not a real folder inside the chip root, open once on the one seam in
+``services.folder_open_service``) and ``announce_no_target`` (the plain-text
+warning toast). A chip is never ``disabled``: a press with no target answers
+with the toast instead of doing nothing.
 """
 from __future__ import annotations
 
-from typing import List, Optional
+from pathlib import Path
+from typing import TYPE_CHECKING, List, NamedTuple, Optional
 
 from textual.containers import Horizontal
 from textual.widget import Widget
 from textual.widgets import Button, Label
 
+from ..utils import safe_text
 from .services import folder_open_service
 from .services.folder_open_service import (
     CHIP_FAMILIES,
@@ -46,9 +31,11 @@ from .services.folder_open_service import (
     chip_label,
     create_chip_home,
     is_openable_chip_dir,
-    no_project_reason,
     resolve_chip_target,
 )
+
+if TYPE_CHECKING:
+    from .app import S19TuiApp
 
 #: The chip's base CSS class (styles.tcss) — the compact 1-tall borderless
 #: ghost idiom the shipped chip buttons use.
@@ -61,6 +48,254 @@ DIMMED_CLASS = "-dimmed"
 #: The header-row container class seating the window title left and the
 #: chip at the header-right (LLR-139.1's placement).
 HEADER_ROW_CLASS = "db-screen-header"
+
+
+#: The tooltip of a folder entry with no target (R-CHIP-001.14).
+TOOLTIP_NO_TARGET = "Load or save a project to open its folder"
+
+
+class FolderEntryState(NamedTuple):
+    """What the folder entry and the Reports chip show for one family.
+
+    Args:
+        name (str): The entry name, without the folder glyph (``Open flows/``).
+        target (Optional[Path]): The resolved chip target, or ``None``.
+        dimmed (bool): True when the target is None or missing.
+        tooltip (Optional[str]): The tooltip, or ``None`` when the target exists.
+    """
+
+    name: str
+    target: Optional[Path]
+    dimmed: bool
+    tooltip: Optional[str]
+
+
+def _glyphless(label: str) -> str:
+    """Return ``label`` without the folder glyph and its space."""
+    idx = label.find("Open ")
+    return label[idx:] if idx >= 0 else label
+
+
+def _resolve_family_target(app: "S19TuiApp", family: str) -> Optional[Path]:
+    """Resolve ``family``'s chip target from the app's project, work area and base."""
+    return resolve_chip_target(
+        app.active_project_dir(),
+        family=family,
+        workarea=app.workarea,
+        base_dir=app.base_dir,
+    )
+
+
+def folder_entry_state(app: "S19TuiApp", family: str) -> FolderEntryState:
+    """
+    Summary:
+        The state of the folder entry (and the Reports chip) of one family:
+        its name, target, dimmed flag and tooltip (R-CHIP-001.1, .2, .4, .6,
+        .12, .13, .14).
+
+    Args:
+        app (S19TuiApp): The app holding the project, work area and base folder.
+        family (str): One of ``folder_open_service.CHIP_FAMILIES``.
+
+    Returns:
+        FolderEntryState: ``dimmed`` when the target is None or missing; the
+            tooltip is ``TOOLTIP_NO_TARGET`` for None, the project-missing,
+            no-project or missing-folder text for a missing target, else None.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - ``resolve_chip_target`` -> ``chip_label`` (glyph stripped) -> tooltip rules.
+
+    Dependencies:
+        Uses:
+            - folder_open_service.resolve_chip_target / chip_label
+        Used by:
+            - OpenFolderChip.refresh_target
+            - NavigationMixin._n1_folder_state / _refresh_folder_entry
+
+    Example:
+        >>> folder_entry_state(app, "flows").dimmed  # no project
+        True
+    """
+    target = _resolve_family_target(app, family)
+    name = _glyphless(chip_label(family, target))
+    if target is None:
+        return FolderEntryState(name, None, True, TOOLTIP_NO_TARGET)
+    if _target_exists(target):
+        return FolderEntryState(name, target, False, None)
+    if family == CHIP_FAMILY_SESSION:
+        tooltip = TOOLTIP_PROJECT_MISSING
+    elif app.active_project_dir() is None:
+        tooltip = TOOLTIP_NO_PROJECT
+    else:
+        tooltip = TOOLTIP_MISSING_FOLDER
+    return FolderEntryState(name, target, True, tooltip)
+
+
+def _target_exists(target: Path) -> bool:
+    """
+    Summary:
+        Whether ``target`` exists, with a file-system error of the check
+        counted as missing (R-CHIP-001.23, .24; E5 F-12). On Python 3.11
+        ``Path.exists`` re-raises every ``OSError`` but ENOENT, ENOTDIR, EBADF
+        and ELOOP, so an unsearchable project or a dropped network share
+        would otherwise end the app on a window switch.
+
+    Args:
+        target (Path): The chip target to check.
+
+    Returns:
+        bool: ``True`` when the check succeeds and the path exists.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - ``Path.exists`` -> ``False`` on ``OSError``.
+
+    Dependencies:
+        Uses:
+            - pathlib.Path.exists
+        Used by:
+            - folder_entry_state, open_chip_target
+
+    Example:
+        >>> _target_exists(Path("/nonexistent"))
+        False
+    """
+    try:
+        return target.exists()
+    except OSError:
+        return False
+
+
+def _toast(app: "S19TuiApp", text: str, severity: str = "information") -> None:
+    """Post ``text`` as a plain-text toast and write it on the status line,
+    control characters removed (R-CHIP-001.25; E5 F-13)."""
+    text = safe_text(text).plain
+    app.set_status(text)
+    app.notify(text, severity=severity, markup=False)
+
+
+def announce_no_target(app: "S19TuiApp", name: str) -> None:
+    """
+    Summary:
+        Tell the operator that an entry has no target: the warning toast
+        ``<name>: no active project — load a project first (p).`` as plain
+        text, then the same text on the status line (R-CHIP-001.16, .18, .19).
+
+    Args:
+        app (S19TuiApp): The app that shows the toast and the status line.
+        name (str): The entry name (``Open flows/``, ``Open project folder``).
+
+    Returns:
+        None
+
+    Raises:
+        None.
+
+    Data Flow:
+        - ``app.notify(..., severity="warning", markup=False)`` then ``app.set_status``.
+
+    Dependencies:
+        Uses:
+            - S19TuiApp.notify / set_status
+        Used by:
+            - OpenFolderChip._open_target
+            - NavigationMixin.on_top_menu_bar_folder_requested / action_open_project_folder
+
+    Example:
+        >>> announce_no_target(app, "Open flows/")
+    """
+    text = safe_text(f"{name}: no active project \u2014 load a project first (p).").plain
+    app.notify(text, severity="warning", markup=False)
+    app.set_status(text)
+
+
+def _resolved(path: Path) -> Path:
+    """Return ``path`` resolved, or ``path`` itself when it cannot be."""
+    try:
+        return path.resolve()
+    except (OSError, RuntimeError):
+        return path
+
+
+def open_chip_target(app: "S19TuiApp", family: str) -> int:
+    """
+    Summary:
+        The press path of a chip or folder entry: resolve the target, create
+        a missing one (never for ``session``), refuse what is not a real
+        folder inside the chip root, then make one call of the open seam with
+        the resolved path the check accepted (R-CHIP-001.3, .7 to .11, .19,
+        .22). Opened text and refusal go to the status line and to a plain
+        toast; every failure lands on the status line.
+
+    Args:
+        app (S19TuiApp): The app holding the project, work area and base folder.
+        family (str): One of ``folder_open_service.CHIP_FAMILIES``.
+
+    Returns:
+        int: ``1`` when the file manager was started, else ``0`` (a None
+            target opens nothing and posts nothing: the caller answers).
+
+    Raises:
+        None: failures are shown on the status line.
+
+    Data Flow:
+        - ``resolve_chip_target`` -> ``create_chip_home`` (missing, not session)
+          -> ``is_openable_chip_dir`` -> ``open_folder_in_file_manager(resolved,
+          set_status=sink)`` where the sink writes the status line and the toast.
+
+    Dependencies:
+        Uses:
+            - folder_open_service (resolve_chip_target, create_chip_home,
+              chip_family_root, is_openable_chip_dir, open_folder_in_file_manager)
+        Used by:
+            - OpenFolderChip._open_target
+            - NavigationMixin.on_top_menu_bar_folder_requested / action_open_project_folder
+
+    Example:
+        >>> open_chip_target(app, "flows")
+        1
+    """
+    project_dir = app.active_project_dir()
+    target = _resolve_family_target(app, family)
+    if target is None:
+        return 0
+    if not _target_exists(target) and family != CHIP_FAMILY_SESSION:
+        try:
+            target = create_chip_home(
+                project_dir,
+                family=family,
+                workarea=app.workarea,
+                base_dir=app.base_dir,
+            )
+        except Exception as exc:
+            app.set_status(f"Failed to create folder: {exc}")
+            return 0
+    root = chip_family_root(project_dir, app.base_dir)
+    if not is_openable_chip_dir(target, root):
+        _toast(
+            app,
+            f"Refused to open {_resolved(target)}: not a real folder inside {root.name}/",
+            "warning",
+        )
+        return 0
+
+    def sink(text: str) -> None:
+        _toast(app, text, "warning" if text.startswith("Failed") else "information")
+
+    try:
+        opened = folder_open_service.open_folder_in_file_manager(
+            _resolved(target),
+            set_status=sink,
+        )
+    except Exception as exc:
+        app.set_status(f"Failed to open folder: {exc}")
+        return 0
+    return 1 if opened else 0
 
 
 class OpenFolderChip(Button):
@@ -92,9 +327,6 @@ class OpenFolderChip(Button):
         )
         #: The artifact family this chip opens (one of ``CHIP_FAMILIES``).
         self.family = family
-        #: Set by the first ``refresh_target`` (the one ``on_mount`` runs):
-        #: a chip that mounts with no project announces nothing (LED-…97.24).
-        self._resolved_once = False
 
     # ------------------------------------------------------------------ #
     # Rendering state
@@ -105,49 +337,18 @@ class OpenFolderChip(Button):
         self.refresh_target()
 
     def refresh_target(self) -> None:
-        """Re-resolve the target and re-render the label and dimmed state.
+        """Re-read the family's folder entry state and re-render the chip.
 
-        A ``None`` target (a project-only family without a project) is the
-        genuinely disabled limb: the chip is ``disabled`` (Textual swallows
-        its press — the 0-open contract) and a transition to disabled after
-        mount names that family's folder on the status line; the first
-        refresh (at mount) is silent, so an app started with no project
-        prints no reason for a chip nobody touched. Every other missing
-        target stays pressable: dimmed + tooltip, and the press is the
-        create-offer (never for ``session``).
+        The label is the folder glyph plus the entry name, the ``-dimmed``
+        class and the tooltip come from ``folder_entry_state``. The chip is
+        never ``disabled``, so a press with no target reaches
+        ``announce_no_target`` (R-CHIP-001.16).
         """
-        announce = self._resolved_once
-        self._resolved_once = True
-        app = self.app
-        project_dir = app.active_project_dir()
-        target = resolve_chip_target(
-            project_dir,
-            family=self.family,
-            workarea=app.workarea,
-            base_dir=app.base_dir,
-        )
-        self.label = chip_label(self.family, target)
-        if target is None:
-            newly_disabled = announce and not self.disabled
-            self.disabled = True
-            self.set_class(True, DIMMED_CLASS)
-            self.tooltip = TOOLTIP_NO_PROJECT
-            if newly_disabled:
-                app.set_status(no_project_reason(self.family))
-            return
+        state = folder_entry_state(self.app, self.family)
+        self.label = f"\U0001F4C2 {state.name}"
         self.disabled = False
-        missing = not target.exists()
-        self.set_class(missing, DIMMED_CLASS)
-        if missing and self.family == CHIP_FAMILY_SESSION:
-            self.tooltip = TOOLTIP_PROJECT_MISSING
-        elif missing:
-            self.tooltip = (
-                TOOLTIP_NO_PROJECT
-                if project_dir is None
-                else TOOLTIP_MISSING_FOLDER
-            )
-        else:
-            self.tooltip = None
+        self.set_class(state.dimmed, DIMMED_CLASS)
+        self.tooltip = state.tooltip
 
     # ------------------------------------------------------------------ #
     # The press — resolve (create on offer) → open on the one seam
@@ -160,58 +361,17 @@ class OpenFolderChip(Button):
         self._open_target()
 
     def _open_target(self) -> None:
-        """Open the resolved target through the one cross-platform seam.
+        """Open the family's target, or answer that there is none.
 
-        Missing target → the create-on-press offer first (LLR-139.2; never
-        for ``session``, whose target is the project itself). Then the
-        real-directory guard against the family root (LLR-148.8): a file, a
-        junction or a path resolving outside the root is refused on the
-        status line with 0 seam calls. Every failure lands on the status
-        line, never a traceback. At most one open call per press rides
-        ``folder_open_service.open_folder_in_file_manager``.
+        A target goes through ``open_chip_target``; no target goes through
+        ``announce_no_target``; then the chip re-reads its state.
         """
         app = self.app
-        if self.disabled:
-            return  # the disabled no-target limb: 0 opens.
-        project_dir = app.active_project_dir()
-        target = resolve_chip_target(
-            project_dir,
-            family=self.family,
-            workarea=app.workarea,
-            base_dir=app.base_dir,
-        )
-        if target is None:
-            # Unreachable while disabled (the guard above is the contract);
-            # kept as the invariant's second wall — no traceback either way.
-            app.set_status(no_project_reason(self.family))
-            return
-        if not target.exists() and self.family != CHIP_FAMILY_SESSION:
-            try:
-                target = create_chip_home(
-                    project_dir,
-                    family=self.family,
-                    workarea=app.workarea,
-                    base_dir=app.base_dir,
-                )
-            except Exception as exc:
-                app.set_status(f"Failed to create folder: {exc}")
-                return
-        root = chip_family_root(project_dir, app.base_dir)
-        if not is_openable_chip_dir(target, root):
-            app.set_status(
-                f"Refused to open {target}: not a real folder inside {root.name}/"
-            )
-            self.refresh_target()
-            return
-        try:
-            folder_open_service.open_folder_in_file_manager(
-                target,
-                set_status=app.set_status,
-            )
-        except Exception as exc:
-            # The seam lands its own failures on the status line; this
-            # catches one that raises before reaching its guard.
-            app.set_status(f"Failed to open folder: {exc}")
+        state = folder_entry_state(app, self.family)
+        if state.target is None:
+            announce_no_target(app, state.name)
+        else:
+            open_chip_target(app, self.family)
         self.refresh_target()
 
 

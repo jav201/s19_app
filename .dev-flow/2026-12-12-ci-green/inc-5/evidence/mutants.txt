@@ -1,0 +1,73 @@
+mutant-run: 24 mutant(s)
+R-TST.12: KILLED
+    FAILED tests/test_suite_hygiene.py::test_r_tst_012_serial_lane_runs_after_a_red_lane FAILED tests/test_suite_hygiene.py::test_r_tst_012_2_serial_lane_runs_after_a_red_lane_1[push] 2 failed, 1 passed in 0.09s
+
+R-TST.214: KILLED
+    FAILED tests/test_suite_hygiene.py::test_r_tst_214_a_failed_compile_starts_no_test_lane FAILED tests/test_suite_hygiene.py::test_r_tst_214_lane_reader_names_a_serial_lane_after_a_failed_compile 2 failed in 0.09s
+
+R-TST.212: KILLED
+    FAILED tests/test_ci_green_shard.py::test_valid_setting_prints_the_shard_header_first[-q-serial] FAILED tests/test_ci_green_shard.py::test_valid_setting_prints_the_shard_header_first[-q-two-workers] 2 failed, 2 passed in 3.43s
+
+R-TST.215: KILLED
+    FAILED tests/test_suite_hygiene.py::test_r_tst_215_216_clipboard_workflow_limits 1 failed in 0.09s
+
+R-TST.216: KILLED
+    FAILED tests/test_suite_hygiene.py::test_r_tst_215_216_clipboard_workflow_limits 1 failed in 0.09s
+
+R-PASTE.36: KILLED
+    FAILED tests/test_suite_hygiene.py::test_r_tst_070_3_redaction_gate_names_each_leak_form 1 failed in 0.09s
+
+R-TST.218: KILLED
+    FAILED tests/test_suite_hygiene.py::test_r_tst_218_redaction_gate_verdict_is_the_same_on_any_machine[login-test-host-build] FAILED tests/test_suite_hygiene.py::test_r_tst_218_redaction_gate_verdict_is_the_same_on_any_machine[home-named-home] 2 failed in 25.87s
+
+R-DOC-ARCHIVE.4: KILLED
+    FAILED tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_3_scan_reports_a_listed_account 1 failed in 0.08s
+
+R-TST.219: KILLED
+    FAILED tests/test_b101_doc_hygiene.py::test_r_tst_219_archive_scan_verdict_is_the_same_on_any_machine[home-named-home] FAILED tests/test_b101_doc_hygiene.py::test_r_tst_219_archive_scan_verdict_is_the_same_on_any_machine[login-test-host-build] 2 failed in 0.15s
+
+R-FLOW-RPT.7: KILLED
+    FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-running-machine] FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-home-named-h] FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-home-named-home] FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-running-machine] FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-home-named-h] FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-home-named-home] 6 failed in 0.05s
+
+R-TST.221: KILLED
+    FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-running-machine] FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-home-named-h] FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-running-machine] FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-home-named-h] 4 failed, 2 passed in 0.05s
+
+R-TST.220: KILLED
+    FAILED tests/test_b103_clipboard_core.py::test_r_tst_220_headless_files_give_one_verdict_with_display_variables_set 1 failed in 18.29s
+
+R-PE-BENCH.94: KILLED
+    FAILED tests/test_b103_inc9b_at.py::test_r_pe_bench_94_1_large_selected_shows_the_busy_border_and_title_within_half_a_second 1 failed in 28.18s
+
+R-PE-BENCH.96: KILLED
+    FAILED tests/test_b103_inc9b_w.py::test_r_pe_bench_96_2_the_pill_is_bold_dark_on_amber_and_the_title_keeps_its_colour 1 failed in 5.32s
+
+R-PE-BENCH.97: KILLED
+    FAILED tests/test_b103_inc9b_at.py::test_r_pe_bench_97_1_every_tick_of_larges_real_decode_paints_a_different_title FAILED tests/test_b103_inc9b_at.py::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds 2 failed in 56.80s
+
+R-PE-BENCH.98: KILLED
+    FAILED tests/test_b103_inc9b_at.py::test_r_pe_bench_98_1_the_cue_keeps_ticking_through_the_write_and_refresh_of_a_large_record 1 failed in 67.36s (0:01:07)
+
+R-PE-BENCH.100: KILLED
+    FAILED tests/test_b103_inc9b_at.py::test_r_pe_bench_100_3_a_written_record_returns_the_window_to_its_idle_look_within_0_3_s_of_the_last_step 1 failed in 35.18s
+
+R-PE-BENCH.101: KILLED
+    FAILED tests/test_b103_inc9b_at.py::test_r_pe_bench_101_2_a_record_refused_by_its_encode_returns_the_window_to_its_idle_look_within_0_3_s 1 failed, 1 passed in 19.30s
+
+R-A2L-REFRESH.033: KILLED
+    FAILED tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[copy] FAILED tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[parse] FAILED tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[enrichment] FAILED tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[context] 4 failed in 34.94s
+
+R-TST.217: KILLED
+    FAILED tests/test_alp_inc2_a2l_attach.py::test_r_tst_217_a_failing_parse_arm_releases_its_held_worker 1 failed in 12.04s
+
+R-A2L-CACHE.051: KILLED
+    FAILED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-attach-cold] FAILED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[software_a-image-cold] FAILED tests/test_p279_i3_cache_load.py::test_r_a2l_cache_051_ui_ticks_stay_within_100ms_during_cache_work[d171-attach-cold] 3 failed in 40.42s
+
+R-CHIP-001.20: KILLED
+    FAILED tests/test_tui_commandbar.py::test_tc007_palette_lists_every_bindings_action FAILED tests/test_tui_commandbar.py::test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact FAILED tests/test_u1_inc3_palette_nav.py::test_r_u1_14_deduped_palette_labels_and_compare_hub_entries 3 failed in 2.60s
+
+R-WHELP.12: KILLED
+    FAILED tests/test_b101_help_legend_docs.py::test_r_whelp_12_2_named_controls_exist 1 failed in 8.49s
+
+R-PICKER-CORRECT.011: KILLED
+    FAILED tests/test_b103_picker_editor.py::test_r011_patch_pick_controls_and_id_isolation[R-PICKER-CORRECT.011/1] FAILED tests/test_b102_patch_picker.py::test_tc_b102_pe_02_id_isolation_and_highlight_mode 2 failed in 6.49s
+

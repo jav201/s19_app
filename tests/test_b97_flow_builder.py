@@ -1649,6 +1649,10 @@ def test_at_b97_19_first_task_from_the_keyboard(tmp_path: Path) -> None:
 
     RED on main (P-56): no ``flow_palette_check``; ``tab`` visits
     ``flow_scope``; banner ``PAUSED - ESPERANDO HUMANO``.
+
+    CI-green inc-3: the header help chip the walk started from is gone
+    (R-NAV-N1.14) and the help entry takes no focus (R-U1.8.1); the walk
+    starts at the first control of the window's focus chain instead.
     """
 
     async def tab_to(app, pilot, wid, visited, bound=60) -> bool:
@@ -1663,7 +1667,9 @@ def test_at_b97_19_first_task_from_the_keyboard(tmp_path: Path) -> None:
 
     async def body(app, pilot, panel, project_dir):
         await load_flow(app, pilot, "flash_chain")
-        app.query_one("#window_help_flow").focus()
+        screen = app.query_one("#screen_flow")
+        first = next(w for w in app.screen.focus_chain if screen in w.ancestors)
+        first.focus()
         await settle(pilot, 2)
         visited = []
         reached = await tab_to(app, pilot, "flow_palette_check", visited)

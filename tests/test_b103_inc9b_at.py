@@ -101,9 +101,15 @@ def take(app, full: bool = False) -> Snap:
     return Snap(time.monotonic(), row, corner, len(service_of(app).document.entries), screen)
 
 
+BOX_DRAWING = "".join(chr(code) for code in range(0x2500, 0x2580))  # the Unicode Box Drawing block, U+2500..U+257F
+
+
 def title_of(row: str) -> str:
-    """The painted top border row without its corners and rule glyphs."""
-    return row.strip("╭╮─ ")
+    """The painted top border row without its corners and rule glyphs, whichever border weight paints them: the idle
+    look's ``round`` border (focus outside the sheet) and its ``heavy`` accent border while the focus is within
+    (CTX-PE-BENCH as amended by CI-green inc-5, R-U1.10). Spaces and every box-drawing character are stripped from both
+    ends; the title text itself holds none."""
+    return row.strip(" " + BOX_DRAWING)
 
 
 def is_idle(s: Snap) -> bool:

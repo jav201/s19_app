@@ -1,0 +1,121 @@
+mutant-run: 37 mutant(s)
+R-PE-DEF.1.1: KILLED
+    5 failed, 219 passed in 231.08s (0:03:51)
+
+R-PE-DEF.85: KILLED
+    4 failed, 220 passed in 233.89s (0:03:53)
+
+R-PE-DEF.89: KILLED
+    14 failed, 210 passed in 211.98s (0:03:31)
+
+R-PE-DEF.93: KILLED
+    10 failed, 214 passed in 190.31s (0:03:10)
+
+R-PE.113: KILLED
+    8 failed, 216 passed in 192.41s (0:03:12)
+
+R-PE.114: KILLED
+    1 failed, 223 passed in 191.97s (0:03:11)
+
+R-HYG.3: KILLED
+    2 failed, 222 passed in 194.29s (0:03:14)
+
+R-PE-DEF.104: KILLED
+    5 failed, 219 passed in 193.04s (0:03:13)
+
+R-PE-DEF.105: KILLED
+    1 failed, 223 passed in 205.99s (0:03:25)
+
+R-PE-DEF.114: KILLED
+    4 failed, 220 passed in 195.12s (0:03:15)
+
+R-PE-BENCH.11: KILLED
+    2 failed, 222 passed in 191.93s (0:03:11)
+
+R-PE-BENCH.17: KILLED
+    3 failed, 221 passed in 193.30s (0:03:13)
+
+R-PE-DEF.26: KILLED
+    8 failed, 216 passed in 197.11s (0:03:17)
+
+R-PE-DEF.27: KILLED
+    4 failed, 220 passed in 211.46s (0:03:31)
+
+R-PE-DEF.28.1: KILLED
+    1 failed, 223 passed in 181.45s (0:03:01)
+
+R-PE-DEF.28.2: KILLED
+    1 failed, 223 passed in 194.28s (0:03:14)
+
+R-PE-DEF.77: KILLED
+    1 failed, 223 passed in 156.21s (0:02:36)
+
+R-PE-DEF.98: KILLED
+    3 failed, 221 passed in 156.06s (0:02:36)
+
+R-PE-DEF.99: KILLED
+    3 failed, 221 passed in 156.26s (0:02:36)
+
+R-PE-DEF.100: KILLED
+    4 failed, 220 passed in 156.87s (0:02:36)
+
+R-PE-DEF.118: KILLED
+    3 failed, 221 passed in 155.26s (0:02:35)
+
+R-PE-DEF.119: KILLED
+    3 failed, 221 passed in 177.47s (0:02:57)
+
+R-PE-DEF.121: KILLED
+    2 failed, 222 passed in 165.34s (0:02:45)
+
+R-PE-DEF.122: KILLED
+    2 failed, 222 passed in 165.70s (0:02:45)
+
+R-PE-DEF.120: KILLED
+    13 failed, 211 passed in 186.71s (0:03:06)
+
+R-PE-DEF.123: KILLED
+    3 failed, 221 passed in 158.55s (0:02:38)
+
+R-PE-BENCH.114: KILLED
+    2 failed, 222 passed in 167.38s (0:02:47)
+
+R-PE-BENCH.16.1: KILLED
+    10 failed, 214 passed in 156.34s (0:02:36)
+
+R-PE-BENCH.16.2: KILLED
+    1 failed, 223 passed in 151.11s (0:02:31)
+
+R-PE-BENCH.16.3: KILLED
+    2 failed, 222 passed in 157.97s (0:02:37)
+
+R-PE-BENCH.16.9: KILLED
+    1 failed, 223 passed in 154.56s (0:02:34)
+
+R-PE-BENCH.16.10: KILLED
+    2 failed, 222 passed in 152.54s (0:02:32)
+
+R-PE-BENCH.16.6: KILLED
+    2 failed, 222 passed in 157.06s (0:02:37)
+
+R-PE-BENCH.16.7: KILLED
+    1 failed, 223 passed in 160.28s (0:02:40)
+
+R-PE-BENCH.16.8: KILLED
+    3 failed, 221 passed in 158.76s (0:02:38)
+
+R-PE-BENCH.16.4: KILLED
+    5 failed, 219 passed in 167.26s (0:02:47)
+
+R-PE-BENCH.16.5: KILLED
+    7 failed, 217 passed in 156.41s (0:02:36)
+
+R-PE-DEF.26: KILLED
+    9 failed, 220 passed in 149.99s (0:02:29)
+
+R-PE-DEF.77: KILLED
+    1 failed, 228 passed in 158.29s (0:02:38)
+
+R-PE-BENCH.16.9: KILLED
+    5 failed, 224 passed in 149.11s (0:02:29)
+

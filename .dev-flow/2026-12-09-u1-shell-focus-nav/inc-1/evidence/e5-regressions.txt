@@ -9,7 +9,7 @@ tests/test_b100_session_reset.py:358: in test_tc_b100_09_domain_matches_the_live
 E   AssertionError: unclassified census names: ['_full_cal_compare_last_result', '_n1_open_group']
 E   assert not {'_full_cal_compare_last_result', '_n1_open_group'}
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b100_09_domain_matches0 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b100_09_domain_matches0/.s19tool/workarea
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-292/test_tc_b100_09_domain_matches0 workarea=/tmp/pytest-of-<user>/pytest-292/test_tc_b100_09_domain_matches0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
 _____________ test_tc_b100_09_twelve_b_adds_exactly_the_quit_flag ______________
@@ -36,7 +36,7 @@ E
 E     Left contains one more item: 'q Quit'
 E     Use -v to get more diff
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b97_67_row_one_at_80x20 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b97_67_row_one_at_80x20/.s19tool/workarea
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-292/test_tc_b97_67_row_one_at_80x20 workarea=/tmp/pytest-of-<user>/pytest-292/test_tc_b97_67_row_one_at_80x20/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
 ___________ test_tc_b97_70_every_painted_row_is_whole_tokens[118x54] ___________
@@ -48,7 +48,7 @@ E
 E     - ? more
 E     + U Unload all)
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b97_70_every_painted_r0 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_tc_b97_70_every_painted_r0/.s19tool/workarea
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-292/test_tc_b97_70_every_painted_r0 workarea=/tmp/pytest-of-<user>/pytest-292/test_tc_b97_70_every_painted_r0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 ______________ test_at_b97_25_two_rows_on_every_window_and_clicks ______________
@@ -57,7 +57,7 @@ tests/test_b97_key_bar.py:1473: in test_at_b97_25_two_rows_on_every_window_and_c
 E   AssertionError: ((118, 54), 'workspace', 50)
 E   assert 50 == (42 - 1)
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-292/test_at_b97_25_two_rows_on_eve0 workarea=/tmp/pytest-of-javiergranados/pytest-292/test_at_b97_25_two_rows_on_eve0/.s19tool/workarea
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-292/test_at_b97_25_two_rows_on_eve0 workarea=/tmp/pytest-of-<user>/pytest-292/test_at_b97_25_two_rows_on_eve0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 =========================== short test summary info ============================

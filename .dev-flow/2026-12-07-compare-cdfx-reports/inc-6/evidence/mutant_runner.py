@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-PY = "/home/javiergranados/miniforge3/envs/deskenv/bin/python"
+PY = "<home>/miniforge3/envs/deskenv/bin/python"
 OUT = REPO / ".dev-flow/2026-12-07-compare-cdfx-reports/inc-6/evidence/mutant-run.txt"
 SCRATCH = Path(tempfile.gettempdir()) / "s19-inc6-mutants"
 TREE = SCRATCH / "tree"

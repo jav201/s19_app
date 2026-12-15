@@ -69,9 +69,8 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Patch script — the ledger of the document's entries, one row "
             "each, with the highlighted entry's BEFORE → AFTER bytes.",
             "STAGING SHEET — ↑↓ select a row, enter moves to the formula "
-            "input, ←→ choose an enum entry, home end scroll the grid to its "
-            "first and last columns, esc returns from the formula input to "
-            "the sheet.",
+            "input, ←→ choose an enum entry, esc returns from the formula "
+            "input to the sheet.",
             "new = — the formula input of a number row; enter stages the "
             "typed value.",
             "field = — the formula input of a bit mask row; enter stages the "
@@ -326,7 +325,7 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Add — appends a block of the chosen kind built from the fields "
             "beside it; an empty required field, or one holding a NUL "
             "character, is named on the line above Run and nothing is added.",
-            "copy block # — the number of the block Copy takes; empty takes "
+            "block # — the number of the block Copy takes; empty takes "
             "the last block. Edit and Remove use the same number, which "
             "must be between 1 and the chain's length.",
             "Copy — copies that block to the clipboard.",

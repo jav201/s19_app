@@ -59,6 +59,7 @@ from tests.support.independent_reader import read_s19
 from tests.support.b100_projects import dismiss_load_result_panel
 from tests.support.b100_load_dialog import highlight_row, is_load_dialog
 from tests.support.b100_workers import settle_workers
+from tests.support.timing import wait_until
 from tests.support.package_source import package_tree
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -404,10 +405,20 @@ def test_tc_b100_03_reused_variant_is_named_not_added(tmp_path: Path) -> None:
             # Inc 12b (Q6; census miss, A9 pattern): a direct ``load_from_path``
             # is refused while the project worker runs; wait for the install.
             await settle_workers(pilot)
+            await wait_until(
+                pilot,
+                lambda: not app._busy.runs,
+                lambda: f"project load busy run never ended: {sorted(map(str, app._busy.runs))}",
+            )
             app.load_from_path(CASE02)
             await app.workers.wait_for_complete()
             for _ in range(12):
                 await pilot.pause()
+            await wait_until(
+                pilot,
+                lambda: not app._busy.runs,
+                lambda: f"first load busy run never ended: {sorted(map(str, app._busy.runs))}",
+            )
             app.load_from_path(CASE02)
             await app.workers.wait_for_complete()
             for _ in range(12):

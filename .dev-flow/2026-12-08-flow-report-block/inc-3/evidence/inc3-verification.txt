@@ -19,7 +19,7 @@ Clipboard guard (R-CLIP-CORE.2): #flow_report_title uses OsClipboardInput (OsCli
 Help pinned indices: 4 steps appended at the end of WINDOW_HELP_SECTIONS["flow"]["steps"] (59 -> 63), preserving pinned indices 1, 5, 12, 17, 18, 19.
 
 ## 3. /tui-design Static Lint (`tui_lint.py`)
-- Command: python /home/javiergranados/.agents/skills/tui-design/scripts/tui_lint.py s19_app/tui/styles.tcss s19_app/tui/window_help.py --strict
+- Command: python <home>/.agents/skills/tui-design/scripts/tui_lint.py s19_app/tui/styles.tcss s19_app/tui/window_help.py --strict
   Result: 0 errors, 0 warnings.
 - FlowBuilderPanel & FlowBlockEditScreen diff lint: 0 errors, 0 new warnings (only 1cell ASCII/BMP glyphs `≡`, `[x]`, `[ ]`, `──▶`, `──×`, `▓`, `░` used; zero 2-cell emoji/symbol glyphs).
 

@@ -427,9 +427,16 @@ def test_r_pe_def_24_3_a_text_row_left_with_its_row_fill_unchanged_is_not_pendin
 def test_r_pe_def_24_4_a_text_row_erased_to_empty_is_pending(v171):
     """R-PE-DEF.24 (E5 finding F-3): an empty formula text differs from a text row's base text, so the
     row is pending (CTX-PE-DEF "pending"); Enter would stage it, so the sheet must say so. The New cell
-    is the preview's value text `""` and Δ counts every position of the base text (each becomes NUL)."""
+    is the preview's value text `""`. CI-green inc-2 (pane form, R-PE-DEF.26, operator verdict R1-C): the
+    Delta line of the selected row is in the right pane, `Δ <n> chars`, n the characters that differ between
+    the base text and the empty text, each NUL-padded to the span (every position of the base text)."""
+    from s19_app.tui.definition_bench import count_text
+    from tests.test_ci_green_inc2_g1 import joined, pane_delta_rows
+
     base = decode_definition(v171.defs[V171_ASCII], v171.a2l, v171.image).text
     assert base
+    span = v171.defs[V171_ASCII].byte_length
+    n = sum(1 for a, b in zip(base.ljust(span, "\0"), "".ljust(span, "\0")) if a != b)
 
     async def drive():
         async with sheet_ctx() as (app, pilot, sheet):
@@ -447,7 +454,9 @@ def test_r_pe_def_24_4_a_text_row_erased_to_empty_is_pending(v171):
             got = cells(sheet, V171_ASCII)
             assert got["mark"][1] == "◆", got
             assert got["New"] == '""', got
-            assert got["Δ"] == f"{len(base)} chars", got
+            want = f"Δ {count_text(n, 'char')}"
+            await pilot.pause()
+            assert joined(pane_delta_rows(app, sheet)) == joined([want]), pane_delta_rows(app, sheet)
 
     run(drive)
 
@@ -581,12 +590,24 @@ def test_r_pe_def_70_2_an_enum_text_with_an_action_link_paints_no_link(defc, tmp
 
 
 def test_r_pe_def_70_3_a_unit_with_brackets_shows_every_character(defc, tmp_path):
-    hostile = variant(defc, tmp_path, ('PHYS_UNIT "deg C"', 'PHYS_UNIT "Map[b]x"'))
+    """R-PE-DEF.70/3: the unit ``Map[b]x`` is painted as literal text, its brackets kept (markup would eat
+    ``[b]``). CI-green inc-2 (R-PE-DEF.89): the fitted Unit column is 5 or 6 cells at every view width, so the
+    7-character unit is cut by the cut rule (longest start, one `…`) to the Unit width painted in the header;
+    was: the whole unit in the fixed 8-cell column. PARTIAL for R-PE-DEF.70/3: the 7th character is never shown
+    in the sheet row."""
+    from rich.cells import cell_len
+
+    unit = "Map[b]x"
+    hostile = variant(defc, tmp_path, ('PHYS_UNIT "deg C"', f'PHYS_UNIT "{unit}"'))
 
     async def drive():
         async with sheet_ctx(size=(220, 40)) as (app, pilot, sheet):
             await show(pilot, sheet, hostile, names=("DISPLAY_0001",))
-            assert cells(sheet, "DISPLAY_0001")["Unit"] == "Map[b]x"
+            header = body_lines(sheet)[0]
+            width = cell_len(header.split("│")[4])  # the Unit column as painted: the cells between its gutters
+            want = unit if cell_len(unit) <= width else unit[: width - 1] + "…"
+            assert cell_len(unit) > width, (width, "control: the unit is wider than the fitted Unit column")
+            assert cells(sheet, "DISPLAY_0001")["Unit"] == want, (width, cells(sheet, "DISPLAY_0001"))
 
     run(drive)
 

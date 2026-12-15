@@ -185,14 +185,14 @@ def test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a(
     """R-HYG.3/1: #v2_inp_dec, #v2_inp_hex, #v2_inp_utf are live OsClipboardInput
     widgets supporting Ctrl+A select-all, and repository AST census has Input == 0."""
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
-    from tests.test_b103_clipboard_core import _census_text_box_constructions
+    from tests.test_b103_clipboard_core import OS_CLIPBOARD_BOXES, _census_text_box_constructions
     from tests.test_patch_v2_workbench import _ascii_def, _make_def, _mem
     import struct
     from s19_app.tui.screens_directionb.patch_editor.sheet import StagingSheet
 
     counts = _census_text_box_constructions()
     assert counts["Input"] == 0, counts
-    assert counts["OsClipboardInput"] == 68, counts
+    assert counts["OsClipboardInput"] == OS_CLIPBOARD_BOXES, counts
 
     async def _drive() -> dict[str, tuple[bool, bool, bool, str, str]]:
         app = S19TuiApp(base_dir=tmp_path)

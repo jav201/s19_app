@@ -1,0 +1,8 @@
+law guards (CLAUDE.md engine-frozen, deps seam, canon, id registry, import/address/report censuses, hygiene, tc031/tc017/tc019)
+env: HOME/XDG_* in scratch, DISPLAY and WAYLAND_DISPLAY empty, -n 8
+FAILED tests/test_import_census.py::test_tc653_safe_text_import_census - Asse...
+FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a
+FAILED tests/test_address_census.py::test_at_b83_08_tree_holds_no_assembled_selectors
+3 failed, 227 passed in 69.91s (0:01:09)
+commit: 25b380ad0
+attribution: none of the 3 failures touches an inc-1 file; test_tc653 -> inc-4 R-HYG.7, test_r_hyg_3 -> inc-2 R-HYG.3, test_at_b83_08 -> inc-3 E5 (selector built as a string sum in a new inc-3 test, fixed there)

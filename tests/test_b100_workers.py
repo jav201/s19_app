@@ -1287,11 +1287,13 @@ def test_tc_b100_53_session_is_written_only_on_the_main_thread(
         await settle_workers(pilot)
         app.load_a2l_from_path(CASE01 / "firmware.a2l")
         await settle_workers(pilot)
+        await wait(pilot, lambda: not app._busy.runs, "the A2L busy run to end")
         try:
             app.load_a2l_from_path(tmp_path / "bad.a2l")
         except Exception:  # noqa: BLE001 — the base raises in the request frame
             pass
         await settle_workers(pilot)
+        await wait(pilot, lambda: not app._busy.runs, "the bad A2L busy run to end")
         app._a2l_cache_key = None
         mark = len(record)
         app.load_from_path(temp / "x.s19")
@@ -2971,7 +2973,11 @@ def test_tc_b100_54_a2l_worker_failure_keeps_the_session(
     async def scenario(app, pilot, log):
         app.load_a2l_from_path(tmp_path / "p0.a2l")
         await settle_workers(pilot)
-        await wait(pilot, lambda: app.current_a2l_path is not None, "the attach of p0.a2l")
+        await wait(
+            pilot,
+            lambda: app.current_a2l_path is not None and not app._busy.runs,
+            "the attach of p0.a2l",
+        )
         path, data = app.current_a2l_path, app.current_a2l_data
         if stage == "parse":
             # I3 re-target (R-I3-12): p0.a2l has the same content, so the parse cache would serve it.

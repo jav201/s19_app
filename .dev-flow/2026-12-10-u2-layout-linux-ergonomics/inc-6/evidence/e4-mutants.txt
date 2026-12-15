@@ -7,7 +7,7 @@ M31b_guard         | KILLED   | rc=1 | E   AssertionError: ⚠ GUARD  1.00 MiB s
 M31c_empty         | KILLED   | rc=1 | E   AssertionError: ⚠ 1 empty file — 0 B of source — e will ask
 M31d_doc           | KILLED   | rc=1 | E   assert '⚠' not in '"""Split / ...lf._sync()\n'
 M32_flow_rpt       | KILLED   | rc=1 | E   AssertionError: assert {'ok': '●', '...ed': '○', ...} == {'ok': '●', '...ed': '○', ...}
-M33a_lint_repo     | KILLED   | rc=1 | E   AssertionError: /home/javiergranados/Github/s19_app/s19_app/tui/services/flow_report_service.py:145: [ERR ] TUI-GLYPH-01 Glyph '✖' (U+2716) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✗' (U+2717).
-M33b_crlf          | KILLED   | rc=1 | E   AssertionError: Expected pure CRLF on /home/javiergranados/Github/s19_app/s19_app/tui/rail.py
-M33c_lf            | KILLED   | rc=1 | E   AssertionError: Expected pure LF on /home/javiergranados/Github/s19_app/s19_app/tui/services/flow_report_service.py
+M33a_lint_repo     | KILLED   | rc=1 | E   AssertionError: <home>/Github/s19_app/s19_app/tui/services/flow_report_service.py:145: [ERR ] TUI-GLYPH-01 Glyph '✖' (U+2716) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✗' (U+2717).
+M33b_crlf          | KILLED   | rc=1 | E   AssertionError: Expected pure CRLF on <home>/Github/s19_app/s19_app/tui/rail.py
+M33c_lf            | KILLED   | rc=1 | E   AssertionError: Expected pure LF on <home>/Github/s19_app/s19_app/tui/services/flow_report_service.py
 SUMMARY: total=12 KILLED=12 SURVIVED=0 CRASH=0

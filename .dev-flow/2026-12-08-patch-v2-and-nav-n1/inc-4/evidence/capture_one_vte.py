@@ -24,7 +24,7 @@ def main() -> int:
     ready_file = Path(tempfile.mkdtemp(prefix="vte_rdy_")) / "ready"
 
     runner = Path(__file__).resolve().parent / "run_shipped_scene.py"
-    py_bin = "/home/javiergranados/miniforge3/envs/deskenv/bin/python"
+    py_bin = "<home>/miniforge3/envs/deskenv/bin/python"
 
     win = Gtk.Window(title=f"s19_app shipped {scene}")
     win.set_type_hint(Gdk.WindowTypeHint.DIALOG)

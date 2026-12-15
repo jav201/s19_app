@@ -1,0 +1,12 @@
+# R-PE-BENCH.102/2 alone, alternated: base = the test files of 31ab73d91 (round-only top_row), new = the working tree (both border weights)
+# columns: pair, side, 1-min loadavg, measured idle lag / bound, verdict
+1 base 0.99 0.106 s / 0.300 s passed 
+1 new 0.91 0.185 s / 0.300 s passed 
+2 base 0.83 0.183 s / 0.300 s passed 
+2 new 0.77 0.177 s / 0.300 s passed 
+3 base 0.80 0.177 s / 0.300 s passed 
+3 new 0.90 0.168 s / 0.300 s passed 
+4 base 0.91 0.186 s / 0.300 s passed 
+4 new 0.92 0.182 s / 0.300 s passed 
+5 base 1.00 0.066 s / 0.300 s passed 
+5 new 1.00 0.182 s / 0.300 s passed 

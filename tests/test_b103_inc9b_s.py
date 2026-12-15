@@ -31,7 +31,7 @@ from tests.b97_probes import painted_rows, painted_style
 from tests.support.b103_inc9_w import (  # noqa: F401  (defc_dir is a fixture used by name)
     VB, Gate, apply_tool, defc_dir, entries_of, need, open_bench, run, sheet_of, st, wait_for,
 )
-from tests.support.timing import report_margin
+from tests.support.timing import report_margin, timing_bound
 
 NO_A2L = "Patch Editor: no A2L is loaded — nothing staged."
 IDLE_LATENCY_S = 0.3  # R-PE-BENCH.101: the idle look within 0.3 s
@@ -123,15 +123,26 @@ async def quiet_digest(pilot, panel, sheet, quiet: float = 1.0, limit: float = 3
 
 
 async def alt_s_and_catch_the_write(pilot, app, panel, before_count: int = 0) -> int:
-    """alt+s, then poll (event loop free) until the document holds the entry; return the ledger's row count at that
-    moment. In a stepped refresh the ledger is still empty (step 2 has not run); in a one-call write and refresh it is full."""
+    """alt+s, then return the ledger's row count at the moment the record stage's synchronous call returns, read
+    by wrapping ``_run_refresh_steps``: a stepped refresh has run only its first step (serialize) then, so the
+    ledger is still empty; a one-call write and refresh has run every step, so it is full. (A poll that waits for
+    the entry instead lets a loaded runner's 0.1 s step gap pass before it reads, ci-green C-5.)"""
     table = need(panel, TABLE, DataTable)
-    await pilot.press("alt+s")
-    end = time.monotonic() + 60
-    while len(entries_of(app)) != before_count + 1:
-        assert time.monotonic() < end, "the record stage never wrote its entry"
-        await pilot.pause(0.003)
-    return table.row_count
+    caught: list[int] = []
+    real_steps = app._run_refresh_steps
+
+    def at_return(steps, on_done):
+        real_steps(steps, on_done)
+        caught.append(table.row_count)
+
+    app._run_refresh_steps = at_return
+    try:
+        await pilot.press("alt+s")
+        await wait_for(pilot, lambda: bool(caught), "the record stage write", 60)
+    finally:
+        del app._run_refresh_steps
+    assert len(entries_of(app)) == before_count + 1, "the record stage never wrote its entry"
+    return caught[0]
 
 
 # ------------------------------------------------------------------ R-PE-BENCH.98/2
@@ -211,8 +222,9 @@ def test_r_pe_bench_101_3_a_record_stage_refused_at_its_write_with_the_a2l_unloa
 
     latency, entries, job = run(tmp_path, defc_dir, body)
     assert entries == [] and job is None, (entries, job)
-    assert latency <= report_margin("R-PE-BENCH.101/3 idle after a refused write", latency, IDLE_LATENCY_S), (
-        f"the idle look came {latency:.3f} s after the refusal; the bound is {IDLE_LATENCY_S} s"
+    bound = timing_bound(IDLE_LATENCY_S)
+    assert latency <= report_margin("R-PE-BENCH.101/3 idle after a refused write", latency, bound), (
+        f"the idle look came {latency:.3f} s after the refusal; the bound is {bound:g} s"
     )
 
 
@@ -233,8 +245,9 @@ def test_r_pe_bench_101_4_a_record_stage_refused_at_its_write_by_a_running_sessi
 
     latency, entries, job = run(tmp_path, defc_dir, body)
     assert entries == [] and job is None, (entries, job)
-    assert latency <= report_margin("R-PE-BENCH.101/4 idle after a refused write", latency, IDLE_LATENCY_S), (
-        f"the idle look came {latency:.3f} s after the refusal; the bound is {IDLE_LATENCY_S} s"
+    bound = timing_bound(IDLE_LATENCY_S)
+    assert latency <= report_margin("R-PE-BENCH.101/4 idle after a refused write", latency, bound), (
+        f"the idle look came {latency:.3f} s after the refusal; the bound is {bound:g} s"
     )
 
 

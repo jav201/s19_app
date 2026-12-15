@@ -306,7 +306,16 @@ from tools.id_registry import (
 # 424 -> 425, measured.
 # batch-2026-12-11-batch-e-field-usability-fixes Inc 3a..5: +4 (inc3a, inc3b, inc4, inc5);
 # 425 -> 429, measured.
-EXPECTED_SCANNED_TEST_FILES = 429
+# batch-2026-12-12-ci-green Inc 1: +2 (tests/test_ci_green_shard.py and the
+# support module tests/support/shard.py); 429 -> 431, measured on the tester's
+# scratch model of the tree (430 on the tester's tree, which lacks shard.py).
+# batch-2026-12-12-ci-green Inc 3: +4 (tests/ci_green_inc3_probes.py,
+# tests/test_ci_green_inc3_g1g3_entries.py, tests/test_ci_green_inc3_g1g3_paint.py,
+# tests/test_ci_green_inc3_g2.py); 431 -> 435, measured with scanned_test_files().
+# batch-2026-12-12-ci-green Inc 2: +1 (tests/test_ci_green_inc2_g1.py); 435 -> 436.
+# batch-2026-12-12-ci-green Inc 4: +1 (tests/test_ci_green_inc4_records_privacy.py, the
+# records privacy law guard R-HYG.9/.10); 436 -> 437, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 437
 
 """Test modules scanned, including this one.
 

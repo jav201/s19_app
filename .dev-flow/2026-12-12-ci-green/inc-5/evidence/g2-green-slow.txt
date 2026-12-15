@@ -1,0 +1,16 @@
+cwd: <home>/Github/s19_app
+git: 31ab73d91 0 product files changed
+s19_app.__file__ = <home>/Github/s19_app/s19_app/__init__.py
+loadavg before: 1.09 0.46 0.39 1/2392 1999496
+2026-12-13T04:16:51-06:00
+....                                                                     [100%]
+============================= QC-TM timing margins =============================
+42.4%  0.288 s / 0.500 s  R-PE-BENCH.97/3 max gap  tests/test_b103_inc9b_at.py::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds
+44.4%  0.278 s / 0.500 s  R-PE-BENCH.94/1 cue after the key  tests/test_b103_inc9b_at.py::test_r_pe_bench_94_1_large_selected_shows_the_busy_border_and_title_within_half_a_second
+51.8%  0.096 s / 0.200 s  R-PE-BENCH.97/3 median gap  tests/test_b103_inc9b_at.py::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds
+55.0%  0.225 s / 0.500 s  R-PE-BENCH.98/1 max gap write-to-leave  tests/test_b103_inc9b_at.py::test_r_pe_bench_98_1_the_cue_keeps_ticking_through_the_write_and_refresh_of_a_large_record
+QC-TM: 4 bounds, 0 under 20 % margin
+4 passed in 153.13s (0:02:33)
+loadavg after: 1.22 0.74 0.51 1/2401 2001199
+2026-12-13T04:19:25-06:00
+exit=0

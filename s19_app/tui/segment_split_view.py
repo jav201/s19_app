@@ -70,7 +70,7 @@ from .services.project_gather_service import (
     scoped_home,
     scoped_home_target,
 )
-from .window_help import WindowHelpChip, WindowSection
+from .window_help import WindowSection
 from .workspace import (
     WORKAREA_DIRNAME,
     WORKAREA_STAGING_DIRNAME,
@@ -1541,14 +1541,9 @@ class SplitJoinWindow(WindowSection):
     # ------------------------------------------------------------------ #
 
     def compose(self) -> ComposeResult:
-        # The title row: title + the `?` usage-help chip ONLY — HLR-139
-        # contracts exactly four windows with 📂 chips and this is not one
-        # of them (LLR-135.6/HLR-140's no-orphan-seat rule rides the
-        # authored split_join_export section shipped at inc-003c).
-        yield titled_header(
-            "Split / Join / Export",
-            help_button=WindowHelpChip("split_join_export"),
-        )
+        # The title row carries no chip (R-NAV-N1.14); the window's help is
+        # the top menu's help entry (R-U1.21).
+        yield titled_header("Split / Join / Export")
         with Horizontal(id="sje_body"):
             with Vertical(id="sje_left"):
                 yield Static(id="sje_tabs", classes="sje-chips")

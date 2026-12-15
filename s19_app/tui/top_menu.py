@@ -359,10 +359,81 @@ class TopMenuBar(Horizontal):
             clean_folder = clean_folder.removeprefix("Open ").strip() or clean_folder
         for btn in self.query("#n1_folder"):
             if clean_folder:
-                btn.label = Text(clean_folder)
+                if btn.label.plain != clean_folder:
+                    # Button.label repaints without a relayout: re-measure the width.
+                    btn.label = Text(clean_folder)
+                    btn.refresh(layout=True)
                 btn.display = True
             else:
                 btn.display = False
+
+    def set_folder_state(self, dimmed: bool, tooltip: Optional[str]) -> None:
+        """
+        Summary:
+            Set or clear the ``-dimmed`` class and the tooltip of ``#n1_folder``
+            (R-CHIP-001.4, R-CHIP-001.14). ``sync`` leaves both alone, so a
+            resize re-sync keeps them.
+
+        Args:
+            dimmed (bool): Whether the folder entry shows the dimmed style.
+            tooltip (Optional[str]): The tooltip text, or ``None`` for none.
+
+        Returns:
+            None
+
+        Raises:
+            None.
+
+        Data Flow:
+            - ``#n1_folder`` ``set_class("-dimmed")`` and ``tooltip``.
+
+        Dependencies:
+            Used by:
+                - ``NavigationMixin._sync_top_menu``
+
+        Example:
+            >>> bar.set_folder_state(True, "Load or save a project to open its folder")
+        """
+        for btn in self.query("#n1_folder"):
+            btn.set_class(dimmed, "-dimmed")
+            btn.tooltip = tooltip
+
+    def note_folder_targets(self, has_target: Mapping[str, bool]) -> tuple[str, ...]:
+        """
+        Summary:
+            Keep the last family -> has-target mapping on the widget and give
+            the families whose target was there on the last call and is gone
+            now (R-CHIP-001.5). The first call gives an empty tuple.
+
+        Args:
+            has_target (Mapping[str, bool]): Whether each family has a target now.
+
+        Returns:
+            tuple[str, ...]: The families that lost their target, in the order
+                of ``has_target``.
+
+        Raises:
+            None.
+
+        Data Flow:
+            - Compares ``has_target`` with ``self._last_folder_targets``, then stores it.
+
+        Dependencies:
+            Used by:
+                - ``NavigationMixin._refresh_folder_entry``
+
+        Example:
+            >>> bar.note_folder_targets({"flows": True})
+            ()
+        """
+        previous = getattr(self, "_last_folder_targets", None)
+        self._last_folder_targets = dict(has_target)
+        if previous is None:
+            return ()
+        return tuple(
+            family for family, present in has_target.items()
+            if not present and previous.get(family, False)
+        )
 
     def set_subview(self, subview: Optional[str]) -> None:
         """Update only the active sub-view segment in the live breadcrumb."""

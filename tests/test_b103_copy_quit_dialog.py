@@ -197,7 +197,8 @@ async def _load_census(app, pilot) -> None:
             await _wait(
                 pilot,
                 lambda: getattr(app, "current_a2l_data", None) is not None
-                and Path(app.current_a2l_path).name == name,
+                and Path(app.current_a2l_path).name == name
+                and not app._busy.runs,
                 f"A2L census load {name}",
             )
         else:
@@ -206,7 +207,8 @@ async def _load_census(app, pilot) -> None:
                 await _wait(
                     pilot,
                     lambda: app.current_file is not None
-                    and Path(app.current_file.path).name == name,
+                    and Path(app.current_file.path).name == name
+                    and not app._busy.runs,
                     f"image census load {name}",
                 )
             else:
@@ -214,7 +216,8 @@ async def _load_census(app, pilot) -> None:
                     pilot,
                     lambda: app.current_file is not None
                     and getattr(app.current_file, "mac_path", None) is not None
-                    and Path(app.current_file.mac_path).name == name,
+                    and Path(app.current_file.mac_path).name == name
+                    and not app._busy.runs,
                     f"MAC census load {name}",
                 )
         await _settle(app, pilot, 3)
@@ -1011,7 +1014,12 @@ def test_r_dlg_14_101_copy_quit_has_reachable_shared_opener(clipboard) -> None:
     # 23 since batch-103 Inc 7: the paste window ``LabelListPasteModal``
     # (opened by alt+p and the ``Paste list…`` button) is a dialog in the
     # census's sense, and like every dialog it must have an opener.
-    assert len(census.dialogs) == 23, sorted(census.dialogs)
+    # 24 since the CDFX Patch JSON export (`62661e616`): the CDFX export
+    # dialog ``CdfxExportPatchScreen``, opened by the ``Export JSON``
+    # button of the CDFX import panel, approved by R-CDFX-EXP.13 (re-pinned by
+    # CI-green inc-4, R-DLG.14).
+    assert len(census.dialogs) == 24, sorted(census.dialogs)
+    assert "CdfxExportPatchScreen" in census.dialogs, sorted(census.dialogs)
     assert "_CopyQuitScreen" in census.dialogs, sorted(census.dialogs)
     assert "LabelListPasteModal" in census.dialogs, sorted(census.dialogs)
     assert census.dialogs_without_opener == [], census.dialogs_without_opener

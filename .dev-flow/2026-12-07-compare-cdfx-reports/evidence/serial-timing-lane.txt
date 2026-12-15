@@ -15,7 +15,7 @@ E   AssertionError: case_06 fixture moved or changed size
 E   assert 37742888 == 36702962
 E    +  where 37742888 = os.stat_result(st_mode=33188, st_ino=77333487, st_dev=66307, st_nlink=1, st_uid=1000, st_gid=1000, st_size=37742888, st_atime=1796247254, st_mtime=1776171394, st_ctime=1796247255).st_size
 E    +    where os.stat_result(st_mode=33188, st_ino=77333487, st_dev=66307, st_nlink=1, st_uid=1000, st_gid=1000, st_size=37742888, st_atime=1796247254, st_mtime=1776171394, st_ctime=1796247255) = stat()
-E    +      where stat = PosixPath('/home/javiergranados/Github/s19_app/examples/case_06_large_nested_a2l/firmware.a2l').stat
+E    +      where stat = PosixPath('<home>/Github/s19_app/examples/case_06_large_nested_a2l/firmware.a2l').stat
 ________ test_r_a2l_refresh_050_small_routes_same_oracle[project-pair] _________
 tests/test_alp_inc3_load_responsiveness.py:693: in test_r_a2l_refresh_050_small_routes_same_oracle
     _guard_perf_seams()
@@ -25,7 +25,7 @@ E   AssertionError: case_06 fixture moved or changed size
 E   assert 37742888 == 36702962
 E    +  where 37742888 = os.stat_result(st_mode=33188, st_ino=77333487, st_dev=66307, st_nlink=1, st_uid=1000, st_gid=1000, st_size=37742888, st_atime=1796247254, st_mtime=1776171394, st_ctime=1796247255).st_size
 E    +    where os.stat_result(st_mode=33188, st_ino=77333487, st_dev=66307, st_nlink=1, st_uid=1000, st_gid=1000, st_size=37742888, st_atime=1796247254, st_mtime=1776171394, st_ctime=1796247255) = stat()
-E    +      where stat = PosixPath('/home/javiergranados/Github/s19_app/examples/case_06_large_nested_a2l/firmware.a2l').stat
+E    +      where stat = PosixPath('<home>/Github/s19_app/examples/case_06_large_nested_a2l/firmware.a2l').stat
 __________ test_r_a2l_refresh_050_small_routes_same_oracle[a2l-only] ___________
 tests/test_alp_inc3_load_responsiveness.py:693: in test_r_a2l_refresh_050_small_routes_same_oracle
     _guard_perf_seams()
@@ -35,7 +35,7 @@ E   AssertionError: case_06 fixture moved or changed size
 E   assert 37742888 == 36702962
 E    +  where 37742888 = os.stat_result(st_mode=33188, st_ino=77333487, st_dev=66307, st_nlink=1, st_uid=1000, st_gid=1000, st_size=37742888, st_atime=1796247254, st_mtime=1776171394, st_ctime=1796247255).st_size
 E    +    where os.stat_result(st_mode=33188, st_ino=77333487, st_dev=66307, st_nlink=1, st_uid=1000, st_gid=1000, st_size=37742888, st_atime=1796247254, st_mtime=1776171394, st_ctime=1796247255) = stat()
-E    +      where stat = PosixPath('/home/javiergranados/Github/s19_app/examples/case_06_large_nested_a2l/firmware.a2l').stat
+E    +      where stat = PosixPath('<home>/Github/s19_app/examples/case_06_large_nested_a2l/firmware.a2l').stat
 ____________ test_r_a2l_refresh_050_near_1mib_real_content_tick_arm ____________
 tests/test_alp_inc3_load_responsiveness.py:749: in test_r_a2l_refresh_050_near_1mib_real_content_tick_arm
     _guard_perf_seams()
@@ -45,7 +45,7 @@ E   AssertionError: case_06 fixture moved or changed size
 E   assert 37742888 == 36702962
 E    +  where 37742888 = os.stat_result(st_mode=33188, st_ino=77333487, st_dev=66307, st_nlink=1, st_uid=1000, st_gid=1000, st_size=37742888, st_atime=1796247254, st_mtime=1776171394, st_ctime=1796247255).st_size
 E    +    where os.stat_result(st_mode=33188, st_ino=77333487, st_dev=66307, st_nlink=1, st_uid=1000, st_gid=1000, st_size=37742888, st_atime=1796247254, st_mtime=1776171394, st_ctime=1796247255) = stat()
-E    +      where stat = PosixPath('/home/javiergranados/Github/s19_app/examples/case_06_large_nested_a2l/firmware.a2l').stat
+E    +      where stat = PosixPath('<home>/Github/s19_app/examples/case_06_large_nested_a2l/firmware.a2l').stat
 ============================= QC-TM timing margins =============================
 LOW 6.4%  0.936 s / 1.000 s  QC-TM-10b-1 A2L refresh 220040 tags  tests/test_b101_inplace_views.py::test_qc_tm_10b_1_a2l_refresh_cost_on_the_largest_a2l
 LOW 11.9%  0.000 s / 0.000 s  READ.73 slash-star-quote  tests/test_p279_i3_cache_load.py::test_r_a2l_read_73_text_without_comment_markers_is_returned_at_a_tenth_of_the_scan_time[slash-star-quote]

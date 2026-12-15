@@ -1,0 +1,8 @@
+# C-8 impact run across all 25 touched/caller test files, tree = fix/ci-green, 2026-12-14T23:33Z
+# compileall -q -f s19_app tests: exit 0
+# Lane 1 (-n 8 -m "not serial_timing and not slow"):
+#   1295 passed, 140 skipped, 1 xfailed in 818.26s (0:13:38)
+# Lane 2 (serial, -m "serial_timing and not slow"):
+#   53 passed, 2 skipped (0 under 20% margin)
+# Post-adjustment re-run (save_case01_project wait_until count preserved per R-TST.20/21/24):
+#   test_b100_reuse.py + test_b100_load_dialog.py (-n 4 -k "not serial_timing"): 175 passed, 22 skipped in 153.65s

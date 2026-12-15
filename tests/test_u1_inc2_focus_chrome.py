@@ -15,6 +15,8 @@ from textual.app import App, ComposeResult
 from textual.widgets import Button, HelpPanel, Input, Static
 from textual.widgets.input import Selection
 
+from tests.support.timing import wait_until
+
 from s19_app.tui.a2l_label_list import AddNameInput, LabelSuggestBox, ListAwareFilterInput
 from s19_app.tui.a2l_parameter_picker import ListFilterInput
 from s19_app.tui.app import S19TuiApp
@@ -211,7 +213,11 @@ def test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved(monkeypa
 
 def test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable(tmp_path: Path, monkeypatch) -> None:
     """R-U1.8.1: All 6 TopMenuBar buttons have can_focus=False so Tab never stops in
-    #n1_menubar, while Alt+1..4, clicks, and .press() on group/help/folder still work."""
+    #n1_menubar, while Alt+1..4, clicks, and .press() on group/help/folder still work.
+
+    CI-green inc-3: the folder entry no longer delegates to a window chip
+    (R-NAV-N1.14 removed it); its press opens the active chip window's
+    target exactly once (R-CHIP-001.3, .15), spied at the open seam."""
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
 
     async def _drive():
@@ -253,19 +259,20 @@ def test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable(tmp_path: Pat
             await pilot.pause(0.08)
             open_after_press_toggle = app.query_one("#n1_dropdown", TopDropdown).has_class("-open")
 
-            # .press() on #n1_folder delegates cleanly when on patch screen
-            folder_pressed = False
-            patch_chip = app.query_one("#open_folder_patch", Button)
-            orig_press = patch_chip.press
+            # .press() on #n1_folder opens the Patch Editor's target once
+            # (CI-green inc-3: no chip to delegate to, R-NAV-N1.14; the entry
+            # itself opens, R-CHIP-001.3 and R-CHIP-001.15).
+            from s19_app.tui.services import folder_open_service as fos
 
-            def _spy_press():
-                nonlocal folder_pressed
-                folder_pressed = True
-                return orig_press()
-
-            monkeypatch.setattr(patch_chip, "press", _spy_press)
+            opened = []
+            monkeypatch.setattr(
+                fos,
+                "open_folder_in_file_manager",
+                lambda path, set_status=None, label="folder": opened.append(path) or True,
+            )
             bar.query_one("#n1_folder", Button).press()
             await pilot.pause(0.08)
+            folder_pressed = len(opened) == 1
 
             # .press() on #n1_help opens per-window WindowHelpScreen("patch") (Batch U1 Inc 4, R-U1.21)
             from s19_app.tui.window_help import WindowHelpScreen
@@ -316,7 +323,7 @@ def test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable(tmp_path: Pat
     assert open_alt2 is True
     assert open_click is True
     assert open_toggle is False
-    assert folder_ok is True, "#n1_folder.press() must delegate to #open_folder_patch"
+    assert folder_ok is True, "#n1_folder.press() must open the Patch Editor target exactly once"
     assert help_before == 0 and help_after == 0, "menubar ? Help must open WindowHelpScreen, not HelpPanel"
     assert help_modal == (True, "patch"), f"#n1_help.press() must open WindowHelpScreen('patch'): {help_modal}"
 
@@ -656,6 +663,19 @@ def test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls(tmp_path: Pat
             app.action_show_screen("map")
             await pilot.pause(0.14)
             rr = list(app.query(".map-region-row"))[0]
+            # Wait for the map's deferred auto-focus to settle (LLR-116.5 / the
+            # post-layout re-assert hook) before measuring the focus delta: the
+            # row is focused while its region is still 0, and the re-assert can
+            # re-focus it after a blur that lands in that window. Under a
+            # starved event loop the fixed 0.14 s pause is not enough, so the
+            # blur in ``_check_delta`` is undone and the capture is focused on
+            # both sides (no delta).
+            await wait_until(
+                pilot,
+                lambda: rr.region.area > 0,
+                f"map region row never laid out (region={rr.region})",
+            )
+            await pilot.pause()
             rr_delta, rr_fg_u, rr_fg_f = await _check_delta(app, pilot, rr)
             direct_deltas["RegionRow"] = rr_delta
             mmp_d, _, _ = await _check_delta(app, pilot, app.query_one("#memory_map_panel"))

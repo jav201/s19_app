@@ -1,7 +1,7 @@
 ============================= test session starts ==============================
-platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/deskenv/bin/python
 cachedir: .pytest_cache
-rootdir: /home/javiergranados/Github/s19_app
+rootdir: <home>/Github/s19_app
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
@@ -164,7 +164,7 @@ E           TypeError: _InputHost(title='_InputHost', classes={'-dark-mode'}, ps
 ../../miniforge3/envs/deskenv/lib/python3.12/site-packages/textual/app.py:3550: TypeError
 ----------------------------- Captured stderr call -----------------------------
 ╭───────────────────── Traceback (most recent call last) ──────────────────────╮
-│ /home/javiergranados/Github/s19_app/tests/test_u1_inc2_focus_chrome.py:107   │
+│ <home>/Github/s19_app/tests/test_u1_inc2_focus_chrome.py:107   │
 │ in compose                                                                   │
 │                                                                              │
 │   104 │   │   def compose(self) -> ComposeResult:                            │
@@ -197,7 +197,7 @@ ListAwareFilterInput.__init__() missing 3 required keyword-only arguments:
 'suggest', 'list_enabled', and 'placeholder'
 ________ test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable ________
 
-tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_8_1_top_menubar_excl0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-342/test_r_u1_8_1_top_menubar_excl0')
 monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a14ff1cf3e0>
 
     def test_r_u1_8_1_top_menubar_excluded_from_tab_ring_but_clickable(tmp_path: Path, monkeypatch) -> None:
@@ -326,7 +326,7 @@ E                   AttributeError: 'TopMenuBar' object has no attribute 'is_anc
 tests/test_u1_inc2_focus_chrome.py:210: AttributeError
 ____ test_r_u1_8_2_top_menubar_responsive_80_col_crumb_folder_and_dropdown _____
 
-tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_8_2_top_menubar_resp0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-342/test_r_u1_8_2_top_menubar_resp0')
 monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a14fe012540>
 
     def test_r_u1_8_2_top_menubar_responsive_80_col_crumb_folder_and_dropdown(tmp_path: Path, monkeypatch) -> None:
@@ -401,12 +401,12 @@ E       assert (False is True)
 
 tests/test_u1_inc2_focus_chrome.py:356: AssertionError
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_8_2_top_menubar_resp0/mb_80x24 workarea=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_8_2_top_menubar_resp0/mb_80x24/.s19tool/workarea
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-342/test_r_u1_8_2_top_menubar_resp0/mb_80x24 workarea=/tmp/pytest-of-<user>/pytest-342/test_r_u1_8_2_top_menubar_resp0/mb_80x24/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 _________ test_r_u1_9_no_hidden_rail_or_zero_area_subview_focus_leaks __________
 
-tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-342/test_r_u1_9_no_hidden_rail_or_0')
 monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a14fe17b740>
 
     def test_r_u1_9_no_hidden_rail_or_zero_area_subview_focus_leaks(tmp_path: Path, monkeypatch) -> None:
@@ -635,20 +635,20 @@ E               AttributeError: 'FullCalComparePanel' object has no attribute 'i
 
 tests/test_u1_inc2_focus_chrome.py:478: AttributeError
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land workarea=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land workarea=/tmp/pytest-of-<user>/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.001s
-WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.001
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 size_bytes=358 copy_seconds=0.001
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 suffix=.s19
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 addresses=97 range_count=2 range_bytes=97 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.005s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
@@ -669,10 +669,10 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
 INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.139 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_9_no_hidden_rail_or_0/focus_land/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.139 has_mac=False precomputed=True
 ________ test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls ________
 
-tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0')
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0')
 monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a14fd5d36e0>
 
     def test_r_u1_10_dual_channel_focus_visible_delta_and_mac_controls(tmp_path: Path, monkeypatch) -> None:
@@ -835,21 +835,21 @@ E        +      where <built-in method values of dict object at 0x7a14ff157b00> 
 
 tests/test_u1_inc2_focus_chrome.py:705: AssertionError
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis workarea=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea
+INFO     s19tui:core.py:491 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis workarea=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.s19
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=<home>/Github/s19_app/examples/case_04_bad_checksums/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=<home>/Github/s19_app/examples/case_04_bad_checksums/firmware.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware.s19 elapsed=0.000s
-WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.s19'
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '<home>/Github/s19_app/examples/case_04_bad_checksums/firmware.s19'
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 size_bytes=198 copy_seconds=0.000
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 size_bytes=198 copy_seconds=0.000
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 suffix=.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 suffix=.s19
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 addresses=48 range_count=1 range_bytes=48 errors=1
-WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 sample=line=3 segment=validation error=Checksum mismatch: expected DF, found D0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 addresses=48 range_count=1 range_bytes=48 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 sample=line=3 segment=validation error=Checksum mismatch: expected DF, found D0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware.s19 elapsed=0.001s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware.s19 file_type=s19
@@ -870,39 +870,39 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
 INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.231 has_mac=False precomputed=True
-INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l size_bytes=1023 copy_seconds=0.001
-INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l size_bytes=1023
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.s19 file_type=s19 elapsed_seconds=0.231 has_mac=False precomputed=True
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l size_bytes=1023 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l size_bytes=1023
 INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1023 hash_seconds=0.000
 INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2509 write_seconds=0.000
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l a2l_generation=1 image_generation=1 mem_size=48 names=1
-WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_04_bad_checksums/firmware.a2l'
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l a2l_generation=1 image_generation=1 mem_size=48 names=1
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '<home>/Github/s19_app/examples/case_04_bad_checksums/firmware.a2l'
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
-INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.002 sections=1 tags=1 errors=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.002 sections=1 tags=1 errors=0
 INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=1 elapsed_seconds=0.000
 INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
 INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=1 total=1 elapsed=0.005
 INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
 INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=1 total=1 elapsed=0.000
 INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
-INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.039
-INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=firmware_1.s19 elapsed=0.001s
-WARNING  s19tui:file_load.py:642 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
+WARNING  s19tui:file_load.py:642 Recent sources not updated: '<home>/Github/s19_app/examples/case_01_basic_valid/firmware.s19'
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=3
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 size_bytes=358 copy_seconds=0.001
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 size_bytes=358 copy_seconds=0.001
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=firmware_1.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=firmware_1.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 suffix=.s19
-INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l size_bytes=1023
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l size_bytes=1023
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=firmware_1.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 addresses=97 range_count=2 range_bytes=97 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 addresses=97 range_count=2 range_bytes=97 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=firmware_1.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=firmware_1.s19 elapsed=0.001s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=firmware_1.s19 file_type=s19
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l a2l_generation=2 image_generation=2 mem_size=97 names=1
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware.a2l a2l_generation=2 image_generation=2 mem_size=97 names=1
 INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=1
 INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=2 elapsed_seconds=0.000
 INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=2
@@ -920,23 +920,23 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
 INFO     s19tui:workspace_view.py:334 Sections updated. count=2 rendered_ranges=2 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=firmware_1.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=firmware_1.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 file_type=s19 elapsed_seconds=0.275 has_mac=False precomputed=True
-INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l size_bytes=1444 copy_seconds=0.001
-INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l size_bytes=1444
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.s19 file_type=s19 elapsed_seconds=0.275 has_mac=False precomputed=True
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l size_bytes=1444 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l size_bytes=1444
 INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1444 hash_seconds=0.000
 INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=4004 write_seconds=0.000
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l a2l_generation=3 image_generation=2 mem_size=97 names=3
-WARNING  s19tui:file_load.py:1250 Recent sources not updated: '/home/javiergranados/Github/s19_app/examples/case_01_basic_valid/firmware.a2l'
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l a2l_generation=3 image_generation=2 mem_size=97 names=3
+WARNING  s19tui:file_load.py:1250 Recent sources not updated: '<home>/Github/s19_app/examples/case_01_basic_valid/firmware.a2l'
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=4
-INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l elapsed_seconds=0.002 sections=1 tags=3 errors=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l elapsed_seconds=0.002 sections=1 tags=3 errors=0
 INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=3 elapsed_seconds=0.000
 INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
 INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=3 total=3 elapsed=0.006
 INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
 INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=3 total=3 elapsed=0.000
 INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=2
-INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l elapsed_seconds=0.041
-INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l elapsed_seconds=0.041
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-342/test_r_u1_10_dual_channel_focu0/foc_vis/.s19tool/workarea/temp/firmware_1.a2l
 ____________ test_r_u1_11_css_append_only_c7_c17_and_zero_new_attrs ____________
 
     def test_r_u1_11_css_append_only_c7_c17_and_zero_new_attrs() -> None:
@@ -986,9 +986,9 @@ FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_10_dual_channel_focus_visib
 FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_11_css_append_only_c7_c17_and_zero_new_attrs
 ========================= 6 failed in 72.91s (0:01:12) =========================
 ============================= test session starts ==============================
-platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/deskenv/bin/python
 cachedir: .pytest_cache
-rootdir: /home/javiergranados/Github/s19_app
+rootdir: <home>/Github/s19_app
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
@@ -1018,9 +1018,9 @@ E   AttributeError: property 'clipboard' of 'test_r_u1_7_os_clipboard_input_ctrl
 FAILED tests/test_u1_inc2_focus_chrome.py::test_r_u1_7_os_clipboard_input_ctrl_a_select_all_and_home_preserved
 ======================= 1 failed, 5 deselected in 0.66s ========================
 ============================= test session starts ==============================
-platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/deskenv/bin/python
 cachedir: .pytest_cache
-rootdir: /home/javiergranados/Github/s19_app
+rootdir: <home>/Github/s19_app
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function

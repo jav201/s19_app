@@ -1,0 +1,2 @@
+# E5 F-1 re-read GREEN: every run bounded by the word's edges or '-', '.', '_' is checked; the form test, then every privacy gate and law guard that reads the scan
+146 passed in 85.43s (0:01:25)

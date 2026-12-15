@@ -1,0 +1,36 @@
+base HEAD: 31ab73d91546189d4eb12f241d3fbfabdcf54de8
+== R1 old TC-16b, HOME ends in /h (R-TST.221) ==
+E                 'h' is contained here:
+E                   # Flow report — nightly-release
+E                 ?                    +
+E                   
+E                   - **Generated:** 2026-07-24 22:40:00 UTC
+E                   - **Status:** COMPLETED WITH ISSUES...
+E                 
+E                 ...Full output truncated, use '-vv' to show
+tests/test_flow_report_service.py:393: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths
+1 failed in 0.10s
+== R2 old redaction gate + archive scan, HOME named home, login home (R-TST.218, R-TST.219) ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+FAILED tests/test_suite_hygiene.py::test_r_tst_070_2_committed_evidence_has_no_home_paths_or_lan_addresses
+FAILED tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_1_archive_holds_no_local_identity
+2 failed in 10.71s
+hit lines naming the home-folder word: 54595
+== R3 old headless clipboard files with the display variables set to values naming no display (R-TST.220) ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E           AssertionError: LinuxH requires DISPLAY unset
+E           assert not 'zq9-no-such-host:0'
+E            +  where 'zq9-no-such-host:0' = get('DISPLAY')
+E            +    where get = environ({'SHELL': '/bin/bash', 'COREPACK_ENABLE_AUTO_PIN': '0', 'WINDOWID': '0', 'QT_ACCESSIBILITY': '1', 'COLORTERM':...2', 'PYTEST_CURRENT_TEST': 'tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/1] (setup)'}).get
+E            +      where environ({'SHELL': '/bin/bash', 'COREPACK_ENABLE_AUTO_PIN': '0', 'WINDOWID': '0', 'QT_ACCESSIBILITY': '1', 'COLORTERM':...2', 'PYTEST_CURRENT_TEST': 'tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/1] (setup)'}) = os.environ
+E       AssertionError: LinuxH requires DISPLAY unset
+E       assert not 'zq9-no-such-host:0'
+E        +  where 'zq9-no-such-host:0' = get('DISPLAY')
+E        +    where get = environ({'SHELL': '/bin/bash', 'COREPACK_ENABLE_AUTO_PIN': '0', 'WINDOWID': '0', 'QT_ACCESSIBILITY': '1', 'COLORTERM':...i_043_6_1_linux_ctrl_v_pastes_app_clipboard (call)', 'LOCALAPPDATA': '/tmp/pytest-of-<user>/pytest-1579/lad0'}).get
+E        +      where environ({'SHELL': '/bin/bash', 'COREPACK_ENABLE_AUTO_PIN': '0', 'WINDOWID': '0', 'QT_ACCESSIBILITY': '1', 'COLORTERM':...i_043_6_1_linux_ctrl_v_pastes_app_clipboard (call)', 'LOCALAPPDATA': '/tmp/pytest-of-<user>/pytest-1579/lad0'}) = os.environ
+E       AssertionError: LinuxH requires DISPLAY unset
+E       assert not 'zq9-no-such-host:0'

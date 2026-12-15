@@ -226,24 +226,31 @@ def test_r_pe_bench_24_2_a_summary_ended_after_the_page_turned_is_not_painted(tm
 
 
 def test_r_pe_bench_25_3_a_raw_entry_over_a_row_that_is_not_selected_gives_it_a_staged_delta(tmp_path, defc_dir):
-    """A raw bytes entry at 0x800090 (inside VAL_BLK_DEF_0001 only), DISPLAY_0001 selected: the VB row shows a Δ with
-    the word `staged`; control: before the entry it shows neither. Kills: no recompute for a row whose span holds an
-    entry but whose staged values are not yet decoded."""
+    """A raw bytes entry at 0x800090 (inside VAL_BLK_DEF_0001 only) written while DISPLAY_0001 is selected: the VB row
+    takes the staged mark `●`, and once VB is selected the right pane shows its summary line with the word `staged`.
+    CI-green inc-2 (pane form, R-PE-BENCH.16.4, operator verdict R1-C): the pane shows the Delta of the selected row
+    only, so the row is selected first for the control and again to read the line. Control: VB selected before the
+    entry shows no summary line and no mark."""
+    from tests.test_ci_green_inc2_g1 import joined, pane_delta_rows
 
     async def body(app, pilot, panel):
         sheet = sheet_of(panel)
-        await pick(pilot, sheet, DISPLAY)
-        await wait_for(pilot, lambda: has_values(sheet, VB), "VAL_BLK_DEF_0001's summary", 30)
+        await pick(pilot, sheet, VB)
+        await wait_for(pilot, lambda: has_values(sheet, VB), "VAL_BLK_DEF_0001's values", 30)
         await pilot.pause(0.3)
-        before = row_text(app, VB)
+        before = row_text(app, VB), pane_delta_rows(app, sheet)
+        await pick(pilot, sheet, DISPLAY)
         service_of(app).add_entry("0x800090", "", "AA 55")
         app._refresh_patch_history_view()
-        await wait_for(pilot, lambda: "staged" in row_text(app, VB), "the staged delta on the row", 30)
-        return before, row_text(app, VB)
+        await wait_for(pilot, lambda: "●" in row_text(app, VB)[:4], "the staged mark on the unselected row", 30)
+        await pick(pilot, sheet, VB)
+        await wait_for(pilot, lambda: "staged" in joined(pane_delta_rows(app, sheet)), "the pane's staged summary", 30)
+        return before, (row_text(app, VB), pane_delta_rows(app, sheet))
 
-    before, after = run(tmp_path, defc_dir, body, size=WIDE)
-    assert "staged" not in before and "max |Δ|" not in before, before
-    assert "max |Δ|" in after and "staged" in after, after
+    (row0, pane0), (row1, pane1) = run(tmp_path, defc_dir, body, size=WIDE)
+    assert "●" not in row0[:4] and "max |Δ|" not in joined(pane0) and "staged" not in joined(pane0), (row0, pane0)
+    assert "●" in row1[:4], row1
+    assert "max |Δ|" in joined(pane1) and joined(pane1).endswith("staged"), pane1
 
 
 # ------------------------------------------------------------------ R-PE-BENCH.27
@@ -639,8 +646,9 @@ def test_r_pe_bench_92_4_the_changed_in_the_a2l_status_echoes_a_300_character_na
 # ------------------------------------------------------------------ _staged_pair (the decode job's staged values)
 
 
-def _delta_over_entry(app, address_text: str, data_hex: str) -> str:
-    """max |Delta| of VAL_BLK_DEF_0001 between the image and the image with a raw entry written (the I-2 decodes)."""
+def _delta_over_entry(app, address_text: str, data_hex: str) -> tuple:
+    """(max |Delta|, changed elements) of VAL_BLK_DEF_0001 between the image and the image with a raw entry written
+    (the I-2 decodes; an element is changed when its value differs, NaN equal to NaN)."""
     a2l = app.current_a2l_data
     definition = describe_definition(VB, a2l)
     image = dict(app.current_file.mem_map)
@@ -649,14 +657,18 @@ def _delta_over_entry(app, address_text: str, data_hex: str) -> str:
     for i, byte in enumerate(bytes.fromhex(data_hex)):
         overlay[start + i] = byte
     cur, new = decode_values(definition, a2l, image), decode_values(definition, a2l, overlay)
-    best = max(abs(float(b.value) - float(a.value)) for a, b in zip(cur.values, new.values))
-    return ds.short_number(best)
+    pairs = [(float(a.value), float(b.value)) for a, b in zip(cur.values, new.values)]
+    changed = [(a, b) for a, b in pairs if a != b and not (a != a and b != b)]
+    best = max(abs(b - a) for a, b in changed)
+    return best, len(changed)
 
 
 def test_r_pe_bench_22_6_a_selected_row_over_a_raw_entry_shows_the_staged_delta_of_that_entry(tmp_path, defc_dir):
-    """A raw entry at 0x800090 over VAL_BLK_DEF_0001 (DISPLAY_0001 selected), then VAL_BLK_DEF_0001 selected: its row
-    shows `max |Delta| <the I-2 delta of that entry> staged`. Kills: the decode job's staged values taken as the
-    current ones, an entry that starts at the record not counting as inside it."""
+    """A raw entry at 0x800090 over VAL_BLK_DEF_0001 (DISPLAY_0001 selected), then VAL_BLK_DEF_0001 selected: the right
+    pane shows its summary line `max |Δ| <the I-2 delta of that entry> · <n> staged` (CI-green inc-2 pane form,
+    R-PE-BENCH.16.4, operator verdict R1-C; the value is the cell number). Kills: the decode job's staged values taken
+    as the current ones, an entry that starts at the record not counting as inside it."""
+    from tests.test_ci_green_inc2_g1 import joined, pane_delta_rows, summary_line
 
     async def body(app, pilot, panel):
         sheet = sheet_of(panel)
@@ -664,14 +676,15 @@ def test_r_pe_bench_22_6_a_selected_row_over_a_raw_entry_shows_the_staged_delta_
         await wait_for(pilot, lambda: has_values(sheet, VB), "VAL_BLK_DEF_0001's summary", 30)
         service_of(app).add_entry("0x800090", "", "AA 55")
         app._refresh_patch_history_view()
-        await wait_for(pilot, lambda: "staged" in row_text(app, VB), "the staged cell of the unselected row", 30)
+        await wait_for(pilot, lambda: "●" in row_text(app, VB)[:4], "the staged mark of the unselected row", 30)
         await pick(pilot, sheet, VB)
         await wait_for(pilot, lambda: st(sheet, VB).job is None and has_values(sheet, VB), "the decode of the selected row", 30)
+        await wait_for(pilot, lambda: "staged" in joined(pane_delta_rows(app, sheet)), "the pane's staged summary", 30)
         await pilot.pause(0.5)
-        return row_text(app, VB), _delta_over_entry(app, "0x800090", "AA55")
+        return pane_delta_rows(app, sheet), _delta_over_entry(app, "0x800090", "AA55")
 
-    row, delta = run(tmp_path, defc_dir, body, size=WIDE)
-    assert f"max |Δ| {delta} staged" in row, (row, delta)
+    pane, (best, n) = run(tmp_path, defc_dir, body, size=WIDE)
+    assert joined(pane).endswith(joined([summary_line(best, n, "staged")])), (pane, best, n)
 
 
 @pytest.mark.parametrize("where", ["0x80008E", "0x80009C", "0x700000"])

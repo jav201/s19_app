@@ -102,10 +102,12 @@ async def _load_example(app, pilot, tmp_path: Path, name: str) -> None:
         shutil.copyfile(EXAMPLES / name, target)
     if name.endswith(".a2l"):
         app.load_a2l_from_path(target)
-        await _wait(pilot, lambda: bool(getattr(app, "current_a2l_data", None)))
+        await _wait(
+            pilot, lambda: bool(getattr(app, "current_a2l_data", None)) and not app._busy.runs
+        )
     else:
         app.load_from_path(target)
-        await _wait(pilot, lambda: app.current_file is not None)
+        await _wait(pilot, lambda: app.current_file is not None and not app._busy.runs)
     await _settle(pilot)
 
 

@@ -71,21 +71,31 @@ def test_the_body_regime_changes_exactly_at_its_thresholds(case08, tmp_path) -> 
     The regime follows the measured body: ``-wide`` exactly from 180 columns, ``-short`` exactly
     when it is not wide and is under 110 columns or under 32 rows. The sweep is checked to
     reach both sides of each threshold, so a missed boundary fails the test instead of passing it.
+
+    CI-green inc-2 (R-NAV-N1.7): the rail is hidden and the menu bar takes a row, so the body is
+    wider and its height moves. The sweep is no longer typed terminal sizes (was 126..139 and
+    196..211 columns, 40..55 rows): it is placed around each threshold from the chrome the run
+    measures (terminal size less body size), and the reach check below still guards it.
     """
 
     async def sc(app, pilot):
+        await pilot.resize_terminal(150, 54)
+        await settle(pilot, 4)
+        body_w, body_h = _body_state(app)[:2]
+        chrome_w, chrome_h = 150 - body_w, 54 - body_h
         states = []
         for width, height in (
-            [(w, 54) for w in range(126, 140)]
-            + [(w, 54) for w in range(196, 212)]
-            + [(150, h) for h in range(40, 56)]
+            [(w + chrome_w, 54) for w in range(110 - 6, 110 + 6)]
+            + [(w + chrome_w, 54) for w in range(180 - 6, 180 + 6)]
+            + [(150, h + chrome_h) for h in range(32 - 6, 32 + 6)]
         ):
             await pilot.resize_terminal(width, height)
             await settle(pilot, 4)
             states.append(_body_state(app))
-        return states
+        return states, (chrome_w, chrome_h)
 
-    states = run_a2l(tmp_path, case08, sc, size=(118, 54))
+    states, chrome = run_a2l(tmp_path, case08, sc, size=(118, 54))
+    assert chrome[0] >= 0 and chrome[1] >= 0, chrome
     for body_w, body_h, wide, short in states:
         assert wide == (body_w >= 180), (body_w, body_h)
         assert short == (not wide and (body_w < 110 or body_h < 32)), (body_w, body_h)

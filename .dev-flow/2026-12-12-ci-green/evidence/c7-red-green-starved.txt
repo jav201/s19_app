@@ -1,0 +1,26 @@
+# C-7 RED/GREEN/negative-control evidence, tree = fix/ci-green, 2026-12-14T20:59Z
+# CI RED: run 49235939275 shard 1 lane 2 (head b9ebb3d04):
+#   R-PE-BENCH.101/3: AssertionError: the idle look came 0.429 s after the refusal; the bound is 0.3 s
+#   (LOW -43.0% 0.429 s / 0.300 s; the 256-byte s19 load right before took 0.851 s on the runner)
+#
+# Base (d00e0e925) local CI=true (still 0.300 s bound):
+#   unstarved: 101/3 0.018 s / 0.300 s (94.1%), 101/4 0.022 s / 0.300 s (92.5%) -> 2 passed in 11.09s
+#   starved (taskset -c 0 + 3 busy loops, CI=true):
+#     round 1: 101/3 0.181 s / 0.300 s (39.8%), 101/4 0.061 s / 0.300 s (79.6%) -> 2 passed in 36.36s
+#     round 2: 101/3 0.146 s / 0.300 s (51.3%), 101/4 0.056 s / 0.300 s (81.4%) -> 2 passed in 35.19s
+#     round 3: 101/3 0.135 s / 0.300 s (55.1%), 101/4 0.055 s / 0.300 s (81.6%) -> 2 passed in 34.70s
+#
+# Fixed (tests/test_b103_inc9b_s.py: bound = timing_bound(IDLE_LATENCY_S) in 101/3 and 101/4):
+#   unstarved, CI unset (bound stays 0.300 s), full file:
+#     101/3 0.018 s / 0.300 s (94.1%), 101/4 0.026 s / 0.300 s (91.4%) -> 10 passed in 53.09s
+#   unstarved, CI=true (bound 0.600 s):
+#     101/3 0.017 s / 0.600 s (97.2%), 101/4 0.016 s / 0.600 s (97.3%) -> 2 passed in 11.11s
+#   starved (taskset -c 0 + 3 busy loops, CI=true):
+#     round 1: 101/3 0.175 s / 0.600 s (70.9%), 101/4 0.079 s / 0.600 s (86.8%) -> 2 passed in 41.54s
+#     round 2: 101/3 0.159 s / 0.600 s (73.5%), 101/4 0.080 s / 0.600 s (86.7%) -> 2 passed in 41.58s
+#     round 3: 101/3 0.271 s / 0.600 s (54.9%), 101/4 0.077 s / 0.600 s (87.1%) -> 2 passed in 50.95s
+#
+# Negative control (PatchMixin.on_array_bench_sheet_record_stage_requested delays sheet.record_done by 0.7 s on refusal, CI=true -> bound 0.6 s):
+#   FAILED test_r_pe_bench_101_3_...: AssertionError: the idle look came 0.743 s after the refusal; the bound is 0.6 s (LOW -23.9%)
+#   FAILED test_r_pe_bench_101_4_...: AssertionError: the idle look came 0.744 s after the refusal; the bound is 0.6 s (LOW -24.0%)
+#   2 failed, 8 deselected in 15.32s (exit code 1)

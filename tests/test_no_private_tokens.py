@@ -37,9 +37,35 @@ FORBIDDEN_DIGESTS: dict[str, int] = {
     "fbc3db768e89dbab8da11350faa84d0061545b7c653858f3fa6595302934c8df": 11,
     "037e406699771565d701ea9f793e936cc900e5c9620e1dcf6da0b7832ec5a07e": 11,
     "0e1e847b6d1dfa0382c082a9850febd05bebad869f61e8c39e12992f9b87c0ff": 6,
+    # The login account of the Linux machine that ran the 2026-12 batches
+    # (redacted 2026-12-13, CI-green inc-4 E5 F-2: 69 records held it).
+    "2989ed6e4e2e5225116b5453c9da403b174ae3655297ddd0acf95e698fa6a4fd": 14,
 }
 
 _WORD = re.compile(rb"[A-Za-z0-9_.-]+")
+_UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
+
+
+def text_bytes(data: bytes) -> bytes:
+    """The bytes a token scan reads: a UTF-16 file (one opening with its byte
+    order mark, as a Windows shell redirect writes it) decoded and re-encoded
+    as UTF-8, anything else as it is. A listed token is ASCII, so it appears
+    byte for byte in UTF-8 and every 8-bit encoding; only UTF-16 hides it
+    behind interleaved NUL bytes (CI-green inc-4 E5 F-1)."""
+    if data[:2] in _UTF16_BOMS:
+        return data.decode("utf-16", "replace").encode("utf-8")
+    return data
+
+
+_SEPARATORS = b"-._"
+
+
+def _separator_runs(word: bytes, lengths: set[int]) -> set[bytes]:
+    """Return every run of ``word`` bounded by its edges or a ``-``, ``.`` or
+    ``_``, keeping only the runs whose length is a listed token length."""
+    starts = [0] + [i + 1 for i, byte in enumerate(word) if byte in _SEPARATORS]
+    ends = [i for i, byte in enumerate(word) if byte in _SEPARATORS] + [len(word)]
+    return {word[i:j] for i in starts for j in ends if j - i in lengths}
 
 
 def find_forbidden_tokens(
@@ -51,9 +77,15 @@ def find_forbidden_tokens(
     for lineno, line in enumerate(data.splitlines(), 1):
         for match in _WORD.finditer(line):
             word = match.group()
-            # A dotted or dashed word may hold the token as one part
-            # (``ssh user@host`` splits on ``@``; ``pytest-of-<user>`` does not).
-            for part in {word, *re.split(rb"[-]", word)}:
+            # A dotted, dashed or underscored word may hold the token as one run of
+            # its parts (``ssh user@host`` splits on ``@``; ``pytest-of-<user>``,
+            # ``<host>.lan``, ``<user>_backup`` and ``DESKTOP-XXXX.lan`` do not):
+            # every run that starts and ends at a separator or the word's edge is
+            # checked, so a listed token that itself holds a dash is still found
+            # (CI-green inc-5 E5 F-1).
+            parts = _separator_runs(word, lengths)
+            # A Windows path or a host name may carry the token in capitals.
+            for part in parts | {p.lower() for p in parts}:
                 if len(part) in lengths and (
                     hashlib.sha256(part).hexdigest() in digests
                 ):
@@ -82,7 +114,7 @@ def test_no_tracked_file_holds_a_private_token() -> None:
         path = REPO_ROOT / rel
         if not path.is_file():
             continue
-        hits.extend(find_forbidden_tokens(rel, path.read_bytes(), FORBIDDEN_DIGESTS))
+        hits.extend(find_forbidden_tokens(rel, text_bytes(path.read_bytes()), FORBIDDEN_DIGESTS))
     assert not hits, (
         "private account / host / LAN-address token in tracked files "
         f"(write ~, <user>, <host> instead): {sorted(set(hits))[:20]}"
@@ -93,7 +125,9 @@ def test_the_scan_finds_a_listed_token_in_each_form() -> None:
     """Negative control: with a stand-in token listed, every spelling a record
     uses is reported, and an unlisted word is not."""
     token = b"zqfaketok"
-    digests = {hashlib.sha256(token).hexdigest(): len(token)}
+    # A listed token may itself hold a dash, as a default Windows host name does.
+    dashed = b"zq-fake-tok"
+    digests = {hashlib.sha256(token).hexdigest(): len(token), hashlib.sha256(dashed).hexdigest(): len(dashed)}
     text = b"\n".join(
         [
             b"ssh zqfaketok@host",
@@ -101,6 +135,17 @@ def test_the_scan_finds_a_listed_token_in_each_form() -> None:
             b"C:\\Users\\zqfaketok\\Github",
             b"tmp/pytest-of-zqfaketok/x",
             b"clean line zqfaketoken",
+            b"C:\\Users\\ZqFakeTok\\x",
+            # CI-green inc-5 E5 F-1: a host name with its domain, an mDNS name,
+            # and an account joined by underscores are one word to the scan.
+            b"ping zqfaketok.local",
+            b"ssh me@zqfaketok.example.org",
+            b"backup_zqfaketok_x",
+            b"clean zqfaketokx.lan and zq_faketok",
+            b"ping zq-fake-tok.lan",
+            b"backup_zq-fake-tok_x",
+            b"ssh me@zq-fake-tok.example.org",
+            b"clean zq-fake-toky.lan and x-zq-fake",
         ]
     )
     assert find_forbidden_tokens("f.txt", text, digests) == [
@@ -108,4 +153,24 @@ def test_the_scan_finds_a_listed_token_in_each_form() -> None:
         "f.txt:2",
         "f.txt:3",
         "f.txt:4",
+        "f.txt:6",
+        "f.txt:7",
+        "f.txt:8",
+        "f.txt:9",
+        "f.txt:11",
+        "f.txt:12",
+        "f.txt:13",
     ]
+
+
+@pytest.mark.parametrize("encoding", ["utf-16-le", "utf-16-be"])
+def test_a_utf16_record_is_read_through_its_byte_order_mark(encoding: str) -> None:
+    """Negative control (CI-green inc-4 E5 F-1): a listed token in a UTF-16
+    file with its byte order mark is reported on its line; read raw, the same
+    bytes hold no hit."""
+    token = b"zqfaketok"
+    digests = {hashlib.sha256(token).hexdigest(): len(token)}
+    bom = b"\xff\xfe" if encoding == "utf-16-le" else b"\xfe\xff"
+    data = bom + "clean line\r\nC:\\Users\\zqfaketok\\x\r\n".encode(encoding)
+    assert find_forbidden_tokens("w.txt", data, digests) == []
+    assert find_forbidden_tokens("w.txt", text_bytes(data), digests) == ["w.txt:2"]

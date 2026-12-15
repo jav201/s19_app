@@ -313,10 +313,10 @@ def save_case01_project(
                 path = source / item
                 if path.suffix.lower() == ".a2l":
                     app.load_a2l_from_path(path)
-                    done = lambda: app.current_a2l_path is not None  # noqa: E731
+                    done = lambda: app.current_a2l_path is not None and not app._busy.runs  # noqa: E731
                 else:
                     app._load_path_from_user_input(path)
-                    done = lambda: app.current_file is not None and (  # noqa: E731
+                    done = lambda: app.current_file is not None and not app._busy.runs and (  # noqa: E731
                         app.current_file.path.name == item
                         or (app.current_file.mac_path is not None
                             and app.current_file.mac_path.name == item)
@@ -333,7 +333,7 @@ def save_case01_project(
             await settle_workers(pilot)  # E4 integration re-pin: the save is a worker
             await wait_until(
                 pilot,
-                lambda: app.current_project == name,
+                lambda: app.current_project == name and not app._busy.runs,
                 f"Save project {name} did not land",
                 timeout=timeout,
             )
@@ -632,7 +632,11 @@ async def load_image(pilot, app, path: Path) -> None:
     app.load_selected_file(path)
     await wait_for(
         pilot,
-        lambda: app.current_file is not None and app.current_file.path.name == path.name,
+        lambda: (
+            app.current_file is not None
+            and app.current_file.path.name == path.name
+            and not app._busy.runs
+        ),
         f"the load of {path.name}",
     )
 
@@ -675,6 +679,12 @@ async def load_project(pilot, app, name: str = "P") -> float:
     finally:
         app._install_prepared_project = real_install
     await settle_workers(pilot)
+    # ci-green C-8: wait for deferred end_busy after elapsed is stamped (HLR-177a).
+    await wait_for(
+        pilot,
+        lambda: not app._busy.runs,
+        f"the project load of {name} busy run to end",
+    )
     for _ in range(6):
         await pilot.pause()
     return elapsed

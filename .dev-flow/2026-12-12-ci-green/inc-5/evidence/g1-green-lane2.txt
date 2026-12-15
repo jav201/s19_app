@@ -1,0 +1,15 @@
+cwd: <home>/Github/s19_app
+s19_app.__file__ = <home>/Github/s19_app/s19_app/__init__.py
+.......                                                                  [100%]
+============================= QC-TM timing margins =============================
+38.0%  0.161 s / 0.259 s  r_tui_043_10_1_m  tests/test_b103_clipboard_core.py::test_r_tui_043_10_1_3_4_linux_ctrl_v_ends_within_typed_key_time[multi]
+41.8%  0.137 s / 0.236 s  r_tui_043_10_1_a  tests/test_b103_clipboard_core.py::test_r_tui_043_10_1_3_4_linux_ctrl_v_ends_within_typed_key_time[single]
+42.7%  0.135 s / 0.235 s  r_paste_11_3  tests/test_b103_clipboard_core.py::test_r_paste_11_3_linux_copy_ends_within_typed_key_time
+43.0%  0.145 s / 0.255 s  r_paste_31_m  tests/test_b103_clipboard_core.py::test_r_paste_31_3_4_linux_right_click_paste_ends_within_typed_key_time[multi]
+49.8%  0.201 s / 0.400 s  R-TST.20 fast return  tests/test_suite_hygiene.py::test_r_tst_020_shared_wait_is_bounded_by_the_wall_clock
+51.4%  0.113 s / 0.233 s  r_paste_27_3  tests/test_b103_clipboard_core.py::test_r_paste_27_3_linux_right_click_copy_ends_within_typed_key_time
+54.0%  0.108 s / 0.234 s  r_paste_31_a  tests/test_b103_clipboard_core.py::test_r_paste_31_3_4_linux_right_click_paste_ends_within_typed_key_time[single]
+66.5%  0.502 s / 1.500 s  R-TST.20 wall-clock bound  tests/test_suite_hygiene.py::test_r_tst_020_shared_wait_is_bounded_by_the_wall_clock
+QC-TM: 8 bounds, 0 under 20 % margin
+7 passed, 346 deselected in 39.18s
+loadavg after: 0.82 0.93 1.08 2/2430 2038750

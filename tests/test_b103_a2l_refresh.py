@@ -1284,6 +1284,16 @@ def _status_recorder(app: S19TuiApp, monkeypatch: pytest.MonkeyPatch) -> list[st
     return messages
 
 
+def _without_elapsed(status_text: str) -> str:
+    """The ``#status_text`` line without its ticking ``mm:ss`` tail.
+
+    The busy line renders ``<spinner> <label>  ·  step n/m <step>  ·  mm:ss``;
+    ``[1:]`` drops the spinner glyph and ``rsplit('  ·  ', 1)[0]`` drops the
+    wall-clock elapsed field, leaving the label and step that a refusal must
+    not change."""
+    return status_text[1:].rsplit("  ·  ", 1)[0]
+
+
 def _assert_visible_log(app: S19TuiApp, expected: str) -> None:
     lines = [_plain(app.query_one(f"#log_line_{index}", Label).render()) for index in range(1, 5)]
     assert expected in lines, (expected, lines)
@@ -1588,7 +1598,12 @@ def test_r024_initial_busy_refusal(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         workers = _worker_spy(app, monkeypatch)
         statuses = _status_recorder(app, monkeypatch)
         before = _state_snapshot(app)
-        progress_before = str(app.query_one("#status_text").render())
+        # The progress line is the running action's own clock: `#status_text`
+        # renders `<spinner> <label>  ·  step n/m <step>  ·  mm:ss`, and the
+        # mm:ss field ticks with wall time while the action is held. The
+        # refusal must not disturb the label/step; the elapsed field is
+        # expected to advance, so it is not part of the comparison.
+        progress_before = _without_elapsed(str(app.query_one("#status_text").render()))
         worker_count = len(app.workers)
         starts = []
         real_start = app._start_a2l_load
@@ -1604,7 +1619,7 @@ def test_r024_initial_busy_refusal(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         label = labels[int(case.rsplit("/", 1)[1]) - 1]
         assert statuses == [f"busy: {label} is running — wait for it to finish."]
         _assert_visible_log(app, statuses[0])
-        assert str(app.query_one("#status_text").render())[1:] == progress_before[1:]
+        assert _without_elapsed(str(app.query_one("#status_text").render())) == progress_before
         assert starts == []
         assert workers == []
         assert len(app.workers) == worker_count

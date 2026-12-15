@@ -14,24 +14,40 @@ from typing import Optional, Sequence
 
 from rich.text import Text
 
-from .a2l_definition import Decoded, Definition, Encoded, Refusal
-from .definition_bench import BenchState, bench_grid, where_text
+from .a2l_definition import Decoded, Definition, Encoded, Refusal, _parse_number_text
+from .definition_bench import (
+    BenchState,
+    BenchValues,
+    Grid,
+    _element_index,
+    bench_grid,
+    count_text,
+    where_text,
+)
 from .definition_sheet import (
     Preview,
     SheetRow,
     SheetWidths,
     _ODD_GROUND,
+    _PENDING_STYLE,
+    _REFUSED_STYLE,
     _SELECTED_GROUND,
+    _STAGED_STYLE,
     _after_bytes,
+    _as_float,
     _bench_cells,
     _bounds,
+    _changed_positions,
     _fit,
+    _has_position,
     _is_pending,
     _mark,
     _new_value,
+    _numeric,
     _read,
     _resolve,
     _ruler_value,
+    _signed,
     _stock_cells,
     _stored_text,
     _text_cell,
@@ -337,6 +353,8 @@ def four_base_for_row(
             verdict, vstyle, refused = "✗ " + plain(state.preview.message), RED, True
         elif changed or state.edit:
             verdict, vstyle, refused = f"◆ {len(state.edit)} edited · Stage / alt+s", PURPLE, False
+        elif row.is_staged:
+            verdict, vstyle, refused = "● staged in patch script", GREEN, False
         else:
             verdict, vstyle, refused = "✓ matches image", GREEN, False
 
@@ -467,6 +485,287 @@ def four_base_for_row(
         hex_input=full_hex_in,
         utf_input=full_utf_in,
     )
+
+
+# ---------------------------------------------------------------------------
+# Right-pane Delta lines (R-PE-DEF.26 .. .123, R-PE-BENCH.16.1 .. .16.10)
+# ---------------------------------------------------------------------------
+
+_SCALAR_KINDS = ("number", "bit mask", "enum", "text")
+_BENCH_KINDS = ("curve", "map", "array")
+_DELTA = "Δ"
+_REFUSED_LINE = "✗ refused"
+
+
+def _signed_delta(delta: float) -> str:
+    """The signed delta: at most 6 significant digits, a zero of either sign is ``+0``."""
+    if delta == 0:
+        return "+0"
+    return _signed(f"{delta:.6g}")
+
+
+def _cell_number(x: float) -> str:
+    """The cell number: ``0`` for a zero, 3 significant digits below magnitude 1, else the short number."""
+    if x == 0:
+        return "0"
+    if abs(x) < 1:
+        return f"{x:.3g}"
+    return short_number(x)
+
+
+def _percent_part(row: SheetRow, delta: float) -> str:
+    """`` (<signed percent>% of range)`` with two finite limits, a positive finite span and a finite percent; else ``""``."""
+    limits = row.definition.limits
+    if limits.lower is None or limits.upper is None:
+        return ""
+    lower, upper = _as_float(limits.lower), _as_float(limits.upper)
+    span = upper - lower
+    if not (math.isfinite(lower) and math.isfinite(upper) and math.isfinite(span) and span > 0):
+        return ""
+    percent = delta / span * 100
+    if not math.isfinite(percent):
+        return ""
+    return f" ({_signed_delta(round(percent, 1))}% of range)"
+
+
+def _scalar_delta_text(row: SheetRow, current: Decoded, new: Decoded) -> str:
+    """The scalar precedence from *no current value* on, for a staged or pending row with a decoded new value."""
+    if row.kind == "number":
+        a, b = _numeric(current.value), _numeric(new.value)
+        if a is None:
+            return f"{_DELTA} n/a — no current value"
+        if math.isnan(a):
+            return f"{_DELTA} n/a — current is NaN"
+        delta = b - a if b is not None and math.isfinite(b) else math.inf
+        if math.isinf(a) or not math.isfinite(delta):
+            return f"{_DELTA} n/a — not finite"
+        return f"{_DELTA} {_signed_delta(delta)}{_percent_part(row, delta)}"
+    if row.kind == "bit mask":
+        a, b = _numeric(current.stored), _numeric(new.stored)
+        if a is None:
+            return f"{_DELTA} n/a — no current value"
+        if b is None:
+            return f"{_DELTA} — nothing new on this row"
+        return f"{_DELTA} {_signed(str(int(b) - int(a)))}"
+    if row.kind == "enum":
+        return f"{_DELTA} {_stored_text(current)} → {_stored_text(new)}"
+    n = _changed_positions(current.text, new.text, row.definition.byte_length or 0)
+    return f"{_DELTA} {count_text(n, 'char')}"
+
+
+def _scalar_delta_lines(row: SheetRow, pending: Optional[str], preview: Optional[Preview]) -> list[Text]:
+    """The one Delta line of a number, bit-mask, enum or text row, by the Delta-line precedence."""
+    is_pending = _is_pending(row, pending)
+    if is_pending and preview is not None and isinstance(preview.result, Refusal):
+        return [Text(_REFUSED_LINE, style=_REFUSED_STYLE)]
+    if not is_pending and not row.is_staged:
+        return [Text(f"{_DELTA} — nothing new on this row", style=DGRAY)]
+    tone = _tone(row, is_pending, preview) or DGRAY
+    if not isinstance(row.current, Decoded):
+        return [Text(f"{_DELTA} n/a — no current value", style=tone)]
+    new = (preview.decoded if preview is not None else None) if is_pending else row.staged
+    if not isinstance(new, Decoded):
+        return [Text(f"{_DELTA} — nothing new on this row", style=tone)]
+    return [Text(_scalar_delta_text(row, row.current, new), style=tone)]
+
+
+def _parse_cell(text: object) -> Optional[float]:
+    """The number a bench-edit text parses to under the encoder's number-text
+    grammar (R-A2L-DEF.40: ASCII digits, an optional point and exponent; the
+    text trimmed of spaces as the encoder trims it), or None for any other text
+    — ``nan``, ``inf``, ``1_000`` and other digit scripts included, so the
+    cursor line refuses exactly what the encoder refuses (E5 F-17)."""
+    if not isinstance(text, str):
+        return None
+    return _parse_number_text(text.strip(" "))
+
+
+def _cell_differs(current: float, new: float) -> bool:
+    """A new value differs from the current one as a decoded number: NaN equals NaN, a zero's sign counts."""
+    if math.isnan(current) and math.isnan(new):
+        return False
+    return current != new or math.copysign(1.0, current) != math.copysign(1.0, new)
+
+
+def _text_of(values: BenchValues, index: int) -> str:
+    return values.texts[index] if values.texts is not None and index < len(values.texts) else ""
+
+
+def _number_of(values: BenchValues, index: int) -> float:
+    return values.numbers[index] if 0 <= index < len(values.numbers) else math.nan
+
+
+def _staged_cell_differs(values: BenchValues, staged: BenchValues, index: int) -> bool:
+    return _cell_differs(_number_of(values, index), _number_of(staged, index)) or (
+        _text_of(values, index) != _text_of(staged, index)
+    )
+
+
+def _cursor_cell(grid: Grid, state: BenchState) -> tuple[int, tuple[int, ...], str]:
+    """(element index, edit position, where) of the cursor cell alone (CTX-PE-BENCH *where*)."""
+    c, r = state.cursor
+    if grid.mode == "chart":
+        return c, (c,), f"[{c}]"
+    if grid.layout == "2d":
+        return c + grid.nx * r, (c, r), f"[x{c},y{r}]"
+    index = grid.nx * r + c
+    return index, (index,), f"[{index}]"
+
+
+def _cursor_line(row: SheetRow, state: BenchState, grid: Grid, tone: str) -> Text:
+    """The cursor-cell line of a bench row whose values are decoded, by the cursor-cell precedence."""
+    values = state.values
+    index, position, where = _cursor_cell(grid, state)
+    head = f"{_DELTA} cell {where}"
+    text = state.edit.get(position)
+    if text is not None:
+        new = _parse_cell(text)
+        if new is None:
+            return Text(f"{head} {_REFUSED_LINE}", style=_REFUSED_STYLE)
+        current = _number_of(values, index)
+        changed = _cell_differs(current, new)
+    elif row.is_staged and state.staged is not None:
+        current, new = _number_of(values, index), _number_of(state.staged, index)
+        changed = _staged_cell_differs(values, state.staged, index)
+    else:
+        changed = False
+    if not changed:
+        return Text(f"{head} unchanged", style=tone)
+    if index in values.missing or not 0 <= index < len(values.numbers):
+        return Text(f"{head} n/a — no current value", style=tone)
+    if math.isnan(current):
+        return Text(f"{head} n/a — current is NaN", style=tone)
+    delta = new - current if math.isfinite(new) else math.inf
+    if math.isinf(current) or not math.isfinite(delta):
+        return Text(f"{head} n/a — not finite", style=tone)
+    return Text(
+        f"{head} {_cell_number(current)} → {_cell_number(new)}  {_signed_delta(delta)}", style=tone
+    )
+
+
+def _edit_changes(values: BenchValues, state: BenchState, grid: Grid) -> tuple[int, Optional[float]]:
+    """(changed cells, greatest |new - current| over their finite pairs) of the bench edit."""
+    count, best = 0, None
+    for position, text in state.edit.items():
+        new = _parse_cell(text)
+        if new is None:
+            continue
+        current = _number_of(values, _element_index(grid, position))
+        if not _cell_differs(current, new):
+            continue
+        count += 1
+        if math.isfinite(current) and math.isfinite(new):
+            gap = abs(new - current)
+            best = gap if best is None or gap > best else best
+    return count, best
+
+
+def _staged_changes(values: BenchValues, staged: BenchValues) -> tuple[int, Optional[float]]:
+    """(changed cells, greatest |staged - current| over their finite pairs) of the staged values."""
+    if staged is values or (
+        staged.numbers.tobytes() == values.numbers.tobytes() and staged.texts == values.texts
+    ):
+        return 0, None
+    count, best = 0, None
+    has_texts = values.texts is not None or staged.texts is not None
+    for index, (current, new) in enumerate(zip(values.numbers, staged.numbers)):
+        if not _cell_differs(current, new) and not (
+            has_texts and _text_of(values, index) != _text_of(staged, index)
+        ):
+            continue
+        count += 1
+        if math.isfinite(current) and math.isfinite(new):
+            gap = abs(new - current)
+            best = gap if best is None or gap > best else best
+    return count, best
+
+
+def _summary_line(row: SheetRow, state: BenchState, grid: Grid) -> Optional[Text]:
+    """The summary line of a pending or staged bench row; None for a clean one."""
+    if state.edit:
+        if isinstance(state.preview, Refusal):
+            return Text(_REFUSED_LINE, style=_REFUSED_STYLE)
+        count, best = _edit_changes(state.values, state, grid)
+        word, style = "pending", _PENDING_STYLE
+    elif row.is_staged and state.staged is not None:
+        count, best = _staged_changes(state.values, state.staged)
+        word, style = "staged", _STAGED_STYLE
+    else:
+        return None
+    value = "n/a" if best is None else _cell_number(best)
+    return Text(f"max |{_DELTA}| {value} · {count} {word}", style=style)
+
+
+def _bench_delta_lines(row: SheetRow, state: Optional[BenchState]) -> list[Text]:
+    """The cursor-cell line then the summary line of a bench row whose values are decoded; else none."""
+    if not isinstance(state, BenchState) or state.values is None:
+        return []
+    if row.is_staged and not state.edit and state.staged is None:
+        return []
+    grid = bench_grid(row.definition)
+    tone = _PENDING_STYLE if state.edit else _STAGED_STYLE if row.is_staged else DGRAY
+    lines = [_cursor_line(row, state, grid, tone)]
+    summary = _summary_line(row, state, grid)
+    if summary is not None:
+        lines.append(summary)
+    return lines
+
+
+def delta_lines(
+    row: SheetRow,
+    pending: Optional[str],
+    preview: Optional[Preview],
+    state: Optional[BenchState] = None,
+) -> list[Text]:
+    """
+    Summary:
+        The selected row's Delta lines for the right pane, each styled (operator verdict R1-C):
+        a number, bit-mask, enum or text row gives one line by the Delta-line precedence
+        (refused, nothing new, no current value, current is NaN, not finite, the delta); a bench
+        row whose values are decoded gives its cursor-cell line, then its summary line while it
+        is pending or staged; a fallback row or a bench row not yet decoded gives none.
+
+    Args:
+        row (SheetRow): The selected sheet row.
+        pending (Optional[str]): The row's pending formula text, None when it has none.
+        preview (Optional[Preview]): The preview of the pending text (scalar rows), or None.
+        state (Optional[BenchState]): The bench state of a curve, map or array row, else None.
+
+    Returns:
+        list[Text]: The Delta lines in pane order; ``[]`` when the pane has no Delta line.
+
+    Raises:
+        None.
+
+    Data Flow:
+        - Scalar rows: pending (``_is_pending``) and preview decide refused / pending / staged;
+          the new value is the preview's decode while pending, else the staged decode; the
+          signed delta is new minus current physical value (bit mask: stored field; enum:
+          stored values; text: changed decoded characters, ``_changed_positions``).
+        - Bench rows: the cursor cell's new value is its parsed edit text, else its decoded
+          staged value; the summary counts the changed cells of the edit, else of the staged
+          values (NaN equals NaN, a zero's sign counts, a text element's text counts).
+        - Styles: refused bold RED (wins over pending), pending bold PURPLE, staged bold GREEN,
+          clean DGRAY.
+
+    Dependencies:
+        Uses:
+            - definition_sheet (``_is_pending``, ``_tone``, ``_changed_positions``, ``short_number``)
+            - definition_bench (``bench_grid``, ``_element_index``, ``count_text``)
+        Used by:
+            - patch_editor/sheet.py ``StagingSheet._paint_v2_pane`` (the ``#v2_delta`` Static)
+
+    Example:
+        >>> [t.plain for t in delta_lines(number_row_10_to_25_5, "25.5", preview_25_5)]
+        ['Δ +15.5 (+8.2% of range)']
+        >>> [t.plain for t in delta_lines(staged_curve_row, None, None, state_point_0_to_1200)]
+        ['Δ cell [0] 24.7k → 1.20k  -23491', 'max |Δ| 23.5k · 1 staged']
+    """
+    if row.kind in _SCALAR_KINDS:
+        return _scalar_delta_lines(row, pending, preview)
+    if row.kind in _BENCH_KINDS:
+        return _bench_delta_lines(row, state)
+    return []
 
 
 def decode_base_input(
@@ -826,7 +1125,11 @@ def compact_range_cell(lower: Optional[float], upper: Optional[float]) -> Text:
 
 
 def adaptive_limits_cell(row: SheetRow, value: object, width: int, tone: str = "") -> Text:
-    """Render precision ``├●─◆┤`` track when ``width >= 15`` else compact ``lo…hi`` (R-PE-V2.7)."""
+    """Render precision ``├●─◆┤`` track when ``width >= 15`` else compact ``lo…hi`` (R-PE-V2.7).
+
+    A current or new value that is not finite, or a value in range whose position is not finite,
+    gives the no-position track: ``?`` on cell ``(track - 1) // 2`` and no mark (R-PE-DEF.114).
+    """
     if width <= 0:
         return Text("")
     bounds = _bounds(row)
@@ -857,10 +1160,13 @@ def adaptive_limits_cell(row: SheetRow, value: object, width: int, tone: str = "
     marks = []
     for dec, glyph, st in ((row.current, "●", f"bold {VALUE}"), (_resolve(value), "◆", tone)):
         num = _ruler_value(row, dec)
-        if num is not None and math.isfinite(num):
+        if num is not None:
             marks.append((num, glyph, st))
 
     cells = ["├"] + ["─"] * (track_w - 2) + ["┤"]
+    if not all(_has_position(num, lower, upper) for num, _glyph, _st in marks):
+        cells[(track_w - 1) // 2] = "?"
+        return Text(_sfmt(lower) + " " + "".join(cells) + " " + _sfmt(upper), style=DGRAY)
     styles: dict[int, str] = {}
     taken = None
     span = upper - lower
@@ -935,8 +1241,11 @@ def v2_row_line(
     tone = _tone(row, is_pending, preview, glyph)
     if ops.cells is not None:
         kind_c, current_c, new_c, _bench_lim, _delta_c = _bench_cells(row, state, widths)
-        bounds = _bounds(row)
-        lim_raw = compact_range_cell(bounds[0], bounds[1]) if bounds else compact_range_cell(None, None)
+        lims = row.definition.limits
+        lim_raw = compact_range_cell(
+            None if lims.lower is None else _as_float(lims.lower),
+            None if lims.upper is None else _as_float(lims.upper),
+        )
         limits_c = _fit(lim_raw, widths.limits)
     else:
         kind_c, current_c, new_c, _stock_lim, _delta_c = _stock_cells(

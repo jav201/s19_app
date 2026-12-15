@@ -109,6 +109,10 @@ include = ["s19_app*"]
 # under a bare `pytest` invocation (CI) exactly as it does under
 # `python -m pytest` (which prepends the cwd to sys.path itself).
 pythonpath = ["."]
+# Collect only the suite (CI-green batch inc-1, R-TST.213): a bare `pytest`
+# from the root must not walk into gitignored local copies of the tree,
+# whose own tests/conftest.py collides with tests.conftest.
+testpaths = ["tests"]
 markers = [
     "slow: marks tests as slow perf smoke tests (deselect with -m 'not slow')",
     "snapshot: marks pytest-textual-snapshot layout-drift tests (deselect with -m 'not snapshot')",

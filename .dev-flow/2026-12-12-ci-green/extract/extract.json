@@ -1,0 +1,5112 @@
+{
+  "marks": [
+    {
+      "name": "ComposeScreensMixin._compose_screen_workspace",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 34,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_workspace",
+        "line": 35,
+        "params": [],
+        "returns": "Container"
+      }
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_checks",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 224,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_checks",
+        "line": 225,
+        "params": [],
+        "returns": "Container"
+      }
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_map",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 284,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_map",
+        "line": 285,
+        "params": [],
+        "returns": "Container"
+      }
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_flow",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 343,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_flow",
+        "line": 344,
+        "params": [],
+        "returns": "Container"
+      }
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_flow_execution",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 394,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_flow_execution",
+        "line": 395,
+        "params": [],
+        "returns": "Container"
+      }
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_crc_designer",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 428,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_crc_designer",
+        "line": 429,
+        "params": [],
+        "returns": "Container"
+      }
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_patch",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 498,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_patch",
+        "line": 499,
+        "params": [],
+        "returns": "Container"
+      }
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_check_editor",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 543,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_check_editor",
+        "line": 544,
+        "params": [],
+        "returns": "WindowSection"
+      }
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_a2l",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 645,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_a2l",
+        "line": 646,
+        "params": [],
+        "returns": "Container"
+      }
+    },
+    {
+      "name": "NavigationMixin._n1_folder_state",
+      "reqs": [
+        "R-NAV-N1.10"
+      ],
+      "file": "s19_app/tui/app/navigation.py",
+      "line": 194,
+      "def": {
+        "qualname": "NavigationMixin._n1_folder_state",
+        "line": 195,
+        "params": [
+          {
+            "name": "screen_key",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "Optional[FolderEntryState]"
+      }
+    },
+    {
+      "name": "NavigationMixin._sync_top_menu",
+      "reqs": [
+        "R-NAV-N1.10",
+        "R-CHIP-001.1",
+        "R-CHIP-001.2",
+        "R-CHIP-001.4",
+        "R-CHIP-001.6",
+        "R-CHIP-001.12",
+        "R-CHIP-001.13",
+        "R-CHIP-001.14"
+      ],
+      "file": "s19_app/tui/app/navigation.py",
+      "line": 243,
+      "def": {
+        "qualname": "NavigationMixin._sync_top_menu",
+        "line": 244,
+        "params": [
+          {
+            "name": "rehome_subview",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "NavigationMixin.on_top_menu_bar_help_requested",
+      "reqs": [
+        "R-WHELP.2",
+        "R-WHELP.4.1"
+      ],
+      "file": "s19_app/tui/app/navigation.py",
+      "line": 312,
+      "def": {
+        "qualname": "NavigationMixin.on_top_menu_bar_help_requested",
+        "line": 313,
+        "params": [
+          {
+            "name": "event",
+            "type": "TopMenuBar.HelpRequested",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "NavigationMixin.on_top_menu_bar_folder_requested",
+      "reqs": [
+        "R-CHIP-001.3",
+        "R-CHIP-001.15",
+        "R-CHIP-001.16",
+        "R-CRC-TEMPLATE-001.17"
+      ],
+      "file": "s19_app/tui/app/navigation.py",
+      "line": 320,
+      "def": {
+        "qualname": "NavigationMixin.on_top_menu_bar_folder_requested",
+        "line": 321,
+        "params": [
+          {
+            "name": "event",
+            "type": "TopMenuBar.FolderRequested",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "NavigationMixin.action_open_project_folder",
+      "reqs": [
+        "R-CHIP-001.17",
+        "R-CHIP-001.18"
+      ],
+      "file": "s19_app/tui/app/navigation.py",
+      "line": 360,
+      "def": {
+        "qualname": "NavigationMixin.action_open_project_folder",
+        "line": 361,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "NavigationMixin._refresh_folder_entry",
+      "reqs": [
+        "R-CHIP-001.5"
+      ],
+      "file": "s19_app/tui/app/navigation.py",
+      "line": 394,
+      "def": {
+        "qualname": "NavigationMixin._refresh_folder_entry",
+        "line": 395,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin.on_cdfx_import_panel_export_json_requested",
+      "reqs": [
+        "R-DLG.14"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 2587,
+      "def": {
+        "qualname": "PatchMixin.on_cdfx_import_panel_export_json_requested",
+        "line": 2588,
+        "params": [
+          {
+            "name": "event",
+            "type": "CdfxImportPanel.ExportJsonRequested",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "WorkspaceViewMixin.update_project_labels",
+      "reqs": [
+        "R-CHIP-001.5"
+      ],
+      "file": "s19_app/tui/app/workspace_view.py",
+      "line": 594,
+      "def": {
+        "qualname": "WorkspaceViewMixin.update_project_labels",
+        "line": 595,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "folder_entry_state",
+      "reqs": [
+        "R-CHIP-001.1",
+        "R-CHIP-001.2",
+        "R-CHIP-001.4",
+        "R-CHIP-001.6",
+        "R-CHIP-001.12",
+        "R-CHIP-001.13",
+        "R-CHIP-001.14",
+        "R-CHIP-001.23"
+      ],
+      "file": "s19_app/tui/open_folder_chip.py",
+      "line": 89,
+      "def": {
+        "qualname": "folder_entry_state",
+        "line": 90,
+        "params": [
+          {
+            "name": "app",
+            "type": "'S19TuiApp'",
+            "default": null
+          },
+          {
+            "name": "family",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "FolderEntryState"
+      }
+    },
+    {
+      "name": "announce_no_target",
+      "reqs": [
+        "R-CHIP-001.16",
+        "R-CHIP-001.18",
+        "R-CHIP-001.19"
+      ],
+      "file": "s19_app/tui/open_folder_chip.py",
+      "line": 183,
+      "def": {
+        "qualname": "announce_no_target",
+        "line": 184,
+        "params": [
+          {
+            "name": "app",
+            "type": "'S19TuiApp'",
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "open_chip_target",
+      "reqs": [
+        "R-CHIP-001.3",
+        "R-CHIP-001.7",
+        "R-CHIP-001.8",
+        "R-CHIP-001.9",
+        "R-CHIP-001.10",
+        "R-CHIP-001.11",
+        "R-CHIP-001.19",
+        "R-CHIP-001.22",
+        "R-CHIP-001.24",
+        "R-CHIP-001.25"
+      ],
+      "file": "s19_app/tui/open_folder_chip.py",
+      "line": 227,
+      "def": {
+        "qualname": "open_chip_target",
+        "line": 228,
+        "params": [
+          {
+            "name": "app",
+            "type": "'S19TuiApp'",
+            "default": null
+          },
+          {
+            "name": "family",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "int"
+      }
+    },
+    {
+      "name": "OpenFolderChip.refresh_target",
+      "reqs": [
+        "R-CHIP-001.4",
+        "R-CHIP-001.14"
+      ],
+      "file": "s19_app/tui/open_folder_chip.py",
+      "line": 342,
+      "def": {
+        "qualname": "OpenFolderChip.refresh_target",
+        "line": 343,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "OpenFolderChip._open_target",
+      "reqs": [
+        "R-CHIP-001.3",
+        "R-CHIP-001.16"
+      ],
+      "file": "s19_app/tui/open_folder_chip.py",
+      "line": 367,
+      "def": {
+        "qualname": "OpenFolderChip._open_target",
+        "line": 368,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "four_base_for_row",
+      "reqs": [
+        "R-PE-BENCH.114"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 281,
+      "def": {
+        "qualname": "four_base_for_row",
+        "line": 282,
+        "params": [
+          {
+            "name": "row",
+            "type": "SheetRow",
+            "default": null
+          },
+          {
+            "name": "preview",
+            "type": "Optional[Preview]",
+            "default": null
+          },
+          {
+            "name": "state",
+            "type": "Optional[BenchState]",
+            "default": "None"
+          }
+        ],
+        "returns": "FourBasePair"
+      }
+    },
+    {
+      "name": "delta_lines",
+      "reqs": [
+        "R-PE-DEF.26",
+        "R-PE-DEF.27",
+        "R-PE-DEF.28.2",
+        "R-PE-DEF.77",
+        "R-PE-DEF.98",
+        "R-PE-DEF.99",
+        "R-PE-DEF.100",
+        "R-PE-DEF.118",
+        "R-PE-DEF.119",
+        "R-PE-DEF.121",
+        "R-PE-DEF.122",
+        "R-PE-BENCH.16.1",
+        "R-PE-BENCH.16.2",
+        "R-PE-BENCH.16.3",
+        "R-PE-BENCH.16.4",
+        "R-PE-BENCH.16.5",
+        "R-PE-BENCH.16.6",
+        "R-PE-BENCH.16.7",
+        "R-PE-BENCH.16.8",
+        "R-PE-BENCH.16.9",
+        "R-PE-BENCH.16.10"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 715,
+      "def": {
+        "qualname": "delta_lines",
+        "line": 716,
+        "params": [
+          {
+            "name": "row",
+            "type": "SheetRow",
+            "default": null
+          },
+          {
+            "name": "pending",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "preview",
+            "type": "Optional[Preview]",
+            "default": null
+          },
+          {
+            "name": "state",
+            "type": "Optional[BenchState]",
+            "default": "None"
+          }
+        ],
+        "returns": "list[Text]"
+      }
+    },
+    {
+      "name": "fit_v2_widths",
+      "reqs": [
+        "R-PE-DEF.89"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1108,
+      "def": {
+        "qualname": "fit_v2_widths",
+        "line": 1109,
+        "params": [
+          {
+            "name": "view_width",
+            "type": "int",
+            "default": null
+          }
+        ],
+        "returns": "SheetWidths"
+      }
+    },
+    {
+      "name": "adaptive_limits_cell",
+      "reqs": [
+        "R-PE-DEF.104",
+        "R-PE-DEF.105",
+        "R-PE-DEF.114"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1130,
+      "def": {
+        "qualname": "adaptive_limits_cell",
+        "line": 1131,
+        "params": [
+          {
+            "name": "row",
+            "type": "SheetRow",
+            "default": null
+          },
+          {
+            "name": "value",
+            "type": "object",
+            "default": null
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "tone",
+            "type": "str",
+            "default": "''"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "v2_row_line",
+      "reqs": [
+        "R-PE-DEF.28.1",
+        "R-PE-DEF.98",
+        "R-PE-DEF.99",
+        "R-PE-DEF.100",
+        "R-PE-BENCH.17"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1231,
+      "def": {
+        "qualname": "v2_row_line",
+        "line": 1232,
+        "params": [
+          {
+            "name": "row",
+            "type": "SheetRow",
+            "default": null
+          },
+          {
+            "name": "widths",
+            "type": "SheetWidths",
+            "default": null
+          },
+          {
+            "name": "selected",
+            "type": "bool",
+            "default": null
+          },
+          {
+            "name": "pending",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "preview",
+            "type": "Optional[Preview]",
+            "default": null
+          },
+          {
+            "name": "state",
+            "type": "object",
+            "default": "None"
+          },
+          {
+            "name": "odd",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "ArrayBenchSheet._paint",
+      "reqs": [
+        "R-PE-BENCH.11"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py",
+      "line": 134,
+      "def": {
+        "qualname": "ArrayBenchSheet._paint",
+        "line": 135,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "ArrayBenchSheet._derive",
+      "reqs": [
+        "R-PE-BENCH.11"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py",
+      "line": 400,
+      "def": {
+        "qualname": "ArrayBenchSheet._derive",
+        "line": 401,
+        "params": [
+          {
+            "name": "definition",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "decoded",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "values",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "dict"
+      }
+    },
+    {
+      "name": "StagingSheet.compose",
+      "reqs": [
+        "R-PE-DEF.93",
+        "R-PE-DEF.120",
+        "R-PE-DEF.123",
+        "R-HYG.3"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 155,
+      "def": {
+        "qualname": "StagingSheet.compose",
+        "line": 156,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "StagingSheet._paint_v2_pane",
+      "reqs": [
+        "R-PE-DEF.120",
+        "R-PE-DEF.123",
+        "R-PE-BENCH.114"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 511,
+      "def": {
+        "qualname": "StagingSheet._paint_v2_pane",
+        "line": 512,
+        "params": [
+          {
+            "name": "row",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "preview",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "SplitJoinWindow.compose",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "file": "s19_app/tui/segment_split_view.py",
+      "line": 1543,
+      "def": {
+        "qualname": "SplitJoinWindow.compose",
+        "line": 1544,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "open_folder_in_file_manager",
+      "reqs": [
+        "R-CHIP-001.21"
+      ],
+      "file": "s19_app/tui/services/folder_open_service.py",
+      "line": 148,
+      "def": {
+        "qualname": "open_folder_in_file_manager",
+        "line": 149,
+        "params": [
+          {
+            "name": "path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "set_status",
+            "type": "Optional[Callable[[str], None]]",
+            "default": "None"
+          },
+          {
+            "name": "label",
+            "type": "str",
+            "default": "'folder'"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "TopMenuBar.set_folder_state",
+      "reqs": [
+        "R-CHIP-001.4",
+        "R-CHIP-001.14"
+      ],
+      "file": "s19_app/tui/top_menu.py",
+      "line": 370,
+      "def": {
+        "qualname": "TopMenuBar.set_folder_state",
+        "line": 371,
+        "params": [
+          {
+            "name": "dimmed",
+            "type": "bool",
+            "default": null
+          },
+          {
+            "name": "tooltip",
+            "type": "Optional[str]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "TopMenuBar.note_folder_targets",
+      "reqs": [
+        "R-CHIP-001.5"
+      ],
+      "file": "s19_app/tui/top_menu.py",
+      "line": 402,
+      "def": {
+        "qualname": "TopMenuBar.note_folder_targets",
+        "line": 403,
+        "params": [
+          {
+            "name": "has_target",
+            "type": "Mapping[str, bool]",
+            "default": null
+          }
+        ],
+        "returns": "tuple[str, ...]"
+      }
+    },
+    {
+      "name": "pytest_configure",
+      "reqs": [
+        "R-TST.207",
+        "R-TST.210"
+      ],
+      "file": "tests/conftest.py",
+      "line": 43,
+      "def": {
+        "qualname": "pytest_configure",
+        "line": 44,
+        "params": [
+          {
+            "name": "config",
+            "type": "pytest.Config",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "pytest_collection_modifyitems",
+      "reqs": [
+        "R-TST.205",
+        "R-TST.206",
+        "R-TST.210"
+      ],
+      "file": "tests/conftest.py",
+      "line": 56,
+      "def": {
+        "qualname": "pytest_collection_modifyitems",
+        "line": 57,
+        "params": [
+          {
+            "name": "config",
+            "type": "pytest.Config",
+            "default": null
+          },
+          {
+            "name": "items",
+            "type": "list",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "pytest_sessionstart",
+      "reqs": [
+        "R-TST.212"
+      ],
+      "file": "tests/conftest.py",
+      "line": 71,
+      "def": {
+        "qualname": "pytest_sessionstart",
+        "line": 72,
+        "params": [
+          {
+            "name": "session",
+            "type": "pytest.Session",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "parse_shard_setting",
+      "reqs": [
+        "R-TST.206",
+        "R-TST.207"
+      ],
+      "file": "tests/support/shard.py",
+      "line": 59,
+      "def": {
+        "qualname": "parse_shard_setting",
+        "line": 60,
+        "params": [
+          {
+            "name": "raw",
+            "type": "Optional[str]",
+            "default": null
+          }
+        ],
+        "returns": "Optional[tuple[int, int]]"
+      }
+    },
+    {
+      "name": "select_shard",
+      "reqs": [
+        "R-TST.205",
+        "R-TST.206",
+        "R-TST.210"
+      ],
+      "file": "tests/support/shard.py",
+      "line": 102,
+      "def": {
+        "qualname": "select_shard",
+        "line": 103,
+        "params": [
+          {
+            "name": "nodeids",
+            "type": "list[str]",
+            "default": null
+          },
+          {
+            "name": "shard",
+            "type": "Optional[tuple[int, int]]",
+            "default": null
+          },
+          {
+            "name": "own_session",
+            "type": "bool",
+            "default": null
+          }
+        ],
+        "returns": "list[bool]"
+      }
+    },
+    {
+      "name": "_focus_key_pair",
+      "reqs": [
+        "R-A2L-REFRESH.033"
+      ],
+      "file": "tests/test_alp_inc2_a2l_attach.py",
+      "line": 759,
+      "def": {
+        "qualname": "_focus_key_pair",
+        "line": 760,
+        "params": [
+          {
+            "name": "pilot",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "app",
+            "type": "S19TuiApp",
+            "default": null
+          },
+          {
+            "name": "bound",
+            "type": "float",
+            "default": "1.0"
+          },
+          {
+            "name": "keys",
+            "type": "tuple[str, str]",
+            "default": "_KEY_PAIR"
+          }
+        ],
+        "returns": "tuple[float, float]"
+      }
+    },
+    {
+      "name": "_release_held_workers",
+      "reqs": [
+        "R-TST.217"
+      ],
+      "file": "tests/test_alp_inc2_a2l_attach.py",
+      "line": 808,
+      "def": {
+        "qualname": "_release_held_workers",
+        "line": 809,
+        "params": [
+          {
+            "name": "holds",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "gates",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "_local_identity_hits",
+      "reqs": [
+        "R-DOC-ARCHIVE.4",
+        "R-TST.219"
+      ],
+      "file": "tests/test_b101_doc_hygiene.py",
+      "line": 1237,
+      "def": {
+        "qualname": "_local_identity_hits",
+        "line": 1238,
+        "params": [
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "identity_digests",
+            "type": "dict | None",
+            "default": "None"
+          }
+        ],
+        "returns": "list[str]"
+      }
+    },
+    {
+      "name": "test_r_whelp_12_2_named_controls_exist",
+      "reqs": [
+        "R-WHELP.12"
+      ],
+      "file": "tests/test_b101_help_legend_docs.py",
+      "line": 357,
+      "def": {
+        "qualname": "test_r_whelp_12_2_named_controls_exist",
+        "line": 358,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": "Path",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_tc_b102_pe_02_id_isolation_and_highlight_mode",
+      "reqs": [
+        "R-PICKER-CORRECT.011"
+      ],
+      "file": "tests/test_b102_patch_picker.py",
+      "line": 461,
+      "def": {
+        "qualname": "test_tc_b102_pe_02_id_isolation_and_highlight_mode",
+        "line": 462,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": "Path",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "_headless_display",
+      "reqs": [
+        "R-TST.220"
+      ],
+      "file": "tests/test_b103_clipboard_core.py",
+      "line": 165,
+      "def": {
+        "qualname": "_headless_display",
+        "line": 167,
+        "params": [
+          {
+            "name": "monkeypatch",
+            "type": "pytest.MonkeyPatch",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_paste_36_1_redaction_gate_scans_batch_103_and_names_planted_leaks",
+      "reqs": [
+        "R-PASTE.36"
+      ],
+      "file": "tests/test_b103_clipboard_core.py",
+      "line": 2098,
+      "def": {
+        "qualname": "test_r_paste_36_1_redaction_gate_scans_batch_103_and_names_planted_leaks",
+        "line": 2099,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": "Path",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_dlg_14_101_copy_quit_has_reachable_shared_opener",
+      "reqs": [
+        "R-DLG.14"
+      ],
+      "file": "tests/test_b103_copy_quit_dialog.py",
+      "line": 1001,
+      "def": {
+        "qualname": "test_r_dlg_14_101_copy_quit_has_reachable_shared_opener",
+        "line": 1002,
+        "params": [
+          {
+            "name": "clipboard",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "clipboard",
+      "reqs": [
+        "R-TST.220"
+      ],
+      "file": "tests/test_b103_copy_views.py",
+      "line": 66,
+      "def": {
+        "qualname": "clipboard",
+        "line": 68,
+        "params": [
+          {
+            "name": "monkeypatch",
+            "type": "pytest.MonkeyPatch",
+            "default": null
+          }
+        ],
+        "returns": null
+      }
+    },
+    {
+      "name": "test_r_pe_def_85_1_staging_sheet_line_names_the_keys",
+      "reqs": [
+        "R-PE-DEF.85"
+      ],
+      "file": "tests/test_b103_inc8_a3_help.py",
+      "line": 64,
+      "def": {
+        "qualname": "test_r_pe_def_85_1_staging_sheet_line_names_the_keys",
+        "line": 65,
+        "params": [],
+        "returns": null
+      }
+    },
+    {
+      "name": "test_at_b103_i8_6_help_window_shows_the_new_rows",
+      "reqs": [
+        "R-PE-DEF.85"
+      ],
+      "file": "tests/test_b103_inc8_at_help.py",
+      "line": 87,
+      "def": {
+        "qualname": "test_at_b103_i8_6_help_window_shows_the_new_rows",
+        "line": 88,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": "Path",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "title_of",
+      "reqs": [
+        "R-PE-BENCH.94",
+        "R-PE-BENCH.97",
+        "R-PE-BENCH.98",
+        "R-PE-BENCH.100",
+        "R-PE-BENCH.101"
+      ],
+      "file": "tests/test_b103_inc9b_at.py",
+      "line": 107,
+      "def": {
+        "qualname": "title_of",
+        "line": 108,
+        "params": [
+          {
+            "name": "row",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "top_row",
+      "reqs": [
+        "R-PE-BENCH.101"
+      ],
+      "file": "tests/test_b103_inc9b_w.py",
+      "line": 69,
+      "def": {
+        "qualname": "top_row",
+        "line": 70,
+        "params": [
+          {
+            "name": "app",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "test_r_pe_bench_96_2_the_pill_is_bold_dark_on_amber_and_the_title_keeps_its_colour",
+      "reqs": [
+        "R-PE-BENCH.96"
+      ],
+      "file": "tests/test_b103_inc9b_w.py",
+      "line": 438,
+      "def": {
+        "qualname": "test_r_pe_bench_96_2_the_pill_is_bold_dark_on_amber_and_the_title_keeps_its_colour",
+        "line": 440,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "defc_dir",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "monkeypatch",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": null
+      }
+    },
+    {
+      "name": "test_r011_patch_pick_controls_and_id_isolation",
+      "reqs": [
+        "R-PICKER-CORRECT.011"
+      ],
+      "file": "tests/test_b103_picker_editor.py",
+      "line": 561,
+      "def": {
+        "qualname": "test_r011_patch_pick_controls_and_id_isolation",
+        "line": 563,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "case",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "monkeypatch",
+            "type": "pytest.MonkeyPatch",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet",
+      "reqs": [
+        "R-PE.113"
+      ],
+      "file": "tests/test_b97_patch_editor.py",
+      "line": 490,
+      "def": {
+        "qualname": "test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet",
+        "line": 491,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_pe_114_allow_listed_patch_ids_have_one_builder",
+      "reqs": [
+        "R-PE.114"
+      ],
+      "file": "tests/test_b97_patch_editor.py",
+      "line": 562,
+      "def": {
+        "qualname": "test_r_pe_114_allow_listed_patch_ids_have_one_builder",
+        "line": 563,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "records_identity_sweep",
+      "reqs": [
+        "R-HYG.9",
+        "R-HYG.10"
+      ],
+      "file": "tests/test_ci_green_inc4_records_privacy.py",
+      "line": 68,
+      "def": {
+        "qualname": "records_identity_sweep",
+        "line": 69,
+        "params": [
+          {
+            "name": "repo",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "files",
+            "type": "list[str]",
+            "default": null
+          },
+          {
+            "name": "digests",
+            "type": "dict[str, int]",
+            "default": null
+          },
+          {
+            "name": "wsl_account",
+            "type": "str",
+            "default": "WSL_ACCOUNT"
+          }
+        ],
+        "returns": "list[str]"
+      }
+    },
+    {
+      "name": "test_valid_setting_prints_the_shard_header_first",
+      "reqs": [
+        "R-TST.212"
+      ],
+      "file": "tests/test_ci_green_shard.py",
+      "line": 294,
+      "def": {
+        "qualname": "test_valid_setting_prints_the_shard_header_first",
+        "line": 297,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "verbosity",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "workers",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_tc016b_exception_diagnostics_do_not_leak_absolute_paths",
+      "reqs": [
+        "R-FLOW-RPT.7",
+        "R-TST.221"
+      ],
+      "file": "tests/test_flow_report_service.py",
+      "line": 386,
+      "def": {
+        "qualname": "test_tc016b_exception_diagnostics_do_not_leak_absolute_paths",
+        "line": 389,
+        "params": [
+          {
+            "name": "leaky",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "machine",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "monkeypatch",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "tmp_path",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_tst_214_a_failed_compile_starts_no_test_lane",
+      "reqs": [
+        "R-TST.214"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1039,
+      "def": {
+        "qualname": "test_r_tst_214_a_failed_compile_starts_no_test_lane",
+        "line": 1040,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_tst_215_216_clipboard_workflow_limits",
+      "reqs": [
+        "R-TST.215",
+        "R-TST.216"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 1087,
+      "def": {
+        "qualname": "test_r_tst_215_216_clipboard_workflow_limits",
+        "line": 1088,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "_redaction_hits",
+      "reqs": [
+        "R-PASTE.36",
+        "R-TST.218"
+      ],
+      "file": "tests/test_suite_hygiene.py",
+      "line": 2388,
+      "def": {
+        "qualname": "_redaction_hits",
+        "line": 2389,
+        "params": [
+          {
+            "name": "root",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "identity_digests",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "skip",
+            "type": null,
+            "default": "frozenset()"
+          }
+        ],
+        "returns": "list"
+      }
+    },
+    {
+      "name": "test_tc007_palette_lists_every_bindings_action",
+      "reqs": [
+        "R-CHIP-001.20"
+      ],
+      "file": "tests/test_tui_commandbar.py",
+      "line": 82,
+      "def": {
+        "qualname": "test_tc007_palette_lists_every_bindings_action",
+        "line": 83,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": "Path",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact",
+      "reqs": [
+        "R-CHIP-001.20"
+      ],
+      "file": "tests/test_tui_commandbar.py",
+      "line": 2690,
+      "def": {
+        "qualname": "test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact",
+        "line": 2691,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": "Path",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "test_r_u1_14_deduped_palette_labels_and_compare_hub_entries",
+      "reqs": [
+        "R-CHIP-001.20"
+      ],
+      "file": "tests/test_u1_inc3_palette_nav.py",
+      "line": 549,
+      "def": {
+        "qualname": "test_r_u1_14_deduped_palette_labels_and_compare_hub_entries",
+        "line": 550,
+        "params": [
+          {
+            "name": "tmp_path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "monkeypatch",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "parse_shard_setting",
+      "reqs": [
+        "R-TST.206",
+        "R-TST.207"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str | None",
+          "name": "raw",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[int, int] | None",
+        "names": [
+          "shard"
+        ],
+        "raw": "tuple[int, int] | None shard"
+      },
+      "module": "tests/support/shard.py",
+      "examples": [
+        "(T-1) raw `None` -> shard `None`; (T-2) raw `\"2/4\"` -> shard `(2, 4)`; (T-3) raw `\"4/4\"` -> raises UsageError \"S19_TEST_SHARD must be <index>/<count> with 0 <= index < count <= 64, got '4/4'\"; (T-4) raw `\"1/4\\n\"` -> raises UsageError ending \"got '1/4\\\\n'\"; (T-4b) raw `\"\"` -> raises UsageError ending \"got ''\"; (T-4c) raw `\"١/4\"` -> raises UsageError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads the shard setting; gives None when the variable is absent; gives (index, count) when the value fully matches two ASCII decimal integers `[0-9]+/[0-9]+` with 0 <= index < count <= 64, is at most 16 characters and holds no control character; otherwise raises a usage error whose text ends with the setting as a quoted, escaped Python literal",
+      "volatile": [],
+      "oracle": [],
+      "key": "parse_shard_setting"
+    },
+    {
+      "name": "select_shard",
+      "reqs": [
+        "R-TST.205",
+        "R-TST.206",
+        "R-TST.210"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[str]",
+          "name": "nodeids",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "tuple[int, int] | None",
+          "name": "shard",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "own_session",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[bool]",
+        "names": [
+          "keep"
+        ],
+        "raw": "list[bool] keep"
+      },
+      "module": "tests/support/shard.py",
+      "examples": [
+        "(T-5) nodeids `[\"a::t1\", \"a::t2\", \"b::t3\"]`, shard `None`, own_session True -> keep `[True, True, True]`; (T-6) the real collection, shard `(i, 4)` for i in 0..3, own_session True -> each id kept by exactly one i, and the ids equal across two collections under PYTHONHASHSEED 1 and 2; (T-6b) nodeids `[\"x::a\", \"x::b\"]`, shard `(0, 4)`, own_session False -> keep `[True, True]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "keeps every test when there is no shard or the session is not the repository's own; otherwise keeps a test when CRC-32 of its UTF-8 test id modulo count equals index",
+      "volatile": [],
+      "oracle": [],
+      "key": "select_shard"
+    },
+    {
+      "name": "pytest_configure",
+      "reqs": [
+        "R-TST.207",
+        "R-TST.210"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "pytest.Config",
+          "name": "config",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/conftest.py",
+      "examples": [
+        "(T-8) S19_TEST_SHARD `\"a/4\"` with `-n 2` -> exit code 4, the refusal text on stderr, no INTERNALERROR, 0 tests run"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "in the controller and in each worker, parses S19_TEST_SHARD once and stores the shard and whether config.rootpath is the repository root on the config; a refused value raises the usage error before any worker starts",
+      "volatile": [],
+      "oracle": [],
+      "key": "pytest_configure"
+    },
+    {
+      "name": "pytest_collection_modifyitems",
+      "reqs": [
+        "R-TST.205",
+        "R-TST.206",
+        "R-TST.210"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "pytest.Config",
+          "name": "config",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "list[pytest.Item]",
+          "name": "items",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/conftest.py",
+      "examples": [
+        "(T-7) S19_TEST_SHARD `\"0/2\"` on a 4-test pytester suite whose rootdir is the pytester directory -> all 4 run (not the repository's session); (T-7b) S19_TEST_SHARD `\"1/4\"` in a subprocess collect-only of the repository -> exactly the ids whose CRC-32 modulo 4 is 1"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "keeps the items select_shard keeps, in place, and reports the others through the deselected hook",
+      "volatile": [],
+      "oracle": [],
+      "key": "pytest_collection_modifyitems"
+    },
+    {
+      "name": "pytest_report_header",
+      "reqs": [
+        "R-TST.212"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "pytest.Config",
+          "name": "config",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/conftest.py",
+      "examples": [
+        "(T-44) setting `2/4`, `-v` -> the shard line printed once, by `pytest_sessionstart`; no function of this name in `tests/conftest.py`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "removed; the inc-1 node of this name and module is superseded by `pytest_sessionstart` above, because pytest prints no report header at `-q` and keeping both would print the shard line twice at `-v`",
+      "volatile": [],
+      "oracle": [],
+      "key": "pytest_report_header"
+    },
+    {
+      "name": "tui_ci_job",
+      "reqs": [
+        "R-TST.12",
+        "R-TST.214"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "event",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "compile_outcome",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "lane1_outcome",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "lanes_run"
+        ],
+        "raw": "list[str] lanes_run"
+      },
+      "module": ".github/workflows/tui-ci.yml",
+      "examples": [
+        "(T-1) event `push`, compile `success`, lane 1 `failure` -> lanes run `[lane 1, serial lane]`, job failed (R-TST.12 kept)",
+        "(T-2) event `pull_request`, compile `failure` (a planted PEP 701 f-string on Python 3.11) -> lanes run `[]`, job failed by the compile step; base: the serial lane still starts and runs up to 45 min on a tree that does not compile (inc-1 F-14)",
+        "(T-3) event `push`, cancelled run -> lanes run `[]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the tui-ci shard job; the compile step gets `id: compile`; both serial-lane conditions become `github.event_name == '<event>' && !cancelled() && steps.install.outcome == 'success' && steps.compile.outcome == 'success'`; the lane-1 conditions keep no status function, so the implicit success skips lane 1 after a failed compile; limits, matrix and commands unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "tui_ci_job"
+    },
+    {
+      "name": "tui_ci_heavy_job",
+      "reqs": [
+        "R-TST.208"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "steps"
+        ],
+        "raw": "list[str] steps"
+      },
+      "module": ".github/workflows/tui-ci.yml",
+      "examples": [
+        "(T-11) event `push` -> steps `[install, compile, \"pytest -q -rs -m \\\"slow and serial_timing\\\"\"]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the push-only heavy job; its setup steps, the compile step included, equal those of tui-ci, then it runs the slow timing arms unsharded",
+      "volatile": [],
+      "oracle": [],
+      "key": "tui_ci_heavy_job"
+    },
+    {
+      "name": "pytest_testpaths",
+      "reqs": [
+        "R-TST.213"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "cwd",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "collected"
+        ],
+        "raw": "list[str] collected"
+      },
+      "module": "pyproject.toml",
+      "examples": [
+        "(T-14) cwd repo root, a gitignored `prototypes/x/tests/conftest.py` present -> collect-only exit 0 and every id starts with `tests/`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the `testpaths = [\"tests\"]` setting of `[tool.pytest.ini_options]`; a bare pytest from the root collects only under tests/",
+      "volatile": [],
+      "oracle": [],
+      "key": "pytest_testpaths"
+    },
+    {
+      "name": "delta_lines",
+      "reqs": [
+        "R-PE-DEF.26",
+        "R-PE-DEF.27",
+        "R-PE-DEF.28.2",
+        "R-PE-DEF.77",
+        "R-PE-DEF.98",
+        "R-PE-DEF.99",
+        "R-PE-DEF.100",
+        "R-PE-DEF.118",
+        "R-PE-DEF.119",
+        "R-PE-DEF.121",
+        "R-PE-DEF.122",
+        "R-PE-BENCH.16.1",
+        "R-PE-BENCH.16.2",
+        "R-PE-BENCH.16.3",
+        "R-PE-BENCH.16.4",
+        "R-PE-BENCH.16.5",
+        "R-PE-BENCH.16.6",
+        "R-PE-BENCH.16.7",
+        "R-PE-BENCH.16.8",
+        "R-PE-BENCH.16.9",
+        "R-PE-BENCH.16.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "SheetRow",
+          "name": "row",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "pending",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Preview]",
+          "name": "preview",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[BenchState]",
+          "name": "state",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[Text]",
+        "names": [
+          "lines"
+        ],
+        "raw": "list[Text] lines"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-1) number row current `10`, limits -40 and 150, decimals `1`, pending \"25.5\", preview decode `25.5` -> lines [`Δ +15.5 (+8.2% of range)`] in bold PURPLE",
+        "(T-2) the same row staged at 25.5 and not pending -> lines [`Δ +15.5 (+8.2% of range)`] in bold GREEN",
+        "(T-3) bit-mask row stored `12`, staged stored `200` -> lines [`Δ +188`]; enum row stored `1`, preview stored `3` -> lines [`Δ 1 → 3`]; text row of span `8`, current \"ABC\", preview \"ABD\" -> lines [`Δ 1 char`]",
+        "(T-4) number row pending \"abc\", preview result a Refusal -> lines [`✗ refused`] in bold RED",
+        "(T-5) number row neither staged nor pending -> lines [`Δ — nothing new on this row`] dim",
+        "(T-6) number row current `10`, new `12`, no limits -> lines [`Δ +2`]; limits 5 and 5 -> lines [`Δ +2`]",
+        "(T-7) FLOAT32 row of erased flash, current NaN, staged `25.5` -> lines [`Δ n/a — current is NaN`] in bold GREEN",
+        "(T-8) number row current inf, new `1` -> lines [`Δ n/a — not finite`]; current `1`, new inf -> lines [`Δ n/a — not finite`]",
+        "(T-9) staged number row whose span the image does not hold (current text `--`) -> lines [`Δ n/a — no current value`]",
+        "(T-10) staged row with the fallback operations (kind `none`) -> lines `[]`",
+        "(T-11) curve, values decoded, point 2 current `24691`, cursor (2, 0), edit {(2,): \"1200\"} -> lines [`Δ cell [2] 24.7k → 1.20k  -23491`, `max |Δ| 23.5k · 1 pending`] in bold PURPLE",
+        "(T-12) curve staged with point 0 moved from `24691` to `1200`, no edit, cursor (0, 0) -> lines [`Δ cell [0] 24.7k → 1.20k  -23491`, `max |Δ| 23.5k · 1 staged`] in bold GREEN; cursor (1, 0) on an unchanged point -> lines [`Δ cell [1] unchanged`, `max |Δ| 23.5k · 1 staged`]",
+        "(T-13) clean curve, cursor (2, 0) -> lines [`Δ cell [2] unchanged`]",
+        "(T-14) curve point 0 current NaN, edit {(0,): \"5\"} -> lines [`Δ cell [0] n/a — current is NaN`, `max |Δ| n/a · 1 pending`]",
+        "(T-15) map, cursor (1, 2) on a cell whose current value is inf, edit of that cell \"5\" -> lines [`Δ cell [x1,y2] n/a — not finite`, `max |Δ| n/a · 1 pending`]",
+        "(T-16) curve with edit {(2,): \"1200\"} and a refused preview -> lines [`Δ cell [2] 24.7k → 1.20k  -23491`, `✗ refused`], the second in bold RED",
+        "(T-69) curve point 2 edited to `nan`, `inf`, `1_000` or two Arabic-Indic digits (texts float() reads, the number-text grammar refuses) -> `Δ cell [2] ✗ refused` then `✗ refused`, never a numeric delta or the not-finite form (E5 F-17: the cursor line parses with the encoder's `_parse_number_text`)",
+        "(T-17) curve whose values are still decoding (values None) -> lines `[]`; curve staged with no edit whose staged values are still decoding -> lines `[]`",
+        "(T-40) precedence pairs: FLOAT32 row current NaN, pending \"abc\", preview a Refusal -> lines [`✗ refused`] in bold RED; staged row whose span the image does not hold, pending \"abc\" -> lines [`✗ refused`] in bold RED; current NaN, new inf -> lines [`Δ n/a — current is NaN`]; clean FLOAT32 row current NaN -> lines [`Δ — nothing new on this row`] dim; clean row whose span the image does not hold -> lines [`Δ — nothing new on this row`] dim",
+        "(T-41) bounded delta: FLOAT64 row no decimals, current `0`, new `1e300` -> lines [`Δ +1e+300`]; current `-1.7e308`, new `1.7e308` -> lines [`Δ n/a — not finite`]; current `0.0` staged as `-0.0`, limits 0 and 10 -> lines [`Δ +0 (+0% of range)`]; current `10`, new `12`, limits -inf and 150 -> lines [`Δ +2`]; limits 0 and 5e-324 -> lines [`Δ +2`]",
+        "(T-70) FLOAT64 0 to 1e307, limits 0 and 1e308 -> `Δ +1e+307 (+10% of range)` (E5 F-19: the percent is delta / span * 100, so a finite percent survives when 100 * delta overflows)",
+        "(T-42) cell numbers: curve point 3 current `0.05`, edit {(3,): \"0.072\"} -> lines [`Δ cell [3] 0.05 → 0.072  +0.022`, `max |Δ| 0.022 · 1 pending`]; point 3 current `0`, edit \"0.00001\" -> lines [`Δ cell [3] 0 → 1e-05  +1e-05`, `max |Δ| 1e-05 · 1 pending`]",
+        "(T-43) bench cursor forms: curve point 4 outside the image, edit {(4,): \"5\"} -> first line `Δ cell [4] n/a — no current value`; point 2 edit \"abc\" -> lines [`Δ cell [2] ✗ refused`, `✗ refused`] in bold RED; decimals 2, point 0 current `24.6913`, edit \"24.69\" -> lines [`Δ cell [0] 24.7 → 24.7  -0.0013`, `max |Δ| 0.0013 · 1 pending`]; FLOAT32 curve staged with point 0 moved from `0.0` to `-0.0`, cursor (0, 0) -> lines [`Δ cell [0] 0 → 0  +0`, `max |Δ| 0 · 1 staged`]; staged curve whose changed bytes lie outside every element -> summary `max |Δ| n/a · 0 staged`",
+        "(T-50) clean curve, point 0 current NaN, no edit, cursor (0, 0) -> lines [`Δ cell [0] unchanged`]; the same point with edit {(0,): \"5\"} -> first line `Δ cell [0] n/a — current is NaN`",
+        "(T-44) text row of span `8`, current bytes `ABC\\0XYZ\\0`, staged bytes `ABC\\0QQQ\\0` -> lines [`Δ 0 chars`] (the decoded texts stop at the first NUL; the count is of decoded characters by ruling F-8)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "new, pure (no textual import); the Delta lines of the selected row for the right pane, each styled: a number, bit-mask, enum or text row gives one line (its Delta line, `✗ refused`, a NaN or not-finite or no-current-value line, or the nothing-new line); a bench row whose values are decoded gives its cursor-cell line, then the summary line or `✗ refused` while it is pending or staged; a fallback row or a bench row not yet decoded (values, or staged values of a staged row without an edit) gives no line. One precedence decides the single line, first match wins: refused, nothing new, no current value, current is NaN, not finite (an overflowed delta of a finite pair included), the delta; the bench cursor-cell line takes the same order. Signed delta: general format of at most 6 significant digits, zero of either sign written `+0`; percent only with two finite limits, a positive finite span and a finite result. Cell numbers (cursor line and summary value): 3 significant digits below magnitude 1, else the short number. Text count: changed decoded characters, written by the count helper. Changed bench cell: new value differs from current as a decoded number (NaN equal to NaN) or its bytes differ. Style: bold RED for a refused preview (wins over pending), else bold PURPLE while pending, bold GREEN while staged and not pending, dim for a clean row. Reuses the short number writer and changed-position count of the definition sheet and the count, changed-cell and max-delta helpers of the definition bench; does not reuse the unbounded general writer",
+      "volatile": [],
+      "oracle": [],
+      "key": "delta_lines"
+    },
+    {
+      "name": "adaptive_limits_cell",
+      "reqs": [
+        "R-PE-DEF.104",
+        "R-PE-DEF.105",
+        "R-PE-DEF.114"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "SheetRow",
+          "name": "row",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "tone",
+          "default": "\"\""
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "cell"
+        ],
+        "raw": "Text cell"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-18) width `18`, limits -40 and 150, current NaN, value None -> cell ` -40 ├──?───┤  150`; current NaN, value `25.5` -> the same cell; current `10`, value inf -> the same cell",
+        "(T-19) width `15`, limits -40 and 150, current NaN -> cell ` -40 ├─?─┤  150`; width `19` -> cell ` -40 ├───?───┤  150`",
+        "(T-20) width `8`, limits -40 and 150, current NaN -> cell `-40…150 ` (compact form, no `?`)",
+        "(T-21) width `19`, limits -40 and 150, current `10`, value `25.5` -> cell ` -40 ├──●◆───┤  150` (unchanged); width `36` -> slots of 6 cells and a track of 22 cells",
+        "(T-22) width `18`, limits 0 and 65535, current `100`, value None -> cell `   0 ├●─────┤  7e4`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the Limits cell at the given width; slot 4, 5 or 6 cells by width and a track of width minus two slots minus 2; changed so that a current or new value that is not finite, or a position that is not finite, draws the no-position track with `?` on cell floor((t - 1) / 2) and no mark, where it now leaves the mark out and draws the plain track; the compact form below 15 cells and for unusable limits is unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "adaptive_limits_cell"
+    },
+    {
+      "name": "four_base_for_row",
+      "reqs": [
+        "R-PE-BENCH.114"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "SheetRow",
+          "name": "row",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Preview]",
+          "name": "preview",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[BenchState]",
+          "name": "state",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "FourBasePair",
+        "names": [
+          "pair"
+        ],
+        "raw": "FourBasePair pair"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-23) curve row with is_staged True, state edit {}, values decoded -> pair.verdict_text `● staged in patch script`",
+        "(T-24) clean curve row, is_staged False, state edit {} -> pair.verdict_text `✓ matches image`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the 4-base snapshot of the row; changed in its bench branch so that a row with no bench edit whose staged overlay differs from the image (row.is_staged) gets the verdict `● staged in patch script` in GREEN instead of `✓ matches image`",
+      "volatile": [],
+      "oracle": [],
+      "key": "four_base_for_row"
+    },
+    {
+      "name": "fit_v2_widths",
+      "reqs": [
+        "R-PE-DEF.89"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "view_width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "SheetWidths",
+        "names": [
+          "widths"
+        ],
+        "raw": "SheetWidths widths"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-25) view_width `50` -> widths (2, 10, 5, 7, 7, 5, 8, 0); `77` -> (2, 15, 6, 12, 12, 6, 18, 0); `145` -> (2, 35, 6, 27, 27, 6, 36, 0)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "unchanged; the fitted grid widths of the Definitions, with a Delta width of 0; the row is G = view_width wide for every view_width of 48 or more",
+      "volatile": [],
+      "oracle": [],
+      "key": "fit_v2_widths"
+    },
+    {
+      "name": "v2_row_line",
+      "reqs": [
+        "R-PE-DEF.28.1",
+        "R-PE-DEF.98",
+        "R-PE-DEF.99",
+        "R-PE-DEF.100",
+        "R-PE-BENCH.17"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "SheetRow",
+          "name": "row",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "SheetWidths",
+          "name": "widths",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "selected",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "pending",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Preview]",
+          "name": "preview",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "state",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "odd",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "line"
+        ],
+        "raw": "Text line"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-26) clean number row, widths of view_width 50 -> New cell `·` padded to 7 cells, mark `  `",
+        "(T-27) staged number row -> mark `●` and New cell in bold GREEN; pending row -> mark `◆` and New cell in bold PURPLE; pending row with a refused preview -> New cell in bold RED",
+        "(T-28) curve row with limits 0 and 65535, Limits width 18 -> Limits cell `0 … 65.5k` then 9 spaces; curve row with no limits -> Limits cell `-` then 17 spaces"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "one sheet row (E4 D-1: the bench Limits cell now reads the definition's limits; base painted `-` for every bench row, against R-PE-BENCH.17): mark, Parameter, Kind, Current, New, Unit, Limits, each followed by its gutter; New and the mark take the row's tone; a bench row's Limits is the bench range or no-limits form",
+      "volatile": [],
+      "oracle": [],
+      "key": "v2_row_line"
+    },
+    {
+      "name": "StagingSheet.compose",
+      "reqs": [
+        "R-PE-DEF.93",
+        "R-PE-DEF.120",
+        "R-PE-DEF.123",
+        "R-HYG.3"
+      ],
+      "in": [],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-29) mount at 80x24, 118x54 and 220x60 -> the grid shows no horizontal scrollbar at each size, the header line is at most `50`, `77` and `145` cells",
+        "(T-30) mount -> right-pane children in order: identity, Delta Static, Phys row, its was line, Dec row, Hex row, UTF-8 row, verdict, memory, buttons",
+        "(T-31) the repository text-box census after the change -> `69` OS-clipboard single-line boxes and `0` stock inputs",
+        "(T-45) mount at 80x24 with no row selected -> the Delta Static has display none and the Phys row's pane offset equals that of today's pane (no Delta Static)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the left column (the grid container with horizontal overflow hidden, the hidden bar) and the right pane; changed to add one markup-free Delta Static between the target identity and the Phys row, composed hidden (display none) so it reserves no row; the Dec, Hex and UTF-8 base inputs stay OS-clipboard inputs",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet.compose"
+    },
+    {
+      "name": "StagingSheet._paint_v2_pane",
+      "reqs": [
+        "R-PE-DEF.120",
+        "R-PE-DEF.123",
+        "R-PE-BENCH.114"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[SheetRow]",
+          "name": "row",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Preview]",
+          "name": "preview",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-32) 120x34, a FLOAT32 row over erased bytes `FF FF FF FF` selected (current NaN, limits -40..150, staged 25.5) -> pane lines start with the row name, the address line, then `Δ n/a — current is NaN`, then the Phys row (E4 F-B: DISPLAY_0001 of the DEFC fixture is s16 LINEAR, current 143.5, not NaN)",
+        "(T-33) 120x34, CURVE_DEF_0002 selected with point 2 edited to 1200 -> after the identity lines `Δ cell [2] 24.7k → 1.20k  -23491` then `max |Δ| 23.5k · 1 pending`, then the Phys row",
+        "(T-34) a staged curve selected with no bench edit -> the verdict line starts `● staged in patch script`",
+        "(T-46) 80x24, a fallback row selected, then a bench row still decoding -> the Delta Static has display none and the Phys row's pane offset is the same as with no Delta Static"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "paints the right pane; changed to write the lines of delta_lines for the selected row (with its pending text and bench state) into the Delta Static, joined by newlines, shown while there is at least 1 line; with no line (no row selected, a fallback row, a bench row not yet decoded) it empties the Static and hides it (display none)",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet._paint_v2_pane"
+    },
+    {
+      "name": "ArrayBenchSheet._paint",
+      "reqs": [
+        "R-PE-BENCH.11"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py",
+      "examples": [
+        "(T-35) 100-element 1-D array (16 grid columns) summarised at view width 145, then resized to 50 -> Current cell is a strip of `2` blocks then ` 100`; resized to 77 -> a strip of `6` blocks then ` 100`; back to 145 -> a strip of `16` blocks then ` 100`; a second paint at 145 -> `0` strips rebuilt"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "rebuilds each decoded bench row's summary strip for the Current width of this paint before the sheet repaints; changed so the per-name width cache holds the strip width each strip was built for (stored when the decode result is assigned, from the width _derive returns), and a strip is rebuilt only while that width differs from the strip width of the painted Current width (Current width minus the count's digits minus 2); a strip's cell length is never the test, since the strip often paints fewer blocks than its width",
+      "volatile": [],
+      "oracle": [],
+      "key": "ArrayBenchSheet._paint"
+    },
+    {
+      "name": "ArrayBenchSheet._derive",
+      "reqs": [
+        "R-PE-BENCH.11"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "decoded",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "BenchValues",
+          "name": "values",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "dict",
+        "names": [
+          "derived"
+        ],
+        "raw": "dict derived"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py",
+      "examples": [
+        "(T-36) a summary decode that started before the first layout (fallback width 111, Current 20) and ends after a paint at view width 50 (Current 7) -> derived strip of `2` cells for a 100-element array and derived strip width `2`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "derives axes, lo, hi, labels and the summary strip of a finished decode; changed to build the strip for the Current width of the grid as last painted, never a width read before the first layout, and to return that strip width in the derived result, the key the paint cache compares",
+      "volatile": [],
+      "oracle": [],
+      "key": "ArrayBenchSheet._derive"
+    },
+    {
+      "name": "test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet",
+      "reqs": [
+        "R-PE.113"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_b97_patch_editor.py",
+      "examples": [
+        "(T-37) the stylesheet today -> stray unscoped Patch selectors `[]`; a stylesheet with a second unscoped Patch id selector added -> stray list of `1`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "test-side change (verdict b, E3 F-1 option b): the module allow list of unscoped Patch selectors gains `#patch_sheet_body:focus`; styles.tcss is not edited, so the bare selector at its line 5341 stays and the 4 append-only prefix guards stay byte-equal",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet"
+    },
+    {
+      "name": "test_r_pe_114_allow_listed_patch_ids_have_one_builder",
+      "reqs": [
+        "R-PE.114"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_b97_patch_editor.py",
+      "examples": [
+        "(T-47) the product tree today -> `patch_sheet_body` built at `1` site (the staging sheet's compose), its navigation query not counted; a tree with a second widget built with id `patch_sheet_body` -> `2` sites, the test fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "new test: for every `#patch_*` id on the unscoped allow list, the product AST holds exactly 1 widget construction with that id (an `id=` keyword), so the unscoped style cannot reach a second widget; a query of the id elsewhere is not a construction",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_pe_114_allow_listed_patch_ids_have_one_builder"
+    },
+    {
+      "name": "landing_pane_height_rules",
+      "reqs": [
+        "R-PE-DEF.1.1"
+      ],
+      "in": [],
+      "out": {
+        "type": "str",
+        "names": [
+          "rules"
+        ],
+        "raw": "str rules"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-38) Patch script tab at 80x24, 118x54 and 220x60 -> landing pane height `6` at each size"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "unchanged; the landing pane is 6 rows while the Patch script tab is shown and 13 rows with the class of another tab",
+      "volatile": [],
+      "oracle": [],
+      "key": "landing_pane_height_rules"
+    },
+    {
+      "name": "patch_help_steps",
+      "reqs": [
+        "R-PE-DEF.85"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "steps"
+        ],
+        "raw": "list[str] steps"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-39) the STAGING SHEET step -> \"STAGING SHEET — ↑↓ select a row, enter moves to the formula input, ←→ choose an enum entry, esc returns from the formula input to the sheet.\" with no `home` and no `end`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the steps of the Patch Editor help section; changed to drop the Home and End clause from the STAGING SHEET step",
+      "volatile": [],
+      "oracle": [],
+      "key": "patch_help_steps"
+    },
+    {
+      "name": "test_r_pe_def_85_1_staging_sheet_line_names_the_keys",
+      "reqs": [
+        "R-PE-DEF.85"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_b103_inc8_a3_help.py",
+      "examples": [
+        "(T-48) the help line of T-39 -> passes; the line with the Home and End sentence kept -> fails on its `home` assert"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "test-side change (E3 F-6): the asserts that the STAGING SHEET line names `home` and `end` become asserts that it names neither",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_pe_def_85_1_staging_sheet_line_names_the_keys"
+    },
+    {
+      "name": "test_at_b103_i8_6_help_window_shows_the_new_rows",
+      "reqs": [
+        "R-PE-DEF.85"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "tmp_path",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_b103_inc8_at_help.py",
+      "examples": [
+        "(T-49) the help window of the changed help steps -> passes; the help window with the Home and End sentence kept -> fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "test-side change (E3 F-6): the R-PE-DEF.85/1 block drops the tokens `home` and `end` and asserts the shown STAGING SHEET row holds neither",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_at_b103_i8_6_help_window_shows_the_new_rows"
+    },
+    {
+      "name": "diff_run_list_layer_rule",
+      "reqs": [
+        "R-DIFF-SCR.21",
+        "R-DIFF-SCR.24"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "regime",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "layer"
+        ],
+        "raw": "str layer"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-1) regime `diff-fallback`, 132 x 44, a 20-run compare, overlay open -> layer `overlay`, 20 of 20 visible run rows are the topmost widget at their second cell (the same probe on base: 0 of 20)",
+        "(T-2) regime `diff-fallback`, 132 x 44, a 40-run compare -> 40 of 40 runs selected by a click, at least 1 outside the 28-row list viewport before scrolling"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appended rule `#ab_diff_panel.diff-fallback #diff_range_list { layer: overlay; }`; the screen keeps `layers: base overlay`, so the run list resolves to index 1 above the hex windows at index 0; the shipped `#diff_columns { layers: base runs; }` stays inert (a widget's layers come from its outermost ancestor that declares them, the screen)",
+      "volatile": [],
+      "oracle": [],
+      "key": "diff_run_list_layer_rule"
+    },
+    {
+      "name": "reports_title_row_rule",
+      "reqs": [
+        "R-NAV-N1.13",
+        "R-WHELP.4.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "screen",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "shown"
+        ],
+        "raw": "bool shown"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-3) the Reports dialog of project `demo` at 120 x 34 -> the title, `#window_help_reports` and `#open_folder_reports` each paint a nonzero region (base: `0` by `0` each)",
+        "(T-4) a click on `#window_help_reports` -> the help window of section `reports` opens"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appended rule `ReportViewerScreen .db-screen-header { display: block; }`; it outranks the shipped `.db-screen-header { display: none; }`, which keeps hiding the title rows of the main windows",
+      "volatile": [],
+      "oracle": [],
+      "key": "reports_title_row_rule"
+    },
+    {
+      "name": "panel_focus_column_rule",
+      "reqs": [
+        "R-U1.24",
+        "R-U1.25",
+        "R-U1.26"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "panel",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "focused",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "column_colour"
+        ],
+        "raw": "str column_colour"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-5) panel `#flow_panel` at 80 x 24, focused -> first child x `1`, column colour `#91abec`; unfocused -> first child x `1`, column colour `#1b233a` (base unfocused: x `0`, R5_geometry.json C arm)",
+        "(T-6) panel `#fx_panel` at 120 x 34 -> first child x `1` focused and unfocused (R5_geometry.json A arm)",
+        "(T-7) panels `#patch_editor_panel` and `#check_editor_panel` at 80 x 24 and 120 x 34 -> first child x equal focused and unfocused; not in the prototype round, measured at E4"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appended rule `#patch_editor_panel, #check_editor_panel, #flow_panel, #fx_panel { border-left: thick $rule; }`; the shipped `:focus` rule of the same four ids paints `thick $accent-calm` and wins by specificity, so the column exists in both states and only its colour changes; `#memory_map_panel` keeps its outline cue (R-U2.5)",
+      "volatile": [],
+      "oracle": [],
+      "key": "panel_focus_column_rule"
+    },
+    {
+      "name": "folder_entry_dimmed_rule",
+      "reqs": [
+        "R-CHIP-001.4",
+        "R-CHIP-001.6",
+        "R-CHIP-001.12",
+        "R-CHIP-001.13"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "dimmed",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "float",
+        "names": [
+          "text_opacity"
+        ],
+        "raw": "float text_opacity"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-8) `#n1_folder` with class `-dimmed` -> text opacity `0.75`, painted contrast against the menu bar `4.87:1`; without it -> `1.0`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appended rule `#n1_menubar #n1_folder.-dimmed { text-opacity: 0.75; }`, the dimmed idiom of the shipped `.open-folder-chip.-dimmed` at a higher opacity so the painted contrast stays at or above 4.5:1 (E3 F-3: 0.6 paints below it, 0.75 measured 4.87:1); no new colour",
+      "volatile": [],
+      "oracle": [],
+      "key": "folder_entry_dimmed_rule"
+    },
+    {
+      "name": "n1_shell_rules",
+      "reqs": [
+        "R-NAV-N1.7.1",
+        "R-NAV-N1.7.2",
+        "R-NAV-N1.7.3",
+        "R-NAV-N1.7.4"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "tuple[int, int]",
+          "name": "size",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple(int menubar_y, int body_width)",
+        "names": [
+          "shell"
+        ],
+        "raw": "tuple(int menubar_y, int body_width) shell"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-9) size 80 x 24 -> menu bar height `1` at y `0`, `#rail_slot` not displayed, body width at least `76`",
+        "(T-10) size 136 x 48 -> body width at least `132`; 13 main windows paint no title row"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "unchanged rules `#rail_slot { display: none; }`, `.db-screen-header { display: none; }` and the one-row `TopMenuBar`; the RC1 tests re-pin every width they read from this shell, measured at E4",
+      "volatile": [],
+      "oracle": [],
+      "key": "n1_shell_rules"
+    },
+    {
+      "name": "FolderEntryState",
+      "reqs": [
+        "R-CHIP-001.1",
+        "R-CHIP-001.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "name",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Path]",
+          "name": "target",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "dimmed",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "tooltip",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "FolderEntryState",
+        "names": [
+          "state"
+        ],
+        "raw": "FolderEntryState state"
+      },
+      "module": "s19_app/tui/open_folder_chip.py",
+      "examples": [
+        "(T-11) name `Open flows/`, target `None`, dimmed `True`, tooltip `Load or save a project to open its folder` -> state with those four fields"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the NamedTuple the folder entry and the Reports chip read; name is the entry name, without the folder glyph",
+      "volatile": [],
+      "oracle": [],
+      "key": "FolderEntryState"
+    },
+    {
+      "name": "folder_entry_state",
+      "reqs": [
+        "R-CHIP-001.1",
+        "R-CHIP-001.2",
+        "R-CHIP-001.4",
+        "R-CHIP-001.6",
+        "R-CHIP-001.12",
+        "R-CHIP-001.13",
+        "R-CHIP-001.14",
+        "R-CHIP-001.23"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "S19TuiApp",
+          "name": "app",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "family",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "FolderEntryState",
+        "names": [
+          "state"
+        ],
+        "raw": "FolderEntryState state"
+      },
+      "module": "s19_app/tui/open_folder_chip.py",
+      "examples": [
+        "(T-12) family `flows`, no project -> name `Open flows/`, target `None`, dimmed `True`, tooltip `Load or save a project to open its folder`",
+        "(T-13) family `patch`, project `proj1` with `patches` present -> name `Open patches/`, dimmed `False`, tooltip `None`",
+        "(T-14) family `patch`, project `proj1` without `patches` -> dimmed `True`, tooltip `folder does not exist yet`",
+        "(T-15) family `checks`, no project, no common `patches` folder -> name `Open patches/`, dimmed `True`, tooltip `no project — files are in the common folders`",
+        "(T-16) family `session`, the folder of project `proj1` removed -> name `Open session`, dimmed `True`, tooltip `project folder is missing`",
+        "(T-66) family `flows`, project `proj1`, the existence check raises `PermissionError` or `OSError(EIO)` -> dimmed `True`, tooltip `folder does not exist yet`, nothing raised"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "resolves the family's chip target from the app's project, work area and base folder (`resolve_chip_target`); name is `chip_label` without the glyph and its space; dimmed when the target is None or missing; tooltip `TOOLTIP_NO_TARGET` when None, `project folder is missing` for a missing session target, `no project — files are in the common folders` for a missing target with no project, `folder does not exist yet` for a missing target in a project, None when present; an `OSError` from the existence check (E5 F-12) counts as missing, through `_target_exists`",
+      "volatile": [],
+      "oracle": [],
+      "key": "folder_entry_state"
+    },
+    {
+      "name": "open_chip_target",
+      "reqs": [
+        "R-CHIP-001.3",
+        "R-CHIP-001.7",
+        "R-CHIP-001.8",
+        "R-CHIP-001.9",
+        "R-CHIP-001.10",
+        "R-CHIP-001.11",
+        "R-CHIP-001.19",
+        "R-CHIP-001.22",
+        "R-CHIP-001.24",
+        "R-CHIP-001.25"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "S19TuiApp",
+          "name": "app",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "family",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "opens"
+        ],
+        "raw": "int opens"
+      },
+      "module": "s19_app/tui/open_folder_chip.py",
+      "examples": [
+        "(T-17) family `flows`, project `proj1` without `flows` -> `proj1/flows` created, opens `1`, toast text whole `Opened folder: <resolved>/proj1/flows`, markup off",
+        "(T-18) family `flows`, `proj1/flows` is a file -> opens `0`, warning toast text whole `Refused to open <resolved>/proj1/flows: not a real folder inside proj1/`, markup off",
+        "(T-59) family `flows`, `proj1/flows` a link to `proj1/other` inside the project -> opens `0`, warning toast starts `Refused to open`",
+        "(T-60) family `flows`, project folder named `[b]x[/]` -> opens `1`, toast text shows `[b]x[/]` literally",
+        "(T-61) family `flows`, app base folder reached through a link above the chip root's parent -> opens `1`, the one launch argument equals `proj1/flows` resolved",
+        "(T-19) family `flows`, folder creation raises `PermissionError(\"denied\")` -> opens `0`, status `Failed to create folder: denied`",
+        "(T-20) family `patch`, the launcher raises `OSError(\"no file manager\")` -> status `Failed to open folder: no file manager`, no traceback",
+        "(T-21) family `session`, project `proj1` -> opens `1` with the folder of `proj1`",
+        "(T-67) family `flows`, project folder `proj1` unsearchable (mode 000) -> the existence check counts as missing, creation raises, opens `0`, status starts `Failed to create folder:`, nothing raised",
+        "(T-68) family `flows`, `proj1/flows` a link to `proj1/evil\\x1b]52;c;SEVMTE8=\\x07\\x1b[2J` -> opens `0`, the toast and status text equal the refusal format with the 0x1b and 0x07 characters removed; `_toast` scrubs with `safe_text(text).plain` (E5 F-13)"
+      ],
+      "modify": [
+        "[I/O: file manager]"
+      ],
+      "assign": [
+        "append"
+      ],
+      "func": "the press path moved out of the chip: resolve the target, create a missing one (never for session), refuse a target that is not a real folder inside the chip root, then make one call of `folder_open_service.open_folder_in_file_manager` with the resolved path the check accepted and a sink that writes the status line and posts the same text as a toast with markup off (E3 F-1: the status line is cut at the terminal width, the toast is not); a refusal is posted the same way as a warning toast; every failure lands on the status line; a None target returns `0` and opens nothing (the caller answers)",
+      "volatile": [],
+      "oracle": [],
+      "key": "open_chip_target"
+    },
+    {
+      "name": "open_folder_in_file_manager",
+      "reqs": [
+        "R-CHIP-001.21"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Callable[[str], None]]",
+          "name": "set_status",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "opened"
+        ],
+        "raw": "bool opened"
+      },
+      "module": "s19_app/tui/services/folder_open_service.py",
+      "examples": [
+        "(T-63) a stand-in opener -> `Popen` receives `stdin`, `stdout` and `stderr` equal to `subprocess.DEVNULL`, returns `True`",
+        "(T-64) a stand-in opener script that prints to its own output and error -> 0 bytes reach the app's error stream",
+        "(T-65) `Popen` raises `OSError(\"no file manager\")` -> returns `False`, status `Failed to open folder: no file manager`"
+      ],
+      "modify": [
+        "[I/O: file manager]"
+      ],
+      "assign": [
+        "append"
+      ],
+      "func": "the one open seam (E3 F-2): one `subprocess.Popen` in argv-list form with the opener and `str(path)`, now with standard input, output and error set to the null device so the file manager writes nothing to the terminal under the TUI; the caught failure status and the success status are unchanged; the `o` key work area open keeps its status text",
+      "volatile": [],
+      "oracle": [],
+      "key": "open_folder_in_file_manager"
+    },
+    {
+      "name": "announce_no_target",
+      "reqs": [
+        "R-CHIP-001.16",
+        "R-CHIP-001.18",
+        "R-CHIP-001.19"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "S19TuiApp",
+          "name": "app",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "name",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/open_folder_chip.py",
+      "examples": [
+        "(T-22) name `Open flows/` -> toast and last status `Open flows/: no active project — load a project first (p).`",
+        "(T-23) name `Open project folder` -> toast and last status `Open project folder: no active project — load a project first (p).`",
+        "(T-62) name `Open [b]x[/]` -> toast posted with markup `False`, text shows `[b]x[/]` literally"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "shows the toast `<name>: no active project — load a project first (p).` with severity warning and markup off (E3 F-6: the posted markup flag is asserted), then the same text on the status line; the text is scrubbed with `safe_text(text).plain` first (E5 F-13)",
+      "volatile": [],
+      "oracle": [],
+      "key": "announce_no_target"
+    },
+    {
+      "name": "OpenFolderChip.refresh_target",
+      "reqs": [
+        "R-CHIP-001.4",
+        "R-CHIP-001.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "OpenFolderChip",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/open_folder_chip.py",
+      "examples": [
+        "(T-24) the Reports chip of project `proj1` with `reports` present -> label `📂 Open reports/`, disabled `False`, no `-dimmed`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the Reports dialog chip reads `folder_entry_state`: label `📂 ` plus the name, the `-dimmed` class and the tooltip; it is never `disabled`, so a press with no target reaches `announce_no_target`",
+      "volatile": [],
+      "oracle": [],
+      "key": "OpenFolderChip.refresh_target"
+    },
+    {
+      "name": "OpenFolderChip._open_target",
+      "reqs": [
+        "R-CHIP-001.3",
+        "R-CHIP-001.16"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "OpenFolderChip",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/open_folder_chip.py",
+      "examples": [
+        "(T-25) the Reports chip of project `proj1` -> 1 open call with `proj1/reports`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "a target -> `open_chip_target(app, family)`; no target -> `announce_no_target(app, name)`; then `refresh_target`",
+      "volatile": [],
+      "oracle": [],
+      "key": "OpenFolderChip._open_target"
+    },
+    {
+      "name": "TopMenuBar.set_folder_state",
+      "reqs": [
+        "R-CHIP-001.4",
+        "R-CHIP-001.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "dimmed",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "tooltip",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/top_menu.py",
+      "examples": [
+        "(T-26) dimmed `True`, tooltip `Load or save a project to open its folder` -> `#n1_folder` has class `-dimmed` and that tooltip",
+        "(T-27) dimmed `False`, tooltip `None` -> no `-dimmed`, tooltip `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "sets or clears the `-dimmed` class and the tooltip of `#n1_folder`; `sync` leaves both alone, so a resize re-sync keeps them",
+      "volatile": [],
+      "oracle": [],
+      "key": "TopMenuBar.set_folder_state"
+    },
+    {
+      "name": "TopMenuBar.note_folder_targets",
+      "reqs": [
+        "R-CHIP-001.5"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "dict[str, bool]",
+          "name": "has_target",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[str, ...]",
+        "names": [
+          "lost"
+        ],
+        "raw": "tuple[str, ...] lost"
+      },
+      "module": "s19_app/tui/top_menu.py",
+      "examples": [
+        "(T-28) first call `{\"flows\": True, \"session\": True}` -> `()`; next `{\"flows\": False, \"session\": False}` -> `(\"flows\", \"session\")`; same again -> `()`",
+        "(T-29) first call `{\"flows\": False, \"session\": False}` (a start with no project) -> `()`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "keeps the last mapping on the widget and gives the families whose target was there on the last call and is gone now; the first call gives an empty tuple",
+      "volatile": [],
+      "oracle": [],
+      "key": "TopMenuBar.note_folder_targets"
+    },
+    {
+      "name": "NavigationMixin._n1_folder_state",
+      "reqs": [
+        "R-NAV-N1.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "screen_key",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Optional[FolderEntryState]",
+        "names": [
+          "state"
+        ],
+        "raw": "FolderEntryState? state"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-30) screen_key `flow`, no project -> state name `Open flows/`, dimmed `True`",
+        "(T-31) screen_key `workspace` -> `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "replaces `_n1_folder_label`; `_N1_FOLDER_CHIPS` now maps a screen key to a family (patch -> patch, check_editor -> checks, checks -> checks, crc_designer -> templates, flow -> flows, flow_execution -> session) and the state is `folder_entry_state(self, family)`; None for any other screen",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._n1_folder_state"
+    },
+    {
+      "name": "NavigationMixin._sync_top_menu",
+      "reqs": [
+        "R-NAV-N1.10",
+        "R-CHIP-001.1",
+        "R-CHIP-001.2",
+        "R-CHIP-001.4",
+        "R-CHIP-001.6",
+        "R-CHIP-001.12",
+        "R-CHIP-001.13",
+        "R-CHIP-001.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "rehome_subview",
+          "default": "True"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-32) active `flow`, no project, 120 x 34 -> `#n1_folder` displayed, label `Open flows/`, class `-dimmed`",
+        "(T-33) active `flow`, no project, 80 x 24 -> label `flows/`",
+        "(T-34) active `workspace` -> `#n1_folder` not displayed",
+        "(T-35) active `flow_execution` in project `proj1` -> label `Open session`, no `-dimmed`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "folder_label is the state's name (None on the Reports Hub and on a window with no state); after `bar.sync` it calls `bar.set_folder_state(state.dimmed, state.tooltip)`, or `(False, None)` with no state",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._sync_top_menu"
+    },
+    {
+      "name": "NavigationMixin.on_top_menu_bar_folder_requested",
+      "reqs": [
+        "R-CHIP-001.3",
+        "R-CHIP-001.15",
+        "R-CHIP-001.16",
+        "R-CRC-TEMPLATE-001.17"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "TopMenuBar.FolderRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-36, root on_top_menu_bar_folder_requested) active `flow`, no project -> opens `0`, toast `Open flows/: no active project — load a project first (p).`",
+        "(T-37, root on_top_menu_bar_folder_requested) active `flow_execution`, no project -> opens `0`, toast `Open session: no active project — load a project first (p).`",
+        "(T-38, root on_top_menu_bar_folder_requested) active `patch`, project `proj1` with `patches` -> exactly `1` open call with `proj1/patches`",
+        "(T-58, root on_top_menu_bar_folder_requested) active `crc_designer`, project `proj1` with `templates` -> exactly `1` open call with `proj1/templates`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "closes the dropdown; no state -> nothing; a state with no target -> `announce_no_target(self, state.name)`; otherwise exactly one `open_chip_target(self, family)`; then `_sync_top_menu`; it presses no chip widget",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin.on_top_menu_bar_folder_requested"
+    },
+    {
+      "name": "NavigationMixin.action_open_project_folder",
+      "reqs": [
+        "R-CHIP-001.17",
+        "R-CHIP-001.18"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-39, root action_open_project_folder) no project -> opens `0`, toast `Open project folder: no active project — load a project first (p).`",
+        "(T-40, root action_open_project_folder) project `proj1` -> `1` open call with the folder of `proj1`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "no project -> `announce_no_target(self, \"Open project folder\")`; otherwise `open_chip_target(self, \"session\")`, so the real-folder refusal of R-CHIP-001.9 applies to the project folder too",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin.action_open_project_folder"
+    },
+    {
+      "name": "NavigationMixin._refresh_folder_entry",
+      "reqs": [
+        "R-CHIP-001.5"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-41) project `proj1` closed -> two statuses, ending `Open flows/: no active project — load a project first.` and `Open session: no active project — load a project first.`",
+        "(T-42) a start with no project -> no status containing `no active project`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads `folder_entry_state` for `flows` and `session`, passes whether each has a target to `TopMenuBar.note_folder_targets`, shows `no_project_reason(family)` on the status line for each family it gives back, then `_sync_top_menu(rehome_subview=False)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._refresh_folder_entry"
+    },
+    {
+      "name": "NavigationMixin.on_top_menu_bar_help_requested",
+      "reqs": [
+        "R-WHELP.2",
+        "R-WHELP.4.1"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "TopMenuBar.HelpRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-43, root on_top_menu_bar_help_requested) active `flow`, a click on `#n1_help` -> the help window of section `flow`; the same for `patch`, `check_editor` and `flow_execution`",
+        "(T-44) each of the 13 main windows -> `#n1_help` painted width at least `1`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "unchanged (R-U1.21); with the window help chips gone it is the only click route to a main window's help",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin.on_top_menu_bar_help_requested"
+    },
+    {
+      "name": "S19TuiApp.EXTRA_PALETTE_ENTRIES",
+      "reqs": [
+        "R-CHIP-001.20"
+      ],
+      "in": [],
+      "out": {
+        "type": "tuple[tuple[str, str], ...]",
+        "names": [
+          "entries"
+        ],
+        "raw": "tuple[tuple[str, str], ...] entries"
+      },
+      "module": "s19_app/tui/app/core.py",
+      "examples": [
+        "(T-45) palette filtered by `folder` -> labels `[\"Open project folder\"]` (R7_facts.json A arm)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends `(\"Open project folder\", \"open_project_folder\")`; the label is distinct from every other palette label (R-U1.14)",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19TuiApp.EXTRA_PALETTE_ENTRIES"
+    },
+    {
+      "name": "WorkspaceViewMixin.update_project_labels",
+      "reqs": [
+        "R-CHIP-001.5"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-46) project `proj1` unloaded -> `_refresh_folder_entry` runs once and both statuses of T-41 appear"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "keeps its refresh of every mounted `OpenFolderChip` (now only the Reports dialog chip can be one) and then calls `self._refresh_folder_entry()` once",
+      "volatile": [],
+      "oracle": [],
+      "key": "WorkspaceViewMixin.update_project_labels"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_workspace",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen"
+        ],
+        "raw": "Container screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-47) `#screen_workspace` -> `0` help chips, `0` folder chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header(\"Workspace\")` with no help chip; the title row stays hidden by the shipped rule",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_workspace"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_checks",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen"
+        ],
+        "raw": "Container screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-48) `#screen_checks` -> `0` help chips, `0` folder chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header` with no folder chip and no help chip",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_checks"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_map",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen"
+        ],
+        "raw": "Container screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-49) `#screen_map` -> `0` help chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header(\"Memory Map\")` with no help chip",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_map"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_flow",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen"
+        ],
+        "raw": "Container screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-50) `#screen_flow` -> `0` help chips, `0` folder chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header` with no folder chip and no help chip",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_flow"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_flow_execution",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen"
+        ],
+        "raw": "Container screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-51) `#screen_flow_execution` -> `0` help chips, `0` folder chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header` with no folder chip and no help chip",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_flow_execution"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_crc_designer",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen"
+        ],
+        "raw": "Container screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-52) `#screen_crc_designer` -> `0` help chips, `0` folder chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header` with no folder chip and no help chip",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_crc_designer"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_patch",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen"
+        ],
+        "raw": "Container screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-53) `#screen_patch` -> `0` help chips, `0` folder chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header` with no folder chip and no help chip",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_patch"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_check_editor",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "WindowSection",
+        "names": [
+          "screen"
+        ],
+        "raw": "WindowSection screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-54) `#screen_check_editor` -> `0` help chips, `0` folder chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header` with no folder chip and no help chip",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_check_editor"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_a2l",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen"
+        ],
+        "raw": "Container screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-55) `#screen_a2l` -> `0` help chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header(\"A2L Explorer\")` with no help chip",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_a2l"
+    },
+    {
+      "name": "SplitJoinWindow.compose",
+      "reqs": [
+        "R-NAV-N1.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "children"
+        ],
+        "raw": "ComposeResult children"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-56) the Split / Join / Export window -> `0` help chips"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`titled_header(\"Split / Join / Export\")` with no help chip; its help stays reachable from the help entry (R-U1.21)",
+      "volatile": [],
+      "oracle": [],
+      "key": "SplitJoinWindow.compose"
+    },
+    {
+      "name": "flow_help_section",
+      "reqs": [
+        "R-WHELP.27"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "window_key",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "list[str] lines"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-57) window_key `flow` -> 1 line starting `block # — `, 0 lines starting `copy block #`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the `flow` entry of `WINDOW_HELP_SECTIONS`: its line `copy block # — …` becomes `block # — …`, matching the label of `#flow_clip_row`; the rest of the line is unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "flow_help_section"
+    },
+    {
+      "name": "PatchMixin.on_cdfx_import_panel_export_json_requested",
+      "reqs": [
+        "R-DLG.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CdfxImportPanel.ExportJsonRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-1) the Export JSON button pressed on a reconciled plan -> one `CdfxExportPatchScreen` pushed; in the dialog census this function is the dialog's only opener"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "unchanged; the opener of the CDFX export dialog: builds `CdfxExportPatchScreen` from the last reconciled plan and pushes it over the CDFX import panel (R-CDFX-EXP.13)",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin.on_cdfx_import_panel_export_json_requested"
+    },
+    {
+      "name": "test_r_dlg_14_101_copy_quit_has_reachable_shared_opener",
+      "reqs": [
+        "R-DLG.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "dict[str, str]",
+          "name": "tree",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_b103_copy_quit_dialog.py",
+      "examples": [
+        "(T-2) the tree after inc-3 -> 24 dialogs, `CdfxExportPatchScreen` and `_CopyQuitScreen` among them, dialogs without opener `[]`, passed True (base pin 23: passed False, `assert 24 == 23`)",
+        "(T-3) a mutant that removes the construction and the push of `CdfxExportPatchScreen` from `on_cdfx_import_panel_export_json_requested` -> dialogs without opener `['CdfxExportPatchScreen']`, passed False (the census counts the construction in a reached function as the opener, so removing the push alone leaves it counted)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the opener law over the dialog census of the package; its pinned count moves from 23 to 24 with a comment citing R-CDFX-EXP.13 (the CDFX export dialog and its opener, `62661e616`); every other assertion is kept as it is",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_dlg_14_101_copy_quit_has_reachable_shared_opener"
+    },
+    {
+      "name": "MEASURED_SAFE_TEXT_CONSUMERS",
+      "reqs": [
+        "R-HYG.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "set[str]",
+          "name": "measured",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "set[str]",
+        "names": [
+          "pinned"
+        ],
+        "raw": "set[str] pinned"
+      },
+      "module": "tests/test_import_census.py",
+      "examples": [
+        "(T-4) measured 34 importers of `s19_app.utils.safe_text` -> pinned 34, extra `[]`, missing `[]` (base: pinned 31, extra `['s19_app.tui.open_folder_chip', 's19_app.tui.screens_directionb.cdfx_export_modal', 's19_app.tui.screens_directionb.full_cal_compare']`)",
+        "(T-5) a mutant that removes `from ...utils import safe_text` from `full_cal_compare` -> missing `['s19_app.tui.screens_directionb.full_cal_compare']`, census fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the declared safe-text consumer set; three modules are added with a comment citing R-CDFX-EXP.17 (`cdfx_export_modal`, `62661e616`), R-FULL-CMP.22 (`full_cal_compare`, `aa0c4537b`) and R-CHIP-001.25 (`open_folder_chip`, CI-green inc-3 E5), each importing the name at its module top; the set-equality assertion is kept, so drift either way still fails",
+      "volatile": [],
+      "oracle": [],
+      "key": "MEASURED_SAFE_TEXT_CONSUMERS"
+    },
+    {
+      "name": "_EXCLUDED_LITERALS",
+      "reqs": [
+        "R-HYG.8"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "literal",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "reason"
+        ],
+        "raw": "str reason"
+      },
+      "module": "tests/test_tui_patch_json.py",
+      "examples": [
+        "(T-6) literal `#0f131a` (page background, line 1011) -> reason `check_report_service HTML export (R-BE.10) — browser surface, not the TUI`; the other 10: `#e6edf3`, `#58d1eb`, `#161b24`, `#2b3445`, `#1b2230`, `#9ccfd8`, `#141922`, `#ff6b81`, `#f5c542`, `#2d2210`",
+        "(T-7) the sweep of the package after inc-3 -> 82 distinct literals, unaccounted `{}` (base: 11 unaccounted, all in `check_report_service.py` lines 1011 to 1027); `#54efae` stays claimed as GREEN",
+        "(T-8) a mutant that changes the page background to `#0f131b` -> unaccounted `{'#0f131b': ['tui/services/check_report_service.py:1011']}`, census fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the reasoned exclusions of the hue census; the 11 literals of the Check Report HTML style sheet are added in one block with the reason `check_report_service HTML export (R-BE.10) — browser surface, not the TUI`, the wording of the diff, artifact diff and flow report blocks; no literal is claimed, and no entry is removed",
+      "volatile": [],
+      "oracle": [],
+      "key": "_EXCLUDED_LITERALS"
+    },
+    {
+      "name": "records_identity_sweep",
+      "reqs": [
+        "R-HYG.9",
+        "R-HYG.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[str]",
+          "name": "tracked",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict[str, int]",
+          "name": "digests",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "wsl_account",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "hits"
+        ],
+        "raw": "list[str] hits"
+      },
+      "module": "tests/test_ci_green_inc4_records_privacy.py",
+      "examples": [
+        "(T-9) a tracked record holding `cd /home/<account>/Github/s19_app` with `<account>` listed -> 1 R-HYG.9 hit `home path of an operator account` and 1 R-HYG.10 hit `operator name`; `C:\\Users\\<ACCOUNT>\\x` in capitals -> the same two hits; `/tmp/pytest-of-<account>/pytest-3` -> 1 R-HYG.9 hit `pytest temp folder of an operator account` and 1 name hit",
+        "(T-10) a tracked record holding `/home/runner/work`, `<home>/Github`, `pytest-of-<user>`, `/home/end` and a GitHub link of the WSL account -> 0 hits",
+        "(T-11) a record holding `home test build root runner user dev /home/test/x pytest-of-root`, swept with `HOME` a folder named `home`, `USER` `test`, the host `build` and the login `root` -> 0 hits (no name is read from the running machine)",
+        "(T-12) the records folder at the parent of the redaction commit -> R-HYG.9 hits in 86 files, R-HYG.10 hits in 73 files (the 82 and 69 of `evidence/measured-guards.txt` plus 4 UTF-16 records of batch-102 holding the Windows account)",
+        "(T-17) a UTF-16 record with its byte order mark holding `C:\\Users\\<account>\\x` -> 1 home-path hit and 1 name hit; read as raw bytes it holds none"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "new law guard; reads every file `git ls-files -- .dev-flow` lists, none skipped: a UTF-16 file through its byte order mark, any other as bytes (an ASCII token appears as it is in UTF-8 and every 8-bit encoding); reports `<file>: <form>` for each home path (Linux, macOS, Windows, WSL-share spellings) and pytest temp folder of an operator account (R-HYG.9) and each word, or dashed part of a word, that is a listed token in any letter case (R-HYG.10); the accounts are the private-token list's digests (`tests/test_no_private_tokens.py`) plus the WSL account's path forms; nothing is read from the running machine",
+      "volatile": [],
+      "oracle": [],
+      "key": "records_identity_sweep"
+    },
+    {
+      "name": "records_redaction",
+      "reqs": [
+        "R-HYG.9",
+        "R-HYG.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "line",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "redacted"
+        ],
+        "raw": "str redacted"
+      },
+      "module": ".dev-flow/2026-12-12-ci-green/evidence/REDACTION.txt",
+      "examples": [
+        "(T-13) `cd /home/<account>/Github/s19_app` -> `cd <home>/Github/s19_app`",
+        "(T-14) `/tmp/pytest-of-<account>/pytest-12/test_x0` -> `/tmp/pytest-of-<user>/pytest-12/test_x0`",
+        "(T-15) a line `ran by <account> on Python 3.11` -> `ran by <user> on Python 3.11`",
+        "(T-16) the 82 files -> 0 sweep hits, each file's line count equal before and after"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "data change; the batch rule of `../evidence/REDACTION.txt` applied with sed to each of the 82 files of `evidence/measured-guards.txt`: the home path of an operator account becomes `<home>`, the account name `<user>`; substitution inside a line only, so every file keeps its line count and every registry provenance `file:line` stays valid",
+      "volatile": [],
+      "oracle": [],
+      "key": "records_redaction"
+    },
+    {
+      "name": "clipboard_windows_job",
+      "reqs": [
+        "R-TST.215",
+        "R-TST.216"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "step_minutes_needed",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[int, int]",
+        "names": [
+          "limits"
+        ],
+        "raw": "tuple[int, int] limits"
+      },
+      "module": ".github/workflows/clipboard-windows.yml",
+      "examples": [
+        "(T-4) run 48921232368 at `7d75a4588`: step started 02:47:50, stopped at its 45-minute limit 03:32:45 at 95 % -> about 48 min needed; limits `(65, 80)`, headroom 65 / 48 = 1.35",
+        "(T-5) step limits 5 + 65 = 70, plus 10 min for checkout, setup and install -> 80 <= job limit 80"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the clipboard-windows job; the step `Run the OS clipboard tests and audit every JUnit outcome` goes from `timeout-minutes: 45` to 65 and the job from 60 to 80; the 5-minute manifest step is unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "clipboard_windows_job"
+    },
+    {
+      "name": "pytest_sessionstart",
+      "reqs": [
+        "R-TST.212"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "pytest.Session",
+          "name": "session",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/conftest.py",
+      "examples": [
+        "(T-6) setting `2/4`, `-q`, serial -> 1 line `S19_TEST_SHARD: 2/4` before the first result; base: 0 lines (`1 passed, 31 deselected` and no shard line, inc-1 F-13)",
+        "(T-7) setting `2/4`, `-q -n 2` -> 1 line; setting `2/4`, `-v` -> 1 line (not 2)",
+        "(T-8) no setting -> 0 lines; setting `0/4` in an inner session rooted outside the repository -> 0 lines"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "in the repository's own session with a valid shard, writes the shard line through the terminal reporter, which `-q` does not silence; a session with no terminal reporter (an xdist worker) writes nothing; `pytest_report_header` is removed so `-v` prints the line once, not twice",
+      "volatile": [],
+      "oracle": [],
+      "key": "pytest_sessionstart"
+    },
+    {
+      "name": "test_valid_setting_prints_the_shard_header_first",
+      "reqs": [
+        "R-TST.212"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "verbosity",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str | None",
+          "name": "workers",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_ci_green_shard.py",
+      "examples": [
+        "(T-9) 4 arms `(-v, None)`, `(-v, 2)`, `(-q, None)`, `(-q, 2)` -> 4 passed; base: the 2 `-q` arms fail with 0 shard lines"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "parametrized over verbosity `-v`, `-q` and workers None, `2`: asserts exactly one shard line, before the first result line (`PASSED` under `-v`, the progress line under `-q`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_valid_setting_prints_the_shard_header_first"
+    },
+    {
+      "name": "LANE_2_IF_PUSH",
+      "reqs": [
+        "R-TST.12",
+        "R-TST.214"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "condition"
+        ],
+        "raw": "str condition"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-10) event `push` -> `github.event_name == 'push' && !cancelled() && steps.install.outcome == 'success' && steps.compile.outcome == 'success'`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the pinned serial-lane conditions `LANE_2_IF_PR` and `LANE_2_IF_PUSH` each gain `&& steps.compile.outcome == 'success'`; the R-TST.12 test compares the workflow with them unchanged in form",
+      "volatile": [],
+      "oracle": [],
+      "key": "LANE_2_IF_PUSH"
+    },
+    {
+      "name": "test_r_tst_214_a_failed_compile_starts_no_test_lane",
+      "reqs": [
+        "R-TST.214"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "workflow",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-11) the workflow after G1 -> passed True; the workflow at `8cdbbbf1b` -> passed False (no `id: compile`)",
+        "(T-12) a mutant that removes the compile outcome from the push serial-lane condition -> passed False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "new; reads the tui-ci shard steps: the compile step has `id: compile`, both serial-lane conditions hold `steps.compile.outcome == 'success'`, and neither lane-1 condition holds `always()`, `!cancelled()`, `failure()` or `success()`",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_tst_214_a_failed_compile_starts_no_test_lane"
+    },
+    {
+      "name": "test_r_tst_215_216_clipboard_workflow_limits",
+      "reqs": [
+        "R-TST.215",
+        "R-TST.216"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "workflow",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-13) the workflow after G1 -> `(65, 80)`, 5 + 65 + 10 = 80 <= 80, passed True; the workflow at `8cdbbbf1b` -> `(45, 60)`, passed False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "new; parses the clipboard workflow: the OS clipboard step limit equals 65 and the job limit 80, and the sum of the step limits plus 10 fits in the job limit",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_tst_215_216_clipboard_workflow_limits"
+    },
+    {
+      "name": "_redaction_hits",
+      "reqs": [
+        "R-PASTE.36",
+        "R-TST.218"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "root",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict[str, int]",
+          "name": "identity_digests",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "frozenset",
+          "name": "skip",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "hits"
+        ],
+        "raw": "list[str] hits"
+      },
+      "module": "tests/test_suite_hygiene.py",
+      "examples": [
+        "(T-14) the two records folders on the batch head, the home folder named `home` and the login `home` -> 0 hits; base: the hits of `home` across both privacy guards, 76131 lines in all",
+        "(T-15) a planted file `probe-identity-xq7 ran it` with the map `{sha256(\"probe-identity-xq7\"): 18}` -> 1 hit `local account or host name`; the same file with the map `{}` -> 0 hits",
+        "(T-16) the login `test`, the host `build`, the records folders on the batch head -> 0 hits"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the account and host form now scans each file's bytes through `text_bytes` with `find_forbidden_tokens` against a digest map (the private-token list `FORBIDDEN_DIGESTS` in the gate, a synthetic map in the probes) and reports `<file>: local account or host name: line <n>`, never the token; `_local_identity_names` is removed, so nothing is read from HOME, USER, USERNAME, COMPUTERNAME, HOSTNAME or the host name; every other leak form is unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "_redaction_hits"
+    },
+    {
+      "name": "test_r_paste_36_1_redaction_gate_scans_batch_103_and_names_planted_leaks",
+      "reqs": [
+        "R-PASTE.36"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "tmp_path",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_b103_clipboard_core.py",
+      "examples": [
+        "(T-17) a planted batch-103 file with a LAN address and `cd /home/alice/work` -> named `lan address` and `posix home path outside the runner image`, passed True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the caller passes `FORBIDDEN_DIGESTS` in place of the removed `_local_identity_names()`; the two planted forms are still named",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_paste_36_1_redaction_gate_scans_batch_103_and_names_planted_leaks"
+    },
+    {
+      "name": "_headless_display",
+      "reqs": [
+        "R-TST.220"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "pytest.MonkeyPatch",
+          "name": "monkeypatch",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_b103_clipboard_core.py",
+      "examples": [
+        "(T-18) DISPLAY `:0`, WAYLAND_DISPLAY `wayland-0` -> the file passes with the same count as with both unset; base: every test that calls `_assert_linuxh_headless` fails with `LinuxH requires DISPLAY unset`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "new autouse fixture of the core clipboard file; deletes DISPLAY and WAYLAND_DISPLAY for each test, so `_assert_linuxh_headless` holds on any machine and the product's Linux path never reaches a desktop clipboard; a test that needs a display sets it in its own body",
+      "volatile": [],
+      "oracle": [],
+      "key": "_headless_display"
+    },
+    {
+      "name": "clipboard",
+      "reqs": [
+        "R-TST.220"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "pytest.MonkeyPatch",
+          "name": "monkeypatch",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ClipboardLedger",
+        "names": [
+          "ledger"
+        ],
+        "raw": "ClipboardLedger ledger"
+      },
+      "module": "tests/test_b103_copy_views.py",
+      "examples": [
+        "(T-19) DISPLAY `:0` -> ledger writes recorded, 0 OS clipboard writes, the file passes; base: every test errors in setup with `LinuxH requires DISPLAY unset`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the autouse fixture of the copy-views file deletes DISPLAY and WAYLAND_DISPLAY before its off-Windows assertion; the ledger stand-in of the OS write is unchanged, so 0 writes reach the real clipboard",
+      "volatile": [],
+      "oracle": [],
+      "key": "clipboard"
+    },
+    {
+      "name": "_local_identity_hits",
+      "reqs": [
+        "R-DOC-ARCHIVE.4",
+        "R-TST.219"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "text",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict[str, int]",
+          "name": "identity_digests",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "hits"
+        ],
+        "raw": "list[str] hits"
+      },
+      "module": "tests/test_b101_doc_hygiene.py",
+      "examples": [
+        "(T-20) the archive folder on the batch head, the home folder named `home` and the login `home` -> 0 hits; the login `test` and the host `build` -> 0 hits",
+        "(T-21) the text `ran by zq9plantedacct` with the map `{sha256(\"zq9plantedacct\"): 14}` -> 1 hit; with `{}` -> 0 hits"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the account and host part scans the text with `find_forbidden_tokens` against the digest map (default `FORBIDDEN_DIGESTS`) and reports `local account or host name: line <n>`; `_local_account_and_host_names` is removed; the leak forms and the cloud-drive form are unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "_local_identity_hits"
+    },
+    {
+      "name": "test_tc016b_exception_diagnostics_do_not_leak_absolute_paths",
+      "reqs": [
+        "R-FLOW-RPT.7",
+        "R-TST.221"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "leaky",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_flow_report_service.py",
+      "examples": [
+        "(T-22) `FileExistsError: [Errno 17] File exists: '/home/zq9PlantedAcct/.cache/x/reports'` -> report without the account and `/home/`, with `FileExistsError` and `reports`, passed True",
+        "(T-23) the Windows form `C:` + `Users` + `zq9PlantedAcct` + `AppData` path -> passed True; with the redaction replaced by the identity -> passed False (the account assertion fails)",
+        "(T-24) the home folder named `h` -> passed True; base: `assert 'h' not in '# Flow report ...'` fails"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "parametrized over a Windows and a POSIX diagnostic, each holding the synthetic account `zq9PlantedAcct`; reads nothing from HOME, USERPROFILE, USER, USERNAME or the operating system; asserts the account, `C:`, `Users` and `/home/` absent and `FileExistsError` and `reports` kept",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_tc016b_exception_diagnostics_do_not_leak_absolute_paths"
+    },
+    {
+      "name": "title_of",
+      "reqs": [
+        "R-PE-BENCH.94",
+        "R-PE-BENCH.97",
+        "R-PE-BENCH.98",
+        "R-PE-BENCH.100",
+        "R-PE-BENCH.101"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "row",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "title"
+        ],
+        "raw": "str title"
+      },
+      "module": "tests/test_b103_inc9b_at.py",
+      "examples": [
+        "(T-25) `┏━ STAGING SHEET ━━━━┓` -> `STAGING SHEET`; base: the row unchanged, so the idle look is never seen",
+        "(T-26) `╭─ STAGING SHEET ────╮` -> `STAGING SHEET`",
+        "(T-27) after the fix, measured: 94/1 cue 0.225 s (bound 0.5); 97/3 median gap 0.096 s (0.2), max 0.316 s (0.5); 98/1 max gap 0.226 s (0.5), base `170 s` (the 180 s watch end); 100/3 idle 0.000 s (0.3); 101/2 0.013 s; 101/5 0.043 s (0.3)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips spaces and every box-drawing character (U+2500 to U+257F) from both ends of the painted top border row, so the `round` and the `heavy` border both read as their title",
+      "volatile": [],
+      "oracle": [],
+      "key": "title_of"
+    },
+    {
+      "name": "top_row",
+      "reqs": [
+        "R-PE-BENCH.101"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "App",
+          "name": "app",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "row"
+        ],
+        "raw": "str row"
+      },
+      "module": "tests/test_b103_inc9b_w.py",
+      "examples": [
+        "(T-28) the row `┏━ STAGING SHEET ━┓` -> returned, no scroll; a row without either corner (the panel scrolled under the ribbon at 80x24) -> scroll, then returned",
+        "(T-29) 101/1 idle 0.043 s and 101/6 idle 0.081 s to 0.159 s (bound 0.3); base 0.382 s and 0.390 s"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "scrolls the window's top into view only when the painted top row holds neither `╭` nor `┏`; with the focus within (the heavy border) it no longer scrolls on every 10 ms poll",
+      "volatile": [],
+      "oracle": [],
+      "key": "top_row"
+    },
+    {
+      "name": "test_r_pe_bench_96_2_the_pill_is_bold_dark_on_amber_and_the_title_keeps_its_colour",
+      "reqs": [
+        "R-PE-BENCH.96"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "idle_colour",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "busy_title_colour",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_b103_inc9b_w.py",
+      "examples": [
+        "(T-30) idle title read with the focus within `#91abec`, busy title `#91abec`, pill bold `#0a0e1b` on `#f5c26b` -> passed True; base: idle read with the focus outside `#969aad` against busy `#91abec` -> passed False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "focuses `#patch_sheet_body` before reading the idle title, so the idle and the busy title are read in the same focus state; every assertion is kept",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_pe_bench_96_2_the_pill_is_bold_dark_on_amber_and_the_title_keeps_its_colour"
+    },
+    {
+      "name": "_focus_key_pair",
+      "reqs": [
+        "R-A2L-REFRESH.033"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "App",
+          "name": "app",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "bound",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[float, float]",
+        "names": [
+          "latencies"
+        ],
+        "raw": "tuple[float, float] latencies"
+      },
+      "module": "tests/test_alp_inc2_a2l_attach.py",
+      "examples": [
+        "(T-31) start focus `ListView#files_list`, chain `[EmptyStatePanel#empty_state_panel]` (1 widget): `alt+1` -> `Button#n1_go_workspace` in 0.039 s, chain 5; `escape` -> `EmptyStatePanel#empty_state_panel` in 0.019 s -> latencies `(0.039, 0.019)`",
+        "(T-32) base pair: `tab` -> `EmptyStatePanel#empty_state_panel` in 0.009 s; `shift+tab` -> not changed after 3 s, `key 'shift+tab' never acknowledged` at 20 s, about 186 s per arm"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delivers Alt+1 (opens the top menu, focus on a menu entry) then Escape (closes it, focus back); after the first key asserts the focus chain holds more than 1 widget, so a pair that cannot move the focus fails at once with the chain length, not after the 20 s acknowledgement wait",
+      "volatile": [],
+      "oracle": [],
+      "key": "_focus_key_pair"
+    },
+    {
+      "name": "_release_held_workers",
+      "reqs": [
+        "R-TST.217"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[Hold]",
+          "name": "holds",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "list[threading.Event]",
+          "name": "gates",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "tests/test_alp_inc2_a2l_attach.py",
+      "examples": [
+        "(T-33) the parse arm with a failure planted inside its hold -> `release_parse` set at the arm's end, the held parse returns, 0 held workers alive 5 s later; base: the worker waits in `release_parse.wait(180)` and then parses CPU-bound during later tests",
+        "(T-34) TC-B100-05 merge, bound 1.0 s: 0.21 s to 0.31 s alone, 2.278 s in the lane, 2.392 s with one CPU-bound thread in the process"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "new; each key-latency arm and AT-ALP-I2-2 register every `Hold` and the parse arm's `release_parse` gate and set them all in a `finally`, so a failing arm releases its held workers before it ends",
+      "volatile": [],
+      "oracle": [],
+      "key": "_release_held_workers"
+    },
+    {
+      "name": "_Ticks",
+      "reqs": [
+        "R-A2L-CACHE.051"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "App",
+          "name": "app",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[tuple[float, float, float]]",
+        "names": [
+          "observations"
+        ],
+        "raw": "list[tuple[float, float, float]] observations"
+      },
+      "module": "tests/test_p279_i3_cache_load.py",
+      "examples": [
+        "(T-35) spans of 51 ms to 60 ms in total, one timer -> the `software_a` warm image arm sometimes holds no due tick (`no tick fell inside the cache spans`); five timers -> at least 5 due ticks inside 51 ms of spans",
+        "(T-36) a mutant that delays each cache store by 150 ms on the UI thread -> a due tick inside the store fires about 150 ms late, 150 > 100, failed"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "five self-re-arming 50 ms timers started 0, 10, 20, 30 and 40 ms apart, all recording into one observation list; a due tick falls every 10 ms, so any span of 10 ms or more holds one; the lateness bound and the 50 ms period are unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "_Ticks"
+    },
+    {
+      "name": "test_tc007_palette_lists_every_bindings_action",
+      "reqs": [
+        "R-CHIP-001.20"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "set[str]",
+          "name": "palette_actions",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_tui_commandbar.py",
+      "examples": [
+        "(T-37) palette after inc-3 -> extra `{open_settings_menu, open_split_join_export, open_cdfx_import, open_reports_hub, open_full_cal_compare, open_a2l_compare, open_mac_compare, open_project_folder}`, passed True; base: `unexpected non-BINDINGS actions: [... 'open_project_folder']`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the set of allowed non-binding palette actions gains `open_project_folder` with a comment citing R-CHIP-001.20 (CI-green inc-3); the set equality is kept, so drift either way fails",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_tc007_palette_lists_every_bindings_action"
+    },
+    {
+      "name": "test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact",
+      "reqs": [
+        "R-CHIP-001.20"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[str]",
+          "name": "observed",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_tui_commandbar.py",
+      "examples": [
+        "(T-38) observed after inc-3 -> pre-change set equals the 38 frozen actions, passed True; base: `unexpected: ['open_project_folder']`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the live deltas gain `open_project_folder` citing R-CHIP-001.20; the frozen artifact stays at 38 actions and is not regenerated",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact"
+    },
+    {
+      "name": "test_r_u1_14_deduped_palette_labels_and_compare_hub_entries",
+      "reqs": [
+        "R-CHIP-001.20"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list[str]",
+          "name": "actions",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_u1_inc3_palette_nav.py",
+      "examples": [
+        "(T-39) actions after inc-3 -> `observed_pre == expected_frozen`, passed True; base: `extra={'open_project_folder'}`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "the live deltas gain `open_project_folder` citing R-CHIP-001.20; the frozen 38 ids in order are kept",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_u1_14_deduped_palette_labels_and_compare_hub_entries"
+    },
+    {
+      "name": "test_r_whelp_12_2_named_controls_exist",
+      "reqs": [
+        "R-WHELP.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "dict[str, set[str]]",
+          "name": "painted",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "passed"
+        ],
+        "raw": "bool passed"
+      },
+      "module": "tests/test_b101_help_legend_docs.py",
+      "examples": [
+        "(T-40) CRC Designer active -> painted holds the folder entry label with `Open templates/`, missing `[]`, passed True; base: missing `[('crc_designer', 'Open templates/')]`",
+        "(T-41) a mutant that hides the folder entry while the CRC Designer is active -> missing `[('crc_designer', 'Open templates/')]`, passed False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "for a chip window (checks, patch, crc_designer of the windows read) the painted strings add the label of the top menu's folder entry `#n1_folder`, read while that window is active; the 39 named controls and the per-window container read are kept",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r_whelp_12_2_named_controls_exist"
+    },
+    {
+      "name": "test_tc_b102_pe_02_id_isolation_and_highlight_mode",
+      "reqs": [
+        "R-PICKER-CORRECT.011"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Button",
+          "name": "include_btn",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "picked_after_keys"
+        ],
+        "raw": "list[str] picked_after_keys"
+      },
+      "module": "tests/test_b102_patch_picker.py",
+      "examples": [
+        "(T-42) space, pressed state ends after 0.2 s, enter -> picked after keys `[]`; base: enter about 175 ms after space is dropped -> `['P000']`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "after `space`, waits with the real-time `wait_until` until the include button no longer has the class `-active` (the toolkit's 0.2 s pressed state, during which a press is dropped), then sends `enter`",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_tc_b102_pe_02_id_isolation_and_highlight_mode"
+    },
+    {
+      "name": "test_r011_patch_pick_controls_and_id_isolation",
+      "reqs": [
+        "R-PICKER-CORRECT.011"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Button",
+          "name": "include",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[str]",
+        "names": [
+          "picked_params"
+        ],
+        "raw": "list[str] picked_params"
+      },
+      "module": "tests/test_b103_picker_editor.py",
+      "examples": [
+        "(T-43) filter `ARR12`, space -> `['ARR12']`, wait, enter -> `[]`, events `[('ARR12',), ()]`; base: `assert ['ARR12'] == []`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "case /1 waits for the include button's pressed state to end before `enter`, as in the batch-102 test; the other assertions are kept",
+      "volatile": [],
+      "oracle": [],
+      "key": "test_r011_patch_pick_controls_and_id_isolation"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "NavigationMixin._n1_folder_state",
+      "callee": "folder_entry_state",
+      "sites": [
+        "s19_app/tui/app/navigation.py:226"
+      ]
+    },
+    {
+      "caller": "NavigationMixin._refresh_folder_entry",
+      "callee": "NavigationMixin._sync_top_menu",
+      "sites": [
+        "s19_app/tui/app/navigation.py:431"
+      ]
+    },
+    {
+      "caller": "NavigationMixin._refresh_folder_entry",
+      "callee": "TopMenuBar.note_folder_targets",
+      "sites": [
+        "s19_app/tui/app/navigation.py:428"
+      ]
+    },
+    {
+      "caller": "NavigationMixin._refresh_folder_entry",
+      "callee": "folder_entry_state",
+      "sites": [
+        "s19_app/tui/app/navigation.py:423"
+      ]
+    },
+    {
+      "caller": "NavigationMixin._sync_top_menu",
+      "callee": "NavigationMixin._n1_folder_state",
+      "sites": [
+        "s19_app/tui/app/navigation.py:250"
+      ]
+    },
+    {
+      "caller": "NavigationMixin._sync_top_menu",
+      "callee": "TopMenuBar.set_folder_state",
+      "sites": [
+        "s19_app/tui/app/navigation.py:262",
+        "s19_app/tui/app/navigation.py:264"
+      ]
+    },
+    {
+      "caller": "NavigationMixin.action_open_project_folder",
+      "callee": "announce_no_target",
+      "sites": [
+        "s19_app/tui/app/navigation.py:390"
+      ]
+    },
+    {
+      "caller": "NavigationMixin.action_open_project_folder",
+      "callee": "open_chip_target",
+      "sites": [
+        "s19_app/tui/app/navigation.py:392"
+      ]
+    },
+    {
+      "caller": "NavigationMixin.on_top_menu_bar_folder_requested",
+      "callee": "NavigationMixin._n1_folder_state",
+      "sites": [
+        "s19_app/tui/app/navigation.py:351"
+      ]
+    },
+    {
+      "caller": "NavigationMixin.on_top_menu_bar_folder_requested",
+      "callee": "NavigationMixin._sync_top_menu",
+      "sites": [
+        "s19_app/tui/app/navigation.py:292",
+        "s19_app/tui/app/navigation.py:358"
+      ]
+    },
+    {
+      "caller": "NavigationMixin.on_top_menu_bar_folder_requested",
+      "callee": "announce_no_target",
+      "sites": [
+        "s19_app/tui/app/navigation.py:355"
+      ]
+    },
+    {
+      "caller": "NavigationMixin.on_top_menu_bar_folder_requested",
+      "callee": "open_chip_target",
+      "sites": [
+        "s19_app/tui/app/navigation.py:357"
+      ]
+    },
+    {
+      "caller": "NavigationMixin.on_top_menu_bar_help_requested",
+      "callee": "NavigationMixin._sync_top_menu",
+      "sites": [
+        "s19_app/tui/app/navigation.py:292"
+      ]
+    },
+    {
+      "caller": "OpenFolderChip._open_target",
+      "callee": "OpenFolderChip.refresh_target",
+      "sites": [
+        "s19_app/tui/open_folder_chip.py:380"
+      ]
+    },
+    {
+      "caller": "OpenFolderChip._open_target",
+      "callee": "announce_no_target",
+      "sites": [
+        "s19_app/tui/open_folder_chip.py:377"
+      ]
+    },
+    {
+      "caller": "OpenFolderChip._open_target",
+      "callee": "folder_entry_state",
+      "sites": [
+        "s19_app/tui/open_folder_chip.py:375"
+      ]
+    },
+    {
+      "caller": "OpenFolderChip._open_target",
+      "callee": "open_chip_target",
+      "sites": [
+        "s19_app/tui/open_folder_chip.py:379"
+      ]
+    },
+    {
+      "caller": "OpenFolderChip.refresh_target",
+      "callee": "folder_entry_state",
+      "sites": [
+        "s19_app/tui/open_folder_chip.py:351"
+      ]
+    },
+    {
+      "caller": "StagingSheet._paint_v2_pane",
+      "callee": "delta_lines",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:545"
+      ]
+    },
+    {
+      "caller": "StagingSheet._paint_v2_pane",
+      "callee": "four_base_for_row",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:537"
+      ]
+    },
+    {
+      "caller": "WorkspaceViewMixin.update_project_labels",
+      "callee": "OpenFolderChip.refresh_target",
+      "sites": [
+        "s19_app/tui/app/workspace_view.py:708"
+      ]
+    },
+    {
+      "caller": "open_chip_target",
+      "callee": "open_folder_in_file_manager",
+      "sites": [
+        "s19_app/tui/open_folder_chip.py:294"
+      ]
+    },
+    {
+      "caller": "v2_row_line",
+      "callee": "adaptive_limits_cell",
+      "sites": [
+        "s19_app/tui/patch_four_base.py:1260"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "open_folder_in_file_manager": [
+      "s19_app/tui/app/file_load.py:250"
+    ],
+    "WorkspaceViewMixin.update_project_labels": [
+      "s19_app/tui/app/loaded_state.py:863"
+    ],
+    "NavigationMixin._sync_top_menu": [
+      "s19_app/tui/app/navigation.py:443",
+      "s19_app/tui/app/navigation.py:456",
+      "s19_app/tui/app/navigation.py:476",
+      "s19_app/tui/app/navigation.py:491",
+      "s19_app/tui/app/navigation.py:495",
+      "s19_app/tui/app/navigation.py:497",
+      "s19_app/tui/app/navigation.py:644",
+      "s19_app/tui/app/navigation.py:757",
+      "s19_app/tui/app/navigation.py:809"
+    ],
+    "OpenFolderChip.refresh_target": [
+      "s19_app/tui/open_folder_chip.py:340"
+    ],
+    "OpenFolderChip._open_target": [
+      "s19_app/tui/open_folder_chip.py:365"
+    ],
+    "ArrayBenchSheet._paint": [
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:165",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:173",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:364",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:439",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:452",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:511",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:525",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:569",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:590",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:610",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:674",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:717",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:801",
+      "s19_app/tui/screens_directionb/patch_editor/sheet.py:62"
+    ],
+    "ArrayBenchSheet._derive": [
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:270",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:282"
+    ],
+    "StagingSheet._paint_v2_pane": [
+      "s19_app/tui/screens_directionb/patch_editor/sheet.py:476",
+      "s19_app/tui/screens_directionb/patch_editor/sheet.py:509"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "info_nodes_replaced",
+      "where": "graphs",
+      "msg": "2 replaced by a later graph: `tui_ci_job`, `pytest_report_header`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "tests/conftest.py:56",
+      "msg": "`items`: graph `list[pytest.Item]` vs code `list`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "tests/conftest.py",
+      "msg": "`pytest_report_header`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": ".github/workflows/tui-ci.yml",
+      "msg": "`tui_ci_job`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": ".github/workflows/tui-ci.yml",
+      "msg": "`tui_ci_heavy_job`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "pyproject.toml",
+      "msg": "`pytest_testpaths`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:715",
+      "msg": "`state`: graph no default vs code default `None`"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:511",
+      "msg": "`row` has no annotation (graph: `Optional[SheetRow]`)"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:511",
+      "msg": "`preview` has no annotation (graph: `Optional[Preview]`)"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:400",
+      "msg": "`definition` has no annotation (graph: `Definition`)"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:400",
+      "msg": "`decoded` has no annotation (graph: `object`)"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:400",
+      "msg": "`values` has no annotation (graph: `BenchValues`)"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`landing_pane_height_rules`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/window_help.py",
+      "msg": "`patch_help_steps`"
+    },
+    {
+      "kind": "output_untyped_in_code",
+      "where": "tests/test_b103_inc8_a3_help.py:64",
+      "msg": "graph `None`, no return annotation"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`diff_run_list_layer_rule`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`reports_title_row_rule`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`panel_focus_column_rule`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`folder_entry_dimmed_rule`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`n1_shell_rules`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/open_folder_chip.py",
+      "msg": "`FolderEntryState`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/services/folder_open_service.py:148",
+      "msg": "`set_status`: graph no default vs code default `None`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/services/folder_open_service.py:148",
+      "msg": "`label`: graph no default vs code default `'folder'`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/top_menu.py:402",
+      "msg": "`has_target`: graph `dict[str, bool]` vs code `Mapping[str, bool]`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/core.py",
+      "msg": "`S19TuiApp.EXTRA_PALETTE_ENTRIES`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/window_help.py",
+      "msg": "`flow_help_section`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_b103_copy_quit_dialog.py:1001",
+      "msg": "graph input `tree` not a parameter of `test_r_dlg_14_101_copy_quit_has_reachable_shared_opener`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_b103_copy_quit_dialog.py:1001",
+      "msg": "parameter `clipboard: None` not in graph"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_b103_copy_quit_dialog.py:1001",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "tests/test_import_census.py",
+      "msg": "`MEASURED_SAFE_TEXT_CONSUMERS`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "tests/test_tui_patch_json.py",
+      "msg": "`_EXCLUDED_LITERALS`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_ci_green_inc4_records_privacy.py:68",
+      "msg": "graph input `tracked` not a parameter of `records_identity_sweep`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_ci_green_inc4_records_privacy.py:68",
+      "msg": "parameter `repo: Path` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_ci_green_inc4_records_privacy.py:68",
+      "msg": "parameter `files: list[str]` not in graph"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "tests/test_ci_green_inc4_records_privacy.py:68",
+      "msg": "`wsl_account`: graph no default vs code default `WSL_ACCOUNT`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": ".dev-flow/2026-12-12-ci-green/evidence/REDACTION.txt",
+      "msg": "`records_redaction`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": ".github/workflows/clipboard-windows.yml",
+      "msg": "`clipboard_windows_job`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_ci_green_shard.py:294",
+      "msg": "parameter `tmp_path: None` not in graph"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_ci_green_shard.py:294",
+      "msg": "`verbosity` has no annotation (graph: `str`)"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_ci_green_shard.py:294",
+      "msg": "`workers` has no annotation (graph: `str | None`)"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_ci_green_shard.py:294",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "tests/test_suite_hygiene.py",
+      "msg": "`LANE_2_IF_PUSH`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_suite_hygiene.py:1039",
+      "msg": "graph input `workflow` not a parameter of `test_r_tst_214_a_failed_compile_starts_no_test_lane`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_suite_hygiene.py:1039",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_suite_hygiene.py:1087",
+      "msg": "graph input `workflow` not a parameter of `test_r_tst_215_216_clipboard_workflow_limits`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_suite_hygiene.py:1087",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "tests/test_suite_hygiene.py:2388",
+      "msg": "`identity_digests`: graph `dict[str, int]` vs code `dict`"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_suite_hygiene.py:2388",
+      "msg": "`skip` has no annotation (graph: `frozenset`)"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "tests/test_suite_hygiene.py:2388",
+      "msg": "`skip`: graph no default vs code default `frozenset()`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_suite_hygiene.py:2388",
+      "msg": "graph `list[str]` vs code `list`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_b103_clipboard_core.py:2098",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "output_untyped_in_code",
+      "where": "tests/test_b103_copy_views.py:66",
+      "msg": "graph `ClipboardLedger`, no return annotation"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "tests/test_b101_doc_hygiene.py:1237",
+      "msg": "`identity_digests`: graph `dict[str, int]` vs code `dict | None`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "tests/test_b101_doc_hygiene.py:1237",
+      "msg": "`identity_digests`: graph no default vs code default `None`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_flow_report_service.py:386",
+      "msg": "parameter `machine: None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_flow_report_service.py:386",
+      "msg": "parameter `monkeypatch: None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_flow_report_service.py:386",
+      "msg": "parameter `tmp_path: None` not in graph"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_flow_report_service.py:386",
+      "msg": "`leaky` has no annotation (graph: `str`)"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_flow_report_service.py:386",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_b103_inc9b_w.py:69",
+      "msg": "`app` has no annotation (graph: `App`)"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_b103_inc9b_w.py:438",
+      "msg": "graph input `idle_colour` not a parameter of `test_r_pe_bench_96_2_the_pill_is_bold_dark_on_amber_and_the_title_keeps_its_colour`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_b103_inc9b_w.py:438",
+      "msg": "graph input `busy_title_colour` not a parameter of `test_r_pe_bench_96_2_the_pill_is_bold_dark_on_amber_and_the_title_keeps_its_colour`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_b103_inc9b_w.py:438",
+      "msg": "parameter `tmp_path: None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_b103_inc9b_w.py:438",
+      "msg": "parameter `defc_dir: None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_b103_inc9b_w.py:438",
+      "msg": "parameter `monkeypatch: None` not in graph"
+    },
+    {
+      "kind": "output_untyped_in_code",
+      "where": "tests/test_b103_inc9b_w.py:438",
+      "msg": "graph `bool`, no return annotation"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_alp_inc2_a2l_attach.py:759",
+      "msg": "parameter `pilot: None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_alp_inc2_a2l_attach.py:759",
+      "msg": "parameter `keys: tuple[str, str]` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "tests/test_alp_inc2_a2l_attach.py:759",
+      "msg": "`app`: graph `App` vs code `S19TuiApp`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "tests/test_alp_inc2_a2l_attach.py:759",
+      "msg": "`bound`: graph no default vs code default `1.0`"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_alp_inc2_a2l_attach.py:808",
+      "msg": "`holds` has no annotation (graph: `list[Hold]`)"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "tests/test_alp_inc2_a2l_attach.py:808",
+      "msg": "`gates` has no annotation (graph: `list[threading.Event]`)"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "tests/test_p279_i3_cache_load.py",
+      "msg": "`_Ticks`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_tui_commandbar.py:82",
+      "msg": "graph input `palette_actions` not a parameter of `test_tc007_palette_lists_every_bindings_action`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_tui_commandbar.py:82",
+      "msg": "parameter `tmp_path: Path` not in graph"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_tui_commandbar.py:82",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_tui_commandbar.py:2690",
+      "msg": "graph input `observed` not a parameter of `test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_tui_commandbar.py:2690",
+      "msg": "parameter `tmp_path: Path` not in graph"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_tui_commandbar.py:2690",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_u1_inc3_palette_nav.py:549",
+      "msg": "graph input `actions` not a parameter of `test_r_u1_14_deduped_palette_labels_and_compare_hub_entries`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_u1_inc3_palette_nav.py:549",
+      "msg": "parameter `tmp_path: Path` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_u1_inc3_palette_nav.py:549",
+      "msg": "parameter `monkeypatch: None` not in graph"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_u1_inc3_palette_nav.py:549",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_b101_help_legend_docs.py:357",
+      "msg": "graph input `painted` not a parameter of `test_r_whelp_12_2_named_controls_exist`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_b101_help_legend_docs.py:357",
+      "msg": "parameter `tmp_path: Path` not in graph"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_b101_help_legend_docs.py:357",
+      "msg": "graph `bool` vs code `None`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_b102_patch_picker.py:461",
+      "msg": "graph input `include_btn` not a parameter of `test_tc_b102_pe_02_id_isolation_and_highlight_mode`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_b102_patch_picker.py:461",
+      "msg": "parameter `tmp_path: Path` not in graph"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_b102_patch_picker.py:461",
+      "msg": "graph `list[str]` vs code `None`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "tests/test_b103_picker_editor.py:561",
+      "msg": "graph input `include` not a parameter of `test_r011_patch_pick_controls_and_id_isolation`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_b103_picker_editor.py:561",
+      "msg": "parameter `tmp_path: Path` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_b103_picker_editor.py:561",
+      "msg": "parameter `case: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "tests/test_b103_picker_editor.py:561",
+      "msg": "parameter `monkeypatch: pytest.MonkeyPatch` not in graph"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "tests/test_b103_picker_editor.py:561",
+      "msg": "graph `list[str]` vs code `None`"
+    }
+  ],
+  "parse_failures": []
+}

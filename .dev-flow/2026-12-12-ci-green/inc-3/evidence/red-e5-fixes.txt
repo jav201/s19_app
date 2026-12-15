@@ -1,0 +1,9 @@
+commit: 25b380ad0 + uncommitted E5 tests, product unchanged
+'/tmp/pytest-of-<user>/pytest-1188/popen-gw2/test_r_chip_001_24_press_wi
+th_0/base/.s19tool/workarea/proj1/flows'
+=========================== short test summary info ============================
+FAILED tests/test_ci_green_inc3_g1g3_entries.py::test_r_chip_001_23_existence_check_error_leaves_the_entry_dimmed[eacces]
+FAILED tests/test_ci_green_inc3_g1g3_entries.py::test_r_chip_001_23_existence_check_error_leaves_the_entry_dimmed[eio]
+FAILED tests/test_ci_green_inc3_g1g3_entries.py::test_r_chip_001_25_chip_toast_removes_control_characters
+FAILED tests/test_ci_green_inc3_g1g3_entries.py::test_r_chip_001_24_press_with_an_unsearchable_project_reports_on_the_status
+4 failed in 4.32s

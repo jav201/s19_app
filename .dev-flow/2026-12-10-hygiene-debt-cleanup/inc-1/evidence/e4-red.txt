@@ -1,7 +1,7 @@
 ============================= test session starts ==============================
-platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/deskenv/bin/python
 cachedir: .pytest_cache
-rootdir: /home/javiergranados/Github/s19_app
+rootdir: <home>/Github/s19_app
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
@@ -47,12 +47,12 @@ __________ test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces ___________
 tests/test_hygiene_debt_cleanup.py:405: in test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces
     assert proc.returncode == 0, f"tui_lint --strict failed:\n{proc.stdout}\n{proc.stderr}"
 E   AssertionError: tui_lint --strict failed:
-E     /home/javiergranados/Github/s19_app/s19_app/tui/app/core.py:140: [ERR ] TUI-GLYPH-01 Glyph '✔' (U+2714) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✓' (U+2713).
+E     <home>/Github/s19_app/s19_app/tui/app/core.py:140: [ERR ] TUI-GLYPH-01 Glyph '✔' (U+2714) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✓' (U+2713).
 E     tui_lint: 1 error(s), 0 warning(s)
 E     
 E     
 E   assert 1 == 0
-E    +  where 1 = CompletedProcess(args=['/home/javiergranados/miniforge3/envs/deskenv/bin/python', '/home/javiergranados/.agents/skills/tui-design/scripts/tui_lint.py', '--strict', '/home/javiergranados/Github/s19_app/s19_app/tui/app/project_load.py', '/home/javiergranados/Github/s19_app/s19_app/tui/app/core.py', '/home/javiergranados/Github/s19_app/s19_app/tui/screens_directionb/patch_editor/sheet.py', '/home/javiergranados/Github/s19_app/s19_app/tui/screens_directionb/memory_map.py'], returncode=1, stdout="/home/javiergranados/Github/s19_app/s19_app/tui/app/core.py:140: [ERR ] TUI-GLYPH-01 Glyph '✔' (U+2714) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✓' (U+2713).\ntui_lint: 1 error(s), 0 warning(s)\n", stderr='').returncode
+E    +  where 1 = CompletedProcess(args=['<home>/miniforge3/envs/deskenv/bin/python', '<home>/.agents/skills/tui-design/scripts/tui_lint.py', '--strict', '<home>/Github/s19_app/s19_app/tui/app/project_load.py', '<home>/Github/s19_app/s19_app/tui/app/core.py', '<home>/Github/s19_app/s19_app/tui/screens_directionb/patch_editor/sheet.py', '<home>/Github/s19_app/s19_app/tui/screens_directionb/memory_map.py'], returncode=1, stdout="<home>/Github/s19_app/s19_app/tui/app/core.py:140: [ERR ] TUI-GLYPH-01 Glyph '✔' (U+2714) renders 2 cells wide in Windows Terminal while Textual counts 1 cell, overprinting its neighbor — use '✓' (U+2713).\ntui_lint: 1 error(s), 0 warning(s)\n", stderr='').returncode
 =========================== short test summary info ============================
 FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_1_requirements_canon_zero_offenders
 FAILED tests/test_hygiene_debt_cleanup.py::test_r_hyg_2_full_cal_reset_and_census_classification

@@ -142,13 +142,47 @@ async def _show_seat(app: S19TuiApp, pilot, screen_key: str) -> object:
     return app
 
 
-async def _open_via_chip(app: S19TuiApp, pilot, screen_key: str, chip_id: str):
-    """Show the window and press its ``?`` chip — returns the pushed modal."""
-    root = await _show_seat(app, pilot, screen_key)
-    chip = root.query_one(chip_id, WindowHelpChip)
-    chip.press()
+async def _press_help(app: S19TuiApp, pilot, screen_key: str, chip_id: str) -> None:
+    """Press the help control of the shown seat.
+
+    CI-green inc-3: a main window has no ``?`` chip (R-NAV-N1.14); its help
+    is the help entry of the top menu bar, clicked (R-WHELP.4.1). The Reports
+    dialog keeps its ``?`` chip (R-WHELP.4.2).
+    """
+    if screen_key == "reports":
+        app.screen.query_one(chip_id, WindowHelpChip).press()
+    else:
+        await pilot.click("#n1_help")
     await _pilot_pause(pilot)
+
+
+async def _open_via_chip(app: S19TuiApp, pilot, screen_key: str, chip_id: str):
+    """Show the window and press its help control — returns the pushed modal."""
+    await _show_seat(app, pilot, screen_key)
+    await _press_help(app, pilot, screen_key, chip_id)
     return app.screen
+
+
+def _focus_target(app: S19TuiApp, screen_key: str, chip_id: str):
+    """A focusable, painted widget of the seat's window.
+
+    CI-green inc-3: the ``?`` chip this test focused is gone from the main
+    windows (R-NAV-N1.14) and the help entry takes no focus (R-U1.8.1); the
+    first focusable painted widget of the window that does not take typed
+    text (a text box would consume the ``?``) stands in for it. The Reports
+    dialog keeps its chip.
+    """
+    from textual.widgets import Input, TextArea
+
+    if screen_key == "reports":
+        return app.screen.query_one(chip_id, WindowHelpChip)
+    section = app.query_one(f"#screen_{screen_key}", WindowSection)
+    for widget in section.query("*"):
+        if isinstance(widget, (Input, TextArea)):
+            continue
+        if widget.focusable and widget.region.width > 0 and widget.region.height > 0:
+            return widget
+    raise AssertionError(f"{screen_key}: no focusable painted widget in the window")
 
 
 # --------------------------------------------------------------------------- #
@@ -394,7 +428,12 @@ def test_tc706_affordance_opens_window_section_modal(
 ) -> None:
     """TC-706 (LLR-140.1): the ``?`` affordance on each of the 8 shipped
     windows opens the modal with THAT window's section — title + steps —
-    and the body renders the copy verbatim with markup parsing off."""
+    and the body renders the copy verbatim with markup parsing off.
+
+    CI-green inc-3: on a main window the affordance is the help entry of the
+    top menu bar, clicked (R-WHELP.2, R-WHELP.4.1); on the Reports dialog its
+    ``?`` chip (R-WHELP.4.2).
+    """
 
     async def _drive() -> dict:
         app = S19TuiApp(base_dir=tmp_path)
@@ -434,7 +473,12 @@ def test_tc706_close_and_escape_dismiss(
     screen_key: str,
 ) -> None:
     """TC-706 (LLR-140.1, the empty boundary): Close and Esc each dismiss
-    the modal 1/1 on every shipped window."""
+    the modal 1/1 on every shipped window.
+
+    CI-green inc-3: the modal is opened by the help entry of the top menu
+    bar on a main window (R-WHELP.4.1), by the ``?`` chip on the Reports
+    dialog (R-WHELP.4.2).
+    """
 
     async def _drive() -> Tuple[bool, bool]:
         app = S19TuiApp(base_dir=tmp_path)
@@ -444,15 +488,12 @@ def test_tc706_close_and_escape_dismiss(
             app.screen.query_one("#window_help_close", Button).press()
             await _pilot_pause(pilot)
             closed = not isinstance(app.screen, WindowHelpScreen)
-            # Reopen for the Esc limb — the chip queries from whichever
-            # root holds it (the main screen, or the Reports modal).
-            root = app.screen if screen_key == "reports" else app
-            chip = root.query_one(chip_id, WindowHelpChip)
-            chip.press()
-            await _pilot_pause(pilot)
+            # Reopen for the Esc limb through the same help control.
+            await _press_help(app, pilot, screen_key, chip_id)
+            reopened = isinstance(app.screen, WindowHelpScreen)
             await pilot.press("escape")
             await _pilot_pause(pilot)
-            escaped = not isinstance(app.screen, WindowHelpScreen)
+            escaped = reopened and not isinstance(app.screen, WindowHelpScreen)
             return closed, escaped
 
     closed, escaped = asyncio.run(_drive())
@@ -469,15 +510,19 @@ def test_tc706_focused_question_mark_opens_same_modal(
 ) -> None:
     """TC-706 (LLR-140.1, the focused-window key): with a widget of the
     window focused, ``?`` opens the same per-window modal (and mounts no
-    stock HelpPanel) — the binding is window-scoped and ``show=False``."""
+    stock HelpPanel) — the binding is window-scoped and ``show=False``.
+
+    CI-green inc-3: a main window holds no ``?`` chip to focus
+    (R-NAV-N1.14), so the first focusable painted widget of the window is
+    focused instead; the Reports dialog still focuses its chip.
+    """
 
     async def _drive() -> dict:
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(120, 36)) as pilot:
             await _pilot_pause(pilot)
-            root = await _show_seat(app, pilot, screen_key)
-            chip = root.query_one(chip_id, WindowHelpChip)
-            chip.focus()
+            await _show_seat(app, pilot, screen_key)
+            _focus_target(app, screen_key, chip_id).focus()
             await pilot.pause()
             await pilot.press("question_mark")
             await _pilot_pause(pilot)
@@ -561,7 +606,13 @@ def test_tc706_seat_census_header_row_and_window_section(tmp_path: Path) -> None
     ``question_mark`` binding each), the ``?`` chip rides the
     ``.db-screen-header`` row between the title and the open-folder chip
     (the chip windows keep the folder chip rightmost — TC-703's placement
-    assertion is unchanged), and no seat exists for ``split_join_export``."""
+    assertion is unchanged), and no seat exists for ``split_join_export``.
+
+    CI-green inc-3: a main window's header row holds its title only — no
+    ``?`` chip and no folder chip (R-NAV-N1.14) — and the help entry of the
+    top menu bar is painted while each window is active (R-WHELP.2); the
+    Reports dialog keeps ``[title, ? chip, folder chip]`` (R-NAV-N1.13).
+    """
     rail_seats = [seat for seat in _SEATS if seat[2] != "reports"]
     # batch-97 Inc-3 (D9): the Check Editor seat carries its suffixed chip.
     folder_chip_windows = {
@@ -585,9 +636,11 @@ def test_tc706_seat_census_header_row_and_window_section(tmp_path: Path) -> None
                 section = app.query_one(f"#screen_{screen_key}", WindowSection)
                 row = section.query_one(f".{HEADER_ROW_CLASS}", Horizontal)
                 child_ids = [getattr(child, "id", None) for child in row.children]
+                help_entry = app.query_one("#n1_help")
                 observed[window_key] = {
                     "section_key": section._window_help_key,
                     "child_ids": child_ids,
+                    "help_entry_width": help_entry.region.width,
                     "bindings": [
                         (b.key, b.action, b.show) for b in WindowSection.BINDINGS
                     ],
@@ -615,23 +668,23 @@ def test_tc706_seat_census_header_row_and_window_section(tmp_path: Path) -> None
             assert seat["bindings"] == [
                 ("question_mark", "show_window_usage_help", False)
             ], "one window-scoped show=False `?` binding per rail window"
-        if window_key in folder_chip_windows or window_key == "reports":
-            expected_folder_chip = (
-                "open_folder_reports"
-                if window_key == "reports"
-                else folder_chip_windows[window_key]
+            # R-NAV-N1.14: no `?` chip and no folder chip in a main window,
+            # the chip windows of ``folder_chip_windows`` included.
+            assert seat["child_ids"] == [None], (
+                f"{window_key}: [title label] only (R-NAV-N1.14)"
             )
+            # R-WHELP.2: the help entry of the top menu bar is painted.
+            assert seat["help_entry_width"] >= 1, (
+                f"{window_key}: the help entry is painted (R-WHELP.2)"
+            )
+        else:
             assert seat["child_ids"] == [
                 None,
                 f"window_help_{window_key}",
-                expected_folder_chip,
+                "open_folder_reports",
             ], (
                 f"{window_key}: [title label, `?` chip, open-folder chip] — "
                 f"the folder chip stays rightmost (TC-703 unchanged)"
-            )
-        else:
-            assert seat["child_ids"] == [None, f"window_help_{window_key}"], (
-                f"{window_key}: [title label, `?` chip]"
             )
     assert observed["reports"]["child_ids"] == [
         None,

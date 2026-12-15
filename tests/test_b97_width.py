@@ -521,7 +521,11 @@ async def _patch_reading(app, panel, pilot) -> dict:
     Inspector tab (was: both shown at once), so each is read with its own tab shown.
     Inc 8 R-PE-DEF.1.1 / R-TUI-064.3: below 118x54 the panel scrolls, so the landing pane is
     scrolled into view first; the reading also carries the widths the measured layout derives
-    (the Value column, the strip's bytes per row) and the landing pane's and table's heights."""
+    (the Value column, the strip's bytes per row) and the landing pane's and table's heights.
+    CI-green inc-3 (R-BD.5b: the landing pane is 6 rows high on the Patch script tab, so the
+    table paints fewer body rows than the 9-row pane did): the reading also carries the
+    painted Value cell of the cursor row, located by the table's own cursor and scroll offset,
+    or ``None`` when that row is not painted."""
     from tests.test_b97_patch_editor import strip_reading, strip_row_bytes
 
     landing = panel.query_one("#patch_inspector")
@@ -534,13 +538,18 @@ async def _patch_reading(app, panel, pilot) -> dict:
     span = column_span(table, 2)
     msx = table.max_scroll_x
     values = [r[span[0]:span[1]].rstrip() for r in rows[1:] if r.strip()]
+    cursor_at = table.header_height + table.cursor_row - int(table.scroll_offset.y)
+    cursor_value = (
+        rows[cursor_at][span[0]:span[1]].rstrip()
+        if table.header_height <= cursor_at < len(rows) else None
+    )
     panel.query_one("#patch_tab_inspector").press()
     await settle(pilot, 3)
     strip = [len(r["offsets"]) for r in strip_reading(app, panel)]
     panel.query_one("#patch_tab_script").press()
     await settle(pilot, 3)
     return {
-        "msx": msx, "values": values, "strip": strip, "rows": rows,
+        "msx": msx, "values": values, "cursor_value": cursor_value, "strip": strip, "rows": rows,
         "value_w": panel._widths().value, "strip_bytes": strip_row_bytes(panel),
         "landing_h": landing.region.height, "table_h": table.region.height,
     }
@@ -583,8 +592,11 @@ def test_tc_b97_34_patch_painted_widths_follow_four_resizes(tmp_path: Path) -> N
     run_a5 = " ".join(["A5"] * 8)
     for size, reading in readings:
         assert reading["msx"] == 0, (size, reading["msx"])
-        assert len(reading["values"]) >= 4, (size, reading["values"])
-        value = reading["values"][3]
+        # CI-green inc-3 (R-BD.5b, the 6-row landing pane): the table no longer paints rows
+        # 0..3 at once, so the A5 run is read on the cursor row (row 3), which the table
+        # keeps painted, instead of the fourth painted row.
+        assert reading["cursor_value"] is not None, (size, reading["values"])
+        value = reading["cursor_value"]
         # Inc 8 R-PE-DEF.1.1 supersedes "clipped at 118, whole from 220; strip 8 at 118, 16 from
         # 220": the ledger and the Inspector pane take the landing pane's full width, so the clip
         # and the bytes per row are derived from the measured widths at each size (ruling RR-2).
@@ -684,9 +696,11 @@ def test_tc_b97_37_patch_no_wrapped_row_and_clips(tmp_path: Path, size) -> None:
     for value in reading["values"]:
         if "…" in value:
             assert value.count("…") == 1 and value.endswith("…"), value
-    # Inc 8 R-PE-DEF.1.1 supersedes "the 6 painted ledger rows": the 9-row landing pane paints
+    # Inc 8 R-PE-DEF.1.1 supersedes "the 6 painted ledger rows": the landing pane paints
     # the rows its table height leaves under the header; they stay pairwise distinct (ruling RR-1).
-    assert reading["landing_h"] == 9, reading["landing_h"]
+    # CI-green inc-3: R-BD.5b — on the Patch script tab `#patch_inspector` renders at
+    # `height: 6` (was 9 before the U1 merge's rule).
+    assert reading["landing_h"] == 6, reading["landing_h"]
     ledger = reading["rows"][1:7]
     assert len(ledger) == min(6, reading["table_h"] - 1) and len(set(ledger)) == len(ledger), ledger
     ribbon, ribbon_w = ribbon
@@ -1005,9 +1019,26 @@ def test_tc_b97_37_builder_no_wrapped_row_and_tail_kept_ribbon(tmp_path: Path, s
     path's tail: its painted line ends with the project folder's name.
 
     RED on main: no member carries a no-wrap category class (the guard).
+
+    CI-green inc-3 (RC13, test independence): under parallel workers the ribbon
+    was read before its re-cut to the open project; the body now waits until the
+    painted ribbon is one row ending with the project folder (R-FB-RIB.2, "show
+    the project folder on the ribbon") before it reads, and the assertion below
+    is unchanged.
     """
 
+    def _ribbon(app, panel):
+        return [r.rstrip() for r in painted_rows(app, panel.query_one("#flow_name_strip")) if r.strip()]
+
     async def body(app, pilot, panel):
+        from tests.support.timing import wait_until
+
+        project = app.active_project_dir().name
+        await wait_until(
+            pilot,
+            lambda: (lambda rib: len(rib) == 1 and rib[0].endswith(project))(_ribbon(app, panel)),
+            lambda: f"R-FB-RIB.2: the ribbon never showed {project!r}: {_ribbon(app, panel)!r}",
+        )
         members = {cat: [w for w in panel.query(f".{cat}") if is_displayed(w)] for cat in FLOW_CATEGORIES}
         wraps = []
         for widgets in members.values():
@@ -1016,8 +1047,8 @@ def test_tc_b97_37_builder_no_wrapped_row_and_tail_kept_ribbon(tmp_path: Path, s
                 height = w.get_content_height(w.content_region.size, app.size, w.content_region.width)
                 if height != len(lines) or w.region.height < len(lines):
                     wraps.append((w.id, height, len(lines), w.region.height))
-        ribbon = [r.rstrip() for r in painted_rows(app, panel.query_one("#flow_name_strip")) if r.strip()]
-        return {c: len(m) for c, m in members.items()}, wraps, ribbon, app.active_project_dir().name
+        ribbon = _ribbon(app, panel)
+        return {c: len(m) for c, m in members.items()}, wraps, ribbon, project
 
     counts, wraps, ribbon, project = run_flow_builder(tmp_path, size, body)
     assert all(n >= 1 for n in counts.values()), counts
@@ -1171,11 +1202,15 @@ def test_tc_b97_59_builder_below_the_range_run_reachable(tmp_path: Path, size) -
     no two displayed buttons overlap.
 
     RED by mutation: ``overflow: hidden`` on the panel.
+
+    CI-green inc-3: the walk started on the header help chip, which no main
+    window holds any more (R-NAV-N1.14; the help entry of the top menu takes no
+    focus, R-U1.8.1); it starts on the panel itself, the panel top.
     """
 
     async def body(app, pilot, panel):
         panel.scroll_home(animate=False)
-        app.query_one("#window_help_flow").focus()
+        panel.focus()
         await settle(pilot, 2)
         presses = 0
         while (app.focused is None or app.focused.id != "flow_run") and presses < 200:
@@ -1485,8 +1520,9 @@ def test_tc_b97_59_execution_below_the_range_actions_reachable(tmp_path: Path, s
         results = {}
         for wid in ("fx_run", "fx_save", "fx_load"):
             panel.scroll_home(animate=False)
-            start = app.query("#window_help_flow_execution") or app.query("#fx_import")
-            start.first().focus()
+            # CI-green inc-3: no help chip in the window (R-NAV-N1.14); the
+            # walk starts on the first control under the former header.
+            app.query_one("#fx_import").focus()
             await settle(pilot, 2)
             presses = 0
             while (app.focused is None or app.focused.id != wid) and presses < 200:
@@ -1760,10 +1796,12 @@ def test_at_b97_16_in_session_resize_grows_and_returns(tmp_path: Path) -> None:
 
 
 async def _tab_to(app, pilot, panel, key: str, target) -> int:
-    """``tab`` from the window's help chip until ``target`` holds the focus
-    (<= 200 presses); return the presses."""
+    """``tab`` from the panel top until ``target`` holds the focus
+    (<= 200 presses); return the presses. CI-green inc-3: the walk started on the
+    window's help chip, which no main window holds any more (R-NAV-N1.14); it
+    starts on the panel itself."""
     panel.scroll_home(animate=False)
-    app.query_one(f"#window_help_{key}").focus()
+    panel.focus()
     await settle(pilot, 2)
     presses = 0
     while app.focused is not target and presses < 200:
@@ -1774,7 +1812,7 @@ async def _tab_to(app, pilot, panel, key: str, target) -> int:
 
 
 async def _reach(app, pilot, panel, key: str, wid: str) -> tuple:
-    """``tab`` from the window's help chip until ``wid`` holds the focus
+    """``tab`` from the panel top until ``wid`` holds the focus
     (<= 200), then ``pagedown`` on the panel from scroll 0 (<= 20)."""
     target = panel.query_one(f"#{wid}")
     presses = await _tab_to(app, pilot, panel, key, target)

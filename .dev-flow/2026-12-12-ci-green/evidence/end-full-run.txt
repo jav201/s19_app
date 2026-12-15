@@ -1,0 +1,10 @@
+Batch-end full run of fix/ci-green at 82b6b3108 (this PC, Python 3.11, s19env), CI's order: lane 1 then lane 2
+lane 1: pytest -n 8 -m 'not serial_timing'; lane 2: pytest -m serial_timing (serial)
+load lane1 start: 3.77 2.65 2.13 1/2386 2126984
+load lane2 start: 1.23 3.34 4.94 1/2761 2180533
+lane1: tests=11061 failures=1 errors=0 skipped=303 time=4247s start=2026-12-13T06:56:43.536465-06:00
+  FAILURE tests.test_b103_inc9b_w::test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue: AssertionError: the decode lasted 0.594 s, not inside the 0.2 s grace (load 6.06 6.03 5.89)
+lane2: tests=272 failures=1 errors=0 skipped=25 time=3112s start=2026-12-13T08:07:30.942477-06:00
+  FAILURE tests.test_b103_inc9b_at::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds: AssertionError: max gap 0.579 s over 41 gaps (load 2.10 1.68 1.70); load-sensitive, unverified on a loaded host
+summary: 1 failed, 10757 passed, 299 skipped, 4 xfailed in 4246.61s (1:10:46)
+summary: 1 failed, 246 passed, 25 skipped, 11061 deselected, 1 warning in 3113.74s (0:51:53)

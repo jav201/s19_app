@@ -1,0 +1,28 @@
+cwd: <home>/Github/s19_app
+s19_app.__file__ = <home>/Github/s19_app/s19_app/__init__.py
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 20%]
+..............F......................................................... [ 41%]
+.....................................ss................................. [ 62%]
+........................................................................ [ 83%]
+..........................................................               [100%]
+=================================== FAILURES ===================================
+___________ test_r_tst_040_041_every_upper_timing_bound_is_reported ____________
+[gw1] linux -- Python 3.11.18 <home>/miniforge3/envs/s19env/bin/python
+
+    def test_r_tst_040_041_every_upper_timing_bound_is_reported() -> None:
+        lines = _margin_guard_lines(TESTS_ROOT)
+>       assert lines == [], "\n".join(lines)
+E       AssertionError: timing bound without report_margin: tests/test_alp_inc2_a2l_attach.py:1710
+E       assert ['timing boun...tach.py:1710'] == []
+E         
+E         Left contains one more item: 'timing bound without report_margin: tests/test_alp_inc2_a2l_attach.py:1710'
+E         Use -v to get more diff
+
+tests/test_suite_hygiene.py:1865: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_suite_hygiene.py::test_r_tst_040_041_every_upper_timing_bound_is_reported
+SKIPPED [2] tests/test_b103_clipboard_core.py:2310: LinuxX needs a private Xvfb DISPLAY
+1 failed, 343 passed, 2 skipped in 417.32s (0:06:57)

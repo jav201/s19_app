@@ -1,7 +1,7 @@
 ============================= test session starts ==============================
-platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/deskenv/bin/python
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- <home>/miniforge3/envs/deskenv/bin/python
 cachedir: .pytest_cache
-rootdir: /home/javiergranados/Github/s19_app
+rootdir: <home>/Github/s19_app
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function

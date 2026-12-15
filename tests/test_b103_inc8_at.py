@@ -36,6 +36,7 @@ from s19_app.tui import a2l_definition as model
 from s19_app.tui.app import S19TuiApp
 from tests.b97_probes import is_displayed, record_statuses
 from tests.support.b100_workers import settle_workers
+from tests.support.timing import wait_until
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SYNTH_DIR = REPO_ROOT / "tools" / "synth"
@@ -91,6 +92,11 @@ def run(tmp_path: Path, defc, body, *, a2l: bool = True, image: bool = True, siz
                 await settle_workers(pilot)
                 assert app._compute_a2l_enriched_tags(), f"the A2L did not load: {list(app.log_lines)[-3:]}"
             if image:
+                await wait_until(
+                    pilot,
+                    lambda: not app._busy.runs,
+                    lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+                )
                 app.load_from_path(Path(defc["s19"]))
                 for _ in range(100):
                     if app.current_file is not None:

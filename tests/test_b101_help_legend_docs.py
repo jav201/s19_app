@@ -47,6 +47,7 @@ from s19_app.tui.segment_split_view import SplitJoinWindow
 from s19_app.tui.services.load_service import build_loaded_s19
 from s19_app.tui.services.report_service import REPORT_FILENAME_REGEX
 from s19_app.tui.window_help import WINDOW_HELP_SECTIONS
+from tests.b97_probes import is_displayed
 from tests.support import help_copy_i14 as COPY
 from tests.support.b100_workers import settle_workers
 from tests.support.b101_designer import (  # noqa: F401  (the fixture is used by name)
@@ -311,6 +312,23 @@ def _painted_strings(root) -> set:
     return out
 
 
+#: The rail windows read below that are chip windows (R-NAV-N1.10, CI-green
+#: inc-3): while one is active the top menu shows its folder entry
+#: ``#n1_folder`` (CRC Designer: ``Open templates/``), outside the window's
+#: own container, so the window's named folder control is read there.
+_CHIP_WINDOWS = ("checks", "patch", "crc_designer")
+
+
+def _folder_entry_label(app) -> set:
+    """The label the top menu's folder entry paints for the active window:
+    nothing when the entry is hidden or takes no width."""
+    folder = app.query_one("#n1_folder", Button)
+    if not is_displayed(folder) or folder.region.width == 0:
+        return set()
+    text = str(folder.label).strip()
+    return {text} if text else set()
+
+
 def _label_names(line: str) -> set:
     """The whole names a painted line gives a control: the line itself with a
     leading icon, a trailing colon and a trailing parenthesis removed, and the
@@ -372,6 +390,9 @@ def test_r_whelp_12_2_named_controls_exist(tmp_path: Path) -> None:
                 # each window is read from its own container only.
                 container = app.SCREEN_CONTAINER_IDS[screen]
                 painted[window] = _painted_strings(app.query_one(f"#{container}"))
+                if window in _CHIP_WINDOWS:
+                    # read while this window is the active one
+                    painted[window] |= _folder_entry_label(app)
             app.action_open_split_join_export()
             await _pause(pilot)
             window = app.query_one("#screen_split_join", SplitJoinWindow)

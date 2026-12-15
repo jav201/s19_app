@@ -39,6 +39,7 @@ from tests.b103_inc8_a_support import (
 )
 from tests.b97_probes import painted_rows
 from tests.support.b100_workers import settle_workers
+from tests.support.timing import wait_until
 
 SIZE = (118, 54)
 NO_A2L_LINE = "Patch Editor: no A2L is loaded — nothing staged."
@@ -74,6 +75,11 @@ def run(tmp_path: Path, defc: dict, body, *, a2l: bool = True):
                 app.load_a2l_from_path(defc["a2l_path"])
                 await settle_workers(pilot)
                 assert app.current_a2l_data is not None, f"the A2L did not load: {list(app.log_lines)[-3:]}"
+                await wait_until(
+                    pilot,
+                    lambda: not app._busy.runs,
+                    lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+                )
             app.load_from_path(defc["s19_path"])
             for _ in range(100):
                 if app.current_file is not None:

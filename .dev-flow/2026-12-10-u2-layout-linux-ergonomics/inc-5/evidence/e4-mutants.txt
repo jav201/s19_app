@@ -6,6 +6,6 @@ M25b_doc_glyph     | KILLED   | rc=1 | E   assert '⚠' not in '"""s19_app....: 
 M26_ws_glyph       | KILLED   | rc=1 | E   AssertionError: Loader 0 err · ⚠4 OOO · Entry 0x00000000
 M26b_ws_style      | KILLED   | rc=1 | E   AssertionError: [Span(7, 12, '#e9e9e9'), Span(15, 21, '#e9e9e9'), Span(30, 40, '#7dd3fc')]
 M27_issues_glyph   | KILLED   | rc=1 | E   AssertionError: assert {<ValidationS... 'info'>: '•'} == {<ValidationS... 'info'>: '•'}
-M28a_lint_warn     | KILLED   | rc=1 | E   AssertionError: /home/javiergranados/Github/s19_app/s19_app/tui/screens_directionb/ab_diff.py:806: [WARN] TUI-PY-01 `.set_classes(...)` replaces the whole class list and silently wipes `-textual-compact`; use `.set_class(flag, cls)` or `.add_class()`/`.remove_class()`.
-M28b_crlf          | KILLED   | rc=1 | E   AssertionError: Expected pure CRLF on /home/javiergranados/Github/s19_app/s19_app/tui/issues_view.py
+M28a_lint_warn     | KILLED   | rc=1 | E   AssertionError: <home>/Github/s19_app/s19_app/tui/screens_directionb/ab_diff.py:806: [WARN] TUI-PY-01 `.set_classes(...)` replaces the whole class list and silently wipes `-textual-compact`; use `.set_class(flag, cls)` or `.add_class()`/`.remove_class()`.
+M28b_crlf          | KILLED   | rc=1 | E   AssertionError: Expected pure CRLF on <home>/Github/s19_app/s19_app/tui/issues_view.py
 SUMMARY: total=10 KILLED=10 SURVIVED=0 CRASH=0

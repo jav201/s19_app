@@ -1,11 +1,12 @@
 """The open-folder seam + chip target resolution (batch-95 change 2, HLR-139;
 batch-97 I-1, HLR-148).
 
-One ghost chip ``📂 Open <folder>/`` rides the header row of each window that
-owns an artifact family — Patch Editor, Checks, CRC Designer, Reports, and
-(batch-97) the flow screens' ``flows`` and ``session`` families — opening
-exactly that family's home (LLR-139.1, LLR-148.1/148.2). This module is the
-headless half of the chip:
+Each window that owns an artifact family — Patch Editor, Check Editor,
+Checks, CRC Designer, Flow Builder (``flows``), Flow Execution (``session``) —
+opens exactly that family's home through the top-menu folder entry, and the
+Reports dialog through its title-row chip (LLR-139.1, LLR-148.1/148.2; since
+CI-green inc-3 no window header mounts a chip, R-NAV-N1.14). This module is
+the headless half of both:
 
 - :func:`open_folder_in_file_manager` — THE cross-platform open seam
   (LLR-139.3): the shipped ``action_open_workarea`` idiom
@@ -179,7 +180,9 @@ def open_folder_in_file_manager(
 
     Data Flow:
         - ``folder_opener_for_platform()`` → ``subprocess.Popen([opener,
-          str(path)])`` (argv list only — never a bare string on POSIX).
+          str(path)], stdin/stdout/stderr=DEVNULL)`` (argv list only — never a
+          bare string on POSIX; the child writes nothing to the terminal under
+          the TUI, R-CHIP-001.21).
         - Any exception from ``Popen`` is caught and named on the status
           line — 0 escapes (the error boundary is part of the seam).
 
@@ -187,11 +190,16 @@ def open_folder_in_file_manager(
         Uses:
             - folder_opener_for_platform / subprocess.Popen
         Used by:
-            - s19_app.tui.open_folder_chip.OpenFolderChip (the four chips)
+            - s19_app.tui.open_folder_chip.open_chip_target (folder entry, Reports chip)
             - s19_app.tui.app.S19TuiApp.action_open_workarea (the o-key)
     """
     try:
-        subprocess.Popen([folder_opener_for_platform(), str(path)])
+        subprocess.Popen(
+            [folder_opener_for_platform(), str(path)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
     except Exception as exc:
         if set_status is not None:
             set_status(f"Failed to open {label}: {exc}")
@@ -350,8 +358,8 @@ def resolve_chip_target(
         window's artifact family (LLR-139.1), through
         ``project_gather_service.scoped_home_target``'s one ruling and no
         second-guessing. The Reports family resolves to the project's
-        ``reports/`` dir and to ``None`` without a project (its chip is the
-        disabled limb, LLR-139.2).
+        ``reports/`` dir and to ``None`` without a project (the entry is then
+        dimmed and a press answers with the no-project toast, R-CHIP-001.16).
 
     Args:
         project_dir (Optional[Path]): The active project's directory, or

@@ -164,10 +164,12 @@ archive folder        .dev-flow/design/archive/
 local identity        A match of a form of _REDACTION_PATTERNS of
                       tests/test_suite_hygiene.py (home path, user-profile path, pytest
                       account folder, junit hostname, user@host prompt, UNC host path, LAN
-                      address), an account or host name of the machine running the suite,
-                      or a drive-letter path into a synced cloud folder
-                      (<letter>:/My Drive/, either slash, any case). A sample path such
-                      as C:\work\flash\app_v2.s19 is none of these.
+                      address), an account or host name listed by sha256 digest in the
+                      private-token list of tests/test_no_private_tokens.py (nothing is
+                      read from the machine running the suite), or a drive-letter path
+                      into a synced cloud folder (<letter>:/My Drive/, either slash, any
+                      case). A sample path such as C:\work\flash\app_v2.s19 is none of
+                      these.
 EXEMPT                Lines the retired-folder rows skip (file · line text):
   X-1  .gitignore                  /prototypes/
   X-2  AT-TC-REGISTRY.jsonl        line 1, "not_scanned": [
@@ -300,6 +302,36 @@ removed file    A file the tree holds no longer (it stays in git history):
                  citation, `<path><TAB><class>` for a whole file.
   exclusion list A text file, one repository-relative path or glob per line with `/` separators (a leading `./` is
                  dropped, `\` reads as `/`), `#` comments allowed.
+```
+
+#### CTX-SUITE · CI shards, records and same-verdict terms (S0.14b; S15.10g R-HYG.7 … .10)
+
+```text
+shard line          The line S19_TEST_SHARD: <index>/<count>.
+private-token list  The sha256 digests and lengths of the operator's accounts, host names
+                    and LAN addresses in the repository's private-token law
+                    (tests/test_no_private_tokens.py); a token itself is never written.
+display variables   DISPLAY and WAYLAND_DISPLAY.
+headless clipboard  The clipboard tests of the batch-103 core and copy-views files that
+tests               drive the Linux path with no display.
+clipboard workflow  The GitHub workflow that runs the OS clipboard tests on a Windows
+                    runner.
+records folder      The .dev-flow folder of the repository and everything under it that
+                    git tracks.
+operator account    An account listed by sha256 digest and length in the private-token
+                    list (the operator's local, Windows and runner accounts; the token is
+                    never written), and the account of batch-100's WSL runs, whose bare
+                    name is the owner's public handle and so only its path forms.
+operator name       A word that is a token of the private-token list, in any letter case;
+                    nothing is read from the machine that runs the check.
+home path           /home/<a>, /Users/<a>, \Users\<a> and \home\<a> (the Linux, macOS,
+                    Windows and WSL-share spellings) of an operator account <a>.
+dialog census       The set of modal screen classes of the package, each with the
+                    functions that open it (R-DLG.14).
+safe-text census    The set of product modules that import the safe-text scrubber from the
+                    shared utilities module.
+hue census          The six-digit hex colour literals of the package source, each a hue
+                    claimant (a foreground cue) or an exclusion with a reason.
 ```
 
 ### Requirements
@@ -688,15 +720,15 @@ R-DOC-ARCHIVE.2 (keep in the architecture archive each line that batch-101 Inc 1
 | R-TST.6 | U | The system shall not treat as a timing arm a test whose clock interval no ordering assert reads. |
 | R-TST.7 | U | The system shall give in its test conventions the release gate as the parallel lane `pytest -n 8 -m "not serial_timing"` followed by the serial lane `pytest -m serial_timing`, both on the LAN Linux host. |
 | R-TST.9 | When | When the release gate runs on the LAN Linux host, the system shall finish both lanes within 75 min of wall time in total. |
-| R-TST.10 | When | When a pull request runs the CI workflow, the system shall run `pytest -v -rs -n auto -m "not slow and not serial_timing"` and then `pytest -q -rs -m "serial_timing and not slow"` in that workflow. |
-| R-TST.11 | When | When a push runs the CI workflow, the system shall run `pytest -v -rs -n auto -m "not serial_timing"` and then `pytest -q -rs -m "serial_timing and not slow"` in that workflow. |
-| R-TST.12 | If | If the first lane of a CI run fails, then the system shall still run the serial lane of that CI run and mark the job failed. |
+| R-TST.10 | When | When a pull request runs the CI workflow, the system shall run `pytest -v -rs -n auto -m "not slow and not serial_timing"` and then `pytest -q -rs -m "serial_timing and not slow"` in each of the 4 shard jobs of `tui-ci`. |
+| R-TST.11 | When | When a push runs the CI workflow, the system shall run `pytest -v -rs -n auto -m "not serial_timing"` and then `pytest -q -rs -m "serial_timing and not slow"` in each of the 4 shard jobs of `tui-ci`. |
+| R-TST.12 | If | If lane 1 of a `tui-ci` shard job fails or reaches its time limit, then the system shall still run the serial lane of that shard job and mark the job failed. |
 | R-TST.13 | U | The system shall check out the repository with its full history in the `tui-ci` job of its CI workflow. |
 | R-TST.14 | When | When the CI workflow runs, the system shall run the 6 history arms without skipping them. |
-| R-TST.15 | U | The system shall stop lane 1 of its CI workflow at the lane's time limit: 220 minutes on a push, 120 minutes on a pull request. |
-| R-TST.16 | U | The system shall stop the `tui-ci` job of its CI workflow after 300 minutes. |
+| R-TST.15 | U | The system shall stop lane 1 of each `tui-ci` shard job after 120 minutes on a push and after 120 minutes on a pull request. |
+| R-TST.16 | U | The system shall stop each `tui-ci` shard job after 300 minutes. |
 | R-TST.17 | If | If lane 1 of a push run reaches its time limit, then the system shall still run lane 2 of that run. |
-| R-TST.18 | U | The system shall install pytest-xdist 3.8.0 in the `tui-ci` job of its CI workflow. |
+| R-TST.18 | U | The system shall install pytest-xdist 3.8.0 in each `tui-ci` shard job. |
 | R-TST.19 | When | When a push runs the CI workflow, the system shall run `pytest -q -rs -m "slow and serial_timing"` in the `tui-ci-heavy` job of that workflow. |
 | R-TST.26 | U | The system shall stop the `tui-ci-heavy` job of its CI workflow after 123 minutes. |
 | R-TST.20 | U | The system shall bound the wait of each shared wait helper by the wall clock, 60 s by default. |
@@ -761,6 +793,29 @@ R-DOC-ARCHIVE.2 (keep in the architecture archive each line that batch-101 Inc 1
 | R-TST.201 | U | The system shall keep the address-origin tool `tools/address_origin.py` to the contract its docstrings state. |
 | R-TST.202 | When | When the generator `tests/fixtures/synth/generate.py` writes the synthetic corpus, the system shall give the corpus the same bytes on every run, at least one file of each coverage class and the Intel HEX extents its manifest pins. |
 | R-TST.203 | If | If a report golden would keep a host path after canonicalisation, or the AT-B77-02 fixture would hold runs of equal length or a gap, then the system shall fail the guard of that oracle. |
+
+#### S0.14b · Test suite: CI shards, the compile gate and the same verdict on any machine (CTX-SUITE; batch 2026-12-12-ci-green)
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-TST.204 | U | The system shall run the `tui-ci` job as exactly 4 shard jobs, with shard indices 0, 1, 2 and 3 and fail-fast disabled. |
+| R-TST.205 | While | While the repository's own test session runs with the shard setting `<index>/<count>`, the system shall run exactly the collected tests whose CRC-32 of the UTF-8 test id, modulo `<count>`, equals `<index>`. |
+| R-TST.206 | While | While a test session runs with no shard setting, the system shall run every collected test. |
+| R-TST.207 | If | If the shard setting is empty, longer than 16 characters, holds a control character, or is not two ASCII decimal integers `<index>/<count>` with 0 <= index < count <= 64, then the system shall stop the session before any test runs, with or without parallel workers, with the text `S19_TEST_SHARD must be <index>/<count> with 0 <= index < count <= 64, got <value>`, where `<value>` is the setting as a quoted, backslash-escaped Python string literal. |
+| R-TST.208 | When | When a `tui-ci` shard job or the `tui-ci-heavy` job has installed its dependencies, the system shall force-compile every Python file under `s19_app` and `tests` with the job's Python 3.11 interpreter and fail the job on any syntax error before its first test lane starts. |
+| R-TST.209 | When | When a `tui-ci` shard job runs a test lane, the system shall give that lane the shard setting `<matrix index>/4` through the environment, never through the run line. |
+| R-TST.210 | While | While a test session whose root directory is not the repository root runs, the system shall run every collected test whatever valid shard setting it has. |
+| R-TST.211 | U | The system shall stop the serial lane of each `tui-ci` shard job after 45 minutes on a push and after 45 minutes on a pull request. |
+| R-TST.212 | While | While a test session runs with a valid shard setting, the system shall print the header line `S19_TEST_SHARD: <index>/<count>` before the first test result, with or without parallel workers. |
+| R-TST.213 | When | When pytest runs from the repository root with no path argument, the system shall collect tests only from the `tests` folder. |
+| R-TST.214 | If | If the compile step of a `tui-ci` shard job fails, then the system shall start neither test lane of that shard job. |
+| R-TST.215 | U | The system shall stop the OS clipboard test step of the clipboard workflow after 65 minutes. |
+| R-TST.216 | U | The system shall stop the clipboard workflow job after 80 minutes. |
+| R-TST.217 | If | If a timing arm that holds a load worker fails, then the system shall release that worker before the arm ends. |
+| R-TST.218 | U | The system shall give the redaction gate test the same verdict whatever the home folder, login account and host name of the machine that runs the suite. |
+| R-TST.219 | U | The system shall give the archive identity scan the same verdict whatever the home folder, login account and host name of the machine that runs the suite. |
+| R-TST.220 | U | The system shall give the headless clipboard tests the same verdict with the display variables set or unset in the environment that runs the suite. |
+| R-TST.221 | U | The system shall give the flow report path test the same verdict whatever the home folder and login account of the machine that runs the suite. |
 
 #### S0.15 · The old→new id map (CTX-IDMAP; from batch 2026-11-20-cleanup I0)
 
@@ -3005,8 +3060,8 @@ session action   As S6 CTX-BUSY.
 #### CTX-WORKSPACE · The Workspace screen (S5.6 … S5.8)
 
 ```text
-Workspace        Header ("Workspace" and a ? chip), the memory strip (S4), the loaded
-                 panel, and three panes:
+Workspace        The memory strip (S4), the loaded panel, and three panes; its help is the
+                 help entry of the top menu bar:
   left           "Workspace" — Load project (p) button, Workarea Files list,
                  Data Sections list
   middle         "Hex View" — search and go-to boxes, the main hex view (S4)
@@ -3198,9 +3253,14 @@ R-TUI-029.5 (keep the left pane visible with no file loaded) is retired: the Loa
 
 ```text
 CTX-CHIPS  Open-folder chips
-  chip           A 📂 button in a window header that opens one folder in the
-                 system file manager (explorer on Windows, open on macOS,
-                 xdg-open elsewhere).
+  chip           The folder entry of the top menu bar while a chip window is
+                 active, or the folder button in the title row of the Reports
+                 dialog; it opens one folder in the system file manager
+                 (explorer on Windows, open on macOS, xdg-open elsewhere).
+  chip window    A main window that has a folder entry: Patch Editor, Check
+                 Editor, Checks, CRC Designer, Flow Builder, Flow Execution (6).
+  folder entry   The button at the right end of the top menu bar that opens the
+                 chip target of the active chip window.
   chip target    Patch Editor:   <project>/patches/, else workarea/patches/
                  Checks:         <project>/checks/,  else workarea/patches/
                  CRC Designer:   <project>/templates/, else .s19tool/templates/
@@ -3211,24 +3271,40 @@ CTX-CHIPS  Open-folder chips
                  the table above gives (patches, checks, templates, reports,
                  flows).
   chip root      The project folder; with no project, .s19tool/.
+  entry name     Open <chip folder>/ ; Open session for Flow Execution.
+  label          (the status of R-CHIP-001.5) The folder glyph U+1F4C2, one
+                 space, then the entry name.
+  chip toast     The toast of R-CHIP-001.9, R-CHIP-001.10, R-CHIP-001.16 or
+                 R-CHIP-001.18; its text is never cut to the terminal width.
 ```
 
 | Id | Form | Requirement |
 |---|---|---|
-| R-CHIP-001.1 | U | The system shall label each chip other than the Flow Execution chip `📂 Open <chip folder>/`. |
-| R-CHIP-001.2 | U | The system shall label the Flow Execution chip `📂 Open session`. |
-| R-CHIP-001.3 | When | When the operator presses an enabled chip, the system shall open its chip target in the system file manager. |
-| R-CHIP-001.4 | While | While a chip has no chip target, the system shall show the chip disabled. |
-| R-CHIP-001.5 | When | When a chip becomes disabled, the system shall show the status `<label>: no active project — load a project first.` |
+| R-CHIP-001.1 | While | While the terminal is at least 100 columns wide, the system shall label the folder entry of each chip window other than Flow Execution `Open <chip folder>/`. |
+| R-CHIP-001.2 | While | While the terminal is at least 100 columns wide, the system shall label the folder entry of Flow Execution `Open session`. |
+| R-CHIP-001.3 | When | When the operator presses a chip that has a chip target, the system shall open its chip target in the system file manager. |
+| R-CHIP-001.4 | While | While a chip has no chip target, the system shall show the chip dimmed. |
+| R-CHIP-001.5 | When | When a project is closed, the system shall show the status `<label>: no active project — load a project first.` for the Flow Builder chip and for the Flow Execution chip. |
 | R-CHIP-001.6 | While | While a project is open and the target of a chip other than the Flow Execution chip does not exist, the system shall show the chip dimmed with the tooltip `folder does not exist yet`. |
 | R-CHIP-001.12 | While | While no project is open and a chip's target does not exist, the system shall show the chip dimmed with the tooltip `no project — files are in the common folders`. |
 | R-CHIP-001.13 | While | While the Flow Execution chip's target does not exist, the system shall show the chip dimmed with the tooltip `project folder is missing`. |
-| R-CHIP-001.14 | While | While a chip has no chip target, the system shall show the tooltip `no project — files are in the common folders` on the disabled chip. |
+| R-CHIP-001.14 | While | While a chip has no chip target, the system shall show the tooltip `Load or save a project to open its folder` on the chip. |
 | R-CHIP-001.7 | When | When the operator presses a chip other than the Flow Execution chip whose chip target does not exist, the system shall create the chip target before opening it. |
 | R-CHIP-001.8 | If | If the system cannot create a chip target, then the system shall show the status `Failed to create folder: <reason>`. |
-| R-CHIP-001.9 | If | If a chip target is not a folder, has a link on its path, or resolves outside the chip root, then the system shall refuse to open it with the status `Refused to open <target>: not a real folder inside <chip root name>/`. |
-| R-CHIP-001.10 | When | When the system opens a chip target, the system shall show the status `Opened folder: <path>`. |
+| R-CHIP-001.9 | If | If a chip target is not a folder, has a link on its path, or resolves outside the chip root, then the system shall refuse to open it with the warning toast `Refused to open <target>: not a real folder inside <chip root name>/` as plain text. |
+| R-CHIP-001.10 | When | When the system opens a chip target, the system shall show the toast `Opened folder: <path>` as plain text. |
 | R-CHIP-001.11 | If | If the system file manager cannot be started, then the system shall show the status `Failed to open folder: <reason>`. |
+| R-CHIP-001.15 | When | When the operator clicks the folder entry of a chip window that has a chip target, the system shall start the system file manager exactly once. |
+| R-CHIP-001.16 | If | If the operator presses a chip that has no chip target, then the system shall show the warning toast `<entry name>: no active project — load a project first (p).` as plain text. |
+| R-CHIP-001.17 | When | When the operator runs the palette command `Open project folder` in an open project, the system shall open the Flow Execution chip target in the system file manager. |
+| R-CHIP-001.18 | If | If the operator runs the palette command `Open project folder` and no project is open, then the system shall show the warning toast `Open project folder: no active project — load a project first (p).` as plain text. |
+| R-CHIP-001.19 | When | When the system shows a chip toast, the system shall show the same text on the status line. |
+| R-CHIP-001.20 | U | The system shall list the command `Open project folder` in the command palette. |
+| R-CHIP-001.21 | When | When the system starts the system file manager, the system shall start it with its input, output and error streams detached from the terminal. |
+| R-CHIP-001.22 | When | When the system starts the system file manager for a chip target, the system shall give it the resolved path that the real-folder check accepted. |
+| R-CHIP-001.23 | If | If the existence check of a chip target raises a file-system error, then the system shall show the folder entry dimmed. |
+| R-CHIP-001.24 | If | If the operator presses a folder entry whose chip target cannot be checked, then the system shall show `Failed to create folder: <reason>` on the status line. |
+| R-CHIP-001.25 | If | If the text of a chip toast holds a control character, then the system shall remove each control character from the toast and from its status line. |
 
 #### S5.9 · Recent sources (CTX-RECENT; from batch-100 HLR-172)
 
@@ -3376,6 +3452,9 @@ CTX-LOADQ  The load question
 ```text
 window          One of the twelve rail windows below, or Split / Join / Export.
                 One window is shown at a time.
+main window     A window opened from the top menu: Workspace, A2L Explorer, MAC View,
+                Memory Map, Issues, Patch Editor, Check Editor, A2B Diff, Flow Builder,
+                Flow Execution, Checks, CRC Designer, Split / Join / Export (13).
 frame           Top to bottom, the same on every window:
   header        The title "Hex Edit Tool".
   palette       The command palette, hidden until Ctrl+K (S6.4).
@@ -3404,9 +3483,9 @@ wide, narrow    Wide: the terminal is 120 columns or more. Narrow: less than 120
 focus target    The widget a window gives the focus to:
   Workspace         Workarea Files list      Patch Editor     the editor panel
   A2L Explorer      tag table after a load   Check Editor     the editor panel
-                    or an unload; the ? chip
-                    (window_help_a2l) after
-                    a window switch
+                    or an unload;
+                    a2l_page_prev_button
+                    after a window switch
   MAC View          record table after a     A2B Diff         Compare button
                     load or an unload;
                     mac_page_prev_button
@@ -3416,6 +3495,7 @@ focus target    The widget a window gives the focus to:
   Issues Report     grouped issue list       Checks           grouped check list
   CRC Designer      the designer panel       Split/Join/Export  the range table
                 Each focus target takes the focus and is not a text box.
+focus column    The left border column of a panel.
 load completes  A file, A2L or project load installs what it read.
 load cancelled  The operator closes the Load dialog without a choice, or answers the
                 load question with Cancel (S5, S7).
@@ -4129,7 +4209,9 @@ help section    A title and numbered steps written for one window.
                 Split / Join / Export, Reports (the Reports dialog), and
                 Changes file notation (no window opens it).
                 No section: MAC View, Issues Report, A2B Diff.
-help chip       A "?" button beside a window's title, in the accent colour.
+help chip       A "?" button beside the title of the Reports dialog, in the accent colour.
+                A main window's help is the help entry of the top menu bar.
+help entry      The button of the top menu bar labelled ? Help (? below 100 columns).
 help window     A dialog:
                   <section title>
                   1. <step>
@@ -4431,9 +4513,9 @@ Where the help window's focus starts and how it closes: R-DLG.8, R-DLG.2, R-DLG.
 | Id | Form | Requirement |
 |---|---|---|
 | R-WHELP.1 | U | The system shall have a help section for every rail window, for Split / Join / Export and for the Reports dialog. |
-| R-WHELP.2 | U | The system shall show a help chip beside the title of every window that has a help section. |
-| R-WHELP.3 | U | The system shall show a help chip on the MAC View, the Issues Report and the A2B Diff. |
-| R-WHELP.4 | When | When the operator presses a help chip, the system shall open the help window of its window. |
+| R-WHELP.2 | U | The system shall show the help entry on the top menu bar on every main window. |
+| R-WHELP.4.1 | When | When the operator clicks the help entry of the top menu bar, the system shall open the help window of the active main window. |
+| R-WHELP.4.2 | When | When the operator presses the help chip of the Reports dialog, the system shall open the Reports help window. |
 | R-WHELP.5 | When | When the operator presses `?` outside a text box while the focus is in a window that has a help section, the system shall open that window's help window. |
 | R-WHELP.6 | When | When the operator presses `?` in the Reports dialog outside a text box, the system shall open the Reports help window. |
 | R-WHELP.7 | When | When the system opens a help window, the system shall show the section title, the steps numbered from 1 with no gap, and the key lines, as CTX-HELP shows. |
@@ -4455,7 +4537,10 @@ Where the help window's focus starts and how it closes: R-DLG.8, R-DLG.2, R-DLG.
 | R-WHELP.24 | U | The system shall state in the CRC Designer help section that coverage computes its CRCs over the ranges typed in Ranges. |
 | R-WHELP.25 | U | The system shall state in the Flow Builder help section that the CRC template field names the CRC config file a CRC block reads. |
 | R-WHELP.26 | U | The system shall state in the Flow Builder help section that a CRC block refuses a template the CRC Designer saves. |
+| R-WHELP.27 | U | The system shall give the Flow Builder's help section one `label — effect` line for the label `block #`. |
 | R-WHELP.15 | When | When the operator opens the Patch Editor's help window, the system shall include the steps of the Changes file notation section. |
+
+R-WHELP.3 (a help chip on the MAC View, the Issues Report and the A2B Diff) is retired into R-WHELP.2: the three windows are main windows (batch 2026-12-12-ci-green inc-3).
 
 #### S7.5 · The key bar (CTX-KEYBAR)
 
@@ -4981,9 +5066,9 @@ MAC load         A file load of a MAC file.
 #### CTX-CHECKS-SCREEN · The Checks screen (S9.3)
 
 ```text
-Checks screen    Header "Checks" with the ? chip and the 📂 Open checks/ chip (S5, S7);
-                 the aggregate line; the grouped list (border title "Checks",
-                 subtitle "grouped") beside the hex peek (border title "Hex Peek").
+Checks screen    Main window. Its folder entry Open checks/ and the help entry sit on the
+                 top menu bar (S5, S7). The aggregate line; the grouped list (border title
+                 "Checks", subtitle "grouped") beside the hex peek (border title "Hex Peek").
 aggregate line   Pass <p> / Fail <f> / Uncheck <u>  <8-cell bar, passed / all>
 group order      fail, uncheckable, pass.
 group header     <glyph> <LABEL>  (<count>)    LABEL: FAILED · UNCHECKABLE · PASSED
@@ -4995,8 +5080,8 @@ hex peek window  The 16-byte rows from 6 rows before the row that holds the entr
 #### CTX-CHECK-EDITOR · The Check Editor (S9.4)
 
 ```text
-Check Editor     Rail screen. Header "Check Editor" with the ? chip and the
-                 📂 Open checks/ chip. Left, "A2L PARAMETERS": Filter input, the
+Check Editor     Main window. Its folder entry Open checks/ and the help entry sit on
+                 the top menu bar. Left, "A2L PARAMETERS": Filter input, the
                  parameter ledger, the full-name line, Include parameter and Add list. Right,
                  "REPORT FIELDS": Fields, JSON and Addendum tabs. Below: the spec row
                  (Spec dropdown, Write as input), the action row (Validate,
@@ -5282,8 +5367,8 @@ With no file loaded the screen shows the empty state (S5 R-TUI-029.4).
 #### CTX-PE · The Patch Editor screen (S10.1)
 
 ```text
-Patch Editor    Rail screen. Header "Patch Editor" with the ? chip and the
-                📂 Open patches/ chip (S5, S7). Top to bottom: the identity ribbon;
+Patch Editor    Main window (top menu: Work). Its folder entry Open patches/ and the
+                help entry sit on the top menu bar (S5, S7). Top to bottom: the identity ribbon;
                 the filter row; the staging sheet; the landing pane; the file row;
                 the document row; the save-back prompt while it is shown; the legend.
 identity ribbon <file name> · <kind> for a file-backed document;
@@ -5416,32 +5501,34 @@ filter row       One terminal row above the sheet: the shared picker's filter in
                  `<n> of <m> shown`, Prev, `Page <p>/<q>`, Next, Include parameter, Add list. The
                  compact filter row paints Prev, Next and Include parameter `<`, `>` and `▽ Pick`.
 staging sheet    The window with border title `STAGING SHEET` and border subtitle
-                 `enter edit · ↑↓ row · arrays open the bench`. Top to bottom: the grid scroller
-                 (the header line, the header rule, the sheet rows of the row window, the expanded
-                 object under the selected row, and the horizontal scrollbar while the grid is
-                 wider than the view), then the formula bar on its last line, outside the scroller.
-view width       V = the visible content width of the grid scroller, in cells.
-grid             The header line, the header rule and the sheet rows, each G = 143 cells wide:
-                 the 2-cell mark column, then each column followed by its gutter `│`.
-grid widths      Parameter 26, Kind 10, Current 20, New 16, Unit 8, Limits 34, Δ 20, at every
-                 view width; a gutter is 1 cell; G = 2 + Σ(width + 1) = 143. Column starts:
-                 Parameter 2, Kind 29, Current 40, New 61, Unit 78, Limits 87, Δ 122; gutters at
-                 28, 39, 60, 77, 86, 121, 142. Widths and lengths are counted in terminal cells
-                 (a wide character such as `温` is 2 cells): a cell wider than its column shows
-                 the longest start that fits in the column's width − 1 cells, then one `…`, then
-                 spaces to the width.
+                 `enter edit · ↑↓ row · arrays open the bench`. Left to right: the left column
+                 (the header line, the header rule, the sheet rows of the row window and the
+                 expanded object under the selected row; no horizontal scrollbar) and the right
+                 pane (R-PE-V2.9, R-PE-V2.10). The formula bar is hidden (R-PE-V2.9).
+right pane       The live 4-base editor beside the sheet grid (R-PE-V2.9). Target identity: its
+                 first lines, the row name (with the cursor where of a bench row) and the
+                 address, type and formula line.
+view width       V = the content width of the left column's grid, in cells.
+grid             The header line, the header rule and the sheet rows, each G cells wide: the
+                 2-cell mark column, then each column followed by its gutter `│`.
+grid widths      The fitted grid widths for the view width V, columns Parameter, Kind, Current,
+                 New, Unit, Limits: a = max(40, V − 8); Kind = Unit = 5 when a < 52, else 6;
+                 r = max(30, a − Kind − Unit); Parameter = max(10, ⌊0.28 r⌋); Current = New =
+                 max(7, ⌊0.22 r⌋); Limits = max(6, r − Parameter − Current − New). No Δ column.
+                 A gutter is 1 cell; G = 2 + Σ(width + 1), and G = V for every V of 48 or more.
+                 Widths and lengths are counted in terminal cells (a wide character such as `温`
+                 is 2 cells): a cell wider than its column shows the longest start that fits in
+                 the column's width − 1 cells, then one `…`, then spaces to the width.
 header line      `  ` then each column's label, left-aligned and padded to its width, then `│`.
 header rule      `━━` then, per column, `━` × its width and `┿`.
-row window       The sheet rows painted. The grid body fills the grid scroller's height less its
-                 scrollbar row. visible = the grid body's height − 2 (the header line and the
+row window       The sheet rows painted. The grid body fills the grid's height.
+                 visible = the grid body's height − 2 (the header line and the
                  header rule); room = visible − 1 (the expanded object is cut to `room` lines, so
                  the selected row is always painted); need = 1 + its lines after the cut. The first
                  painted row `top` starts at row 0; when the selected row or the page changes, `top`
                  becomes the selected row if that row is above `top`, becomes selected + need −
                  visible if the selected row's last detail line would fall below the body, and else
                  stays. Rows top … top + visible − need are painted.
-scroll range     The grid scroller's horizontal position x, 0 … max(0, G − V). First view position:
-                 x = 0. Last view position: x = max(0, G − V).
 landing pane     The window with border title `LANDS IN`: tab chips Patch script, Inspector, JSON,
                  Checks over one pane.
   Patch script   The ledger (CTX-PE-LEDGER) with no border of its own.
@@ -5489,35 +5576,52 @@ value text       number: the decoded `text`. enum: `<stored> <entry text>` when 
                  Refused definition: `refused`. Fallback operations: `<n> values`, n the
                  definition's element count, or `--` when it gives none. A text row whose span is
                  longer than 4,096 bytes: `<n> B`, n the span's length, with no decode.
-Δ text           number, staged: `<signed Δ> staged`; number, pending: `<signed Δ> (<signed p>%)`,
-                 p = 100·Δ/(upper − lower) with one decimal while upper > lower, or `<signed Δ>`
-                 without both limits; Δ = new physical − current physical, written with the
-                 definition's display rule. enum: `<old stored> → <new stored>`. bit mask:
-                 `<signed field Δ>`. text: `<n> chars`, n = the span positions whose byte changes.
+new value        Of a row: the preview's decode while the row is pending, else its staged value.
+signed delta     New minus current physical value in the general format with at most 6
+                 significant digits (`+15.5`, `-23491`, `+0.022`, `+1e+300`), with `+` before a
+                 text that does not start with `-`; a zero delta, +0.0 or -0.0, is `+0`.
+signed percent   100 times the delta over (upper − lower), rounded to one decimal, then written
+                 the same way (`+8.2`).
+Delta line       number row: `Δ <signed delta> (<signed percent>% of range)` while both limits
+                 exist and are finite, the span upper − lower is a positive finite number and the
+                 percent is finite; else `Δ <signed delta>`. bit-mask row: `Δ <signed field
+                 delta>`, new stored field − current stored field. enum row: `Δ <current stored>
+                 → <new stored>`. text row: `Δ <n> chars`, n the characters that differ between
+                 the decoded current and new texts, each NUL-padded to the span, written with the
+                 count's noun (`1 char`, `3 chars`).
+Delta-line       Of a selected number, bit-mask, enum or text row, first match wins: (1) refused,
+precedence       the row is pending and its preview is a refusal: `✗ refused`; (2) nothing new,
+                 the row is neither staged nor pending: `Δ — nothing new on this row`; (3) no
+                 current value, the row has no decoded current value: `Δ n/a — no current
+                 value`; (4) current is NaN: `Δ n/a — current is NaN`; (5) not finite, the current
+                 value is infinite, the new value is not finite, or the delta of a finite pair
+                 overflows to infinity: `Δ n/a — not finite`; (6) the row's Delta line. A form
+                 applies only where no earlier form does.
 short number     |x| < 1000: x rounded to one decimal, a trailing `.0` dropped; else 3 significant
                  digits and `k`, `M` or `G`.
-limits cell      Exactly the Limits width, 34 cells: `<lower slot> <track> <upper slot>`.
-                 slot: 7 cells — the slot text's number right-aligned in the first 6 cells, its
-                 unit letter (`k`, `M` or `G` of the short number) in the 7th, else a space there.
-                 slot text: the short number of the limit when it is at most 6 cells, else its
-                 exponent form: one significant digit, `<d>e<exponent>`.
-                 track: 18 cells at offsets 8 … 25 of the cell: `├`, `─` × 16, `┤`; `●` at the
-                 current value, `◆` at the preview or staged value; a value below lower is `◀` on
-                 the left end, above upper `▶` on the right end; a value v in range sits on cell
-                 1 + round(pos × 15), kept within 1 … 16, pos = (v − lower)/(upper − lower),
-                 computed on halves (v/2 − lower/2)/(upper/2 − lower/2) only when upper − lower
-                 overflows, so a finite span always has a finite pos; a second mark on a taken cell
-                 moves one cell right, or one cell left from cell 16.
-                 enum: the stored values; bit mask: the field values.
-                 no-position form: both slots and the track `├`, `─` × 7, `?`, `─` × 8, `┤` with
-                 no `●`, `◆`, `◀` or `▶` (`?` at offset 16 of the limits cell) — while the current
-                 or the new value is not a finite number, or the pos of a value in range is not.
-                 It takes precedence over `◀` and `▶`.
-                 range form: both slots, the track's 18 cells blank but for `…` at its cell 8
-                 (offset 16 of the limits cell) — while upper is not greater than lower, while a
-                 limit is not finite, and on bench rows.
-                 no-limits form: 34 cells blank but for `-` at offset 16 — no lower or no upper
-                 limit (text rows, refused rows, an array without limits).
+limits cell      The Limits cell of width w (the Limits width): slot s = 4 cells while w < 20,
+                 5 while w < 26, else 6; track t = w − 2s − 2 cells.
+                 slot text: the limit's short number right-aligned in its slot, or its exponent
+                 form when the short number is wider than s; exponent form: one significant
+                 digit, `<d>e<exponent>`.
+                 track form, while w ≥ 15 and both limits are finite with upper greater than
+                 lower: lower slot, a space, the track, a space, upper slot. The track is `├`,
+                 `─` repeated, `┤`; `●` at the current value and `◆` at the new value; a value v
+                 in range on cell min(t − 2, max(1, 1 + round(pos × (t − 3)))), pos =
+                 (v − lower)/(upper − lower), computed on halves (v/2 − lower/2)/(upper/2 −
+                 lower/2) only when upper − lower overflows; a value below lower `◀` on cell 0,
+                 above upper `▶` on cell t − 1; a second mark on a taken cell one cell right (one
+                 left from cell t − 2). enum: the stored values; bit mask: the field values.
+                 no-position form: the track form's slots around the track `├`, `─` repeated,
+                 `?` on cell ⌊(t − 1) / 2⌋, `┤`, with no `●`, `◆`, `◀` or `▶`.
+                 compact form (the range form of a sheet row): `<short lower>…<short upper>`,
+                 left-aligned and cut to w cells, while w < 15, while upper is not greater than
+                 lower, or while a limit is not finite.
+                 no-limits form: w cells blank but `-` at offset ⌊(w − 1) / 2⌋ — no lower or no
+                 upper limit (text rows, refused rows, an array without limits).
+                 bench range form: `<short lower> … <short upper>` while both limits exist and
+                 are finite; bench no-limits form: `-` at offset 0 otherwise, a limit that is
+                 not finite included; each cut to w cells, then padded with spaces.
 mark             Cell 1: `▶` on the selected row, else space. Cell 2: `●` staged, else `◆` pending,
                  else space.
 definition line  `└ <conversion> <formula> · <datatype> <format> <order>[ · <record layout>] · 0x<address> · <n> B`;
@@ -5592,9 +5696,9 @@ sheet styles     The style of each element the sheet paints; the table under thi
 | rule | header rule `━` `┿`, gutters `│`, nibble and hex-grid guides `│`, card frame, the bar `┊`, `└` | HILITE #91abec | the glyphs |
 | selected | the selected row's ground; `▶` | ground #1c2547; `▶` bold HILITE | `▶` and the bold name |
 | zebra | the ground of every second painted row (odd page position) | DEPTH_ODD_ROW #131a2c | none needed (decoration) |
-| staged | New and Δ of a staged row that is not pending; the mark's `●`; the track's `◆` | bold GREEN #54efae | `●` in the mark; Δ ends `staged` |
-| pending | New and Δ of a pending row (an encode with a notice included); the mark's `◆`; the track's `◆` | the pending style | `◆` in the mark |
-| refused | New and Δ of a pending row whose preview is a refusal | bold RED #fd8383 | `✗ refused` in Δ |
+| staged | New of a staged row that is not pending and its pane Delta lines; the mark's `●`; the track's `◆` | bold GREEN #54efae | `●` in the mark and the pane verdict `● staged in patch script` |
+| pending | New of a pending row (an encode with a notice included) and its pane Delta lines; the mark's `◆`; the track's `◆` | the pending style | `◆` in the mark |
+| refused | New of a pending row whose preview is a refusal and its pane Delta line | bold RED #fd8383 | `✗ refused` as the pane Delta line |
 | current marker | the track's `●` | bold VALUE | `●` |
 | in limits / notice / refused tail | `✓ in limits`, `▲ <notice>`, `✗ <message>` of the formula tail | GREEN / YELLOW / RED | `✓` / `▲` / `✗` |
 | after bytes | the after bytes of the formula tail's `<before> → <after>` | the pending style without underline | `→` |
@@ -5708,7 +5812,7 @@ op line         `<name><where> op = <input> <unit>  <tool label> on <k> <pts | c
                 ` ✗ <message>` for a refusal; cut at the bar's right edge with one `…`.
 array row cells Kind: map `<kind word> <nx>x<ny>`, else the kind word.
                 Current: the summary strip, then ` <element count>`; strip width = the Current
-                width (20) − 1 − the count's width − 1. chart: one block per sampled point
+                width of the grid as painted − 1 − the count's width − 1. chart: one block per sampled point
                 (every k-th, k = ⌈n / strip width⌉) at level 1 + round(t × 6) of `▁▂▃▄▅▆▇`
                 (t = (v − lo)/(hi − lo) over the finite values, 0 when lo = hi; a point that is
                 not finite: a space); grid: one block per sampled grid column at the level of
@@ -5716,11 +5820,37 @@ array row cells Kind: map `<kind word> <nx>x<ny>`, else the kind word.
                 style with no ground. A row not yet summarised: `… <count>`; more than 4,096
                 elements not decoded: `<count> values`.
                 New: `<k> pts` / `<k> cells`, k = the cells whose shown value text differs from the
-                current one; `·` when k = 0. Δ: `max |Δ| <short number>` over those cells whose current
-                and shown values are finite (none: `max |Δ| -`), then ` staged` when no bench edit
-                is pending; `✗ refused` after a refused preview.
-                Limits: the range form of CTX-PE-DEF; the no-limits form without both limits.
+                current one; `·` when k = 0. The Δ of a bench row is the summary line of the right
+                pane (R-PE-BENCH.16.4 … .16.7), its value `n/a` when no pair is finite.
+                Limits: the bench range form of CTX-PE-DEF; its bench no-limits form otherwise.
 summary limit   4,096 elements.
+cell number     Of x: `0` while x is 0 or -0.0; x in the general format with 3 significant digits
+                while 0 < |x| < 1 (`0.04`, `0.022`, `0.0013`, `1e-05`); else the short number of
+                CTX-PE-DEF (`24.7`, `1.20k`, `24.7k`).
+new value of    The number its bench-edit text parses to while the bench edit holds the cell, else
+a cell          its decoded staged value while the row is staged.
+changed cell    A cell with a new value that differs from its current value as a decoded number (NaN
+                equal to NaN) or whose new bytes differ from its current bytes. The cursor-cell line
+                and the summary line count changes the same way.
+number text     The number grammar the encoder accepts (R-A2L-DEF.40): ASCII digits with an
+                optional point and exponent, after spaces are trimmed; `nan`, `inf`, `_`, `,`,
+                hexadecimal and other digit scripts are not number texts.
+cursor-cell     `Δ cell <where> <current> → <new>  <signed delta>` (two spaces before the signed
+line            delta, the signed delta of CTX-PE-DEF); <where>: the where of the cursor cell
+                alone; <current> and <new>: cell numbers.
+cursor-cell     Of a bench row, first match wins: (1) refused, the cursor cell's edit text is not a
+precedence      number text: `Δ cell <where> ✗ refused`; (2) nothing new, the cursor cell is not a
+                changed cell: `Δ cell <where> unchanged`; (3) no current value, the cursor element
+                lies outside the image or is a text element: `Δ cell <where> n/a — no current
+                value`; (4) current is NaN: `Δ cell <where> n/a — current is NaN`; (5) not finite,
+                the cursor cell's current value is infinite, its new value is not finite, or their
+                delta overflows to infinity: `Δ cell <where> n/a — not finite`; (6) the cursor-cell
+                line.
+summary line    `max |Δ| <value> · <n> staged` or `max |Δ| <value> · <n> pending`. <n>: the changed
+                cells, those of the bench edit while a bench edit exists, else those of the staged
+                values. <value>: the cell number of the greatest absolute difference over the
+                changed cells whose current and new values are both finite, or `n/a` when no
+                changed cell has such a pair.
 status echo     A name, an element name or an operand in a status message: at most its first 256
                 characters, each control character of CTX-PE-DEF plain text as U+FFFD, then `…` when
                 longer (CTX-PE-DEF name echo).
@@ -5747,8 +5877,9 @@ busy name       The status echo of the job's row name, cut so the busy title fit
                 B = the characters the top border shows for its title, F = the busy title's length
                 without the name. A title still wider than B is cropped at its right end by the border.
 busy cue        The busy border and the busy title together.
-idle look       The window's border and title with no busy cue: the border of the stylesheet (`round`,
-                the rule colour; the accent while the focus is within) and the title `STAGING SHEET`.
+idle look       The window's border and title with no busy cue: the border of the stylesheet (`round`
+                in the rule colour; `heavy` in the accent while the focus is within, R-U1.10) and the
+                title `STAGING SHEET`.
 grace           0.2 s of pending time: a busy job shows its cue only once its pending time reaches it.
 write and       The UI-thread part of a record stage after its encode: the guarded write
 refresh         (R-PE-BENCH.70 … .83) and the refresh of the ledger, the JSON view, the staging sheet
@@ -5780,6 +5911,8 @@ refresh         (R-PE-BENCH.70 … .83) and the refresh of the ledger, the JSON 
 | R-PE.3 | While | While the document is a draft, the system shall show `draft · <kind>` in the identity ribbon. |
 | R-PE.4 | If | If the file name is wider than the ribbon, then the system shall show one `…` and the end of the name that fits. |
 | R-PE.5 | U | The system shall show file names, entry values, findings, the JSON view and the paste buffer in the Patch Editor as plain text, never as markup. |
+| R-PE.113 | U | The system shall apply the sheet-body focus style to no widget but the Patch Editor's sheet body. |
+| R-PE.114 | U | The system shall build every widget whose id an unscoped Patch id selector of the stylesheet names in one product class alone. |
 
 #### S10.2 · Choosing and loading a document (CTX-PE-DOC)
 
@@ -5968,7 +6101,7 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 
 | Id | Form | Requirement |
 |---|---|---|
-| R-PE-DEF.1.1 | While | While no bench is shown, the system shall give the landing pane 9 rows and the staging sheet every row that the other shown regions leave. |
+| R-PE-DEF.1.1 | While | While the Patch script tab is shown, the system shall give the landing pane 6 rows and the staging sheet every row that the other shown regions leave. |
 | R-PE-DEF.1.2 | While | While a bench is shown, the system shall give the landing pane 6 rows. |
 | R-PE-DEF.2 | U | The system shall show the picker's filter, status, Prev, page label, Next, Include parameter and Add list in the filter row. |
 | R-PE-DEF.3 | U | The system shall show the `Use parameter` row and its status line in the Inspector tab, under the entry form. |
@@ -5991,9 +6124,10 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 | R-PE-DEF.23 | While | While a row is staged, the system shall show `●` in its mark column and its staged value text in its New column. |
 | R-PE-DEF.24 | While | While a row is pending with an encodable preview, the system shall show `◆` in its mark column and the preview's value text in its New column. |
 | R-PE-DEF.25 | If | If a pending row's preview is a refusal, then the system shall show its formula text, clipped to the New column, in its New column. |
-| R-PE-DEF.26 | U | The system shall show each staged or pending row's Δ text of CTX-PE-DEF in its Δ column. |
-| R-PE-DEF.27 | If | If a pending row's preview is a refusal, then the system shall show `✗ refused` in its Δ column. |
-| R-PE-DEF.28 | While | While a row is neither staged nor pending, the system shall show `·` in its New column and an empty Δ column. |
+| R-PE-DEF.26 | While | While the selected row is a staged or pending number, bit-mask, enum or text row and no earlier form of the Delta-line precedence applies, the system shall show its Delta line of CTX-PE-DEF in the right pane. |
+| R-PE-DEF.27 | If | If the selected row is pending and its preview is a refusal, then the system shall show the Delta line `✗ refused`. |
+| R-PE-DEF.28.1 | While | While a row is neither staged nor pending, the system shall show `·` in its New column. |
+| R-PE-DEF.28.2 | While | While the selected number, bit-mask, enum or text row is neither staged nor pending, the system shall show the Delta line `Δ — nothing new on this row`. |
 | R-PE-DEF.30 | While | While a row is selected, the system shall show its detail lines under it and no detail line under any other row. |
 | R-PE-DEF.31 | U | The system shall start the selected row's detail with its definition line of CTX-PE-DEF. |
 | R-PE-DEF.32 | If | If the selected row's definition carries a refusal, then the system shall show its refusal message as the detail line `└ <message>`. |
@@ -6027,14 +6161,14 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 | R-PE-DEF.62 | When | When the document changes, the system shall repaint every row's staged state from the staged overlay. |
 | R-PE-DEF.63 | If | If no A2L is loaded when a stage acts, then the system shall refuse the stage with the status `Patch Editor: no A2L is loaded — nothing staged.` |
 | R-PE-DEF.64 | When | When a stage acts, the system shall describe the row's parameter again with the A2L loaded at that moment. |
-| R-PE-DEF.70 | U | The system shall paint every name, unit, value text, enum text, default text, notice, refusal message and formula text in the staging sheet as plain text. |
+| R-PE-DEF.70 | U | The system shall paint every name, unit, value text, enum text, default text, notice, refusal message and formula text in the staging sheet as plain text, cut with `…` where it is wider than its fitted column. |
 | R-PE-DEF.71 | U | The system shall replace every control character of CTX-PE-DEF plain text by U+FFFD in every text the staging sheet paints. |
 | R-PE-DEF.72 | U | The system shall write a name in an Inc 8 status message as its name echo of CTX-PE-DEF. |
 | R-PE-DEF.73 | U | The system shall show every status message of the Patch Editor's stage as plain text. |
 | R-PE-DEF.74 | U | The system shall give the staging sheet window at least 12 rows. |
 | R-PE-DEF.75 | U | The system shall show `<n> values`, n the definition's element count, in the Current column of each row with the fallback operations. |
 | R-PE-DEF.76 | If | If a row's upper limit is not greater than its lower limit, then the system shall show its limits cell in the range form of CTX-PE-DEF. |
-| R-PE-DEF.77 | If | If a row's upper limit is not greater than its lower limit, then the system shall show its pending Δ text without the percent. |
+| R-PE-DEF.77 | If | If the selected row's Delta line is a number row's delta and a limit is missing or not finite, its span upper minus lower is not a positive finite number or its percent is not finite, then the system shall show the Delta line without the percent part. |
 | R-PE-DEF.78 | While | While the selected row has no editor, the system shall keep the formula input empty. |
 | R-PE-DEF.79 | If | If a text row's span is longer than 64 bytes, then the system shall show the line `… <n> more B` after its fourth text row, n = the span's length − 64. |
 | R-PE-DEF.80 | If | If a text that the system writes into the formula input is longer than 4,096 characters, then the system shall write its first 4,096 characters. |
@@ -6042,27 +6176,25 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 | R-PE-DEF.82 | When | When a formula-bar stage writes the document, the system shall clear the staged row's pending formula text. |
 | R-PE-DEF.83 | U | The system shall describe the Patch Editor in its help section's first step as the filter row, the STAGING SHEET and LANDS IN with the Patch script, Inspector, JSON and Checks tabs. |
 | R-PE-DEF.84 | U | The system shall give the Patch Editor's help section a `Patch script — <effect>` line that names the ledger of the document's entries. |
-| R-PE-DEF.85 | U | The system shall state in the Patch Editor's help section that in the staging sheet ↑ and ↓ select a row, Enter moves to the formula input, ← and → choose an enum entry, Home and End scroll the grid to its first and last columns, and Escape returns from the formula input to the sheet. |
+| R-PE-DEF.85 | U | The system shall state in the Patch Editor's help section that in the staging sheet ↑ and ↓ select a row, Enter moves to the formula input, ← and → choose an enum entry, and Escape returns from the formula input to the sheet. |
 | R-PE-DEF.86 | U | The system shall give the Patch Editor's help section one `label — effect` line for each formula label `new =`, `field =` and `text =`. |
 | R-PE-DEF.87 | U | The system shall state in the Patch Editor's help section that Use parameter, on the Inspector tab, uses the staging sheet's selected row. |
 | R-PE-DEF.88 | If | If a text row's span is longer than 4,096 bytes, then the system shall show `<n> B`, n the span's length, in its Current column. |
-| R-PE-DEF.89 | U | The system shall give the sheet's columns the grid widths of CTX-PE-DEF at every view width. |
+| R-PE-DEF.89 | U | The system shall give the sheet's columns the fitted grid widths of CTX-PE-DEF for the view width. |
 | R-PE-DEF.90 | U | The system shall paint a `│` gutter after each column of every sheet row. |
 | R-PE-DEF.91 | U | The system shall show the header rule of CTX-PE-DEF on the line under the header line. |
-| R-PE-DEF.92 | While | While the grid is wider than the view width, the system shall show a horizontal scrollbar under the sheet rows. |
-| R-PE-DEF.93 | While | While the grid is not wider than the view width, the system shall show no horizontal scrollbar. |
-| R-PE-DEF.94 | When | When the operator presses Home or End while the staging sheet's body holds the focus, the system shall scroll the grid to its first or last view position of CTX-PE-DEF. |
+| R-PE-DEF.93 | While | While the view width is 48 or more, the system shall show no horizontal scrollbar under the sheet rows. |
 | R-PE-DEF.95 | U | The system shall paint the formula bar no wider than the staging sheet. |
 | R-PE-DEF.96 | If | If a sheet cell's text is wider than its column, then the system shall show the longest start of it that fits in the column's width − 1 cells, then `…`. |
 | R-PE-DEF.97 | U | The system shall paint each element of the staging sheet that the sheet styles of CTX-PE-DEF name in its style. |
-| R-PE-DEF.98 | While | While a row is staged and not pending, the system shall paint its New and Δ cells, its mark's `●` and its track's `◆` in the staged style. |
-| R-PE-DEF.99 | While | While a row is pending, the system shall paint its New and Δ cells, its mark's `◆` and its track's `◆` in the pending style. |
-| R-PE-DEF.100 | If | If a pending row's preview is a refusal, then the system shall paint its New and Δ cells in the refused style. |
+| R-PE-DEF.98 | While | While a row is staged and not pending, the system shall paint its New cell, its mark's `●`, its track's new-value mark and its pane Delta lines in the staged style. |
+| R-PE-DEF.99 | While | While a row is pending, the system shall paint in the pending style its mark's pending glyph, its track's new-value mark, and, for a preview that is not a refusal, its New cell and its pane Delta lines. |
+| R-PE-DEF.100 | If | If a pending row's preview is a refusal, then the system shall paint its New cell and its pane Delta line in the refused style. |
 | R-PE-DEF.101 | U | The system shall paint the verdict hues of CTX-PE-DEF in the staging sheet only on a line that carries their glyph. |
 | R-PE-DEF.102 | U | The system shall underline each byte of the hex grid and each bit of the bit table's after row that differs from the image. |
 | R-PE-DEF.103 | Where | Where the terminal shows no colour, the system shall show every glyph and text of the staging sheet that it shows with colour. |
-| R-PE-DEF.104 | U | The system shall place every limits cell's track, range mark, no-limits mark and slots at the fixed offsets of CTX-PE-DEF in the Limits column. |
-| R-PE-DEF.105 | If | If a limit's short number is wider than 6 cells, then the system shall write the limit in its exponent form of CTX-PE-DEF in its slot. |
+| R-PE-DEF.104 | U | The system shall place every limits cell's slots, track and marks at the offsets of the track form of CTX-PE-DEF for its Limits width. |
+| R-PE-DEF.105 | If | If a limit's short number is wider than its slot, then the system shall write the limit in its exponent form of CTX-PE-DEF in its slot. |
 | R-PE-DEF.106 | If | If a row's lower or upper limit is not finite, then the system shall show its limits cell in the range form of CTX-PE-DEF. |
 | R-PE-DEF.107 | U | The system shall paint every line of the expanded object of CTX-PE-DEF after the `┊` bar, on the expanded ground, cut at max(G, V) − 4 cells. |
 | R-PE-DEF.108 | While | While an enum, bit-mask or text row is selected, the system shall show its card of CTX-PE-DEF after its definition line. |
@@ -6071,10 +6203,18 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 | R-PE-DEF.111 | If | If a byte of the hex grid is outside U+0020 … U+007E, then the system shall show `·` for it in the ASCII column. |
 | R-PE-DEF.112 | If | If a card line is wider than the card's cap of CTX-PE-DEF, then the system shall cut it at the cap with one `…`. |
 | R-PE-DEF.113 | U | The system shall paint the Include parameter control of the filter row as `▽ Pick`. |
-| R-PE-DEF.114 | If | If a row's current or new value, or the position of a value in range on its track, is not a finite number, then the system shall show its limits cell in the no-position form of CTX-PE-DEF. |
+| R-PE-DEF.114 | If | If a row's limits cell is in the track form and its current or new value, or the position of a value in range, is not a finite number, then the system shall show the cell in the no-position form of CTX-PE-DEF. |
 | R-PE-DEF.115 | If | If a card's title or a card row holds a control character or a markup tag, then the system shall show that text in the card as CTX-PE-DEF plain text. |
 | R-PE-DEF.116 | If | If a card's title or a card row holds a wide character, then the system shall paint every line of that card at the card's width in terminal cells, each wide character counting 2 cells. |
 | R-PE-DEF.117 | If | If a row's limit is beyond the float range, or the span between its finite limits is, then the system shall show its limits cell of CTX-PE-DEF with each value in range at its proportion of the span. |
+| R-PE-DEF.118 | If | If the selected staged or pending number row has a decoded current value of NaN and is not pending with a refused preview, then the system shall show the Delta line `Δ n/a — current is NaN`. |
+| R-PE-DEF.119 | If | If the selected staged or pending number row has a decoded current value that is not NaN, is not pending with a refused preview, and its current value is infinite, its new value is not finite or its delta overflows to infinity, then the system shall show the Delta line `Δ n/a — not finite`. |
+| R-PE-DEF.120 | U | The system shall show the selected row's Delta lines in the right pane directly under its target identity, the cursor-cell line before the summary line. |
+| R-PE-DEF.121 | If | If the selected staged or pending number, bit-mask, enum or text row has no decoded current value and is not pending with a refused preview, then the system shall show the Delta line `Δ n/a — no current value`. |
+| R-PE-DEF.122 | While | While the selected row has the fallback operations, the system shall show no Delta line. |
+| R-PE-DEF.123 | While | While the right pane has no Delta line to show, the system shall hide its Delta line region. |
+
+R-PE-DEF.92 (a horizontal scrollbar while the grid is wider than the view width) and R-PE-DEF.94 (Home and End scroll the grid to its first or last view position) are retired: superseded by R-PE-V2.9 and R-PE-DEF.93, the grid being no wider than the view at a view width of 48 or more; below 48 is deferred to the backlog (batch 2026-12-12-ci-green inc-2).
 
 #### S10.11 · CURVE / MAP / VAL_BLK benches (CTX-PE-BENCH; batch-103 Inc 8b/9/9b)
 
@@ -6093,8 +6233,17 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 | R-PE-BENCH.13 | While | While a bench row's summary decode runs, the system shall show `… <count>` in its Current cell. |
 | R-PE-BENCH.14 | If | If the decode of a bench row's values is a refusal, then the system shall show `--` in its Current cell. |
 | R-PE-BENCH.15 | U | The system shall show a bench row's New cell of CTX-PE-BENCH array row cells. |
-| R-PE-BENCH.16 | U | The system shall show a bench row's Δ cell of CTX-PE-BENCH array row cells. |
-| R-PE-BENCH.17 | U | The system shall show a bench row's Limits cell in the range form of CTX-PE-DEF, or in its no-limits form without both limits. |
+| R-PE-BENCH.16.1 | While | While a bench row is selected, its values are decoded and its cursor cell takes the nothing-new form or the delta form of the cursor-cell precedence, the system shall show that cursor-cell line of CTX-PE-BENCH. |
+| R-PE-BENCH.16.2 | If | If the cursor cell of the selected bench row is a changed cell with a current value of NaN, an edit text that parses as a number or none, and an element in the image that is not a text element, then the system shall show the cursor-cell line `Δ cell <where> n/a — current is NaN`. |
+| R-PE-BENCH.16.3 | If | If the cursor cell of the selected bench row is a changed cell with a current value that is not NaN, an edit text that parses as a number or none, and its current value is infinite, its new value is not finite or their delta overflows to infinity, then the system shall show the cursor-cell line `Δ cell <where> n/a — not finite`. |
+| R-PE-BENCH.16.4 | While | While the selected bench row is staged, has no bench edit and has its staged values decoded, the system shall show the summary line `max \|Δ\| <value> · <n> staged`. |
+| R-PE-BENCH.16.5 | While | While the selected bench row holds a bench edit, the system shall show the summary line `max \|Δ\| <value> · <n> pending`. |
+| R-PE-BENCH.16.6 | If | If no changed cell of the selected bench row has a finite current value and a finite new value, then the system shall write `n/a` as the value of its summary line. |
+| R-PE-BENCH.16.7 | If | If the last preview of the selected bench row's bench edit is a refusal, then the system shall show the summary line `✗ refused`. |
+| R-PE-BENCH.16.8 | While | While the selected bench row's values are not decoded, or it is staged without a bench edit and its staged values are not decoded, the system shall show no Delta line. |
+| R-PE-BENCH.16.9 | If | If the cursor cell's edit text of the selected bench row is not a number text, then the system shall show the cursor-cell line `Δ cell <where> ✗ refused`. |
+| R-PE-BENCH.16.10 | If | If the cursor cell of the selected bench row is a changed cell with an edit text that parses as a number or none, and the cursor element lies outside the image or is a text element, then the system shall show the cursor-cell line `Δ cell <where> n/a — no current value`. |
+| R-PE-BENCH.17 | U | The system shall show a bench row's Limits cell in the bench range form of CTX-PE-DEF with two finite limits, and in its bench no-limits form otherwise. |
 | R-PE-BENCH.18 | U | The system shall show `◆` in a bench row's mark column while it has a bench edit, else `●` while a byte of its span differs between the staged overlay and the image. |
 | R-PE-BENCH.19 | If | If a shown value of a bench row is not finite, then the system shall paint it as its value text with no ramp shade (a chart point: `?` on the chart's bottom row) and take lo and hi over the finite values of CTX-PE-BENCH. |
 | R-PE-BENCH.20 | When | When a bench row becomes selected, the system shall decode its current and staged values off the UI thread. |
@@ -6181,6 +6330,7 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 | R-PE-BENCH.110 | While | While page decodes of the shown page are pending, the system shall repaint the staging sheet once per paint window in which a page decode result arrived, no later than that window's end. |
 | R-PE-BENCH.111 | If | If a page decode result arrives for a page that is no longer shown, then the system shall discard it without repainting the staging sheet. |
 | R-PE-BENCH.113 | When | When a decode, preview or record-stage job of the selected bench row ends, the system shall repaint the staging sheet before the next job starts. |
+| R-PE-BENCH.114 | While | While the selected bench row has no bench edit and a byte of its span differs between the staged overlay and the image, the system shall show the pane verdict `● staged in patch script`. |
 
 #### S10.12 · Apply visibly and export (CTX-SAVEBACK; batch-103 Inc 10)
 
@@ -7946,8 +8096,8 @@ CRC file          <work area>/crc/<stem of the primary>-crc.s19, or its numbered
 #### CTX-DESIGNER · The CRC Designer (S13.6 … S13.9)
 
 ```text
-CRC Designer      Rail screen (S6: key 0). Header "CRC Designer" with the ? chip and the
-                  📂 Open templates/ chip (S5, S7). Then, from the top:
+CRC Designer      Main window (S6: key 0). Its folder entry Open templates/ and the help
+                  entry sit on the top menu bar (S5, S7). Then, from the top:
   help line       CRC Designer (preview-only): pick a preset or edit the parameters;
                   presets are read-only starting points.
   top row         the coverage window (two thirds of the width) · the Warnings group
@@ -8257,7 +8407,7 @@ F-23 template     A template file with CRC-16/MODBUS parameters, Check 0x4B37, N
 | R-CRC-TEMPLATE-001.14 | If | If Load path is empty when the operator presses Load, then the system shall show `Cannot load: enter a template path.` |
 | R-CRC-TEMPLATE-001.15 | If | If the template file cannot be read, then the system shall show `Load failed: <reason>` with the first template reason of CTX-DESIGNER. |
 | R-CRC-TEMPLATE-001.16 | If | If the template file cannot be read, then the system shall leave the form unchanged. |
-| R-CRC-TEMPLATE-001.17 | When | When the operator presses the 📂 Open templates/ chip, the system shall open the template home in the system's file manager. |
+| R-CRC-TEMPLATE-001.17 | When | When the operator presses the folder entry of the CRC Designer, the system shall open the template home in the system's file manager. |
 
 #### S13.9 · The CRC Designer: layout and text (CTX-DESIGNER)
 
@@ -8516,6 +8666,7 @@ filter block    With a filter selection (S12 CTX-RPT-FILTER), right after the ti
 | R-DIFF-SCR.10 | While | While the A2B Diff is in the narrow regime, the system shall give the windows the full width. |
 | R-DIFF-SCR.22 | While | While the A2B Diff is in the wide or the narrow regime, the system shall show each hex row of a window on one screen line. |
 | R-DIFF-SCR.23 | U | The system shall draw row A, row B and the action row of the A2B Diff one terminal row high each. |
+| R-DIFF-SCR.24 | While | While the run-list overlay is open, the system shall paint every run row inside the list viewport above both hex windows. |
 | R-DIFF-SCR.11 | When | When the operator presses `f` in the narrow regime, the system shall toggle the run list over the windows. |
 | R-DIFF-SCR.12 | When | When the run-list overlay opens, the system shall move the focus to the run list. |
 | R-DIFF-SCR.13 | When | When the operator presses Escape with the run-list overlay open, the system shall close the overlay. |
@@ -9050,12 +9201,19 @@ flow-A2B report  <ts>-flow-a2b.md: a diff report (S14 CTX-DIFFREPORT), Markdown 
 | R-NAV-N1.4 | When | When `TopDropdown.sync_group(group_id, active_screen, badges=None)` opens a group over a `("base", "overlay")` screen, the system shall render on `layer: overlay` with zero reflow of sibling body containers, pre-compose all 12 `#n1_go_<key>` items once so switching groups repeatedly never raises `DuplicateIds`, show only the open group's items with `▸ ` and `-cur` on `active_screen`, and anchor horizontally under the open group. |
 | R-NAV-N1.5 | When | When `TopDropdown` is open, the system shall post `TopDropdown.ScreenSelected(screen_key)` on pressing a visible screen item, move focus across visible items on `Up`/`Down` arrows, post `TopDropdown.DismissRequested()` on `Escape`, and render any hostile markup or control characters in `badges` or `folder_label` literally and scrubbed (`C-17`). |
 | R-NAV-N1.6 | U | The system shall keep `s19_app/tui/top_menu.py` free of raw `#RRGGBB` literals and service/engine imports (`C-7`), pass `tui_lint.py --strict`, and document the grouped top menubar (`Work / Inspect / Calibrate / Flows`, `Alt+1..4`, `Esc`) in `WINDOW_HELP_SECTIONS["workspace"]`. |
-| R-NAV-N1.7 | When | When `S19TuiApp` mounts, the system shall display `#n1_menubar` (height 1) above `#workspace_shell`, mount `#n1_dropdown` on `layer: overlay` over `Screen { layers: base overlay; }`, hide `#rail_slot` and `.db-screen-header` (`display: none`) so `#workspace_body` reclaims the full horizontal width (`width >= screen.width - 4`), and preserve `S19TuiApp.SCREEN_CONTAINER_IDS` and `S19TuiApp.BINDINGS` unchanged. |
+| R-NAV-N1.7.1 | When | When the app starts, the system shall show the top menu bar one row high at the top of the screen. |
+| R-NAV-N1.7.2 | When | When the app starts, the system shall give the window body a width of at least the terminal width minus 4 columns. |
+| R-NAV-N1.7.3 | U | The system shall show no title row in a main window. |
+| R-NAV-N1.7.4 | U | The system shall show no activity rail. |
 | R-NAV-N1.8 | When | When the operator presses `Alt+1`, `Alt+2`, `Alt+3`, or `Alt+4` (or clicks a menubar group button), the system shall toggle the corresponding floating dropdown (`work`, `inspect`, `calibrate`, `flows`) over `#workspace_shell` without changing `#workspace_body.region`, focus the dropdown's active/first item, and close the dropdown on `Escape` or toggling the same group again. |
 | R-NAV-N1.9 | When | When the operator selects a screen from `#n1_dropdown` or presses any direct shortcut (`1`–`9`, `0`, `=`), the system shall switch to the target screen, dismiss any open dropdown, highlight the active group in `#n1_menubar`, and update `#n1_crumb` to name the active screen. |
-| R-NAV-N1.10 | When | When the active screen owns an `OpenFolderChip` (`patch`, `check_editor`, `checks`, `crc_designer`, `flow`, `flow_execution`), the system shall display `#n1_folder` on `#n1_menubar` carrying that chip's label, delegate presses of `#n1_folder` to the screen's `OpenFolderChip`, and open the active window's help screen when `#n1_help` is pressed. |
+| R-NAV-N1.10 | While | While a chip window is the active window, the system shall show the folder entry on the top menu bar. |
 | R-NAV-N1.11 | When | When `S19TuiApp` runs at `136×48` on Patch Editor (`6`), the system shall give `#v2_left_col` at least 84 columns alongside `#v2_right_pane` (`>= 38` columns) with `show_horizontal_scrollbar == False` and `#patch_inspector.region.height == 6`. |
 | R-NAV-N1.12 | U | The system shall style `#n1_menubar` and `#n1_dropdown` in `s19_app/tui/styles.tcss` using only existing Calm Dark tokens and claimed palette literals so the repository hue census passes, keep `S19TuiApp.BINDINGS` unchanged, and pass `tui_lint.py --strict` with zero errors or warnings. |
+| R-NAV-N1.13 | U | The system shall show the title row of the Reports dialog with its title, its help chip and its folder chip. |
+| R-NAV-N1.14 | U | The system shall place no folder chip and no help chip inside a main window. |
+
+R-NAV-N1.7 is split into R-NAV-N1.7.1 … R-NAV-N1.7.4; its dropdown clause is R-NAV-N1.4, and its unchanged-ids clause R-NAV-N1.1, R-NAV-N1.12, R-FULL-CMP.18 and R-U1.23 (batch 2026-12-12-ci-green inc-3).
 
 #### S15.10d · vCDM CDFX Calibration-Consistent Patch JSON Export & Funnel A2L Guard (batch 2026-12-09-cdfx-patch-json-export)
 
@@ -9140,6 +9298,9 @@ flow-A2B report  <ts>-flow-a2b.md: a diff report (S14 CTX-DIFFREPORT), Markdown 
 | R-U1.21 | U | The system shall provide authored plain-prose sections in `WINDOW_HELP_SECTIONS` (mapped in `HELP_KEY_WINDOW` to their live generated `#window_help_keys` block and wrapping to `max_scroll_y >= 2` at `80×24` per E3 F4) for `"mac"`, `"issues"`, and `"diff"` in addition to the existing 12 sections, wrap `#screen_mac`, `#screen_issues`, `#screen_diff`, and `#screen_reports_hub` in `WindowSection`, and route TopMenuBar `? Help` (`#n1_help` -> `on_top_menu_bar_help_requested`) to `open_window_help()` for the active surface (`"reports"` when `#screen_reports_hub` is visible, `"split_join_export"` on `split_join`, else `_active_screen_key`) so both clicking `#n1_help` and pressing `?` while focused open the active screen's `WindowHelpScreen` across all 14 surfaces while keeping global `action_show_help_panel()` intact for no-window-focused `?` and KeyBar Row 1 `? Help` clicks. |
 | R-U1.22 | While | While `self._active_screen_key == "diff"` and `#screen_diff` is visible (not hidden under `#screen_reports_hub`, E3 F2) on the default screen (`len(screen_stack) == 1`) and focus is not inside an `Input` or `TextArea`, when the operator presses `right_square_bracket` (`]`), the system shall allow `#ab_diff_panel` to execute `page_window_down` whenever `(getattr(self, "_diff_hub_mode", "images") or "images") == "images"` and focus is inside `#ab_diff_panel` with `check_action("page_window_down", ()) is True`, and otherwise stop and prevent default on the event so `]` never ejects Compare Hub into `flow_execution`, while preserving `]` typing inside inputs, modal-stack `]` delivery, Reports-Hub-over-Diff behavior, `]` opening `flow_execution` on non-`diff` screens, and `Ctrl+K` / `Alt+4` opening `Flow Execution` from `diff`. |
 | R-U1.23 | U | The system shall introduce zero new `self.*` attributes across `core.py`, `navigation.py`, and `compose_screens.py` relative to Inc 3 (`a45a0cf4a`, `TC-B100-09`), preserve `S19TuiApp.BINDINGS`, `SCREEN_CONTAINER_IDS`, `_FOCUS_TARGETS`, and `ENABLE_COMMAND_PALETTE = True` unchanged, keep `window_help.py` free of `s19_app.tui.app`/service imports, raw `#RRGGBB` hex literals, and hardcoded `label=` literals beyond `"more"` (with `SUBVIEW_KEYS` storing only valid keys/selectors/conditions), and pass `tui_lint.py` with zero new errors or warnings across all 4 modified source files. |
+| R-U1.24 | U | The system shall keep the focus column of the Patch Editor, Check Editor, Flow Builder and Flow Execution panels in both focus states. |
+| R-U1.25 | While | While the Patch Editor, Check Editor, Flow Builder or Flow Execution panel has focus, the system shall paint its focus column in the accent colour `#91abec`. |
+| R-U1.26 | While | While the Patch Editor, Check Editor, Flow Builder or Flow Execution panel does not have focus, the system shall paint its focus column in the rule colour `#1b233a`. |
 
 #### S15.10g · Hygiene & Pre-Existing Debt Cleanup (batch 2026-12-10-hygiene-debt-cleanup)
 
@@ -9147,10 +9308,14 @@ flow-A2B report  <ts>-flow-a2b.md: a diff report (S14 CTX-DIFFREPORT), Markdown 
 |---|---|---|
 | R-HYG.1 | U | The system shall conform all 14 pre-existing prior-batch rows in `REQUIREMENTS.md` (`R-NAV-N1.5`, `R-NAV-N1.10`, `R-CDFX-EXP.2`, `R-CDFX-EXP.7`, `R-CDFX-EXP.9` through `R-CDFX-EXP.18`) to strict single-obligation EARS form without altering their technical obligations so all 11 `R-DOC-CANON` checks in `tests/test_requirements_canon.py` pass with `0` offenders across the entire canon. |
 | R-HYG.2 | When | When `_reset_project_session` runs during a project load-over, the system shall reset `self._full_cal_compare_last_result` to `None`, declare class-level default `_full_cal_compare_last_result: Optional[Any] = None` on `S19TuiApp` (preserving `core.py`'s `self.*` assignment census per E3 F1), include `"_full_cal_compare_last_result"` in `_SESSION_SNAPSHOT_NAMES`, and classify `"_n1_open_group"` in `SNAPSHOT_EXCLUSIONS` as transient UI navigation state so `tests/test_b100_session_reset.py` reports `0` unclassified census names and `0` cross-project leaks. |
-| R-HYG.3 | U | The system shall instantiate `#v2_inp_dec`, `#v2_inp_hex`, and `#v2_inp_utf` in `s19_app/tui/screens_directionb/patch_editor/sheet.py` as `OsClipboardInput(..., compact=True)` so OS clipboard routing and `Ctrl+A` select-all work across all four Patch Editor V2 base inputs and the repository AST text-box census reports `0` bare `Input` constructions (`68` `OsClipboardInput`s). |
+| R-HYG.3 | U | The system shall give the Patch Editor's Dec, Hex and UTF-8 base inputs the OS clipboard paste and copy of every other single-line text box. |
 | R-HYG.4 | U | The system shall use 1-cell glyph `'✓'` (`U+2713`) with ASCII fallback `'K'` on the `"check_editor"` entry of `RAIL_ENTRIES_B94` in `s19_app/tui/app/core.py` so `tui_lint.py` reports `0` errors and `0` warnings on `s19_app/tui/app/core.py` while preserving the 12-entry rail order and `EXPECTED_RAIL` parity. |
 | R-HYG.5 | When | When `MemoryMapPanel._apply_auto_selection` focuses the resolved `RegionRow` while `row.focusable` and `self._is_displayed()` hold, the system shall invoke `self.screen.set_focus(row)` on the panel's owning `Screen` rather than `self.app.screen.set_focus(row)` and schedule bounded post-layout re-assertion (`_reassert_row_focus_after_layout`) whenever `row.region.area <= 0` (re-focusing `row` only if the render/selection is still current, the panel is displayed, `row.region.area > 0`, and owning-screen focus sits on `self` or `None`) so neither an overlying modal nor a pre-layout `_rehome_focus_after_load` clobber drops `RegionRow` focus. |
 | R-HYG.6 | U | The system shall reconcile `tests/test_b97_check_editor.py` (`test_tc_b97_10` post-N1/U1 field width at `118×54` and `test_tc_b97_45` retired `.db-screen-header` buttons delegated to `#n1_folder` / `#n1_help`) so `tests/test_b97_check_editor.py` passes cleanly while preserving `S19TuiApp.BINDINGS`, `SCREEN_CONTAINER_IDS`, `WINDOW_KEYS`, `C-7` purity on `sheet.py`, single `_reset_project_session` call site (`_install_prepared_project`), and `tui_lint.py` `0` errors / `0` warnings across all 4 modified source files. |
+| R-HYG.7 | U | The system shall import the safe-text scrubber from the shared utilities module in each module of the safe-text census and in no other product module. |
+| R-HYG.8 | U | The system shall classify every six-digit hex colour literal of the package source as a hue claimant or as an exclusion with a reason. |
+| R-HYG.9 | U | The system shall hold no home path and no pytest temp folder of an operator account in any tracked text file of the records folder. |
+| R-HYG.10 | U | The system shall hold no operator name in any tracked text file of the records folder. |
 
 #### S15.10h · U2 Layout Clipping, Linux Ergonomics, Patch/Table Polish & Repo-Wide Static Gates (batch 2026-12-10-u2-layout-linux-ergonomics)
 
@@ -9347,8 +9512,8 @@ Block kinds, statuses, run statuses, flow files and chain sets are S15's (CTX-FL
 #### CTX-BUILDER · The Flow Builder (S16.1 … S16.6)
 
 ```text
-Flow Builder    Rail window (S6: position 9, key 8). Header "Flow Builder" with the
-                📂 Open flows/ chip and the ? chip (S5, S7). Then, top to bottom:
+Flow Builder    Main window (S6: position 9, key 8). Its folder entry Open flows/ and
+                the help entry sit on the top menu bar (S5, S7). Then, top to bottom:
   ribbon        "Flow: <name>  · saved|· unsaved  <kind summary>" and, at the right,
                 "session <project folder, tail kept>" or "session (no active project)".
   pipeline      The chain as one row of cards joined by cables "───▶"; with no block:
@@ -9398,8 +9563,8 @@ flow edits?
 #### CTX-FXSCREEN · Flow Execution (S16.7 … S16.10)
 
 ```text
-Flow Execution  Rail window (S6: position 10, key ]). Header "Flow Execution" with the
-                📂 Open session chip and the ? chip (S5, S7). Then:
+Flow Execution  Main window (S6: position 10, key ]). Its folder entry Open session and
+                the help entry sit on the top menu bar (S5, S7). Then:
   ribbon        "Set: <set name>  · saved|· unsaved" … "session <folder>", Import…,
                 the mode switch "sequential · parallel", Run (filled).
   set row       "set name" box, Save Set, "saved sets" list ("flowsets/<name>.json", or

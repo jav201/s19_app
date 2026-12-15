@@ -883,6 +883,20 @@ _EXCLUDED_LITERALS = {
     "#1c2c48": "flow_report_service HTML export (.pill-info background) — browser surface, not the TUI",
     "#72c7ff": "flow_report_service HTML export (.pill-info text) — browser surface, not the TUI",
     "#111829": "flow_report_service HTML export (table row background) — browser surface, not the TUI",
+    # --- Check Report HTML style sheet (Batch E Inc 4, `293f52a6c`, R-BE.10):
+    # like the diff, artifact diff and flow reports, a document a BROWSER
+    # renders and the TUI never does (classified by CI-green inc-4, R-HYG.8).
+    "#0f131a": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#e6edf3": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#58d1eb": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#161b24": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#2b3445": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#1b2230": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#9ccfd8": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#141922": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#ff6b81": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#f5c542": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    "#2d2210": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
     # --- DEPTH_* navy stack: BACKGROUNDS at value <= 22.7%. A hue is only
     # confusable when it paints a foreground cue; these are near-black fills
     # behind every cue, including the gauge.

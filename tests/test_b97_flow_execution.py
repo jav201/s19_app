@@ -1320,7 +1320,10 @@ def test_tc_b97_55_confirm_rerun_that_raises_leaves_the_entry_unconfirmed(tmp_pa
 # --------------------------------------------------------------------------- #
 
 KEY_GROUPS = (
-    ("open_folder_session", "window_help_flow_execution"),
+    # CI-green inc-3: the header chips are gone (R-NAV-N1.14); the top-menu
+    # entries that replaced them take no focus (R-U1.8.1), so this group
+    # names them and the test asserts they stay out of the focus chain.
+    ("n1_folder", "n1_help"),
     ("fx_import", "fx_mode", "fx_run"),
     ("fx_set_name", "fx_save", "fx_set_select", "fx_load"),
 )
@@ -1338,6 +1341,11 @@ def test_tc_b97_56_focus_order_keys_and_chip_states(tmp_path: Path, monkeypatch)
     RED on main (P-33): no header chip on the screen — counted by TYPE
     (main-observable, asserted first). Mutation: ``space`` unbound on the chip
     class.
+
+    CI-green inc-3: the window holds no folder chip and no help chip
+    (R-NAV-N1.14); the folder entry and the help entry of the top menu bar
+    replace them, both painted while Flow Execution is active (R-NAV-N1.10,
+    R-WHELP.2) and both outside the focus chain (R-U1.8.1).
     """
     from s19_app.tui.open_folder_chip import OpenFolderChip
     from s19_app.tui.window_help import WindowHelpChip
@@ -1347,8 +1355,11 @@ def test_tc_b97_56_focus_order_keys_and_chip_states(tmp_path: Path, monkeypatch)
     async def body(app, pilot, panel, project_dir):
         screen = app.query_one("#screen_flow_execution")
         chips = (len(screen.query(OpenFolderChip)), len(screen.query(WindowHelpChip)))
-        assert chips == (1, 1), f"one folder chip and one help chip in the header: {chips}"
+        assert chips == (0, 0), f"no folder chip and no help chip in the window: {chips}"
+        entries = {wid: app.query_one(f"#{wid}").region.width for wid in KEY_GROUPS[0]}
+        assert min(entries.values()) >= 1, f"both menu entries painted: {entries}"
         chain = [w.id for w in app.screen.focus_chain if w.id]
+        assert not set(KEY_GROUPS[0]) & set(chain), f"menu entries in the focus chain: {chain}"
         groups = {wid: g for g, ids in enumerate(KEY_GROUPS) for wid in ids}
         lanes_group = len(KEY_GROUPS)
         seq = [groups.get(w, lanes_group) for w in chain if w in groups or w.startswith(("fx_lanes_scroll", "fx_in_", "fx_bind_", "fx_confirm_"))]
@@ -1430,7 +1441,9 @@ def test_tc_b97_63_wide_lanes_scroll_inside_the_lanes_area(tmp_path: Path) -> No
         await poll(pilot, lambda: scroll.scroll_x == 0)
         await settle(pilot, 2)
         marks = [painted_rows(app, panel.query_one(f"#fx_lane_{i}_head"))[0].strip()[:1] for i in range(3)]
-        app.query_one("#window_help_flow_execution").focus()
+        # CI-green inc-3: the header help chip this walk started from is gone
+        # (R-NAV-N1.14); Import… is the first control of the window.
+        panel.query_one("#fx_import").focus()
         presses = 0
         while (app.focused is None or app.focused.id != "fx_lanes_scroll") and presses < 200:
             await pilot.press("tab")
@@ -1692,7 +1705,9 @@ def test_tc_b97_64_c_confirms_nothing_out_of_scope(tmp_path: Path, monkeypatch, 
             app.action_show_screen("workspace")
             await settle(pilot, 2)
         elif scope == "modal":
-            app.query_one("#window_help_flow_execution").press()
+            # CI-green inc-3: the window's help control is the help entry of
+            # the top menu bar (R-NAV-N1.14, R-WHELP.4.1).
+            await pilot.click("#n1_help")
             await poll(pilot, lambda: type(app.screen).__name__ == "WindowHelpScreen")
         elif scope == "input":
             field = panel.query_one("#fx_in_0_0")

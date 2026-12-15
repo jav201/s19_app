@@ -1,0 +1,265 @@
+# Full local run of the clean batch head e9045696a (inc-1 code, no inc-3 edits), Python 3.11.18, textual 8.2.8
+# lane 1: -n 8 -m 'not serial_timing'; lane 2: -m serial_timing (incl. slow); DISPLAY set (local desktop); CPU shared with other runs
+# columns: lane, result, listed-in-E0-or-increment (yes/NEW), test id, message head
+lane1	failure	yes	tests/test_b101_shown_widgets.py::test_r_chked_058_1_every_check_editor_widget_is_shown_in_a_state	|	AssertionError: mounted and never shown: ['open_folder_checks_editor', 'window_help_check_editor']
+lane1	failure	NEW	tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_1_archive_holds_no_local_identity	|	AssertionError: local identities in the archive folder:
+lane1	failure	yes	tests/test_b101_flow_shown_widgets.py::test_r_tui_059_25_1_every_flow_builder_widget_is_shown_in_a_state	|	AssertionError: mounted and never shown: ['open_folder_flows', 'window_help_flow']
+lane1	failure	yes	tests/test_b101_flow_shown_widgets.py::test_r_fx_scr_4_1_every_flow_execution_widget_is_shown_in_a_state	|	AssertionError: mounted and never shown: ['open_folder_session', 'window_help_flow_execution']
+lane1	failure	NEW	tests/test_b100_project_check.py::test_at_b100_07_load_names_the_changed_file_and_the_hostile_record[size0]	|	AssertionError: Loaded firmware.s19 (S19 only)
+lane1	failure	NEW	tests/test_alp_inc3_snapshot_parity.py::test_r_a2l_refresh_050_project_worker_runs_no_collection	|	AssertionError: R-A2L-REFRESH.050: a collection ran off the main thread during the project load: ['MainThread', 'MainThr
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_044_4_1_terminal_paste_multi_line_inserts_every_line_once	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_044_2_1_terminal_paste_single_line_capped	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_044_2_2_app_clipboard_fallback_single_line_capped	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_044_2_3_terminal_paste_multi_line_capped	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_044_2_5_load_path_box_keeps_its_own_limit	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_34_1_terminal_paste_single_line_strips_unsafe	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_34_3_app_clipboard_fallback_single_line_strips	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_34_4_right_click_paste_single_line_strips	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_34_5_load_path_not_stripped_refuses_control_whole	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_35_1_terminal_paste_multi_line_strips	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_35_3_app_clipboard_fallback_multi_line_strips	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_35_4_right_click_paste_multi_line_strips	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_loaddlg_20_1_terminal_paste_path_box_refuses_unsafe	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_loaddlg_20_2_ctrl_v_path_box_refuses_unsafe	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_loaddlg_20_3_right_click_path_box_refuses_unsafe	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_loaddlg_20_4_path_box_refuses_del_payload	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_3_copy_puts_selection_on_app_clipboard	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_4_copy_leaves_box_unchanged	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_5_no_selection_changes_no_clipboard[c]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_5_no_selection_changes_no_clipboard[x]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_5_no_selection_changes_no_clipboard[x_multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_6_cut_copies_selection	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_7_cut_removes_selection	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_8_no_selection_cut_cuts_cursor_line	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_9_1_write_failure_warning_on_linux[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_9_1_write_failure_warning_on_linux[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_10_1_warning_line_per_failed_copy_without_text	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_12_1_copy_over_limit_keeps_first_65536	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_15_one_osc52_request_per_copy[copy_a]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_15_one_osc52_request_per_copy[cut_a]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_15_one_osc52_request_per_copy[copy_m]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_15_one_osc52_request_per_copy[cut_m]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_15_one_osc52_request_per_copy[line_cut_m]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_25_right_click_puts_selection_on_app_clipboard[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_25_right_click_puts_selection_on_app_clipboard[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_26_right_click_copy_leaves_text_and_selection[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_26_right_click_copy_leaves_text_and_selection[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_29_1_right_click_no_selection_pastes_at_cursor	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_29_3_right_click_empty_box_pastes	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_30_1_right_click_multi_line_pastes_all	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_9_4_write_failure_warning_after_right_click_copy	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_10_2_warning_line_per_failed_right_click_copy	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_12_3_right_click_copy_over_limit	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_15_6_7_one_osc52_request_for_right_click_copy[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_15_6_7_one_osc52_request_for_right_click_copy[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_6_5_right_click_no_selection_pastes_app_clipboard	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_7_2_and_043_8_2_right_click_warns_and_selects[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_7_2_and_043_8_2_right_click_warns_and_selects[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_12_3_warning_line_on_right_click_no_text	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_13_2_no_clipboard_text_in_log_on_right_click	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_044_2_6_right_click_paste_capped	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	yes	tests/test_b103_clipboard_core.py::test_r_tui_044_1_18_every_single_line_box_is_os_clipboard_input	|	AssertionError: {'OsClipboardInput': 69, 'CappedTextArea': 7, 'JsonHighlightTextArea': 1, 'Input': 0, ...}
+lane1	failure	yes	tests/test_b103_clipboard_core.py::test_r_paste_19_1_and_33_1_every_text_box_is_the_two_classes	|	AssertionError: {'OsClipboardInput': 69, 'CappedTextArea': 7, 'JsonHighlightTextArea': 1, 'Input': 0, ...}
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_21_4_outside_clipboard_files_fails_before_open	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_22_1_failed_probe_skips_os_clipboard_tests	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_23_1_failed_probe_fails_the_probe_test	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_23_2_passing_probe_passes_the_probe_test	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_5_3_terminal_paste_replaces_selection[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_5_3_terminal_paste_replaces_selection[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_34_6_pasted_nul_kept_consumer_refuses	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_25_3_and_26_3_multi_line_unfocused_right_click_copies	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_29_2_unfocused_single_line_pastes_at_cursor	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_29_4_blur_back_to_back_pastes_and_copies_nothing	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_30_2_unfocused_multi_line_pastes_at_cursor	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_a2l_refresh.py::test_r015_memory_map[R-A2L-REFRESH.015/3]	|	AssertionError: assert ('Region' in 'Entropy bands - 1 region(s), 256 B mapped\n ▓ 0x00000000   256 B  4 high/rand↵\n ▓ 
+lane1	failure	yes	tests/test_b103_inc9_w_jobs.py::test_r_pe_bench_20_2_the_bench_shows_its_values_when_the_decode_ends	|	AssertionError:   Parameter      │Kind  │Current     │New         │Unit  │Limits            │
+lane1	failure	yes	tests/test_b97_chips_help.py::test_tc_b97_31_flow_execution_header_carries_both_chips	|	AssertionError: assert [PosixPath('/...karea/proj1')] == [PosixPath('/...karea/proj1')]
+lane1	failure	yes	tests/test_b97_chips_help.py::test_at_b97_12_four_chips_open_their_folder_or_refuse[real]	|	AssertionError: ('patch', ('📂 Open patches/', 0, "Loaded project 'proj1' -> prg.s19 - variant 1 of 1, 1 problem - detail
+lane1	failure	yes	tests/test_b97_chips_help.py::test_at_b97_12_four_chips_open_their_folder_or_refuse[absent]	|	AssertionError: ('patch', ('📂 Open patches/', 0, "Loaded project 'proj1' -> prg.s19 - variant 1 of 1, 1 problem - detail
+lane1	failure	yes	tests/test_b97_chips_help.py::test_at_b97_12_four_chips_open_their_folder_or_refuse[file]	|	AssertionError: ('patch', ('📂 Open patches/', 0, "Loaded project 'proj1' -> prg.s19 - variant 1 of 1, 1 problem - detail
+lane1	failure	yes	tests/test_b97_chips_help.py::test_at_b97_12_four_chips_open_their_folder_or_refuse[junction]	|	AssertionError: ('patch', ('📂 Open patches/', 0, "Loaded project 'proj1' -> prg.s19 - variant 1 of 1, 1 problem - detail
+lane1	failure	yes	tests/test_b103_inc9_w_mutants.py::test_r_pe_bench_25_3_a_raw_entry_over_a_row_that_is_not_selected_gives_it_a_staged_delta	|	AssertionError: did not settle within 30 s: the staged delta on the row
+lane1	failure	yes	tests/test_b103_inc8_s2_sheet_rows.py::test_r_pe_def_24_4_a_text_row_erased_to_empty_is_pending	|	KeyError: 'Δ'
+lane1	failure	yes	tests/test_b103_inc8_s2_sheet_rows.py::test_r_pe_def_70_3_a_unit_with_brackets_shows_every_character	|	AssertionError: assert 'Map[b…' == 'Map[b]x'
+lane1	failure	yes	tests/test_b103_inc8b_at.py::test_at_b103_i8b_1_grid_118x54_shows_scrollbar_end_goes_to_last_columns_home_back	|	AssertionError: (False, 77, 'R-PE-DEF.92/1: bar shown, virtual 143')
+lane1	failure	yes	tests/test_b103_inc8b_at.py::test_at_b103_i8b_2_grid_80x24_shows_scrollbar_and_end_goes_to_last_columns	|	AssertionError: (False, 50)
+lane1	failure	yes	tests/test_b97_chips_help.py::test_at_b97_14_help_chip_opens_a_body_covering_the_screen[patch]	|	AssertionError: the ? chip opens the help by click and by enter
+lane1	failure	yes	tests/test_b103_inc8b_at.py::test_at_b103_i8b_3_grid_220x60_has_no_scrollbar_and_end_does_not_move	|	AssertionError: (146, "the sheet window's view at 220 columns")
+lane1	failure	yes	tests/test_b103_inc8b_at.py::test_r_pe_def_94_6_end_and_home_move_the_grid_at_once_with_no_animation	|	AttributeError: 'Vertical' object has no attribute 'action_scroll_grid'
+lane1	failure	yes	tests/test_b103_inc8b_at.py::test_at_b103_i8b_4_home_end_in_the_formula_input_move_its_cursor_not_the_grid	|	AssertionError: (0.0, 'control: the grid was scrolled by End before the test')
+lane1	failure	yes	tests/test_b97_chips_help.py::test_at_b97_14_help_chip_opens_a_body_covering_the_screen[check_editor]	|	AssertionError: the ? chip opens the help by click and by enter
+lane1	failure	yes	tests/test_b103_inc8b_at.py::test_at_b103_i8b_5_scrollbar_adds_no_tab_stop_and_the_grid_never_holds_the_focus	|	AssertionError: (('patch_sheet_input', 'v2_inp_dec', 'v2_inp_hex', 'v2_inp_utf', 'v2_btn_stage', 'v2_btn_revert', ...), 
+lane1	failure	yes	tests/test_b103_inc8b_at.py::test_at_b103_i8b_6_enum_row_shows_its_card_and_left_right_choose_without_scrolling	|	AssertionError: could not select ENUM_0001: selected DISPLAY_0001
+lane1	failure	NEW	tests/test_b103_a2l_refresh.py::test_r024_initial_busy_refusal[R-A2L-REFRESH.024/4]	|	AssertionError: assert ' Saving proj...der  ·  00:01' == ' Saving proj...der  ·  00:00'
+lane1	failure	yes	tests/test_b97_chips_help.py::test_at_b97_14_help_chip_opens_a_body_covering_the_screen[flow]	|	AssertionError: the ? chip opens the help by click and by enter
+lane1	failure	yes	tests/test_b103_inc8b_at.py::test_at_b103_i8b_7_mask_field_row_shows_the_bit_card	|	AssertionError: could not select MASK_FIELD_0001: selected None
+lane1	failure	yes	tests/test_b97_chips_help.py::test_at_b97_14_help_chip_opens_a_body_covering_the_screen[flow_execution]	|	AssertionError: the ? chip opens the help by click and by enter
+lane1	failure	yes	tests/test_b103_inc9_w_mutants.py::test_r_pe_bench_22_6_a_selected_row_over_a_raw_entry_shows_the_staged_delta_of_that_entry	|	AssertionError: did not settle within 30 s: the staged cell of the unselected row
+lane1	failure	yes	tests/test_b103_copy_quit_dialog.py::test_r_dlg_14_101_copy_quit_has_reachable_shared_opener	|	AssertionError: ['BulkParameterAddScreen', 'CdfxExportPatchScreen', 'ChangeSetJsonScreen', 'ConfirmDiscardScreen', 'Conf
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/3]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/4]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/5]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_1_ctrl_c_writes_each_view[R-COPY.1/6]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_2_app_clipboard[R-COPY.2/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_2_app_clipboard[R-COPY.2/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_2_app_clipboard[R-COPY.2/3]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_2_app_clipboard[R-COPY.2/4]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_4_full_row_names[R-COPY.4/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_4_full_row_names[R-COPY.4/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_4_full_row_names[R-COPY.4/3]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_10_one_osc52_request[R-COPY.10/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_10_one_osc52_request[R-COPY.10/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_10_one_osc52_request[R-COPY.10/3]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_11_selection_and_highlight_do_not_copy[R-COPY.11/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_11_selection_and_highlight_do_not_copy[R-COPY.11/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_11_selection_and_highlight_do_not_copy[R-COPY.11/3]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_11_selection_and_highlight_do_not_copy[R-COPY.11/4]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_11_selection_and_highlight_do_not_copy[R-COPY.11/5]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_12_right_click_selection[R-COPY.12/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_12_right_click_selection[R-COPY.12/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_12_right_click_selection[R-COPY.12/3]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_12_right_click_selection[R-COPY.12/4]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_12_right_click_selection[R-COPY.12/5]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_12_right_click_selection[R-COPY.12/6]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_12_7_back_to_back_and_reentry	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_12_8_positive_bounds_and_cardinality	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_13_empty_and_cancelled_gestures[R-COPY.13/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_13_empty_and_cancelled_gestures[R-COPY.13/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_13_empty_and_cancelled_gestures[R-COPY.13/3]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_13_empty_and_cancelled_gestures[R-COPY.13/4]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_13_empty_and_cancelled_gestures[R-COPY.13/5]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_13_empty_and_cancelled_gestures[R-COPY.13/6]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_13_empty_and_cancelled_gestures[R-COPY.13/7]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_13_empty_and_cancelled_gestures[R-COPY.13/8]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_13_empty_and_cancelled_gestures[R-COPY.13/9]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_14_empty_and_cancelled_gestures_have_no_notice[R-COPY.14/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_14_empty_and_cancelled_gestures_have_no_notice[R-COPY.14/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_14_empty_and_cancelled_gestures_have_no_notice[R-COPY.14/3]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_14_empty_and_cancelled_gestures_have_no_notice[R-COPY.14/4]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_14_empty_and_cancelled_gestures_have_no_notice[R-COPY.14/5]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_14_empty_and_cancelled_gestures_have_no_notice[R-COPY.14/6]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_14_empty_and_cancelled_gestures_have_no_notice[R-COPY.14/7]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_14_empty_and_cancelled_gestures_have_no_notice[R-COPY.14/8]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_14_empty_and_cancelled_gestures_have_no_notice[R-COPY.14/9]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_15_right_click_clears_selection[R-COPY.15/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_15_right_click_clears_selection[R-COPY.15/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_15_right_click_clears_selection[R-COPY.15/3]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_21_valid_right_click_highlights_without_selection[R-COPY.21/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_21_valid_right_click_highlights_without_selection[R-COPY.21/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_22_right_click_does_not_jump_hex[R-COPY.22/1]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	error	NEW	tests/test_b103_copy_views.py::test_r_copy_22_right_click_does_not_jump_hex[R-COPY.22/2]	|	failed on setup with "AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	yes	tests/test_b103_inc8_p_wiring.py::test_r_pe_def_10_1_a_population_gives_one_row_per_visible_parameter_in_order	|	RuntimeError: coroutine raised StopIteration
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_6_1_linux_ctrl_v_pastes_app_clipboard	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_7_1_and_043_8_1_neither_clipboard_warns_and_selects[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_7_1_and_043_8_1_neither_clipboard_warns_and_selects[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_12_1_warning_line_when_no_text_read_on_linux[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_12_1_warning_line_when_no_text_read_on_linux[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_13_1_no_clipboard_text_reaches_the_log	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_1_1_terminal_paste_single_line_takes_first_line	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_1_2_terminal_paste_first_line_non_codepage	|	AssertionError: LinuxH requires DISPLAY unset
+lane1	failure	NEW	tests/test_b97_flow_builder.py::test_tc_b97_49_session_on_the_ribbon[project]	|	AssertionError: [' Flow: flow  · saved                                                   session …sion_on_the_0/.s19tool
+lane1	failure	yes	tests/test_b103_inc8b_at.py::test_at_b103_i8b_10_a_nan_current_value_paints_the_no_position_limits_cell_and_does_not_crash	|	AssertionError: ('', '   -40  ├───────?────────┤    150 ')
+lane1	failure	yes	tests/test_b103_inc8b_bw.py::test_r_pe_def_92_scroller_is_a_plain_container_that_takes_no_focus_and_no_key	|	AssertionError: assert Vertical(id='v2_left_col') is StagingSheet(id='patch_sheet')
+lane1	failure	yes	tests/test_b103_inc8b_bw.py::test_r_pe_def_81_5_the_body_fills_the_scroller_less_its_scrollbar_row	|	AssertionError: 54
+lane1	failure	yes	tests/test_b103_inc8b_bw.py::test_r_pe_def_91_1_the_sheet_paints_the_header_rule_as_its_second_line	|	AssertionError: ['  Parameter      │Kind  │Current     │New         │Unit  │Limits            │', '━━━━━━━━━━━━━━━━━┿━━━
+lane1	failure	yes	tests/test_b103_inc8b_bw.py::test_r_pe_def_92_93_the_scrollbar_shows_only_when_the_grid_is_wider_than_the_view[92-1-118x54]	|	AssertionError: ('118cols', False)
+lane1	failure	yes	tests/test_b103_inc8b_bw.py::test_r_pe_def_92_93_the_scrollbar_shows_only_when_the_grid_is_wider_than_the_view[92-2-80x24]	|	AssertionError: ('80cols', False)
+lane1	failure	yes	tests/test_b103_inc8b_bw.py::test_r_pe_def_81_6_a_resize_that_only_widens_relays_the_expanded_bench	|	AssertionError: (143, 77, '  ┊ └ IDENTICAL phys = raw · SWORD s16 big-endian · RL_DEF_MAP · 0x00800070 …')
+lane1	failure	yes	tests/test_b103_inc8b_bw.py::test_r_pe_def_81_6_b_a_width_only_resize_with_no_scrollbar_change_relays_the_expanded_bench	|	AssertionError: (143, 132, '  ┊ └ IDENTICAL phys = raw · SWORD s16 big-endian · RL_DEF_MAP · 0x00800070 · 32 B          
+lane1	failure	yes	tests/test_b103_inc9_w_select.py::test_r_pe_bench_11_a_strip_of_more_columns_than_its_room_keeps_the_count_visible	|	AssertionError: ('▄▄▄▄▄▄▄▄', 6, '▶ VB1D           │VAL_B…│▄▄▄▄▄▄▄▄ 100│·           │      │-                 │')
+lane1	failure	yes	tests/test_b97_chips_help.py::test_tc_b97_31_check_editor_header_carries_both_chips	|	AssertionError: assert [PosixPath('/...roj1/checks')] == [PosixPath('/...roj1/checks')]
+lane1	failure	yes	tests/test_b103_inc9_w_stage.py::test_r_pe_bench_15_16_18_the_painted_row_shows_mark_new_count_and_delta_after_an_apply_and_a_stage	|	AssertionError: ▶◆VAL_BLK_DEF_0001                   │VAL_B…│▄▃▄ 6                      │1 cell                     │uni
+lane1	failure	NEW	tests/test_b103_inc9b_s.py::test_r_pe_bench_98_2_the_stepped_stage_writes_the_base_bytes_and_yields_between_write_and_refresh	|	AssertionError: the ledger already held 1 row(s) when the entry appeared: the write and the refresh ran in one call
+lane1	failure	yes	tests/test_b97_chips_help.py::test_tc_b97_31_flow_builder_header_carries_both_chips	|	AssertionError: assert [PosixPath('/...proj1/flows')] == [PosixPath('/...proj1/flows')]
+lane1	failure	yes	tests/test_b97_chips_help.py::test_tc_b97_32_flow_help_names_every_label	|	AssertionError: labels with no `label — effect` line: ['block #']
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_patch_no_wrapped_row_and_clips[size1]	|	AssertionError: 6
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_patch_no_wrapped_row_and_clips[size2]	|	AssertionError: 6
+lane1	failure	yes	tests/test_hygiene_debt_cleanup.py::test_r_hyg_3_patch_v2_base_inputs_are_os_clipboard_with_ctrl_a	|	AssertionError: {'OsClipboardInput': 69, 'CappedTextArea': 7, 'JsonHighlightTextArea': 1, 'Input': 0, ...}
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_patch_no_wrapped_row_and_clips[size3]	|	AssertionError: 6
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_patch_no_wrapped_row_and_clips[size4]	|	AssertionError: 6
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_patch_no_wrapped_row_and_clips[size5]	|	AssertionError: 6
+lane1	failure	yes	tests/test_import_census.py::test_tc653_safe_text_import_census	|	AssertionError: safe_text importer set drifted from the measured set: extra=['s19_app.tui.screens_directionb.cdfx_export
+lane1	failure	yes	tests/test_b103_inc9b_w.py::test_r_pe_bench_105_1_to_3_a_300_character_name_is_cut_with_an_ellipsis_and_the_title_fits[80x24]	|	AssertionError: the window's content width is 75: room B is 71, not 66
+lane1	failure	yes	tests/test_b103_inc9b_w.py::test_r_pe_bench_105_1_to_3_a_300_character_name_is_cut_with_an_ellipsis_and_the_title_fits[118x54]	|	AssertionError: the window's content width is 115: room B is 111, not 106
+lane1	failure	yes	tests/test_b103_inc9b_w.py::test_r_pe_bench_105_1_to_3_a_300_character_name_is_cut_with_an_ellipsis_and_the_title_fits[220x60]	|	AssertionError: the window's content width is 217: room B is 213, not 190
+lane1	failure	yes	tests/test_b103_inc9b_w.py::test_r_pe_bench_105_4_a_one_character_name_is_not_cut	|	AssertionError: the window's content width is 75: room B is 71, not 66
+lane1	failure	yes	tests/test_legend_map_sheet.py::test_tc681_other_views_legend_byte_identical[80x24]	|	AssertionError: workspace legend content drifted from the pre-change tree at (80, 24): 1327caa490cfe7b064ed3abf53db5634c
+lane1	failure	yes	tests/test_legend_map_sheet.py::test_tc681_other_views_legend_byte_identical[120x36]	|	AssertionError: workspace legend content drifted from the pre-change tree at (120, 36): 1327caa490cfe7b064ed3abf53db5634
+lane1	failure	yes	tests/test_b103_inc9b_w.py::test_e5_9b_busy_title_cuts_wide_names_by_painted_cells	|	AssertionError: the window's content width is 115: room B is 111, not 106
+lane1	failure	yes	tests/test_b103_inc9b_w.py::test_e5_9b_busy_title_does_not_cut_combining_text_that_fits	|	AssertionError: the window's content width is 115: room B is 111, not 106
+lane1	failure	NEW	tests/test_b97_width.py::test_tc_b97_34_builder_resize_while_hidden_rederives_on_show	|	AssertionError: assert 50 == 51
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_builder_no_wrapped_row_and_tail_kept_ribbon[size0]	|	AssertionError: [' Flow: patch_chain  · saved  LOAD → PATCH → CHECK → WRITE-OUT          session …lder_no_wrap0/.s19tool
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_builder_no_wrapped_row_and_tail_kept_ribbon[size1]	|	AssertionError: [' Flow: patch_chain  · saved  LOAD → PATCH → CHECK → WRITE-OUT           session …lder_no_wrap1/.s19too
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_builder_no_wrapped_row_and_tail_kept_ribbon[size2]	|	AssertionError: [' Flow: patch_chain  · saved  LOAD → PATCH → CHECK → WRITE-OUT           session …ilder_no_wrap2/.s19to
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_builder_no_wrapped_row_and_tail_kept_ribbon[size4]	|	AssertionError: [' Flow: patch_chain  · saved  LOAD → PATCH → CHECK → WRITE-OUT                                         
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_builder_no_wrapped_row_and_tail_kept_ribbon[size5]	|	AssertionError: [' Flow: patch_chain  · saved  LOAD → PATCH → CHECK → WRITE-OUT                                         
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_38_builder_height_goes_to_the_result[before_run-size0]	|	AssertionError: ((118, 54), 'before_run', [], [17, 20, 22])
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_38_builder_height_goes_to_the_result[before_run-size1]	|	AssertionError: ((220, 60), 'before_run', [], [16, 19, 21])
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_38_builder_height_goes_to_the_result[after_run-size0]	|	AssertionError: ((118, 54), 'after_run', [], [16, 19, 21])
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_38_builder_height_goes_to_the_result[after_run-size1]	|	AssertionError: ((220, 60), 'after_run', [], [17, 20, 22])
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_34_execution_card_width_holds_when_a_lane_starts_waiting	|	AssertionError: ({0: {(3, 22)}, 1: {(30, 22)}, 2: {(57, 22)}, 3: {(83, 22)}}, {0: {(2, 22)}, 1: {(29, 22)}, 2: {(56, 22)
+lane1	failure	yes	tests/test_b103_inc12_tag_table.py::test_r_tui_042a_5_1_width_left_on_a_32_bit_page	|	AssertionError: (17, 14)
+lane1	failure	yes	tests/test_tui_a2l_detail.py::test_at069c_c17_table_name	|	AssertionError: payload '[red]PWNED[/red]' verbatim (non-control) in cell; got '✓ [red]PWNED[/red]…0msensor[unclosed'
+lane1	failure	yes	tests/test_b103_inc12_tag_table.py::test_r_tui_042a_5_2_short_name_cut_too_at_80	|	AssertionError: 17
+lane1	failure	yes	tests/test_b103_inc12_tag_table.py::test_r_tui_042a_5_3_64_bit_page	|	AssertionError: (12, 9)
+lane1	failure	yes	tests/test_b103_inc12_tag_table.py::test_r_tui_042a_5_4_fixed_cap_at_220	|	AssertionError: 102
+lane1	failure	yes	tests/test_b103_inc12_tag_table.py::test_r_tui_042a_5_5_narrowest_width	|	AssertionError: 8
+lane1	failure	yes	tests/test_b103_inc12_tag_table.py::test_r_tui_042a_5_6_resize_resizes_the_tag_cell	|	AssertionError: 102
+lane1	failure	yes	tests/test_b103_inc12_tag_table.py::test_r_tui_042a_5_7_save_project_commit_keeps_the_w_form	|	AssertionError: Tag cell '✓ SYN_MAP_…LLLL_END'
+lane1	failure	yes	tests/test_b103_inc12_tag_table.py::test_r_tui_042a_5_8_page_build_widens_the_address_column	|	AssertionError: 15
+lane1	failure	yes	tests/test_b103_inc12_tag_table.py::test_r_tui_042a_5_9_page_build_drops_the_vertical_scrollbar	|	AssertionError: 15
+lane1	failure	NEW	tests/test_suite_hygiene.py::test_r_tst_070_2_committed_evidence_has_no_home_paths_or_lan_addresses	|	AssertionError: unredacted batch records or evidence:
+lane1	failure	yes	tests/test_b103_inc7_mu_survivors.py::test_the_body_regime_changes_exactly_at_its_thresholds	|	AssertionError: [126, 127, 128, 129, 130, 131, ...]
+lane1	failure	yes	tests/test_tui_directionb.py::test_tc017_workspace_three_panes_fixed_regime	|	AssertionError: at (120, 30) the rail must be the wide 22-col rail, got 0
+lane1	failure	yes	tests/test_tui_directionb.py::test_tc017_workspace_three_panes_proportional_regime	|	AssertionError: at 80x24 the rail must collapse to 4+/-1 cols, got 0
+lane1	failure	yes	tests/test_tui_directionb.py::test_tc019_a2l_hex_pane_three_sevenths_at_wide_sizes	|	AssertionError: at (160, 40) the A2L hex pane must be 3/7 (~=42.9%) +/-3 points of the A2L content width, got 50.0% (hex
+lane1	failure	yes	tests/test_b97_patch_editor.py::test_tc_b97_02_ledger_grows_with_the_panel[size0]	|	AssertionError: 6
+lane1	failure	yes	tests/test_b97_patch_editor.py::test_tc_b97_02_ledger_grows_with_the_panel[size1]	|	AssertionError: 6
+lane1	failure	yes	tests/test_tui_diff_screen.py::test_at_b78_16_every_run_reachable_by_mouse	|	AssertionError: the mouse-reachable run set must equal the displayed run set; reached [0]
+lane1	failure	yes	tests/test_b97_patch_editor.py::test_tc_b97_03_columns_once_and_no_geometry_pass	|	AssertionError: ((5, 3, 29, 59), (5, 3, 63, 127))
+lane1	failure	yes	tests/test_b97_patch_editor.py::test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet	|	AssertionError: ['#patch_sheet_body:focus']
+lane1	failure	yes	tests/test_tui_flow_builder_b94.py::test_at_b94_15_fb_a_surface_and_wired_patch_run	|	AssertionError: (120, 26)
+lane1	failure	yes	tests/test_tui_flow_builder_b94.py::test_tc_b94_20_fb_a_composition_census	|	assert 119 <= 96
+lane1	failure	yes	tests/test_tui_flow_execution_b94.py::test_at_b94_19_import_mounts_lanes_side_by_side	|	AssertionError: (120, 26)
+lane1	failure	yes	tests/test_tui_flow_execution_b94.py::test_tc_b94_26_lane_mounting_and_render_census	|	assert (120, 26) == (96, 17)
+lane1	failure	yes	tests/test_tui_map_big.py::test_b77_gapless_golden[size0]	|	AssertionError: (80, 24) (settled bar 68): the rendered strip does not match at-b77-02-gapless-band-strip.txt
+lane1	failure	yes	tests/test_tui_map_big.py::test_b77_gapless_golden[size1]	|	AssertionError: (120, 30) (settled bar 65): the rendered strip does not match at-b77-02-gapless-band-strip.txt
+lane1	failure	yes	tests/test_b97_patch_editor.py::test_tc_b97_41_keyboard_order_enter_and_chip_states	|	AssertionError: ('patch_tab_script', [0, 1, 4, 1, 4, 3])
+lane1	failure	yes	tests/test_tui_map_big.py::test_tc657_left_pane_stack_order_and_scroll_behavior	|	AssertionError: 9 rows must overflow the region list's viewport (scrollable): {'order': ['BandBar', 'MapRuler', 'Horizon
+lane1	failure	yes	tests/test_tui_map_big.py::test_tc660_microbar_drops_below_the_threshold[narrow-drops]	|	AssertionError: (120, 36): microbar presence [True, True, True, True, True, True, True, True, True] != False (threshold 
+lane1	failure	yes	tests/test_tui_map_big.py::test_tc673_stack_regime_boundary_arms[panel83]	|	AssertionError: precondition: the panel measures terminal-12 in the narrow branch: {'workspace_narrow': True, 'panel_nar
+lane1	failure	yes	tests/test_tui_map_big.py::test_tc673_stack_regime_boundary_arms[panel84]	|	AssertionError: precondition: the panel measures terminal-12 in the narrow branch: {'workspace_narrow': True, 'panel_nar
+lane1	failure	yes	tests/test_tui_map_big.py::test_tc673_stack_regime_boundary_arms[panel85]	|	AssertionError: precondition: the panel measures terminal-12 in the narrow branch: {'workspace_narrow': True, 'panel_nar
+lane1	failure	yes	tests/test_tui_map_big.py::test_tc673_stack_regime_boundary_arms[panel86-exact]	|	AssertionError: precondition: the panel measures terminal-12 in the narrow branch: {'workspace_narrow': True, 'panel_nar
+lane1	failure	yes	tests/test_tui_map_big.py::test_tc673_stack_regime_boundary_arms[panel87]	|	AssertionError: precondition: the panel measures terminal-12 in the narrow branch: {'workspace_narrow': True, 'panel_nar
+lane1	failure	yes	tests/test_tui_map_big.py::test_tc674_reapportion_on_live_resize_across_thresholds	|	AssertionError: {'panel_w': 154, 'stacked': False, 'bar_w': 105, 'grid_content': 105, ...}
+lane1	failure	yes	tests/test_b97_patch_editor.py::test_at_b97_01_load_shows_every_entry_and_the_document	|	AssertionError: 6
+lane1	failure	yes	tests/test_tui_map_big.py::test_tc675_width0_first_frame_bounded_retry_no_spin	|	AssertionError: assert (114 == 90)
+lane1	failure	NEW	tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete	|	AssertionError: colour literals in s19_app/ are in NEITHER _CLAIMED_HUES nor _EXCLUDED_LITERALS: {'#0f131a': ['tui/servi
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_34_patch_painted_widths_follow_four_resizes	|	AssertionError: ((118, 54), ['43 41 4C 2D 32 30 32 36 .. (11 bytes)', 'A5 A5 A5 A5 A5 A5 A5 A5'])
+lane1	failure	yes	tests/test_b97_width.py::test_tc_b97_37_patch_no_wrapped_row_and_clips[size0]	|	AssertionError: 6
+lane1	failure	yes	tests/test_tui_diff_screen.py::test_tc_b78_51_escape_dismisses_without_shadowing	|	AssertionError: executed premise: the palette has no escape-to-close on this branch, so there is nothing for the overlay
+lane2	failure	NEW	tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[copy]	|	AssertionError: key 'shift+tab' never acknowledged
+lane2	failure	NEW	tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[parse]	|	AssertionError: key 'shift+tab' never acknowledged
+lane2	failure	NEW	tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[enrichment]	|	AssertionError: key 'shift+tab' never acknowledged
+lane2	failure	NEW	tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[context]	|	AssertionError: key 'shift+tab' never acknowledged
+lane2	failure	NEW	tests/test_alp_inc2_a2l_attach.py::test_r033_key_latency[case06-full-processing]	|	AssertionError: key 'shift+tab' never acknowledged
+lane2	failure	NEW	tests/test_alp_inc2_a2l_attach.py::test_at_alp_i2_2_case06_keys_and_progress	|	AssertionError: key 'shift+tab' never acknowledged
+lane2	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_10_1_3_4_linux_ctrl_v_ends_within_typed_key_time[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane2	failure	NEW	tests/test_b103_clipboard_core.py::test_r_tui_043_10_1_3_4_linux_ctrl_v_ends_within_typed_key_time[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane2	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_11_3_linux_copy_ends_within_typed_key_time	|	AssertionError: LinuxH requires DISPLAY unset
+lane2	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_27_3_linux_right_click_copy_ends_within_typed_key_time	|	AssertionError: LinuxH requires DISPLAY unset
+lane2	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_31_3_4_linux_right_click_paste_ends_within_typed_key_time[single]	|	AssertionError: LinuxH requires DISPLAY unset
+lane2	failure	NEW	tests/test_b103_clipboard_core.py::test_r_paste_31_3_4_linux_right_click_paste_ends_within_typed_key_time[multi]	|	AssertionError: LinuxH requires DISPLAY unset
+lane2	failure	NEW	tests/test_b103_inc9b_at.py::test_r_pe_bench_94_1_large_selected_shows_the_busy_border_and_title_within_half_a_second	|	AssertionError: did not settle within 60 s: the idle look before the key to LARGE
+lane2	failure	NEW	tests/test_b103_inc9b_at.py::test_r_pe_bench_97_1_every_tick_of_larges_real_decode_paints_a_different_title	|	AssertionError: did not settle within 60 s: the idle look before the key to LARGE
+lane2	failure	NEW	tests/test_b103_inc9b_at.py::test_r_pe_bench_97_3_the_gaps_between_changed_titles_stay_within_the_bounds	|	AssertionError: did not settle within 60 s: the idle look before the key to LARGE
+lane2	failure	NEW	tests/test_b103_inc9b_at.py::test_r_pe_bench_98_1_the_cue_keeps_ticking_through_the_write_and_refresh_of_a_large_record	|	AssertionError: max gap 169.029 s over 6 gaps from the write to the leave (load 6.10 5.96 6.14); load-sensitive
+lane2	failure	NEW	tests/test_b103_inc9b_at.py::test_r_pe_bench_100_3_a_written_record_returns_the_window_to_its_idle_look_within_0_3_s_of_the_last_step	|	AssertionError: the window never returned to its idle look; last top row '┏━ STAGING SHEET ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+lane2	failure	NEW	tests/test_b103_inc9b_at.py::test_r_pe_bench_101_2_a_record_refused_by_its_encode_returns_the_window_to_its_idle_look_within_0_3_s	|	AssertionError: no idle look within 5 s of the release; last top row '┏━ STAGING SHEET ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+lane2	failure	NEW	tests/test_b103_inc9b_at.py::test_r_pe_bench_101_5_a_record_made_stale_by_an_undo_returns_the_window_to_its_idle_look_within_0_3_s	|	AssertionError: did not settle within 60 s: the idle look before the second alt+s
+lane2	failure	NEW	tests/test_b103_inc9b_s.py::test_r_pe_bench_101_3_a_record_stage_refused_at_its_write_with_the_a2l_unloaded_returns_to_the_idle_look	|	AssertionError: the idle look came 0.450 s after the refusal; the bound is 0.3 s
+lane2	failure	NEW	tests/test_b103_inc9b_w.py::test_r_pe_bench_94_4_a_queued_decode_shows_its_cue_while_another_rows_summary_runs	|	AssertionError: no cue `decode MID` within 0.5 s of its ask while LARGE's summary ran (running=1, load 6.15 6.15 6.17); 
+lane2	failure	NEW	tests/test_b103_inc9b_w.py::test_r_pe_bench_96_2_the_pill_is_bold_dark_on_amber_and_the_title_keeps_its_colour	|	AssertionError: (Style(color=Color('#969aad', ColorType.TRUECOLOR, triplet=ColorTriplet(red=150, green=154, blue=173)), 

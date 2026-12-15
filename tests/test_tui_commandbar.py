@@ -125,6 +125,9 @@ def test_tc007_palette_lists_every_bindings_action(tmp_path: Path) -> None:
         "open_full_cal_compare",
         "open_a2l_compare",
         "open_mac_compare",
+        # R-CHIP-001.20 (CI-green inc-3): the palette command
+        # `Open project folder` binds no key, so the palette is its door.
+        "open_project_folder",
     }, (
         f"palette carries unexpected non-BINDINGS actions: {sorted(extra)}"
     )
@@ -2748,6 +2751,9 @@ def test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact(
         "open_full_cal_compare",
         "open_a2l_compare",
         "open_mac_compare",
+        # R-CHIP-001.20 (CI-green inc-3): `Open project folder`, a live-only
+        # delta; the frozen artifact is not regenerated.
+        "open_project_folder",
     ]
     for added in live_deltas:
         assert added in observed, (

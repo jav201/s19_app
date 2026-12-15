@@ -1202,7 +1202,11 @@ def test_b77_gapless_golden(tmp_path: Path, size) -> None:
     accordingly.** Each golden record is keyed by the SETTLED bar width
     (``80x24|62|…``, ``120x30|41|…`` since batch-93's cockpit chrome — the
     chromed panes' borders/padding and the 44-col inspector narrowed the bar's
-    container; pre-batch-93 the keys were ``66`` / ``50``), because a
+    container; pre-batch-93 the keys were ``66`` / ``50``; CI-green inc-3
+    re-captured them as ``68`` / ``65``, re-measured on the top-menu shell —
+    R-NAV-N1.7.2, the body reclaims the rail's columns; measured: the
+    ``round()`` mutation gives ``[49,16]`` against ``[48,17]`` at 65 and the
+    same ``[51,17]`` at 68, as it gave the same ``[46,16]`` at 62), because a
     byte-golden over a container-relative allocation is meaningless without
     the container it was allocated against. The consequence is direct: **any
     CSS change that moves ``.map-band-bar``'s width reddens this node**, and
@@ -3061,11 +3065,19 @@ def test_tc657_left_pane_stack_order_and_scroll_behavior(tmp_path: Path) -> None
     list (bar exactly 1 row); the list scrolls: with 9 runs in a ~6-row
     viewport the last row is reachable by scrolling (the scrollbar's behavior
     is asserted — scroll reachability — not its glyph, which the 120x36
-    capture does not render; contract §6.3)."""
+    capture does not render; contract §6.3).
+
+    CI-green inc-3: re-measured on the top-menu shell (R-U1.1, the menu bar
+    at row 0 and the key bar at the last row, no title row): at 120x36 the
+    region list's viewport is now 18 rows, so 9 runs no longer overflow
+    (max_scroll_y 0, measured). The overflow precondition is kept by running
+    at 120x24, where the viewport measures 6 rows (max_scroll_y 3); the width
+    and so the side-by-side layout are unchanged.
+    """
 
     async def _drive():
         app = S19TuiApp(base_dir=tmp_path)
-        async with app.run_test(size=(120, 36)) as pilot:
+        async with app.run_test(size=(120, 24)) as pilot:
             await _prime_map(app, pilot, _demo_loaded())
             grid = app.query_one("#map_grid")
             order = [type(c).__name__ for c in grid.children]
@@ -3229,14 +3241,20 @@ def test_tc659_short_label_mapping_is_display_only() -> None:
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "size,expected",
-    [((120, 36), False), ((160, 48), True)],
+    [((96, 36), False), ((160, 48), True)],
     ids=["narrow-drops", "wide-keeps"],
 )
 def test_tc660_microbar_drops_below_the_threshold(tmp_path: Path, size, expected) -> None:
     """LLR-127.3 — the 4-cell microbar renders only when the row's available
     width is >= the pilot-measured 43-column threshold (capture limbs: ABSENT
-    at the 41-col 120x36 pane, PRESENT at the 81-col 160x48 pane); when it
-    drops, the surviving fields keep identical parsed offsets."""
+    at the 41-col 96x36 pane, PRESENT at the 160x48 pane); when it
+    drops, the surviving fields keep identical parsed offsets.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body
+    reclaims the rail's 24 columns): at 120x36 the region row is now 65
+    columns wide, above the threshold, so the drop limb moves to 96x36, where
+    the row measures 41 columns again, the width the limb was captured at.
+    """
     loaded = _demo_loaded()
 
     async def _drive():
@@ -3535,24 +3553,30 @@ def test_at292_cockpit_acceptance_at_120x36(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "terminal,expect_stacked",
     [
-        (95, True),   # panel 83 — two below
-        (96, True),   # panel 84 — one below
-        (97, True),   # panel 85 — one below
-        (98, False),  # panel 86 — EXACTLY at the recorded threshold
-        (99, False),  # panel 87 — one above
+        (89, True),   # panel 83 — two below
+        (90, True),   # panel 84 — one below
+        (91, True),   # panel 85 — one below
+        (92, False),  # panel 86 — EXACTLY at the recorded threshold
+        (93, False),  # panel 87 — one above
     ],
     ids=["panel83", "panel84", "panel85", "panel86-exact", "panel87"],
 )
 def test_tc673_stack_regime_boundary_arms(tmp_path: Path, terminal, expect_stacked) -> None:
     """LLR-131.1 boundary — below ``_MAP_STACK_MIN_WIDTH`` the inspector
     stacks under the map pane; at or above it the panes render side-by-side;
-    the decision reads the PANEL's width (terminals 95-99 all carry the
+    the decision reads the PANEL's width (terminals 89-93 all carry the
     workspace-level width-narrow class — the terminal-keyed trap stays
     discriminated). At exactly the threshold the compact row fits its widget
     exactly (35 cells in 35 columns) — the derivation the threshold records.
     The workspace class is asserted SET at every arm (all < 120 terminals) so
     a regime keyed on the terminal width would read NARROW at every arm —
-    the geometric assertion is what discriminates the panel-keyed law."""
+    the geometric assertion is what discriminates the panel-keyed law.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body
+    reclaims the collapsed rail's 6 columns below 120): the panel now measures
+    terminal - 6 (was terminal - 12), so the five panel widths 83..87 are
+    reached at terminals 89..93 (were 95..99); the panel arms are unchanged.
+    """
     loaded = _demo_loaded()
 
     async def _drive():
@@ -3585,8 +3609,8 @@ def test_tc673_stack_regime_boundary_arms(tmp_path: Path, terminal, expect_stack
         f"precondition: terminal {terminal} (<120) must set the workspace "
         f"width-narrow class: {got}"
     )
-    assert got["panel_w"] == terminal - 12, (
-        f"precondition: the panel measures terminal-12 in the narrow branch: {got}"
+    assert got["panel_w"] == terminal - 6, (
+        f"precondition: the panel measures terminal-6 in the narrow branch: {got}"
     )
     expected_stacked = got["panel_w"] < _MAP_STACK_MIN_WIDTH
     assert expected_stacked is expect_stacked, (
@@ -3642,14 +3666,21 @@ def test_tc673_stack_regime_boundary_arms(tmp_path: Path, terminal, expect_stack
 # TC-674 — re-apportionment on a live resize across both thresholds (LLR-131.2)
 # ---------------------------------------------------------------------------
 def test_tc674_reapportion_on_live_resize_across_thresholds(tmp_path: Path) -> None:
-    """LLR-131.2 — piloting 160x48 -> 120x36 -> 96x30 -> 160x48 crosses the
-    microbar threshold (79 -> 39 available) AND the stack threshold (panel 90
-    -> 84). After EVERY leg, every width-driven surface re-apportions against
+    """LLR-131.2 — piloting 160x48 -> 96x36 -> 90x30 -> 160x48 crosses the
+    microbar threshold AND the stack threshold (panel 90 -> 84). After EVERY leg, every width-driven surface re-apportions against
     the then-measured width: the bar takes the grid content width, the rows
     carry the form the microbar gate admits at the settled width (a REBUILD,
     not a stale build), the stats strip re-renders its width-adaptive form,
     and the peek re-cuts against the inspector pane's measured height. 0
-    stale surfaces at every settle."""
+    stale surfaces at every settle.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body
+    reclaims the rail: 24 columns at >= 120, 6 below). The panel at 160x48 is
+    now 154 (was 130), and at 120x36 it is 114, wide enough for the microbar,
+    so that leg no longer crosses the microbar threshold. The two crossing
+    legs move to the terminals that give the panel its original widths: 96x36
+    (panel 90, side-by-side, compact rows) and 90x30 (panel 84, stacked).
+    """
     loaded = _demo_loaded()
 
     async def _facts(app, panel):
@@ -3695,7 +3726,7 @@ def test_tc674_reapportion_on_live_resize_across_thresholds(tmp_path: Path) -> N
             await _prime_map(app, pilot, loaded)
             panel = _panel(app)
             legs = [await _settled_facts(app, panel, pilot)]
-            for size in [(120, 36), (96, 30), (160, 48)]:
+            for size in [(96, 36), (90, 30), (160, 48)]:
                 await pilot.resize_terminal(*size)
                 legs.append(await _settled_facts(app, panel, pilot))
             return legs
@@ -3703,9 +3734,9 @@ def test_tc674_reapportion_on_live_resize_across_thresholds(tmp_path: Path) -> N
     legs = asyncio.run(_drive())
 
     # Leg 0 — 160x48, side-by-side: the full 40-cell row with the microbar.
-    assert legs[0]["panel_w"] == 130 and not legs[0]["stacked"], legs[0]
+    assert legs[0]["panel_w"] == 154 and not legs[0]["stacked"], legs[0]
     assert all(c == 40 for c in legs[0]["row_cells"]), legs[0]
-    # Leg 1 — 120x36: the microbar dropped (39 < 43) and the rows REBUILT to
+    # Leg 1 — 96x36: the microbar dropped (below 43) and the rows REBUILT to
     # the compact 35-cell form; the bar re-apportioned to the narrower grid.
     assert legs[1]["panel_w"] == 90 and not legs[1]["stacked"], legs[1]
     assert all(c == 35 for c in legs[1]["row_cells"]), (
@@ -3714,7 +3745,7 @@ def test_tc674_reapportion_on_live_resize_across_thresholds(tmp_path: Path) -> N
     assert legs[1]["bar_w"] == legs[1]["grid_content"], (
         f"the bar must take the grid content width (0 stale): {legs[1]}"
     )
-    # Leg 2 — 96x30: panel 84 crossed BELOW the stack threshold — the panes
+    # Leg 2 — 90x30: panel 84 crossed BELOW the stack threshold — the panes
     # stack and the regime-aware inset (8) hands the rows the full width.
     assert legs[2]["panel_w"] == 84 and legs[2]["stacked"], legs[2]
     assert all(
@@ -3729,7 +3760,7 @@ def test_tc674_reapportion_on_live_resize_across_thresholds(tmp_path: Path) -> N
         f"the stacked rows are wide enough for the microbar: {legs[2]}"
     )
     # Leg 3 — back to 160x48: every surface re-apportioned UP again.
-    assert legs[3]["panel_w"] == 130 and not legs[3]["stacked"], legs[3]
+    assert legs[3]["panel_w"] == 154 and not legs[3]["stacked"], legs[3]
     assert all(c == 40 for c in legs[3]["row_cells"]), (
         f"the rows must re-apportion back to the full form: {legs[3]}"
     )
@@ -3762,7 +3793,12 @@ def test_tc675_width0_first_frame_bounded_retry_no_spin(tmp_path: Path) -> None:
     ship no width-0-derived layout; the retry with the width still 0 re-arms
     NOTHING (the frame-spin trap); once the real width lands every surface
     converges against it; and the steady state performs no per-frame churn
-    (a frame-spin detector over the settle window)."""
+    (a frame-spin detector over the settle window).
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body
+    reclaims the rail's 24 columns at >= 120): the settled panel at 120x36 is
+    now 114 wide (was 90), still wide and side-by-side.
+    """
     from unittest.mock import PropertyMock, patch
 
     from textual.geometry import Size
@@ -3775,7 +3811,7 @@ def test_tc675_width0_first_frame_bounded_retry_no_spin(tmp_path: Path) -> None:
             await _prime_map(app, pilot, loaded)
             panel = _panel(app)
             # Precondition: the settled panel is wide and side-by-side.
-            assert panel.size.width == 90 and not panel.has_class("width-narrow")
+            assert panel.size.width == 114 and not panel.has_class("width-narrow")
 
             armed = []
             real_call_after_refresh = panel.call_after_refresh
@@ -3851,7 +3887,7 @@ def test_tc675_width0_first_frame_bounded_retry_no_spin(tmp_path: Path) -> None:
         f"no surface may re-apportion against width 0: {got}"
     )
     # Convergence after the real width returned.
-    assert got["panel_w"] == 90, got
+    assert got["panel_w"] == 114, got
     assert got["bar_w"] == got["grid_content"], (
         f"the bar must paint the grid content width (0 stale): {got}"
     )

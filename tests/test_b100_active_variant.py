@@ -93,6 +93,7 @@ from tests.support.b100_load_dialog import load_choice_cls
 from tests.support.independent_reader import read_s19
 from tests.support.timing import report_margin
 from tests.support.timing import timing_bound
+from tests.support.timing import wait_until
 
 SIZES = [(118, 54), (220, 60)]
 PATCH_ADDRESS = 0x8000007C
@@ -245,6 +246,16 @@ async def _load_through_handler(pilot, app: S19TuiApp, src: Path) -> None:
 async def _save_project(pilot, app: S19TuiApp, name: str) -> None:
     from s19_app.tui.app import SaveProjectPayload
 
+    # CI-green: ``_load_through_handler`` returns as soon as ``current_file``
+    # is set, before the ``file_load`` busy run ends (its ``end_busy`` is
+    # deferred through ``call_after_refresh``). A Save issued then is refused
+    # with "Request refused while busy: Loading …", so wait for the load to
+    # finish before saving.
+    await wait_until(
+        pilot,
+        lambda: not app._busy.runs,
+        "the load to finish before the save",
+    )
     app._handle_save_dialog(
         SaveProjectPayload(parent_folder=str(app.workarea), project_name=name)
     )

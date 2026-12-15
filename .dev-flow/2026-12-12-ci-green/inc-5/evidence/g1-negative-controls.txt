@@ -1,0 +1,107 @@
+applied mutant R-FLOW-RPT.7
+== MUTANT R-FLOW-RPT.7 ==
+ 1 file changed, 1 insertion(+)
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       AssertionError: assert 'zq9PlantedAcct' not in '# Flow repo...r (FB-P1b).*'
+E       AssertionError: assert 'zq9PlantedAcct' not in '# Flow repo...r (FB-P1b).*'
+E       AssertionError: assert 'zq9PlantedAcct' not in '# Flow repo...r (FB-P1b).*'
+E       AssertionError: assert 'zq9PlantedAcct' not in '# Flow repo...r (FB-P1b).*'
+E       AssertionError: assert 'zq9PlantedAcct' not in '# Flow repo...r (FB-P1b).*'
+E       AssertionError: assert 'zq9PlantedAcct' not in '# Flow repo...r (FB-P1b).*'
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-running-machine]
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-home-named-h]
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-home-named-home]
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-running-machine]
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-home-named-h]
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-home-named-home]
+6 failed in 0.08s
+applied mutant R-PASTE.36
+== MUTANT R-PASTE.36 ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       AssertionError: ['leak0.xml: posix home path outside the runner image: /home/alice', 'leak1.xml: user-profile path: C:\\Users\\alice',...pytest temp folder of an account: pytest-of-alice', 'leak4.xml: junit hostname attribute: hostname="build-box-7"', ...]
+E       assert {'junit hostn...st path', ...} == {'junit hostn...er@host', ...}
+FAILED tests/test_suite_hygiene.py::test_r_tst_070_3_redaction_gate_names_each_leak_form
+1 failed in 0.13s
+applied mutant R-TST.218
+== MUTANT R-TST.218 ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       AssertionError: 76127 hits, first: ['00-checklists.md: local account or host name: HOME', '00-checklists.md: local account or host name: home', '02-review.md: local account or host name: home', '02-review.md: local account or host name: home', '02-review.md: local account or host name: home']
+E       assert ['00-checklis...e: home', ...] == []
+E       AssertionError: 194782 hits, first: ['02-review.md: local account or host name: h', '02-review.md: local account or host name: h', '02-review.md: local account or host name: h', '03-increments/increment-002.md: local account or host name: h', '03-increments/increment-006.md: local account or host name: H']
+E       assert ['02-review.m...name: h', ...] == []
+FAILED tests/test_suite_hygiene.py::test_r_tst_218_redaction_gate_verdict_is_the_same_on_any_machine[home-named-home]
+FAILED tests/test_suite_hygiene.py::test_r_tst_218_redaction_gate_verdict_is_the_same_on_any_machine[login-test-host-build]
+2 failed, 81 deselected in 49.54s
+applied mutant R-DOC-ARCHIVE.4
+== MUTANT R-DOC-ARCHIVE.4 ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       AssertionError: []
+E       assert [] == ['local accou...name: line 2']
+FAILED tests/test_b101_doc_hygiene.py::test_r_doc_archive_4_3_scan_reports_a_listed_account
+1 failed in 0.10s
+applied mutant R-TST.219
+== MUTANT R-TST.219 ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       AssertionError: 10 hits, first: ['.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: home', '.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: home', '.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: home', '.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: home', '.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: home']
+E       assert ['.dev-flow/d...e: home', ...] == []
+E       AssertionError: 8 hits, first: ['.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: H', '.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: H', '.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: H', '.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: H', '.dev-flow/design/archive/architecture-batch-declarations-88-100.md: local account or host name: H']
+E       assert ['.dev-flow/d...name: H', ...] == []
+FAILED tests/test_b101_doc_hygiene.py::test_r_tst_219_archive_scan_verdict_is_the_same_on_any_machine[home-named-home]
+FAILED tests/test_b101_doc_hygiene.py::test_r_tst_219_archive_scan_verdict_is_the_same_on_any_machine[login-test-host-build]
+2 failed, 46 deselected in 0.19s
+applied mutant R-TST.221
+== MUTANT R-TST.221 ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       AssertionError: assert 'h' not in '# Flow repo...r (FB-P1b).*'
+E       AssertionError: assert 'h' not in '# Flow repo...r (FB-P1b).*'
+E       AssertionError: assert 'h' not in '# Flow repo...r (FB-P1b).*'
+E       AssertionError: assert 'h' not in '# Flow repo...r (FB-P1b).*'
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-running-machine]
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[windows-home-named-h]
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-running-machine]
+FAILED tests/test_flow_report_service.py::test_tc016b_exception_diagnostics_do_not_leak_absolute_paths[posix-home-named-h]
+4 failed, 2 passed in 0.11s
+applied mutant R-TST.214
+== MUTANT R-TST.214 ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E           AssertionError: ('push', ["github.event_name == 'push'", '!cancelled()', "steps.install.outcome == 'success'"])
+E           assert "steps.compile.outcome == 'success'" in ["github.event_name == 'push'", '!cancelled()', "steps.install.outcome == 'success'"]
+E       AssertionError: the push serial-lane condition is not the pinned one
+E       assert 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n' != 'name: tui-ci\n\n# Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each\n# (batch-101 Inc 2, R-...aseline cells + 2 xfail-until-baseline entropy cells)\n        run: pytest tests/test_tui_snapshot.py -m snapshot -q\n'
+FAILED tests/test_suite_hygiene.py::test_r_tst_214_a_failed_compile_starts_no_test_lane
+FAILED tests/test_suite_hygiene.py::test_r_tst_214_lane_reader_names_a_serial_lane_after_a_failed_compile
+2 failed, 81 deselected in 0.16s
+applied mutant R-TST.12
+== MUTANT R-TST.12 ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       AssertionError: ["github.event_name == 'pull_request' && !cancelled() && steps.install.outcome == 'success' && steps.compile.outcome == 'success'", "github.event_name == 'push' && steps.install.outcome == 'success' && steps.compile.outcome == 'success'"]
+E       assert ["github.even...== 'success'"] == ["github.even...== 'success'"]
+E       AssertionError: assert ['lane 1'] == ['lane 1', 'serial lane']
+FAILED tests/test_suite_hygiene.py::test_r_tst_012_serial_lane_runs_after_a_red_lane
+FAILED tests/test_suite_hygiene.py::test_r_tst_012_2_serial_lane_runs_after_a_red_lane_1[push]
+2 failed, 1 passed, 80 deselected in 0.09s
+applied mutant R-TST.215
+== MUTANT R-TST.215 ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       assert (45, 80) == (65, 80)
+FAILED tests/test_suite_hygiene.py::test_r_tst_215_216_clipboard_workflow_limits
+1 failed in 0.06s
+applied mutant R-TST.216
+== MUTANT R-TST.216 ==
+cwd: /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1
+s19_app.__file__ = /tmp/claude-1000/s/539991627187/scratchpad/inc5base-g1/s19_app/__init__.py
+E       assert (65, 60) == (65, 80)
+FAILED tests/test_suite_hygiene.py::test_r_tst_215_216_clipboard_workflow_limits
+1 failed in 0.06s
+== restored; B G1 files == worktree ==
+same .github/workflows/tui-ci.yml
+same tests/test_suite_hygiene.py

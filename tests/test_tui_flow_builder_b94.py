@@ -152,6 +152,8 @@ def test_at_b94_15_fb_a_surface_and_wired_patch_run(tmp_path: Path) -> None:
     placed blocks carry typed in/out stubs; >=1 cable run renders at 120x30
     inside the boxed 96x18 workspace; a patch block wired to an S19 image and
     a patch JSON, run through the shipped surface, writes the patched image.
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the rail's columns; R-NAV-N1.7.3, no title row): the boxed workspace is 120x26 at 120x30.
     """
     project = _project(tmp_path)
 
@@ -214,8 +216,11 @@ def test_at_b94_15_fb_a_surface_and_wired_patch_run(tmp_path: Path) -> None:
     # The boxed budget: the screen is the measured 96x18 at 120x30 and the
     # chain paints inside it (C-23 measured, C-32 painted oracle).
     # batch-97 Inc-8 (LLR-150.6, named supersession): the two-row key bar costs one row: 96x17.
-    assert screen_box == (96, 17), screen_box
-    assert rail_width <= 96
+    # CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the
+    # body reclaims the rail's 24 columns; R-NAV-N1.7.3, no title row): the
+    # screen is 120x26 at 120x30 (was 96x17), and the rail fits inside it.
+    assert screen_box == (120, 26), screen_box
+    assert rail_width <= 120
     # The wired run wrote the patched image: 100% of the declared addresses.
     mem_map = _reload(project / "out.s19")
     assert mem_map[0x1000] == 0x01
@@ -492,7 +497,10 @@ def test_tc_b94_20_fb_a_composition_census(tmp_path: Path) -> None:
     pipeline of cards; a source + two cards render >=1 cable run with typed
     in / out rows inside the boxed 96x18 at 120x30; the empty chain renders
     the empty state; the panel also composes at the 80x24 floor (C-29 overflow scrolls,
-    no exception)."""
+    no exception).
+
+    CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the rail's columns; R-NAV-N1.7.3, no title row): the boxed workspace is 120 wide at 120x30.
+    """
     project = _project(tmp_path)
 
     async def _drive(size: "tuple[int, int]") -> "tuple[int, int, int, str, tuple[int, int, int]]":
@@ -549,7 +557,10 @@ def test_tc_b94_20_fb_a_composition_census(tmp_path: Path) -> None:
     assert "in · " in canvas and "out" in canvas
     assert "╰" in canvas and "╯" in canvas and "▶" in canvas  # cards and cables
     assert canvas.count("╭") == 3 and canvas.count("▶") == 2
-    assert rail_width <= 96
+    # CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the
+    # body reclaims the rail's 24 columns): the Flow Builder screen is 120
+    # wide at 120x30 (was 96), and the pipeline rail fits inside it.
+    assert rail_width <= 120
     assert all(len(line) <= chain_width for line in canvas.splitlines())
     # BL-I12b-1: the 2-cell overflow after the panel's scrollbar appears is a known
     # pre-existing defect (same on 2f54c7d), not asserted here.

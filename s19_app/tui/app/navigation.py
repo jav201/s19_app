@@ -14,6 +14,13 @@ from ..screens import LegendScreen
 from ..flow_screens import FlowExecutionPanel
 from ..screens_directionb import EmptyStatePanel
 from ..segment_split_view import SplitJoinWindow
+from ..open_folder_chip import (
+    FolderEntryState,
+    announce_no_target,
+    folder_entry_state,
+    open_chip_target,
+)
+from ..services.folder_open_service import no_project_reason
 from ..window_help import WINDOW_HELP_SECTIONS, open_window_help
 from . import deps
 from .shared import (A2LDetailCard)
@@ -65,12 +72,12 @@ class NavigationMixin:
     }
 
     _N1_FOLDER_CHIPS: dict[str, str] = {
-        "patch": "open_folder_patch",
-        "check_editor": "open_folder_checks_editor",
-        "checks": "open_folder_checks",
-        "crc_designer": "open_folder_templates",
-        "flow": "open_folder_flows",
-        "flow_execution": "open_folder_session",
+        "patch": "patch",
+        "check_editor": "checks",
+        "checks": "checks",
+        "crc_designer": "templates",
+        "flow": "flows",
+        "flow_execution": "session",
     }
 
     _N1_DIFF_MODE_LABELS: dict[str, str] = {
@@ -184,17 +191,38 @@ class NavigationMixin:
             badges["patch"] = f"{len(entries)} staged"
         return badges
 
-    def _n1_folder_label(self, screen_key: str) -> Optional[str]:
-        """Return the plain label for ``screen_key``'s OpenFolderChip, or None."""
-        chip_id = self._N1_FOLDER_CHIPS.get(screen_key)
-        if not chip_id:
+    def _n1_folder_state(self, screen_key: str) -> Optional[FolderEntryState]:
+        """
+        Summary:
+            The folder entry state of ``screen_key`` (R-NAV-N1.10): the state
+            of its chip family, or ``None`` for a window with no folder entry.
+
+        Args:
+            screen_key (str): The active screen key.
+
+        Returns:
+            Optional[FolderEntryState]: The state, or ``None``.
+
+        Raises:
+            None.
+
+        Data Flow:
+            - ``_N1_FOLDER_CHIPS`` (screen key -> family) -> ``folder_entry_state``.
+
+        Dependencies:
+            Uses:
+                - open_folder_chip.folder_entry_state
+            Used by:
+                - ``_sync_top_menu`` / ``on_top_menu_bar_folder_requested``
+
+        Example:
+            >>> app._n1_folder_state("workspace") is None
+            True
+        """
+        family = self._N1_FOLDER_CHIPS.get(screen_key)
+        if family is None:
             return None
-        for chip in self.query(f"#{chip_id}"):
-            raw = str(getattr(chip, "label", "") or "").strip()
-            # Strip leading non-ASCII folder glyph if present so menubar stays 1-cell safe.
-            idx = raw.find("Open ")
-            return raw[idx:] if idx >= 0 else raw
-        return None
+        return folder_entry_state(self, family)
 
     def _n1_subview(self, screen_key: str) -> Optional[str]:
         """Compute active sub-view label for live N1 breadcrumb reconciliation."""
@@ -217,7 +245,8 @@ class NavigationMixin:
         open_group = getattr(self, "_n1_open_group", None)
         badges = self._n1_badges()
         subview = self._n1_subview(active)
-        folder_label = None if subview == "Reports Hub" else self._n1_folder_label(active)
+        state = None if subview == "Reports Hub" else self._n1_folder_state(active)
+        folder_label = state.name if state is not None else None
         for bar in self.query("#n1_menubar"):
             if isinstance(bar, TopMenuBar):
                 bar.sync(
@@ -227,6 +256,10 @@ class NavigationMixin:
                     folder_label=folder_label,
                     subview=subview,
                 )
+                if state is not None:
+                    bar.set_folder_state(state.dimmed, state.tooltip)
+                else:
+                    bar.set_folder_state(False, None)
         for dd in self.query("#n1_dropdown"):
             if isinstance(dd, TopDropdown):
                 if open_group:
@@ -282,16 +315,114 @@ class NavigationMixin:
         self.action_show_help_panel()
 
     def on_top_menu_bar_folder_requested(self, event: TopMenuBar.FolderRequested) -> None:
+        """
+        Summary:
+            Handle a click on the folder entry (R-CHIP-001.3, .15, .16,
+            R-CRC-TEMPLATE-001.17): no state -> nothing; no target -> the
+            no-project toast; else exactly one ``open_chip_target``. No chip
+            widget is pressed.
+
+        Args:
+            event (TopMenuBar.FolderRequested): The click message.
+
+        Returns:
+            None
+
+        Raises:
+            None.
+
+        Data Flow:
+            - ``_n1_folder_state`` -> ``announce_no_target`` or ``open_chip_target``
+              -> ``_sync_top_menu``.
+
+        Dependencies:
+            Uses:
+                - open_folder_chip (announce_no_target, open_chip_target)
+
+        Example:
+            >>> # click on #n1_folder with the Flow Builder active
+        """
         self._toggle_top_menu_group(None)
         active = getattr(self, "_active_screen_key", "workspace") or "workspace"
-        chip_id = self._N1_FOLDER_CHIPS.get(active)
-        if not chip_id:
+        state = self._n1_folder_state(active)
+        if state is None:
             return
-        for chip in self.query(f"#{chip_id}"):
-            press = getattr(chip, "press", None)
-            if callable(press):
-                press()
-                return
+        if state.target is None:
+            announce_no_target(self, state.name)
+        else:
+            open_chip_target(self, self._N1_FOLDER_CHIPS[active])
+        self._sync_top_menu()
+
+    def action_open_project_folder(self) -> None:
+        """
+        Summary:
+            The palette command ``Open project folder`` (R-CHIP-001.17, .18):
+            no project -> the no-project toast; else the Flow Execution chip
+            target through ``open_chip_target`` (so the real-folder refusal applies).
+
+        Args:
+            None.
+
+        Returns:
+            None
+
+        Raises:
+            None.
+
+        Data Flow:
+            - ``active_project_dir`` -> ``announce_no_target`` or ``open_chip_target("session")``.
+
+        Dependencies:
+            Uses:
+                - open_folder_chip (announce_no_target, open_chip_target)
+            Used by:
+                - ``EXTRA_PALETTE_ENTRIES`` (``open_project_folder``)
+
+        Example:
+            >>> # app.action_open_project_folder()
+        """
+        if self.active_project_dir() is None:
+            announce_no_target(self, "Open project folder")
+            return
+        open_chip_target(self, "session")
+
+    def _refresh_folder_entry(self) -> None:
+        """
+        Summary:
+            Re-read the folder entry after a project change (R-CHIP-001.5):
+            the families ``flows`` and ``session`` that lost their target get
+            the no-project status line; then the top menu re-syncs.
+
+        Args:
+            None.
+
+        Returns:
+            None
+
+        Raises:
+            None.
+
+        Data Flow:
+            - ``folder_entry_state`` x2 -> ``TopMenuBar.note_folder_targets``
+              -> ``set_status(no_project_reason)`` -> ``_sync_top_menu``.
+
+        Dependencies:
+            Used by:
+                - ``WorkspaceViewMixin.update_project_labels``
+
+        Example:
+            >>> # app._refresh_folder_entry()
+        """
+        has_target = {
+            family: folder_entry_state(self, family).target is not None
+            for family in ("flows", "session")
+        }
+        for bar in self.query("#n1_menubar"):
+            if isinstance(bar, TopMenuBar):
+                for family in bar.note_folder_targets(has_target):
+                    self.set_status(no_project_reason(family))
+                break
+        self._sync_top_menu(rehome_subview=False)
 
     def on_top_dropdown_screen_selected(self, event: TopDropdown.ScreenSelected) -> None:
         self._n1_open_group = None

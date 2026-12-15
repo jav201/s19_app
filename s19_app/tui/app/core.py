@@ -930,6 +930,7 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         ("Full Cal Set Compare", "open_full_cal_compare"),
         ("A2L Compare", "open_a2l_compare"),
         ("MAC Compare", "open_mac_compare"),
+        ("Open project folder", "open_project_folder"),
     )
 
     def check_action(self, action: str, parameters: tuple) -> Optional[bool]:

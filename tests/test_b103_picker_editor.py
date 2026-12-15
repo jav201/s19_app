@@ -195,6 +195,11 @@ def _run(
                 await settle_workers(pilot)
                 assert app.current_a2l_path == a2l, list(app.log_lines)[-5:]
             if image is not None:
+                await wait_until(
+                    pilot,
+                    lambda: not app._busy.runs,
+                    lambda: f"the A2L load's busy run never ended: {sorted(map(str, app._busy.runs))}",
+                )
                 image_path = _write_s19(tmp_path / "image.s19", image)
                 app.load_from_path(image_path)
                 await settle_workers(pilot)
@@ -586,6 +591,13 @@ def test_r011_patch_pick_controls_and_id_isolation(tmp_path: Path, case: str, mo
             assert picker.picked_params == ["ARR12"]
             await pilot.pause()
             assert getattr(app.focused, "id", None) == "patch_param_include_button", app.focused
+            # The toolkit drops a press while the button's pressed state (0.2 s,
+            # real time) lasts; enter is sent once that state has ended.
+            await wait_until(
+                pilot,
+                lambda: not include.has_class("-active"),
+                "the include control's pressed state did not end",
+            )
             await pilot.press("enter")
             await pilot.pause()
             await pilot.pause()

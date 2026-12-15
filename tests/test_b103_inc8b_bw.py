@@ -96,6 +96,58 @@ def _load_transcript() -> dict:
 T = _load_transcript()
 
 
+# --------------------------------------------------------------------------- the fitted grid (CI-green inc-2)
+#: R-PE-DEF.89 pass threshold (the requirement's own text): view width -> (Parameter, Kind, Current, New, Unit,
+#: Limits). The oracle below is the Definitions' formula written in the test; these rows check the oracle itself.
+FITTED_THRESHOLD = {50: (10, 5, 7, 7, 5, 8), 77: (15, 6, 12, 12, 6, 18), 145: (35, 6, 27, 27, 6, 36)}
+COLUMNS = ("Parameter", "Kind", "Current", "New", "Unit", "Limits")
+
+
+def fitted_widths(view: int) -> tuple:
+    """The fitted grid widths of ``01-requirements.md`` (CI-green inc-2, Definitions) for the view width ``view``:
+    a = max(40, V - 8); Kind = Unit = 5 when a < 52, else 6; r = max(30, a - Kind - Unit); Parameter =
+    max(10, floor(0.28 r)); Current = New = max(7, floor(0.22 r)); Limits = max(6, r - Parameter - Current - New)."""
+    a = max(40, view - 8)
+    kind = unit = 5 if a < 52 else 6
+    r = max(30, a - kind - unit)
+    parameter = max(10, (28 * r) // 100)
+    current = new = max(7, (22 * r) // 100)
+    limits = max(6, r - parameter - current - new)
+    return parameter, kind, current, new, unit, limits
+
+
+def fitted_grid_width(view: int) -> int:
+    """G = 2 + the sum of (width + 1) over the six columns (the 2 is the mark column)."""
+    return 2 + sum(w + 1 for w in fitted_widths(view))
+
+
+def fitted_header_rule(view: int) -> str:
+    """The header rule of CTX-PE-DEF for the fitted widths: `━` under the mark and each column, `┿` at each gutter."""
+    widths = fitted_widths(view)
+    return "━" * (2 + widths[0]) + "┿" + "".join("━" * w + "┿" for w in widths[1:])
+
+
+def painted_widths(header: str) -> tuple:
+    """The column widths a painted header line shows: the cells between its `│` gutters (the mark's 2 cells are the
+    Parameter column's lead, as in the header rule)."""
+    cuts = [i for i, ch in enumerate(header) if ch == "│"]
+    edges = [-1] + cuts
+    widths = [cell_len(header[edges[i] + 1 : edges[i + 1]]) for i in range(len(cuts))]
+    return (widths[0] - 2,) + tuple(widths[1:])
+
+
+def test_fitted_widths_oracle_matches_the_r_pe_def_89_threshold() -> None:
+    """R-PE-DEF.89: the test's own formula gives the requirement's three threshold rows, and G = V for V >= 48
+    (the claim R-PE-DEF.93 rests on). A wrong oracle would make every geometry re-pin below agree with a wrong
+    product."""
+    for view, widths in FITTED_THRESHOLD.items():
+        assert fitted_widths(view) == widths, (view, fitted_widths(view), widths)
+    assert all(fitted_grid_width(view) == view for view in range(48, 400)), [
+        (v, fitted_grid_width(v)) for v in range(48, 400) if fitted_grid_width(v) != v
+    ]
+    assert fitted_grid_width(40) == 48, fitted_grid_width(40)  # below 48 the grid stays 48 wide (deferred, F-10)
+
+
 def hex_of(color) -> str | None:
     """The ``#rrggbb`` of a rich colour, None for no colour."""
     return None if color is None else color.get_truecolor().hex.lower()
@@ -262,18 +314,28 @@ def grid_of(sheet):
     return found[0]
 
 
-def test_r_pe_def_92_scroller_is_a_plain_container_that_takes_no_focus_and_no_key():
-    """R-PE-DEF.92 / E3-8b-03 - `#patch_sheet_grid` is a plain `Container`: not focusable, no bindings,
-    holding the body, with the formula bar outside it. Why: the prototype's focusable `ScrollableContainer`
-    added a Tab stop and its own `right` binding scrolled the grid instead of choosing an enum entry."""
+def test_r_pe_def_92_scroller_is_a_plain_container_that_takes_no_focus_and_no_key(softa_page):
+    """R-PE-DEF.93 (CI-green inc-2; was R-PE-DEF.92 / E3-8b-03, withdrawn) - `#patch_sheet_grid` is a plain
+    `Container` of the sheet's left column (R-PE-V2.9; was: a direct child of the sheet): not focusable, no
+    bindings, no horizontal scrollbar, holding the body, with the formula bar outside it. Why: the prototype's
+    focusable `ScrollableContainer` added a Tab stop and its own `right` binding scrolled the grid instead of
+    choosing an enum entry; a scrollbar would take a row under the sheet rows for a range of 0 cells. The page of
+    200 names is shown first, so a grid that could scroll has rows to scroll."""
+    a2l, names, defs, image = softa_page
 
     async def drive():
         async with grid_ctx(SIZE_118) as (app, pilot, sheet):
+            sheet.show_page(names, defs, a2l, image)
+            sheet.set_document([], image)
+            await pilot.pause()
+            await pilot.pause()
             grid = grid_of(sheet)
             assert type(grid) is Container, type(grid)
             assert grid.can_focus is False and grid.focusable is False
             assert not list(grid.BINDINGS), list(grid.BINDINGS)
-            assert grid.parent is sheet
+            assert sheet in grid.ancestors, [a.id for a in grid.ancestors]
+            assert grid.show_horizontal_scrollbar is False and grid.max_scroll_x == 0, (
+                grid.show_horizontal_scrollbar, grid.max_scroll_x)
             body = sheet.query_one("#patch_sheet_body")
             assert body.parent is grid
             bar = sheet.query_one("#patch_sheet_bar")
@@ -283,10 +345,12 @@ def test_r_pe_def_92_scroller_is_a_plain_container_that_takes_no_focus_and_no_ke
 
 
 def test_r_pe_def_81_5_the_body_fills_the_scroller_less_its_scrollbar_row(softa_page):
-    """R-PE-DEF.81/5 (E3-8b-05) - the host at 118x54 with no chrome and no body rule: the sheet is
-    `W.harness_118x54.sheet` rows, the grid scroller `.grid`, the body `.body`, and 200 names paint
-    `.visible` rows under the header and its rule. Why: without a height rule for the body under the
-    scroller it is as tall as its own text, the window paints every row and the selection runs off screen."""
+    """R-PE-DEF.81/5 (E3-8b-05; CI-green inc-2, CTX-PE-DEF row window amended: "The grid body fills the grid's
+    height", R-PE-DEF.93: no scrollbar row) - the host at 118x54 with no chrome and no body rule: the sheet is
+    `W.harness_118x54.sheet` rows, the grid takes every row the hidden formula bar leaves (R-PE-V2.9), the body
+    fills the grid, and 200 names paint exactly the body's rows (header, rule and the row window; was: the body
+    1 row short of the scroller for its scrollbar). Why: without a height rule for the body under the grid it is
+    as tall as its own text, the window paints every row and the selection runs off screen."""
     a2l, names, defs, image = softa_page
 
     async def drive():
@@ -297,19 +361,22 @@ def test_r_pe_def_81_5_the_body_fills_the_scroller_less_its_scrollbar_row(softa_
             await pilot.pause()
             body = sheet.query_one("#patch_sheet_body")
             grids = list(sheet.query("#patch_sheet_grid"))
+            bar = sheet.query_one("#patch_sheet_bar")
             return (sheet.size.height, grids[0].size.height if grids else None, body.size.height,
-                    len(body_lines(sheet)))
+                    len(body_lines(sheet)), bar.region.height, len(names))
 
-    sheet_h, grid_h, body_h, painted = asyncio.run(drive())
-    assert body_h == T["W.harness_118x54.body"], body_h
-    assert painted - 2 == T["W.harness_118x54.visible"], (painted, "lines: header, rule and the visible rows")
+    sheet_h, grid_h, body_h, painted, bar_h, count = asyncio.run(drive())
     assert sheet_h == T["W.harness_118x54.sheet"], sheet_h
-    assert grid_h == T["W.harness_118x54.grid"], f"grid scroller height {grid_h}"
+    assert grid_h == sheet_h - bar_h, (grid_h, sheet_h, bar_h, "the grid takes the rows the formula bar leaves")
+    assert body_h == grid_h, (body_h, grid_h, "the body fills the grid: no scrollbar row")
+    assert count + 2 > body_h, (count, body_h, "control: the page has more rows than the body shows")
+    assert painted == body_h, (painted, body_h, "lines: header, rule and the visible rows fill the body")
 
 
 def test_r_pe_def_91_1_the_sheet_paints_the_header_rule_as_its_second_line(softa_page):
     """R-PE-DEF.91/1 (E5, X8b: the model node checks ``header_rule`` alone, so a sheet that stopped painting it
-    survived) - the sheet alone at 118x54 with 200 names: body line 1 is the header, line 2 is ``G.header_rule``."""
+    survived) - the sheet alone at 118x54 with 200 names: body line 1 is the header, line 2 is the header rule of
+    the fitted widths for the grid's view width (R-PE-DEF.89, CI-green inc-2; was ``G.header_rule``, 143 cells)."""
     a2l, names, defs, image = softa_page
 
     async def drive():
@@ -318,11 +385,12 @@ def test_r_pe_def_91_1_the_sheet_paints_the_header_rule_as_its_second_line(softa
             sheet.set_document([], image)
             await pilot.pause()
             await pilot.pause()
-            return body_lines(sheet)
+            return body_lines(sheet), grid_of(sheet).scrollable_content_region.width
 
-    lines = asyncio.run(drive())
+    lines, view = asyncio.run(drive())
     assert lines[0].lstrip().startswith("Parameter"), lines[:2]
-    assert lines[1] == T["G.header_rule"], lines[:2]
+    assert painted_widths(lines[0]) == fitted_widths(view), (view, painted_widths(lines[0]), lines[0])
+    assert lines[1] == fitted_header_rule(view), (view, lines[:2])
 
 
 @pytest.fixture(scope="module")
@@ -338,20 +406,27 @@ def panel_dir(defc_dir):
 def test_r_pe_def_92_93_the_scrollbar_shows_only_when_the_grid_is_wider_than_the_view(
     tmp_path, defc_dir, size, key, case
 ):
-    """R-PE-DEF.92/1, /2 and .93/1 (EX-8B-G3, G4) - through the Patch Editor as the operator opens it, on
-    DEFC: at 118x54 and 80x24 the grid scroller shows its horizontal scrollbar and the grid is 143 cells
-    wide; at 220x60 it shows none. The scroll range is the grid minus the view (`G.end.*`: 33, 73, 0; E4 measured V = 110, 70, 194)."""
+    """R-PE-DEF.93/1 to /3 and R-PE-DEF.89 (CI-green inc-2; was R-PE-DEF.92/1, /2, withdrawn, and .93/1) -
+    through the Patch Editor as the operator opens it, on DEFC, at 118x54, 80x24 and 220x60: the view width is
+    48 or more, the grid shows no horizontal scrollbar, its scroll range is 0, its width is the fitted grid width
+    G = V, and the painted header line is no wider than the view with the fitted column widths (measured V = 77,
+    50, 145; was: a 143-cell grid with a scrollbar at 118 and 80, ranges 33 / 73 / 0). The parameter ids keep
+    their batch-103 names."""
 
     async def body(app, pilot, panel):
         await pilot.pause()
         grid = grid_of(need(panel, "#patch_sheet"))
-        return grid.show_horizontal_scrollbar, grid.virtual_size.width, grid.max_scroll_x
+        header = body_text(app).splitlines()[0]
+        return (grid.show_horizontal_scrollbar, grid.virtual_size.width, grid.max_scroll_x,
+                grid.scrollable_content_region.width, header)
 
-    shown, virtual, end = run(tmp_path, defc_dir, body, size=size)
-    assert shown is T[f"G.scrollbar.{key}"], (key, shown)
-    assert end == T[f"G.end.{key}"], (key, end)
-    if shown:
-        assert virtual == T["G.grid_width"], virtual
+    shown, virtual, end, view, header = run(tmp_path, defc_dir, body, size=size)
+    assert view >= 48, (key, view, "control: the R-PE-DEF.93 domain")
+    assert shown is False, (key, shown, "R-PE-DEF.93: no horizontal scrollbar")
+    assert end == 0, (key, end)
+    assert virtual == fitted_grid_width(view) == view, (key, virtual, view)
+    assert cell_len(header.rstrip()) <= view, (key, view, header)
+    assert painted_widths(header) == fitted_widths(view), (key, view, header)
 
 
 def test_r_pe_def_92_3_the_scroller_is_never_a_tab_stop(tmp_path, defc_dir):
@@ -389,8 +464,9 @@ def expanded_lines(sheet) -> list[Text]:
 
 def check_bench_lines(sheet, view: int):
     """Every expanded line is cut at ``view`` cells once its trailing ground is removed; each runs on the
-    expanded ground to ``max(G, view)`` cells."""
-    padded = max(T["G.grid_width"], view)
+    expanded ground to ``max(G, view)`` cells (CI-green inc-2: G is the fitted grid width of ``view``, so this is
+    ``view`` for every view of 48 or more; was G = 143)."""
+    padded = max(fitted_grid_width(view), view)
     for line in expanded_lines(sheet):
         assert cell_len(line.plain.rstrip()) <= view, (view, cell_len(line.plain.rstrip()), line.plain)
         assert cell_len(line.plain) == padded, (padded, cell_len(line.plain), line.plain)
@@ -399,45 +475,51 @@ def check_bench_lines(sheet, view: int):
 
 def test_r_pe_def_81_6_a_resize_that_only_widens_relays_the_expanded_bench(tmp_path, defc_dir):
     """R-PE-DEF.81/6 (E3-8b-11) - MAP_DEF_0001 expanded at 118x54, then the terminal widened to 220x54: every
-    bench line is <= V (194) cells once rstripped and the expanded ground runs to V (and to 143 before).
-    Why: a resize that changes only the width can leave the body at 143 x h; the bench canvas re-lays out
+    bench line is <= V cells once rstripped and the expanded ground runs to V, before and after (CI-green inc-2:
+    V is read off the grid at each width, measured 77 then 145, R-PE-DEF.89; was 110 then 194 with G = 143).
+    Why: a resize that changes only the width can leave the body at its old width; the bench canvas re-lays out
     only if the body's resize repaints the sheet."""
 
     async def body(app, pilot, panel):
         sheet = sheet_of(panel)
+        grid = grid_of(sheet)
         await open_bench(pilot, sheet, MAP)
         await pilot.pause()
-        check_bench_lines(sheet, T["G.view.118cols"])
+        v1 = grid.scrollable_content_region.width
+        check_bench_lines(sheet, v1)
         await pilot.resize_terminal(220, 54)
         for _ in range(4):
             await pilot.pause()
-        check_bench_lines(sheet, T["G.view.220cols"])
-        return True
+        v2 = grid.scrollable_content_region.width
+        check_bench_lines(sheet, v2)
+        return v1, v2
 
-    assert run(tmp_path, defc_dir, body, size=SIZE_118)
+    v1, v2 = run(tmp_path, defc_dir, body, size=SIZE_118)
+    assert 48 <= v1 < v2, (v1, v2, "control: the widening changed the view width")
 
 
 def test_r_pe_def_81_6_b_a_width_only_resize_with_no_scrollbar_change_relays_the_expanded_bench(tmp_path, defc_dir):
-    """R-PE-DEF.81/6 (E5, X8b) - MAP_DEF_0001 expanded at 200x54, then widened to 220x54: both views are wider
-    than the grid, so no scrollbar shows either side and the body keeps its height; every expanded line then runs
-    on the ground to the new V. Why: the node above also drops the scrollbar (118 -> 220), so the body's own
-    height change repaints it and deleting `StagingSheet.on_resize` survived it; here only that handler can."""
+    """R-PE-DEF.81/6 (E5, X8b) - MAP_DEF_0001 expanded at 200x54, then widened to 220x54: no scrollbar shows
+    either side (R-PE-DEF.93; CI-green inc-2: the fitted grid equals the view, was: both views wider than the
+    143-cell grid) and the body keeps its height; every expanded line then runs on the ground to the new V. Why:
+    only `StagingSheet.on_resize` can repaint here, since the body's height does not change."""
 
     async def body(app, pilot, panel):
         sheet = sheet_of(panel)
         grid, sheet_body = grid_of(sheet), sheet.query_one("#patch_sheet_body")
         await open_bench(pilot, sheet, MAP)
         await pilot.pause()
-        v1, h1 = grid.scrollable_content_region.width, sheet_body.size.height
+        v1, h1, bar1 = grid.scrollable_content_region.width, sheet_body.size.height, grid.show_horizontal_scrollbar
         check_bench_lines(sheet, v1)
         await pilot.resize_terminal(220, 54)
         for _ in range(4):
             await pilot.pause()
-        v2, h2 = grid.scrollable_content_region.width, sheet_body.size.height
-        return v1, h1, v2, h2, sorted({cell_len(line.plain) for line in expanded_lines(sheet)})
+        v2, h2, bar2 = grid.scrollable_content_region.width, sheet_body.size.height, grid.show_horizontal_scrollbar
+        return v1, h1, v2, h2, (bar1, bar2), sorted({cell_len(line.plain) for line in expanded_lines(sheet)})
 
-    v1, h1, v2, h2, widths = run(tmp_path, defc_dir, body, size=(200, 54))
-    assert T["G.grid_width"] < v1 < v2, (v1, v2, "both views wider than the grid: no scrollbar on either side")
+    v1, h1, v2, h2, bars, widths = run(tmp_path, defc_dir, body, size=(200, 54))
+    assert 48 <= v1 < v2, (v1, v2, "control: the widening changed the view width")
+    assert bars == (False, False), (bars, "no scrollbar on either side")
     assert h1 == h2, (h1, h2, "the body's height is unchanged, so the body itself gets no resize")
     assert widths == [v2], (widths, v2, "every expanded line runs on the ground to the new view width")
 
@@ -552,10 +634,11 @@ def test_r_pe_def_113_2_at_80x24_the_seven_filter_row_controls_keep_a_region(tmp
         assert on_row, control_id
 
 
-def test_r_pe_def_85_1_the_help_line_names_the_scroll_keys():
-    """R-PE-DEF.85/1 (EX-8B-P2) - the `STAGING SHEET — …` help effect holds `↑↓`, `enter`, `←→`, `home`, `end`
-    and `esc`, and says they scroll. Why: Home and End are new keys of the sheet; a key the help does not
-    list is a key the operator never finds."""
+def test_r_pe_def_85_1_the_help_line_names_the_sheet_keys_and_neither_home_nor_end():
+    """R-PE-DEF.85/1 (EX-8B-P2; CI-green inc-2, R-PE-DEF.85 amended, E3 F-6) - the `STAGING SHEET — …` help effect
+    holds `↑↓`, `enter`, `←→` and `esc`, and names neither `home` nor `end` (was: both, and that they scroll). Why:
+    the fitted grid is never wider than the view (R-PE-DEF.93), so a help line that sends the operator to Home and
+    End names two keys that change nothing."""
     lines = {}
     for raw in section_body_text("patch").split("\n"):
         text = raw.strip()
@@ -567,6 +650,7 @@ def test_r_pe_def_85_1_the_help_line_names_the_scroll_keys():
     effect = lines["STAGING SHEET"]
     for word in ("↑↓", "←→"):
         assert word in effect, (word, effect)
-    for word in ("enter", "esc", "home", "end", "scroll"):
+    for word in ("enter", "esc"):
         assert re.search(rf"\b{word}", effect.lower()), (word, effect)
-    assert re.search(r"\bhome\b", effect.lower()) and re.search(r"\bend\b", effect.lower()), effect
+    for word in ("home", "end"):
+        assert not re.search(rf"\b{word}\b", effect.lower()), (word, effect)

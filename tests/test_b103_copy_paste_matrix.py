@@ -97,12 +97,14 @@ async def _load_census(app, pilot, examples: Path) -> None:
         ready = False
         for _ in range(200):
             await pilot.pause(0.05)
-            if name.endswith(".s19") and app.current_file is not None:
+            if name.endswith(".s19") and app.current_file is not None and not app._busy.runs:
                 ready = True
-            elif name.endswith(".a2l") and getattr(app, "current_a2l_data", None):
+            elif name.endswith(".a2l") and getattr(app, "current_a2l_data", None) and not app._busy.runs:
                 ready = True
-            elif name.endswith(".mac") and getattr(
-                app.current_file, "mac_path", None
+            elif (
+                name.endswith(".mac")
+                and getattr(app.current_file, "mac_path", None)
+                and not app._busy.runs
             ):
                 ready = True
             if ready:
