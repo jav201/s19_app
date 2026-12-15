@@ -493,3 +493,414 @@ def test_r_pe_v2_8_pure_c7_isolation_and_zero_raw_hex_literals():
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             assert not hex_re.search(node.value), f"Raw hex literal forbidden: {node.value!r}"
+
+
+# ---------------------------------------------------------------------------
+# R-PE-V2.15 .. R-PE-V2.22 — Inc 1 Canonical Transcoding, Live Bench & B4
+# ---------------------------------------------------------------------------
+
+
+def _build_cal_a2l(tmp_path: Path) -> tuple[dict, dict[int, int]]:
+    """Build realistic A2L + image fixture covering RAT_FUNC, TAB_INTP, TAB_NOINTP,
+    BIT_MASK, FLOAT32+LINEAR, VAL_BLK, and CURVE."""
+    from s19_app.tui.a2l_parse import parse_a2l_file
+
+    a2l_text = """ASAP2_VERSION 1 71
+/begin PROJECT CAL_INC1 ""
+  /begin MODULE ECU_CAL ""
+    /begin MOD_COMMON ""
+      BYTE_ORDER MSB_LAST
+    /end MOD_COMMON
+    /begin RECORD_LAYOUT RL_U16
+      FNC_VALUES 1 UWORD ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_F32
+      FNC_VALUES 1 FLOAT32_IEEE ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin COMPU_METHOD CM_RAT_01 ""
+      RAT_FUNC "%6.1" "rpm"
+      COEFFS 0 10 0 0 0 1
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_LIN_025 ""
+      LINEAR "%6.2" "Nm"
+      COEFFS_LINEAR 0.25 0
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_F32_LIN ""
+      LINEAR "%6.2" "kPa"
+      COEFFS_LINEAR 2.0 1.0
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_IDENT_CNT ""
+      IDENTICAL "%6.0" "cnt"
+    /end COMPU_METHOD
+    /begin COMPU_TAB CT_LUT ""
+      TAB_INTP 3
+      0 0
+      100 50
+      200 150
+    /end COMPU_TAB
+    /begin COMPU_METHOD CM_TAB_INTP ""
+      TAB_INTP "%6.1" "deg"
+      COMPU_TAB_REF CT_LUT
+    /end COMPU_METHOD
+    /begin COMPU_TAB CT_NOINTP ""
+      TAB_NOINTP 3
+      0 0
+      10 50
+      20 100
+    /end COMPU_TAB
+    /begin COMPU_METHOD CM_TAB_NOINTP ""
+      TAB_NOINTP "%6.1" "mode"
+      COMPU_TAB_REF CT_NOINTP
+    /end COMPU_METHOD
+    /begin CHARACTERISTIC CAL_RPM_LIM "RPM limit"
+      VALUE 0x1000 RL_U16 0 CM_RAT_01 0 6500
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC CAL_GAIN_LIN "Gain"
+      VALUE 0x1020 RL_U16 0 CM_LIN_025 0 1000
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC CAL_FLAGS_BM "Config nibble"
+      VALUE 0x1030 RL_U16 0 CM_IDENT_CNT 0 15
+      BIT_MASK 0x00F0
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC CAL_LUT_INTP "Advance LUT"
+      VALUE 0x1040 RL_U16 0 CM_TAB_INTP 0 200
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC CAL_LUT_NOINTP "Discrete LUT"
+      VALUE 0x1044 RL_U16 0 CM_TAB_NOINTP 0 200
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC CAL_F32_LIN "Scaled float"
+      VALUE 0x1048 RL_F32 0 CM_F32_LIN 0 500
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC CAL_BLK_U16 "4-word block"
+      VAL_BLK 0x1050 RL_U16 0 CM_IDENT_CNT 0 65535
+      MATRIX_DIM 4 1 1
+    /end CHARACTERISTIC
+  /end MODULE
+/end PROJECT
+"""
+    a2l_path = tmp_path / "cal_inc1.a2l"
+    a2l_path.write_text(a2l_text, encoding="utf-8")
+    a2l_data = parse_a2l_file(a2l_path)
+    mem: dict[int, int] = {0x1000 + i: 0 for i in range(0x80)}
+    for addr, bs in (
+        (0x1000, struct.pack("<H", 1000)),
+        (0x1020, struct.pack("<H", 40)),
+        (0x1030, struct.pack("<H", 0x1230)),
+        (0x1040, struct.pack("<H", 100)),
+        (0x1044, struct.pack("<H", 10)),
+        (0x1048, struct.pack("<f", 5.0)),
+        (0x1050, struct.pack("<4H", 100, 200, 300, 400)),
+    ):
+        for off, b in enumerate(bs):
+            mem[addr + off] = b
+    return a2l_data, mem
+
+
+def test_r_pe_v2_15_canonical_transcoding_rat_func_tab_bitmask_float_linear(tmp_path: Path):
+    """R-PE-V2.15/1: Canonical decode/encode across RAT_FUNC, TAB_INTP, TAB_NOINTP, BIT_MASK, FLOAT32+LINEAR."""
+    from s19_app.tui.a2l_definition import describe_definition
+
+    m = _mod()
+    a2l_data, mem = _build_cal_a2l(tmp_path)
+    ov = StagedOverlay(mem, ())
+
+    # 1. RAT_FUNC (B1): DC 05 (raw 1500) -> 150 rpm -> re-encodes to exact DC 05 (NOT 98 3A!)
+    d_rat = describe_definition("CAL_RPM_LIM", a2l_data)
+    row_rat = build_row(d_rat, a2l_data, mem, ov)
+    phys_rat, err = m.decode_base_input(row_rat, "DC 05", "hex", a2l_data=a2l_data)
+    assert err is None and float(phys_rat) == pytest.approx(150.0)
+    enc_rat = encode_definition(d_rat, a2l_data, phys_rat, mem)
+    assert isinstance(enc_rat, Encoded) and enc_rat.data == b"\xdc\x05"
+    assert m._pack_scalar(150.0, d_rat, a2l_data=a2l_data) == (0xDC, 0x05)
+
+    # 2. TAB_INTP (B2a): 64 00 (raw 100) -> phys 50 -> re-encodes to exact 64 00 (NOT 96 00!)
+    d_ti = describe_definition("CAL_LUT_INTP", a2l_data)
+    row_ti = build_row(d_ti, a2l_data, mem, ov)
+    phys_ti, err = m.decode_base_input(row_ti, "64 00", "hex", a2l_data=a2l_data)
+    assert err is None and float(phys_ti) == pytest.approx(50.0)
+    enc_ti = encode_definition(d_ti, a2l_data, phys_ti, mem)
+    assert isinstance(enc_ti, Encoded) and enc_ti.data == b"\x64\x00"
+    assert m._pack_scalar(50.0, d_ti, a2l_data=a2l_data) == (0x64, 0x00)
+
+    # 3. TAB_NOINTP (B2a): 14 00 (raw 20) -> phys 100 -> re-encodes to exact 14 00
+    d_tni = describe_definition("CAL_LUT_NOINTP", a2l_data)
+    row_tni = build_row(d_tni, a2l_data, mem, ov)
+    phys_tni, err = m.decode_base_input(row_tni, "14 00", "hex", a2l_data=a2l_data)
+    assert err is None and float(phys_tni) == pytest.approx(100.0)
+    enc_tni = encode_definition(d_tni, a2l_data, phys_tni, mem)
+    assert isinstance(enc_tni, Encoded) and enc_tni.data == b"\x14\x00"
+
+    # 4. BIT_MASK (B2b): 50 12 (word 0x1250, mask 0x00F0) -> field 5; dec "5" -> "5"
+    d_bm = describe_definition("CAL_FLAGS_BM", a2l_data)
+    row_bm = build_row(d_bm, a2l_data, mem, ov)
+    phys_bm, err = m.decode_base_input(row_bm, "50 12", "hex", a2l_data=a2l_data)
+    assert err is None and phys_bm == "5"
+    enc_bm = encode_definition(d_bm, a2l_data, phys_bm, mem)
+    assert isinstance(enc_bm, Encoded) and enc_bm.data == b"\x50\x12"
+    phys_bm_dec, err = m.decode_base_input(row_bm, "5", "dec", a2l_data=a2l_data)
+    assert err is None and phys_bm_dec == "5"
+
+    # 5. FLOAT32_IEEE + LINEAR (B2c): 00 00 A0 40 (raw 5.0) -> phys 11 -> re-encodes to 00 00 A0 40
+    d_fl = describe_definition("CAL_F32_LIN", a2l_data)
+    row_fl = build_row(d_fl, a2l_data, mem, ov)
+    phys_fl, err = m.decode_base_input(row_fl, "00 00 A0 40", "hex", a2l_data=a2l_data)
+    assert err is None and float(phys_fl) == pytest.approx(11.0)
+    enc_fl = encode_definition(d_fl, a2l_data, phys_fl, mem)
+    assert isinstance(enc_fl, Encoded) and enc_fl.data == b"\x00\x00\xa0\x40"
+    assert m._pack_scalar(11.0, d_fl, a2l_data=a2l_data) == (0x00, 0x00, 0xA0, 0x40)
+
+
+def test_r_pe_v2_16_logical_hex_word_vs_wire_bytes_le_and_be(tmp_path: Path):
+    """R-PE-V2.16/1: 0x logical word decodes MSB-first in parameter byte order; pair exposes hex_word."""
+    from s19_app.tui.a2l_definition import describe_definition
+
+    m = _mod()
+    a2l_data, mem = _build_cal_a2l(tmp_path)
+    ov = StagedOverlay(mem, ())
+
+    # Little-endian UWORD LINEAR 0.25: 0x0028 -> raw 40 -> phys 10 (wire 28 00), wire "00 28" -> raw 10240 -> phys 2560
+    d_le = describe_definition("CAL_GAIN_LIN", a2l_data)
+    row_le = build_row(d_le, a2l_data, mem, ov)
+    phys_word, err = m.decode_base_input(row_le, "0x0028", "hex", a2l_data=a2l_data)
+    assert err is None and float(phys_word) == pytest.approx(10.0)
+    phys_wire, err = m.decode_base_input(row_le, "00 28", "hex", a2l_data=a2l_data)
+    assert err is None and float(phys_wire) == pytest.approx(2560.0)
+    pair_le = m.four_base_for_row(row_le, None, a2l_data=a2l_data)
+    assert getattr(pair_le, "hex_word", "") == "0x0028"
+
+    # Big-endian UWORD LINEAR 10*raw: 0x0028 -> raw 40 -> phys 400 (wire 00 28)
+    d_be = _linear_uword_def(byte_order="big")
+    img_be = _mem(0x14, struct.pack(">H", 0x0028))
+    row_be = build_row(d_be, {}, img_be, StagedOverlay(img_be, ()))
+    phys_be_word, err = m.decode_base_input(row_be, "0x0028", "hex")
+    assert err is None and float(phys_be_word) == pytest.approx(400.0)
+    pair_be = m.four_base_for_row(row_be, None)
+    assert getattr(pair_be, "hex_word", "") == "0x0028"
+
+    # Bench row 0x logical word: CAL_BLK_U16 UWORD LE "0x01F4" -> ["500"] (not LE-swapped 62465!)
+    d_blk = describe_definition("CAL_BLK_U16", a2l_data)
+    row_blk = build_row(d_blk, a2l_data, mem, ov)
+    ops_blk, err = m.decode_bench_base_input(row_blk, "0x01F4", "hex", 0, 4, a2l_data=a2l_data)
+    assert err is None and ops_blk == ["500"]
+
+
+def test_r_pe_v2_17_snap_candidate_precision_non_integral_and_tab_nointp(tmp_path: Path):
+    """R-PE-V2.17/1: snap_candidate_for_refusal resolves non-integral, precision, and nearest-distance TAB_NOINTP."""
+    from s19_app.tui.a2l_definition import Refusal, describe_definition
+
+    m = _mod()
+    snap_fn = getattr(m, "snap_candidate_for_refusal", None)
+    assert snap_fn is not None, "snap_candidate_for_refusal missing"
+    a2l_data, mem = _build_cal_a2l(tmp_path)
+    ov = StagedOverlay(mem, ())
+
+    # 1. Non-integral LINEAR (CAL_GAIN_LIN 0.25): 10.1 -> 10.00
+    d_lin = describe_definition("CAL_GAIN_LIN", a2l_data)
+    ref_lin = encode_definition(d_lin, a2l_data, "10.1", mem)
+    assert isinstance(ref_lin, Refusal) and ref_lin.code == "A2L-DEF-ENCODE"
+    cand_lin = snap_fn(d_lin, ref_lin, a2l_data, mem)
+    assert cand_lin is not None and float(cand_lin) == pytest.approx(10.0)
+    assert isinstance(encode_definition(d_lin, a2l_data, cand_lin, mem), Encoded)
+
+    # 2. Non-integral RAT_FUNC (CAL_RPM_LIM /10): 100.04 -> 100.0
+    d_rat = describe_definition("CAL_RPM_LIM", a2l_data)
+    ref_rat = encode_definition(d_rat, a2l_data, "100.04", mem)
+    assert isinstance(ref_rat, Refusal)
+    cand_rat = snap_fn(d_rat, ref_rat, a2l_data, mem)
+    assert cand_rat is not None and float(cand_rat) == pytest.approx(100.0)
+    assert isinstance(encode_definition(d_rat, a2l_data, cand_rat, mem), Encoded)
+
+    # 3. A2L-DEF-PRECISION (CAL_LUT_INTP): 75.3 -> 75.0
+    d_ti = describe_definition("CAL_LUT_INTP", a2l_data)
+    ref_ti = encode_definition(d_ti, a2l_data, "75.3", mem)
+    assert isinstance(ref_ti, Refusal) and ref_ti.code == "A2L-DEF-PRECISION"
+    cand_ti = snap_fn(d_ti, ref_ti, a2l_data, mem)
+    assert cand_ti == "75.0"
+    assert isinstance(encode_definition(d_ti, a2l_data, cand_ti, mem), Encoded)
+
+    # 4. TAB_NOINTP nearest distance (NOT ascending first): 40 on {0, 50, 100} -> 50.0 (dist 10 < dist 40)
+    d_tni = describe_definition("CAL_LUT_NOINTP", a2l_data)
+    ref_tni = encode_definition(d_tni, a2l_data, "40", mem)
+    assert isinstance(ref_tni, Refusal) and ref_tni.code == "A2L-DEF-ENCODE"
+    cand_tni = snap_fn(d_tni, ref_tni, a2l_data, mem)
+    assert cand_tni is not None and float(cand_tni) == pytest.approx(50.0)
+    assert isinstance(encode_definition(d_tni, a2l_data, cand_tni, mem), Encoded)
+
+    # 5. Limits refusal returns None (must NOT silently clamp out-of-limits)
+    ref_lim = encode_definition(d_lin, a2l_data, "9999", mem)
+    assert isinstance(ref_lim, Refusal) and ref_lim.code == "A2L-DEF-LIMITS"
+    assert snap_fn(d_lin, ref_lim, a2l_data, mem) is None
+
+    # 6. FourBasePair exposes snap_candidate for refused scalar preview
+    row_lin = build_row(d_lin, a2l_data, mem, ov)
+    pv_lin = preview(d_lin, a2l_data, "10.1", ov)
+    pair_lin = m.four_base_for_row(row_lin, pv_lin, a2l_data=a2l_data)
+    assert getattr(pair_lin, "snap_candidate", None) is not None
+    assert float(pair_lin.snap_candidate) == pytest.approx(10.0)
+
+
+def test_r_pe_v2_18_fail_closed_hostile_inputs_and_bitmask_guard(tmp_path: Path):
+    """R-PE-V2.18/1: Hostile 0x syntax/overflow, BIT_MASK non-mask bits, Unicode/long dec, NaN bytes refused."""
+    from s19_app.tui.a2l_definition import describe_definition
+
+    m = _mod()
+    a2l_data, mem = _build_cal_a2l(tmp_path)
+    ov = StagedOverlay(mem, ())
+
+    d_lin = describe_definition("CAL_GAIN_LIN", a2l_data)
+    row_lin = build_row(d_lin, a2l_data, mem, ov)
+    # Over-width / empty / multi-token 0x logical hex
+    for bad_hex in ("0x12345", "0x", "0x28 0x00", "0xZZ"):
+        _, err = m.decode_base_input(row_lin, bad_hex, "hex", a2l_data=a2l_data)
+        assert err is not None, f"expected refusal for {bad_hex!r}"
+
+    # Unicode digits, underscore separators, and >20-digit bignum decimal
+    for bad_dec in ("1_000", "١٢٣", "9" * 40):
+        _, err = m.decode_base_input(row_lin, bad_dec, "dec", a2l_data=a2l_data)
+        assert err is not None, f"expected refusal for {bad_dec!r}"
+
+    # BIT_MASK: non-fitting decimal & hex modifying non-mask bits (image 30 12 -> 0x1230, mask 0x00F0)
+    d_bm = describe_definition("CAL_FLAGS_BM", a2l_data)
+    row_bm = build_row(d_bm, a2l_data, mem, ov)
+    _, err_bm_dec = m.decode_base_input(row_bm, "16", "dec", a2l_data=a2l_data)
+    assert err_bm_dec is not None
+    _, err_bm_hex = m.decode_base_input(row_bm, "54 12", "hex", a2l_data=a2l_data)
+    assert err_bm_hex is not None and "BIT_MASK" in err_bm_hex
+
+    # Non-finite IEEE754 bytes (NaN)
+    d_fl = describe_definition("CAL_F32_LIN", a2l_data)
+    row_fl = build_row(d_fl, a2l_data, mem, ov)
+    _, err_nan = m.decode_base_input(row_fl, "00 00 C0 7F", "hex", a2l_data=a2l_data)
+    assert err_nan is not None
+
+    # Bench over-width 0x logical hex refuses fail-closed
+    d_blk = describe_definition("CAL_BLK_U16", a2l_data)
+    row_blk = build_row(d_blk, a2l_data, mem, ov)
+    _, err_b0x = m.decode_bench_base_input(row_blk, "0x12345", "hex", 0, 4, a2l_data=a2l_data)
+    assert err_b0x is not None
+
+    # Control characters & oversized token in error message scrubbed & bounded (C-17)
+    da = _ascii_def(length=8)
+    row_a = build_row(da, {}, _mem(0x100, b"TEST0000"), StagedOverlay({}, ()))
+    _, err_ctrl = m.decode_base_input(row_a, "\x1b[31m" + "A" * 400, "dec")
+    assert err_ctrl is not None and "\x1b" not in err_ctrl and len(err_ctrl) <= 320
+
+
+def test_r_pe_v2_19_bench_live_draft_updates_four_base_before_enter(tmp_path: Path):
+    """R-PE-V2.19/1: four_base_for_row with live_draft updates Set, +Delta, and x% previews before Enter."""
+    from s19_app.tui.a2l_definition import describe_definition
+
+    m = _mod()
+    a2l_data, mem = _build_cal_a2l(tmp_path)
+    ov = StagedOverlay(mem, ())
+    d_blk = describe_definition("CAL_BLK_U16", a2l_data)
+    row_blk = build_row(d_blk, a2l_data, mem, ov)
+    vals = BenchValues(array("d", [100.0, 200.0, 300.0, 400.0]), None, frozenset())
+
+    # Set tool live draft "500" -> F4 01, Word 0x01F4, editing verdict
+    st_s = BenchState(values=vals, staged=vals, focus=True, cursor=(0, 0), anchor=(0, 0), tool="s")
+    pair_s = m.four_base_for_row(row_blk, None, st_s, live_draft="500", a2l_data=a2l_data)
+    assert pair_s.changed is True
+    assert pair_s.hex_after == "F4 01"
+    assert pair_s.after_bytes == (0xF4, 0x01)
+    assert pair_s.hex_word == "0x01F4"
+    assert "editing" in pair_s.verdict_text.lower()
+
+    # +Delta tool live draft "-20" on orig 100 -> 80 (50 00), NOT refused as negative UWORD!
+    st_d = BenchState(values=vals, staged=vals, focus=True, cursor=(0, 0), anchor=(0, 0), tool="d")
+    pair_d = m.four_base_for_row(row_blk, None, st_d, live_draft="-20", a2l_data=a2l_data)
+    assert pair_d.is_refused is False
+    assert pair_d.hex_after == "50 00"
+
+    # x% tool live draft "50" on orig 100 -> 150 (96 00)
+    st_p = BenchState(values=vals, staged=vals, focus=True, cursor=(0, 0), anchor=(0, 0), tool="p")
+    pair_p = m.four_base_for_row(row_blk, None, st_p, live_draft="50", a2l_data=a2l_data)
+    assert pair_p.is_refused is False
+    assert pair_p.hex_after == "96 00"
+
+
+def test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits(tmp_path: Path):
+    """R-PE-V2.20/1: Interpolate & Smooth use edited bench cells; invalid edit refuses; +Delta keeps image baseline."""
+    from s19_app.tui import definition_bench as db
+    from s19_app.tui.a2l_definition import describe_definition
+
+    a2l_data, mem = _build_cal_a2l(tmp_path)
+    d_blk = describe_definition("CAL_BLK_U16", a2l_data)
+    grid = db.bench_grid(d_blk)
+    vals = BenchValues(array("d", [100.0, 200.0, 300.0, 400.0]), None, frozenset())
+
+    # Interpolate over edited endpoints [0]=500, [3]=800 -> [1]=600, [2]=700 (fixes B4!)
+    st_i = BenchState(
+        values=vals,
+        staged=vals,
+        focus=True,
+        cursor=(0, 0),
+        anchor=(3, 0),
+        tool="i",
+        edit={(0,): "500", (3,): "800"},
+    )
+    after_i = db.apply_tool(d_blk, st_i, grid, vals, "")
+    assert after_i.status is None
+    assert dict(after_i.edit) == {(0,): "500", (1,): "600", (2,): "700", (3,): "800"}
+
+    # Smooth over edited endpoints [0]=300, [1]=200(orig), [2]=700 -> [1]=400
+    st_m = BenchState(
+        values=vals,
+        staged=vals,
+        focus=True,
+        cursor=(0, 0),
+        anchor=(2, 0),
+        tool="m",
+        edit={(0,): "300", (2,): "700"},
+    )
+    after_m = db.apply_tool(d_blk, st_m, grid, vals, "")
+    assert after_m.status is None
+    assert after_m.edit[(1,)] == "400"
+
+    # Invalid edited text inside selection refuses fail-closed
+    st_bad = BenchState(
+        values=vals,
+        staged=vals,
+        focus=True,
+        cursor=(0, 0),
+        anchor=(3, 0),
+        tool="i",
+        edit={(0,): "not_a_number", (3,): "800"},
+    )
+    after_bad = db.apply_tool(d_blk, st_bad, grid, vals, "")
+    assert after_bad.status is not None and dict(after_bad.edit) == dict(st_bad.edit)
+
+    # +Delta preserves image-baseline contract (R-PE-BENCH.51/.58): 100 + 50 = 150, NOT 500 + 50
+    st_d = BenchState(
+        values=vals,
+        staged=vals,
+        focus=True,
+        cursor=(0, 0),
+        anchor=(0, 0),
+        tool="d",
+        edit={(0,): "500"},
+    )
+    after_d = db.apply_tool(d_blk, st_d, grid, vals, "50")
+    assert after_d.edit[(0,)] == "150"
+
+
+def test_r_pe_v2_22_c7_purity_and_zero_new_raw_hex_literals():
+    """R-PE-V2.22/2: patch_four_base has 0 Textual imports/raw hex; definition_bench has 0 Textual/new hex."""
+    hex_re = re.compile(r"#[0-9a-fA-F]{6}\b")
+    allowed_bench_hex = {"#ffffff", "#101828", "#1c2438", "#91abec"}
+    for rel, allowed in (
+        ("s19_app/tui/patch_four_base.py", set()),
+        ("s19_app/tui/definition_bench.py", allowed_bench_hex),
+    ):
+        source = Path(rel).read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert not alias.name.startswith("textual"), f"Forbidden textual import in {rel}"
+            elif isinstance(node, ast.ImportFrom):
+                assert not (node.module or "").startswith("textual"), f"Forbidden textual import in {rel}"
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                for lit in hex_re.findall(node.value):
+                    assert lit.lower() in allowed, f"Forbidden new raw hex {lit!r} in {rel}"
+

@@ -1,0 +1,119 @@
+FFFFFF.FFFFFFF                                                           [100%]
+=================================== FAILURES ===================================
+___ test_r_pe_v2_15_canonical_transcoding_rat_func_tab_bitmask_float_linear ____
+tests/test_patch_four_base.py:610: in test_r_pe_v2_15_canonical_transcoding_rat_func_tab_bitmask_float_linear
+    phys_rat, err = m.decode_base_input(row_rat, "DC 05", "hex", a2l_data=a2l_data)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: decode_base_input() got an unexpected keyword argument 'a2l_data'
+___________ test_r_pe_v2_16_logical_hex_word_vs_wire_bytes_le_and_be ___________
+tests/test_patch_four_base.py:664: in test_r_pe_v2_16_logical_hex_word_vs_wire_bytes_le_and_be
+    phys_word, err = m.decode_base_input(row_le, "0x0028", "hex", a2l_data=a2l_data)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: decode_base_input() got an unexpected keyword argument 'a2l_data'
+_____ test_r_pe_v2_17_snap_candidate_precision_non_integral_and_tab_nointp _____
+tests/test_patch_four_base.py:693: in test_r_pe_v2_17_snap_candidate_precision_non_integral_and_tab_nointp
+    assert snap_fn is not None, "snap_candidate_for_refusal missing"
+E   AssertionError: snap_candidate_for_refusal missing
+E   assert None is not None
+_________ test_r_pe_v2_18_fail_closed_hostile_inputs_and_bitmask_guard _________
+tests/test_patch_four_base.py:754: in test_r_pe_v2_18_fail_closed_hostile_inputs_and_bitmask_guard
+    _, err = m.decode_base_input(row_lin, bad_hex, "hex", a2l_data=a2l_data)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: decode_base_input() got an unexpected keyword argument 'a2l_data'
+_______ test_r_pe_v2_19_bench_live_draft_updates_four_base_before_enter ________
+tests/test_patch_four_base.py:802: in test_r_pe_v2_19_bench_live_draft_updates_four_base_before_enter
+    pair_s = m.four_base_for_row(row_blk, None, st_s, live_draft="500", a2l_data=a2l_data)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: four_base_for_row() got an unexpected keyword argument 'live_draft'
+__________ test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits __________
+tests/test_patch_four_base.py:844: in test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits
+    assert dict(after_i.edit) == {(0,): "500", (1,): "600", (2,): "700", (3,): "800"}
+E   AssertionError: assert {(0,): '500', (3,): '800'} == {(0,): '500',..., (3,): '800'}
+E     
+E     Omitting 2 identical items, use -vv to show
+E     Right contains 2 more items:
+E     {(1,): '600', (2,): '700'}
+E     Use -v to get more diff
+_____________ test_r_pe_v2_15_live_rat_func_hex_stages_exact_bytes _____________
+tests/test_patch_v2_workbench.py:496: in test_r_pe_v2_15_live_rat_func_hex_stages_exact_bytes
+    assert float(phys_rat) == 150.0
+E   AssertionError: assert 1500.0 == 150.0
+E    +  where 1500.0 = float('1500')
+_____________ test_r_pe_v2_16_live_pane_shows_hex_endian_and_word ______________
+tests/test_patch_v2_workbench.py:526: in test_r_pe_v2_16_live_pane_shows_hex_endian_and_word
+    assert lbl_le == "Hex LE"
+E   AssertionError: assert 'Hex' == 'Hex LE'
+E     
+E     - Hex LE
+E     + Hex
+_________ test_r_pe_v2_17_live_alt_n_and_snap_button_scalar_and_bench __________
+tests/test_patch_v2_workbench.py:586: in test_r_pe_v2_17_live_alt_n_and_snap_button_scalar_and_bench
+    vis_b, verd_b, val_a, verd_a, vis_a, b_vis, b_edit = asyncio.run(_drive())
+                                                         ^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_v2_workbench.py:551: in _drive
+    snap_btn = sheet.query_one("#v2_btn_snap", Button)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#v2_btn_snap' on ArrayBenchSheet(id='patch_sheet')
+____________ test_r_pe_v2_18_live_bounded_inputs_and_c17_snap_label ____________
+tests/test_patch_v2_workbench.py:606: in test_r_pe_v2_18_live_bounded_inputs_and_c17_snap_label
+    dec_cap, hex_cap, utf_cap, has_cls, is_compact = asyncio.run(_drive())
+                                                     ^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_v2_workbench.py:603: in _drive
+    snap_btn = sheet.query_one("#v2_btn_snap", Button)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#v2_btn_snap' on StagingSheet(id='patch_sheet')
+________ test_r_pe_v2_19_live_bench_typing_updates_memory_before_enter _________
+tests/test_patch_v2_workbench.py:641: in test_r_pe_v2_19_live_bench_typing_updates_memory_before_enter
+    assert "editing" in verdict.lower()
+E   AssertionError: assert 'editing' in '✓ matches image · cursor cell (unchanged)'
+E    +  where '✓ matches image · cursor cell (unchanged)' = <built-in method lower of str object at 0x7a1b675a8490>()
+E    +    where <built-in method lower of str object at 0x7a1b675a8490> = '✓ matches image · cursor cell (unchanged)'.lower
+_________ test_r_pe_v2_21_base_jump_hotkeys_and_select_after_overwrite _________
+tests/test_patch_v2_workbench.py:689: in test_r_pe_v2_21_base_jump_hotkeys_and_select_after_overwrite
+    assert seen["alt+d"] == ("v2_inp_dec", True)
+E   AssertionError: assert ('patch_sheet_body', False) == ('v2_inp_dec', True)
+E     
+E     At index 0 diff: 'patch_sheet_body' != 'v2_inp_dec'
+E     Use -v to get more diff
+________________ test_r_pe_v2_22_inline_was_zero_clip_at_118x34 ________________
+tests/test_patch_v2_workbench.py:731: in test_r_pe_v2_22_inline_was_zero_clip_at_118x34
+    assert virt_h <= cont_h, f"Right pane clipped at 118x34: virtual={virt_h} > content={cont_h}"
+E   AssertionError: Right pane clipped at 118x34: virtual=20 > content=16
+E   assert 20 <= 16
+=========================== short test summary info ============================
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_15_canonical_transcoding_rat_func_tab_bitmask_float_linear
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_16_logical_hex_word_vs_wire_bytes_le_and_be
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_17_snap_candidate_precision_non_integral_and_tab_nointp
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_18_fail_closed_hostile_inputs_and_bitmask_guard
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_19_bench_live_draft_updates_four_base_before_enter
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_15_live_rat_func_hex_stages_exact_bytes
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_16_live_pane_shows_hex_endian_and_word
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_17_live_alt_n_and_snap_button_scalar_and_bench
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_18_live_bounded_inputs_and_c17_snap_label
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_19_live_bench_typing_updates_memory_before_enter
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_21_base_jump_hotkeys_and_select_after_overwrite
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_22_inline_was_zero_clip_at_118x34
+13 failed, 1 passed, 19 deselected in 4.52s

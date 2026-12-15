@@ -266,7 +266,7 @@ def _tool_results(
     operand_number: float | None,
     state: BenchState,
 ) -> dict:
-    """The tool's number for each cell it changes, in element order."""
+    """The tool's number for each cell it changes, in element order (R-PE-V2.20)."""
     lo_c, hi_c = sorted((state.anchor[0], state.cursor[0]))
     lo_r, hi_r = sorted((state.anchor[1], state.cursor[1]))
     results: dict = {}
@@ -277,27 +277,49 @@ def _tool_results(
                 v = values.numbers[c + grid.nx * r]
                 number = v * factor if tool == "p" else v + operand_number
                 results[_position_of(grid, r, c)] = number
-    elif tool == "i":
-        span = hi_c - lo_c
-        for r in range(lo_r, hi_r + 1):
-            if hi_c >= _row_width(grid, r):
+    elif tool in ("i", "m"):
+        working = array("d", values.numbers)
+        expected_arity = 2 if (grid.mode == "grid" and grid.layout == "2d") else 1
+        for pos, edit_txt in state.edit.items():
+            if not (
+                isinstance(pos, tuple)
+                and len(pos) == expected_arity
+                and all(type(x) is int and x >= 0 for x in pos)
+            ):
                 continue
-            v0 = values.numbers[lo_c + grid.nx * r]
-            v1 = values.numbers[hi_c + grid.nx * r]
-            for c in range(lo_c + 1, hi_c):
-                number = v0 + (v1 - v0) * (c - lo_c) / span
-                results[_position_of(grid, r, c)] = number
-    elif tool == "m":
-        for r in range(lo_r, hi_r + 1):
-            if hi_c >= _row_width(grid, r):
+            if expected_arity == 2:
+                ec, er = pos
+                if ec >= grid.nx or er >= grid.ny:
+                    continue
+                idx = ec + grid.nx * er
+            else:
+                idx = pos[0]
+            if not (0 <= idx < len(working)):
                 continue
-            for c in range(lo_c + 1, hi_c):
-                number = (
-                    values.numbers[c - 1 + grid.nx * r]
-                    + values.numbers[c + grid.nx * r]
-                    + values.numbers[c + 1 + grid.nx * r]
-                ) / 3
-                results[_position_of(grid, r, c)] = number
+            parsed = parse_operand(edit_txt)
+            if parsed is not None:
+                working[idx] = parsed
+        if tool == "i":
+            span = hi_c - lo_c
+            for r in range(lo_r, hi_r + 1):
+                if hi_c >= _row_width(grid, r):
+                    continue
+                v0 = working[lo_c + grid.nx * r]
+                v1 = working[hi_c + grid.nx * r]
+                for c in range(lo_c + 1, hi_c):
+                    number = v0 + (v1 - v0) * (c - lo_c) / span
+                    results[_position_of(grid, r, c)] = number
+        else:
+            for r in range(lo_r, hi_r + 1):
+                if hi_c >= _row_width(grid, r):
+                    continue
+                for c in range(lo_c + 1, hi_c):
+                    number = (
+                        working[c - 1 + grid.nx * r]
+                        + working[c + grid.nx * r]
+                        + working[c + 1 + grid.nx * r]
+                    ) / 3
+                    results[_position_of(grid, r, c)] = number
     return results
 
 
@@ -434,6 +456,9 @@ def _precheck(definition, state, grid, values, operand) -> tuple[float | None, s
         index = _element_index(grid, position)
         if index in values.missing or not math.isfinite(values.numbers[index]):
             return None, f"{element_name(definition, position)} has no value to change."
+        if state.tool in ("i", "m") and position in state.edit:
+            if parse_operand(state.edit[position]) is None:
+                return None, f"{element_name(definition, position)} has an invalid edited value."
     return operand_number, None
 
 

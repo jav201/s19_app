@@ -45,6 +45,7 @@ from ...patch_four_base import (
     _bench_cell_index,
     decode_bench_base_input,
     fit_v2_widths as sheet_widths,
+    four_base_for_row,
 )
 from .sheet import StagingSheet
 
@@ -508,15 +509,28 @@ class ArrayBenchSheet(StagingSheet):
         self.states[row.name] = replace(state, focus=False)
         self._paint()
 
+    def _live_bench_draft(self, row) -> str | None:
+        """Return unsaved physical draft text for an active bench row before Enter (R-PE-V2.19)."""
+        if row is None or row.kind not in BENCH_KINDS or row.name not in self._bench_input_dirty:
+            return None
+        pending_multi = self._pending_bench_operands.get(row.name)
+        if pending_multi is not None and pending_multi[1]:
+            return pending_multi[1][0]
+        if self._input is not None and self._input.is_mounted:
+            return self._input.value
+        return None
+
     def _on_secondary_base_input(self, row, value: str, base: str) -> None:
-        """Decode multi-byte/multi-element secondary-base input on bench rows (R-BE.6a)."""
+        """Decode multi-byte/multi-element secondary-base input on bench rows (R-BE.6a, R-PE-V2.15, R-PE-V2.16)."""
         if row.kind not in BENCH_KINDS:
             super()._on_secondary_base_input(row, value, base)
             return
         state = self._state_for(row.name)
         grid = bench_grid(row.definition)
         elem_idx, _elem_sz = _bench_cell_index(row.definition, state)
-        operands, err = decode_bench_base_input(row, value, base, elem_idx, grid.count)
+        operands, err = decode_bench_base_input(
+            row, value, base, elem_idx, grid.count, a2l_data=self.a2l_data
+        )
         if err is not None:
             self._v2_base_error = err
             self._pending_bench_operands.pop(row.name, None)
@@ -531,6 +545,48 @@ class ArrayBenchSheet(StagingSheet):
             self._pending_bench_operands.pop(row.name, None)
             self._bench_input_dirty.add(row.name)
             self._on_secondary_base_changed(row, operands[0])
+
+    def action_snap_precision(self) -> None:
+        """Alt+N / Snap button on bench rows: snap only the active cursor cell without clobbering selection (R-PE-V2.17)."""
+        row = self._bench_row()
+        if row is None:
+            super().action_snap_precision()
+            return
+        state = self._state_for(row.name)
+        if state.values is None:
+            return
+        live_draft = self._live_bench_draft(row)
+        pair = four_base_for_row(
+            row,
+            None,
+            state,
+            live_draft=live_draft,
+            a2l_data=self.a2l_data,
+        )
+        cand = pair.snap_candidate
+        if not cand:
+            return
+        self._v2_base_error = None
+        self._pending_bench_operands.pop(row.name, None)
+        if live_draft is not None:
+            if state.tool != "s":
+                self.states[row.name] = replace(state, tool="s", status=None)
+            self._bench_input_dirty.add(row.name)
+            self._v2_force_sync = True
+            self._set_input_value(cand)
+            if self._input is not None:
+                self._input.disabled = False
+                self._input.focus()
+            self._paint()
+            return
+        grid = bench_grid(row.definition)
+        elem_idx, _elem_sz = _bench_cell_index(row.definition, state)
+        new = apply_multi_set(row.definition, state, grid, state.values, elem_idx, [cand])
+        if new.status:
+            self._status(new.status)
+        self._bench_input_dirty.discard(row.name)
+        self._v2_force_sync = True
+        self._edit_changed(row.name, state, new)
 
     def on_input_changed(self, event) -> None:
         iid = event.input.id or ""
@@ -601,7 +657,9 @@ class ArrayBenchSheet(StagingSheet):
             and len([t for t in text.strip().replace(",", " ").split() if t]) > 1
         ):
             elem_idx, _ = _bench_cell_index(row.definition, state)
-            operands, err = decode_bench_base_input(row, text, "phys", elem_idx, grid.count)
+            operands, err = decode_bench_base_input(
+                row, text, "phys", elem_idx, grid.count, a2l_data=self.a2l_data
+            )
             if err is not None:
                 self._v2_base_error = err
                 self._status(f"Patch Editor: {err}")

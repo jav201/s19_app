@@ -8,13 +8,23 @@ sheet model helpers only — zero ``textual`` imports, zero file I/O, and zero r
 from __future__ import annotations
 
 import math
+import re
 import struct
-from dataclasses import dataclass
-from typing import Optional, Sequence
+from dataclasses import dataclass, replace
+from typing import Mapping, Optional, Sequence
 
 from rich.text import Text
 
-from .a2l_definition import Decoded, Definition, Encoded, Refusal, _parse_number_text
+from .a2l_definition import (
+    Decoded,
+    Definition,
+    Encoded,
+    Limits,
+    Refusal,
+    _parse_number_text,
+    decode_definition,
+    encode_definition,
+)
 from .definition_bench import (
     BenchState,
     BenchValues,
@@ -22,6 +32,8 @@ from .definition_bench import (
     _element_index,
     bench_grid,
     count_text,
+    parse_operand,
+    result_text,
     where_text,
 )
 from .definition_sheet import (
@@ -54,6 +66,7 @@ from .definition_sheet import (
     _tone,
     _trim,
     clip,
+    name_echo,
     ops_for,
     plain,
     short_number,
@@ -105,6 +118,15 @@ _SHORT_TYPE_MAP: dict[str, str] = {
 }
 
 _HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
+_ASCII_DEC_RE = re.compile(r"^[+-]?[0-9]{1,20}$")
+_NON_INT_RAW_RE = re.compile(
+    r"the converted raw value ([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?) is not integral"
+)
+_NEAREST_STORED_RE = re.compile(r"the nearest stored value is (\S+)")
+_TAB_NOINTP_RE = re.compile(
+    r"the value ([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?) is not a table value - "
+    r"the nearest table values are (.+)$"
+)
 
 
 def _elem_size_for_datatype(dt: Optional[str]) -> int:
@@ -149,6 +171,8 @@ class FourBasePair:
     dec_input: str = ""
     hex_input: str = ""
     utf_input: str = ""
+    hex_word: str = ""
+    snap_candidate: Optional[str] = None
 
 
 def format_hex(data: Sequence[Optional[int]], limit: int = 8) -> str:
@@ -206,34 +230,198 @@ def _formula_str(d: Definition) -> str:
     return ct
 
 
-def _pack_scalar(val: float, definition: Definition) -> tuple[Optional[int], ...]:
+def _scrub_a2l(a2l_data: Optional[dict]) -> dict:
+    """Return a clean minimal A2L table payload without parse errors for canonical transcoding."""
+    return {"compu_tabs_by_name": (a2l_data or {}).get("compu_tabs_by_name") or {}}
+
+
+def _scalar_element_def(definition: Definition, relax_limits: bool = False) -> Definition:
+    """Derive a single-element Definition at address 0 for canonical decode/encode (R-PE-V2.15)."""
+    elem_sz = _elem_size_for_datatype(definition.datatype)
+    kind = "enum" if (definition.kind == "enum" or definition.conversion_type == "TAB_VERB") else "number"
+    method_name = definition.method_name
+    if definition.conversion_type not in (None, "IDENTICAL") and (
+        method_name is None or method_name == "NO_COMPU_METHOD"
+    ):
+        method_name = "__SYNTH_METHOD__"
+    return replace(
+        definition,
+        kind=kind,
+        address=0,
+        byte_length=elem_sz,
+        shape=(),
+        element_count=1,
+        values_offset=0,
+        index_mode=None,
+        record_layout=None,
+        axes=(),
+        shared_with=None,
+        refusal=None,
+        method_name=method_name,
+        extended_limits=Limits(None, None, "", "") if relax_limits else definition.extended_limits,
+        bit_mask=None if relax_limits else definition.bit_mask,
+        bit_mask_text=None if relax_limits else definition.bit_mask_text,
+    )
+
+
+def _format_canonical_number(value: int | float) -> str:
+    """Format a finite numeric value losslessly for encode_definition round-trip (R-PE-V2.15)."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return str(value)
+    fv = float(value)
+    if fv.is_integer() and abs(fv) < 1e15:
+        return str(int(fv))
+    return f"{fv:.15g}"
+
+
+def _format_hex_word(
+    data: Sequence[Optional[int]], definition: Definition, *, is_text: bool
+) -> str:
+    """Format unsigned MSB-first logical hex word ``0x...`` for multi-byte numeric rows (R-PE-V2.16)."""
+    if is_text or definition.kind == "none":
+        return ""
+    elem_sz = _elem_size_for_datatype(definition.datatype)
+    if elem_sz <= 1 or len(data) < elem_sz or any(b is None for b in data[:elem_sz]):
+        return ""
+    raw = bytes(b & 0xFF for b in data[:elem_sz])
+    word = int.from_bytes(raw, "big" if definition.byte_order == "big" else "little", signed=False)
+    return f"0x{word:0{elem_sz * 2}X}"
+
+
+def _pack_scalar(
+    val: float,
+    definition: Definition,
+    a2l_data: Optional[dict] = None,
+) -> tuple[Optional[int], ...]:
+    """Pack a physical float into wire bytes via canonical ``encode_definition`` (R-PE-V2.15)."""
     dt = definition.datatype or "UWORD"
+    elem_sz = _elem_size_for_datatype(dt)
+    if not math.isfinite(val):
+        return (None,) * elem_sz
     order = ">" if definition.byte_order == "big" else "<"
-    raw_num = val
-    if definition.conversion_type == "LINEAR" and definition.coeffs_linear:
-        a, b = definition.coeffs_linear
-        if a:
-            raw_num = (val - (b or 0.0)) / a
-    if not math.isfinite(raw_num):
-        return (None,) * _elem_size_for_datatype(dt)
+    clean_a2l = _scrub_a2l(a2l_data)
+    text_val = _format_canonical_number(val)
     if dt == "FLOAT16_IEEE":
+        f64_def = replace(
+            _scalar_element_def(definition, relax_limits=True),
+            datatype="FLOAT64_IEEE",
+            byte_length=8,
+        )
+        enc = encode_definition(f64_def, clean_a2l, text_val, {i: 0 for i in range(8)})
+        if isinstance(enc, Refusal):
+            return (None, None)
+        raw_f = float(struct.unpack(order + "d", enc.data)[0])
+        if not math.isfinite(raw_f):
+            return (None, None)
         try:
-            return tuple(struct.pack(order + "e", float(raw_num)))
+            return tuple(struct.pack(order + "e", raw_f))
         except (OverflowError, struct.error):
             return (None, None)
-    if dt == "FLOAT32_IEEE":
-        try:
-            return tuple(struct.pack(order + "f", float(raw_num)))
-        except (OverflowError, struct.error):
-            return (None, None, None, None)
-    if dt == "FLOAT64_IEEE":
-        try:
-            return tuple(struct.pack(order + "d", float(raw_num)))
-        except (OverflowError, struct.error):
-            return (None,) * 8
-    fmt, _sz, lo_i, hi_i = _INT_FMT.get(dt, ("H", 2, 0, 65535))
-    ival = max(lo_i, min(hi_i, int(round(raw_num))))
-    return tuple(struct.pack(order + fmt, ival))
+    scalar_def = _scalar_element_def(definition, relax_limits=True)
+    enc = encode_definition(scalar_def, clean_a2l, text_val, {i: 0 for i in range(elem_sz)})
+    if isinstance(enc, Encoded):
+        return tuple(enc.data)
+    return (None,) * elem_sz
+
+
+def snap_candidate_for_refusal(
+    definition: Definition,
+    refusal: Optional[Refusal],
+    a2l_data: Optional[dict] = None,
+    image: Optional[Mapping[int, int]] = None,
+) -> Optional[str]:
+    """Extract and verify the nearest representable physical candidate for precision/non-integral/table refusals (R-PE-V2.17)."""
+    if refusal is None or definition.kind in ("text", "none"):
+        return None
+    if definition.kind in ("number", "enum") and definition.shared_with is not None:
+        return None
+    clean_a2l = _scrub_a2l(a2l_data)
+    scalar_def = _scalar_element_def(definition, relax_limits=False)
+    elem_sz = scalar_def.byte_length or _elem_size_for_datatype(scalar_def.datatype)
+    synth_img = {i: 0 for i in range(elem_sz)}
+    if definition.bit_mask is not None and image is not None and definition.address is not None:
+        for i in range(elem_sz):
+            b = image.get(definition.address + i)
+            if b is not None:
+                synth_img[i] = b & 0xFF
+
+    def _accept(candidate: str) -> bool:
+        return isinstance(encode_definition(scalar_def, clean_a2l, candidate, synth_img), Encoded)
+
+    if refusal.code == "A2L-DEF-PRECISION":
+        match = _NEAREST_STORED_RE.search(refusal.message)
+        if match:
+            cand = match.group(1).strip()
+            if cand and cand != "(none)" and _accept(cand):
+                return cand
+        return None
+
+    if refusal.code == "A2L-DEF-ENCODE":
+        m_nonint = _NON_INT_RAW_RE.search(refusal.message)
+        if m_nonint:
+            try:
+                raw_f = float(m_nonint.group(1))
+            except ValueError:
+                return None
+            if not math.isfinite(raw_f):
+                return None
+            fmt, _sz, lo_i, hi_i = _INT_FMT.get(scalar_def.datatype or "UWORD", ("H", 2, 0, 65535))
+            order = ">" if scalar_def.byte_order == "big" else "<"
+            cands = sorted(
+                dict.fromkeys((round(raw_f), math.floor(raw_f), math.ceil(raw_f))),
+                key=lambda k: abs(k - raw_f),
+            )
+            for k in cands:
+                if scalar_def.bit_mask is not None:
+                    mask = scalar_def.bit_mask
+                    shift = (mask & -mask).bit_length() - 1
+                    if k < 0 or ((k << shift) & ~mask) != 0:
+                        continue
+                    cur_word = int.from_bytes(
+                        bytes(synth_img[i] for i in range(elem_sz)),
+                        "big" if scalar_def.byte_order == "big" else "little",
+                        signed=False,
+                    )
+                    bs = ((cur_word & ~mask) | (k << shift)).to_bytes(
+                        elem_sz,
+                        "big" if scalar_def.byte_order == "big" else "little",
+                        signed=False,
+                    )
+                else:
+                    if not (lo_i <= k <= hi_i):
+                        continue
+                    bs = struct.pack(order + fmt, k)
+                dec = decode_definition(scalar_def, clean_a2l, {i: b for i, b in enumerate(bs)})
+                if isinstance(dec, Decoded) and isinstance(dec.value, (int, float)) and not isinstance(dec.value, bool):
+                    if not math.isfinite(float(dec.value)):
+                        continue
+                    for cand_text in (dec.text, _format_canonical_number(dec.value)):
+                        if cand_text and _accept(cand_text):
+                            return cand_text
+            return None
+
+        m_tab = _TAB_NOINTP_RE.search(refusal.message)
+        if m_tab:
+            try:
+                target_x = float(m_tab.group(1))
+            except ValueError:
+                return None
+            if not math.isfinite(target_x):
+                return None
+            scored: list[tuple[float, str]] = []
+            for part in m_tab.group(2).split(" and "):
+                tok = part.strip().rstrip(".")
+                try:
+                    fv = float(tok)
+                except ValueError:
+                    continue
+                if math.isfinite(fv):
+                    scored.append((abs(fv - target_x), tok))
+            scored.sort(key=lambda item: item[0])
+            for _dist, tok in scored:
+                if _accept(tok):
+                    return tok
+    return None
 
 
 def _decode_raw_int(data: Sequence[Optional[int]], definition: Definition) -> Optional[str]:
@@ -282,13 +470,17 @@ def four_base_for_row(
     row: SheetRow,
     preview: Optional[Preview],
     state: Optional[BenchState] = None,
+    *,
+    live_draft: Optional[str] = None,
+    a2l_data: Optional[dict] = None,
 ) -> FourBasePair:
-    """Compute live synchronized 4-base Before -> After snapshot for any SheetRow (R-PE-V2.1..R-PE-V2.3)."""
+    """Compute live synchronized 4-base Before -> After snapshot for any SheetRow (R-PE-V2.1..R-PE-V2.3, R-PE-V2.15..R-PE-V2.19)."""
     d = row.definition
     stype = _short_type(d)
     formula = _formula_str(d)
     unit = plain(d.unit) if d.unit else ""
     unit_sfx = f" {unit}" if unit else ""
+    clean_a2l = _scrub_a2l(a2l_data)
 
     if row.kind in ("curve", "map", "array") and isinstance(state, BenchState):
         grid = bench_grid(d)
@@ -302,16 +494,66 @@ def four_base_for_row(
             if math.isfinite(v):
                 orig_val = v
         pos = (elem_idx,) if (grid.mode == "chart" or grid.layout == "flat") else state.cursor
-        cand_txt = state.edit.get(pos)
+        committed_txt = state.edit.get(pos)
+        cand_txt: Optional[str] = committed_txt
         cand_val: Optional[float] = orig_val
-        if cand_txt is not None:
-            try:
-                cand_val = float(cand_txt)
-            except ValueError:
-                pass
+        live_active = live_draft is not None and state.tool in ("s", "d", "p")
+        live_refusal: Optional[Refusal] = None
+        live_encoded: Optional[tuple[Optional[int], ...]] = None
+        live_snap: Optional[str] = None
 
-        b_slice = _pack_scalar(orig_val, d) if orig_val is not None else (None,) * elem_sz
-        a_slice = _pack_scalar(cand_val, d) if cand_val is not None else b_slice
+        if live_active:
+            raw_live = live_draft.strip() if live_draft is not None else ""
+            target_txt: Optional[str] = None
+            if state.tool == "s":
+                toks = [t for t in raw_live.replace(",", " ").split() if t]
+                target_txt = toks[0] if (len(toks) > 1 and (state.values is None or state.values.texts is None)) else raw_live
+            elif state.tool in ("d", "p"):
+                op_num = parse_operand(raw_live)
+                if op_num is None:
+                    live_refusal = Refusal("A2L-DEF-NUMBER", f"'{name_echo(raw_live)}' is not a number")
+                elif orig_val is None:
+                    live_refusal = Refusal("A2L-DEF-BYTES", "cursor cell has no current numeric value")
+                else:
+                    calc = orig_val + op_num if state.tool == "d" else orig_val * (1.0 + op_num / 100.0)
+                    if not math.isfinite(calc):
+                        live_refusal = Refusal("A2L-DEF-NUMBER", "computed value is not finite")
+                    else:
+                        target_txt = result_text(d, calc)
+            if target_txt is not None:
+                cand_txt = target_txt
+                parsed_c = _parse_number_text(target_txt.strip(" "))
+                if parsed_c is not None and math.isfinite(parsed_c):
+                    cand_val = parsed_c
+                if (d.datatype or "") == "FLOAT16_IEEE":
+                    if parsed_c is None:
+                        live_refusal = Refusal("A2L-DEF-NUMBER", f"'{name_echo(target_txt)}' is not a number")
+                    else:
+                        packed = _pack_scalar(parsed_c, d, a2l_data=clean_a2l)
+                        if None in packed:
+                            live_refusal = Refusal("A2L-DEF-ENCODE", f"{name_echo(target_txt)} overflows FLOAT16")
+                        else:
+                            live_encoded = packed
+                else:
+                    scalar_def = _scalar_element_def(d, relax_limits=False)
+                    enc = encode_definition(scalar_def, clean_a2l, target_txt, {i: 0 for i in range(elem_sz)})
+                    if isinstance(enc, Refusal):
+                        live_refusal = enc
+                        live_snap = snap_candidate_for_refusal(d, enc, a2l_data=clean_a2l)
+                    else:
+                        live_encoded = tuple(enc.data)
+        elif committed_txt is not None:
+            parsed_c = _parse_number_text(committed_txt.strip(" "))
+            if parsed_c is not None and math.isfinite(parsed_c):
+                cand_val = parsed_c
+
+        b_slice = _pack_scalar(orig_val, d, a2l_data=clean_a2l) if orig_val is not None else (None,) * elem_sz
+        if live_encoded is not None:
+            a_slice = live_encoded
+        elif live_refusal is not None:
+            a_slice = b_slice
+        else:
+            a_slice = _pack_scalar(cand_val, d, a2l_data=clean_a2l) if cand_val is not None else b_slice
 
         base_off = max(0, d.values_offset or 0)
         if grid.layout == "2d" and d.index_mode == "COLUMN_DIR":
@@ -348,15 +590,31 @@ def four_base_for_row(
 
         changed = b_slice != a_slice or phys_b != phys_a
         n_diff = sum(len(old) for _, old, _ in (state.runs or ()))
-        delta_note = f"{n_diff} of {span} B differ" if n_diff else "cursor cell (unchanged)"
-        if isinstance(state.preview, Refusal):
+        snap_cand: Optional[str] = live_snap
+        if live_refusal is not None:
+            verdict, vstyle, refused = "✗ " + plain(live_refusal.message), RED, True
+            delta_note = "refused (draft)"
+        elif live_active and changed:
+            live_diff = sum(1 for a, b in zip(b_slice, a_slice) if a != b)
+            verdict, vstyle, refused = "◆ editing · enter apply cell", PURPLE, False
+            delta_note = f"{live_diff} of {elem_sz} B differ (draft)"
+        elif isinstance(state.preview, Refusal):
             verdict, vstyle, refused = "✗ " + plain(state.preview.message), RED, True
+            delta_note = f"{n_diff} of {span} B differ" if n_diff else "refused"
+            if committed_txt is not None and (d.datatype or "") != "FLOAT16_IEEE":
+                scalar_def = _scalar_element_def(d, relax_limits=False)
+                cell_enc = encode_definition(scalar_def, clean_a2l, committed_txt, {i: 0 for i in range(elem_sz)})
+                if isinstance(cell_enc, Refusal):
+                    snap_cand = snap_candidate_for_refusal(d, cell_enc, a2l_data=clean_a2l)
         elif changed or state.edit:
             verdict, vstyle, refused = f"◆ {len(state.edit)} edited · Stage / alt+s", PURPLE, False
+            delta_note = f"{n_diff} of {span} B differ" if n_diff else "cursor cell (unchanged)"
         elif row.is_staged:
             verdict, vstyle, refused = "● staged in patch script", GREEN, False
+            delta_note = f"{n_diff} of {span} B differ" if n_diff else "cursor cell (unchanged)"
         else:
             verdict, vstyle, refused = "✓ matches image", GREEN, False
+            delta_note = f"{n_diff} of {span} B differ" if n_diff else "cursor cell (unchanged)"
 
         return FourBasePair(
             target_label=f"{plain(row.name)}{where}",
@@ -386,6 +644,8 @@ def four_base_for_row(
             dec_input=dec_a.split(" (")[0],
             hex_input=format_hex(a_slice, limit=max(1, len(a_slice))),
             utf_input=_utf_input_value(a_slice, is_text=False),
+            hex_word=_format_hex_word(a_slice, d, is_text=False),
+            snap_candidate=snap_cand,
         )
 
     span = max(0, d.byte_length or 0)
@@ -457,6 +717,12 @@ def four_base_for_row(
         full_dec_in = da.split(" (")[0]
         full_utf_in = _utf_input_value(after_b, is_text=False)
 
+    scalar_snap = (
+        snap_candidate_for_refusal(d, preview.result, a2l_data=clean_a2l, image=row.overlay or row.image)
+        if refused and preview is not None and isinstance(preview.result, Refusal)
+        else None
+    )
+
     return FourBasePair(
         target_label=plain(row.name),
         address=d.address,
@@ -484,6 +750,8 @@ def four_base_for_row(
         dec_input=full_dec_in,
         hex_input=full_hex_in,
         utf_input=full_utf_in,
+        hex_word=_format_hex_word(after_b, d, is_text=is_text),
+        snap_candidate=scalar_snap,
     )
 
 
@@ -768,17 +1036,91 @@ def delta_lines(
     return []
 
 
+def _parse_logical_hex_word(
+    raw: str,
+    elem_sz: int,
+    byte_order: str,
+) -> tuple[Optional[bytes], Optional[str]]:
+    """Parse a single ``0x`` MSB-first logical hex word into wire bytes fail-closed (R-PE-V2.16, R-PE-V2.18)."""
+    if any(ch.isspace() for ch in raw) or not raw.lower().startswith("0x"):
+        return None, "Logical hex expects a single 0x word"
+    digits = raw[2:].replace("_", "")
+    if not digits or any(c not in _HEX_DIGITS for c in digits):
+        return None, "Logical hex expects 0-9 A-F digits after 0x"
+    if len(digits) > elem_sz * 2:
+        return None, f"Logical hex exceeds {elem_sz} B"
+    val = int(digits, 16)
+    return val.to_bytes(elem_sz, "big" if byte_order == "big" else "little", signed=False), None
+
+
+def _decode_chunk_bytes(
+    row: SheetRow,
+    chunk: bytes,
+    a2l_data: Optional[dict] = None,
+) -> tuple[str, Optional[str]]:
+    """Decode one exact-width wire byte chunk through canonical ``decode_definition`` (R-PE-V2.15, R-PE-V2.18)."""
+    d = row.definition
+    dt = d.datatype or "UWORD"
+    order = ">" if d.byte_order == "big" else "<"
+    if dt == "FLOAT16_IEEE":
+        fval = float(struct.unpack(order + "e", chunk)[0])
+        if not math.isfinite(fval):
+            return "", "Non-finite IEEE754 bytes"
+    elif dt == "FLOAT32_IEEE":
+        fval = float(struct.unpack(order + "f", chunk)[0])
+        if not math.isfinite(fval):
+            return "", "Non-finite IEEE754 bytes"
+    elif dt == "FLOAT64_IEEE":
+        fval = float(struct.unpack(order + "d", chunk)[0])
+        if not math.isfinite(fval):
+            return "", "Non-finite IEEE754 bytes"
+    scalar_def = _scalar_element_def(d, relax_limits=False)
+    synth_img = {i: b for i, b in enumerate(chunk)}
+    dec = decode_definition(scalar_def, _scrub_a2l(a2l_data), synth_img)
+    if isinstance(dec, Refusal):
+        return "", name_echo(dec.message)
+    if scalar_def.kind == "enum":
+        if dec.value is None:
+            return "", f"Raw value {dec.stored} is not in enum table"
+        return str(dec.value), None
+    val = dec.value
+    if not isinstance(val, (int, float)) or isinstance(val, bool) or not math.isfinite(float(val)):
+        return "", "Non-finite decoded value"
+    return _format_canonical_number(val), None
+
+
+def _check_bitmask_nonmask_bits(row: SheetRow, bs: bytes) -> Optional[str]:
+    """Refuse hex/utf edits that alter bits outside ``definition.bit_mask`` when image is mapped (R-PE-V2.18)."""
+    d = row.definition
+    if d.bit_mask is None or d.address is None:
+        return None
+    src = row.overlay if row.overlay is not None else row.image
+    if src is None:
+        return None
+    cur_bytes = _read(src, d.address, len(bs))
+    if len(cur_bytes) != len(bs) or any(b is None for b in cur_bytes):
+        return None
+    order = "big" if d.byte_order == "big" else "little"
+    cur_word = int.from_bytes(bytes(b & 0xFF for b in cur_bytes), order, signed=False)
+    typed_word = int.from_bytes(bs, order, signed=False)
+    if (typed_word & ~d.bit_mask) != (cur_word & ~d.bit_mask):
+        mask_lbl = name_echo(d.bit_mask_text or hex(d.bit_mask))
+        return f"Bytes modify bits outside BIT_MASK {mask_lbl}"
+    return None
+
+
 def decode_base_input(
     row: SheetRow,
     user_text: str,
     base: str,
+    a2l_data: Optional[dict] = None,
 ) -> tuple[str, Optional[str]]:
-    """Transcode user text entered in ``phys``/``dec``/``hex``/``utf`` fail-closed (R-PE-V2.4, R-PE-V2.5).
+    """Transcode user text entered in ``phys``/``dec``/``hex``/``utf`` fail-closed (R-PE-V2.4, R-PE-V2.5, R-PE-V2.15..R-PE-V2.18).
 
     Returns ``(canonical_text, error_message)`` where ``error_message`` is ``None`` on success.
     """
     if base not in BASES:
-        return "", f"Unknown input base: {plain(str(base))}"
+        return "", f"Unknown input base: {name_echo(str(base))}"
     if base == "phys":
         return user_text, None
 
@@ -810,10 +1152,9 @@ def decode_base_input(
             tokens = [t for t in raw.replace(",", " ").split() if t]
             vals: list[int] = []
             for tok in tokens:
-                try:
-                    v = int(tok, 10)
-                except ValueError:
-                    return "", f"Invalid decimal byte: {plain(tok)}"
+                if not _ASCII_DEC_RE.fullmatch(tok):
+                    return "", f"Invalid decimal byte: {name_echo(tok)}"
+                v = int(tok, 10)
                 if v < 0 or v > 255:
                     return "", f"Byte {v} out of range 0..255"
                 vals.append(v)
@@ -826,144 +1167,73 @@ def decode_base_input(
 
     dt = d.datatype or "UWORD"
     order = ">" if d.byte_order == "big" else "<"
+    endian_name = "big" if d.byte_order == "big" else "little"
     elem_sz = _elem_size_for_datatype(dt)
-    raw_num: Optional[float] = None
+    bs: Optional[bytes] = None
 
     if base == "dec":
-        if dt == "FLOAT16_IEEE":
-            try:
-                u16 = int(raw, 10)
-            except ValueError:
-                return "", "IEEE754 raw decimal expects u16 integer"
-            if not (0 <= u16 <= 0xFFFF):
-                return "", "u16 bits out of range 0..65535"
-            fval = float(struct.unpack(order + "e", struct.pack(order + "H", u16))[0])
-            if not math.isfinite(fval):
-                return "", "Non-finite IEEE754 value"
-            return f"{fval:.10g}", None
-        if dt == "FLOAT32_IEEE":
-            try:
-                u32 = int(raw, 10)
-            except ValueError:
-                return "", "IEEE754 raw decimal expects u32 integer"
-            if not (0 <= u32 <= 0xFFFFFFFF):
-                return "", "u32 bits out of range 0..4294967295"
-            fval = float(struct.unpack(order + "f", struct.pack(order + "I", u32))[0])
-            if not math.isfinite(fval):
-                return "", "Non-finite IEEE754 value"
-            return f"{fval:.10g}", None
-        if dt == "FLOAT64_IEEE":
-            try:
-                u64 = int(raw, 10)
-            except ValueError:
-                return "", "IEEE754 raw decimal expects u64 integer"
-            if not (0 <= u64 <= 0xFFFFFFFFFFFFFFFF):
-                return "", "u64 bits out of range"
-            fval = float(struct.unpack(order + "d", struct.pack(order + "Q", u64))[0])
-            if not math.isfinite(fval):
-                return "", "Non-finite IEEE754 value"
-            return f"{fval:.10g}", None
-        _fmt, _sz, lo_i, hi_i = _INT_FMT.get(dt, ("H", 2, 0, 65535))
-        try:
-            ival = int(raw, 10)
-        except ValueError:
+        if not _ASCII_DEC_RE.fullmatch(raw):
+            if dt in ("FLOAT16_IEEE", "FLOAT32_IEEE", "FLOAT64_IEEE"):
+                return "", f"IEEE754 raw decimal expects unsigned integer for {dt}"
             return "", f"Raw Dec expects integer for {dt}"
-        if not (lo_i <= ival <= hi_i):
-            return "", f"{dt} range is {lo_i}..{hi_i}"
-        raw_num = float(ival)
+        ival = int(raw, 10)
+        if dt == "FLOAT16_IEEE":
+            if not (0 <= ival <= 0xFFFF):
+                return "", "u16 bits out of range 0..65535"
+            bs = struct.pack(order + "H", ival)
+        elif dt == "FLOAT32_IEEE":
+            if not (0 <= ival <= 0xFFFFFFFF):
+                return "", "u32 bits out of range 0..4294967295"
+            bs = struct.pack(order + "I", ival)
+        elif dt == "FLOAT64_IEEE":
+            if not (0 <= ival <= 0xFFFFFFFFFFFFFFFF):
+                return "", "u64 bits out of range"
+            bs = struct.pack(order + "Q", ival)
+        elif d.bit_mask is not None:
+            mask = d.bit_mask
+            shift = (mask & -mask).bit_length() - 1
+            if ival < 0 or ((ival << shift) & ~mask) != 0:
+                mask_lbl = name_echo(d.bit_mask_text or hex(mask))
+                return "", f"Value {ival} does not fit BIT_MASK {mask_lbl}"
+            bs = (ival << shift).to_bytes(elem_sz, endian_name, signed=False)
+        else:
+            fmt, _sz, lo_i, hi_i = _INT_FMT.get(dt, ("H", 2, 0, 65535))
+            if not (lo_i <= ival <= hi_i):
+                return "", f"{dt} range is {lo_i}..{hi_i}"
+            bs = struct.pack(order + fmt, ival)
 
     elif base == "hex":
-        cleaned = raw.lower().replace("0x", "").replace(" ", "").replace("_", "")
-        if not cleaned or any(c not in _HEX_DIGITS for c in cleaned):
-            return "", "Hex expects 0-9 A-F bytes"
-        if len(cleaned) % 2 == 1:
-            cleaned = "0" + cleaned
-        bs = bytes.fromhex(cleaned)
-        if len(bs) > elem_sz:
-            return "", f"Hex span {len(bs)} B exceeds {elem_sz} B"
-        if len(bs) < elem_sz:
-            bs = bs.rjust(elem_sz, b"\x00") if d.byte_order == "big" else bs.ljust(elem_sz, b"\x00")
-        if dt == "FLOAT16_IEEE":
-            fval = float(struct.unpack(order + "e", bs)[0])
-            if not math.isfinite(fval):
-                return "", "Non-finite IEEE754 hex"
-            return f"{fval:.10g}", None
-        if dt == "FLOAT32_IEEE":
-            fval = float(struct.unpack(order + "f", bs)[0])
-            if not math.isfinite(fval):
-                return "", "Non-finite IEEE754 hex"
-            return f"{fval:.10g}", None
-        if dt == "FLOAT64_IEEE":
-            fval = float(struct.unpack(order + "d", bs)[0])
-            if not math.isfinite(fval):
-                return "", "Non-finite IEEE754 hex"
-            return f"{fval:.10g}", None
-        fmt, _sz, _lo, _hi = _INT_FMT.get(dt, ("H", 2, 0, 65535))
-        raw_num = float(struct.unpack(order + fmt, bs)[0])
+        if "0x" in raw.lower():
+            bs, err = _parse_logical_hex_word(raw, elem_sz, endian_name)
+            if err is not None:
+                return "", err
+        else:
+            cleaned = raw.replace(" ", "").replace("_", "")
+            if not cleaned or any(c not in _HEX_DIGITS for c in cleaned):
+                return "", "Hex expects 0-9 A-F bytes"
+            if len(cleaned) % 2 == 1:
+                cleaned = "0" + cleaned
+            bs = bytes.fromhex(cleaned)
+            if len(bs) > elem_sz:
+                return "", f"Hex span {len(bs)} B exceeds {elem_sz} B"
+            if len(bs) < elem_sz:
+                bs = bs.rjust(elem_sz, b"\x00") if d.byte_order == "big" else bs.ljust(elem_sz, b"\x00")
+        assert bs is not None
+        mask_err = _check_bitmask_nonmask_bits(row, bs)
+        if mask_err is not None:
+            return "", mask_err
 
     elif base == "utf":
         enc = user_text.encode("utf-8")
         if len(enc) > elem_sz:
             return "", f"UTF-8 length {len(enc)} B exceeds {elem_sz} B"
         bs = enc.ljust(elem_sz, b"\x00")
-        if dt == "FLOAT16_IEEE":
-            fval = float(struct.unpack(order + "e", bs)[0])
-            if not math.isfinite(fval):
-                return "", "Non-finite IEEE754 bytes"
-            return f"{fval:.10g}", None
-        if dt == "FLOAT32_IEEE":
-            fval = float(struct.unpack(order + "f", bs)[0])
-            if not math.isfinite(fval):
-                return "", "Non-finite IEEE754 bytes"
-            return f"{fval:.10g}", None
-        if dt == "FLOAT64_IEEE":
-            fval = float(struct.unpack(order + "d", bs)[0])
-            if not math.isfinite(fval):
-                return "", "Non-finite IEEE754 bytes"
-            return f"{fval:.10g}", None
-        fmt, _sz, _lo, _hi = _INT_FMT.get(dt, ("H", 2, 0, 65535))
-        raw_num = float(struct.unpack(order + fmt, bs)[0])
+        mask_err = _check_bitmask_nonmask_bits(row, bs)
+        if mask_err is not None:
+            return "", mask_err
 
-    assert raw_num is not None
-    return _raw_num_to_canonical(row, raw_num), None
-
-
-def _raw_num_to_canonical(row: SheetRow, raw_num: float) -> str:
-    d = row.definition
-    if (row.kind == "enum" or d.conversion_type == "TAB_VERB") and d.enum_entries:
-        for entry in d.enum_entries:
-            if entry.raw == raw_num or (entry.raw_max is not None and entry.raw <= raw_num <= entry.raw_max):
-                return entry.text
-    if d.conversion_type == "LINEAR" and d.coeffs_linear:
-        a, b = d.coeffs_linear
-        if a is not None and b is not None:
-            phys = a * raw_num + b
-            return str(int(phys)) if float(phys).is_integer() else f"{phys:.10g}"
-    return str(int(raw_num)) if float(raw_num).is_integer() else f"{raw_num:.10g}"
-
-
-def _decode_chunk_bytes(row: SheetRow, chunk: bytes) -> tuple[str, Optional[str]]:
-    """Decode one exact-width element chunk ``chunk`` to its canonical text."""
-    d = row.definition
-    dt = d.datatype or "UWORD"
-    order = ">" if d.byte_order == "big" else "<"
-    if dt == "FLOAT16_IEEE":
-        fval = float(struct.unpack(order + "e", chunk)[0])
-        if not math.isfinite(fval):
-            return "", "Non-finite IEEE754 bytes"
-        return f"{fval:.10g}", None
-    if dt == "FLOAT32_IEEE":
-        fval = float(struct.unpack(order + "f", chunk)[0])
-        if not math.isfinite(fval):
-            return "", "Non-finite IEEE754 bytes"
-        return f"{fval:.10g}", None
-    if dt == "FLOAT64_IEEE":
-        fval = float(struct.unpack(order + "d", chunk)[0])
-        if not math.isfinite(fval):
-            return "", "Non-finite IEEE754 bytes"
-        return f"{fval:.10g}", None
-    fmt, _sz, _lo, _hi = _INT_FMT.get(dt, ("H", 2, 0, 65535))
-    return _raw_num_to_canonical(row, float(struct.unpack(order + fmt, chunk)[0])), None
+    assert bs is not None
+    return _decode_chunk_bytes(row, bs, a2l_data=a2l_data)
 
 
 def decode_bench_base_input(
@@ -972,10 +1242,11 @@ def decode_bench_base_input(
     base: str,
     start_index: int,
     max_elements: int,
+    a2l_data: Optional[dict] = None,
 ) -> tuple[list[str], Optional[str]]:
-    """Decode 1..N contiguous bench elements in ``phys``/``dec``/``hex``/``utf`` fail-closed (R-BE.6a)."""
+    """Decode 1..N contiguous bench elements in ``phys``/``dec``/``hex``/``utf`` fail-closed (R-BE.6a, R-PE-V2.15..R-PE-V2.18)."""
     if base not in BASES:
-        return [], f"Unknown input base: {plain(str(base))}"
+        return [], f"Unknown input base: {name_echo(str(base))}"
     remaining = max_elements - start_index
     if start_index < 0 or remaining <= 0:
         return [], "Cursor is outside parameter element range"
@@ -997,7 +1268,7 @@ def decode_bench_base_input(
             except ValueError:
                 continue
             if not math.isfinite(fv):
-                return [], f"Non-finite value: {plain(tok)}"
+                return [], f"Non-finite value: {name_echo(tok)}"
         return tokens, None
 
     if base == "dec":
@@ -1008,7 +1279,7 @@ def decode_bench_base_input(
             return [], f"Decimal count {len(tokens)} exceeds {remaining} remaining elements"
         out: list[str] = []
         for tok in tokens:
-            val, err = decode_base_input(row, tok, "dec")
+            val, err = decode_base_input(row, tok, "dec", a2l_data=a2l_data)
             if err is not None:
                 return [], err
             out.append(val)
@@ -1017,7 +1288,15 @@ def decode_bench_base_input(
     if base == "hex":
         if not raw:
             return [], "Empty input"
-        cleaned = raw.lower().replace("0x", "").replace(" ", "").replace("_", "")
+        if "0x" in raw.lower():
+            endian_name = "big" if d.byte_order == "big" else "little"
+            bs, err = _parse_logical_hex_word(raw, elem_sz, endian_name)
+            if err is not None:
+                return [], err
+            assert bs is not None
+            val, dec_err = _decode_chunk_bytes(row, bs, a2l_data=a2l_data)
+            return ([val], None) if dec_err is None else ([], dec_err)
+        cleaned = raw.replace(" ", "").replace("_", "")
         if not cleaned or any(c not in _HEX_DIGITS for c in cleaned):
             return [], "Hex expects 0-9 A-F bytes"
         if len(cleaned) > 2 and len(cleaned) % 2 != 0:
@@ -1029,13 +1308,13 @@ def decode_bench_base_input(
             return [], f"Hex span {len(bs)} B exceeds {max_bytes} B remaining"
         if len(bs) <= elem_sz:
             padded = bs.rjust(elem_sz, b"\x00") if d.byte_order == "big" else bs.ljust(elem_sz, b"\x00")
-            val, err = _decode_chunk_bytes(row, padded)
+            val, err = _decode_chunk_bytes(row, padded, a2l_data=a2l_data)
             return ([val], None) if err is None else ([], err)
         if len(bs) % elem_sz != 0:
             return [], f"Hex span {len(bs)} B is not a multiple of {elem_sz} B element size"
         out = []
         for off in range(0, len(bs), elem_sz):
-            val, err = _decode_chunk_bytes(row, bs[off : off + elem_sz])
+            val, err = _decode_chunk_bytes(row, bs[off : off + elem_sz], a2l_data=a2l_data)
             if err is not None:
                 return [], err
             out.append(val)
@@ -1048,13 +1327,13 @@ def decode_bench_base_input(
     if len(enc) > max_bytes:
         return [], f"UTF-8 length {len(enc)} B exceeds {max_bytes} B remaining"
     if len(enc) <= elem_sz:
-        val, err = _decode_chunk_bytes(row, enc.ljust(elem_sz, b"\x00"))
+        val, err = _decode_chunk_bytes(row, enc.ljust(elem_sz, b"\x00"), a2l_data=a2l_data)
         return ([val], None) if err is None else ([], err)
     if len(enc) % elem_sz != 0:
         return [], f"UTF-8 length {len(enc)} B is not a multiple of {elem_sz} B element size"
     out = []
     for off in range(0, len(enc), elem_sz):
-        val, err = _decode_chunk_bytes(row, enc[off : off + elem_sz])
+        val, err = _decode_chunk_bytes(row, enc[off : off + elem_sz], a2l_data=a2l_data)
         if err is not None:
             return [], err
         out.append(val)
