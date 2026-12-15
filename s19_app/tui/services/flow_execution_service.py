@@ -1284,7 +1284,6 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                                         f"flow-a2b HTML report failed: {type(exc).__name__}: {exc}"
                                     )
                                     a2b_block_result.status = BLOCK_STATUS_NOTICES
-                                    a2b_block_result.diagnostics.append(warn_msg)
                                     a2b_block_result.findings.append(
                                         Finding(FINDING_WARN, warn_msg)
                                     )
@@ -1299,7 +1298,6 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                                             f"flow-a2b HTML report refused: {detail}"
                                         )
                                         a2b_block_result.status = BLOCK_STATUS_NOTICES
-                                        a2b_block_result.diagnostics.append(warn_msg)
                                         a2b_block_result.findings.append(
                                             Finding(FINDING_WARN, warn_msg)
                                         )
@@ -2658,14 +2656,25 @@ def compose_chain_set_report_html(
     n_ok = sum(1 for o in outcomes if o.status == FLOW_STATUS_OK)
     n_issues = sum(1 for o in outcomes if o.status == FLOW_STATUS_ISSUES)
     n_error = sum(1 for o in outcomes if o.status == FLOW_STATUS_ERROR)
+    n_paused = sum(1 for o in outcomes if o.status == FLOW_STATUS_PAUSED)
     total_refusals = sum(len(o.refusals) for o in outcomes)
+    non_applied_cnt = sum(
+        1
+        for o in outcomes
+        for chg in o.change_records
+        if chg.disposition != DISPOSITION_APPLIED
+    )
 
     if n_error:
         stamp_text, stamp_tone = "FAILED", "err"
-    elif n_issues or total_refusals:
+    elif n_paused:
+        stamp_text, stamp_tone = "PAUSED", "info"
+    elif n_issues or total_refusals or non_applied_cnt:
         stamp_text, stamp_tone = "COMPLETED WITH ISSUES", "warn"
-    elif outcomes:
+    elif outcomes and n_ok == len(outcomes):
         stamp_text, stamp_tone = "CLEAN", "ok"
+    elif outcomes:
+        stamp_text, stamp_tone = "COMPLETED WITH ISSUES", "warn"
     else:
         stamp_text, stamp_tone = "EMPTY", "neutral"
 

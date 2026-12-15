@@ -348,7 +348,12 @@ def test_r_rpt_theme_29_fused_flow_html_theme_parity_and_strict_budget(
     import re
     from s19_app.version import __version__
     from s19_app.tui.services import flow_fused_report_service as ffrs
-    from s19_app.tui.services.flow_model import FINDING_WARN
+    from s19_app.tui.services.flow_model import (
+        FINDING_WARN,
+        FlowCheckRecord,
+        FlowCrcRecord,
+        FlowCrcRegionRecord,
+    )
 
     project = tmp_path / ".s19tool" / "workarea" / "proj"
     project.mkdir(parents=True)
@@ -377,6 +382,35 @@ def test_r_rpt_theme_29_fused_flow_html_theme_parity_and_strict_budget(
         block_results=extra_blocks,
         written_paths=[project / "var_a_out.s19"],
         image_ranges=[(0x1000, 0x1010)],
+        check_records=[
+            FlowCheckRecord(
+                block_index=1,
+                check_doc_ref="gate_var_a.chk.json",
+                gating="block_chain",
+                a2l_ref=None,
+                passed=3,
+                failed=1,
+                uncheckable=0,
+            )
+        ],
+        crc_records=[
+            FlowCrcRecord(
+                block_index=2,
+                config_ref="crc_var_a.json",
+                regions=(
+                    FlowCrcRegionRecord(
+                        output_address=0x1010,
+                        computed_crc=0x12345678,
+                        stored_value=0x12345678,
+                        matched=True,
+                        written=True,
+                        output_bytes=4,
+                        absent_bytes=0,
+                        spans=((0x1000, 0x1010),),
+                    ),
+                ),
+            )
+        ],
     )
     res_b = FlowRunResult(
         status=FLOW_STATUS_OK,
@@ -409,7 +443,11 @@ def test_r_rpt_theme_29_fused_flow_html_theme_parity_and_strict_budget(
     title_m = re.search(r"<title>(.*?)</title>", html_out, flags=re.S)
     assert title_m is not None and len(title_m.group(1)) < 2000
 
-    # Bug #2a parity: Written files, producer-capped redacted Findings, cut_notes
+    # Bug #2a parity: Written files, filled pills (summary + detail), Check/CRC summaries, Findings, cut_notes
+    assert '<td><code>var_alpha</code></td><td><span class="pill pill-warn">' in html_out
+    assert '<td><code>var_beta</code></td><td><span class="pill pill-ok">' in html_out
+    assert "gate_var_a.chk.json" in html_out and "passed=3 failed=1 uncheckable=0" in html_out
+    assert "crc_var_a.json" in html_out and "0x00001010=0x12345678" in html_out
     assert "var_a_out.s19" in html_out and "var_b_out.s19" in html_out
     assert "alert #0" in html_out
     assert "/home/bob" not in html_out
@@ -497,28 +535,45 @@ def test_r_rpt_theme_30_run_flow_over_variants_honors_report_format(
     cases = [
         ("both", [SourceBlock("a.s19"), ReportBlock(report_format=REPORT_FMT_BOTH)], False, {".md", ".html"}, ".md"),
         ("html", [SourceBlock("a.s19"), ReportBlock(report_format=REPORT_FMT_HTML)], False, {".html"}, ".html"),
+        ("last_wins", [SourceBlock("a.s19"), ReportBlock(report_format=REPORT_FMT_MD), ReportBlock(report_format=REPORT_FMT_HTML)], False, {".html"}, ".html"),
         ("md", [SourceBlock("a.s19"), ReportBlock(report_format=REPORT_FMT_MD)], False, {".md"}, ".md"),
         ("auto", [SourceBlock("a.s19")], True, {".md"}, ".md"),
         ("unknown", [SourceBlock("a.s19"), ReportBlock(report_format="pdf")], False, {".md"}, ".md"),
     ]
-    for label, blocks, auto_report, expected_exts, primary_ext in cases:
-        proj = tmp_path / f"proj_{label}"
-        proj.mkdir(parents=True)
-        ctx = FlowContext(project_dir=proj, auto_report=auto_report)
-        fused = fes.run_flow_over_variants(
-            Flow(name=f"flow_{label}", blocks=blocks),
-            ctx,
-            plan=plan,
-            run_one=_run_stub,
-        )
-        assert fused.report_path is not None, label
-        assert fused.report_path.suffix == primary_ext, (label, fused.report_path)
-        files = sorted((proj / "reports").glob("*-report.*"))
-        assert {p.suffix for p in files} == expected_exts, (label, files)
-        for p in files:
-            assert b"\r" not in p.read_bytes(), (label, p)
-        if ".html" in expected_exts:
-            html_file = next(p for p in files if p.suffix == ".html")
-            body = html_file.read_text(encoding="utf-8")
-            assert "#0a0e1b" in body and "@media print" in body
+    class _SpyLock:
+        def __init__(self) -> None:
+            self.entries = 0
+        def __enter__(self) -> "_SpyLock":
+            self.entries += 1
+            return self
+        def __exit__(self, *exc) -> bool:
+            return False
+
+    spy = _SpyLock()
+    orig_lock = fes._REPORT_WRITE_LOCK
+    fes._REPORT_WRITE_LOCK = spy
+    try:
+        for label, blocks, auto_report, expected_exts, primary_ext in cases:
+            proj = tmp_path / f"proj_{label}"
+            proj.mkdir(parents=True)
+            ctx = FlowContext(project_dir=proj, auto_report=auto_report)
+            fused = fes.run_flow_over_variants(
+                Flow(name=f"flow_{label}", blocks=blocks),
+                ctx,
+                plan=plan,
+                run_one=_run_stub,
+            )
+            assert fused.report_path is not None, label
+            assert fused.report_path.suffix == primary_ext, (label, fused.report_path)
+            files = sorted((proj / "reports").glob("*-report.*"))
+            assert {p.suffix for p in files} == expected_exts, (label, files)
+            for p in files:
+                assert b"\r" not in p.read_bytes(), (label, p)
+            if ".html" in expected_exts:
+                html_file = next(p for p in files if p.suffix == ".html")
+                body = html_file.read_text(encoding="utf-8")
+                assert "#0a0e1b" in body and "@media print" in body
+    finally:
+        fes._REPORT_WRITE_LOCK = orig_lock
+    assert spy.entries == len(cases)
 

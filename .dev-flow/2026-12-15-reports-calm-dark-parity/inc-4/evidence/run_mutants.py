@@ -76,10 +76,24 @@ MUTANTS: List[Tuple[str, str, str, str, str]] = [
         "tests/test_flow_report_fusion.py::test_r_rpt_theme_29_fused_flow_html_theme_parity_and_strict_budget",
     ),
     (
-        "R-RPT-THEME.30",
+        "R-RPT-THEME.29/4",
+        FFRS,
+        '            pill = render_pill(_raw_cell(lbl, limit=32), _flow_status_tone(lbl), glyph=glyph)',
+        '            pill = _h(lbl)',
+        "tests/test_flow_report_fusion.py::test_r_rpt_theme_29_fused_flow_html_theme_parity_and_strict_budget",
+    ),
+    (
+        "R-RPT-THEME.30/1",
         FES,
         "                    report_format=fused_fmt,",
         "                    report_format=REPORT_FMT_MD,",
+        "tests/test_flow_report_fusion.py::test_r_rpt_theme_30_run_flow_over_variants_honors_report_format",
+    ),
+    (
+        "R-RPT-THEME.30/2",
+        FES,
+        "        raw_fmt = report_blocks[-1].report_format if report_blocks else REPORT_FMT_MD",
+        "        raw_fmt = report_blocks[0].report_format if report_blocks else REPORT_FMT_MD",
         "tests/test_flow_report_fusion.py::test_r_rpt_theme_30_run_flow_over_variants_honors_report_format",
     ),
     (
@@ -108,6 +122,20 @@ MUTANTS: List[Tuple[str, str, str, str, str]] = [
         FES,
         "                report_format=REPORT_FMT_HTML,\n                now_fn=lambda: captured_ts,",
         "                report_format=REPORT_FMT_MD,\n                now_fn=lambda: captured_ts,",
+        "tests/test_flow_chainset_b94.py::test_r_rpt_theme_31_chain_set_html_symlink_safety_and_flow_a2b_html",
+    ),
+    (
+        "R-RPT-THEME.31/5",
+        FES,
+        "        compact_css=False,",
+        "        compact_css=True,",
+        "tests/test_flow_chainset_b94.py::test_r_rpt_theme_31_chain_set_html_symlink_safety_and_flow_a2b_html",
+    ),
+    (
+        "R-RPT-THEME.31/6",
+        FES,
+        '    elif n_paused:\n        stamp_text, stamp_tone = "PAUSED", "info"',
+        '    elif False and n_paused:\n        stamp_text, stamp_tone = "PAUSED", "info"',
         "tests/test_flow_chainset_b94.py::test_r_rpt_theme_31_chain_set_html_symlink_safety_and_flow_a2b_html",
     ),
     (

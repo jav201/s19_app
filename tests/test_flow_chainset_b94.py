@@ -607,6 +607,7 @@ def test_r_rpt_theme_31_chain_set_html_symlink_safety_and_flow_a2b_html(
         BlockResult,
         FINDING_WARN,
         FLOW_STATUS_ISSUES,
+        FLOW_STATUS_PAUSED,
         Finding,
         Flow,
         FlowChangeRecord,
@@ -685,11 +686,17 @@ def test_r_rpt_theme_31_chain_set_html_symlink_safety_and_flow_a2b_html(
         report_paths=[tmp_path / "reports" / "lane_alpha-report.md"],
     )
     rich_rec = fes.ChainSetRunRecord(mode="parallel", outcomes=[rich_outcome])
-    cs_html = fes.compose_chain_set_report_html(rich_rec, "set_<script>1</script>", at)
+    long_set_name = "set_<script>1</script>_" + ("S" * 200)
+    cs_html = fes.compose_chain_set_report_html(rich_rec, long_set_name, at)
 
     assert "#0a0e1b" in cs_html
     assert "@media print" in cs_html
-    assert ".toc" in cs_html  # compact_css=False full sheet
+    assert ".prov-grid" in cs_html and "--surface-alt" in cs_html  # compact_css=False (REPORT_BASE_CSS only)
+    assert cs_html.count('class="kpi-card ') == 4
+    for kpi_lbl in ("Chains", "Clean", "Issues", "Errors"):
+        assert kpi_lbl in cs_html
+    cs_title_m = re.search(r"<title>(.*?)</title>", cs_html, flags=re.S)
+    assert cs_title_m is not None and len(cs_title_m.group(1)) < 250
     assert "<nav class=\"toc\"" in cs_html
     assert f"Tool version: {__version__}" in cs_html
     assert "2026-12-07 19:00:00 UTC" in cs_html
@@ -721,6 +728,42 @@ def test_r_rpt_theme_31_chain_set_html_symlink_safety_and_flow_a2b_html(
     assert empty_toc and set(empty_toc).issubset(empty_secs)
     assert "check-verdicts" not in empty_toc and "lane-reports" not in empty_toc
     assert "No chains included" in empty_html or "No chains" in empty_html
+
+    # F-7 regression: PAUSED, non-applied-only, and unknown statuses NEVER fail open to CLEAN
+    paused_outcome = fes.ChainRunOutcome(
+        chain="lane_paused", template="tpl_p", status=FLOW_STATUS_PAUSED,
+        block_results=[], written_paths=[], inputs=[], started_at=0.0, finished_at=0.1,
+    )
+    paused_html = fes.compose_chain_set_report_html(
+        fes.ChainSetRunRecord(mode="sequential", outcomes=[paused_outcome]), "paused_set", at
+    )
+    assert '<div class="status-stamp stamp-info">PAUSED</div>' in paused_html
+    assert ">CLEAN<" not in paused_html
+    non_applied_only = fes.ChainRunOutcome(
+        chain="lane_na", template="tpl_na", status=FLOW_STATUS_OK,
+        block_results=[], written_paths=[], inputs=[], started_at=0.0, finished_at=0.1,
+        change_records=[
+            FlowChangeRecord(
+                block_index=0, change_doc_ref="na.json", a2l_ref=None,
+                entry_type="bytes", symbol="S", address_start=0x1000, address_end=0x1002,
+                disposition=DISPOSITION_SKIPPED_PARTIAL, before_bytes=None, after_bytes=(1, 2),
+            )
+        ],
+    )
+    na_html = fes.compose_chain_set_report_html(
+        fes.ChainSetRunRecord(mode="sequential", outcomes=[non_applied_only]), "na_set", at
+    )
+    assert '<div class="status-stamp stamp-warn">COMPLETED WITH ISSUES</div>' in na_html
+    assert ">CLEAN<" not in na_html
+    unknown_outcome = fes.ChainRunOutcome(
+        chain="lane_unk", template="tpl_u", status="custom-state",
+        block_results=[], written_paths=[], inputs=[], started_at=0.0, finished_at=0.1,
+    )
+    unk_html = fes.compose_chain_set_report_html(
+        fes.ChainSetRunRecord(mode="sequential", outcomes=[unknown_outcome]), "unk_set", at
+    )
+    assert '<div class="status-stamp stamp-warn">COMPLETED WITH ISSUES</div>' in unk_html
+    assert ">CLEAN<" not in unk_html
 
     # Dangling symlink guard via os.path.lexists
     sym_dir = tmp_path / "sym_reports"
@@ -756,7 +799,20 @@ def test_r_rpt_theme_31_chain_set_html_symlink_safety_and_flow_a2b_html(
     proj_cs.mkdir(parents=True)
     (proj_cs / "a.s19").write_text(s19_a, encoding="utf-8")
     spec = ChainSpec(name="lane1", template="tpl", flow=Flow("f", [SourceBlock("a.s19")]))
+
+    class _SpyLock:
+        def __init__(self) -> None:
+            self.entries = 0
+        def __enter__(self) -> "_SpyLock":
+            self.entries += 1
+            return self
+        def __exit__(self, *exc) -> bool:
+            return False
+
+    cs_spy = _SpyLock()
+    monkeypatch.setattr(fes, "_REPORT_WRITE_LOCK", cs_spy)
     cs_run = run_chain_set([spec], FlowContext(project_dir=proj_cs), set_name="paired")
+    assert cs_spy.entries >= 1
     assert cs_run.report_path is not None and cs_run.report_path.suffix == ".md"
     cs_htmls = sorted((proj_cs / "reports").glob("*-chain-set-report.html"))
     assert len(cs_htmls) == 1
@@ -795,7 +851,10 @@ def test_r_rpt_theme_31_chain_set_html_symlink_safety_and_flow_a2b_html(
         pdir.mkdir(parents=True)
         (pdir / "a.s19").write_text(s19_a, encoding="utf-8")
         (pdir / "b.s19").write_text(s19_b, encoding="utf-8")
+        a2b_spy = _SpyLock()
+        monkeypatch.setattr(fes, "_REPORT_WRITE_LOCK", a2b_spy)
         res = fes.run_flow(_a2b_flow(fmt), FlowContext(project_dir=pdir))
+        assert a2b_spy.entries >= 1, fmt
         assert res.status == FLOW_STATUS_OK
         mds = sorted((pdir / "reports").glob("*-flow-a2b.md"))
         htmls = sorted((pdir / "reports").glob("*-flow-a2b.html"))
@@ -833,4 +892,10 @@ def test_r_rpt_theme_31_chain_set_html_symlink_safety_and_flow_a2b_html(
         assert res.a2b_records[0].report_name == mds[0].name
         assert a2b_br.findings and a2b_br.findings[0].severity == FINDING_WARN
         assert "/home/priv" not in a2b_br.findings[0].message
+        assert a2b_br.diagnostics == [], (mode_name, a2b_br.diagnostics)
+        from s19_app.tui.services import flow_report_service as frs
+        flow_doc = frs.compose_flow_report_html(
+            frs.FlowReportState(flow_name="deg", block_results=res.block_results), at
+        )
+        assert flow_doc.count("flow-a2b HTML report") == 1, mode_name
 

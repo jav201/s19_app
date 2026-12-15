@@ -976,4 +976,8 @@ def test_r_rpt_theme_33_flow_retired_hexes_and_invariants() -> None:
         for hx in retired:
             assert hx not in text, f"Retired hex {hx} still present in {rel}"
     assert retired.isdisjoint(test_tui_patch_json._EXCLUDED_LITERALS)
+    from tests import test_b99_staging
+    assert "write_chain_set_report_outputs" in test_b99_staging._FINAL_NAME_ALLOWLIST[
+        "s19_app/tui/services/flow_execution_service.py"
+    ]
 
