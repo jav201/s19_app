@@ -77,6 +77,7 @@ public example data exclusively.
 from __future__ import annotations
 
 import html
+import math
 import os
 import re
 import secrets
@@ -121,6 +122,20 @@ from .report_service import (
     REPORTS_DIR_NAME,
     compute_hexdump_windows,
 )
+from .report_style import (
+    BarSegment,
+    KpiCard,
+    escape_html,
+    format_report_utc,
+    render_callout,
+    render_footer,
+    render_html_document,
+    render_kpi_strip,
+    render_pill,
+    render_report_header,
+    render_stacked_bar_svg,
+    render_toc,
+)
 
 #: Self-contained Markdown diff-report filename regex (LLR-004.2, G-4). Owned
 #: HERE so the shared ``report_service.REPORT_FILENAME_REGEX`` is never edited;
@@ -138,13 +153,19 @@ DIFF_REPORT_HTML_FILENAME_REGEX = re.compile(
     r"^\d{8}T\d{6}Z(-\d{2})?-diff-report\.html$"
 )
 
-#: Inline-CSS colours distinguishing the three run kinds in the HTML export
-#: (LLR-004.7). Self-contained named CSS colours — no external font/resource.
-_HTML_KIND_COLOUR = {
-    KIND_CHANGED: "#b58900",   # amber — present in both, byte differs
-    KIND_ONLY_A: "#dc322f",    # red   — mapped in A only
-    KIND_ONLY_B: "#268bd2",    # blue  — mapped in B only
+#: Semantic pill tones distinguishing the three run kinds in the HTML export.
+_HTML_KIND_TONE = {
+    KIND_CHANGED: "warn",
+    KIND_ONLY_A: "err",
+    KIND_ONLY_B: "info",
 }
+
+_PHYS_SCALAR_RE = re.compile(
+    r"^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(?:\s+\S.*)?$"
+)
+_DEC_SCALAR_RE = re.compile(
+    r"^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*$"
+)
 
 #: Injectable UTC clock type (the ``report_service`` ``now_fn`` / B-4 pattern).
 NowFn = Callable[[], datetime]
@@ -1914,27 +1935,88 @@ def _a2l_run_breakdown_lines(rows: Sequence[_RunBreakdownRow]) -> List[str]:
     return out
 
 
+def _extract_field_value(text: str, prefix: str) -> Optional[str]:
+    """Return the semicolon-delimited field value starting with ``prefix``, or ``None``."""
+    for part in str(text or "").split(";"):
+        stripped = part.strip()
+        if stripped.startswith(prefix):
+            return stripped[len(prefix) :].strip()
+    return None
+
+
+def _parse_scalar_field(raw: Optional[str], *, allow_unit: bool) -> Optional[float]:
+    """Parse one finite scalar value, rejecting strings, arrays, enums, and multi-token cells."""
+    if not raw:
+        return None
+    if any(ch in raw for ch in ('"', "[", "]", ",", "(", ")", "=")):
+        return None
+    pattern = _PHYS_SCALAR_RE if allow_unit else _DEC_SCALAR_RE
+    match = pattern.fullmatch(raw)
+    if not match:
+        return None
+    try:
+        val = float(match.group(1))
+    except (TypeError, ValueError):
+        return None
+    return val if math.isfinite(val) else None
+
+
+def _format_scalar_delta_html(before_text: str, after_text: str) -> str:
+    """Compute same-base signed numeric delta and percent change for HTML A2L rows."""
+    phys_a = _extract_field_value(before_text, "Phys:")
+    phys_b = _extract_field_value(after_text, "Phys:")
+    if phys_a is not None or phys_b is not None:
+        val_a = _parse_scalar_field(phys_a, allow_unit=True)
+        val_b = _parse_scalar_field(phys_b, allow_unit=True)
+    else:
+        dec_a = _extract_field_value(before_text, "Dec:")
+        dec_b = _extract_field_value(after_text, "Dec:")
+        val_a = _parse_scalar_field(dec_a, allow_unit=False)
+        val_b = _parse_scalar_field(dec_b, allow_unit=False)
+    if val_a is None or val_b is None:
+        return "—"
+    delta = val_b - val_a
+    if not math.isfinite(delta):
+        return "—"
+    if abs(delta) <= 1e-12:
+        return '<span class="delta-mod">0</span>'
+    cls = "delta-pos" if delta > 0 else "delta-neg"
+    sign = "+" if delta > 0 else "-"
+    delta_str = f"{sign}{abs(delta):.6g}"
+    if val_a != 0.0:
+        pct = (delta / abs(val_a)) * 100.0
+        if math.isfinite(pct):
+            delta_str = f"{delta_str} ({pct:+.1f}%)"
+    return f'<span class="{cls}">{escape_html(delta_str)}</span>'
+
+
 def _html_a2l_run_breakdown(rows: Sequence[_RunBreakdownRow]) -> List[str]:
-    """Render HTML ``A2L & multi-base run breakdown`` table (R-BE.13)."""
+    """Render HTML ``A2L & multi-base run breakdown`` table with signed delta column."""
     if not rows:
         return []
     out = [
+        '<section id="a2l-breakdown">',
         "<h2>A2L &amp; multi-base run breakdown</h2>",
-        "<table>",
-        "<tr><th>#</th><th>Range</th><th>Kind</th><th>Symbol</th>"
-        "<th>A2L metadata</th><th>Before (A)</th><th>After (B)</th></tr>",
+        '<div class="table-wrap">',
+        '<table class="data">',
+        "<thead><tr><th>#</th><th>Range</th><th>Kind</th><th>Symbol</th>"
+        "<th>A2L metadata</th><th>Before (A)</th><th>After (B)</th><th>Delta</th></tr></thead>",
+        "<tbody>",
     ]
     for row in rows:
+        tone = _HTML_KIND_TONE.get(row.kind, "neutral")
+        delta_html = _format_scalar_delta_html(row.before_text, row.after_text)
         out.append(
             f"<tr><td>{row.index}</td>"
             f"<td>0x{row.start:08X}-0x{row.end:08X} ({row.length} B)</td>"
-            f"<td>{_esc(_normalise(row.kind))}</td>"
+            f"<td>{render_pill(_kind_label(row.kind), tone)}</td>"
             f"<td>{_esc(_normalise(row.symbol))}</td>"
             f"<td>{_esc(_normalise(row.a2l_summary))}</td>"
             f"<td>{_esc(_normalise(row.before_text))}</td>"
-            f"<td>{_esc(_normalise(row.after_text))}</td></tr>"
+            f"<td>{_esc(_normalise(row.after_text))}</td>"
+            f"<td>{delta_html}</td></tr>"
         )
-    out.append("</table>")
+    out.extend(["</tbody>", "</table>", "</div>", "</section>"])
     return out
 
 
@@ -2440,64 +2522,66 @@ def _esc(value: object) -> str:
 def _html_header(
     comparison: ComparisonResult, generated_at: datetime, title: str
 ) -> List[str]:
-    """
-    Summary:
-        Build the HTML header block (LLR-004.7): image identities/sources,
-        per-image artifact-usage notes, the UTC instant, and the tool version —
-        every embedded value ``html.escape``-d.
+    """Build executive HTML header (index 0) and Image A/B provenance cards (index 1)."""
+    ts_str = format_report_utc(generated_at)
+    stats = comparison.stats
+    total_runs = sum(stats.run_counts.get(k, 0) for k in DIFF_KIND_DOMAIN)
+    total_bytes = sum(stats.byte_counts.get(k, 0) for k in DIFF_KIND_DOMAIN)
+    stamp_text = (
+        "IDENTICAL · 0 B DELTA"
+        if total_runs == 0
+        else f"{total_runs} RUNS · {total_bytes} B DELTA"
+    )
+    stamp_tone = "ok" if total_runs == 0 else "warn"
+    eyebrow = "Before / After Save-Back Report" if "Before/after" in title else "A2B Image Diff Report"
 
-    Args:
-        comparison (ComparisonResult): The completed comparison.
-        generated_at (datetime): The clock's generation instant.
-        title (str): The first heading (R-BEFORE-AFTER-REPORT-001.34).
+    header_html = render_report_header(
+        eyebrow=eyebrow,
+        title=title,
+        meta_items=[
+            ("Generated (UTC)", ts_str),
+            ("Runs", str(total_runs)),
+            ("Delta bytes", f"{total_bytes} B"),
+        ],
+        stamp_text=stamp_text,
+        stamp_tone=stamp_tone,
+    )
 
-    Returns:
-        List[str]: HTML lines.
-
-    Dependencies:
-        Uses:
-            - _esc / _strip_ctl
-        Used by:
-            - generate_diff_report_html
-    """
-
-    def _img(label: str, image) -> str:
-        variant = (
-            f" variant={_strip_ctl(image.variant_id)}" if image.variant_id else ""
-        )
-        shown = _strip_ctl(image.label) if image.label else "(unnamed)"
-        return (
-            f"<li>Image {label}: {_esc(shown)} "
-            f"[{_esc(image.source_kind)}{_esc(variant)}] "
-            f"path=<code>{_esc(_strip_ctl(image.path))}</code> "
-            f"parse-errors={_esc(image.parse_error_count)}</li>"
-        )
-
-    def _usage(label: str, usage) -> str:
+    def _usage_text(usage) -> str:
         if usage is None:
-            return f"<li>Image {label} artifacts: none</li>"
+            return "none"
 
         def _note(note) -> str:
             if note.status == "absent":
                 return "absent"
-            return f"{_esc(note.status)} ({_esc(note.covered)}/{_esc(note.total)})"
+            return f"{note.status} ({note.covered}/{note.total})"
 
+        return f"summary={usage.summary}; a2l={_note(usage.a2l)}; mac={_note(usage.mac)}"
+
+    def _image_card(label: str, image, usage) -> str:
+        variant = f" variant={_strip_ctl(image.variant_id)}" if image.variant_id else ""
+        shown = _strip_ctl(image.label) if image.label else "(unnamed)"
+        ident = f"Image {label}: {shown} [{image.source_kind}{variant}]"
+        art_line = f"Image {label} artifacts: {_usage_text(usage)}"
         return (
-            f"<li>Image {label} artifacts: summary={_esc(usage.summary)}; "
-            f"a2l={_note(usage.a2l)}; mac={_note(usage.mac)}</li>"
+            '<div class="prov-card">'
+            f'<div class="prov-card-title"><span>{_esc(ident)}</span></div>'
+            '<div class="prov-row"><span class="prov-k">Path</span>'
+            f'<span class="prov-v"><code>{_esc(_strip_ctl(image.path))}</code></span></div>'
+            '<div class="prov-row"><span class="prov-k">Parse errors</span>'
+            f'<span class="prov-v">parse-errors={_esc(image.parse_error_count)}</span></div>'
+            '<div class="prov-row"><span class="prov-k">Artifacts</span>'
+            f'<span class="prov-v">{_esc(art_line)}</span></div>'
+            "</div>"
         )
 
-    return [
-        f"<h1>{_esc(title)}</h1>",
-        "<ul>",
-        f"<li>Generated (UTC): {_esc(generated_at.isoformat())}</li>",
-        f"<li>Tool version: {_esc(__version__)}</li>",
-        _img("A", comparison.image_a),
-        _img("B", comparison.image_b),
-        _usage("A", comparison.notes.get("image_a")),
-        _usage("B", comparison.notes.get("image_b")),
-        "</ul>",
-    ]
+    prov_grid = (
+        '<div class="prov-grid">'
+        + _image_card("A", comparison.image_a, comparison.notes.get("image_a"))
+        + _image_card("B", comparison.image_b, comparison.notes.get("image_b"))
+        + "</div>"
+    )
+    return [header_html, prov_grid]
 
 
 def _html_audit_header(
@@ -2505,130 +2589,66 @@ def _html_audit_header(
     linkage_counts: Optional[Tuple[int, int]],
     run_counts: Tuple[int, int],
 ) -> List[str]:
-    """
-    Summary:
-        Build the HTML audit header block (LLR-054.3) — the Markdown
-        :func:`_audit_header_lines` mirror, rendered directly after the
-        report title (S-F6). The filter name is ctl-stripped then
-        ``html.escape``-d (LLR-055.4 HTML side).
-
-    Args:
-        filter_name (str): The filter display name (raw; sanitized here).
-        linkage_counts (Optional[Tuple[int, int]]): ``(shown, total)`` for
-            the linkage table, or ``None`` when no linkage section renders.
-        run_counts (Tuple[int, int]): ``(shown, total)`` for the run
-            sections.
-
-    Returns:
-        List[str]: HTML lines.
-
-    Dependencies:
-        Uses:
-            - _esc / _strip_ctl
-        Used by:
-            - generate_diff_report_html
-    """
-    lines = [
-        "<h2>Report filter applied</h2>",
-        "<ul>",
-        f"<li>Filter file: {_esc(_strip_ctl(filter_name))}</li>",
-    ]
+    """Build the S-F6 HTML audit callout rendered immediately after ``<header>``."""
+    items = [f"<li>Filter file: {_esc(_strip_ctl(filter_name))}</li>"]
     if linkage_counts is not None:
         shown, total = linkage_counts
-        lines.append(
-            f"<li>Linkage entries: shown {shown} of {total} "
-            f"(hidden {total - shown})</li>"
+        items.append(
+            f"<li>Linkage entries: shown {shown} of {total} (hidden {total - shown})</li>"
         )
     shown, total = run_counts
-    lines.append(
-        f"<li>Runs: shown {shown} of {total} (hidden {total - shown})</li>"
-    )
-    lines.extend(
-        [
-            "<li>Note: windows seeded by matched runs may include excluded "
-            "addresses as merged context.</li>",
-            "</ul>",
-        ]
-    )
-    return lines
+    items.append(f"<li>Runs: shown {shown} of {total} (hidden {total - shown})</li>")
+    items.append("<li>Context note: matched windows may include adjacent context addresses.</li>")
+    return [render_callout("Report filter applied", "<ul>" + "".join(items) + "</ul>", tone="info")]
 
 
 def _html_provenance(provenance: BeforeAfterProvenance) -> List[str]:
-    """
-    Summary:
-        Build the HTML before/after provenance section (LLR-038.1) — the
-        Markdown :func:`_provenance_lines` mirror, every embedded value
-        ctl-stripped via :func:`_strip_ctl` (md/html pair consistency) then
-        ``html.escape``-d via :func:`_esc`.
-
-    Args:
-        provenance (BeforeAfterProvenance): The composer-built identities.
-
-    Returns:
-        List[str]: HTML lines.
-
-    Dependencies:
-        Uses:
-            - _esc / _strip_ctl
-        Used by:
-            - generate_diff_report_html
-    """
+    """Build the HTML before/after provenance section with verbatim caller ``applied_at_utc``."""
     doc = (
         f"<code>{_esc(_strip_ctl(provenance.change_doc_path))}</code>"
         if provenance.change_doc_path is not None
         else "(in-memory document)"
     )
     return [
+        '<section id="provenance">',
         "<h2>Before/after provenance</h2>",
-        "<ul>",
-        f"<li>Original image (before): "
-        f"<code>{_esc(_strip_ctl(provenance.original_path))}</code></li>",
-        f"<li>Saved patched image (after): "
-        f"<code>{_esc(_strip_ctl(provenance.saved_path))}</code></li>",
-        f"<li>Applied (UTC): {_esc(_strip_ctl(provenance.applied_at_utc))}</li>",
-        f"<li>Change document: {doc}</li>",
-        "</ul>",
+        '<div class="prov-card">',
+        '<div class="prov-row"><span class="prov-k">Original image (before)</span>'
+        f'<span class="prov-v"><code>{_esc(_strip_ctl(provenance.original_path))}</code></span></div>',
+        '<div class="prov-row"><span class="prov-k">Saved patched image (after)</span>'
+        f'<span class="prov-v"><code>{_esc(_strip_ctl(provenance.saved_path))}</code></span></div>',
+        '<div class="prov-row"><span class="prov-k">Applied (UTC)</span>'
+        f'<span class="prov-v">{_esc(_strip_ctl(provenance.applied_at_utc))}</span></div>',
+        f'<div class="prov-row"><span class="prov-k">Change document</span><span class="prov-v">{doc}</span></div>',
+        "</div>",
+        "</section>",
     ]
 
 
+def _disposition_pill(disposition: str) -> str:
+    clean = _strip_ctl(disposition)
+    low = clean.lower()
+    tone = "ok" if low == "applied" else ("err" if low in ("refused", "failed", "error") else "warn")
+    return render_pill(clean, tone)
+
+
 def _html_linkage(entries: Sequence["ChangeSummaryEntry"]) -> List[str]:
-    """
-    Summary:
-        Build the HTML per-entry change-linkage table (LLR-038.1) — the
-        Markdown :func:`_linkage_table_lines` mirror: one row per summary
-        entry (all dispositions), values ctl-stripped via :func:`_strip_ctl`
-        (md/html pair consistency) then ``html.escape``-d via :func:`_esc`,
-        ``before_bytes=None`` rendered as the explicit no-prior-bytes marker.
-
-    Args:
-        entries (Sequence[ChangeSummaryEntry]): ``ChangeSummary.entries`` in
-            document order; may be empty.
-
-    Returns:
-        List[str]: HTML lines; the empty case states ``No entries.``
-
-    Dependencies:
-        Uses:
-            - _esc / _strip_ctl / _bytes_cell
-        Used by:
-            - generate_diff_report_html
-    """
-    lines = ["<h2>Change-entry linkage</h2>"]
+    """Build the HTML per-entry change-linkage table with semantic disposition pills."""
+    lines = ['<section id="linkage">', "<h2>Change-entry linkage</h2>"]
     if not entries:
-        lines.append("<p>No entries.</p>")
+        lines.extend(["<p>No entries.</p>", "</section>"])
         return lines
     lines.extend(
         [
-            "<table>",
-            "<tr><th>#</th><th>Type</th><th>Start</th><th>End</th>"
+            '<div class="table-wrap">',
+            '<table class="data">',
+            "<thead><tr><th>#</th><th>Type</th><th>Start</th><th>End</th>"
             "<th>Disposition</th><th>Linkage</th><th>Symbol</th>"
-            "<th>Before</th><th>After</th></tr>",
+            "<th>Before</th><th>After</th></tr></thead>",
+            "<tbody>",
         ]
     )
     for index, entry in enumerate(entries, start=1):
-        # batch-95 inc-004b (LLR-143.1): the change's OWN A2L symbol (the
-        # change-5 forward reference) wins over the best-effort reverse
-        # linkage — the _linkage_table_lines law, md/html pair consistent.
         entry_symbol = entry.symbol or entry.linkage_symbol
         symbol = (
             _esc(_strip_ctl(entry_symbol))
@@ -2639,32 +2659,61 @@ def _html_linkage(entries: Sequence["ChangeSummaryEntry"]) -> List[str]:
             f"<tr><td>{index}</td><td>{_esc(_strip_ctl(entry.entry_type))}</td>"
             f"<td>0x{entry.address_start:08X}</td>"
             f"<td>0x{entry.address_end:08X}</td>"
-            f"<td>{_esc(_strip_ctl(entry.disposition))}</td>"
+            f"<td>{_disposition_pill(entry.disposition)}</td>"
             f"<td>{_esc(_strip_ctl(entry.linkage))}</td>"
             f"<td>{symbol}</td>"
             f"<td>{_esc(_bytes_cell(entry.before_bytes))}</td>"
             f"<td>{_esc(_bytes_cell(entry.after_bytes))}</td></tr>"
         )
-    lines.append("</table>")
+    lines.extend(["</tbody>", "</table>", "</div>", "</section>"])
     return lines
 
 
 def _html_stats(comparison: ComparisonResult) -> List[str]:
-    """Build the HTML statistics table (LLR-004.7), values escaped."""
+    """Build HTML statistics KPI strip, SVG diff-classification bar, and table."""
     stats = comparison.stats
+    ch_b = stats.byte_counts.get(KIND_CHANGED, 0)
+    oa_b = stats.byte_counts.get(KIND_ONLY_A, 0)
+    ob_b = stats.byte_counts.get(KIND_ONLY_B, 0)
+    ch_r = stats.run_counts.get(KIND_CHANGED, 0)
+    oa_r = stats.run_counts.get(KIND_ONLY_A, 0)
+    ob_r = stats.run_counts.get(KIND_ONLY_B, 0)
+    total_r = ch_r + oa_r + ob_r
+    total_b = ch_b + oa_b + ob_b
+
     lines = [
+        '<section id="statistics">',
         "<h2>Statistics</h2>",
-        "<table>",
-        "<tr><th>Classification</th><th>Runs</th><th>Bytes</th></tr>",
+        render_kpi_strip(
+            [
+                KpiCard("Changed bytes", f"{ch_b} B", f"{ch_r} runs", "warn" if ch_b else "neutral"),
+                KpiCard("Only in A", f"{oa_b} B", f"{oa_r} runs", "err" if oa_b else "neutral"),
+                KpiCard("Only in B", f"{ob_b} B", f"{ob_r} runs", "info" if ob_b else "neutral"),
+                KpiCard("Total runs", str(total_r), f"{total_b} B total", "ok" if total_r == 0 else "accent"),
+            ]
+        ),
+        render_stacked_bar_svg(
+            [
+                BarSegment("Changed", ch_b, "svg-warn"),
+                BarSegment("Only in A", oa_b, "svg-err"),
+                BarSegment("Only in B", ob_b, "svg-info"),
+            ],
+            total_label=f"{total_b} B across {total_r} runs",
+            aria_label="Diff byte breakdown",
+        ),
+        '<div class="table-wrap">',
+        '<table class="data">',
+        "<thead><tr><th>Classification</th><th>Runs</th><th>Bytes</th></tr></thead>",
+        "<tbody>",
     ]
     for kind in DIFF_KIND_DOMAIN:
-        colour = _HTML_KIND_COLOUR.get(kind, "#000000")
+        tone = _HTML_KIND_TONE.get(kind, "neutral")
         lines.append(
-            f'<tr><td style="color:{colour}">{_esc(_kind_label(kind))}</td>'
+            f"<tr><td>{render_pill(_kind_label(kind), tone)}</td>"
             f"<td>{_esc(stats.run_counts.get(kind, 0))}</td>"
             f"<td>{_esc(stats.byte_counts.get(kind, 0))}</td></tr>"
         )
-    lines.append("</table>")
+    lines.extend(["</tbody>", "</table>", "</div>", "</section>"])
     return lines
 
 
@@ -2673,53 +2722,40 @@ def _html_run_rows(
     symbol_addresses: Sequence[Tuple[int, ...]],
     runs: Optional[Sequence[DiffRun]] = None,
 ) -> List[str]:
-    """
-    Summary:
-        Build the HTML run table (LLR-004.7 / LLR-004.4): one row per run with
-        start, end, length, classification (coloured by inline CSS per kind),
-        and best-effort symbol annotation. Every run in scope is listed —
-        the whole comparison by default, or the filter-matched subset when
-        the caller passes ``runs`` (LLR-054.2 (b)); all values
-        ``html.escape``-d.
-
-    Args:
-        comparison (ComparisonResult): The completed comparison.
-        symbol_addresses (Sequence[Tuple[int, str]]): Shared artifact
-            ``(address, name)`` pairs; empty when no context (annotation ``-``).
-        runs (Optional[Sequence[DiffRun]]): The run subset to list;
-            ``None`` (the default) lists ``comparison.runs`` unchanged.
-
-    Returns:
-        List[str]: HTML lines.
-
-    Dependencies:
-        Uses:
-            - _annotate_run / _esc
-        Used by:
-            - generate_diff_report_html
-    """
+    """Build the HTML run table with semantic pills and plain ``<td>`` address/symbol cells."""
     runs = comparison.runs if runs is None else runs
-    lines = ["<h2>Runs</h2>"]
+    lines = ['<section id="runs">', "<h2>Runs</h2>"]
     if not runs:
-        lines.append("<p>No differing runs - the images are identical.</p>")
+        lines.extend(["<p>No differing runs. Images are identical.</p>", "</section>"])
         return lines
     lines.extend(
         [
-            "<table>",
-            "<tr><th>Start</th><th>End</th><th>Length</th>"
-            "<th>Classification</th><th>Symbols</th></tr>",
+            '<div class="table-wrap">',
+            '<table class="data">',
+            "<thead><tr><th>Start</th><th>End</th><th>Length</th>"
+            "<th>Classification</th><th>Symbols</th></tr></thead>",
+            "<tbody>",
         ]
     )
     for run in runs:
-        colour = _HTML_KIND_COLOUR.get(run.kind, "#000000")
+        tone = _HTML_KIND_TONE.get(run.kind, "neutral")
         lines.append(
             f"<tr><td>0x{run.start:08X}</td><td>0x{run.end:08X}</td>"
             f"<td>{_esc(run.length)}</td>"
-            f'<td style="color:{colour}">{_esc(_kind_label(run.kind))}</td>'
+            f"<td>{render_pill(_kind_label(run.kind), tone)}</td>"
             f"<td>{_esc(_strip_ctl(_annotate_run(run, symbol_addresses)))}</td></tr>"
         )
-    lines.append("</table>")
+    lines.extend(["</tbody>", "</table>", "</div>", "</section>"])
     return lines
+
+
+def _verdict_pill_html(verdict: str) -> str:
+    low = str(verdict or "").strip().lower()
+    if low == "pass":
+        return render_pill("PASS", "ok", glyph="✓")
+    if low == "fail":
+        return render_pill("FAIL", "err", glyph="✗")
+    return render_pill("UNCHECKABLE", "warn", glyph="▲")
 
 
 def _html_check_addendum(
@@ -2731,7 +2767,7 @@ def _html_check_addendum(
     mem_map_b: Optional[Dict[int, int]] = None,
     a2l_data: Optional[dict] = None,
 ) -> List[str]:
-    """Build strictly well-formed HTML ``Checks`` addendum from structured rows (R-BE.14, R-E3-8)."""
+    """Build strictly well-formed HTML ``Checks`` addendum from structured rows."""
     prepared = _prepare_check_addendum(
         check_spec,
         check_spec_name,
@@ -2741,20 +2777,22 @@ def _html_check_addendum(
         a2l_data=a2l_data,
     )
     out: List[str] = [
+        '<section id="checks">',
         "<h2>Checks</h2>",
         "<ul>",
         f"<li>Check spec: <code>{_esc(_normalise(prepared.spec_display))}</code></li>",
-        f"<li>Declared fields: {prepared.entry_count} "
-        f"(0 byte changes \u2014 image never modified)</li>",
+        f"<li>Declared fields: {prepared.entry_count} (0 byte changes. Image unchanged.)</li>",
         "</ul>",
     ]
     if not prepared.declared_rows:
-        out.append("<p>No declared fields.</p>")
+        out.extend(["<p>No declared fields.</p>", "</section>"])
         return out
     out.extend(
         [
-            "<table>",
-            "<tr><th>#</th><th>Field</th><th>Address</th><th>Expected</th></tr>",
+            '<div class="table-wrap">',
+            '<table class="data">',
+            "<thead><tr><th>#</th><th>Field</th><th>Address</th><th>Expected</th></tr></thead>",
+            "<tbody>",
         ]
     )
     for row in prepared.declared_rows:
@@ -2764,7 +2802,7 @@ def _html_check_addendum(
             f"<td>0x{row.address:08X}</td>"
             f"<td>{_esc(row.expected_hex)}</td></tr>"
         )
-    out.append("</table>")
+    out.extend(["</tbody>", "</table>", "</div>"])
     if prepared.live_rows:
         pa, fa, ua = prepared.summary_a
         pb, fb, ub = prepared.summary_b
@@ -2773,10 +2811,12 @@ def _html_check_addendum(
                 "<h3>Live A / B evaluation</h3>",
                 f"<p>Image A: {pa} PASS / {fa} FAIL / {ua} UNCHECKABLE; "
                 f"Image B: {pb} PASS / {fb} FAIL / {ub} UNCHECKABLE</p>",
-                "<table>",
-                "<tr><th>#</th><th>Field</th><th>Address</th>"
+                '<div class="table-wrap">',
+                '<table class="data">',
+                "<thead><tr><th>#</th><th>Field</th><th>Address</th>"
                 "<th>Expected (4-base)</th><th>Image A</th><th>Verdict A</th>"
-                "<th>Image B</th><th>Verdict B</th><th>A2L</th></tr>",
+                "<th>Image B</th><th>Verdict B</th><th>A2L</th></tr></thead>",
+                "<tbody>",
             ]
         )
         for row in prepared.live_rows:
@@ -2786,12 +2826,13 @@ def _html_check_addendum(
                 f"<td>0x{row.address:08X}</td>"
                 f"<td>{_esc(_normalise(row.expected_text))}</td>"
                 f"<td>{_esc(_normalise(row.image_a_text))}</td>"
-                f"<td>{_esc(row.verdict_a)}</td>"
+                f"<td>{_verdict_pill_html(row.verdict_a)}</td>"
                 f"<td>{_esc(_normalise(row.image_b_text))}</td>"
-                f"<td>{_esc(row.verdict_b)}</td>"
+                f"<td>{_verdict_pill_html(row.verdict_b)}</td>"
                 f"<td>{_esc(_normalise(row.a2l_summary))}</td></tr>"
             )
-        out.append("</table>")
+        out.extend(["</tbody>", "</table>", "</div>"])
+    out.append("</section>")
     return out
 
 
@@ -2799,20 +2840,19 @@ def _html_flow_change_attribution(
     attribution: FlowChangeAttribution,
     runs: Sequence[DiffRun],
 ) -> List[str]:
-    """Build the HTML flow-change attribution (LLR-143.2) — the Markdown
-    :func:`_flow_change_attribution_lines` mirror, every value ctl-stripped
-    then ``html.escape``-d (md/html pair consistency).
-    """
-    lines = ["<h2>Flow change attribution</h2>"]
+    """Build the HTML flow-change attribution section with styled table and refusal callouts."""
+    lines = ['<section id="flow-attribution">', "<h2>Flow change attribution</h2>"]
     if not attribution.records and not attribution.refusals:
-        lines.append("<p>No flow changes recorded.</p>")
+        lines.extend(["<p>No flow changes recorded.</p>", "</section>"])
         return lines
     if attribution.records:
         lines.extend(
             [
-                "<table>",
-                "<tr><th>Change document</th><th>Symbol</th><th>Address</th>"
-                "<th>Length</th><th>Disposition</th><th>Diff runs</th></tr>",
+                '<div class="table-wrap">',
+                '<table class="data">',
+                "<thead><tr><th>Change document</th><th>Symbol</th><th>Address</th>"
+                "<th>Length</th><th>Disposition</th><th>Diff runs</th></tr></thead>",
+                "<tbody>",
             ]
         )
         for record in attribution.records:
@@ -2833,10 +2873,10 @@ def _html_flow_change_attribution(
                 f"<td>{symbol}</td>"
                 f"<td>0x{record.address_start:08X}</td>"
                 f"<td>{record.address_end - record.address_start}</td>"
-                f"<td>{_esc(_strip_ctl(record.disposition))}</td>"
+                f"<td>{_disposition_pill(record.disposition)}</td>"
                 f"<td>{_esc(runs_cell)}</td></tr>"
             )
-        lines.append("</table>")
+        lines.extend(["</tbody>", "</table>", "</div>"])
     unattributed = [
         run
         for run in runs
@@ -2847,21 +2887,25 @@ def _html_flow_change_attribution(
             f"<p>0x{run.start:08X}–0x{run.end:08X} "
             f"{_esc(_kind_label(run.kind))}: no flow change</p>"
         )
-    for refusal in attribution.refusals:
-        symbol_part = (
-            f" symbol '{_esc(_strip_ctl(refusal.symbol))}'"
-            if refusal.symbol
-            else ""
-        )
-        address_part = (
-            f" @ 0x{refusal.address:08X}" if refusal.address is not None else ""
-        )
-        lines.append(
-            f"<p>refused: {_esc(_strip_ctl(refusal.change_doc_ref))}"
-            f"{symbol_part}{address_part} "
-            f"[{_esc(_strip_ctl(refusal.code))}] "
-            f"{_esc(_strip_ctl(refusal.message))}</p>"
-        )
+    if attribution.refusals:
+        ref_items = []
+        for refusal in attribution.refusals:
+            symbol_part = (
+                f" symbol '{_esc(_strip_ctl(refusal.symbol))}'"
+                if refusal.symbol
+                else ""
+            )
+            address_part = (
+                f" @ 0x{refusal.address:08X}" if refusal.address is not None else ""
+            )
+            ref_items.append(
+                f"<li>refused: {_esc(_strip_ctl(refusal.change_doc_ref))}"
+                f"{symbol_part}{address_part} "
+                f"[{_esc(_strip_ctl(refusal.code))}] "
+                f"{_esc(_strip_ctl(refusal.message))}</li>"
+            )
+        lines.append(render_callout("Flow refusals", "<ul>" + "".join(ref_items) + "</ul>", tone="err"))
+    lines.append("</section>")
     return lines
 
 
@@ -2872,40 +2916,14 @@ def _html_hex_windows(
     context_bytes: int,
     runs: Optional[Sequence[DiffRun]] = None,
 ) -> List[str]:
-    """
-    Summary:
-        Build the HTML per-run hex windows for image A and image B (LLR-004.7).
-        COMPLETE (G-9): every run in scope dumped, no cap / byte budget /
-        ``TRUNCATED`` marker. Each window is an escaped ``<pre>`` block
-        coloured by the run kind via inline CSS.
-
-    Args:
-        comparison (ComparisonResult): The completed comparison.
-        mem_map_a (Dict[int, int]): Image A's memory map.
-        mem_map_b (Dict[int, int]): Image B's memory map.
-        context_bytes (int): ± surrounding bytes per run window.
-        runs (Optional[Sequence[DiffRun]]): The run subset to dump;
-            ``None`` (the default) dumps ``comparison.runs`` unchanged. A
-            filtered subset (LLR-054.2 (c)) is applied BEFORE
-            ``compute_hexdump_windows`` — the D-5 filter-then-merge rule,
-            as :func:`_hex_windows_lines`.
-
-    Returns:
-        List[str]: HTML lines.
-
-    Dependencies:
-        Uses:
-            - compute_hexdump_windows / _window_rows / _esc
-        Used by:
-            - generate_diff_report_html
-    """
-    lines = ["<h2>Hex windows</h2>"]
+    """Build HTML per-run hex windows with rose Before and teal After highlight panes."""
+    lines = ['<section id="hex-windows">', "<h2>Hex windows</h2>"]
     runs = comparison.runs if runs is None else runs
     if not runs:
-        lines.append("<p>No differing runs to dump.</p>")
+        lines.extend(["<p>No differing runs.</p>", "</section>"])
         return lines
     if not mem_map_a and not mem_map_b:
-        lines.append("<p>Memory maps unavailable - hex windows omitted.</p>")
+        lines.extend(["<p>Memory maps unavailable. Hex windows omitted.</p>", "</section>"])
         return lines
 
     top_a = max(mem_map_a) + 1 if mem_map_a else 0
@@ -2919,13 +2937,15 @@ def _html_hex_windows(
     )
     for low, high in merged_windows:
         members = [run for run in runs if run.start < high and low < run.end]
-        colour = _HTML_KIND_COLOUR.get(members[0].kind, "#000000")
+        tone = _HTML_KIND_TONE.get(members[0].kind, "neutral")
         labels = ", ".join(
             f"0x{run.start:08X}-0x{run.end:08X} ({_esc(_kind_label(run.kind))})"
             for run in members
         )
         noun = "Run" if len(members) == 1 else "Runs"
-        lines.append(f'<h3 style="color:{colour}">{noun} {labels}</h3>')
+        lines.append(
+            f"<h3>{render_pill(_kind_label(members[0].kind), tone)} {noun} {labels}</h3>"
+        )
         if any(run.kind == KIND_CHANGED for run in members):
             lines.extend(
                 _html_side_by_side_pane(
@@ -2933,51 +2953,36 @@ def _html_hex_windows(
                 )
             )
             continue
-        for who, mem_map, top in (("A", mem_map_a, top_a), ("B", mem_map_b, top_b)):
+        for who, mem_map, top, pane_cls in (
+            ("A", mem_map_a, top_a, "pane-del"),
+            ("B", mem_map_b, top_b, "pane-add"),
+        ):
             low_x, high_x = _clamp_window(low, high, top)
             if high_x <= low_x:
                 continue
             body = "\n".join(_window_rows(mem_map, low_x, high_x))
+            escaped_body = escape_html(body, preserve_newlines=True)
             lines.append(
-                f"<p>Image {who} window 0x{low_x:08X}-0x{high_x:08X}:</p>"
+                f'<div class="hex-pane {pane_cls}">'
+                f'<div class="hex-pane-bar"><span>Image {who} window 0x{low_x:08X}-0x{high_x:08X}</span></div>'
+                f"<pre>{escaped_body}</pre>"
+                "</div>"
             )
-            lines.append(f'<pre style="color:{colour}">{_esc(body)}</pre>')
+    lines.append("</section>")
     return lines
 
 
-#: batch-34 (B-09, security F3): the CONSTANT inline style for a changed-byte
-#: highlight span — file-derived data never lands in an attribute value.
-_HTML_CHANGED_BYTE_STYLE: str = "background:#ffd54d;color:#000;font-weight:bold"
+_VALID_DIFF_BYTE_CLASSES = frozenset({"byte-del", "byte-add"})
 
 
 def _html_hex_row(
-    mem_map: Dict[int, int], other_map: Dict[int, int], base: int
+    mem_map: Dict[int, int],
+    other_map: Dict[int, int],
+    base: int,
+    diff_class: str = "byte-del",
 ) -> str:
-    """
-    Summary:
-        Build ONE highlighted hex row as HTML (batch-34 B-09) from
-        structured tokens — each fragment is ``_esc``-escaped FIRST and
-        span-wrapped AFTER (security F2: never index-patch an escaped
-        string), so entity expansion can never shift a highlight into the
-        file-derived ASCII gutter.
-
-    Args:
-        mem_map (Dict[int, int]): The image this row renders.
-        other_map (Dict[int, int]): The counterpart image; a byte whose
-            value differs (or exists on exactly one side) is highlighted.
-        base (int): The row's 16-aligned base address.
-
-    Returns:
-        str: The row HTML: address label, 16 hex tokens (changed ones
-        wrapped in the constant-style span), and the escaped ASCII gutter
-        with changed characters wrapped identically.
-
-    Dependencies:
-        Uses:
-            - _esc / _HTML_CHANGED_BYTE_STYLE
-        Used by:
-            - _html_side_by_side_pane
-    """
+    """Build one 16-byte highlighted HTML hex row escaping each token before span wrapping."""
+    safe_cls = diff_class if diff_class in _VALID_DIFF_BYTE_CLASSES else "byte-del"
     hex_parts: List[str] = []
     ascii_parts: List[str] = []
     for offset in range(HEX_WIDTH):
@@ -2992,12 +2997,8 @@ def _html_hex_row(
         token_html = _esc(token)
         char_html = _esc(char)
         if changed and present:
-            token_html = (
-                f'<span style="{_HTML_CHANGED_BYTE_STYLE}">{token_html}</span>'
-            )
-            char_html = (
-                f'<span style="{_HTML_CHANGED_BYTE_STYLE}">{char_html}</span>'
-            )
+            token_html = f'<span class="{safe_cls}">{token_html}</span>'
+            char_html = f'<span class="{safe_cls}">{char_html}</span>'
         hex_parts.append(token_html)
         ascii_parts.append(char_html if present else _esc(" "))
     return (
@@ -3013,51 +3014,30 @@ def _html_side_by_side_pane(
     top_a: int,
     top_b: int,
 ) -> List[str]:
-    """
-    Summary:
-        Build the side-by-side Before/After pane for one (possibly merged)
-        changed window (batch-34 B-09): a two-column inline-CSS table whose
-        left cell renders image A's rows and right cell image B's, each
-        through :func:`_html_hex_row` so exactly the differing bytes carry
-        the highlight span. Self-contained inline CSS only; every fragment
-        escaped at construction (security F2/F3).
+    """Build side-by-side rose Before (A) and teal After (B) diff panes."""
 
-    Args:
-        mem_map_a (Dict[int, int]): Image A's memory map.
-        mem_map_b (Dict[int, int]): Image B's memory map.
-        low (int): Inclusive row-aligned window start.
-        high (int): Exclusive row-aligned window end.
-        top_a (int): One-past-the-last mapped address of A.
-        top_b (int): One-past-the-last mapped address of B.
-
-    Returns:
-        List[str]: HTML lines for the pane.
-
-    Dependencies:
-        Uses:
-            - _html_hex_row / _clamp_window
-        Used by:
-            - _html_hex_windows
-    """
-
-    def _pane(mem_map: Dict[int, int], other: Dict[int, int], top: int) -> str:
+    def _pane(mem_map: Dict[int, int], other: Dict[int, int], top: int, diff_cls: str) -> str:
         low_x, high_x = _clamp_window(low, high, top)
         if high_x <= low_x:
-            return "<em>(window beyond this image)</em>"
+            return '<pre><em>(window beyond this image)</em></pre>'
         rows = [
-            _html_hex_row(mem_map, other, base)
+            _html_hex_row(mem_map, other, base, diff_class=diff_cls)
             for base in range(low_x, high_x, HEX_WIDTH)
         ]
         return "<pre>" + "\n".join(rows) + "</pre>"
 
     return [
-        f"<p>Window 0x{low:08X}-0x{high:08X} (changed bytes highlighted):</p>",
-        '<table style="width:100%;border-collapse:collapse"><tr>',
-        '<td style="vertical-align:top;width:50%;padding-right:8px">'
-        "<strong>Before (A)</strong>" + _pane(mem_map_a, mem_map_b, top_a) + "</td>",
-        '<td style="vertical-align:top;width:50%">'
-        "<strong>After (B)</strong>" + _pane(mem_map_b, mem_map_a, top_b) + "</td>",
-        "</tr></table>",
+        f"<p class=\"muted mono\">Window 0x{low:08X}-0x{high:08X} (differing bytes highlighted)</p>",
+        '<div class="diff-panes">',
+        '<div class="hex-pane pane-del">'
+        '<div class="hex-pane-bar"><span>Before (A)</span><span>Removed / Prior</span></div>'
+        + _pane(mem_map_a, mem_map_b, top_a, "byte-del")
+        + "</div>",
+        '<div class="hex-pane pane-add">'
+        '<div class="hex-pane-bar"><span>After (B)</span><span>Added / New</span></div>'
+        + _pane(mem_map_b, mem_map_a, top_b, "byte-add")
+        + "</div>",
+        "</div>",
     ]
 
 
@@ -3212,30 +3192,33 @@ def generate_diff_report_html(
         _apply_report_filter(comparison, linkage_entries, report_filter)
     )
 
-    style = (
-        "body{font-family:monospace;background:#fdf6e3;color:#073642;}"
-        "table{border-collapse:collapse;}"
-        "th,td{border:1px solid #93a1a1;padding:2px 6px;text-align:left;}"
-        "pre{border:1px solid #93a1a1;padding:6px;overflow:auto;}"
-    )
-
     title = "Before/after report" if provenance is not None else "Diff report"
-    lines: List[str] = [
-        "<!DOCTYPE html>",
-        '<html lang="en">',
-        "<head>",
-        '<meta charset="utf-8">',
-        f"<title>{_esc(title)}</title>",
-        f"<style>{style}</style>",
-        "</head>",
-        "<body>",
-    ]
     header = _html_header(comparison, generated_at, title)
-    if report_filter is None:
-        lines.extend(header)
-    else:
-        lines.append(header[0])  # <h1> title — audit header follows (S-F6)
-        lines.extend(
+    active_runs = (
+        filtered_runs if filtered_runs is not None else comparison.runs
+    )
+    has_a2l_breakdown = (not zero_runs) and (a2l_data is not None) and bool(active_runs)
+
+    # Build TOC links (audit callout is deliberately omitted so "Report filter applied" appears once).
+    toc_items: List[Tuple[str, str]] = []
+    if provenance is not None:
+        toc_items.append(("provenance", "Provenance"))
+    if linkage_entries is not None:
+        toc_items.append(("linkage", "Linkage"))
+    toc_items.append(("statistics", "Statistics"))
+    toc_items.append(("runs", "Runs"))
+    if has_a2l_breakdown:
+        toc_items.append(("a2l-breakdown", "A2L Breakdown"))
+    toc_items.append(("hex-windows", "Hex Windows"))
+    if flow_changes is not None:
+        toc_items.append(("flow-attribution", "Flow Attribution"))
+    if check_spec is not None:
+        toc_items.append(("checks", "Checks"))
+
+    body_lines: List[str] = [header[0]]
+    if report_filter is not None:
+        # S-F6: filter audit callout is the first block after <header>.
+        body_lines.extend(
             _html_audit_header(
                 _filter_display_name(report_filter),
                 (len(filtered_entries), len(linkage_entries))
@@ -3244,57 +3227,46 @@ def generate_diff_report_html(
                 (len(filtered_runs), len(comparison.runs)),
             )
         )
-        lines.extend(header[1:])
+    body_lines.append(render_toc(toc_items))
+    body_lines.extend(header[1:])
     if provenance is not None:
-        lines.extend(_html_provenance(provenance))
+        body_lines.extend(_html_provenance(provenance))
     if linkage_entries is not None:
         if zero_entries:
-            lines.extend(
+            body_lines.extend(
                 [
+                    '<section id="linkage">',
                     "<h2>Change-entry linkage</h2>",
                     f"<p>{_esc(_zero_match_notice(len(linkage_entries)))}</p>",
+                    "</section>",
                 ]
             )
         else:
-            lines.extend(_html_linkage(filtered_entries))
-    lines.extend(_html_stats(comparison))
+            body_lines.extend(_html_linkage(filtered_entries))
+    body_lines.extend(_html_stats(comparison))
     if zero_runs:
         notice = _esc(_zero_match_notice(len(comparison.runs)))
-        lines.extend(["<h2>Runs</h2>", f"<p>{notice}</p>"])
-        lines.extend(["<h2>Hex windows</h2>", f"<p>{notice}</p>"])
+        body_lines.extend(['<section id="runs">', "<h2>Runs</h2>", f"<p>{notice}</p>", "</section>"])
+        body_lines.extend(['<section id="hex-windows">', "<h2>Hex windows</h2>", f"<p>{notice}</p>", "</section>"])
     else:
-        lines.extend(
+        body_lines.extend(
             _html_run_rows(comparison, symbol_addresses, runs=filtered_runs)
         )
-        if a2l_data is not None:
-            active_runs = (
-                filtered_runs if filtered_runs is not None else comparison.runs
+        if has_a2l_breakdown:
+            breakdown_rows = _prepare_run_breakdown(
+                active_runs, mem_map_a, mem_map_b, symbol_addresses, a2l_data
             )
-            if active_runs:
-                breakdown_rows = _prepare_run_breakdown(
-                    active_runs, mem_map_a, mem_map_b, symbol_addresses, a2l_data
-                )
-                lines.extend(_html_a2l_run_breakdown(breakdown_rows))
-        lines.extend(
+            body_lines.extend(_html_a2l_run_breakdown(breakdown_rows))
+        body_lines.extend(
             _html_hex_windows(
                 comparison, mem_map_a, mem_map_b, context_bytes,
                 runs=filtered_runs,
             )
         )
     if flow_changes is not None:
-        # batch-95 inc-004b (LLR-143.2): the md twin's census, attributed
-        # against the same (unfiltered-resolved) runs.
-        census_runs = (
-            filtered_runs if filtered_runs is not None else comparison.runs
-        )
-        lines.extend(_html_flow_change_attribution(flow_changes, census_runs))
+        body_lines.extend(_html_flow_change_attribution(flow_changes, active_runs))
     if check_spec is not None:
-        # batch-94 (LLR-010.2): the check-spec addendum rides the report end
-        # exactly as the md twin's — after the run table / hex windows and the
-        # flow-change attribution, independent of the run scope. The content
-        # source is the SHARED :func:`_check_addendum_lines`; only the
-        # rendering differs (HTML form).
-        lines.extend(
+        body_lines.extend(
             _html_check_addendum(
                 check_spec,
                 check_spec_name,
@@ -3304,8 +3276,11 @@ def generate_diff_report_html(
                 a2l_data=a2l_data,
             )
         )
-    lines.extend(["</body>", "</html>"])
+    body_lines.append(
+        render_footer([f"Tool version: {__version__}", format_report_utc(generated_at)])
+    )
 
+    doc_html = render_html_document(title=title, body_html="\n".join(body_lines))
     target = dest_dir / filename
-    _write_report(target, "\n".join(lines))
+    _write_report(target, doc_html)
     return DiffReportResult(path=target, written=True, diagnostics=[])

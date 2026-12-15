@@ -452,3 +452,132 @@ def test_r_be_11_check_editor_report_button_and_enriched_validate(tmp_path: Path
 
     steps_text = "\n".join(WINDOW_HELP_SECTIONS["check_editor"]["steps"])
     assert "Report —" in steps_text
+
+
+def test_r_rpt_theme_16_check_html_calm_dark_kpi_svg_and_safety(tmp_path: Path) -> None:
+    """R-RPT-THEME.16: Check Report HTML uses Calm Dark + print CSS, KPIs, SVG bar, pills, zero GitHub Dark."""
+    from s19_app.tui.services import check_report_service as crs
+
+    a2l_path = _write_rich_a2l(tmp_path / "rich.a2l")
+    a2l_data = parse_a2l_file(a2l_path)
+    mem_map = {0x8000: 0x64, 0x8001: 0x00, 0x8002: 0x02}
+    ranges = [(0x8000, 0x8003)]
+    doc = ChangeDocument(
+        format="s19app-changeset",
+        version="2.0",
+        kind="check",
+        encoding="utf-8",
+        value_mode="text",
+        entries=[
+            ChangeEntry("bytes", 0x8000, (0x64, 0x00), value=None, symbol="P_GAIN"),
+            ChangeEntry("bytes", 0x8002, (0x01,), value=None, symbol="P_MODE"),
+            ChangeEntry("bytes", 0x9990, (0xFF,), value=None),
+        ],
+    )
+    check_res = run_check_document(doc, mem_map, ranges, None, a2l_data.get("tags"))
+    ts = datetime(2026, 12, 11, 18, 30, 0, tzinfo=timezone.utc)
+    html_text = crs.generate_check_report_html(
+        check_res,
+        document=doc,
+        a2l_data=a2l_data,
+        spec_name="audit.chk.json",
+        image_name="ecu.s19",
+        a2l_name="rich.a2l",
+        generated_at=ts,
+    )
+    assert "#0a0e1b" in html_text
+    assert "@media print" in html_text
+    assert "#ffffff" in html_text
+    assert "#0f172a" in html_text
+    for retired in ("#0f131a", "#e6edf3", "#58d1eb", "#161b24", "#2b3445", "#1b2230", "#9ccfd8", "#141922", "#ff6b81", "#f5c542", "#2d2210"):
+        assert retired not in html_text.lower(), f"retired GitHub-Dark hex {retired} found"
+    assert '<header class="report-header">' in html_text
+    assert '<nav class="toc"' in html_text
+    assert html_text.count('class="kpi-card ') == 4
+    assert '<svg role="img"' in html_text
+    assert 'class="pill pill-ok"' in html_text
+    assert 'class="pill pill-err"' in html_text
+    assert 'class="pill pill-warn"' in html_text
+    assert "<script" not in html_text.lower()
+    style = html_text.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert "http://" not in style.lower() and "https://" not in style.lower()
+
+
+def test_r_rpt_theme_17_check_html_filter_and_details_disclosure(tmp_path: Path) -> None:
+    """R-RPT-THEME.17: Check HTML renders CSS filter bar, verdict allowlist, and <details> open policy."""
+    from s19_app.tui.changes.model import CheckRunEntry, CheckRunResult
+    from s19_app.tui.services import check_report_service as crs
+
+    a2l_path = _write_rich_a2l(tmp_path / "rich.a2l")
+    a2l_data = parse_a2l_file(a2l_path)
+    mem_map = {0x8000: 0x64, 0x8001: 0x00, 0x8002: 0x02}
+    ranges = [(0x8000, 0x8003)]
+    doc = ChangeDocument(
+        format="s19app-changeset",
+        version="2.0",
+        kind="check",
+        encoding="utf-8",
+        value_mode="text",
+        entries=[
+            ChangeEntry("bytes", 0x8000, (0x64, 0x00), value=None, symbol="P_GAIN"),
+            ChangeEntry("bytes", 0x8002, (0x01,), value=None, symbol="P_MODE"),
+            ChangeEntry("bytes", 0x9990, (0xFF,), value=None),
+        ],
+    )
+    check_res = run_check_document(doc, mem_map, ranges, None, a2l_data.get("tags"))
+    html_text = crs.generate_check_report_html(
+        check_res, document=doc, a2l_data=a2l_data, generated_at=datetime(2026, 12, 11, 18, 30, 0, tzinfo=timezone.utc)
+    )
+    assert 'class="filter-group"' in html_text
+    for lbl in ("All", "Action Needed", "Failed", "Uncheckable", "Passed"):
+        assert lbl in html_text
+    assert 'id="flt-check-rows-all" checked>' in html_text
+    assert '<tr data-status="pass">' in html_text
+    assert '<tr data-status="fail">' in html_text
+    assert '<tr data-status="uncheckable">' in html_text
+    # P_GAIN is pass -> collapsed <details>; P_MODE is fail -> open <details>
+    assert '<details class="item-card card-ok" data-status="pass">' in html_text
+    assert '<details class="item-card card-err" open data-status="fail">' in html_text
+
+    # Hostile / unknown verdict fails closed to uncheckable
+    hostile_res = CheckRunResult(
+        variant_id="",
+        source_path=None,
+        timestamp_utc="2026-12-11T18:30:00+00:00",
+        entries=[
+            CheckRunEntry(
+                entry_type="bytes",
+                address_start=0x8000,
+                address_end=0x8001,
+                expected_bytes=(0x64,),
+                actual_bytes=(0x64,),
+                result='fail" onclick="alert(1)',
+                linkage="a2l",
+                linkage_symbol="P_GAIN",
+                reason="bad verdict",
+            ),
+        ],
+        aggregates={"passed": 0, "failed": 0, "uncheckable": 1},
+        issues=[],
+    )
+    hostile_html = crs.generate_check_report_html(
+        hostile_res, a2l_data=a2l_data, generated_at=datetime(2026, 12, 11, 18, 30, 0, tzinfo=timezone.utc)
+    )
+    assert "onclick" not in hostile_html.lower()
+    assert '<tr data-status="uncheckable">' in hostile_html
+    assert '<details class="item-card card-warn" open data-status="uncheckable">' in hostile_html
+
+    # Empty check result omits filter bar
+    empty_res = CheckRunResult(
+        variant_id="",
+        source_path=None,
+        timestamp_utc="2026-12-11T18:30:00+00:00",
+        entries=[],
+        aggregates={"passed": 0, "failed": 0, "uncheckable": 0},
+        issues=[],
+    )
+    empty_html = crs.generate_check_report_html(
+        empty_res, generated_at=datetime(2026, 12, 11, 18, 30, 0, tzinfo=timezone.utc)
+    )
+    assert 'class="filter-group"' not in empty_html
+

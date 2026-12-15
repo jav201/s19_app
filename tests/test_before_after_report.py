@@ -1456,8 +1456,8 @@ def test_r_before_after_report_001_34_1_html_heading(tmp_path: Path) -> None:
     """The first ``<h1>`` of the HTML file is ``Before/after report``."""
     result, _, html_text = _compose_texts(tmp_path)
     assert result.written, result.diagnostics
-    h1_lines = [ln for ln in html_text.splitlines() if ln.startswith("<h1>")]
-    assert h1_lines[0] == "<h1>Before/after report</h1>"
+    h1_matches = re.findall(r"<h1>(.*?)</h1>", html_text)
+    assert h1_matches and h1_matches[0] == "Before/after report"
     assert "<h1>Diff report</h1>" not in html_text
 
 
@@ -1480,7 +1480,7 @@ def test_r_before_after_report_001_35_1_artifact_lines_use_loaded_a2l_and_mac(
     tail = "summary=both; a2l=used (1/2); mac=used (1/1)"
     for who in ("A", "B"):
         assert f"- Image {who} artifacts: {tail}" in md_text.splitlines()
-        assert f"<li>Image {who} artifacts: {tail}</li>" in html_text.splitlines()
+        assert f'<span class="prov-v">Image {who} artifacts: {tail}</span>' in html_text
 
 
 def test_r_cmp_003_2_2_composer_without_a2l_is_absent(tmp_path: Path) -> None:
@@ -1491,7 +1491,7 @@ def test_r_cmp_003_2_2_composer_without_a2l_is_absent(tmp_path: Path) -> None:
     tail = "summary=none; a2l=absent; mac=absent"
     for who in ("A", "B"):
         assert f"- Image {who} artifacts: {tail}" in md_text.splitlines()
-        assert f"<li>Image {who} artifacts: {tail}</li>" in html_text.splitlines()
+        assert f'<span class="prov-v">Image {who} artifacts: {tail}</span>' in html_text
 
 
 def test_r_before_after_report_001_24_1_symbols_from_loaded_a2l(
@@ -1742,7 +1742,7 @@ def test_r_before_after_report_001_35_3_bkey_loaded_mac_is_used(
     tail = "summary=both; a2l=used (1/2); mac=used (1/2)"
     for who in ("A", "B"):
         assert f"- Image {who} artifacts: {tail}" in md_text.splitlines()
-        assert f"<li>Image {who} artifacts: {tail}</li>" in html_text.splitlines()
+        assert f'<span class="prov-v">Image {who} artifacts: {tail}</span>' in html_text
     assert (
         "| 0x00000100 | 0x00000102 | 2 | changed | CAL\\_A, CAL\\_M |" in md_text
     )
@@ -1809,3 +1809,42 @@ def test_r_cmp_005_17_3_bkey_html_failure_status(
     assert status in outcome["painted"], outcome["painted"]
     assert outcome["listing"] == []
     assert outcome["found"] == []
+
+
+def test_r_rpt_theme_15_before_after_forwards_a2l_data(tmp_path: Path) -> None:
+    """R-RPT-THEME.15: compose_before_after_report forwards a2l_data to MD and HTML generators."""
+    workarea = tmp_path / ".s19tool" / "workarea"
+    proj = workarea / "proj"
+    proj.mkdir(parents=True)
+    orig = _make_s19_image(proj, "orig.s19", patched=False)
+    saved = _make_s19_image(proj, "patched.s19", patched=True)
+    summary = _summary(saved, orig, [_summary_entry("CAL_A")])
+    bas = _bas()
+    res_with = bas.compose_before_after_report(
+        summary,
+        orig,
+        project_dir=proj,
+        workarea=workarea,
+        a2l_data=_TWO_TAG_A2L,
+        a2l_records=_TWO_TAG_A2L["tags"],
+        now_fn=lambda: datetime(2026, 7, 2, 10, 0, 0, tzinfo=timezone.utc),
+    )
+    assert res_with.written and res_with.md_path and res_with.html_path
+    md_with = res_with.md_path.read_text(encoding="utf-8")
+    html_with = res_with.html_path.read_text(encoding="utf-8")
+    assert "## A2L & multi-base run breakdown" in md_with
+    assert "<h2>A2L &amp; multi-base run breakdown</h2>" in html_with
+
+    # Omitting a2l_data omits the breakdown and preserves no-A2L MD shape
+    res_without = bas.compose_before_after_report(
+        summary,
+        orig,
+        project_dir=proj,
+        workarea=workarea,
+        a2l_data=None,
+        now_fn=lambda: datetime(2026, 7, 2, 10, 0, 1, tzinfo=timezone.utc),
+    )
+    assert res_without.written and res_without.md_path and res_without.html_path
+    assert "## A2L & multi-base run breakdown" not in res_without.md_path.read_text(encoding="utf-8")
+    assert "<h2>A2L &amp; multi-base run breakdown</h2>" not in res_without.html_path.read_text(encoding="utf-8")
+

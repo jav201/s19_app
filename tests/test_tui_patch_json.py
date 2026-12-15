@@ -841,17 +841,6 @@ _CLAIMED_HUES = {
 #: either claimed above or excluded HERE — an omission fails the guard rather
 #: than silently shrinking the census, which is precisely the Inc-5 defect.
 _EXCLUDED_LITERALS = {
-    # --- HTML diff-report export: rendered by a BROWSER, never by the TUI. It
-    # is a separate document with its own (solarized) palette and shares no
-    # container with the gauge, so hue collision there is not confusable.
-    "#b58900": "diff_report_service HTML export — browser surface, not the TUI",
-    "#dc322f": "diff_report_service HTML export — browser surface, not the TUI",
-    "#268bd2": "diff_report_service HTML export — browser surface, not the TUI",
-    "#ffd54d": "diff_report_service HTML changed-byte span — browser surface",
-    "#fdf6e3": "diff_report_service HTML body background — browser surface",
-    "#073642": "diff_report_service HTML body text — browser surface",
-    "#93a1a1": "diff_report_service HTML table borders — browser surface",
-    "#000000": "diff_report_service HTML kind fallback + changed-byte contrast",
     "#98a9c8": "artifact_diff_report_service HTML export — browser surface, not the TUI",
     "#f8fafc": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
     "#0f172a": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
@@ -883,20 +872,6 @@ _EXCLUDED_LITERALS = {
     "#1c2c48": "flow_report_service HTML export (.pill-info background) — browser surface, not the TUI",
     "#72c7ff": "flow_report_service HTML export (.pill-info text) — browser surface, not the TUI",
     "#111829": "flow_report_service HTML export (table row background) — browser surface, not the TUI",
-    # --- Check Report HTML style sheet (Batch E Inc 4, `293f52a6c`, R-BE.10):
-    # like the diff, artifact diff and flow reports, a document a BROWSER
-    # renders and the TUI never does (classified by CI-green inc-4, R-HYG.8).
-    "#0f131a": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#e6edf3": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#58d1eb": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#161b24": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#2b3445": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#1b2230": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#9ccfd8": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#141922": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#ff6b81": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#f5c542": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#2d2210": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
     # --- Shared HTML report style system (report_style.py, R-RPT-THEME.10):
     # Calm Dark + Paper Light print/byte-diff/heatmap palette — browser surface only.
     "#020617": "report_style.py HTML export — browser surface, not the TUI",
