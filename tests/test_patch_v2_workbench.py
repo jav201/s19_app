@@ -910,3 +910,650 @@ def test_r_pe_v2_22_inline_was_zero_clip_at_118x34(tmp_path: Path) -> None:
     (_, _, _, _, _, was_disp_80, min_w_80), _ = asyncio.run(_drive((80, 24)))
     assert was_disp_80 is False and min_w_80 >= 12, f"80x24 inputs collapsed: was_disp={was_disp_80}, min_w={min_w_80}"
 
+
+# ===========================================================================
+# Track 3 inc-2 — Direct Focus Landing, Commit Pipeline Bar & 4-Stage Stepper
+# (R-PE-V2.23 .. R-PE-V2.29)
+# ===========================================================================
+
+
+async def _load_inc2_session(app: S19TuiApp, pilot, s19_path: Path, a2l_path: Path | None) -> None:
+    """Wait deterministically for S19 and optional A2L load in Pilot."""
+    if a2l_path is not None:
+        app.load_a2l_from_path(a2l_path)
+        for _ in range(100):
+            if app._compute_a2l_enriched_tags() and not app._busy.runs:
+                break
+            await pilot.pause(0.025)
+    app.load_from_path(s19_path)
+    for _ in range(100):
+        if app.current_file is not None and not app._busy.runs:
+            break
+        await pilot.pause(0.025)
+    for _ in range(6):
+        await pilot.pause(0.02)
+
+
+def test_r_pe_v2_23_direct_focus_landing_and_post_load_rehome(tmp_path: Path) -> None:
+    """R-PE-V2.23: 6 lands on #patch_sheet_body with A2L rows, falls back to panel when empty,
+    rehomes from fallback after A2L load, and honors Alt+R raw override on screen switch."""
+    s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await pilot.pause()
+            # Arm B: empty startup -> 6 falls back to #patch_editor_panel
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            empty_focus = getattr(app.focused, "id", None)
+            # Single-key '1' still works (not eaten by an Input)
+            await pilot.press("1")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            back_to_ws = app._active_screen_key
+
+            # Arm C: stay on empty Patch screen, then load A2L -> post-load rehome lands on #patch_sheet_body
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            app.load_a2l_from_path(a2l_path)
+            for _ in range(120):
+                panel = app.query_one("#patch_editor_panel")
+                if (
+                    panel._sheet.rows
+                    and getattr(app.focused, "id", None) == "patch_sheet_body"
+                    and not app._busy.runs
+                ):
+                    break
+                await pilot.pause(0.025)
+            post_load_focus = getattr(app.focused, "id", None)
+
+            # Arm A: switch away to Workspace, load S19, press 6 -> direct landing on #patch_sheet_body
+            await pilot.press("1")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            app.load_from_path(s19_path)
+            for _ in range(100):
+                if app.current_file is not None and not app._busy.runs:
+                    break
+                await pilot.pause(0.025)
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            direct_focus = getattr(app.focused, "id", None)
+            fallback_after_direct = app._focus_landing_fallback
+            sheet = app.query_one("#patch_sheet", ArrayBenchSheet)
+            row0 = sheet.selected
+            await pilot.press("down")
+            await pilot.pause(0.02)
+            row1 = sheet.selected
+
+            # Arm D (F-6): Alt+R sets raw override; switching 1 -> 6 lands on #patch_entry_address_input
+            await pilot.press("alt+r")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            after_alt_r = getattr(app.focused, "id", None)
+            app.action_show_screen("workspace")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            raw_override_focus = getattr(app.focused, "id", None)
+            return (
+                empty_focus,
+                back_to_ws,
+                post_load_focus,
+                direct_focus,
+                fallback_after_direct,
+                row0,
+                row1,
+                after_alt_r,
+                raw_override_focus,
+            )
+
+    (
+        empty_focus,
+        back_to_ws,
+        post_load_focus,
+        direct_focus,
+        fallback_after_direct,
+        row0,
+        row1,
+        after_alt_r,
+        raw_override_focus,
+    ) = asyncio.run(_drive())
+    assert empty_focus == "patch_editor_panel", empty_focus
+    assert back_to_ws == "workspace", back_to_ws
+    assert post_load_focus == "patch_sheet_body", f"Post-A2L rehome failed: {post_load_focus}"
+    assert direct_focus == "patch_sheet_body", f"Direct landing failed: {direct_focus}"
+    assert fallback_after_direct is None, fallback_after_direct
+    assert row1 == row0 + 1, (row0, row1)
+    assert after_alt_r == "patch_entry_address_input", after_alt_r
+    assert raw_override_focus == "patch_entry_address_input", raw_override_focus
+
+
+def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> None:
+    """R-PE-V2.24: Alt+V/A/W/J/R are strictly panel-local, show hints beside shipped button labels,
+    preserve user tab on non-toggle refresh, and do nothing while Patch Editor is hidden."""
+    s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
+
+    # Global S19TuiApp.BINDINGS must remain free of new panel-local Alt shortcuts
+    app_binding_keys = {b.key if hasattr(b, "key") else b[0] for b in S19TuiApp.BINDINGS}
+    for k in ("alt+v", "alt+a", "alt+w", "alt+j", "alt+r"):
+        assert k not in app_binding_keys, f"Global S19TuiApp.BINDINGS polluted with {k}"
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            # Hidden-panel negative control (F-1): on Workspace, Alt+V/A/W/J/R must not fire patch actions
+            panel = app.query_one("#patch_editor_panel")
+            ws_val_before = sum(1 for ln in app.log_lines if ln.startswith(("Validate:", "Apply:", "Saved")))
+            for k in ("alt+v", "alt+a", "alt+w", "alt+j", "alt+r"):
+                await pilot.press(k)
+                await pilot.pause(0.02)
+            ws_val_after = sum(1 for ln in app.log_lines if ln.startswith(("Validate:", "Apply:", "Saved")))
+            ws_patch_logs = [] if ws_val_after == ws_val_before else list(app.log_lines)[-3:]
+            ws_raw_override = panel._raw_target_override
+
+            # Activate Patch Editor
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+
+            # Shipped button labels preserved (F-2) + hints rendered in #patch_pipeline_hints
+            btn_labels = {
+                bid: str(panel.query_one(f"#{bid}", Button).label)
+                for bid in (
+                    "patch_doc_validate_button",
+                    "patch_doc_apply_button",
+                    "patch_doc_save_button",
+                    "patch_saveback_confirm_button",
+                )
+            }
+            hints_text = str(panel.query_one("#patch_pipeline_hints", Static).render())
+
+            # Stage one scalar row so Validate / Apply / Save have a real entry
+            await pilot.press("alt+p", "2", "5", "enter")
+            for _ in range(8):
+                await pilot.pause(0.02)
+
+            # Alt+V -> Validate
+            val_before = sum(1 for ln in app.log_lines if ln.startswith("Validate:"))
+            await pilot.press("alt+v")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            val_logs = [ln for ln in app.log_lines if ln.startswith("Validate:")]
+            if len(val_logs) <= val_before:
+                val_logs = []
+
+            # Alt+J -> Save JSON
+            await pilot.press("alt+j")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            saved_jsons = list((app.workarea / "patches").glob("*.json"))
+
+            # Alt+R -> switches to Inspector + focuses address; switching to JSON tab + Alt+V keeps JSON tab (F-6)
+            await pilot.press("alt+r")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            raw_focused = getattr(app.focused, "id", None)
+            panel.query_one("#patch_tab_json", Button).press()
+            for _ in range(4):
+                await pilot.pause(0.02)
+            await pilot.press("alt+v")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            tab_after_val = panel.query_one("#patch_tab_switcher").current
+
+            # Alt+A -> Apply reveals save-back prompt without yanking JSON tab
+            await pilot.press("alt+a")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            saveback_shown = not panel.query_one("#patch_saveback_row").has_class("hidden")
+            tab_after_apply = panel.query_one("#patch_tab_switcher").current
+            return (
+                ws_patch_logs,
+                ws_raw_override,
+                btn_labels,
+                hints_text,
+                val_logs,
+                len(saved_jsons),
+                raw_focused,
+                tab_after_val,
+                tab_after_apply,
+                saveback_shown,
+            )
+
+    (
+        ws_patch_logs,
+        ws_raw_override,
+        btn_labels,
+        hints_text,
+        val_logs,
+        saved_count,
+        raw_focused,
+        tab_after_val,
+        tab_after_apply,
+        saveback_shown,
+    ) = asyncio.run(_drive())
+    assert ws_patch_logs == [] and ws_raw_override is False, (ws_patch_logs, ws_raw_override)
+    assert btn_labels == {
+        "patch_doc_validate_button": "Validate",
+        "patch_doc_apply_button": "Apply loaded changes",
+        "patch_doc_save_button": "Save",
+        "patch_saveback_confirm_button": "Write file",
+    }, btn_labels
+    for tok in ("Alt+V", "Alt+A", "Alt+W", "Alt+J", "Alt+R"):
+        assert tok in hints_text, f"Missing {tok} in pipeline hints: {hints_text!r}"
+    assert val_logs, "Alt+V did not dispatch Validate"
+    assert saved_count >= 1, "Alt+J did not save JSON"
+    assert raw_focused == "patch_entry_address_input", raw_focused
+    assert tab_after_val == "patch_win_json", f"Alt+V yanked tab: {tab_after_val}"
+    assert tab_after_apply == "patch_win_json", f"Alt+A yanked tab: {tab_after_apply}"
+    assert saveback_shown is True
+
+
+def test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w(tmp_path: Path) -> None:
+    """R-PE-V2.25: Apply auto-focuses Write file on active panel only, rejects premature Alt+W,
+    and deduplicates rapid double Alt+W / Enter save-back confirmations (F-1, F-7)."""
+    s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            panel = app.query_one("#patch_editor_panel")
+
+            # Hidden-panel focus-steal guard (F-1): show_save_prompt while on Workspace must not steal focus
+            ws_focus_before = getattr(app.focused, "id", None)
+            panel.show_save_prompt("hidden-test.s19", output_format="s19", apply_line="Apply: 1 applied")
+            await pilot.pause(0.02)
+            ws_focus_after = getattr(app.focused, "id", None)
+            panel.hide_save_prompt()
+            await pilot.pause(0.02)
+
+            # Switch to Patch Editor and test premature Alt+W before Apply
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            decisions: list[object] = []
+            orig_post = panel.post_message
+
+            def _spy_post(msg):
+                if isinstance(msg, panel.SaveBackDecision):
+                    decisions.append(msg.filename)
+                return orig_post(msg)
+
+            panel.post_message = _spy_post
+            patched_before = list(tmp_path.rglob("*-patched.s19")) + list(app.workarea.rglob("*-patched.s19"))
+            await pilot.press("alt+w")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            premature_decisions = list(decisions)
+            patched_after_premature = list(tmp_path.rglob("*-patched.s19")) + list(app.workarea.rglob("*-patched.s19"))
+
+            # Stage 1 edit and Apply -> Write file auto-focused
+            await pilot.press("alt+p", "2", "5", "enter")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            await pilot.press("alt+a")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            focused_after_apply = getattr(app.focused, "id", None)
+
+            # Rapid double Alt+W (F-7): must post at most ONE SaveBackDecision
+            decisions.clear()
+            panel.action_pipeline_write()
+            panel.action_pipeline_write()
+            for _ in range(10):
+                await pilot.pause(0.02)
+            write_decisions = list(decisions)
+            written_files = list(app.workarea.rglob("*-patched.s19")) + list(tmp_path.rglob("*-patched.s19"))
+            return (
+                ws_focus_before,
+                ws_focus_after,
+                premature_decisions,
+                len(patched_before),
+                len(patched_after_premature),
+                focused_after_apply,
+                write_decisions,
+                len(written_files),
+            )
+
+    (
+        ws_before,
+        ws_after,
+        premature,
+        before_cnt,
+        after_premature_cnt,
+        focused_after_apply,
+        write_decisions,
+        written_cnt,
+    ) = asyncio.run(_drive())
+    assert ws_after != "patch_saveback_confirm_button" and ws_after == ws_before, (ws_before, ws_after)
+    assert premature == [] and after_premature_cnt == before_cnt, (premature, before_cnt, after_premature_cnt)
+    assert focused_after_apply == "patch_saveback_confirm_button", focused_after_apply
+    assert len(write_decisions) == 1, f"Duplicate SaveBackDecision fired: {write_decisions}"
+    assert written_cnt >= 1, "Patched file was not written on disk"
+
+
+def test_r_pe_v2_26_j_scalar_real_key_budget_phys_and_hex(tmp_path: Path) -> None:
+    """R-PE-V2.26: Real-key J-Scalar (no .focus(), 0 Tabs) completes in <= 9 keys (Phys at 118x34 & 80x24)
+    and <= 11 keys (Hex at 118x34) with verified patched S19 bytes written to disk."""
+    from s19_app.core import S19File
+
+    async def _run_path(sub: Path, size: tuple[int, int], keys: list[str]) -> tuple[int, int, bytes]:
+        sub.mkdir(parents=True, exist_ok=True)
+        s19_path, a2l_path, _, _ = _write_inc1_fixture_files(sub)
+        app = S19TuiApp(base_dir=sub)
+        async with app.run_test(size=size) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            tab_count = sum(1 for k in keys if k == "tab")
+            for k in keys:
+                await pilot.press(k)
+                await pilot.pause(0.03)
+            for _ in range(15):
+                if app._change_service.last_summary and app._change_service.last_summary.saved_path:
+                    break
+                await pilot.pause(0.03)
+            saved = app._change_service.last_summary.saved_path
+            assert saved is not None and Path(saved).exists(), "Patched S19 was not saved"
+            parsed = S19File(str(saved))
+            mm = parsed.get_memory_map()
+            got_bytes = bytes([mm[0x1000], mm[0x1001]])
+            return len(keys), tab_count, got_bytes
+
+    # Row 0 is CAL_RPM_LIM (UWORD LE at 0x1000, RAT_FUNC /10): physical 25 -> raw 250 (0x00FA -> FA 00)
+    phys_keys = ["6", "alt+p", "2", "5", "enter", "alt+a", "enter"]
+    n_phys, tabs_phys, bytes_phys = asyncio.run(_run_path(tmp_path / "phys118", (118, 34), phys_keys))
+    assert n_phys <= 9 and tabs_phys == 0, (n_phys, tabs_phys)
+    assert bytes_phys == b"\xfa\x00", bytes_phys.hex()
+
+    # Same physical path at narrow 80x24 floor
+    n_phys_80, tabs_phys_80, bytes_phys_80 = asyncio.run(_run_path(tmp_path / "phys80", (80, 24), phys_keys))
+    assert n_phys_80 <= 9 and tabs_phys_80 == 0, (n_phys_80, tabs_phys_80)
+    assert bytes_phys_80 == b"\xfa\x00", bytes_phys_80.hex()
+
+    # Hex path on CAL_RPM_LIM: DC 05 -> 150.0 (10 keys total, 0 Tabs)
+    hex_keys = ["6", "alt+x", "D", "C", " ", "0", "5", "enter", "alt+a", "enter"]
+    n_hex, tabs_hex, bytes_hex = asyncio.run(_run_path(tmp_path / "hex118", (118, 34), hex_keys))
+    assert n_hex <= 11 and tabs_hex == 0, (n_hex, tabs_hex)
+    assert bytes_hex == b"\xdc\x05", bytes_hex.hex()
+
+
+def test_r_pe_v2_27_inspector_and_saveback_enter_submit(tmp_path: Path) -> None:
+    """R-PE-V2.27: Enter advances Inspector address -> bytes, submits bytes & string entries,
+    and confirms visible save-back name input once."""
+    s19_path, _, _, _ = _write_inc1_fixture_files(tmp_path)
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, None)
+            await pilot.press("6")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            panel = app.query_one("#patch_editor_panel")
+            # Toggle into Inspector raw form via Alt+R
+            await pilot.press("alt+r")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            # 1) Enter in address advances focus to bytes
+            await pilot.press(*list("0x1000"), "enter")
+            await pilot.pause(0.03)
+            after_addr_enter = getattr(app.focused, "id", None)
+            # 2) Enter in bytes submits add_entry
+            await pilot.press(*list("AA BB"), "enter")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            count_after_bytes = len(app._change_service.document.entries)
+            # 3) Enter in string input submits add_entry
+            panel.query_one("#patch_entry_address_input", Input).value = "0x1040"
+            panel.query_one("#patch_entry_bytes_input", Input).value = ""
+            str_inp = panel.query_one("#patch_entry_value_input", Input)
+            str_inp.focus()
+            await pilot.pause(0.02)
+            await pilot.press(*list("HI"), "enter")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            count_after_str = len(app._change_service.document.entries)
+            # 4) Apply, focus save-back name input, press Enter -> writes file once
+            decisions: list[object] = []
+            orig_post = panel.post_message
+
+            def _spy_post(msg):
+                if isinstance(msg, panel.SaveBackDecision):
+                    decisions.append(msg.filename)
+                return orig_post(msg)
+
+            panel.post_message = _spy_post
+            await pilot.press("alt+a")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            name_inp = panel.query_one("#patch_saveback_name_input", Input)
+            name_inp.focus()
+            await pilot.pause(0.02)
+            await pilot.press("enter")
+            await pilot.press("enter")
+            for _ in range(10):
+                await pilot.pause(0.02)
+            saved = app._change_service.last_summary.saved_path if app._change_service.last_summary else None
+            return after_addr_enter, count_after_bytes, count_after_str, decisions, saved is not None and Path(saved).exists()
+
+    after_addr, cnt_bytes, cnt_str, decisions, saved_ok = asyncio.run(_drive())
+    assert after_addr == "patch_entry_bytes_input", after_addr
+    assert cnt_bytes == 1, cnt_bytes
+    assert cnt_str == 2, cnt_str
+    assert len(decisions) == 1, decisions
+    assert saved_ok is True
+
+
+def test_r_pe_v2_28_lifecycle_stepper_state_machine_and_zero_hex(tmp_path: Path) -> None:
+    """R-PE-V2.28: 4-stage lifecycle stepper transitions deterministically across all 4 stages,
+    survives post-apply refresh_entries and Validate, drops on decline/edit/note_staged/unload,
+    uses non-colour-dependent narrow glyphs, works on __new__, and adds 0 raw hex literals."""
+    import re
+    from s19_app.tui.screens_directionb.patch_editor.panel import PatchEditorPanel
+
+    # __new__ safety (F-9)
+    bare = PatchEditorPanel.__new__(PatchEditorPanel)
+    assert bare._lifecycle_stage() == 1
+
+    # Zero new raw hex literals in inc-2 Python sources & styles.tcss tail (F-8)
+    repo_root = Path(__file__).resolve().parents[1]
+    for rel in (
+        "s19_app/tui/screens_directionb/patch_editor/panel.py",
+        "s19_app/tui/screens_directionb/patch_editor/actions.py",
+    ):
+        src = (repo_root / rel).read_text(encoding="utf-8")
+        assert not re.search(r"#[0-9a-fA-F]{6}\b", src), f"Raw hex literal found in {rel}"
+    tcss = (repo_root / "s19_app/tui/styles.tcss").read_text(encoding="utf-8")
+    anchor = "#patch_editor_panel #patch_top_bar"
+    assert anchor in tcss, "inc-2 CSS section missing from styles.tcss"
+    tail = tcss[tcss.index(anchor):]
+    assert not re.search(r"#[0-9a-fA-F]{6}\b", tail), "Raw hex literal in styles.tcss inc-2 tail"
+    assert not re.search(r"light", tail, re.IGNORECASE), "Forbidden 'light' substring in styles.tcss tail (F-8)"
+
+    s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            panel = app.query_one("#patch_editor_panel", PatchEditorPanel)
+            stepper = panel.query_one("#patch_lifecycle_stepper", Static)
+
+            def _snap():
+                return panel._lifecycle_stage(), str(stepper.render())
+
+            s1 = _snap()
+            # Stage 1 scalar -> Stage 2
+            await pilot.press("alt+p", "2", "5", "enter")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            s2 = _snap()
+            # Apply -> Stage 3 (must survive patch.py:344 refresh_entries!)
+            await pilot.press("alt+a")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            s3 = _snap()
+            # Validate while Stage 3 -> must stay Stage 3 (F-3)
+            await pilot.press("alt+v")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            s3_after_val = _snap()
+            # Decline Don't save -> drops back to Stage 2 (NC-3)
+            panel.query_one("#patch_saveback_decline_button", Button).press()
+            for _ in range(6):
+                await pilot.pause(0.02)
+            s2_after_decline = _snap()
+            # Re-apply then Enter -> Stage 4 Written (disk)
+            await pilot.press("alt+a")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            await pilot.press("enter")
+            for _ in range(10):
+                await pilot.pause(0.02)
+            s4 = _snap()
+            # Stage another edit (note_staged) -> drops back to Stage 2 and closes any open prompt (F-3)
+            await pilot.press("alt+p", "3", "0", "enter")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            s2_after_restage = _snap()
+            # Re-apply, then note_staged directly closes open save-back prompt (bench record path, F-3)
+            await pilot.press("alt+a")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            panel.note_staged("CAL_GAIN_LIN", advance=False)
+            await pilot.pause(0.02)
+            prompt_closed_by_note_staged = panel.query_one("#patch_saveback_row").has_class("hidden")
+            s2_after_note_staged = _snap()
+            # Simulate _apply_entry_json_edit (changed bytes through refresh_entries while Stage 4) -> clears Stage 4
+            panel.show_before_after_prompt()
+            await pilot.pause(0.02)
+            assert panel._lifecycle_stage() == 4
+            app._change_service.add_entry("0x1040", "", "CC DD")
+            panel.refresh_entries(app._change_service.rows(app.current_file.ranges if app.current_file else None))
+            await pilot.pause(0.02)
+            s2_after_json_edit = _snap()
+            # Unload image (set_image_mem_map(None)) clears Stage 3/4 and hides prompts
+            panel.show_before_after_prompt()
+            panel.set_image_mem_map(None)
+            await pilot.pause(0.02)
+            s_after_unload = _snap()
+            ba_hidden = panel.query_one("#patch_before_after_row").has_class("hidden")
+            return (
+                s1, s2, s3, s3_after_val, s2_after_decline, s4,
+                s2_after_restage, prompt_closed_by_note_staged, s2_after_note_staged,
+                s2_after_json_edit, s_after_unload, ba_hidden,
+            )
+
+    (
+        s1, s2, s3, s3_after_val, s2_after_decline, s4,
+        s2_after_restage, prompt_closed, s2_after_note_staged,
+        s2_after_json_edit, s_after_unload, ba_hidden,
+    ) = asyncio.run(_drive())
+    assert s1[0] == 1 and "● Draft" in s1[1] and "○ Staged" in s1[1], s1
+    assert s2[0] == 2 and "✓ Draft" in s2[1] and "● Staged" in s2[1], s2
+    assert s3[0] == 3 and "● Applied (RAM)" in s3[1] and "○ Written (disk)" in s3[1], s3
+    assert s3_after_val[0] == 3, s3_after_val
+    assert s2_after_decline[0] == 2 and "○ Written (disk)" in s2_after_decline[1], s2_after_decline
+    assert s4[0] == 4 and "● Written (disk)" in s4[1] and "✓ Applied (RAM)" in s4[1], s4
+    assert s2_after_restage[0] == 2, s2_after_restage
+    assert prompt_closed is True and s2_after_note_staged[0] == 2, (prompt_closed, s2_after_note_staged)
+    assert s2_after_json_edit[0] == 2, s2_after_json_edit
+    assert s_after_unload[0] == 2 and ba_hidden is True, (s_after_unload, ba_hidden)
+
+
+def test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow(tmp_path: Path) -> None:
+    """R-PE-V2.29: Commit Pipeline Bar stays visible at scroll 0 at 80x24 and 118x34, export dock
+    replaces bottom dock cleanly on Apply at 80x24 with 0 overlap, and ribbon tail-clip survives stepper reflow."""
+    from tests.b97_probes import painted_rows
+
+    s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
+
+    async def _drive(size: tuple[int, int]):
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            panel = app.query_one("#patch_editor_panel")
+            controls = panel.query_one("#patch_doc_controls")
+            hints = panel.query_one("#patch_pipeline_hints", Static)
+            btns = [
+                panel.query_one(f"#{bid}", Button)
+                for bid in ("patch_doc_validate_button", "patch_doc_apply_button", "patch_doc_save_button")
+            ]
+            pre_apply_visible = all(
+                panel.content_region.contains_region(b.region) and b.region.height == 1
+                for b in btns
+            )
+            hints_visible = (
+                panel.content_region.contains_region(hints.region)
+                and hints.region.height == 1
+                and hints.region.right <= controls.content_region.right
+            )
+            top_bar_h = panel.query_one("#patch_top_bar").region.height
+            sheet_h = panel.query_one("#patch_sheet_win").region.height
+
+            # Stage and Apply
+            await pilot.press("alt+p", "2", "5", "enter")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            await pilot.press("alt+a")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            confirm = panel.query_one("#patch_saveback_confirm_button", Button)
+            decline = panel.query_one("#patch_saveback_decline_button", Button)
+            dock = panel.query_one("#patch_export_dock")
+            post_apply_visible = (
+                panel.content_region.contains_region(confirm.region)
+                and panel.content_region.contains_region(decline.region)
+                and confirm.region.height == 1
+                and decline.region.height == 1
+            )
+            no_dock_overlap = not controls.region.overlaps(dock.region)
+
+            # Long filename tail-clip check after stepper reflow (F-4)
+            long_name = "calib_" + "_".join(f"segment{i:02d}" for i in range(11)) + "_TAIL_MARK.json"
+            panel._identity = (long_name, "change")
+            panel._refresh_ribbon()
+            await pilot.pause(0.02)
+            await pilot.pause(0.02)
+            ribbon_w = panel.query_one("#patch_identity_ribbon")
+            ribbon_painted = painted_rows(app, ribbon_w)[0].rstrip()
+            return (
+                pre_apply_visible,
+                hints_visible,
+                top_bar_h,
+                sheet_h,
+                post_apply_visible,
+                no_dock_overlap,
+                ribbon_painted,
+                panel.scroll_offset.y,
+            )
+
+    pre80, hints80, top80, sheet80, post80, no_ov80, rib80, sc80 = asyncio.run(_drive((80, 24)))
+    assert pre80 is True and hints80 is True, (pre80, hints80)
+    assert top80 == 1 and sheet80 >= 12, (top80, sheet80)
+    assert post80 is True and no_ov80 is True, (post80, no_ov80)
+    assert sc80 == 0, sc80
+    assert rib80.endswith("_TAIL_MARK.json · change"), rib80
+
+    pre118, hints118, top118, sheet118, post118, no_ov118, rib118, sc118 = asyncio.run(_drive((118, 34)))
+    assert pre118 is True and hints118 is True, (pre118, hints118)
+    assert top118 == 1 and sheet118 == 18, (top118, sheet118)
+    assert post118 is True and no_ov118 is True, (post118, no_ov118)
+    assert sc118 == 0, sc118
+    assert rib118.endswith("_TAIL_MARK.json · change"), rib118
+
+

@@ -48,7 +48,10 @@ class ActionsMixin:
         if action in ("add_entry", "edit_entry", "remove_entry"):
             # w1 (LLR-005.1 writer census): entries-table edit → dirty.
             self._dirty = True
+            self._applied_in_ram = False
+            self._written_to_disk = False
             self._refresh_dirty_indicator()
+            self.refresh_lifecycle_stepper()
         self.post_message(
             self.ActionRequested(
                 action=action,
@@ -67,6 +70,37 @@ class ActionsMixin:
                 scope_text=self._execute_scope,
             )
         )
+
+    def _confirm_saveback(self) -> bool:
+        """Idempotent single-shot save-back confirmation shared by button, Alt+W, and Enter (F-7)."""
+        rows = self.query("#patch_saveback_row")
+        if not rows or rows.first().has_class("hidden") or self._saveback_submitted:
+            return False
+        self._saveback_submitted = True
+        self.post_message(
+            self.SaveBackDecision(
+                self.query_one("#patch_saveback_name_input", Input).value,
+                bytes_per_line=self._saveback_width,
+                output_format=self._saveback_format,
+            )
+        )
+        return True
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        """Advance Inspector address -> bytes and submit bytes/string/saveback on Enter (R-PE-V2.27)."""
+        iid = event.input.id or ""
+        if iid == "patch_entry_address_input":
+            event.stop()
+            self.query_one("#patch_entry_bytes_input", Input).focus()
+            return
+        if iid in ("patch_entry_bytes_input", "patch_entry_value_input"):
+            event.stop()
+            self.request_action("add_entry")
+            return
+        if iid == "patch_saveback_name_input":
+            event.stop()
+            self._confirm_saveback()
+            return
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Translate any Patch Editor button press into a message.
@@ -125,13 +159,7 @@ class ActionsMixin:
             return
         if button_id == "patch_saveback_confirm_button":
             event.stop()
-            self.post_message(
-                self.SaveBackDecision(
-                    self.query_one("#patch_saveback_name_input", Input).value,
-                    bytes_per_line=self._saveback_width,
-                    output_format=self._saveback_format,
-                )
-            )
+            self._confirm_saveback()
             return
         if button_id == "patch_saveback_decline_button":
             event.stop()
@@ -332,7 +360,13 @@ class ActionsMixin:
         self.query_one("#patch_saveback_apply_line", Static).update(
             Text(apply_line)
         )
+        self._saveback_submitted = False
+        self._applied_in_ram = True
+        self._written_to_disk = False
         self.query_one("#patch_saveback_row", Container).remove_class("hidden")
+        self._sync_responsive_chrome()
+        if self._is_panel_active():
+            self.query_one("#patch_saveback_confirm_button", Button).focus()
 
     def _set_saveback_format(self, output_format: str, rename: bool) -> None:
         """Set the output format, its label, the Width visibility and (optionally)
@@ -362,7 +396,21 @@ class ActionsMixin:
             Used by:
                 - ``S19TuiApp.on_patch_editor_panel_save_back_decision``
         """
-        self.query_one("#patch_saveback_row", Container).add_class("hidden")
+        row = self.query_one("#patch_saveback_row", Container)
+        had_focus = False
+        if self._is_panel_active():
+            try:
+                focused = self.screen.focused
+            except Exception:
+                focused = None
+            if focused is not None:
+                had_focus = any(anc is row for anc in focused.ancestors_with_self)
+        row.add_class("hidden")
+        self._applied_in_ram = False
+        self._saveback_submitted = False
+        self._sync_responsive_chrome()
+        if had_focus:
+            self.primary_focus_target().focus()
 
     def show_before_after_prompt(self) -> None:
         """Reveal the persistent before/after-report control (US-061).
@@ -380,6 +428,9 @@ class ActionsMixin:
         self.query_one("#patch_before_after_row", Container).remove_class(
             "hidden"
         )
+        self._written_to_disk = True
+        self._applied_in_ram = False
+        self.refresh_lifecycle_stepper()
 
     def hide_before_after_prompt(self) -> None:
         """Re-hide the persistent before/after-report control (US-061).
@@ -396,6 +447,8 @@ class ActionsMixin:
                   (load_doc / parse_paste / refresh_doc arms)
         """
         self.query_one("#patch_before_after_row", Container).add_class("hidden")
+        self._written_to_disk = False
+        self.refresh_lifecycle_stepper()
 
     def _history_strip_text(
         self, depths: Optional[Mapping[str, int]] = None
@@ -567,6 +620,12 @@ class ActionsMixin:
             # LLR-144.11: Save is the ONE filled element besides the ledger.
             yield Button(
                 "Save", id="patch_doc_save_button", classes="patch-chip fill-accent"
+            )
+            yield Static(
+                "",
+                id="patch_pipeline_hints",
+                classes="nowrap-legend",
+                markup=False,
             )
         # Inc 10's export dock (I-10.4): the save-back prompt and the before/after
         # control, moved out of the JSON tab so they show whichever tab was shown.

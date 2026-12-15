@@ -1,0 +1,22 @@
+mutant-run: 7 mutant(s)
+R-PE-V2.23: KILLED
+    1 failed in 13.99s
+
+R-PE-V2.24: KILLED
+    1 failed in 7.63s
+
+R-PE-V2.25: KILLED
+    1 failed in 5.90s
+
+R-PE-V2.26: KILLED
+    1 failed in 4.95s
+
+R-PE-V2.27: KILLED
+    1 failed in 6.85s
+
+R-PE-V2.28: KILLED
+    1 failed in 9.05s
+
+R-PE-V2.29: KILLED
+    1 failed in 4.84s
+

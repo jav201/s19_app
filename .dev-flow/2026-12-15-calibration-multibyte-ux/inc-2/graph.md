@@ -205,7 +205,7 @@ ActionsMixin.hide_save_prompt
 req: R-PE-V2.28, R-PE-V2.29
 in: None
 out: None
-func: hides `#patch_saveback_row`, clears `self._applied_in_ram = False` and `self._saveback_submitted = False`, and syncs `-export-open` and stepper via `_sync_responsive_chrome()`
+func: hides `#patch_saveback_row`, clears `self._applied_in_ram = False` and `self._saveback_submitted = False`, syncs `-export-open` and stepper via `_sync_responsive_chrome()`, and if focus sat inside `#patch_saveback_row` on an active panel returns focus cleanly to `self.primary_focus_target()` so focus never strands on a hidden button
 examples: (T-37) Don't save clicked -> stepper reverts from `Applied (RAM)` to `Staged`
 module: s19_app/tui/screens_directionb/patch_editor/actions.py
 

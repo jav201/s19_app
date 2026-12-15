@@ -1229,6 +1229,23 @@ class NavigationMixin:
             return
         self._note_focus_landing(target)
 
+    def _resolve_primary_target(self, target: Widget) -> Widget:
+        """Delegate focus landing to panels exposing ``primary_focus_target`` (R-PE-V2.23)."""
+        primary_fn = getattr(target, "primary_focus_target", None)
+        if callable(primary_fn):
+            try:
+                preferred = primary_fn()
+            except Exception:
+                return target
+            if (
+                preferred is not None
+                and preferred.focusable
+                and preferred.region.area > 0
+                and not self._focus_needs_rehome(preferred)
+            ):
+                return preferred
+        return target
+
     def _resolve_focus_target(self) -> "Widget | None":
         """
         Summary:
@@ -1265,6 +1282,7 @@ class NavigationMixin:
             # Before mount there is no tree to focus into (TC-B78-41's
             # no-op shape, matching `_focus_local_input`).
             return None
+        target = self._resolve_primary_target(target)
         if not target.focusable or target.region.area <= 0 or self._focus_needs_rehome(target):
             # R2-4: a target that is painted but not focusable (a disabled
             # widget) or sits inside a hidden subview would still be a silent
@@ -1376,10 +1394,22 @@ class NavigationMixin:
                   ``_land_focus``
         """
         declared = self._FOCUS_TARGETS.get(self._active_screen_key)
+        if declared is not None:
+            try:
+                host = self.query_one(f"#{declared}")
+            except Exception:
+                host = None
+            if host is not None and callable(getattr(host, "primary_focus_target", None)):
+                if target is host:
+                    self._focus_landing_fallback = target
+                    return
+                if any(anc is host for anc in target.ancestors_with_self):
+                    self._focus_landing_fallback = None
+                    return
         self._focus_landing_fallback = None if target.id == declared else target
 
     def _rehome_placeholder_focus_after_load(
-        self, switch: Optional[str] = None, *, layout_waits: int = 3
+        self, switch: Optional[str] = None, *, layout_waits: int = 6
     ) -> None:
         """
         Summary:
@@ -1438,11 +1468,22 @@ class NavigationMixin:
             target = self.query_one(f"#{self._FOCUS_TARGETS[switch]}")
         except Exception:
             return
-        if target is focused:
+        resolved = self._resolve_primary_target(target)
+        if resolved is focused:
+            if (
+                focused is self._focus_landing_fallback
+                and callable(getattr(target, "primary_focus_target", None))
+                and layout_waits > 0
+            ):
+                self.call_after_refresh(
+                    self._rehome_placeholder_focus_after_load,
+                    switch,
+                    layout_waits=layout_waits - 1,
+                )
             return
-        if target.focusable and target.region.area > 0:
-            target.screen.set_focus(target)
-            self._note_focus_landing(target)
+        if resolved.focusable and resolved.region.area > 0:
+            resolved.screen.set_focus(resolved)
+            self._note_focus_landing(resolved)
             return
         if layout_waits > 0:
             self.call_after_refresh(

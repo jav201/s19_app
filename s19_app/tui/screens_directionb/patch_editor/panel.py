@@ -2,12 +2,17 @@
 from __future__ import annotations
 
 from typing import List, Mapping, Optional, Sequence, Tuple, Union
+from rich.cells import cell_len
+from rich.text import Text
 from textual import events
-from textual.containers import Container, ScrollableContainer
+from textual.app import ComposeResult
+from textual.binding import Binding
+from textual.containers import Container, Horizontal, ScrollableContainer
 from textual.message import Message
-from textual.widgets import ContentSwitcher, DataTable, Select, Static
+from textual.widget import Widget
+from textual.widgets import ContentSwitcher, DataTable, Input, Select, Static
 from ...a2l_parameter_picker import A2LParameterPicker
-from ...insight_style import DGRAY, GREEN, RED, YELLOW, label_value
+from ...insight_style import CYAN, DGRAY, GREEN, PURPLE, RED, YELLOW, label_value
 from ...os_clipboard_input import _CLIPBOARD_READ_CAP_CHARS
 from ....utils import safe_text
 from ..shared import CheckLayout
@@ -248,6 +253,22 @@ class PatchEditorPanel(
 
     #: The DOCUMENT tally's bar width (pe_A, design §3).
     _TALLY_BAR_CELLS = 12
+
+    #: Panel-local Commit Pipeline & Raw Target bindings (R-PE-V2.24, zero global BINDINGS).
+    BINDINGS = [
+        Binding("alt+v", "pipeline_validate", "Validate", show=False),
+        Binding("alt+a", "pipeline_apply", "Apply loaded changes", show=False),
+        Binding("alt+w", "pipeline_write", "Write file", show=False),
+        Binding("alt+j", "pipeline_save", "Save JSON", show=False),
+        Binding("alt+r", "toggle_raw_target", "Raw target", show=False),
+    ]
+
+    #: Class-level defaults keep ``PatchEditorPanel.__new__`` unit tests safe (F-9).
+    _applied_in_ram: bool = False
+    _written_to_disk: bool = False
+    _raw_target_override: bool = False
+    _saveback_submitted: bool = False
+    _last_stepper_width: int = 0
 
     # Layout rules for the v2 widget ids live in styles.tcss, in the one
     # scoped section ``/* batch-97 patch_editor */`` (D23).
@@ -543,6 +564,206 @@ class PatchEditorPanel(
         self._layout: Optional[PatchLayout] = None
         #: batch-97 LLR-144.7: the document identity the ribbon paints.
         self._identity: Tuple[Optional[str], str] = (None, "change")
+        #: Track 3 inc-2: deterministic lifecycle stepper and raw-target toggle flags.
+        self._applied_in_ram: bool = False
+        self._written_to_disk: bool = False
+        self._raw_target_override: bool = False
+        self._saveback_submitted: bool = False
+        self._last_stepper_width: int = 0
+
+    def compose(self) -> ComposeResult:
+        """Wrap the identity ribbon beside the read-only 4-stage lifecycle stepper (0 extra rows)."""
+        for child in super().compose():
+            if getattr(child, "id", None) == "patch_identity_ribbon":
+                with Horizontal(id="patch_top_bar"):
+                    yield child
+                    yield Static(
+                        "",
+                        id="patch_lifecycle_stepper",
+                        classes="nowrap-ribbon",
+                        markup=False,
+                    )
+            else:
+                yield child
+
+    def _is_panel_active(self) -> bool:
+        """C-7 pure visibility check (zero ``self.app`` access, R-PE-V2.24/.25)."""
+        if not self.is_attached or self.region.area <= 0:
+            return False
+        try:
+            if not self.screen.is_current:
+                return False
+        except Exception:
+            return False
+        return not any(
+            anc.has_class("hidden") or not anc.display
+            for anc in self.ancestors_with_self
+        )
+
+    @staticmethod
+    def _is_focus_candidate(widget: Widget) -> bool:
+        return (
+            widget.is_mounted
+            and widget.display
+            and widget.focusable
+            and widget.region.area > 0
+            and not any(
+                anc.has_class("hidden") or not anc.display
+                for anc in widget.ancestors_with_self
+            )
+        )
+
+    def _query_focus_candidate(self, selector: str) -> Optional[Widget]:
+        matches = self.query(selector)
+        if not matches:
+            return None
+        candidate = matches.first()
+        return candidate if self._is_focus_candidate(candidate) else None
+
+    def primary_focus_target(self) -> Widget:
+        """Resolve the active calibration focus landing target inside Patch Editor (R-PE-V2.23)."""
+        if self._raw_target_override:
+            raw_addr = self._query_focus_candidate("#patch_raw_addr_input")
+            if raw_addr is not None:
+                return raw_addr
+            insp_addr = self._query_focus_candidate("#patch_entry_address_input")
+            if insp_addr is not None:
+                return insp_addr
+        elif getattr(self, "_sheet", None) is not None and self._sheet.rows:
+            sheet_body = self._query_focus_candidate("#patch_sheet_body")
+            if sheet_body is not None:
+                return sheet_body
+        else:
+            raw_addr = self._query_focus_candidate("#patch_raw_addr_input")
+            if raw_addr is not None:
+                return raw_addr
+        return self
+
+    def _lifecycle_stage(self) -> int:
+        """Return deterministic 1..4 stage: Draft, Staged, Applied (RAM), Written (disk)."""
+        if self._applied_in_ram:
+            return 3
+        if self._written_to_disk:
+            return 4
+        if getattr(self, "_entry_rows", ()):
+            return 2
+        return 1
+
+    def refresh_lifecycle_stepper(self) -> None:
+        """Render the 4-stage lifecycle stepper using narrow non-colour-dependent glyphs (R-PE-V2.28)."""
+        holders = self.query("#patch_lifecycle_stepper") if self.is_mounted else ()
+        if not holders:
+            return
+        stage = self._lifecycle_stage()
+        panel_w = self.content_region.width
+        compact = 0 < panel_w < 92
+        labels = (
+            ("Draft", "Staged", "RAM", "Disk")
+            if compact
+            else ("Draft", "Staged", "Applied (RAM)", "Written (disk)")
+        )
+        active_styles = {
+            1: f"bold {PURPLE}",
+            2: f"bold {CYAN}",
+            3: f"bold {YELLOW}",
+            4: f"bold {GREEN}",
+        }
+        text = Text()
+        for idx, name in enumerate(labels, start=1):
+            if idx > 1:
+                text.append(" → ", style=DGRAY)
+            if idx < stage:
+                text.append(f"✓ {name}", style=GREEN)
+            elif idx == stage:
+                text.append(f"● {name}", style=active_styles[idx])
+            else:
+                text.append(f"○ {name}", style=DGRAY)
+        holders.first(Static).update(text)
+        width_cells = cell_len(text.plain)
+        if width_cells != self._last_stepper_width:
+            self._last_stepper_width = width_cells
+            if self.is_mounted:
+                self.call_after_refresh(self._apply_layout)
+
+    def _sync_responsive_chrome(self) -> None:
+        """Sync 80x24 bottom-dock classes, pipeline key hints, and lifecycle stepper (R-PE-V2.29)."""
+        if not self.is_mounted:
+            return
+        h = self.content_region.height
+        w = self.content_region.width
+        self.set_class(0 < h <= 22, "-compact-height")
+        saveback = self.query("#patch_saveback_row")
+        export_open = bool(saveback) and not saveback.first().has_class("hidden")
+        self.set_class(export_open, "-export-open")
+        hints = self.query("#patch_pipeline_hints")
+        if hints:
+            hint_str = (
+                "Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw"
+                if (w == 0 or w >= 106)
+                else "Alt+V/A/W/J · Alt+R Raw"
+            )
+            hints.first(Static).update(Text(hint_str, style=DGRAY))
+        self.refresh_lifecycle_stepper()
+
+    def _sync_raw_target_mode(self, *, switch_tab: bool = False) -> None:
+        """Extension hook for raw target mode; inc-3 overrides to switch top canvas."""
+        if switch_tab and self._raw_target_override:
+            self._show_tab("patch_tab_inspector")
+
+    def action_pipeline_validate(self) -> None:
+        """Panel-local Alt+V: validate loaded change document (R-PE-V2.24)."""
+        if not self._is_panel_active():
+            return
+        self.request_action("validate_doc")
+
+    def action_pipeline_apply(self) -> None:
+        """Panel-local Alt+A: apply loaded changes to RAM image (R-PE-V2.24/.26)."""
+        if not self._is_panel_active():
+            return
+        self.request_action("apply_doc")
+
+    def action_pipeline_write(self) -> None:
+        """Panel-local Alt+W: confirm visible save-back prompt or warn fail-closed (R-PE-V2.24/.25)."""
+        if not self._is_panel_active():
+            return
+        rows = self.query("#patch_saveback_row")
+        if rows and not rows.first().has_class("hidden"):
+            self._confirm_saveback()
+            return
+        self.notify(
+            "Apply changes first (Alt+A) before writing file.",
+            severity="warning",
+            markup=False,
+        )
+
+    def action_pipeline_save(self) -> None:
+        """Panel-local Alt+J: save change-set JSON document (R-PE-V2.24)."""
+        if not self._is_panel_active():
+            return
+        self.request_action("save_doc")
+
+    def action_toggle_raw_target(self) -> None:
+        """Panel-local Alt+R: toggle raw target editing and focus its active control (R-PE-V2.24)."""
+        if not self._is_panel_active():
+            return
+        self._raw_target_override = not self._raw_target_override
+        self._sync_raw_target_mode(switch_tab=True)
+        if self._raw_target_override:
+            raw_inputs = self.query("#patch_raw_addr_input")
+            if raw_inputs and raw_inputs.first().display:
+                raw_inputs.first().focus()
+                return
+            insp_inputs = self.query("#patch_entry_address_input")
+            if insp_inputs:
+                insp_inputs.first(Input).focus()
+                return
+        else:
+            if self._sheet.rows:
+                bodies = self.query("#patch_sheet_body")
+                if bodies:
+                    bodies.first().focus()
+                    return
+            self.focus()
 
     def set_change_files(self, names: Sequence[str]) -> None:
         """Populate the change-file dropdown with the patches-folder files.
@@ -701,7 +922,13 @@ class PatchEditorPanel(
         rows over the new map and the current entries.
         """
         self._mem_map = mem_map
+        self._applied_in_ram = False
+        self._written_to_disk = False
         self._sheet.set_document(self._sheet_entries(self._entry_rows), mem_map)
+        if mem_map is None and self.is_mounted:
+            self.hide_save_prompt()
+            self.hide_before_after_prompt()
+        self.refresh_lifecycle_stepper()
 
     def refresh_entries(
         self,
@@ -719,9 +946,15 @@ class PatchEditorPanel(
         skips the sheet's half (R-PE-BENCH.98): the stepped record-stage
         refresh runs it later as :meth:`refresh_sheet_document`.
         """
+        prev_entries = self._sheet_entries(self._entry_rows)
         super().refresh_entries(rows, mem_map, document)
+        new_entries = self._sheet_entries(rows)
+        if not new_entries or new_entries != prev_entries:
+            self._applied_in_ram = False
+            self._written_to_disk = False
         if sheet:
-            self._sheet.set_document(self._sheet_entries(rows), self._mem_map)
+            self._sheet.set_document(new_entries, self._mem_map)
+        self.refresh_lifecycle_stepper()
 
     def refresh_sheet_document(self) -> None:
         """The sheet's half of :meth:`refresh_entries`, over the rows and map
@@ -742,7 +975,15 @@ class PatchEditorPanel(
         pending text stay.
         """
         self._dirty = True
+        self._applied_in_ram = False
+        self._written_to_disk = False
         self._refresh_dirty_indicator()
+        if self.is_mounted:
+            saveback = self.query("#patch_saveback_row")
+            if saveback and not saveback.first().has_class("hidden"):
+                self.hide_save_prompt()
+            else:
+                self.refresh_lifecycle_stepper()
         if advance:
             self._sheet.select_after(name)
 
@@ -753,9 +994,11 @@ class PatchEditorPanel(
         self._refresh_inspector_subtitle()
 
     def on_resize(self, event: events.Resize) -> None:
+        self.call_after_refresh(self._sync_responsive_chrome)
         self.call_after_refresh(self._apply_layout)
 
     def on_show(self, event: events.Show) -> None:
+        self.call_after_refresh(self._sync_responsive_chrome)
         self.call_after_refresh(self._apply_layout)
 
     def on_mount(self) -> None:
@@ -774,6 +1017,7 @@ class PatchEditorPanel(
         self._refresh_paste_gauge()
         self._set_window_subtitle("patch_win_checks", self._NO_RUN_SUBTITLE)
         self._refresh_json_stamp()
+        self._sync_responsive_chrome()
         self.call_after_refresh(self._apply_layout)
 
     # ------------------------------------------------------------------
@@ -782,14 +1026,25 @@ class PatchEditorPanel(
 
     def _show_tab(self, chip_id: str) -> None:
         """Switch the landing pane to ``chip_id``'s pane (title ``LANDS IN``)."""
+        switcher = self.query_one("#patch_tab_switcher", ContentSwitcher)
+        rehome_chip = False
+        if self._is_panel_active():
+            try:
+                focused = self.screen.focused
+            except Exception:
+                focused = None
+            if focused is not None and any(anc is switcher for anc in focused.ancestors_with_self):
+                rehome_chip = True
         for tab_id, _label, pane, title in self._TABS:
             selected = tab_id == chip_id
             self.query_one(f"#{tab_id}").set_class(selected, "chip-selected")
             if selected:
-                self.query_one("#patch_tab_switcher", ContentSwitcher).current = pane
+                switcher.current = pane
                 inspector = self.query_one("#patch_inspector")
                 inspector.border_title = title
                 inspector.set_class(tab_id != "patch_tab_script", "-expanded")
+        if rehome_chip:
+            self.query_one(f"#{chip_id}").focus()
         self._refresh_inspector_subtitle()
 
     class DirtyLoadRequested(Message):

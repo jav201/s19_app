@@ -49,3 +49,4 @@
 | ActionsMixin.show_before_after_prompt | s19_app/tui/screens_directionb/patch_editor/actions.py | R-PE-V2.28 |
 | ActionsMixin.hide_before_after_prompt | s19_app/tui/screens_directionb/patch_editor/actions.py | R-PE-V2.28 |
 | ActionsMixin._compose_doc_controls | s19_app/tui/screens_directionb/patch_editor/actions.py | R-PE-V2.24, R-PE-V2.29 |
+| patch_editor_dock_styles | s19_app/tui/styles.tcss | R-PE-V2.28, R-PE-V2.29 |
