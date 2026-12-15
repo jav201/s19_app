@@ -1129,13 +1129,13 @@ class ArrayBenchSheet(StagingSheet):
             super()._stage_button_pressed()
             return
         state = self._state_for(row.name)
-        if state.values is None or state.job == "decode":
+        has_dirty = (row.name in self._bench_input_dirty) or (row.name in self._pending_bench_operands)
+        if state.values is None or (has_dirty and state.job == "decode"):
             self._status(
                 f"Patch Editor: {name_echo(row.name)} is still decoding — "
                 "try again when its values show."
             )
             return
-        has_dirty = (row.name in self._bench_input_dirty) or (row.name in self._pending_bench_operands)
         if has_dirty and self._input is not None:
             if state.axis_cursor is not None:
                 applied_ax = self._apply_axis_input(row, state, self._input.value)
@@ -1368,13 +1368,13 @@ class ArrayBenchSheet(StagingSheet):
         if row is None:
             return
         state = self._state_for(row.name)
-        if state.values is None or state.job == "decode":
+        has_dirty = (row.name in self._bench_input_dirty) or (row.name in self._pending_bench_operands)
+        if state.values is None or (has_dirty and state.job == "decode"):
             self._status(
                 f"Patch Editor: {name_echo(row.name)} is still decoding — "
                 "try again when its values show."
             )
             return
-        has_dirty = (row.name in self._bench_input_dirty) or (row.name in self._pending_bench_operands)
         if has_dirty and self._input is not None:
             if state.axis_cursor is not None:
                 applied_ax = self._apply_axis_input(row, state, self._input.value)

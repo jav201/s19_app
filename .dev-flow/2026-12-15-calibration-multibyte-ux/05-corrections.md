@@ -50,6 +50,8 @@ Measured headlessly on final HEAD using `baseline_probe.py`'s exact 9-parameter 
 - `B6` (1-key `Alt+N` / `[Snap]` precision recovery): fixed (`inc-1`, `R-PE-V2.17`).
 - `B7` (inline `STD_AXIS` breakpoint editing): fixed (`inc-5`, `R-PE-V2.42`..`R-PE-V2.45`).
 
-## Post-E5 Failures
+## Post-CI Fixes (PR #224 full 4-shard CI)
 
-None — zero failures observed across all 5 increment suites, law guards, and empirical Pilot verification.
+- **Queued bench stage during held encode (`R-PE-BENCH.70/4`):** In `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py` (`_stage_button_pressed` and `action_stage_record`), narrowed the re-decode guard from `state.values is None or state.job == "decode"` to `state.values is None or (has_dirty and state.job == "decode")` so non-dirty `Alt+S` / Stage on an already-decoded edited record still queues behind a held first record's encode (`test_r_pe_bench_70_4_a_second_stage_asked_during_the_first_ones_held_encode_is_staged_too`).
+- **Modal dialog census (`R-DLG.14`):** Updated `tests/test_b103_copy_quit_dialog.py::test_r_dlg_14_101_copy_quit_has_reachable_shared_opener` from `24` to `25` dialogs to register `BenchPasteModal` (`R-PE-V2.40`, `dialogs_without_opener == []`).
+- Verified locally (`35 passed` across `test_r_pe_bench_70_4`, `test_r_dlg_14_101`, `test_r_pe_bench_102_2`, and `test_patch_v2_workbench.py`) and re-sealed `--stage END`.
