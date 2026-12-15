@@ -54,6 +54,27 @@ MUTANTS: List[Tuple[str, str, str, str, str]] = [
         "tests/test_report_service.py::test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink",
     ),
     (
+        "R-RPT-THEME.34/6",
+        RSVC,
+        '        for artifact, rows in LEGEND_TABLE.items():\n            for classification, (colour, meaning) in rows.items():',
+        '        for artifact in LEGEND_TABLE:\n            for classification, (colour, meaning) in [(artifact[0], (artifact[0], " — ".join(artifact[1:])))]:',
+        "tests/test_report_service.py::test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink",
+    ),
+    (
+        "R-RPT-THEME.34/7",
+        RSVC,
+        '                                f\'<td class="mono">{escape_html(bef_s, limit=None)}</td>\'\n                                f\'<td class="mono">{escape_html(aft_s, limit=None)}</td></tr>\'',
+        '                                f\'<td class="mono">{escape_html(bef_s, limit=REPORT_CELL_CHARS)}</td>\'\n                                f\'<td class="mono">{escape_html(aft_s, limit=REPORT_CELL_CHARS)}</td></tr>\'',
+        "tests/test_report_service.py::test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink",
+    ),
+    (
+        "R-RPT-THEME.34/8",
+        RSVC,
+        '    issue_variants = sum(1 for r in variant_results if _project_status_tone(r.status) == "warn")',
+        '    issue_variants = sum(1 for r in variant_results if str(r.status).lower() in ("issues", "notices", "warning", "partial"))',
+        "tests/test_report_service.py::test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink",
+    ),
+    (
         "R-RPT-THEME.35/1",
         RHUB,
         '    if snapshot.a2l_data is not None:\n        kwargs["a2l_data"] = snapshot.a2l_data\n    if snapshot.a2l_records is not None:',
@@ -98,8 +119,8 @@ MUTANTS: List[Tuple[str, str, str, str, str]] = [
     (
         "R-RPT-THEME.37/2",
         RHUB,
+        '    elif getattr(result, "run_blocked_reason", None) or getattr(\n        result, "run_blocked_reason_code", None\n    ):',
         '    elif getattr(result, "run_blocked_reason", None):',
-        '    elif False and getattr(result, "run_blocked_reason", None):',
         "tests/test_report_hub_service.py::test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot",
     ),
     (
@@ -114,6 +135,20 @@ MUTANTS: List[Tuple[str, str, str, str, str]] = [
         RAPP,
         "            if callable(is_current_fn) and is_current_fn():",
         "            if True:",
+        "tests/test_report_hub_service.py::test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot",
+    ),
+    (
+        "R-RPT-THEME.37/5",
+        RHUB,
+        "        if (\n            not isinstance(agg, AbcMapping)\n            or not isinstance(entries, AbcSequence)\n            or isinstance(entries, (str, bytes))\n        ):",
+        "        if not hasattr(result, \"aggregates\") or not hasattr(result, \"entries\"):",
+        "tests/test_report_hub_service.py::test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot",
+    ),
+    (
+        "R-RPT-THEME.37/6",
+        RAPP,
+        '                src_path = getattr(check_document, "source_path", None) or getattr(\n                    check_run_result, "source_path", None\n                )',
+        '                src_path = getattr(change_service, "source_path", None)',
         "tests/test_report_hub_service.py::test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot",
     ),
     (

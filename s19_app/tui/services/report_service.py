@@ -3341,10 +3341,8 @@ def generate_project_report_html(
     total_errors = sum(
         len(s.issues) for r in variant_results for s in r.change_summaries
     ) + sum(len(c.issues) for r in variant_results for c in r.check_results)
-    err_variants = sum(1 for r in variant_results if str(r.status).lower() in ("error", "failed", "refused"))
-    issue_variants = sum(
-        1 for r in variant_results if str(r.status).lower() in ("issues", "notices", "warning", "partial")
-    )
+    err_variants = sum(1 for r in variant_results if _project_status_tone(r.status) == "err")
+    issue_variants = sum(1 for r in variant_results if _project_status_tone(r.status) == "warn")
 
     if err_variants or total_chk_fail:
         stamp_text, stamp_tone = "FAILED", "err"
@@ -3553,15 +3551,20 @@ def generate_project_report_html(
         leg_batch: List[str] = [
             '<section id="legend"><h2>Classification legend</h2>',
             '<div class="table-wrap"><table class="data"><thead>'
-            "<tr><th>Label</th><th>Range / Meaning</th></tr></thead><tbody>",
+            "<tr><th>Artifact</th><th>Classification</th><th>Meaning</th></tr></thead><tbody>",
         ]
-        for row in LEGEND_TABLE:
-            lbl = row[0] if len(row) > 0 else ""
-            desc_txt = " — ".join(str(x) for x in row[1:] if x)
-            leg_batch.append(
-                f"<tr><td><strong>{escape_html(lbl, limit=80)}</strong></td>"
-                f"<td>{escape_html(desc_txt, limit=240)}</td></tr>"
-            )
+        for artifact, rows in LEGEND_TABLE.items():
+            for classification, (colour, meaning) in rows.items():
+                label = (
+                    classification
+                    if classification == colour
+                    else f"{classification} ({colour})"
+                )
+                leg_batch.append(
+                    f"<tr><td>{escape_html(artifact, limit=64)}</td>"
+                    f"<td><strong>{escape_html(label, limit=96)}</strong></td>"
+                    f"<td>{escape_html(meaning, limit=240)}</td></tr>"
+                )
         leg_batch.append("</tbody></table></div></section>")
         if put_chunk(body_chunks, leg_batch, "Classification legend"):
             admitted_toc.append(("legend", "Classification legend"))
@@ -3635,11 +3638,11 @@ def generate_project_report_html(
                             )
                             mod_batch.append(
                                 f"<tr><td><code>{escape_html(doc_name, limit=REPORT_CELL_CHARS)}</code></td>"
-                                f'<td class="mono">{escape_html(addr_s, limit=REPORT_CELL_CHARS)}</td>'
-                                f'<td class="mono">{escape_html(len_s, limit=REPORT_CELL_CHARS)}</td>'
+                                f'<td class="mono">{escape_html(addr_s, limit=None)}</td>'
+                                f'<td class="mono">{escape_html(len_s, limit=None)}</td>'
                                 f"<td>{render_pill(_raw_project_text(entry.disposition, limit=32), disp_tone)}</td>"
-                                f'<td class="mono">{escape_html(bef_s, limit=REPORT_CELL_CHARS)}</td>'
-                                f'<td class="mono">{escape_html(aft_s, limit=REPORT_CELL_CHARS)}</td></tr>'
+                                f'<td class="mono">{escape_html(bef_s, limit=None)}</td>'
+                                f'<td class="mono">{escape_html(aft_s, limit=None)}</td></tr>'
                             )
                         mod_batch.append("</tbody></table></div>")
                         omitted_m = len(kept_mods) - len(shown_mods)
@@ -3715,10 +3718,10 @@ def generate_project_report_html(
                             )
                             chk_batch.append(
                                 f"<tr><td><code>{escape_html(doc_name, limit=REPORT_CELL_CHARS)}</code></td>"
-                                f'<td class="mono">{escape_html(addr_s, limit=REPORT_CELL_CHARS)}</td>'
+                                f'<td class="mono">{escape_html(addr_s, limit=None)}</td>'
                                 f"<td>{sym_s}</td>"
-                                f'<td class="mono">{escape_html(exp_s, limit=REPORT_CELL_CHARS)}</td>'
-                                f'<td class="mono">{escape_html(act_s, limit=REPORT_CELL_CHARS)}</td>'
+                                f'<td class="mono">{escape_html(exp_s, limit=None)}</td>'
+                                f'<td class="mono">{escape_html(act_s, limit=None)}</td>'
                                 f"<td>{_project_verdict_pill(entry.result)}</td></tr>"
                             )
                         chk_batch.append("</tbody></table></div>")
@@ -3747,15 +3750,25 @@ def generate_project_report_html(
                             ],
                             f"hexdumps[{res.variant_id}]",
                         )
-                    elif res.mem_map:
+                    elif not res.mem_map:
+                        put_chunk(
+                            body_chunks,
+                            [
+                                "<h4>Memory regions</h4>",
+                                '<p class="muted">Post-change memory map unavailable — hexdumps omitted.</p>',
+                            ],
+                            f"hexdumps[{res.variant_id}]",
+                        )
+                    else:
                         capped_regs = matched_regs[:REPORT_MAX_REGIONS_PER_VARIANT]
                         omitted_r = len(matched_regs) - len(capped_regs)
                         image_top = max(res.mem_map) + 1
                         windows = compute_hexdump_windows(
                             capped_regs, options.context_bytes, image_top
                         )
-                        if windows:
-                            put_chunk(body_chunks, ["<h4>Memory regions</h4>"], f"hexdumps[{res.variant_id}]")
+                        if windows and put_chunk(
+                            body_chunks, ["<h4>Memory regions</h4>"], f"hexdumps[{res.variant_id}]"
+                        ):
                             for low, high in windows:
                                 row_bases = list(range(low, high, HEX_WIDTH))
                                 rendered = render_hex_view(

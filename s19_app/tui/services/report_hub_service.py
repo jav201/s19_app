@@ -1,15 +1,17 @@
 """Unified Reports Hub service — catalog, batch generation, and recent-report scan.
 
-Pure headless service for Wave 4 (``US-CMP-08``, ``R-RPT-HUB.1..7``) coordinating
-all seven session report families behind one deterministic contract:
+Pure headless service coordinating all nine session report families behind one
+deterministic contract:
 
-- ``project`` — Markdown project summary report (``report_service``)
+- ``project`` — Markdown + HTML project summary report (``report_service``)
 - ``before_after`` — Markdown + HTML before/after save-back diff report
 - ``ab_diff`` — Markdown + HTML A2B image comparison report
+- ``check_report`` — Markdown + HTML check verification report (``check_report_service``)
 - ``mac_diff`` — Markdown + HTML MAC address-map comparison report
 - ``a2l_diff`` — Markdown + HTML A2L symbol/block comparison report
+- ``full_cal_compare`` — Markdown + HTML full calibration release dossier
 - ``cdfx_import`` — Markdown + HTML CDFX calibration import report
-- ``flow_run`` — Markdown flow-execution report (``flow_report_service``)
+- ``flow_run`` — Markdown + HTML flow-execution report (``flow_report_service``)
 
 Security, purity, and reliability guarantees:
 - **Zero UI / logging imports (``R-RPT-HUB.7``):** never imports any Textual,
@@ -35,6 +37,7 @@ import re
 import secrets
 import stat
 import tempfile
+from collections.abc import Mapping as AbcMapping, Sequence as AbcSequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -519,17 +522,35 @@ def _evaluate_check_report_entry(snapshot: ReportSessionSnapshot) -> ReportCatal
         reason = "No current check run result in current session."
     elif getattr(result, "refused", False):
         reason = "Latest check run was refused."
-    elif getattr(result, "run_blocked_reason", None):
-        reason = f"Latest check run was blocked: {result.run_blocked_reason}"
-    elif not hasattr(result, "aggregates") or not hasattr(result, "entries"):
-        reason = "Check run result has an unrecognized format."
+    elif getattr(result, "run_blocked_reason", None) or getattr(
+        result, "run_blocked_reason_code", None
+    ):
+        blocked = (
+            getattr(result, "run_blocked_reason", None)
+            or getattr(result, "run_blocked_reason_code", None)
+        )
+        reason = f"Latest check run was blocked: {blocked}"
     else:
-        available = True
-        agg = getattr(result, "aggregates", {}) or {}
-        passed = int(agg.get("passed", 0))
-        failed = int(agg.get("failed", 0))
-        unc = int(agg.get("uncheckable", 0))
-        reason = f"Ready — Check run ({passed} pass, {failed} fail, {unc} uncheckable)."
+        agg = getattr(result, "aggregates", None)
+        entries = getattr(result, "entries", None)
+        if (
+            not isinstance(agg, AbcMapping)
+            or not isinstance(entries, AbcSequence)
+            or isinstance(entries, (str, bytes))
+        ):
+            reason = "Check run result has an unrecognized format."
+        else:
+            try:
+                passed = int(agg.get("passed", 0))
+                failed = int(agg.get("failed", 0))
+                unc = int(agg.get("uncheckable", 0))
+            except (TypeError, ValueError):
+                reason = "Check run result has an unrecognized format."
+            else:
+                available = True
+                reason = (
+                    f"Ready — Check run ({passed} pass, {failed} fail, {unc} uncheckable)."
+                )
     return ReportCatalogEntry(
         report_id="check_report",
         title="Check Verification Report",
@@ -667,7 +688,7 @@ def build_report_catalog(
 ) -> Tuple[ReportCatalogEntry, ...]:
     """
     Summary:
-        Evaluate live session state and return the deterministic 7-entry
+        Evaluate live session state and return the deterministic 9-entry
         Reports Hub catalog with fail-closed availability and explicit reasons.
 
     Args:
@@ -675,7 +696,7 @@ def build_report_catalog(
             artifacts.
 
     Returns:
-        Tuple[ReportCatalogEntry, ...]: Seven entries in exact
+        Tuple[ReportCatalogEntry, ...]: Nine entries in exact
         :data:`REPORT_HUB_IDS` order, every entry carrying a non-empty
         ``reason``.
 
@@ -684,7 +705,7 @@ def build_report_catalog(
 
     Data Flow:
         - Inspects each report family's required session artifact in order.
-        - Rejects missing or refused artifacts (``available=False``).
+        - Rejects missing, refused, or malformed artifacts (``available=False``).
         - Returns a deterministic tuple of :class:`ReportCatalogEntry` items.
 
     Dependencies:
@@ -692,8 +713,10 @@ def build_report_catalog(
             - :func:`_evaluate_project_entry`
             - :func:`_evaluate_before_after_entry`
             - :func:`_evaluate_ab_diff_entry`
+            - :func:`_evaluate_check_report_entry`
             - :func:`_evaluate_mac_diff_entry`
             - :func:`_evaluate_a2l_diff_entry`
+            - :func:`_evaluate_full_cal_compare_entry`
             - :func:`_evaluate_cdfx_import_entry`
             - :func:`_evaluate_flow_run_entry`
         Used by:
@@ -702,7 +725,7 @@ def build_report_catalog(
 
     Example:
         >>> len(build_report_catalog(ReportSessionSnapshot()))
-        7
+        9
     """
     return (
         _evaluate_project_entry(snapshot),

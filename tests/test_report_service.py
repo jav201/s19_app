@@ -1814,9 +1814,12 @@ def test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink(
     # 2. Rich project with <script> bytes in mem_map, 4 check verdicts, errors, legend, entropy, addendum, filter
     xss_bytes = b"<script>alert(1)</script>"
     mem_map = {0x1000 + i: b for i, b in enumerate(xss_bytes)}
+    # Add a 200-byte entry (> REPORT_BYTES_PER_CELL=171) to prove F-8 truncation cue survival
+    big_before = tuple(i & 0xFF for i in range(200))
+    big_after = tuple((i + 1) & 0xFF for i in range(200))
     entries = [
         _applied_entry(0x1000, tuple(b"\x00" * len(xss_bytes)), tuple(xss_bytes)),
-        _applied_entry(0x2000, (0xAA,), (0xBB,)),
+        _applied_entry(0x2000, big_before, big_after),
     ]
     mem_map[0x2000] = 0xBB
     chk_entries = [
@@ -1861,9 +1864,18 @@ def test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink(
     assert b"\r" not in raw_html_bytes
     doc = raw_html_bytes.decode("utf-8")
 
-    # Theme, print, pre.hex CSS var, title bounding & no project_dir leak
+    # Theme, print, pre.hex CSS var, zero hex literals in extra CSS, zero md_safe in HTML helpers
+    import ast
+    import inspect
     assert "#0a0e1b" in doc and "@media print" in doc
     assert "pre.hex" in doc
+    assert re.search(r"#[0-9a-fA-F]{3,8}\b", rsvc._PROJECT_HTML_EXTRA_CSS) is None
+    html_src = inspect.getsource(rsvc.generate_project_report_html)
+    called_names = {
+        n.func.id for n in ast.walk(ast.parse(html_src))
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+    }
+    assert {"md_safe", "md_code"}.isdisjoint(called_names)
     assert "s19-rpt-proj-leaked-temp-name" not in doc
     assert "&amp;quot;" not in doc
     title_m = re.search(r"<title>(.*?)</title>", doc, flags=re.S)
@@ -1874,7 +1886,7 @@ def test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink(
     assert "&lt;script&gt;" in doc  # escaped hexdump gutter
     assert "<pre class=\"hex\">" in doc
 
-    # S-F6 filter audit callout FIRST after header, BEFORE TOC, not in TOC
+    # S-F6 filter audit callout FIRST after header, BEFORE TOC, not in TOC; exact TOC == sections
     hdr_end = doc.index("</header>")
     audit_pos = doc.index("Report filter applied")
     toc_pos = doc.index('<nav class="toc"')
@@ -1882,23 +1894,29 @@ def test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink(
     assert "only_1000.json" in doc
     toc_links = re.findall(r'href="#([^"]+)"', doc)
     section_ids = set(re.findall(r'<section\s+id="([^"]+)"', doc))
-    assert toc_links and set(toc_links).issubset(section_ids)
+    assert toc_links and set(toc_links) == section_ids
     assert "filter-audit" not in toc_links
 
-    # 4 KPI cards, exact verdict pills, optional legend/entropy/addendum, footer & canonical UTC
+    # 4 KPI cards, exact verdict pills, real LEGEND_TABLE rows (F-7), entropy/addendum, footer & UTC
     assert doc.count('class="kpi-card ') == 4
     for lbl in ("Variants", "Applied", "Checks", "Errors"):
         assert lbl in doc
     assert '<span class="pill pill-ok">✓ PASS</span>' in doc
     assert "0x00002000" not in doc  # filtered out by only_1000.json
     assert "CAL_AREA" in doc
-    assert "Classification legend" in doc or "Legend" in doc
+    assert "Classification legend" in doc
+    assert "2 — L" not in doc and "A — C" not in doc  # F-7 regression guard
+    from s19_app.tui.legend import LEGEND_TABLE
+    for art, rows in LEGEND_TABLE.items():
+        assert art in doc
+        first_cls, (_col, first_meaning) = next(iter(rows.items()))
+        assert first_cls in doc and first_meaning[:24] in doc
     assert "Entropy" in doc
     assert "ERR_DECL" in doc
     assert f"Tool version: {__version__}" in doc
     assert at.strftime("%Y-%m-%d %H:%M:%S UTC") in doc
 
-    # Unfiltered check confirms all 4 exact normalized verdict pills (never substring-matched)
+    # Unfiltered check confirms all 4 exact normalized verdict pills & >171-byte truncation cue (F-8)
     unfiltered_path = rsvc.generate_project_report_html(
         tmp_path / "unfiltered",
         [res_a],
@@ -1911,6 +1929,58 @@ def test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink(
     assert '<span class="pill pill-err">✗ FAIL</span>' in unf_doc
     assert '<span class="pill pill-warn">▲ UNCHECKABLE</span>' in unf_doc
     assert '<span class="pill pill-neutral">UNPASSED</span>' in unf_doc
+    assert "+29 more bytes)" in unf_doc  # F-8: truncation cue preserved, never clipped at 512 chars
+
+    # F-12 & F-13c: completed-with-issues stamps ISSUES (warn) and mem_map=None notes unavailable map
+    cwi_res = VariantExecutionResult(
+        variant_id="var_cwi",
+        status="completed-with-issues",
+        change_summaries=[_summary([_applied_entry(0x1000, (0x01,), (0x02,))])],
+        mem_map=None,
+    )
+    cwi_vset = ProjectVariantSet(
+        project_name="cwi_proj",
+        variants=(VariantDescriptor(variant_id="var_cwi", path=tmp_path / "c.s19", file_type="s19"),),
+        active_id="var_cwi",
+    )
+    cwi_doc = rsvc.generate_project_report_html(
+        tmp_path / "cwi_out",
+        [cwi_res],
+        ReportOptions(context_bytes=0),
+        variant_set=cwi_vset,
+        now_fn=_fixed_clock,
+    ).read_text(encoding="utf-8")
+    assert 'class="status-stamp stamp-warn">ISSUES<' in cwi_doc
+    assert "Post-change memory map unavailable" in cwi_doc
+
+    # Row/issue/region cap truncation appendix (<section id="truncation-appendix">)
+    many_mods = [_applied_entry(0x1000 + i * 2, (0x01,), (0x02,)) for i in range(rsvc.MAX_REPORT_ROWS_PER_VARIANT + 3)]
+    many_iss = [
+        ValidationIssue(code=f"E{i}", severity=ValidationSeverity.ERROR, message="decl issue", artifact="chg.json")
+        for i in range(rsvc.MAX_REPORT_ISSUES_PER_VARIANT + 2)
+    ]
+    cap_rows_res = VariantExecutionResult(
+        variant_id="var_many",
+        status="ok",
+        change_summaries=[_summary(many_mods, issues=many_iss)],
+        mem_map={0x1000 + i * 2: 0x02 for i in range(rsvc.REPORT_MAX_REGIONS_PER_VARIANT + 2)},
+    )
+    cap_rows_vset = ProjectVariantSet(
+        project_name="many_proj",
+        variants=(VariantDescriptor(variant_id="var_many", path=tmp_path / "m.s19", file_type="s19"),),
+        active_id="var_many",
+    )
+    cap_rows_doc = rsvc.generate_project_report_html(
+        tmp_path / "many_out",
+        [cap_rows_res],
+        ReportOptions(context_bytes=0),
+        variant_set=cap_rows_vset,
+        now_fn=_fixed_clock,
+    ).read_text(encoding="utf-8")
+    assert '<section id="truncation-appendix">' in cap_rows_doc
+    assert "modification row(s) omitted" in cap_rows_doc
+    assert "issue(s) omitted" in cap_rows_doc
+    assert "region(s) omitted" in cap_rows_doc
 
     # Strict HTML5 tag balance
     class _BalanceParser(HTMLParser):

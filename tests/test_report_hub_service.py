@@ -986,6 +986,93 @@ def test_r_rpt_theme_35_hub_forwards_a2l_data_for_diff_ba_and_cdfx(
     for k in ("ba:md", "ba:html", "ab:md", "ab:html", "cdfx:html"):
         assert "a2l_data" not in captured[k], k
 
+    # End-to-end real Hub dispatch (no writer spies) with real parsed A2L proves A2L enrichment reaches HTML
+    from s19_app.tui.a2l_parse import parse_a2l_file
+    from s19_app.tui.changes.model import ChangeSummary, ChangeSummaryEntry, DISPOSITION_APPLIED
+
+    real_a2l = parse_a2l_file(
+        Path(__file__).resolve().parent.parent / "examples" / "case_00_public" / "ASAP2_Demo_V161.a2l"
+    )
+    e2e_dir = tmp_path / "e2e_a2l_hub"
+    e2e_dir.mkdir()
+    e2e_orig_s19 = e2e_dir / "orig_a2l.s19"
+    e2e_new_s19 = e2e_dir / "new_a2l.s19"
+    # ASAM.M.SCALAR.UBYTE.IDENTICAL resides at 0x00013A00 (1 byte)
+    e2e_orig_s19.write_text("S205013A0010AF\nS804000000FB\n", encoding="utf-8")
+    e2e_new_s19.write_text("S205013A00259A\nS804000000FB\n", encoding="utf-8")
+    loaded_a = build_loaded_s19(e2e_orig_s19, S19File(str(e2e_orig_s19)), None, None)
+    loaded_b = build_loaded_s19(e2e_new_s19, S19File(str(e2e_new_s19)), None, None)
+    e2e_ab = compare_images(
+        ImageSource(SOURCE_EXTERNAL, "orig_a2l.s19", e2e_orig_s19),
+        ImageSource(SOURCE_EXTERNAL, "new_a2l.s19", e2e_new_s19),
+    )
+    e2e_summary = ChangeSummary(
+        source_path=e2e_dir / "cal.chg.json",
+        kind="change",
+        encoding="utf-8",
+        value_mode="text",
+        timestamp_utc="2026-12-07T14:12:00Z",
+        variant_id="v1",
+        counts={DISPOSITION_APPLIED: 1},
+        entries=[
+            ChangeSummaryEntry(
+                entry_type="bytes",
+                address_start=0x013A00,
+                address_end=0x013A01,
+                before_bytes=(0x10,),
+                after_bytes=(0x25,),
+                disposition=DISPOSITION_APPLIED,
+                linkage="direct",
+                linkage_symbol=None,
+            )
+        ],
+        issues=[],
+        saved_path=e2e_new_s19,
+        source_image_path=e2e_orig_s19,
+    )
+    out_real_a2l = generate_selected_reports(
+        ReportSessionSnapshot(
+            project_dir=e2e_dir,
+            workarea=tmp_path,
+            loaded_file=loaded_a,
+            change_summary=e2e_summary,
+            a2l_data=real_a2l,
+            ab_diff_result=e2e_ab,
+            ab_diff_mem_map_a=dict(loaded_a.mem_map),
+            ab_diff_mem_map_b=dict(loaded_b.mem_map),
+            cdfx_import_plan=cdfx_plan,
+        ),
+        ["before_after", "ab_diff", "cdfx_import"],
+        fmt="html",
+        dest_input=str(e2e_dir),
+        clock=_fixed_clock(14, 12, 0),
+    )
+    assert not out_real_a2l.refused and all(i.ok for i in out_real_a2l.items)
+    real_by_id = {i.report_id: i.paths[0].read_text(encoding="utf-8") for i in out_real_a2l.items}
+    assert "ASAM.M.SCALAR.UBYTE.IDENTICAL" in real_by_id["before_after"] and "Phys:" in real_by_id["before_after"]
+    assert "ASAM.M.SCALAR.UBYTE.IDENTICAL" in real_by_id["ab_diff"] and "<th>Delta</th>" in real_by_id["ab_diff"] and "Phys:" in real_by_id["ab_diff"]
+    assert "svg-rail" in real_by_id["cdfx_import"]
+    # Also verify None and empty {} a2l_data succeed cleanly through real writers
+    for extra_a2l, sec in ((None, 1), ({}, 2)):
+        out_clean = generate_selected_reports(
+            ReportSessionSnapshot(
+                project_dir=e2e_dir,
+                workarea=tmp_path,
+                loaded_file=loaded_a,
+                change_summary=e2e_summary,
+                a2l_data=extra_a2l,
+                ab_diff_result=e2e_ab,
+                ab_diff_mem_map_a=dict(loaded_a.mem_map),
+                ab_diff_mem_map_b=dict(loaded_b.mem_map),
+                cdfx_import_plan=cdfx_plan,
+            ),
+            ["before_after", "ab_diff", "cdfx_import"],
+            fmt="html",
+            dest_input=str(e2e_dir),
+            clock=_fixed_clock(14, 12, sec),
+        )
+        assert not out_clean.refused and all(i.ok for i in out_clean.items)
+
 
 def test_r_rpt_theme_36_hub_flow_state_forwards_a2l_immutably(tmp_path: Path) -> None:
     """R-RPT-THEME.36/1: _build_flow_report_state attaches snapshot.a2l_data
@@ -1020,6 +1107,60 @@ def test_r_rpt_theme_36_hub_flow_state_forwards_a2l_immutably(tmp_path: Path) ->
     )
     assert st_keep.a2l_data == {}
 
+    # Pre-built FlowReportState with distinct non-empty a2l_data -> preserved untouched
+    distinct_a2l = {"characteristics": [{"name": "K_OTHER", "address": 0x2000}]}
+    orig_distinct = FlowReportState(flow_name="prebuilt_distinct", a2l_data=distinct_a2l)
+    st_distinct = rhs._build_flow_report_state(
+        ReportSessionSnapshot(flow_run_result=orig_distinct, a2l_data=sample_a2l)
+    )
+    assert st_distinct.a2l_data is distinct_a2l
+
+    # End-to-end Hub flow_run HTML dispatch forwards snapshot.a2l_data into flow HTML output
+    from s19_app.tui.a2l_parse import parse_a2l_file
+    from s19_app.tui.changes.model import CheckRunEntry
+    from s19_app.tui.services.flow_report_service import FlowCheckRecord
+
+    real_a2l = parse_a2l_file(
+        Path(__file__).resolve().parent.parent / "examples" / "case_00_public" / "ASAP2_Demo_V161.a2l"
+    )
+    flow_dir = tmp_path / "e2e_flow_a2l"
+    flow_dir.mkdir()
+    prebuilt_state = FlowReportState(
+        flow_name="e2e_flow",
+        block_results=[BlockResult(0, "check", BLOCK_STATUS_OK, "1/1 pass")],
+        check_records=[
+            FlowCheckRecord(
+                block_index=0,
+                check_doc_ref="gate.chk.json",
+                gating=True,
+                a2l_ref="ASAP2_Demo_V161.a2l",
+                passed=1,
+                failed=0,
+                uncheckable=0,
+                entries=[
+                    CheckRunEntry("bytes", 0x013A00, 0x013A01, (0x10,), (0x10,), "pass", "direct", None)
+                ],
+            )
+        ],
+        a2l_data=None,
+    )
+    out_flow = generate_selected_reports(
+        ReportSessionSnapshot(
+            project_dir=flow_dir,
+            flow_run_result=prebuilt_state,
+            flow_run_name="e2e_flow",
+            a2l_data=real_a2l,
+        ),
+        ["flow_run"],
+        fmt="html",
+        dest_input=str(flow_dir),
+        clock=_fixed_clock(14, 15, 0),
+    )
+    assert not out_flow.refused and out_flow.items[0].ok
+    assert prebuilt_state.a2l_data is None  # non-mutating copy via Hub
+    flow_html = out_flow.items[0].paths[0].read_text(encoding="utf-8")
+    assert "ASAM.M.SCALAR.UBYTE." in flow_html and "Dec: 16" in flow_html and "unit=rpm" in flow_html
+
 
 def test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot(
     tmp_path: Path,
@@ -1042,7 +1183,7 @@ def test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot(
     assert len(empty_cat) == 9
     assert all(e.supports_md and e.supports_html for e in empty_cat)
 
-    # Fail-closed check_report availability on None, refused, blocked, malformed
+    # Fail-closed check_report availability on None, refused, blocked (reason or code), malformed (F-9)
     for bad_chk in (
         None,
         SimpleNamespace(refused=True, aggregates={"passed": 0, "failed": 0, "uncheckable": 0}, entries=()),
@@ -1056,7 +1197,19 @@ def test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot(
             run_blocked_reason_code="NO_IMAGE",
             run_blocked_reason="No image loaded.",
         ),
+        SimpleNamespace(
+            run_blocked_reason_code="NO_IMAGE",
+            run_blocked_reason="",
+            aggregates={"passed": 0, "failed": 0, "uncheckable": 0},
+            entries=(),
+        ),
         SimpleNamespace(unexpected=True),
+        SimpleNamespace(aggregates="not-a-dict", entries=()),
+        SimpleNamespace(aggregates=42, entries=()),
+        SimpleNamespace(aggregates=None, entries=()),
+        SimpleNamespace(aggregates={"passed": "NaN"}, entries=()),
+        SimpleNamespace(aggregates={"passed": 1}, entries=None),
+        SimpleNamespace(aggregates={"passed": 1}, entries="not-a-sequence"),
     ):
         cat = {e.report_id: e for e in build_report_catalog(ReportSessionSnapshot(check_run_result=bad_chk))}
         assert cat["check_report"].available is False, bad_chk
@@ -1128,8 +1281,27 @@ def test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot(
     assert "20261207T142001Z-flow-a2b.html" in recent_names
     assert "20261207T142002Z-chain-set-report.html" in recent_names
 
-    # ReportsMixin._build_report_session_snapshot strictly gates on check_run_is_current()
+    # check_report fmt="md"-only, fmt="html"-only, and dangling symlink skip (-01)
+    chk_only_dir = tmp_path / "chk_only_modes"
+    chk_only_dir.mkdir()
+    res_md = generate_selected_reports(snap, ["check_report"], fmt="md", dest_input=str(chk_only_dir), clock=_fixed_clock(14, 21, 0))
+    assert not res_md.refused and [p.suffix for p in res_md.items[0].paths] == [".md"]
+    dangling = chk_only_dir / "20261207T142200Z-check-report.html"
+    dangling.symlink_to(tmp_path / "nonexistent_outside_chk.html")
+    res_html = generate_selected_reports(snap, ["check_report"], fmt="html", dest_input=str(chk_only_dir), clock=_fixed_clock(14, 22, 0))
+    assert not res_html.refused and res_html.items[0].paths[0].name == "20261207T142200Z-01-check-report.html"
+    assert not (tmp_path / "nonexistent_outside_chk.html").exists()
+
+    # Module doctests stay green (F-13b)
+    import doctest
+    from s19_app.tui.services import report_hub_service as rhs_mod
+    dt_res = doctest.testmod(rhs_mod)
+    assert dt_res.failed == 0, dt_res
+
+    # ReportsMixin._build_report_session_snapshot strictly gates on check_run_is_current() & populates spec name (F-10)
+    from dataclasses import replace as dc_replace
     cs = ChangeService()
+    cs.document = dc_replace(cs.document, source_path=proj / "live_spec.chk.json")
     cs.check_runner = lambda *a, **kw: good_chk
     cs.set_image_generation(1)
     cs.run_checks({0x1000: 0x01, 0x1001: 0x02}, [(0x1000, 0x1002)])
@@ -1163,6 +1335,8 @@ def test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot(
     fake_app = _FakeApp()
     snap_live = fake_app._build_report_session_snapshot()
     assert snap_live.check_run_result is good_chk
+    assert snap_live.check_document is cs.document
+    assert snap_live.check_spec_name == "live_spec.chk.json"
     assert snap_live.a2l_name == "ecu_live.a2l"
     assert {e.report_id: e for e in build_report_catalog(snap_live)}["check_report"].available is True
 
@@ -1171,5 +1345,7 @@ def test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot(
     assert cs.last_check_result is good_chk and cs.check_run_is_current() is False
     snap_stale = fake_app._build_report_session_snapshot()
     assert snap_stale.check_run_result is None
+    assert snap_stale.check_document is None
+    assert snap_stale.check_spec_name == ""
     assert {e.report_id: e for e in build_report_catalog(snap_stale)}["check_report"].available is False
 

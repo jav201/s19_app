@@ -1829,7 +1829,9 @@ class ReportsMixin:
             if callable(is_current_fn) and is_current_fn():
                 check_run_result = getattr(change_service, "last_check_result", None)
                 check_document = getattr(change_service, "document", None)
-                src_path = getattr(change_service, "source_path", None)
+                src_path = getattr(check_document, "source_path", None) or getattr(
+                    check_run_result, "source_path", None
+                )
                 if src_path is not None:
                     check_spec_name = Path(src_path).name
 
@@ -1870,7 +1872,7 @@ class ReportsMixin:
     def _refresh_reports_hub(self, *, dest_input: Optional[str] = None) -> None:
         """
         Summary:
-            Rebuild the 7-entry live report catalog and recent-reports list and
+            Rebuild the 9-entry live report catalog and recent-reports list and
             render them into ``#report_hub_panel`` (``R-RPT-HUB.8``,
             ``R-RPT-HUB.9``).
 

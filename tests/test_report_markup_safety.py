@@ -1286,7 +1286,7 @@ def _render_all_12_html_reports(tmp_path: Path) -> dict[str, str]:
         aggregates={"passed": 1, "failed": 1, "uncheckable": 0},
         entries=[
             CheckRunEntry("bytes", 0x1000, 0x1001, (0x01,), (0x01,), "pass", "symbol", "ASAM.C.SCALAR.UBYTE.IDENTICAL"),
-            CheckRunEntry("bytes", 0x1001, 0x1002, (0x02,), (0xFF,), "fail", "direct", None, "MISMATCH", hostile),
+            CheckRunEntry("bytes", 0x013A00, 0x013A01, (0x02,), (0xFF,), "fail", "direct", None, "MISMATCH", hostile),
         ],
         issues=[],
     )
@@ -1294,38 +1294,47 @@ def _render_all_12_html_reports(tmp_path: Path) -> dict[str, str]:
         chk_res, a2l_data=real_a2l, spec_name=f"gate_{hostile}.chk.json", image_name="ecu.s19", generated_at=at
     )
 
-    # 5. MAC Diff HTML
+    # 5. MAC Diff HTML (hostile symbol injected — F-11 non-vacuous)
+    import dataclasses as _dc
     mac_dir = tmp_path / "p_mac"
     mac_dir.mkdir()
     mac_a = mac_dir / "a.mac"
     mac_b = mac_dir / "b.mac"
-    mac_a.write_text("SYM_MOVED 00001000\nSYM_KEEP 00003000\n", encoding="utf-8")
-    mac_b.write_text("SYM_MOVED 00002000\nSYM_KEEP 00003000\n", encoding="utf-8")
+    mac_a.write_text("SYM_MOVED = 00001000\nSYM_KEEP = 00003000\n", encoding="utf-8")
+    mac_b.write_text("SYM_MOVED = 00002000\nSYM_KEEP = 00003000\n", encoding="utf-8")
     mac_res = compare_mac_files(mac_a, mac_b)
+    mac_res = _dc.replace(
+        mac_res,
+        rows=(_dc.replace(mac_res.rows[0], name=f"SYM_{hostile}"), *mac_res.rows[1:]),
+    )
     mac_html = adrs.generate_mac_diff_report_html(mac_res, dest_input=str(mac_dir), clock=clock).path.read_text(encoding="utf-8")
 
-    # 6. A2L Diff HTML
+    # 6. A2L Diff HTML (hostile symbol injected — F-11 non-vacuous)
     a2l_dir = tmp_path / "p_a2l"
     a2l_dir.mkdir()
     a2l_res = compare_a2l_files(
         examples_dir / "ASAP2_Demo_V161.a2l",
         examples_dir / "ASAP2_Demo_V171.a2l",
     )
+    a2l_res = _dc.replace(
+        a2l_res,
+        rows=(_dc.replace(a2l_res.rows[0], name=f"SYM_{hostile}"), *a2l_res.rows[1:]),
+    )
     a2l_html = adrs.generate_a2l_diff_report_html(a2l_res, dest_input=str(a2l_dir), clock=clock).path.read_text(encoding="utf-8")
 
-    # 7. CDFX Import HTML
+    # 7. CDFX Import HTML (hostile source_label injected — F-11 non-vacuous)
     from tests.test_report_hub_service import _build_cdfx_plan
     from s19_app.tui.a2l_parse import parse_a2l_file
 
     cdfx_dir = tmp_path / "p_cdfx"
     cdfx_dir.mkdir()
-    cdfx_plan = _build_cdfx_plan(cdfx_dir)
+    cdfx_plan = _dc.replace(_build_cdfx_plan(cdfx_dir), source_label=f"cal_{hostile}.cdfx")
     cdfx_a2l = parse_a2l_file(examples_dir / "ASAP2_Demo_V161.a2l")
     cdfx_html = adrs.generate_cdfx_import_report_html(
         cdfx_plan, dest_input=str(cdfx_dir), clock=clock, a2l_data=cdfx_a2l
     ).path.read_text(encoding="utf-8")
 
-    # 8. H2 Full Calibration Release Dossier HTML (Print-First Paper Light)
+    # 8. H2 Full Calibration Release Dossier HTML (Print-First Paper Light, hostile label — F-11)
     h2_dir = tmp_path / "p_h2"
     h2_dir.mkdir()
     h2_s19_a = h2_dir / "base.s19"
@@ -1333,8 +1342,8 @@ def _render_all_12_html_reports(tmp_path: Path) -> dict[str, str]:
     h2_s19_a.write_text("S107100001020304DE\nS9030000FC\n", encoding="utf-8")
     h2_s19_b.write_text("S107100001020305DD\nS9030000FC\n", encoding="utf-8")
     h2_res = compare_full_calibration_sets(
-        CalibrationSetSpec(h2_s19_a, examples_dir / "ASAP2_Demo_V161.a2l"),
-        CalibrationSetSpec(h2_s19_b, examples_dir / "ASAP2_Demo_V171.a2l"),
+        CalibrationSetSpec(h2_s19_a, examples_dir / "ASAP2_Demo_V161.a2l", label=f"setA_{hostile}"),
+        CalibrationSetSpec(h2_s19_b, examples_dir / "ASAP2_Demo_V171.a2l", label="setB"),
         base_dir=tmp_path,
     )
     h2_html = adrs.generate_full_cal_compare_report_html(h2_res, dest_input=str(h2_dir), clock=clock).path.read_text(encoding="utf-8")
@@ -1388,13 +1397,14 @@ def _render_all_12_html_reports(tmp_path: Path) -> dict[str, str]:
         at,
     )
 
-    # 12. Flow A2B HTML
+    # 12. Flow A2B HTML (hostile filename with <script> + RLO — F-11 non-vacuous)
     a2b_proj = tmp_path / "p_flow_a2b"
     a2b_proj.mkdir()
+    hostile_b_name = "b_<script>x\u202e.s19"
     (a2b_proj / "a.s19").write_text("S107100001020304DE\nS9030000FC\n", encoding="utf-8")
-    (a2b_proj / "b.s19").write_text("S107100001020305DD\nS9030000FC\n", encoding="utf-8")
+    (a2b_proj / hostile_b_name).write_text("S107100001020305DD\nS9030000FC\n", encoding="utf-8")
     ba_bind = parse_a2b_binding("#1")
-    bb_bind = parse_a2b_binding("b.s19")
+    bb_bind = parse_a2b_binding(hostile_b_name)
     assert ba_bind is not None and bb_bind is not None
     orig_now = drs._default_now
     drs._default_now = clock
@@ -1464,14 +1474,18 @@ def test_r_rpt_theme_38_all_12_reports_theme_print_html5_security_and_widgets(
         assert re.search(r"\bon[a-z]+\s*=", low) is None, name
         assert "http://" not in low and "https://" not in low, name
         assert "\u202e" not in html_doc, name
+        # Non-vacuous XSS + RLO reachability on ALL 12/12 rendered reports (F-11)
+        assert "&lt;script&gt;" in html_doc, f"hostile XSS payload never reached {name}"
+        assert "\ufffd" in html_doc, f"hostile RLO replacement marker never reached {name}"
 
         style_part = html_doc.split("<style>", 1)[1].split("</style>", 1)[0]
-        screen_css = style_part.split("@media print", 1)[0]
+        screen_css, print_css = style_part.split("@media print", 1)
         if name == "full_cal_compare":
             assert "color-scheme: light" in screen_css and "#ffffff" in screen_css, name
             assert f"Engine: s19_app {__version__}" in html_doc, name
         else:
             assert "#0a0e1b" in screen_css, name
+            assert "#ffffff" in print_css and "#0f172a" in print_css, name
             assert f"Tool version: {__version__}" in html_doc, name
 
         p = _NestingParser()
@@ -1482,21 +1496,29 @@ def test_r_rpt_theme_38_all_12_reports_theme_print_html5_security_and_widgets(
         assert 'type="radio"' in docs[dense] and 'class="filter-group"' in docs[dense], dense
     for det in ("cdfx_import", "check_report", "mac_diff", "full_cal_compare"):
         assert "<details" in docs[det], det
+    # Progressive disclosure semantics: check_report opens failed entries & collapses passed entries
+    chk_details = re.findall(r"<details[^>]*>", docs["check_report"])
+    assert any('data-status="fail"' in d and " open" in d for d in chk_details), chk_details
+    assert any('data-status="pass"' in d and " open" not in d for d in chk_details), chk_details
 
 
 def test_r_rpt_theme_39_all_12_reports_canonical_utc_and_ste100_copy(
     tmp_path: Path,
 ) -> None:
     """R-RPT-THEME.39/1: All 12 rendered HTML reports emit canonical UTC
-    generated timestamps, zero ISO T..Z generated stamps, and <= 20-word STE100 prose."""
+    generated timestamps, zero ISO T..Z generated stamps (while Before-After
+    preserves caller ISO applied_at_utc verbatim), and <= 20-word STE100 prose."""
     import re
+    from datetime import datetime, timezone
+    from s19_app.tui.services import before_after_service as bas, diff_report_service as drs
+    from s19_app.tui.services.compare_service import ImageSource, SOURCE_EXTERNAL, compare_images
 
     docs = _render_all_12_html_reports(tmp_path)
     iso_re = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\b")
     for name, html_doc in docs.items():
         assert "2026-12-15 11:42:08 UTC" in html_doc, name
         assert not iso_re.search(html_doc), f"ISO T..Z found in {name}"
-        for tag in ("h1", "h2", "p"):
+        for tag in ("h1", "h2", "h3", "h4", "p"):
             for raw in re.findall(rf"<{tag}[^>]*>(.*?)</{tag}>", html_doc, flags=re.S):
                 clean = re.sub(r"<[^>]+>", " ", raw).strip()
                 if not clean:
@@ -1505,29 +1527,74 @@ def test_r_rpt_theme_39_all_12_reports_canonical_utc_and_ste100_copy(
                     words = [w for w in sentence.strip().split() if w]
                     assert len(words) <= 20, f"{name} <{tag}> > 20 words: {sentence!r}"
 
+    # Verify Before-After preserves caller-provided ISO T..Z applied_at_utc verbatim (F-11)
+    iso_dir = tmp_path / "ba_iso_check"
+    iso_dir.mkdir()
+    fa = iso_dir / "a.s19"
+    fb = iso_dir / "b.s19"
+    fa.write_text("S107100001020304DE\nS9030000FC\n", encoding="utf-8")
+    fb.write_text("S107100001020305DD\nS9030000FC\n", encoding="utf-8")
+    diff_res = compare_images(
+        ImageSource(SOURCE_EXTERNAL, "a.s19", fa),
+        ImageSource(SOURCE_EXTERNAL, "b.s19", fb),
+    )
+    iso_prov = bas.BeforeAfterProvenance(
+        original_path=fa,
+        saved_path=fb,
+        applied_at_utc="2026-12-15T11:00:00Z",
+        change_doc_path=iso_dir / "p.chg.json",
+    )
+    ba_iso_res = drs.generate_diff_report_html(
+        diff_res,
+        mem_map_a={0x1000: 1, 0x1001: 2, 0x1002: 3, 0x1003: 4},
+        mem_map_b={0x1000: 1, 0x1001: 2, 0x1002: 3, 0x1003: 5},
+        dest_input=str(iso_dir),
+        provenance=iso_prov,
+        now_fn=lambda: datetime(2026, 12, 15, 11, 42, 8, tzinfo=timezone.utc),
+    )
+    assert ba_iso_res.path is not None
+    ba_iso_html = ba_iso_res.path.read_text(encoding="utf-8")
+    assert "2026-12-15 11:42:08 UTC" in ba_iso_html
+    assert "2026-12-15T11:00:00Z" in ba_iso_html
+
 
 def test_r_rpt_theme_40_whole_batch_invariants_purity_and_allowlist() -> None:
     """R-RPT-THEME.40/1: Staging allowlist, binary-only writes, hub/style AST
-    purity, and hue completeness census all hold cleanly."""
+    purity (stdlib-only report_style.py + zero UI/logging imports in hub), and
+    hue completeness census all hold cleanly."""
     import ast
+    import sys
     from pathlib import Path
     from tests import test_b99_staging, test_report_document_bytes, test_tui_patch_json
 
     assert "generate_project_report_html" in test_b99_staging._FINAL_NAME_ALLOWLIST[
         "s19_app/tui/services/report_service.py"
     ]
+    test_b99_staging.test_tc_b99_13_no_final_name_replace_outside_placement()
     test_report_document_bytes.test_at193_no_accounting_module_writes_in_text_mode()
     test_tui_patch_json.test_tc079_5c_hue_census_is_complete()
 
     root = Path(__file__).resolve().parent.parent
-    hub_src = (root / "s19_app" / "tui" / "services" / "report_hub_service.py").read_text(encoding="utf-8")
-    tree = ast.parse(hub_src)
     forbidden = {"textual", "rich", "insight_style", "logging"}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                assert forbidden.isdisjoint(alias.name.split("."))
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            assert forbidden.isdisjoint(node.module.split("."))
+    for rel in (
+        "s19_app/tui/services/report_hub_service.py",
+        "s19_app/tui/services/report_style.py",
+    ):
+        src = (root / rel).read_text(encoding="utf-8")
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert forbidden.isdisjoint(alias.name.split(".")), (rel, alias.name)
+                    if rel.endswith("report_style.py"):
+                        assert alias.name.split(".")[0] in sys.stdlib_module_names, alias.name
+            elif isinstance(node, ast.ImportFrom):
+                if node.module:
+                    assert forbidden.isdisjoint(node.module.split(".")), (rel, node.module)
+                for alias in node.names:
+                    assert forbidden.isdisjoint(alias.name.split(".")), (rel, alias.name)
+                if rel.endswith("report_style.py"):
+                    assert node.level == 0 and node.module is not None, rel
+                    assert node.module.split(".")[0] in sys.stdlib_module_names, node.module
 
 
