@@ -897,6 +897,32 @@ _EXCLUDED_LITERALS = {
     "#ff6b81": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
     "#f5c542": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
     "#2d2210": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    # --- Shared HTML report style system (report_style.py, R-RPT-THEME.10):
+    # Calm Dark + Paper Light print/byte-diff/heatmap palette — browser surface only.
+    "#020617": "report_style.py HTML export — browser surface, not the TUI",
+    "#0c4a6e": "report_style.py HTML export — browser surface, not the TUI",
+    "#115e59": "report_style.py HTML export — browser surface, not the TUI",
+    "#122442": "report_style.py HTML export — browser surface, not the TUI",
+    "#16325b": "report_style.py HTML export — browser surface, not the TUI",
+    "#2a3759": "report_style.py HTML export — browser surface, not the TUI",
+    "#362914": "report_style.py HTML export — browser surface, not the TUI",
+    "#3a4a70": "report_style.py HTML export — browser surface, not the TUI",
+    "#4d2c14": "report_style.py HTML export — browser surface, not the TUI",
+    "#5eead4": "report_style.py HTML export — browser surface, not the TUI",
+    "#92400e": "report_style.py HTML export — browser surface, not the TUI",
+    "#93c5fd": "report_style.py HTML export — browser surface, not the TUI",
+    "#94a3b8": "report_style.py HTML export — browser surface, not the TUI",
+    "#991b1b": "report_style.py HTML export — browser surface, not the TUI",
+    "#9a3412": "report_style.py HTML export — browser surface, not the TUI",
+    "#bae6fd": "report_style.py HTML export — browser surface, not the TUI",
+    "#c4b5fd": "report_style.py HTML export — browser surface, not the TUI",
+    "#d6ffef": "report_style.py HTML export — browser surface, not the TUI",
+    "#dc2626": "report_style.py HTML export — browser surface, not the TUI",
+    "#fca5a5": "report_style.py HTML export — browser surface, not the TUI",
+    "#fcd34d": "report_style.py HTML export — browser surface, not the TUI",
+    "#fdba74": "report_style.py HTML export — browser surface, not the TUI",
+    "#fed7aa": "report_style.py HTML export — browser surface, not the TUI",
+    "#ffd6d6": "report_style.py HTML export — browser surface, not the TUI",
     # --- DEPTH_* navy stack: BACKGROUNDS at value <= 22.7%. A hue is only
     # confusable when it paints a foreground cue; these are near-black fills
     # behind every cue, including the gauge.

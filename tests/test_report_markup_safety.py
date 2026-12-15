@@ -657,3 +657,422 @@ def test_bytes_render_without_reopening_the_grammar() -> None:
     assert live_tokens(VIEWER, f"- {md_safe(b'a`b', limit=240)}") == {
         "bullet_list_open", "bullet_list_close", "list_item_open", "list_item_close",
     }
+
+
+# --------------------------------------------------------------------------- #
+# Shared HTML report style system — R-RPT-THEME.1 .. R-RPT-THEME.11
+# --------------------------------------------------------------------------- #
+
+
+def test_r_rpt_theme_1_pure_stdlib_leaf_no_logging_or_tui() -> None:
+    """R-RPT-THEME.1: report_style.py imports only stdlib modules excluding logging."""
+    import ast
+    import pathlib
+    import sys
+
+    src_path = (
+        pathlib.Path(__file__).resolve().parents[1]
+        / "s19_app"
+        / "tui"
+        / "services"
+        / "report_style.py"
+    )
+    assert src_path.is_file(), "report_style.py must exist"
+    tree = ast.parse(src_path.read_text(encoding="utf-8"), filename=str(src_path))
+    allowed = set(sys.stdlib_module_names) - {"logging"}
+    imported_roots: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[0]
+                imported_roots.add(root)
+                assert root in allowed, f"forbidden import in report_style.py: {alias.name}"
+        elif isinstance(node, ast.ImportFrom):
+            assert node.level == 0, f"relative import forbidden in report_style.py (level={node.level})"
+            assert node.module, "empty ImportFrom module forbidden"
+            root = node.module.split(".")[0]
+            imported_roots.add(root)
+            assert root in allowed, f"forbidden from-import in report_style.py: {node.module}"
+    for forbidden in ("logging", "textual", "rich", "s19_app"):
+        assert forbidden not in imported_roots
+
+
+def test_r_rpt_theme_2_calm_dark_screen_and_print_paper_light() -> None:
+    """R-RPT-THEME.2: default HTML emits Calm Dark screen + Paper Light print CSS."""
+    import re
+    from s19_app.tui.services import report_style as rs
+
+    doc = rs.render_html_document(title="A2B Report", body_html="<p>Ready.</p>")
+    assert doc.startswith("<!DOCTYPE html>")
+    assert "<script" not in doc.lower()
+    assert "http://" not in doc.lower()
+    assert "https://" not in doc.lower()
+    assert "xmlns=" not in doc.lower()
+    assert re.search(r"\bon[a-z]+\s*=", doc, re.I) is None
+
+    style = doc.split("<style>", 1)[1].split("</style>", 1)[0]
+    screen_css, print_css = style.split("@media print", 1)
+    for token in ("#0a0e1b", "#0f1525", "#e9e9e9", "#91abec", "color-scheme: dark"):
+        assert token in screen_css, f"missing Calm Dark token {token} in screen CSS"
+    for ptoken in (
+        "color-scheme: light",
+        "#ffffff",
+        "#0f172a",
+        "#0f766e",
+        "#b45309",
+        "#b91c1c",
+        "#1d4ed8",
+        "print-color-adjust: exact",
+    ):
+        assert ptoken in print_css, f"missing Paper Light print token {ptoken}"
+
+
+def test_r_rpt_theme_3_light_default_screen_paper_light() -> None:
+    """R-RPT-THEME.3: light_default=True emits Paper Light root tokens outside @media print."""
+    from s19_app.tui.services import report_style as rs
+
+    dark_doc = rs.render_html_document(title="Dark", body_html="<p>Dark.</p>", light_default=False)
+    light_doc = rs.render_html_document(title="Light", body_html="<p>Light.</p>", light_default=True)
+    assert "<script" not in light_doc.lower()
+
+    dark_screen = dark_doc.split("<style>", 1)[1].split("@media print", 1)[0]
+    light_screen, light_print = light_doc.split("<style>", 1)[1].split("@media print", 1)
+
+    assert "color-scheme: light" not in dark_screen
+    assert "color-scheme: light" in light_screen
+    assert "--bg: #ffffff" in light_screen
+    assert "--text: #0f172a" in light_screen
+    # Light root block must cascade AFTER Calm Dark :root tokens
+    assert light_screen.index("--bg: #0a0e1b") < light_screen.index("--bg: #ffffff")
+    assert "print-color-adjust: exact" in light_print
+
+
+def test_r_rpt_theme_4_canonical_utc_timestamp() -> None:
+    """R-RPT-THEME.4: format_report_utc normalizes aware, naive, and None timestamps."""
+    import re
+    from datetime import datetime, timedelta, timezone
+    from s19_app.tui.services import report_style as rs
+
+    assert rs.REPORT_BODY_UTC_FORMAT == "%Y-%m-%d %H:%M:%S UTC"
+    aware_neg = datetime(2026, 12, 15, 6, 42, 8, tzinfo=timezone(timedelta(hours=-5)))
+    assert rs.format_report_utc(aware_neg) == "2026-12-15 11:42:08 UTC"
+    aware_utc = datetime(2026, 12, 15, 11, 42, 8, tzinfo=timezone.utc)
+    assert rs.format_report_utc(aware_utc) == "2026-12-15 11:42:08 UTC"
+    naive = datetime(2026, 12, 15, 11, 42, 8)
+    assert rs.format_report_utc(naive) == "2026-12-15 11:42:08 UTC"
+    now_str = rs.format_report_utc(None)
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC", now_str)
+
+
+def test_r_rpt_theme_5_escape_html_and_limits() -> None:
+    """R-RPT-THEME.5: escape_html scrubs XSS, control/surrogate categories, and limits."""
+    from s19_app.tui.services import report_style as rs
+
+    assert rs.escape_html(None) == ""
+    assert rs.escape_html("<script>alert('x')</script>") == (
+        "&lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;"
+    )
+    assert rs.escape_html('a"b&c') == "a&quot;b&amp;c"
+    assert rs.escape_html("a\r\nb\tc") == "a  b c"
+    # Dropped categories Cc, Cf (RLO), Cs (lone surrogate), Zl, Zp -> U+FFFD
+    scrubbed = rs.escape_html("x\x00\u202e\ud800\u2028\u2029y")
+    assert scrubbed == "x\ufffd\ufffd\ufffd\ufffd\ufffdy"
+    # preserve_newlines keeps \n and \t while still replacing other Cc like \x07
+    multi = rs.escape_html("line1\r\n\tline2\x07end", preserve_newlines=True)
+    assert multi == "line1\n\tline2\ufffdend"
+    # Limits: positive truncates to limit + "...", non-positive returns ""
+    assert rs.escape_html("abcdef", limit=3) == "abc..."
+    assert rs.escape_html("abc", limit=3) == "abc"
+    assert rs.escape_html("abc", limit=0) == ""
+    assert rs.escape_html("abc", limit=-5) == ""
+    # Huge input with small limit remains bounded and fast
+    huge = ("a" * 200_000) + "<script>"
+    assert rs.escape_html(huge, limit=10) == ("a" * 10) + "..."
+
+
+def test_r_rpt_theme_5_sanitize_extra_css_blocks_breakout_and_urls() -> None:
+    """R-RPT-THEME.5: sanitize_extra_css neutralizes nested style breakouts and external CSS."""
+    from s19_app.tui.services import report_style as rs
+
+    hostile = (
+        "</st</styleyle><script>alert(1)</script>\n"
+        "</STYLE\t><img src=x onerror=1>\n"
+        "@import url(https://evil.test/a.css);\n"
+        "body { background: url('http://evil.test/b.png'); width: expression(alert(1)); }\n"
+        "/* protocol relative */ .x { content: '//evil.test/c'; }\n"
+        ".ok-parent > .ok-child { color: var(--ok); }\n"
+    )
+    safe = rs.sanitize_extra_css(hostile)
+    low = safe.lower()
+    assert "</style" not in low
+    assert "<script" not in low
+    assert "<" not in safe
+    assert "@import" not in low
+    assert "url(" not in low
+    assert "expression(" not in low
+    assert "http://" not in low
+    assert "https://" not in low
+    assert "//" not in low
+    # Valid child combinator '>' survives
+    assert ".ok-parent > .ok-child" in safe
+
+    doc = rs.render_html_document(title="T", body_html="<p>Ok.</p>", extra_css=hostile)
+    assert doc.lower().count("</style>") == 1
+    assert "<script" not in doc.lower()
+    assert "http://" not in doc.lower()
+    assert "https://" not in doc.lower()
+
+
+def test_r_rpt_theme_6_chrome_builders_escape_and_normalize() -> None:
+    """R-RPT-THEME.6: header, TOC, KPI, pill, callout, and footer escape and validate."""
+    from s19_app.tui.services import report_style as rs
+
+    hdr = rs.render_report_header(
+        eyebrow="<eb>",
+        title="Title & <script>",
+        meta_items=[("File", 'a"b<c>')],
+        stamp_text="OK <1>",
+        stamp_tone='err" onclick="alert(1)',
+    )
+    assert "&lt;eb&gt;" in hdr
+    assert "Title &amp; &lt;script&gt;" in hdr
+    assert "a&quot;b&lt;c&gt;" in hdr
+    assert "stamp-neutral" in hdr
+    assert "onclick" not in hdr
+
+    assert rs.render_toc([]) == ""
+    toc = rs.render_toc(
+        [("runs", "Diff Runs"), ("javascript:alert(1)", "<b>Bad</b>"), ("123", "Num")],
+        label="Jump <here>",
+    )
+    assert 'href="#runs"' in toc
+    assert 'href="#sec-javascript-alert-1"' in toc
+    assert 'href="#sec-123"' in toc
+    assert "&lt;b&gt;Bad&lt;/b&gt;" in toc
+    assert "Jump &lt;here&gt;" in toc
+
+    assert rs.render_kpi_strip([]) == ""
+    kpi = rs.render_kpi_strip([
+        rs.KpiCard("Changed", "25 B", "5 runs", "warn"),
+        rs.KpiCard("<Bad>", "1", "", "bogus-tone"),
+    ])
+    assert "kpi-warn" in kpi
+    assert "kpi-neutral" in kpi
+    assert "&lt;Bad&gt;" in kpi
+
+    assert rs.render_pill("PASS", "ok", glyph="✓") == '<span class="pill pill-ok">✓ PASS</span>'
+    bad_pill = rs.render_pill("<b>X</b>", "not-a-tone", glyph="<")
+    assert "pill-neutral" in bad_pill
+    assert "&lt;b&gt;X&lt;/b&gt;" in bad_pill
+
+    co = rs.render_callout("Refusals <1>", "<p>None.</p>", tone="not-valid")
+    assert "callout-info" in co
+    assert "Refusals &lt;1&gt;" in co
+
+    assert rs.render_footer([]) == ""
+    ft = rs.render_footer(["s19_app", "2026-12-15 11:42:08 UTC", "<end>"])
+    assert "<footer class=\"report-footer\">" in ft
+    assert "&lt;end&gt;" in ft
+
+
+def test_r_rpt_theme_7_stacked_bar_svg_and_edge_cases() -> None:
+    """R-RPT-THEME.7: stacked SVG bar escapes labels, whitelists classes, handles 0/NaN."""
+    from s19_app.tui.services import report_style as rs
+
+    html_bar = rs.render_stacked_bar_svg(
+        [
+            rs.BarSegment("A2L", 24, "svg-a2l"),
+            rs.BarSegment("MAC", 6, "svg-mac"),
+            rs.BarSegment("<Bad>", 0, 'svg-ok" onload="alert(1)'),
+        ],
+        total_label="30 B <all>",
+        aria_label="Coverage <bar>",
+    )
+    assert "<svg " in html_bar
+    assert "xmlns=" not in html_bar.lower()
+    assert "onload" not in html_bar.lower()
+    assert 'class="svg-a2l"' in html_bar
+    assert 'class="svg-mac"' in html_bar
+    assert "&lt;Bad&gt;" in html_bar
+    assert "30 B &lt;all&gt;" in html_bar
+    assert "Coverage &lt;bar&gt;" in html_bar
+
+    zero_bar = rs.render_stacked_bar_svg(
+        [rs.BarSegment("Empty", 0, "svg-ok"), rs.BarSegment("Neg", -10, "svg-err")],
+        total_label="0 B",
+    )
+    assert "svg-track" in zero_bar
+    assert "NaN" not in zero_bar
+
+
+def test_r_rpt_theme_7_limit_gauge_svg_overflow_and_edges() -> None:
+    """R-RPT-THEME.7: limit gauge shows overflow cues, single-value mode, and guards huge/NaN."""
+    from s19_app.tui.services import report_style as rs
+
+    over_hi = rs.render_limit_gauge_svg(
+        lo=0.0, hi=100.0, val_a=40.0, val_b=120.0, unit="Nm", symbol="T_ENG<1>"
+    )
+    assert 'aria-label="Limit gauge for T_ENG&lt;1&gt;"' in over_hi
+    assert '<circle class="svg-dot-err"' in over_hi
+    assert '<circle class="svg-dot-ok"' not in over_hi
+    assert "&gt;" in over_hi
+    assert "xmlns=" not in over_hi.lower()
+    assert "NaN" not in over_hi
+
+    over_lo = rs.render_limit_gauge_svg(
+        lo=0.0, hi=100.0, val_a=None, val_b=-10.0, ext_lo=-20.0, ext_hi=120.0, symbol="P_MIN"
+    )
+    assert '<circle class="svg-dot-err"' in over_lo
+    assert "&lt;" in over_lo
+    assert "svg-rail-ext" in over_lo
+
+    in_range_single = rs.render_limit_gauge_svg(
+        lo=0.0, hi=100.0, val_a=None, val_b=50.0, symbol="CDFX_SINGLE"
+    )
+    assert "svg-dot-ok" in in_range_single
+    assert "svg-span" not in in_range_single
+
+    # Huge finite span where hi - lo overflows float64
+    huge = rs.render_limit_gauge_svg(
+        lo=-1e308, hi=1e308, val_a=0.0, val_b=1e308, symbol="F64_SPAN"
+    )
+    assert "<svg " in huge
+    assert "NaN" not in huge
+    assert "inf" not in huge.lower()
+
+    # Equal / inverted / non-finite limits or both values missing -> neutral span
+    for bad in (
+        rs.render_limit_gauge_svg(lo=10.0, hi=10.0, val_a=10.0, val_b=10.0),
+        rs.render_limit_gauge_svg(lo=20.0, hi=10.0, val_a=15.0, val_b=15.0),
+        rs.render_limit_gauge_svg(lo=float("nan"), hi=100.0, val_a=1.0, val_b=2.0),
+        rs.render_limit_gauge_svg(lo=0.0, hi=100.0, val_a=None, val_b=float("nan")),
+        rs.render_limit_gauge_svg(lo=None, hi=None, val_a=1.0, val_b=2.0),
+    ):
+        assert "<svg" not in bad
+        assert "NaN" not in bad
+
+
+def test_r_rpt_theme_8_diverging_heatmap_and_edge_cases() -> None:
+    """R-RPT-THEME.8: diverging heatmap classifies deltas symmetrically and preserves values."""
+    from s19_app.tui.services import report_style as rs
+
+    assert rs.render_diverging_heatmap(title="Empty", values=[], deltas=[]) == ""
+
+    hm = rs.render_diverging_heatmap(
+        title="Torque <Map>",
+        subtitle="Sub <1>",
+        x_headers=["1000", "<2000>"],
+        y_headers=["20%"],
+        values=[[10.0, 20.0, 30.0], [40.0, 50.0]],
+        deltas=[[-10.0, -2.0, 0.0], [3.0, 10.0]],
+        unit="Nm",
+    )
+    assert 'class="hm-card"' in hm
+    assert '<table class="hm-tbl">' in hm
+    assert "Torque &lt;Map&gt;" in hm
+    assert "&lt;2000&gt;" in hm
+    # Short headers synthesized cleanly
+    assert "X2" in hm
+    assert "Y1" in hm
+    for cls in ("hm-neg2", "hm-neg1", "hm-zero", "hm-pos1", "hm-pos2"):
+        assert cls in hm
+
+    # CDFX no-baseline mode: finite value with None or NaN delta keeps value in hm-zero
+    no_base = rs.render_diverging_heatmap(
+        title="CDFX Map",
+        x_headers=["X0", "X1"],
+        y_headers=["Y0"],
+        values=[[42.5, float("nan")]],
+        deltas=[[None, float("nan")]],
+    )
+    assert "42.5" in no_base
+    assert "hm-zero" in no_base
+    assert "NaN" not in no_base
+
+
+def test_r_rpt_theme_9_details_and_css_status_filter() -> None:
+    """R-RPT-THEME.9: details cards and zero-JS CSS filters preserve underscores and print layout."""
+    from s19_app.tui.services import report_style as rs
+
+    open_card = rs.render_details_card(
+        summary_html="<span>Blocked item</span>",
+        body_html="<p>Reason.</p>",
+        tone="err",
+        open_by_default=True,
+        status_attr="parse_error",
+    )
+    closed_card = rs.render_details_card(
+        summary_html="<span>Ready item</span>",
+        body_html="<p>Ok.</p>",
+        tone="ok",
+        open_by_default=False,
+        status_attr="ready",
+    )
+    assert '<details class="item-card card-err" open data-status="parse_error">' in open_card
+    assert '<details class="item-card card-ok" data-status="ready">' in closed_card
+    assert " open" not in closed_card.split(">", 1)[0]
+
+    css_empty, html_empty = rs.render_status_filter(
+        group_id="mac", options=[], items_html="<p>Keep</p>"
+    )
+    assert css_empty == ""
+    assert html_empty == "<p>Keep</p>"
+
+    flt_css, flt_html = rs.render_status_filter(
+        group_id="mac_1",
+        options=[
+            rs.FilterOption("all", "All", 3, True, ()),
+            rs.FilterOption("err!", "Parse <Err>", 1, False, ("parse_error",)),
+            rs.FilterOption("err?", "Alias Err", 1, False, ("alias_changed",)),
+        ],
+        items_html=open_card + closed_card,
+        label="Filter <Rows>",
+    )
+    assert "<script" not in (flt_css + flt_html).lower()
+    assert 'class="filter-group"' in flt_html
+    assert 'class="filter-items"' in flt_html
+    assert "Filter &lt;Rows&gt;" in flt_html
+    assert "Parse &lt;Err&gt;" in flt_html
+    # Collision disambiguation: err! -> err, err? -> err-2
+    assert 'id="flt-mac-1-err"' in flt_html
+    assert 'id="flt-mac-1-err-2"' in flt_html
+    # Underscore status tokens survive in CSS selectors
+    assert '[data-status="parse_error"]' in flt_css
+    assert '[data-status="alias_changed"]' in flt_css
+    # Print rules restore native table-row and details display types
+    assert "@media print" in flt_css
+    assert "tr[data-status]" in flt_css
+    assert "table-row !important" in flt_css
+    assert "details[data-status]" in flt_css
+
+
+def test_r_rpt_theme_10_hue_census_excludes_new_browser_hexes() -> None:
+    """R-RPT-THEME.10: every hex literal in report_style.py passes the hue census."""
+    from tests.test_tui_patch_json import test_tc079_5c_hue_census_is_complete
+    from s19_app.tui.services import report_style as rs
+
+    assert rs.REPORT_BASE_CSS
+    test_tc079_5c_hue_census_is_complete()
+
+
+def test_r_rpt_theme_11_css_byte_budgets_and_lf_only() -> None:
+    """R-RPT-THEME.11: CSS stylesheets stay under UTF-8 ceilings with LF-only newlines."""
+    from s19_app.tui.services import report_style as rs
+
+    min_bytes = len(rs.REPORT_MINIMAL_CSS.encode("utf-8"))
+    base_bytes = len(rs.REPORT_BASE_CSS.encode("utf-8"))
+    assert 0 < min_bytes <= 4096, f"REPORT_MINIMAL_CSS too large: {min_bytes} B"
+    assert 0 < base_bytes <= 14336, f"REPORT_BASE_CSS too large: {base_bytes} B"
+    assert "\r" not in rs.REPORT_MINIMAL_CSS
+    assert "\r" not in rs.REPORT_BASE_CSS
+    assert "\r" not in rs.REPORT_LIGHT_ROOT_CSS
+
+    compact_doc = rs.render_html_document(
+        title="Flow", body_html="<p>Ok.</p>", compact_css=True
+    )
+    assert "\r" not in compact_doc
+    compact_style = compact_doc.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert len(compact_style.encode("utf-8")) <= 4096
+    for required in ("#0a0e1b", "@media print", "#ffffff", "#0f172a", ".pill-ok", ".callout-err", ".report-header"):
+        assert required in compact_style, f"compact CSS missing {required}"
+

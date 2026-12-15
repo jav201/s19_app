@@ -1,0 +1,72 @@
+FFFFFFFFFFFFF                                                            [100%]
+=================================== FAILURES ===================================
+____________ test_r_rpt_theme_1_pure_stdlib_leaf_no_logging_or_tui _____________
+tests/test_report_markup_safety.py:680: in test_r_rpt_theme_1_pure_stdlib_leaf_no_logging_or_tui
+    assert src_path.is_file(), "report_style.py must exist"
+E   AssertionError: report_style.py must exist
+E   assert False
+E    +  where False = is_file()
+E    +    where is_file = PosixPath('~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/report_style.py').is_file
+__________ test_r_rpt_theme_2_calm_dark_screen_and_print_paper_light ___________
+tests/test_report_markup_safety.py:703: in test_r_rpt_theme_2_calm_dark_screen_and_print_paper_light
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+_____________ test_r_rpt_theme_3_light_default_screen_paper_light ______________
+tests/test_report_markup_safety.py:732: in test_r_rpt_theme_3_light_default_screen_paper_light
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+__________________ test_r_rpt_theme_4_canonical_utc_timestamp __________________
+tests/test_report_markup_safety.py:754: in test_r_rpt_theme_4_canonical_utc_timestamp
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+__________________ test_r_rpt_theme_5_escape_html_and_limits ___________________
+tests/test_report_markup_safety.py:769: in test_r_rpt_theme_5_escape_html_and_limits
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+________ test_r_rpt_theme_5_sanitize_extra_css_blocks_breakout_and_urls ________
+tests/test_report_markup_safety.py:795: in test_r_rpt_theme_5_sanitize_extra_css_blocks_breakout_and_urls
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+___________ test_r_rpt_theme_6_chrome_builders_escape_and_normalize ____________
+tests/test_report_markup_safety.py:828: in test_r_rpt_theme_6_chrome_builders_escape_and_normalize
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+______________ test_r_rpt_theme_7_stacked_bar_svg_and_edge_cases _______________
+tests/test_report_markup_safety.py:880: in test_r_rpt_theme_7_stacked_bar_svg_and_edge_cases
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+____________ test_r_rpt_theme_7_limit_gauge_svg_overflow_and_edges _____________
+tests/test_report_markup_safety.py:910: in test_r_rpt_theme_7_limit_gauge_svg_overflow_and_edges
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+_____________ test_r_rpt_theme_8_diverging_heatmap_and_edge_cases ______________
+tests/test_report_markup_safety.py:956: in test_r_rpt_theme_8_diverging_heatmap_and_edge_cases
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+_______________ test_r_rpt_theme_9_details_and_css_status_filter _______________
+tests/test_report_markup_safety.py:994: in test_r_rpt_theme_9_details_and_css_status_filter
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+__________ test_r_rpt_theme_10_hue_census_excludes_new_browser_hexes ___________
+tests/test_report_markup_safety.py:1051: in test_r_rpt_theme_10_hue_census_excludes_new_browser_hexes
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+_______________ test_r_rpt_theme_11_css_byte_budgets_and_lf_only _______________
+tests/test_report_markup_safety.py:1059: in test_r_rpt_theme_11_css_byte_budgets_and_lf_only
+    from s19_app.tui.services import report_style as rs
+E   ImportError: cannot import name 'report_style' from 's19_app.tui.services' (~/Github/_parallel/s19-reports-calm-dark/s19_app/tui/services/__init__.py)
+=========================== short test summary info ============================
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_1_pure_stdlib_leaf_no_logging_or_tui
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_2_calm_dark_screen_and_print_paper_light
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_3_light_default_screen_paper_light
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_4_canonical_utc_timestamp
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_5_escape_html_and_limits
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_5_sanitize_extra_css_blocks_breakout_and_urls
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_6_chrome_builders_escape_and_normalize
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_7_stacked_bar_svg_and_edge_cases
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_7_limit_gauge_svg_overflow_and_edges
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_8_diverging_heatmap_and_edge_cases
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_9_details_and_css_status_filter
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_10_hue_census_excludes_new_browser_hexes
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_11_css_byte_budgets_and_lf_only
+13 failed, 166 deselected in 0.40s
