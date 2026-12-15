@@ -51,8 +51,8 @@ PatchEditorPanel._is_panel_active
 req: R-PE-V2.24, R-PE-V2.25, R-PE-V2.29
 in: None
 out: bool active
-func: C-7 pure widget visibility check using ZERO `self.app` access: returns True only when `self.is_attached`, `self.screen.is_current`, `self.region.area > 0`, and no ancestor in `self.ancestors_with_self` has class `"hidden"` or `display is False`; prevents hidden-panel focus steals and inactive shortcut leaks
-examples: (T-9) Workspace active (`#screen_patch` hidden) -> `False`
+func: C-7 pure widget visibility check using ZERO `self.app` access: returns True only when `self.is_attached`, `self.screen.is_active` (False whenever any `ModalScreen` is stacked above the default screen), `self.region.area > 0`, and no ancestor in `self.ancestors_with_self` has class `"hidden"` or `display is False`; prevents hidden-panel and behind-modal focus steals and inactive shortcut leaks
+examples: (T-9) Workspace active (`#screen_patch` hidden) or `WindowHelpScreen` modal stacked -> `False`
 examples: (T-10) Patch Editor active and visible -> `True`
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
 
@@ -60,7 +60,7 @@ PatchEditorPanel.primary_focus_target
 req: R-PE-V2.23, R-PE-V2.26
 in: None
 out: Widget target
-func: deterministic active-target focus resolver checking `_raw_target_override` BEFORE `_sheet.rows`: (1) when `self._raw_target_override` is True, returns `#patch_raw_addr_input` if mounted/visible/focusable, else `#patch_entry_address_input` if mounted/visible/focusable; (2) else when `self._sheet.rows` is non-empty and `#patch_sheet_body` is mounted/visible/focusable, returns `#patch_sheet_body`; (3) else if `#patch_raw_addr_input` is mounted/visible/focusable (inc-3 automatic no-A2L raw mode), returns it; (4) else returns `self`
+func: deterministic active-target focus resolver checking `_raw_target_override` BEFORE `_sheet.rows` via direct `self.query(...)` calls (preserving `R-PE.114` AST builder census): (1) when `self._raw_target_override` is True, returns `#patch_raw_addr_input` if mounted/visible/focusable, else `#patch_entry_address_input` if mounted/visible/focusable; (2) else when `self._sheet.rows` is non-empty and `#patch_sheet_body` is mounted/visible/focusable, returns `#patch_sheet_body`; (3) else if `#patch_raw_addr_input` is mounted/visible/focusable (inc-3 automatic no-A2L raw mode), returns it; (4) else returns `self`
 examples: (T-11) `_raw_target_override=True` with A2L rows loaded -> `#patch_entry_address_input`
 examples: (T-12) A2L rows loaded, no raw override -> `#patch_sheet_body`
 examples: (T-13) empty startup state -> `#patch_editor_panel`
@@ -167,19 +167,19 @@ func: extension hook invoked by `action_toggle_raw_target` with `switch_tab=True
 examples: (T-30) `_sync_raw_target_mode(switch_tab=True)` with override True -> Inspector tab active; `switch_tab=False` -> current tab preserved
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
 
-ActionsMixin.request_action
-req: R-PE-V2.28
-in: str action
+ActionsMixin._reset_saveback_if_still_open
+req: R-PE-V2.25
+in: None
 out: None
-func: existing action dispatcher updated to clear `_applied_in_ram = False`, `_written_to_disk = False`, and call `refresh_lifecycle_stepper()` ONLY when `action in ("add_entry", "edit_entry", "remove_entry")` so non-mutating actions (`validate_doc`, `save_doc`, `refresh_doc`, `run_checks`) never drop Stage 3 or Stage 4
-examples: (T-31) `request_action("validate_doc")` while Stage 3 -> Stage 3 unchanged; `request_action("add_entry")` while Stage 4 -> Stage 2
+func: post-refresh recovery callback that clears `self._saveback_submitted = False` when `#patch_saveback_row` remained visible after a confirm attempt (for example when `S19TuiApp._refuse_if_busy()` declined the first click without closing the prompt), preventing permanent save-back lockout while keeping same-turn duplicate bursts deduplicated
+examples: (T-31) prompt remains visible after busy refusal -> next refresh clears `_saveback_submitted` so subsequent `Alt+W` / `Enter` succeeds
 module: s19_app/tui/screens_directionb/patch_editor/actions.py
 
 ActionsMixin._confirm_saveback
 req: R-PE-V2.24, R-PE-V2.25, R-PE-V2.27
 in: None
 out: bool posted
-func: single idempotent helper shared by `#patch_saveback_confirm_button`, `Alt+W`, and `Enter` in `#patch_saveback_name_input`; checks `#patch_saveback_row` is visible and `not self._saveback_submitted`, sets `self._saveback_submitted = True`, posts `self.SaveBackDecision(name, bytes_per_line=self._saveback_width, output_format=self._saveback_format)`, and returns True (returns False with zero messages on duplicate or hidden invocations)
+func: single idempotent helper shared by `#patch_saveback_confirm_button`, `Alt+W`, and `Enter` in `#patch_saveback_name_input`; checks `#patch_saveback_row` is visible and `not self._saveback_submitted`, sets `self._saveback_submitted = True`, posts `self.SaveBackDecision(name, bytes_per_line=self._saveback_width, output_format=self._saveback_format)`, schedules `call_after_refresh(self._reset_saveback_if_still_open)` for busy-refusal recovery, and returns True (returns False with zero messages on duplicate or hidden invocations)
 examples: (T-32) first call while prompt visible -> posts `SaveBackDecision` and returns True; rapid second call before hide -> returns False, 0 duplicate writes
 module: s19_app/tui/screens_directionb/patch_editor/actions.py
 
@@ -245,16 +245,10 @@ PatchEditorPanel.compose ──▶ ActionsMixin._compose_doc_controls
 when: panel mounts the Commit Pipeline Bar and export dock
 PatchEditorPanel.action_pipeline_validate ──▶ PatchEditorPanel._is_panel_active
 when: Alt+V checks active panel visibility before dispatch
-PatchEditorPanel.action_pipeline_validate ──▶ ActionsMixin.request_action
-when: Alt+V dispatches validate_doc
 PatchEditorPanel.action_pipeline_apply ──▶ PatchEditorPanel._is_panel_active
 when: Alt+A checks active panel visibility before dispatch
-PatchEditorPanel.action_pipeline_apply ──▶ ActionsMixin.request_action
-when: Alt+A dispatches apply_doc
 PatchEditorPanel.action_pipeline_save ──▶ PatchEditorPanel._is_panel_active
 when: Alt+J checks active panel visibility before dispatch
-PatchEditorPanel.action_pipeline_save ──▶ ActionsMixin.request_action
-when: Alt+J dispatches save_doc
 PatchEditorPanel.action_pipeline_write ──▶ PatchEditorPanel._is_panel_active
 when: Alt+W checks active panel visibility before dispatch
 PatchEditorPanel.action_pipeline_write ──▶ ActionsMixin._confirm_saveback
@@ -263,8 +257,8 @@ PatchEditorPanel.action_toggle_raw_target ──▶ PatchEditorPanel._is_panel_a
 when: Alt+R checks active panel visibility before toggle
 PatchEditorPanel.action_toggle_raw_target ──▶ PatchEditorPanel._sync_raw_target_mode
 when: Alt+R switches raw target mode with switch_tab=True
-ActionsMixin.on_input_submitted ──▶ ActionsMixin.request_action
-when: Enter in Inspector bytes or string input submits add_entry
+ActionsMixin._confirm_saveback ──▶ ActionsMixin._reset_saveback_if_still_open
+when: post-refresh recovery re-arms save-back if prompt stayed visible after busy refusal
 ActionsMixin.on_input_submitted ──▶ ActionsMixin._confirm_saveback
 when: Enter in visible save-back filename input confirms save-back
 ActionsMixin.show_save_prompt ──▶ PatchEditorPanel._is_panel_active

@@ -14,3 +14,10 @@ Independent E3 design and security review identified 10 `design-gap` findings (4
 | F-8 | E3 | MINOR | fixed | `graph.md` preamble; `s19_app/tui/styles.tcss` |
 | F-9 | E3 | MINOR | fixed | `s19_app/tui/screens_directionb/patch_editor/panel.py` PatchEditorPanel class defaults, _lifecycle_stage |
 | F-10 | E3 | MINOR | fixed | `01-requirements.md` R-PE-V2.28; `s19_app/tui/screens_directionb/patch_editor/panel.py` PatchEditorPanel.refresh_lifecycle_stepper (`WT_NARROW_GLYPHS` done/active/future glyphs) |
+| F-11 | E5 | BLOCKER | fixed | `s19_app/tui/screens_directionb/patch_editor/panel.py` PatchEditorPanel._show_tab (safe no-op on unknown chip_id, zero selector interpolation) |
+| F-12 | E5 | BLOCKER | fixed | `s19_app/tui/screens_directionb/patch_editor/panel.py` PatchEditorPanel.primary_focus_target (direct `self.query(...)` calls preserving R-PE.114 AST census) |
+| F-13 | E5 | MAJOR | fixed | `01-requirements.md` R-PE-V2.25; `graph.md`; `s19_app/tui/screens_directionb/patch_editor/actions.py` ActionsMixin._confirm_saveback, _reset_saveback_if_still_open (busy-refusal recovery) |
+| F-14 | E5 | MAJOR | fixed | `s19_app/tui/screens_directionb/patch_editor/panel.py` PatchEditorPanel._is_panel_active (`self.screen.is_active` instead of `is_current` behind modals) |
+| F-15 | E5 | MAJOR | fixed | `s19_app/tui/screens_directionb/patch_editor/actions.py` ActionsMixin.request_action (removed eager stage clear on failed edits; committed changes reset via `hide_save_prompt`/`refresh_entries`) |
+| F-16 | E5 | MINOR | fixed | `tests/test_patch_v2_workbench.py` (`test_r_pe_v2_24`, `25`, `28`, `29` strengthened to genuinely `full` incl. real Alt+W, modal/hidden `_is_panel_active` kill, compact stepper & NO_COLOR, painted unclipped hints) |
+| F-17 | E5 | MINOR | fixed | `.dev-flow/2026-12-15-calibration-multibyte-ux/inc-2/evidence/{suite_runner.py,e5-guards.txt}` (added `test_batch_d_inc2_hardening.py` and `test_b97_patch_editor.py` to regression and E5 guards) |

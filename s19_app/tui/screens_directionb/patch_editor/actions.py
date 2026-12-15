@@ -47,11 +47,11 @@ class ActionsMixin:
         """
         if action in ("add_entry", "edit_entry", "remove_entry"):
             # w1 (LLR-005.1 writer census): entries-table edit → dirty.
+            # Lifecycle stage resets only on committed document changes via
+            # hide_save_prompt() / refresh_entries() so failed edits never
+            # desync an open save-back prompt (E5 F-15).
             self._dirty = True
-            self._applied_in_ram = False
-            self._written_to_disk = False
             self._refresh_dirty_indicator()
-            self.refresh_lifecycle_stepper()
         self.post_message(
             self.ActionRequested(
                 action=action,
@@ -71,8 +71,14 @@ class ActionsMixin:
             )
         )
 
+    def _reset_saveback_if_still_open(self) -> None:
+        """Re-arm save-back confirmation if the prompt stayed open after a busy refusal (F-13)."""
+        rows = self.query("#patch_saveback_row") if self.is_mounted else ()
+        if rows and not rows.first().has_class("hidden"):
+            self._saveback_submitted = False
+
     def _confirm_saveback(self) -> bool:
-        """Idempotent single-shot save-back confirmation shared by button, Alt+W, and Enter (F-7)."""
+        """Idempotent single-shot save-back confirmation with post-refresh busy recovery (F-7, F-13)."""
         rows = self.query("#patch_saveback_row")
         if not rows or rows.first().has_class("hidden") or self._saveback_submitted:
             return False
@@ -84,6 +90,8 @@ class ActionsMixin:
                 output_format=self._saveback_format,
             )
         )
+        if self.is_mounted:
+            self.call_after_refresh(self._reset_saveback_if_still_open)
         return True
 
     def on_input_submitted(self, event: Input.Submitted) -> None:

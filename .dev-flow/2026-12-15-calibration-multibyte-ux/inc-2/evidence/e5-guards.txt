@@ -19,3 +19,12 @@ bringing up nodes...
 ........................................................................ [ 89%]
 ............................................                             [100%]
 404 passed in 251.82s (0:04:11)
+=== E5 post-fix verification (F-11..F-17) ===
+tui_lint: 0 error(s), 0 warning(s) · files 4 · rules 18: inspected 13 · none present 5 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-CSS-04, TUI-PY-01, TUI-PY-03, TUI-PY-05, TUI-PY-08
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 92%]
+......                                                                   [100%]
+78 passed in 129.74s (0:02:09)

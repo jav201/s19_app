@@ -1036,8 +1036,11 @@ def test_r_pe_v2_23_direct_focus_landing_and_post_load_rehome(tmp_path: Path) ->
 
 
 def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> None:
-    """R-PE-V2.24: Alt+V/A/W/J/R are strictly panel-local, show hints beside shipped button labels,
-    preserve user tab on non-toggle refresh, and do nothing while Patch Editor is hidden."""
+    """R-PE-V2.24: Alt+V/A/W/J/R are strictly panel-local, show hints unclipped beside shipped labels,
+    preserve user tab on non-toggle refresh, and stay inert while Patch Editor is hidden or behind a modal."""
+    from tests.b97_probes import painted_rows
+    from s19_app.tui.window_help import WindowHelpScreen
+
     s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
 
     # Global S19TuiApp.BINDINGS must remain free of new panel-local Alt shortcuts
@@ -1049,22 +1052,36 @@ def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> 
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(118, 34)) as pilot:
             await _load_inc2_session(app, pilot, s19_path, a2l_path)
-            # Hidden-panel negative control (F-1): on Workspace, Alt+V/A/W/J/R must not fire patch actions
+            # Hidden-panel negative control (F-1 / F-16): both keypresses AND direct action calls must stay inert
             panel = app.query_one("#patch_editor_panel")
             ws_val_before = sum(1 for ln in app.log_lines if ln.startswith(("Validate:", "Apply:", "Saved")))
             for k in ("alt+v", "alt+a", "alt+w", "alt+j", "alt+r"):
                 await pilot.press(k)
                 await pilot.pause(0.02)
+            panel.action_pipeline_validate()
+            panel.action_toggle_raw_target()
+            await pilot.pause(0.02)
             ws_val_after = sum(1 for ln in app.log_lines if ln.startswith(("Validate:", "Apply:", "Saved")))
             ws_patch_logs = [] if ws_val_after == ws_val_before else list(app.log_lines)[-3:]
             ws_raw_override = panel._raw_target_override
+            ws_panel_active = panel._is_panel_active()
 
             # Activate Patch Editor
             await pilot.press("6")
             for _ in range(8):
                 await pilot.pause(0.02)
 
-            # Shipped button labels preserved (F-2) + hints rendered in #patch_pipeline_hints
+            # Modal-stacked negative control (F-14): behind WindowHelpScreen, _is_panel_active() must be False
+            app.push_screen(WindowHelpScreen("patch"))
+            await pilot.pause(0.04)
+            modal_panel_active = panel._is_panel_active()
+            panel.action_toggle_raw_target()
+            await pilot.pause(0.02)
+            modal_raw_override = panel._raw_target_override
+            app.pop_screen()
+            await pilot.pause(0.04)
+
+            # Shipped button labels preserved (F-2) + painted hints unclipped (F-16)
             btn_labels = {
                 bid: str(panel.query_one(f"#{bid}", Button).label)
                 for bid in (
@@ -1074,9 +1091,9 @@ def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> 
                     "patch_saveback_confirm_button",
                 )
             }
-            hints_text = str(panel.query_one("#patch_pipeline_hints", Static).render())
+            hints_painted = painted_rows(app, panel.query_one("#patch_pipeline_hints", Static))[0].strip()
 
-            # Stage one scalar row so Validate / Apply / Save have a real entry
+            # Stage one scalar row so Validate / Apply / Write / Save have a real entry
             await pilot.press("alt+p", "2", "5", "enter")
             for _ in range(8):
                 await pilot.pause(0.02)
@@ -1115,51 +1132,77 @@ def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> 
                 await pilot.pause(0.02)
             saveback_shown = not panel.query_one("#patch_saveback_row").has_class("hidden")
             tab_after_apply = panel.query_one("#patch_tab_switcher").current
+
+            # Alt+W (5th live shortcut, F-16) -> real keypress confirms Write file on disk
+            await pilot.press("alt+w")
+            for _ in range(10):
+                await pilot.pause(0.02)
+            alt_w_saved = (
+                app._change_service.last_summary is not None
+                and app._change_service.last_summary.saved_path is not None
+                and Path(app._change_service.last_summary.saved_path).exists()
+            )
             return (
                 ws_patch_logs,
                 ws_raw_override,
+                ws_panel_active,
+                modal_panel_active,
+                modal_raw_override,
                 btn_labels,
-                hints_text,
+                hints_painted,
                 val_logs,
                 len(saved_jsons),
                 raw_focused,
                 tab_after_val,
                 tab_after_apply,
                 saveback_shown,
+                alt_w_saved,
             )
 
     (
         ws_patch_logs,
         ws_raw_override,
+        ws_panel_active,
+        modal_panel_active,
+        modal_raw_override,
         btn_labels,
-        hints_text,
+        hints_painted,
         val_logs,
         saved_count,
         raw_focused,
         tab_after_val,
         tab_after_apply,
         saveback_shown,
+        alt_w_saved,
     ) = asyncio.run(_drive())
-    assert ws_patch_logs == [] and ws_raw_override is False, (ws_patch_logs, ws_raw_override)
+    assert ws_patch_logs == [] and ws_raw_override is False and ws_panel_active is False, (
+        ws_patch_logs, ws_raw_override, ws_panel_active
+    )
+    assert modal_panel_active is False and modal_raw_override is False, (modal_panel_active, modal_raw_override)
     assert btn_labels == {
         "patch_doc_validate_button": "Validate",
         "patch_doc_apply_button": "Apply loaded changes",
         "patch_doc_save_button": "Save",
         "patch_saveback_confirm_button": "Write file",
     }, btn_labels
+    assert "…" not in hints_painted, f"Pipeline hints clipped: {hints_painted!r}"
     for tok in ("Alt+V", "Alt+A", "Alt+W", "Alt+J", "Alt+R"):
-        assert tok in hints_text, f"Missing {tok} in pipeline hints: {hints_text!r}"
+        assert tok in hints_painted, f"Missing {tok} in painted pipeline hints: {hints_painted!r}"
     assert val_logs, "Alt+V did not dispatch Validate"
     assert saved_count >= 1, "Alt+J did not save JSON"
     assert raw_focused == "patch_entry_address_input", raw_focused
     assert tab_after_val == "patch_win_json", f"Alt+V yanked tab: {tab_after_val}"
     assert tab_after_apply == "patch_win_json", f"Alt+A yanked tab: {tab_after_apply}"
     assert saveback_shown is True
+    assert alt_w_saved is True, "Real pilot.press('alt+w') did not write patched file"
 
 
 def test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w(tmp_path: Path) -> None:
-    """R-PE-V2.25: Apply auto-focuses Write file on active panel only, rejects premature Alt+W,
-    and deduplicates rapid double Alt+W / Enter save-back confirmations (F-1, F-7)."""
+    """R-PE-V2.25: Apply auto-focuses Write file on active panel only (never when hidden or behind modal),
+    rejects premature Alt+W with warning, deduplicates bursts, and recovers after busy refusal (F-1, F-7, F-13, F-14)."""
+    from types import SimpleNamespace
+    from s19_app.tui.window_help import WindowHelpScreen
+
     s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
 
     async def _drive():
@@ -1176,10 +1219,21 @@ def test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w(tmp_path: Path) 
             panel.hide_save_prompt()
             await pilot.pause(0.02)
 
-            # Switch to Patch Editor and test premature Alt+W before Apply
+            # Switch to Patch Editor and verify behind-modal non-steal (F-14)
             await pilot.press("6")
             for _ in range(8):
                 await pilot.pause(0.02)
+            app.push_screen(WindowHelpScreen("patch"))
+            await pilot.pause(0.04)
+            default_focus_before_modal = getattr(app.default_screen.focused, "id", None)
+            panel.show_save_prompt("modal-test.s19", output_format="s19", apply_line="Apply: 1 applied")
+            await pilot.pause(0.02)
+            default_focus_after_modal = getattr(app.default_screen.focused, "id", None)
+            panel.hide_save_prompt()
+            app.pop_screen()
+            await pilot.pause(0.04)
+
+            # Premature Alt+W before Apply -> 0 decisions, 0 disk writes, explicit warning notify
             decisions: list[object] = []
             orig_post = panel.post_message
 
@@ -1189,11 +1243,20 @@ def test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w(tmp_path: Path) 
                 return orig_post(msg)
 
             panel.post_message = _spy_post
+            notifies: list[tuple[str, str]] = []
+            orig_notify = panel.notify
+
+            def _spy_notify(message, **kwargs):
+                notifies.append((str(message), str(kwargs.get("severity", ""))))
+                return orig_notify(message, **kwargs)
+
+            panel.notify = _spy_notify
             patched_before = list(tmp_path.rglob("*-patched.s19")) + list(app.workarea.rglob("*-patched.s19"))
             await pilot.press("alt+w")
             for _ in range(6):
                 await pilot.pause(0.02)
             premature_decisions = list(decisions)
+            premature_notifies = list(notifies)
             patched_after_premature = list(tmp_path.rglob("*-patched.s19")) + list(app.workarea.rglob("*-patched.s19"))
 
             # Stage 1 edit and Apply -> Write file auto-focused
@@ -1205,7 +1268,19 @@ def test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w(tmp_path: Path) 
                 await pilot.pause(0.02)
             focused_after_apply = getattr(app.focused, "id", None)
 
-            # Rapid double Alt+W (F-7): must post at most ONE SaveBackDecision
+            # Busy-refusal recovery (F-13): first Alt+W refused while busy -> prompt stays open,
+            # _saveback_submitted re-arms after refresh, retry succeeds cleanly!
+            decisions.clear()
+            orig_running = app._running_session_action
+            app._running_session_action = lambda: SimpleNamespace(label="Testing busy")
+            await pilot.press("alt+w")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            busy_prompt_still_open = not panel.query_one("#patch_saveback_row").has_class("hidden")
+            busy_rearmed = panel._saveback_submitted is False
+            app._running_session_action = orig_running
+
+            # Rapid burst on retry (F-7): must post at most ONE SaveBackDecision and write file
             decisions.clear()
             panel.action_pipeline_write()
             panel.action_pipeline_write()
@@ -1216,10 +1291,15 @@ def test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w(tmp_path: Path) 
             return (
                 ws_focus_before,
                 ws_focus_after,
+                default_focus_before_modal,
+                default_focus_after_modal,
                 premature_decisions,
+                premature_notifies,
                 len(patched_before),
                 len(patched_after_premature),
                 focused_after_apply,
+                busy_prompt_still_open,
+                busy_rearmed,
                 write_decisions,
                 len(written_files),
             )
@@ -1227,16 +1307,24 @@ def test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w(tmp_path: Path) 
     (
         ws_before,
         ws_after,
+        modal_before,
+        modal_after,
         premature,
+        premature_notifies,
         before_cnt,
         after_premature_cnt,
         focused_after_apply,
+        busy_open,
+        busy_rearmed,
         write_decisions,
         written_cnt,
     ) = asyncio.run(_drive())
     assert ws_after != "patch_saveback_confirm_button" and ws_after == ws_before, (ws_before, ws_after)
+    assert modal_after != "patch_saveback_confirm_button" and modal_after == modal_before, (modal_before, modal_after)
     assert premature == [] and after_premature_cnt == before_cnt, (premature, before_cnt, after_premature_cnt)
+    assert any("Alt+A" in msg and sev == "warning" for msg, sev in premature_notifies), premature_notifies
     assert focused_after_apply == "patch_saveback_confirm_button", focused_after_apply
+    assert busy_open is True and busy_rearmed is True, (busy_open, busy_rearmed)
     assert len(write_decisions) == 1, f"Duplicate SaveBackDecision fired: {write_decisions}"
     assert written_cnt >= 1, "Patched file was not written on disk"
 
@@ -1409,6 +1497,14 @@ def test_r_pe_v2_28_lifecycle_stepper_state_machine_and_zero_hex(tmp_path: Path)
             for _ in range(6):
                 await pilot.pause(0.02)
             s3_after_val = _snap()
+            # Failed Inspector add_entry while Stage 3 -> must stay Stage 3 & keep prompt open (F-15)
+            panel.query_one("#patch_entry_address_input", Input).value = "NOT_AN_ADDR"
+            panel.query_one("#patch_entry_bytes_input", Input).value = "ZZ"
+            panel.request_action("add_entry")
+            for _ in range(6):
+                await pilot.pause(0.02)
+            s3_after_bad_add = _snap()
+            prompt_still_open_bad_add = not panel.query_one("#patch_saveback_row").has_class("hidden")
             # Decline Don't save -> drops back to Stage 2 (NC-3)
             panel.query_one("#patch_saveback_decline_button", Button).press()
             for _ in range(6):
@@ -1443,33 +1539,51 @@ def test_r_pe_v2_28_lifecycle_stepper_state_machine_and_zero_hex(tmp_path: Path)
             panel.refresh_entries(app._change_service.rows(app.current_file.ranges if app.current_file else None))
             await pilot.pause(0.02)
             s2_after_json_edit = _snap()
-            # Unload image (set_image_mem_map(None)) clears Stage 3/4 and hides prompts
+            # Unload image (set_image_mem_map(None)) clears Stage 3 AND Stage 4 and hides prompts
+            panel.show_save_prompt("u.s19", output_format="s19", apply_line="Apply: 1 applied")
             panel.show_before_after_prompt()
             panel.set_image_mem_map(None)
             await pilot.pause(0.02)
             s_after_unload = _snap()
+            sb_hidden = panel.query_one("#patch_saveback_row").has_class("hidden")
             ba_hidden = panel.query_one("#patch_before_after_row").has_class("hidden")
             return (
-                s1, s2, s3, s3_after_val, s2_after_decline, s4,
-                s2_after_restage, prompt_closed_by_note_staged, s2_after_note_staged,
-                s2_after_json_edit, s_after_unload, ba_hidden,
+                s1, s2, s3, s3_after_val, s3_after_bad_add, prompt_still_open_bad_add,
+                s2_after_decline, s4, s2_after_restage, prompt_closed_by_note_staged,
+                s2_after_note_staged, s2_after_json_edit, s_after_unload, sb_hidden, ba_hidden,
             )
 
     (
-        s1, s2, s3, s3_after_val, s2_after_decline, s4,
-        s2_after_restage, prompt_closed, s2_after_note_staged,
-        s2_after_json_edit, s_after_unload, ba_hidden,
+        s1, s2, s3, s3_after_val, s3_after_bad_add, prompt_still_open_bad_add,
+        s2_after_decline, s4, s2_after_restage, prompt_closed,
+        s2_after_note_staged, s2_after_json_edit, s_after_unload, sb_hidden, ba_hidden,
     ) = asyncio.run(_drive())
     assert s1[0] == 1 and "● Draft" in s1[1] and "○ Staged" in s1[1], s1
     assert s2[0] == 2 and "✓ Draft" in s2[1] and "● Staged" in s2[1], s2
     assert s3[0] == 3 and "● Applied (RAM)" in s3[1] and "○ Written (disk)" in s3[1], s3
     assert s3_after_val[0] == 3, s3_after_val
+    assert s3_after_bad_add[0] == 3 and prompt_still_open_bad_add is True, (s3_after_bad_add, prompt_still_open_bad_add)
     assert s2_after_decline[0] == 2 and "○ Written (disk)" in s2_after_decline[1], s2_after_decline
     assert s4[0] == 4 and "● Written (disk)" in s4[1] and "✓ Applied (RAM)" in s4[1], s4
     assert s2_after_restage[0] == 2, s2_after_restage
     assert prompt_closed is True and s2_after_note_staged[0] == 2, (prompt_closed, s2_after_note_staged)
     assert s2_after_json_edit[0] == 2, s2_after_json_edit
-    assert s_after_unload[0] == 2 and ba_hidden is True, (s_after_unload, ba_hidden)
+    assert s_after_unload[0] == 2 and sb_hidden is True and ba_hidden is True, (s_after_unload, sb_hidden, ba_hidden)
+    # Plain-text non-colour-dependent distinction across all 4 stages (NO_COLOR parity, F-10 / F-16)
+    assert len({s1[1], s2[1], s3[1], s4[1]}) == 4, (s1[1], s2[1], s3[1], s4[1])
+
+    # Compact <92-col stepper form at 80x24 (RAM / Disk labels, F-16)
+    async def _drive_compact():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+            stepper = app.query_one("#patch_lifecycle_stepper", Static)
+            return str(stepper.render())
+
+    compact_stepper = asyncio.run(_drive_compact())
+    assert "RAM" in compact_stepper and "Disk" in compact_stepper and "Applied (RAM)" not in compact_stepper, compact_stepper
 
 
 def test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow(tmp_path: Path) -> None:
@@ -1497,10 +1611,12 @@ def test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow(tmp_path: Path) -> N
                 panel.content_region.contains_region(b.region) and b.region.height == 1
                 for b in btns
             )
+            hints_painted = painted_rows(app, hints)[0].strip()
             hints_visible = (
                 panel.content_region.contains_region(hints.region)
                 and hints.region.height == 1
                 and hints.region.right <= controls.content_region.right
+                and "…" not in hints_painted
             )
             top_bar_h = panel.query_one("#patch_top_bar").region.height
             sheet_h = panel.query_one("#patch_sheet_win").region.height
@@ -1534,6 +1650,7 @@ def test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow(tmp_path: Path) -> N
             return (
                 pre_apply_visible,
                 hints_visible,
+                hints_painted,
                 top_bar_h,
                 sheet_h,
                 post_apply_visible,
@@ -1542,15 +1659,17 @@ def test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow(tmp_path: Path) -> N
                 panel.scroll_offset.y,
             )
 
-    pre80, hints80, top80, sheet80, post80, no_ov80, rib80, sc80 = asyncio.run(_drive((80, 24)))
-    assert pre80 is True and hints80 is True, (pre80, hints80)
+    pre80, hints80, hp80, top80, sheet80, post80, no_ov80, rib80, sc80 = asyncio.run(_drive((80, 24)))
+    assert pre80 is True and hints80 is True, (pre80, hints80, hp80)
+    assert "Alt+V/A/W/J" in hp80 and "Alt+R Raw" in hp80, hp80
     assert top80 == 1 and sheet80 >= 12, (top80, sheet80)
     assert post80 is True and no_ov80 is True, (post80, no_ov80)
     assert sc80 == 0, sc80
     assert rib80.endswith("_TAIL_MARK.json · change"), rib80
 
-    pre118, hints118, top118, sheet118, post118, no_ov118, rib118, sc118 = asyncio.run(_drive((118, 34)))
-    assert pre118 is True and hints118 is True, (pre118, hints118)
+    pre118, hints118, hp118, top118, sheet118, post118, no_ov118, rib118, sc118 = asyncio.run(_drive((118, 34)))
+    assert pre118 is True and hints118 is True, (pre118, hints118, hp118)
+    assert "Alt+V Val" in hp118 and "Alt+A Apply" in hp118 and "Alt+R Raw" in hp118, hp118
     assert top118 == 1 and sheet118 == 18, (top118, sheet118)
     assert post118 is True and no_ov118 is True, (post118, no_ov118)
     assert sc118 == 0, sc118

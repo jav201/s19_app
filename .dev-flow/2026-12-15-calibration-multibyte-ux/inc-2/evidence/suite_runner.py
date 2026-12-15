@@ -17,6 +17,9 @@ TESTS = [
     "tests/test_tui_patch_layout.py",
     "tests/test_tui_patch_editor_b94.py",
     "tests/test_tui_patch_chips.py",
+    "tests/test_batch_d_inc2_hardening.py",
+    "tests/test_b97_patch_editor.py::test_r_pe_114_allow_listed_patch_ids_have_one_builder",
+    "tests/test_b97_patch_editor.py::test_tc_b97_04_no_unscoped_patch_rule_in_the_whole_stylesheet",
     "tests/test_b97_chips_help.py::test_tc_b97_32_patch_help_names_every_label",
     "tests/test_b97_width.py::test_tc_b97_37_patch_no_wrapped_row_and_clips",
 ]

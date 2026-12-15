@@ -591,7 +591,7 @@ class PatchEditorPanel(
         if not self.is_attached or self.region.area <= 0:
             return False
         try:
-            if not self.screen.is_current:
+            if not self.screen.is_active:
                 return False
         except Exception:
             return False
@@ -613,30 +613,23 @@ class PatchEditorPanel(
             )
         )
 
-    def _query_focus_candidate(self, selector: str) -> Optional[Widget]:
-        matches = self.query(selector)
-        if not matches:
-            return None
-        candidate = matches.first()
-        return candidate if self._is_focus_candidate(candidate) else None
-
     def primary_focus_target(self) -> Widget:
         """Resolve the active calibration focus landing target inside Patch Editor (R-PE-V2.23)."""
         if self._raw_target_override:
-            raw_addr = self._query_focus_candidate("#patch_raw_addr_input")
-            if raw_addr is not None:
-                return raw_addr
-            insp_addr = self._query_focus_candidate("#patch_entry_address_input")
-            if insp_addr is not None:
-                return insp_addr
+            raw_matches = self.query("#patch_raw_addr_input")
+            if raw_matches and self._is_focus_candidate(raw_matches.first()):
+                return raw_matches.first()
+            insp_matches = self.query("#patch_entry_address_input")
+            if insp_matches and self._is_focus_candidate(insp_matches.first()):
+                return insp_matches.first()
         elif getattr(self, "_sheet", None) is not None and self._sheet.rows:
-            sheet_body = self._query_focus_candidate("#patch_sheet_body")
-            if sheet_body is not None:
-                return sheet_body
+            body_matches = self.query("#patch_sheet_body")
+            if body_matches and self._is_focus_candidate(body_matches.first()):
+                return body_matches.first()
         else:
-            raw_addr = self._query_focus_candidate("#patch_raw_addr_input")
-            if raw_addr is not None:
-                return raw_addr
+            raw_matches = self.query("#patch_raw_addr_input")
+            if raw_matches and self._is_focus_candidate(raw_matches.first()):
+                return raw_matches.first()
         return self
 
     def _lifecycle_stage(self) -> int:
@@ -1035,16 +1028,19 @@ class PatchEditorPanel(
                 focused = None
             if focused is not None and any(anc is switcher for anc in focused.ancestors_with_self):
                 rehome_chip = True
+        matched_tab: Optional[str] = None
         for tab_id, _label, pane, title in self._TABS:
             selected = tab_id == chip_id
             self.query_one(f"#{tab_id}").set_class(selected, "chip-selected")
             if selected:
+                if switcher.current != pane:
+                    matched_tab = tab_id
                 switcher.current = pane
                 inspector = self.query_one("#patch_inspector")
                 inspector.border_title = title
                 inspector.set_class(tab_id != "patch_tab_script", "-expanded")
-        if rehome_chip:
-            self.query_one(f"#{chip_id}").focus()
+        if rehome_chip and matched_tab is not None:
+            self.query_one(f"#{matched_tab}").focus()
         self._refresh_inspector_subtitle()
 
     class DirtyLoadRequested(Message):
