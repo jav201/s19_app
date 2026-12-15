@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review Packet — Track 3: Calibration Multi-Byte Input UX Overhaul</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background: #101828; color: #e2e8f0; max-width: 1100px; margin: 0 auto; padding: 24px; line-height: 1.5; }
+  h1, h2, h3 { color: #91abec; border-bottom: 1px solid #263147; padding-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0 24px; font-size: 14px; }
+  th, td { border: 1px solid #263147; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1c2438; color: #f5c26b; }
+  code { background: #1c2438; padding: 1px 5px; border-radius: 3px; font-size: 13px; }
+  .pass { color: #4ade80; font-weight: 700; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; background: #1c2438; border: 1px solid #263147; font-size: 12px; margin-right: 6px; }
+  .card { background: #161f33; border: 1px solid #263147; border-radius: 6px; padding: 14px 16px; margin: 12px 0; }
+</style>
+</head>
+<body>
+<h1>Track 3 Review — Calibration Multi-Byte Input UX Overhaul</h1>
+<p>
+  <span class="pill">Branch: <code>feat/calibration-multibyte-ux</code></span>
+  <span class="pill">Base: <code>main @ 98167f438</code></span>
+  <span class="pill">Decisions: <code>D1-A .. D5-A</code></span>
+  <span class="pill">Requirements: <code>R-PE-V2.15 .. R-PE-V2.46</code> (32)</span>
+  <span class="pill">Mutants: <span class="pass">32/32 KILLED (100%)</span></span>
+</p>
+
+<div class="card">
+  <strong>BLUF:</strong> All 5 increments (<code>inc-1</code>..<code>inc-5</code>) passed E1–E5 gates with independent E3 &amp; E5 reviews, 32/32 mutant kills, 0 clipped controls at <code>118x34</code> and <code>80x24</code>, 0 frozen-file edits (<code>a2l_definition.py</code>, <code>core.py</code>, <code>S19TuiApp.BINDINGS</code>, report modules, and hue census untouched), and all 7 reproduced defects (<code>B1</code>–<code>B7</code>) verified fixed.
+</div>
+
+<h2>1. Empirical Before &rarr; After Keystroke &amp; Viewport Metrics (Headless Textual 8.2.8 Pilot)</h2>
+<table>
+  <thead>
+    <tr><th>Journey</th><th>Viewport</th><th>Before (<code>98167f438</code>)</th><th>After Track 3</th><th>Improvement</th><th>Verified Output</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>J-Raw</strong> (no A2L, 4 B @ <code>0x1000</code> &rarr; Apply &rarr; Write)</td><td><code>118x34</code> &amp; <code>80x24</code></td><td>51 keys (29 Tabs, 50–52.9% dead sheet)</td><td><strong>22 keys (0 Tabs, 0.0% dead sheet)</strong></td><td>-56.9% keys, -100% Tabs</td><td><code>DE AD BE EF</code> on disk</td></tr>
+    <tr><td><strong>J-Scalar (Phys)</strong> (<code>CAL_BOOST_F32</code> row 1 &rarr; <code>2.25</code>)</td><td><code>118x34</code> &amp; <code>80x24</code></td><td>29 keys to Apply (20 Tabs, 16/20 clipped)</td><td><strong>9 keys to Apply / 10 to Write (0 Tabs, 16/16 fit)</strong></td><td>-69.0% keys, -100% Tabs</td><td><code>2.25f</code> on disk</td></tr>
+    <tr><td><strong>J-Scalar (Hex)</strong> (<code>CAL_GAIN_LIN</code> row 2 &rarr; <code>32 00</code>)</td><td><code>118x34</code> &amp; <code>80x24</code></td><td>31 keys to Apply (20 Tabs)</td><td><strong>11 keys to Apply / 12 to Write (0 Tabs)</strong></td><td>-64.5% keys, -100% Tabs</td><td><code>32 00</code> on disk</td></tr>
+    <tr><td><strong>J-Bench</strong> (9-row <code>CAL_BLK_U16</code> row 6 &rarr; <code>[0]=500,[3]=800,i</code>)</td><td><code>118x34</code> &amp; <code>80x24</code></td><td>34 to Stage / 51 to Apply (4 / 20 Tabs)</td><td><strong>22 to Stage / 23 to Apply (0 Tabs)</strong> (row 0: <strong>16 / 17</strong>)</td><td>-35.3% Stage, -54.9% Apply</td><td>RAM <code>(500, 600, 700, 800)</code></td></tr>
+  </tbody>
+</table>
+
+<h2>2. Increment Change Map &amp; Verification</h2>
+<table>
+  <thead>
+    <tr><th>Inc</th><th>Scope &amp; Requirements</th><th>Source Files (&le;4)</th><th>Suite</th><th>Mutants</th><th>Reviews (E3 / E5)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>inc-1</code></td><td>Canonical <code>a2l_definition</code> 4-base codec (<code>B1</code>, <code>B2a/b/c</code>, <code>B5</code>, <code>B6</code>), live bench draft (<code>B3</code>), edited-cell <code>i</code>/<code>m</code> (<code>B4</code>), inline <code>was</code>, <code>Alt+P/D/X/U</code>, <code>Alt+N</code> snap (<code>R-PE-V2.15..22</code>)</td><td><code>patch_four_base.py</code>, <code>definition_bench.py</code>, <code>sheet.py</code>, <code>bench_sheet.py</code></td><td class="pass">191 pass</td><td class="pass">8/8 killed</td><td>10 fixed / 6 fixed</td></tr>
+    <tr><td><code>inc-2</code></td><td>Direct landing on <code>6</code>, panel-local <code>Alt+V/A/W/J/R</code>, auto-focus <code>Write file</code>, 4-stage lifecycle stepper, <code>80x24</code> dock (<code>R-PE-V2.23..29</code>)</td><td><code>navigation.py</code>, <code>panel.py</code>, <code>actions.py</code>, <code>styles.tcss</code></td><td class="pass">170 pass</td><td class="pass">7/7 killed</td><td>10 fixed / 7 fixed</td></tr>
+    <tr><td><code>inc-3</code></td><td>Pure C-7 multi-byte LE/BE Raw Target Packer (<code>raw/u8/u16/u32/f32/utf8</code>), 16 B <code>WAS/NOW</code>, <code>Alt+R/T/E</code>, <code>Enter</code> submit &amp; row re-edit (<code>R-PE-V2.30..35</code>)</td><td><code>patch_raw_packer.py</code>, <code>layout.py</code>, <code>entries.py</code>, <code>panel.py</code></td><td class="pass">142 pass</td><td class="pass">6/6 killed</td><td>8 fixed / 5 fixed</td></tr>
+    <tr><td><code>inc-4</code></td><td>Pure 2D TSV/CSV/hex paste parser, direct spreadsheet typing, arrow commit-and-step, 1-key <code>i</code>/<code>m</code>, <code>CappedTextArea</code> <code>BenchPasteModal</code> (<code>R-PE-V2.36..41</code>)</td><td><code>definition_bench.py</code>, <code>bench_paste_modal.py</code>, <code>bench_sheet.py</code>, <code>styles.tcss</code></td><td class="pass">151 pass</td><td class="pass">6/6 killed</td><td>11 fixed / 6 fixed</td></tr>
+    <tr><td><code>inc-5</code></td><td>Inline <code>STD_AXIS</code> breakpoint editing via <code>a</code> routed through frozen <code>a2l_definition.encode_values</code> (<code>B7</code>) &amp; 57-step Patch help reconciliation (<code>R-PE-V2.42..46</code>)</td><td><code>definition_bench_view.py</code>, <code>bench_sheet.py</code>, <code>window_help.py</code></td><td class="pass">286 pass</td><td class="pass">5/5 killed</td><td>9 fixed / 5 fixed</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Architectural Guardrails Verified</h2>
+<ul>
+  <li><strong>Zero frozen-file edits:</strong> <code>core.py</code>, <code>hexfile.py</code>, <code>range_index.py</code>, <code>validation/</code>, <code>a2l.py</code>, <code>a2l_definition.py</code> (Track 1 zero-conflict), <code>mac.py</code>, <code>color_policy.py</code>, <code>services/*report*</code> (Track 2 zero-conflict), <code>S19TuiApp.BINDINGS</code>, <code>SCREEN_CONTAINER_IDS</code>, <code>WINDOW_KEYS</code>, and <code>_EXCLUDED_LITERALS</code> are all untouched.</li>
+  <li><strong>Zero new test files / IDs:</strong> All new tests live in existing modules (<code>test_patch_four_base.py</code>, <code>test_patch_v2_workbench.py</code>, <code>test_window_usage_help.py</code>); <code>test_id_registry.py</code> passes unchanged.</li>
+  <li><strong>C-7 purity &amp; C-17 markup safety:</strong> <code>patch_four_base.py</code>, <code>patch_raw_packer.py</code>, <code>definition_bench.py</code>, and <code>definition_bench_view.py</code> import zero Textual modules; hostile markup and control characters scrub literally.</li>
+  <li><strong>Zero new raw hex literals &amp; strict CSS lint:</strong> <code>tui_lint.py --strict s19_app/tui/styles.tcss</code> reports <code>0 error(s), 0 warning(s)</code> and hue census passes untouched.</li>
+</ul>
+
+<h2>4. Operator Decision</h2>
+<div class="card">
+  <p><strong>Status:</strong> Ready for operator inspection and push/PR decision. Branch remains local on <code>feat/calibration-multibyte-ux</code> (no remote push or PR created).</p>
+</div>
+</body>
+</html>
