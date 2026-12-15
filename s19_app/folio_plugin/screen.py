@@ -244,6 +244,11 @@ class S19InspectorScreen(ModalScreen[bool]):
         width: 100%;
     }
 
+    #s19-query-band {
+        height: auto;
+        width: 100%;
+    }
+
     #s19-workbench {
         height: 1fr;
         width: 100%;
@@ -261,7 +266,7 @@ class S19InspectorScreen(ModalScreen[bool]):
     }
 
     #s19-query-editor {
-        height: 5;
+        height: 4;
         min-height: 3;
         width: 100%;
         border: solid #3A3A3A;
@@ -566,48 +571,49 @@ class S19InspectorScreen(ModalScreen[bool]):
         with Vertical(id="s19-modal-box"):
             yield Static(self._build_header_text(), id="s19-header")
             yield FlashHeatmapBar(pal=self._pal, id="s19-heatmap")
-            with Horizontal(id="s19-workbench"):
-                with Vertical(id="s19-left-pane"):
-                    yield QueryEditor(self._initial_query, id="s19-query-editor")
-                    with Horizontal(id="s19-toolbar"):
-                        yield Button(
-                            Text(
-                                "Run",
-                                style=Style(color=self._pal["accent"], bold=True),
-                                no_wrap=True,
-                            ),
-                            id="s19-btn-run",
-                            compact=True,
-                        )
-                        yield Button(
-                            self._build_radius_button_label(),
-                            id="s19-btn-radius",
-                            compact=True,
-                        )
-                        yield Button(
-                            Text("A2L", no_wrap=True),
-                            id="s19-btn-a2l",
-                            compact=True,
-                        )
-                        yield Button(
-                            Text("Guide", no_wrap=True),
-                            id="s19-btn-guide",
-                            compact=True,
-                        )
-                        yield Button(
-                            Text("Close", no_wrap=True),
-                            id="s19-btn-close",
-                            compact=True,
-                        )
-                    yield NotationCheatStrip(self._pal, id="s19-cheat-strip")
-                    yield Static(
+            with Vertical(id="s19-query-band"):
+                yield QueryEditor(self._initial_query, id="s19-query-editor")
+                with Horizontal(id="s19-toolbar"):
+                    yield Button(
                         Text(
-                            "Loading image...",
-                            style=Style(color=self._pal["dim"]),
+                            "Run",
+                            style=Style(color=self._pal["accent"], bold=True),
                             no_wrap=True,
                         ),
-                        id="s19-status-strip",
+                        id="s19-btn-run",
+                        compact=True,
                     )
+                    yield Button(
+                        self._build_radius_button_label(),
+                        id="s19-btn-radius",
+                        compact=True,
+                    )
+                    yield Button(
+                        Text("A2L", no_wrap=True),
+                        id="s19-btn-a2l",
+                        compact=True,
+                    )
+                    yield Button(
+                        Text("Guide", no_wrap=True),
+                        id="s19-btn-guide",
+                        compact=True,
+                    )
+                    yield Button(
+                        Text("Close", no_wrap=True),
+                        id="s19-btn-close",
+                        compact=True,
+                    )
+                yield NotationCheatStrip(self._pal, id="s19-cheat-strip")
+                yield Static(
+                    Text(
+                        "Loading image...",
+                        style=Style(color=self._pal["dim"]),
+                        no_wrap=True,
+                    ),
+                    id="s19-status-strip",
+                )
+            with Horizontal(id="s19-workbench"):
+                with Vertical(id="s19-left-pane"):
                     yield DataTable(id="s19-hit-table", cursor_type="row")
                     yield Static(
                         Text(
@@ -766,7 +772,7 @@ class S19InspectorScreen(ModalScreen[bool]):
             Used by:
                 - Textual resize event dispatch
         """
-        if not self.is_mounted:
+        if not self._is_active():
             return
         if self._active_hit_region is not None:
             self._render_hit_lens(self._active_hit_region)
@@ -1183,6 +1189,10 @@ class S19InspectorScreen(ModalScreen[bool]):
     # Private off-UI-thread workers and marshaling
     # ------------------------------------------------------------------
 
+    def _is_active(self) -> bool:
+        """Return ``True`` only while this screen is mounted, attached, and not unmounted."""
+        return (not self._unmounted) and self.is_attached
+
     def _post_to_ui(self, fn: Callable[[], None]) -> None:
         """Marshal ``fn`` onto the UI thread safely if the screen and host app are alive."""
         host = self._host_app
@@ -1250,7 +1260,7 @@ class S19InspectorScreen(ModalScreen[bool]):
         initial_bins: tuple[HeatmapBin, ...],
     ) -> None:
         """Apply the initial image load outcome on the UI thread under ``_load_gen`` gating."""
-        if not self.is_mounted or load_gen != self._load_gen:
+        if not self._is_active() or load_gen != self._load_gen:
             return
 
         self._initial_load_done = True
@@ -1362,6 +1372,8 @@ class S19InspectorScreen(ModalScreen[bool]):
 
     def _start_a2l_load(self, a2l_path: Path, *, agen: int) -> None:
         """Start loading ``a2l_path`` off the UI thread under monotonic ``_a2l_gen`` gating."""
+        if not self._is_active():
+            return
         if self._snapshot is None:
             if not self._initial_load_done:
                 self._pending_a2l_path = a2l_path
@@ -1384,6 +1396,7 @@ class S19InspectorScreen(ModalScreen[bool]):
                 )
             return
 
+        self._a2l_error = None
         self._a2l_loading = True
         snapshot = self._snapshot
         self._refresh_header()
@@ -1436,7 +1449,7 @@ class S19InspectorScreen(ModalScreen[bool]):
         error: str | None,
     ) -> None:
         """Apply the A2L load outcome on the UI thread, preserving ``_snapshot`` on error."""
-        if not self.is_mounted or agen != self._a2l_gen:
+        if not self._is_active() or agen != self._a2l_gen:
             return
 
         self._a2l_loading = False
@@ -1486,7 +1499,7 @@ class S19InspectorScreen(ModalScreen[bool]):
         payload: tuple[str, Path | None] | None,
     ) -> None:
         """Handle the dismiss tuple returned by :class:`A2LPickerModal`."""
-        if not self.is_mounted or payload is None:
+        if not self._is_active() or payload is None:
             return
         action, chosen_path = payload
         if action == "cancel":
@@ -1573,7 +1586,7 @@ class S19InspectorScreen(ModalScreen[bool]):
         first_lens: NearbyRegion | None,
     ) -> None:
         """Apply a query run outcome on the UI thread, discarding stale generations."""
-        if not self.is_mounted or qgen != self._query_gen:
+        if not self._is_active() or qgen != self._query_gen:
             return
 
         self._last_result = result
@@ -1664,12 +1677,14 @@ class S19InspectorScreen(ModalScreen[bool]):
             )
 
         active_lens: NearbyRegion | None = None
+        resolved_hit_idx: int | None = None
         if prev_result.hits:
             safe_idx = (
                 hit_idx
                 if hit_idx is not None and 0 <= hit_idx < len(prev_result.hits)
                 else 0
             )
+            resolved_hit_idx = safe_idx
             hit = prev_result.hits[safe_idx]
             active_lens = extract_nearby_region(
                 snapshot,
@@ -1696,7 +1711,9 @@ class S19InspectorScreen(ModalScreen[bool]):
             regions_truncated=prev_result.regions_truncated,
         )
         self._post_to_ui(
-            lambda: self._apply_radius_refresh(qgen, updated_result, active_lens)
+            lambda: self._apply_radius_refresh(
+                qgen, updated_result, active_lens, resolved_hit_idx
+            )
         )
 
     def _apply_radius_refresh(
@@ -1704,14 +1721,17 @@ class S19InspectorScreen(ModalScreen[bool]):
         qgen: int,
         updated_result: QueryRunResult,
         active_lens: NearbyRegion | None,
+        resolved_hit_idx: int | None = None,
     ) -> None:
         """Apply re-extracted nearby cards and hit lens on the UI thread under ``qgen``."""
-        if not self.is_mounted or qgen != self._query_gen:
+        if not self._is_active() or qgen != self._query_gen:
             return
         self._last_result = updated_result
-        self._active_hit_region = active_lens
-        self._render_hit_lens(active_lens)
+        if resolved_hit_idx is None or self._selected_hit_index == resolved_hit_idx:
+            self._active_hit_region = active_lens
+            self._render_hit_lens(active_lens)
         self._schedule_nearby_cards_refresh(qgen, updated_result.nearby_regions)
+        self._set_status_text(self._build_query_status_text(updated_result))
 
     def _schedule_nearby_cards_refresh(
         self,
@@ -1734,7 +1754,7 @@ class S19InspectorScreen(ModalScreen[bool]):
         regions: tuple[NearbyRegion, ...],
     ) -> None:
         """Remove old nearby cards and batch-mount replacement cards without DuplicateIds."""
-        if not self.is_mounted or qgen != self._query_gen or cgen != self._cards_render_gen:
+        if not self._is_active() or qgen != self._query_gen or cgen != self._cards_render_gen:
             return
 
         scroll = self._safe_query_one("#s19-nearby-scroll", VerticalScroll)
@@ -1747,7 +1767,7 @@ class S19InspectorScreen(ModalScreen[bool]):
         except _UI_GUARD_ERRORS:
             return
 
-        if not self.is_mounted or qgen != self._query_gen or cgen != self._cards_render_gen:
+        if not self._is_active() or qgen != self._query_gen or cgen != self._cards_render_gen:
             return
 
         if not regions:
@@ -1775,7 +1795,7 @@ class S19InspectorScreen(ModalScreen[bool]):
             card.styles.border = ("solid", self._pal["track"])
             cards.append(card)
 
-        if not self.is_mounted or qgen != self._query_gen or cgen != self._cards_render_gen:
+        if not self._is_active() or qgen != self._query_gen or cgen != self._cards_render_gen:
             return
 
         try:
@@ -1946,14 +1966,20 @@ class S19InspectorScreen(ModalScreen[bool]):
         line.append(byte_label, style=Style(color=pal["source"]))
         line.append(" · ", style=dim_style)
 
-        if self._a2l_error is not None:
-            line.append("A2L: error", style=Style(color=pal["alert"]))
-        elif self._a2l_index is not None:
+        if self._a2l_index is not None:
             a2l_name = _safe_path_name(self._a2l_index.path)
-            line.append(
-                f"A2L: {a2l_name} ({self._a2l_index.tag_count} sym)",
-                style=Style(color=pal["ready"]),
-            )
+            if self._a2l_error is not None:
+                line.append(
+                    f"A2L: {a2l_name} ({self._a2l_index.tag_count} sym) [attach err]",
+                    style=Style(color=pal["warn"]),
+                )
+            else:
+                line.append(
+                    f"A2L: {a2l_name} ({self._a2l_index.tag_count} sym)",
+                    style=Style(color=pal["ready"]),
+                )
+        elif self._a2l_error is not None:
+            line.append("A2L: error", style=Style(color=pal["alert"]))
         elif self._a2l_loading:
             line.append("A2L: loading...", style=dim_style)
         elif len(self._sibling_a2l_candidates) > 1:
@@ -2077,11 +2103,6 @@ class S19InspectorScreen(ModalScreen[bool]):
             if first_warn:
                 line.append(" · ", style=dim_style)
                 line.append(first_warn, style=warn_style)
-
-        if self._a2l_error is not None:
-            has_diag = True
-            line.append(" · ", style=dim_style)
-            line.append(f"A2L error: {self._a2l_error}", style=alert_style)
 
         if not has_diag:
             line.append(" · ", style=dim_style)

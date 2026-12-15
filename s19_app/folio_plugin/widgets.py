@@ -638,7 +638,7 @@ def discover_sibling_a2l_files(
                     name = entry.name
                     if not isinstance(name, str) or "\x00" in name:
                         continue
-                    if not name.lower().endswith(".a2l"):
+                    if Path(name).suffix.lower() != ".a2l":
                         continue
                     if not entry.is_file(follow_symlinks=False):
                         continue

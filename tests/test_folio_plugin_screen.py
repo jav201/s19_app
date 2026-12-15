@@ -2505,6 +2505,7 @@ def test_r_fplg_058_discover_sibling_a2l_files_filters_sorts_caps_and_guards(
     reg_a2l.write_text("ASAP2_VERSION 1 71\n", encoding="utf-8")
     os.symlink(reg_a2l, mixed / "link.a2l")
     (mixed / "subdir.a2l").mkdir()
+    (mixed / ".a2l").write_text("ASAP2_VERSION 1 71\n", encoding="utf-8")
     (mixed / "notes.txt").write_text("ignore", encoding="utf-8")
     if hasattr(os, "mkfifo"):
         os.mkfifo(mixed / "pipe.a2l")
@@ -3122,22 +3123,30 @@ def test_r_fplg_061_mid_load_dismiss_with_inflight_worker_zero_no_active_app_err
     s19_path = _write_clean_s19(tmp_path / "inflight.s19")
     real_loader = _engine_mod().load_image_snapshot
     inspector_cls = _screen_mod().S19InspectorScreen
+    real_worker_fn = inspector_cls._load_initial_worker
 
     # Scenario A: dismiss modal mid-load while host app stays alive
     started_a = threading.Event()
     release_a = threading.Event()
-    finished_a = threading.Event()
+    worker_done_a = threading.Event()
     worker_errors: list[BaseException] = []
 
     def _loader_a(*args: Any, **kwargs: Any) -> Any:
         started_a.set()
         release_a.wait(timeout=5.0)
+        return real_loader(*args, **kwargs)
+
+    def _spy_worker_a(self_scr: Any, load_gen: int) -> None:
         try:
-            return real_loader(*args, **kwargs)
+            real_worker_fn(self_scr, load_gen)
+        except BaseException as exc:  # noqa: BLE001 - capture worker thread failure
+            worker_errors.append(exc)
+            raise
         finally:
-            finished_a.set()
+            worker_done_a.set()
 
     _patch_engine_and_screen(monkeypatch, "load_image_snapshot", _loader_a)
+    monkeypatch.setattr(inspector_cls, "_load_initial_worker", _spy_worker_a)
 
     async def _drive_dismiss_alive() -> None:
         dismissed: list[Any] = []
@@ -3155,30 +3164,37 @@ def test_r_fplg_061_mid_load_dismiss_with_inflight_worker_zero_no_active_app_err
 
             release_a.set()
             await _wait_until(
-                pilot, lambda: finished_a.is_set() and _workers_idle(app)
+                pilot,
+                lambda: worker_done_a.is_set() and _workers_idle(app),
+                msg="worker A did not exit cleanly after dismiss",
             )
-            await pilot.pause(0.1)
-            for worker in list(app.workers):
-                if worker.error is not None:
-                    worker_errors.append(worker.error)
+            await pilot.pause(0.05)
 
     asyncio.run(_drive_dismiss_alive())
+    assert worker_done_a.is_set(), "worker A never exited"
     assert worker_errors == [], f"Unexpected worker error after mid-load dismiss: {worker_errors!r}"
 
     # Scenario B: exit host app mid-load while worker is blocked, then release
     started_b = threading.Event()
     release_b = threading.Event()
-    finished_b = threading.Event()
+    worker_done_b = threading.Event()
 
     def _loader_b(*args: Any, **kwargs: Any) -> Any:
         started_b.set()
         release_b.wait(timeout=5.0)
+        return real_loader(*args, **kwargs)
+
+    def _spy_worker_b(self_scr: Any, load_gen: int) -> None:
         try:
-            return real_loader(*args, **kwargs)
+            real_worker_fn(self_scr, load_gen)
+        except BaseException as exc:  # noqa: BLE001 - capture worker thread failure
+            worker_errors.append(exc)
+            raise
         finally:
-            finished_b.set()
+            worker_done_b.set()
 
     _patch_engine_and_screen(monkeypatch, "load_image_snapshot", _loader_b)
+    monkeypatch.setattr(inspector_cls, "_load_initial_worker", _spy_worker_b)
 
     async def _drive_exit_mid_load() -> None:
         app = _HostApp()
@@ -3193,6 +3209,184 @@ def test_r_fplg_061_mid_load_dismiss_with_inflight_worker_zero_no_active_app_err
         finally:
             release_timer.cancel()
             release_b.set()
-        assert finished_b.wait(timeout=5.0), "worker B did not finish cleanly after app exit"
+        assert worker_done_b.wait(timeout=5.0), "worker B did not finish cleanly after app exit"
 
     asyncio.run(_drive_exit_mid_load())
+    assert worker_errors == [], f"Unexpected worker error during app teardown: {worker_errors!r}"
+
+
+def test_r_fplg_055_radius_cycle_mid_query_refreshes_status_and_preserves_cursor_lens(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _isolate_a2l_cache(monkeypatch, tmp_path)
+    s19_path = _write_s19_from_chunks(
+        tmp_path / "rad_race.s19",
+        [
+            (0x08000000, b"ALPHA_ROW_ZERO\x00\x00"),
+            (0x08001000, b"ALPHA_ROW_ONE\x00\x00\x00"),
+        ],
+    )
+    inspector_cls = _screen_mod().S19InspectorScreen
+    editor_cls = _widgets_mod().QueryEditor
+    real_extract = _engine_mod().extract_nearby_region
+
+    gate_hit0 = threading.Event()
+    release_hit0 = threading.Event()
+
+    def _slow_extract(*args: Any, **kwargs: Any) -> Any:
+        if (
+            kwargs.get("source_kind") == "hit"
+            and kwargs.get("target_addr") == 0x08000000
+            and kwargs.get("radius") == 64
+        ):
+            gate_hit0.set()
+            release_hit0.wait(timeout=5.0)
+        return real_extract(*args, **kwargs)
+
+    async def _drive() -> None:
+        app = _HostApp()
+        async with app.run_test(size=(140, 44)) as pilot:
+            screen = inspector_cls(s19_path, pal=DARK_CUSTOM_PALETTE)
+            app.push_screen(screen)
+            await _wait_until(
+                pilot, lambda: screen.snapshot is not None and _workers_idle(app)
+            )
+            editor = screen.query_one("#s19-query-editor", editor_cls)
+            table = screen.query_one("#s19-hit-table", DataTable)
+
+            editor.load_text("t:ALPHA_ROW_\n0x08000000 # PinZero")
+            screen.action_run_query()
+            await _wait_until(
+                pilot,
+                lambda: screen.last_result is not None
+                and table.row_count == 2
+                and _workers_idle(app),
+            )
+
+            _patch_engine_and_screen(monkeypatch, "extract_nearby_region", _slow_extract)
+            screen.query_one("#s19-status-strip", Static).update(
+                Text("Running query...", no_wrap=True)
+            )
+            screen.action_cycle_radius()
+            await _wait_until(pilot, gate_hit0.is_set, msg="radius worker did not reach row 0")
+
+            table.move_cursor(row=1)
+            await pilot.pause(0.05)
+            lens_before = _rendered_text(screen.query_one("#s19-hit-lens", Static)).plain
+            assert "0x08001000" in lens_before
+
+            release_hit0.set()
+            await _wait_until(
+                pilot,
+                lambda: _workers_idle(app)
+                and screen.last_result is not None
+                and screen.last_result.nearby_regions[0].radius == 64,
+                msg="radius refresh did not complete",
+            )
+            await pilot.pause(0.05)
+
+            lens_after = _rendered_text(screen.query_one("#s19-hit-lens", Static)).plain
+            assert "0x08001000" in lens_after
+            assert "0x08000000" not in lens_after
+
+            status_after = _rendered_text(screen.query_one("#s19-status-strip", Static)).plain
+            assert "running query" not in status_after.lower()
+            assert "2 hits" in status_after
+
+    asyncio.run(_drive())
+
+
+def test_r_fplg_060_failed_reattach_keeps_header_consistent_and_clears_on_next_query(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _isolate_a2l_cache(monkeypatch, tmp_path)
+    s19_path = _write_a2l_backing_s19(tmp_path / "reattach.s19")
+    a2l_path = tmp_path / "valid_cal.a2l"
+    a2l_path.write_text(_build_synthetic_a2l_text(), encoding="utf-8")
+    missing_a2l = tmp_path / "missing_new.a2l"
+    inspector_cls = _screen_mod().S19InspectorScreen
+    editor_cls = _widgets_mod().QueryEditor
+
+    async def _drive() -> None:
+        app = _HostApp()
+        async with app.run_test(size=(140, 44)) as pilot:
+            screen = inspector_cls(s19_path, pal=DARK_CUSTOM_PALETTE)
+            app.push_screen(screen)
+            await _wait_until(
+                pilot,
+                lambda: screen.snapshot is not None
+                and screen.a2l_index is not None
+                and _workers_idle(app),
+            )
+            assert screen.a2l_index is not None and screen.a2l_index.path == a2l_path
+
+            screen._on_a2l_picker_result(("attach", missing_a2l))
+            await _wait_until(
+                pilot,
+                lambda: _workers_idle(app)
+                and "a2l error" in _plain(screen.query_one("#s19-status-strip", Static)).lower(),
+                msg="failed re-attach did not report A2L error",
+            )
+
+            hdr = _rendered_text(screen.query_one("#s19-header", Static)).plain
+            assert "valid_cal.a2l" in hdr
+            assert "attach err" in hdr.lower()
+
+            editor = screen.query_one("#s19-query-editor", editor_cls)
+            editor.load_text("a:Eng_SpeedMax")
+            screen.action_run_query()
+            await _wait_until(
+                pilot,
+                lambda: screen.last_result is not None
+                and len(screen.last_result.nearby_regions) == 1
+                and _workers_idle(app),
+            )
+            status_after = _rendered_text(screen.query_one("#s19-status-strip", Static)).plain
+            assert "a2l error" not in status_after.lower()
+            assert "1 card" in status_after
+
+    asyncio.run(_drive())
+
+
+def test_r_fplg_061_post_unmount_a2l_picker_callback_does_not_launch_worker(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _isolate_a2l_cache(monkeypatch, tmp_path)
+    s19_path = _write_clean_s19(tmp_path / "post_unmount.s19")
+    a2l_dir = tmp_path / "ext"
+    a2l_dir.mkdir()
+    a2l_path = a2l_dir / "late.a2l"
+    a2l_path.write_text(_build_synthetic_a2l_text(), encoding="utf-8")
+    inspector_cls = _screen_mod().S19InspectorScreen
+    real_a2l_loader = _engine_mod().load_a2l_index
+
+    a2l_calls: list[Path] = []
+
+    def _spy_a2l(path: Path, *args: Any, **kwargs: Any) -> Any:
+        a2l_calls.append(path)
+        return real_a2l_loader(path, *args, **kwargs)
+
+    _patch_engine_and_screen(monkeypatch, "load_a2l_index", _spy_a2l)
+
+    async def _drive() -> None:
+        dismissed: list[Any] = []
+        app = _HostApp()
+        async with app.run_test(size=(140, 44)) as pilot:
+            screen = inspector_cls(s19_path, pal=DARK_CUSTOM_PALETTE)
+            app.push_screen(screen, callback=dismissed.append)
+            await _wait_until(
+                pilot, lambda: screen.snapshot is not None and _workers_idle(app)
+            )
+            await pilot.press("escape")
+            await _wait_until(pilot, lambda: len(dismissed) == 1)
+            assert dismissed[0] is False
+
+            screen._on_a2l_picker_result(("attach", a2l_path))
+            await pilot.pause(0.1)
+            assert a2l_calls == []
+            assert getattr(screen, "_a2l_loading", False) is False
+
+    asyncio.run(_drive())

@@ -224,7 +224,7 @@ ANCHORS = [  # (requirement id[/n], file under PACKAGE, text to replace, replace
         "            self._refresh_header()",
     ),
     (
-        "R-FPLG-061",
+        "R-FPLG-061/1",
         "s19_app/folio_plugin/screen.py",
         "        try:\n"
         "            self.dismiss(False)\n"
@@ -234,6 +234,34 @@ ANCHORS = [  # (requirement id[/n], file under PACKAGE, text to replace, replace
         "            self.dismiss(True)\n"
         "        except _UI_GUARD_ERRORS:\n"
         "            pass",
+    ),
+    (
+        "R-FPLG-061/2",
+        "s19_app/folio_plugin/screen.py",
+        "        if worker.is_cancelled or load_gen != self._load_gen:\n"
+        "            return\n\n"
+        "        if snapshot is not None and error is None:\n"
+        "            candidates = discover_sibling_a2l_files(\n"
+        "                self._path, limit=MAX_SIBLING_A2L_CANDIDATES\n"
+        "            )\n"
+        "            initial_bins = build_heatmap_bins(snapshot)\n"
+        "        else:\n"
+        "            candidates = ()\n"
+        "            initial_bins = ()\n\n"
+        "        if worker.is_cancelled or load_gen != self._load_gen:\n"
+        "            return\n\n"
+        "        self._post_to_ui(\n"
+        "            lambda: self._on_initial_load_complete(\n"
+        "                load_gen, snapshot, error, candidates, initial_bins\n"
+        "            )\n"
+        "        )",
+        "        candidates = ()\n"
+        "        initial_bins = ()\n"
+        "        self.app.call_from_thread(\n"
+        "            lambda: self._on_initial_load_complete(\n"
+        "                load_gen, snapshot, error, candidates, initial_bins\n"
+        "            )\n"
+        "        )",
     ),
 ]
 
