@@ -1,0 +1,22 @@
+mutant-run: 7 mutant(s)
+R-TST.222/1: KILLED
+    1 failed, 4 passed, 83 deselected in 0.24s | E   AssertionError: assert 'tui-ci-gate' == 'tui-ci done'
+
+R-TST.222/2: KILLED
+    1 failed, 4 passed, 83 deselected in 0.26s | E   AssertionError: assert 'success()' == 'always()'
+
+R-TST.222/3: KILLED
+    1 failed, 4 passed, 83 deselected in 0.13s | E   AssertionError: assert 'true' is None
+
+R-TST.222/4: KILLED
+    1 failed, 4 passed, 83 deselected in 0.14s | E   AssertionError: assert ['tui-ci'] == ['tui-ci', 'tui-ci-heavy']
+
+R-TST.223/1: KILLED
+    1 failed, 4 passed, 83 deselected in 0.12s | E   AssertionError: expected fail for ('failure', 'skipped'), got rc=0
+
+R-TST.223/2: KILLED
+    1 failed, 4 passed, 83 deselected in 0.11s | E   AssertionError: expected fail for ('success', 'failure'), got rc=0
+
+R-PE-BENCH.95/1: KILLED
+    1 failed in 6.23s | E   AssertionError: cue painted 0.013 s after the ask of a decode that lasted 0.166 s: '╭─ STAGING SHEET   ◐ BUSY · decode MAP_DEF_0001 · 0.0 s · keys still work  ─────────────────────────────────────────╮', corner #f5c26b
+

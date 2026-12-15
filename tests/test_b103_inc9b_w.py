@@ -26,6 +26,7 @@ the painted row at each run (measured 71 / 111 / 213 at 80 / 118 / 220 columns; 
 """
 from __future__ import annotations
 
+import gc
 import os
 import re
 import threading
@@ -320,7 +321,7 @@ def test_r_pe_bench_95_0_control_a_decode_held_past_the_grace_does_paint_the_cue
 
 @pytest.mark.serial_timing
 def test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue(tmp_path, defc_dir, monkeypatch):
-    """R-PE-BENCH.95/1, EX-BC3: MAP_DEF_0001's decode is gated 0.15 s after its ask, then released: at no paint
+    """R-PE-BENCH.95/1, EX-BC3: MAP_DEF_0001's decode is gated 0.12 s after its ask (past the first 0.1 s cue tick), then released: at no paint
     of the screen (the cue tick is every 0.1 s) nor 0.6 s later is the border the busy colour or the title anything but `STAGING SHEET`.
     Operator need (P-127): a blink of amber on every quick selection would teach the user to ignore the cue.
     Negative control: grace 0 shows the cue at the 0.1 s tick."""
@@ -337,12 +338,17 @@ def test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cu
             real_refresh()
             seen.append((time.monotonic(), top_row(app), border_hex(app)))
 
-        timer = threading.Timer(0.15, gate.release)
+        timer = threading.Timer(0.12, gate.release)
         stamps = Stamps(sheet, on_ask={("decode", MAP): lambda: None if timer.is_alive() or timer.finished.is_set() else timer.start()})
         try:
+            # Walk away to DISPLAY before installing the compositor hook and flush
+            # collection/setup garbage so a Gen-2 GC pause (~90 ms on a cold
+            # checkout without pytest pycache) cannot land inside the 0.2 s grace.
+            await pick(pilot, sheet, DISPLAY)
+            gc.collect()
             gate.hold.add(MAP)
             screen._compositor_refresh = hooked
-            await reselect(pilot, sheet, MAP, DISPLAY)
+            await pick(pilot, sheet, MAP)
             await wait_for(pilot, lambda: ("decode", MAP) in stamps.done, "the decode's result", 30)
             asked, done = stamps.asked[("decode", MAP)], stamps.done[("decode", MAP)]
             end = time.monotonic() + 0.6  # the cue's tick would have shown by 0.3 s of pending time

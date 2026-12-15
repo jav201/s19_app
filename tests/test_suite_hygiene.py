@@ -690,6 +690,7 @@ def _workflow_jobs(text: str) -> dict:
         if (
             line.startswith("  ")
             and not line.startswith("    ")
+            and not line.lstrip().startswith("#")
             and line.rstrip().endswith(":")
         ):
             current = line.strip()[:-1]
@@ -737,7 +738,7 @@ def _step_run(step):
             stripped = stripped[2:].strip()
         if stripped.startswith("run:"):
             rest = stripped[4:].strip()
-            if rest not in ("|", ">"):
+            if rest not in ("|", "|-", "|+", ">", ">-", ">+"):
                 return rest
             block = []
             for more in step[i + 1 :]:
@@ -854,7 +855,7 @@ def _step_env(step) -> dict:
             if body == "env:":
                 depth = indent + 2 if stripped.startswith("- ") else indent
             continue
-        if not stripped:
+        if not stripped or stripped.startswith("#"):
             continue
         if indent <= depth:
             break
@@ -1327,6 +1328,177 @@ def test_r_tst_208_compile_step_fails_on_a_planted_pep_701_fstring(tmp_path, top
     broken = compile_tree()
     assert broken.returncode != 0, broken.stdout + broken.stderr
     assert "planted.py" in broken.stdout + broken.stderr
+
+
+# ---------------------------------------------------------------------------
+# R-TST.222, R-TST.223 — the fan-in gate job (one required check on main)
+# ---------------------------------------------------------------------------
+
+FAN_IN_JOB_KEY = "tui-ci-done"
+FAN_IN_NAME = "tui-ci done"
+FAN_IN_ENV = {
+    "SHARDS_RESULT": "${{ needs.tui-ci.result }}",
+    "HEAVY_RESULT": "${{ needs.tui-ci-heavy.result }}",
+}
+
+
+def _strip_yaml_comment(value: str) -> str:
+    """Drop a trailing `` # ...`` comment outside quotes."""
+    for i, ch in enumerate(value):
+        if ch == "#" and (i == 0 or value[i - 1].isspace()):
+            return value[:i].strip()
+    return value.strip()
+
+
+def _unquote_yaml_scalar(value: str) -> str:
+    value = _strip_yaml_comment(value)
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
+def _job_field(job_lines, field: str):
+    """The value of a 4-space-indented job-level ``field:``, or None."""
+    prefix = f"    {field}:"
+    for line in job_lines:
+        if line.startswith(prefix):
+            return _strip_yaml_comment(line.strip().split(":", 1)[1])
+    return None
+
+
+def _job_needs(job_lines) -> list:
+    """The job ids a job's ``needs:`` names (flow list, block list, or scalar)."""
+    for i, line in enumerate(job_lines):
+        if not line.startswith("    ") or line.startswith("      "):
+            continue
+        stripped = line.strip()
+        if stripped == "needs:":
+            ids = []
+            for more in job_lines[i + 1 :]:
+                s = more.strip()
+                if not s or s.startswith("#"):
+                    continue
+                if s.startswith("- "):
+                    ids.append(_unquote_yaml_scalar(s[2:]))
+                else:
+                    break
+            return ids
+        if stripped.startswith("needs:"):
+            value = _strip_yaml_comment(stripped.split(":", 1)[1])
+            if value.startswith("[") and value.endswith("]"):
+                inner = value[1:-1].strip()
+                return [_unquote_yaml_scalar(item) for item in inner.split(",")] if inner else []
+            return [_unquote_yaml_scalar(value)] if value else []
+    return []
+
+
+def _fan_in_job() -> list:
+    """The fan-in job lines; fails if the job key is missing."""
+    text = WORKFLOW_PATH.read_text(encoding="utf-8")
+    jobs = _workflow_jobs(text)
+    assert FAN_IN_JOB_KEY in jobs, f"fan-in job {FAN_IN_JOB_KEY!r} must be present"
+    return jobs[FAN_IN_JOB_KEY]
+
+
+def test_r_tst_222_fan_in_job_displays_the_one_required_check() -> None:
+    """R-TST.222/1: the fan-in job exists with display name ``tui-ci done``,
+    empty permissions, ``ubuntu-latest``, 5-minute job limit, and no job-level
+    ``continue-on-error``."""
+    job = _fan_in_job()
+    assert _job_field(job, "name") == FAN_IN_NAME
+    assert _job_field(job, "permissions") == "{}"
+    assert _job_field(job, "runs-on") == "ubuntu-latest"
+    assert _job_field(job, "timeout-minutes") == "5"
+    assert _job_field(job, "continue-on-error") is None
+
+
+def test_r_tst_222_fan_in_needs_the_shards_and_the_heavy_job() -> None:
+    """R-TST.222/2: the fan-in job depends on the 4-shard ``tui-ci`` matrix job
+    and the push-only ``tui-ci-heavy`` job; ``_job_needs`` also parses scalar
+    and block-list forms."""
+    assert _job_needs(_fan_in_job()) == ["tui-ci", "tui-ci-heavy"]
+    assert _job_needs(["    needs: tui-ci"]) == ["tui-ci"]
+    assert _job_needs(["    needs:", "      - tui-ci", "      - tui-ci-heavy"]) == [
+        "tui-ci",
+        "tui-ci-heavy",
+    ]
+
+
+def test_r_tst_222_fan_in_runs_always() -> None:
+    """R-TST.222/3: the fan-in job runs on every outcome (``if: always()``)."""
+    assert _job_field(_fan_in_job(), "if") == "always()"
+
+
+def test_r_tst_222_fan_in_has_one_shell_step_without_checkout_or_tests() -> None:
+    """R-TST.222/4: the fan-in job has one ungated shell step (no checkout, no
+    pytest, no ``continue-on-error``, no ``${{`` in ``run``) whose ``env`` binds
+    both upstream results; parser hardening catches ``run: |-`` injections and
+    skips comments in ``jobs:`` and ``env:``."""
+    steps = _job_steps(_fan_in_job())
+    assert len(steps) == 1, [_step_value(step, "name") for step in steps]
+    step = steps[0]
+    assert _step_value(step, "uses") is None, "fan-in must not check out"
+    assert _step_value(step, "if") is None, "fan-in gate step must be ungated"
+    assert _step_value(step, "continue-on-error") is None
+    assert _step_value(step, "shell") in (None, "bash")
+    assert _step_env(step) == FAN_IN_ENV
+    script = _step_run(step)
+    assert script is not None and script.strip()
+    assert not _PYTEST_RUN.search(script), "fan-in must not run tests"
+    assert "${{" not in script, "fan-in run script must read env, not ${{ interpolation"
+    # E3 F-3: chomping block scalar ``run: |-``, comment in jobs:, comment in env:
+    planted = (
+        "on:\n  push:\njobs:\n  # Fan-in gate:\n  a:\n    steps:\n"
+        "      - name: x\n        env:\n          # comment\n          A: 1\n"
+        "        run: |-\n          echo ${{ github.event.pull_request.title }}\n"
+    )
+    jobs = _workflow_jobs(planted)
+    assert list(jobs) == ["a"], jobs
+    assert _step_env(_job_steps(jobs["a"])[0]) == {"A": "1"}
+    assert _script_injections(planted) == ["a: echo ${{ github.event.pull_request.title }}"]
+
+
+def test_r_tst_223_fan_in_gate_refuses_a_non_green_shard_and_accepts_a_skipped_heavy() -> None:
+    """R-TST.223/1: executing the fan-in shell step under GitHub Actions'
+    default bash flags (``bash --noprofile --norc -eo pipefail``) with a minimal
+    scrubbed environment passes iff ``SHARDS_RESULT == 'success'`` and
+    ``HEAVY_RESULT`` is ``'success'`` or ``'skipped'`` across all 28 pairs."""
+    steps = _job_steps(_fan_in_job())
+    assert len(steps) == 1
+    assert _step_env(steps[0]) == FAN_IN_ENV
+    script = _step_run(steps[0])
+    assert script is not None
+
+    base_path = os.environ.get("PATH", "/usr/bin:/bin")
+
+    def gate(shards, heavy) -> int:
+        env = {"PATH": base_path}
+        if shards is not None:
+            env["SHARDS_RESULT"] = shards
+        if heavy is not None:
+            env["HEAVY_RESULT"] = heavy
+        return subprocess.run(
+            ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        ).returncode
+
+    outcomes = ("success", "failure", "cancelled", "skipped", "")
+    pairs = [(s, h) for s in outcomes for h in outcomes] + [
+        (None, "success"),
+        ("success", None),
+        (None, "skipped"),
+    ]
+    assert len(pairs) == 28
+    green = {("success", "success"), ("success", "skipped")}
+    for shards, heavy in pairs:
+        rc = gate(shards, heavy)
+        if (shards, heavy) in green:
+            assert rc == 0, f"expected pass for {(shards, heavy)!r}, got rc={rc}"
+        else:
+            assert rc != 0, f"expected fail for {(shards, heavy)!r}, got rc={rc}"
 
 
 # ---------------------------------------------------------------------------

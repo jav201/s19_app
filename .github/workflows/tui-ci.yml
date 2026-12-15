@@ -156,6 +156,37 @@ jobs:
       - name: Run heavy timing arms (pushes)
         run: pytest -q -rs -m "slow and serial_timing"
 
+  # Fan-in gate (R-TST.222, R-TST.223) — the single check branch protection
+  # requires on main. Needs the 4-shard tui-ci matrix and push-only tui-ci-heavy,
+  # runs on every outcome with empty permissions, no checkout and no pytest, and
+  # fails unless every shard concluded success and heavy concluded success or
+  # skipped (heavy is skipped on pull requests).
+  tui-ci-done:
+    name: tui-ci done
+    permissions: {}
+    if: always()
+    needs: [tui-ci, tui-ci-heavy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every shard and the heavy job to pass
+        env:
+          SHARDS_RESULT: ${{ needs.tui-ci.result }}
+          HEAVY_RESULT: ${{ needs.tui-ci-heavy.result }}
+        run: |
+          set -euo pipefail
+          if [ "$SHARDS_RESULT" != "success" ]; then
+            echo "tui-ci shards concluded '$SHARDS_RESULT', not all success" >&2
+            exit 1
+          fi
+          case "$HEAVY_RESULT" in
+            success|skipped) ;;
+            *)
+              echo "tui-ci-heavy concluded '$HEAVY_RESULT', not success or skipped" >&2
+              exit 1
+              ;;
+          esac
+
   # Non-blocking layout-drift oracle (batch-25). Runs the pytest-textual-snapshot
   # suite that the main tui-ci job cannot (it never installs the [dev] extra, so
   # the 28 snapshot cells were silently SKIPPED on every PR/push). `continue-on-

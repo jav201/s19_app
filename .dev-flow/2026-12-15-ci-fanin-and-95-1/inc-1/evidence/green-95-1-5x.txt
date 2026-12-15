@@ -1,0 +1,30 @@
+--- run 1/5 ---
+.                                                                        [100%]
+============================= QC-TM timing margins =============================
+32.6%  0.135 s / 0.200 s  R-PE-BENCH.95/1 decode inside the grace  tests/test_b103_inc9b_w.py::test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue
+QC-TM: 1 bounds, 0 under 20 % margin
+1 passed in 6.00s
+--- run 2/5 ---
+.                                                                        [100%]
+============================= QC-TM timing margins =============================
+26.0%  0.148 s / 0.200 s  R-PE-BENCH.95/1 decode inside the grace  tests/test_b103_inc9b_w.py::test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue
+QC-TM: 1 bounds, 0 under 20 % margin
+1 passed in 6.05s
+--- run 3/5 ---
+.                                                                        [100%]
+============================= QC-TM timing margins =============================
+24.7%  0.151 s / 0.200 s  R-PE-BENCH.95/1 decode inside the grace  tests/test_b103_inc9b_w.py::test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue
+QC-TM: 1 bounds, 0 under 20 % margin
+1 passed in 6.03s
+--- run 4/5 ---
+.                                                                        [100%]
+============================= QC-TM timing margins =============================
+22.0%  0.156 s / 0.200 s  R-PE-BENCH.95/1 decode inside the grace  tests/test_b103_inc9b_w.py::test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue
+QC-TM: 1 bounds, 0 under 20 % margin
+1 passed in 5.97s
+--- run 5/5 ---
+.                                                                        [100%]
+============================= QC-TM timing margins =============================
+30.0%  0.140 s / 0.200 s  R-PE-BENCH.95/1 decode inside the grace  tests/test_b103_inc9b_w.py::test_r_pe_bench_95_1_a_decode_that_ends_inside_the_grace_never_paints_the_cue
+QC-TM: 1 bounds, 0 under 20 % margin
+1 passed in 6.03s
