@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/jav201/s19_app/actions/workflows/tui-ci.yml"><img src="https://github.com/jav201/s19_app/actions/workflows/tui-ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-0ea5e9?style=flat" alt="Python 3.11+" />
-  <img src="https://img.shields.io/badge/license-MIT-f59e0b?style=flat" alt="MIT License" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-f59e0b?style=flat" alt="Apache-2.0 License" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-22d3ee?style=flat" alt="Windows and Linux" />
 </p>
 
@@ -428,4 +428,4 @@ python docs/images/capture_readme_media.py
 
 ## License
 
-MIT — declared in `pyproject.toml`.
+Licensed under the [Apache License, Version 2.0](LICENSE) — see [NOTICE](NOTICE) for attribution details.

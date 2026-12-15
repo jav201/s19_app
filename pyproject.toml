@@ -2,7 +2,7 @@
 
 [build-system]
 # Floor = the oldest setuptools that can actually generate this project's
-# metadata. `[project] license = "MIT"` below is the PEP 639 SPDX-string form;
+# metadata. `[project] license = "Apache-2.0"` below is the PEP 639 SPDX-string form;
 # older setuptools validate `project.license` against a schema admitting only
 # `{file = ...}` or `{text = ...}` and abort with
 # `ValueError: invalid pyproject.toml config: 'project.license'` -- before
@@ -31,7 +31,7 @@ name = "s19tool"
 version = "1.0.0"
 description = "A CLI tool for visualizing and patching Motorola S19 files"
 authors = [
-    { name = "Your Name", email = "your.email@example.com" }
+    { name = "José Javier Granados Hernández" }
 ]
 readme = "README.md"
 # Floor = the version CI actually verifies (batch-89). The packaged tree's
@@ -42,7 +42,8 @@ readme = "README.md"
 # only version the suite is green on. Lowering to 3.10 is a non-breaking
 # loosening once a 3.10 CI cell exists.
 requires-python = ">=3.11"
-license = "MIT"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = [
     "rich>=13.0",
     # Lower-bound floor (C-8 / OQ-13), raised to the verified Textual line:
