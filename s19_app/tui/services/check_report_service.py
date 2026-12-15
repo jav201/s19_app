@@ -29,7 +29,6 @@ from __future__ import annotations
 from bisect import bisect_left
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
-import html
 import os
 from pathlib import Path
 import re
@@ -104,11 +103,6 @@ NowFn = Callable[[], datetime]
 
 def _default_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def _html_esc(value: object) -> str:
-    """Normalize control/bidi/surrogate chars then HTML-escape (M-4)."""
-    return html.escape(_normalise(str(value)), quote=True)
 
 
 def _md_val(value: object, *, limit: int = 160) -> str:

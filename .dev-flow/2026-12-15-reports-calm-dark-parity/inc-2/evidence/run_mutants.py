@@ -71,13 +71,25 @@ ANCHORS = [
         '        pct = (delta / val_a) * 100.0\n',
     ),
     (
+        "R-RPT-THEME.14/3",
+        "tui/services/diff_report_service.py",
+        '        if stripped.startswith("Text:"):\n            break\n',
+        '        if False and stripped.startswith("Text:"):\n            break\n',
+    ),
+    (
+        "R-RPT-THEME.14/4",
+        "tui/services/diff_report_service.py",
+        '    if "TAB_VERB" in str(a2l_summary or ""):\n        return "—"\n',
+        '    if False and "TAB_VERB" in str(a2l_summary or ""):\n        return "—"\n',
+    ),
+    (
         "R-RPT-THEME.15",
         "tui/services/before_after_service.py",
         '    if a2l_data is not None:\n        kwargs["a2l_data"] = a2l_data\n',
         '    if False and a2l_data is not None:\n        kwargs["a2l_data"] = a2l_data\n',
     ),
     (
-        "R-RPT-THEME.16",
+        "R-RPT-THEME.16/1",
         "tui/services/check_report_service.py",
         '    body_parts.append(\n'
         '        render_stacked_bar_svg(\n'
@@ -91,6 +103,12 @@ ANCHORS = [
         '        )\n'
         '    )\n',
         '    pass\n',
+    ),
+    (
+        "R-RPT-THEME.16/2",
+        "tui/services/check_report_service.py",
+        '    if result.run_blocked_reason:\n        body_parts.append(\n            render_callout(\n',
+        '    if False and result.run_blocked_reason:\n        body_parts.append(\n            render_callout(\n',
     ),
     (
         "R-RPT-THEME.17/1",

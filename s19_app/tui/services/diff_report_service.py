@@ -158,6 +158,8 @@ _HTML_KIND_TONE = {
     KIND_CHANGED: "warn",
     KIND_ONLY_A: "err",
     KIND_ONLY_B: "info",
+    "only in A": "err",
+    "only in B": "info",
 }
 
 _PHYS_SCALAR_RE = re.compile(
@@ -1936,9 +1938,11 @@ def _a2l_run_breakdown_lines(rows: Sequence[_RunBreakdownRow]) -> List[str]:
 
 
 def _extract_field_value(text: str, prefix: str) -> Optional[str]:
-    """Return the semicolon-delimited field value starting with ``prefix``, or ``None``."""
+    """Return the semicolon-delimited field value starting with ``prefix`` before any ``Text:`` segment."""
     for part in str(text or "").split(";"):
         stripped = part.strip()
+        if stripped.startswith("Text:"):
+            break
         if stripped.startswith(prefix):
             return stripped[len(prefix) :].strip()
     return None
@@ -1961,8 +1965,15 @@ def _parse_scalar_field(raw: Optional[str], *, allow_unit: bool) -> Optional[flo
     return val if math.isfinite(val) else None
 
 
-def _format_scalar_delta_html(before_text: str, after_text: str) -> str:
+def _format_scalar_delta_html(
+    before_text: str,
+    after_text: str,
+    *,
+    a2l_summary: str = "",
+) -> str:
     """Compute same-base signed numeric delta and percent change for HTML A2L rows."""
+    if "TAB_VERB" in str(a2l_summary or ""):
+        return "—"
     phys_a = _extract_field_value(before_text, "Phys:")
     phys_b = _extract_field_value(after_text, "Phys:")
     if phys_a is not None or phys_b is not None:
@@ -2005,7 +2016,9 @@ def _html_a2l_run_breakdown(rows: Sequence[_RunBreakdownRow]) -> List[str]:
     ]
     for row in rows:
         tone = _HTML_KIND_TONE.get(row.kind, "neutral")
-        delta_html = _format_scalar_delta_html(row.before_text, row.after_text)
+        delta_html = _format_scalar_delta_html(
+            row.before_text, row.after_text, a2l_summary=row.a2l_summary
+        )
         out.append(
             f"<tr><td>{row.index}</td>"
             f"<td>0x{row.start:08X}-0x{row.end:08X} ({row.length} B)</td>"

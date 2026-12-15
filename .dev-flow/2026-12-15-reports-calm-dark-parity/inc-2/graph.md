@@ -8,7 +8,7 @@ _html_header
 req: R-RPT-THEME.12, R-RPT-THEME.18
 in: ComparisonResult comparison; datetime generated_at; str title
 out: List[str] lines
-func: returns `[header_html, prov_grid_html]` where index 0 is `report_style.render_report_header` with `format_report_utc(generated_at)`, tool version, and status stamp, and index 1 is a `.prov-grid` pair showing escaped Image A and Image B identities, paths, parse-error counts, and artifact-usage notes
+func: returns `[header_html, prov_grid_html]` where index 0 is `report_style.render_report_header` with `format_report_utc(generated_at)`, run/byte summary metadata, and status stamp (tool version is emitted by `render_footer`), and index 1 is a `.prov-grid` pair showing escaped Image A and Image B identities, paths, parse-error counts, and artifact-usage notes
 examples: (T-1) `generated_at=datetime(2026,6,11,12,0,0,tzinfo=timezone.utc)` -> index 0 is `<header ...>` containing `2026-06-11 12:00:00 UTC` and index 1 is `.prov-grid` with escaped Image A/B details
 module: s19_app/tui/services/diff_report_service.py
 

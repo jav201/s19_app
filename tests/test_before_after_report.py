@@ -1811,8 +1811,10 @@ def test_r_cmp_005_17_3_bkey_html_failure_status(
     assert outcome["found"] == []
 
 
-def test_r_rpt_theme_15_before_after_forwards_a2l_data(tmp_path: Path) -> None:
-    """R-RPT-THEME.15: compose_before_after_report forwards a2l_data to MD and HTML generators."""
+def test_r_rpt_theme_15_before_after_forwards_a2l_data(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """R-RPT-THEME.15: compose_before_after_report forwards a2l_data when present and omits it when None."""
     workarea = tmp_path / ".s19tool" / "workarea"
     proj = workarea / "proj"
     proj.mkdir(parents=True)
@@ -1834,8 +1836,24 @@ def test_r_rpt_theme_15_before_after_forwards_a2l_data(tmp_path: Path) -> None:
     html_with = res_with.html_path.read_text(encoding="utf-8")
     assert "## A2L & multi-base run breakdown" in md_with
     assert "<h2>A2L &amp; multi-base run breakdown</h2>" in html_with
+    assert "2026-07-02 10:00:00 UTC" in html_with
 
-    # Omitting a2l_data omits the breakdown and preserves no-A2L MD shape
+    # Spy generator kwargs to prove a2l_data is OMITTED (not passed as None) when absent
+    seen_kwargs: list[dict] = []
+    real_md = bas.generate_diff_report
+    real_html = bas.generate_diff_report_html
+
+    def _spy_md(*a, **kw):
+        seen_kwargs.append(dict(kw))
+        return real_md(*a, **kw)
+
+    def _spy_html(*a, **kw):
+        seen_kwargs.append(dict(kw))
+        return real_html(*a, **kw)
+
+    monkeypatch.setattr(bas, "generate_diff_report", _spy_md)
+    monkeypatch.setattr(bas, "generate_diff_report_html", _spy_html)
+
     res_without = bas.compose_before_after_report(
         summary,
         orig,
@@ -1845,6 +1863,21 @@ def test_r_rpt_theme_15_before_after_forwards_a2l_data(tmp_path: Path) -> None:
         now_fn=lambda: datetime(2026, 7, 2, 10, 0, 1, tzinfo=timezone.utc),
     )
     assert res_without.written and res_without.md_path and res_without.html_path
-    assert "## A2L & multi-base run breakdown" not in res_without.md_path.read_text(encoding="utf-8")
+    assert len(seen_kwargs) == 2
+    assert all("a2l_data" not in kw for kw in seen_kwargs), seen_kwargs
+    md_without = res_without.md_path.read_text(encoding="utf-8")
+    assert "## A2L & multi-base run breakdown" not in md_without
     assert "<h2>A2L &amp; multi-base run breakdown</h2>" not in res_without.html_path.read_text(encoding="utf-8")
+    # Re-run without monkeypatch and assert identical no-A2L Markdown bytes (deterministic parity)
+    monkeypatch.undo()
+    res_repeat = bas.compose_before_after_report(
+        summary,
+        orig,
+        project_dir=proj,
+        workarea=workarea,
+        a2l_data=None,
+        now_fn=lambda: datetime(2026, 7, 2, 10, 0, 1, tzinfo=timezone.utc),
+    )
+    assert res_repeat.written and res_repeat.md_path
+    assert res_repeat.md_path.read_bytes() == res_without.md_path.read_bytes()
 

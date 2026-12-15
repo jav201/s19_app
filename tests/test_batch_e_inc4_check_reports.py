@@ -455,8 +455,19 @@ def test_r_be_11_check_editor_report_button_and_enriched_validate(tmp_path: Path
 
 
 def test_r_rpt_theme_16_check_html_calm_dark_kpi_svg_and_safety(tmp_path: Path) -> None:
-    """R-RPT-THEME.16: Check Report HTML uses Calm Dark + print CSS, KPIs, SVG bar, pills, zero GitHub Dark."""
+    """R-RPT-THEME.16: Check Report HTML uses Calm Dark + print CSS, KPIs, SVG bar, blocked/issues escaping."""
+    from dataclasses import replace as dc_replace
     from s19_app.tui.services import check_report_service as crs
+    from s19_app.validation.model import ValidationIssue, ValidationSeverity
+
+    # Source-level check (code + comments) for retired GitHub-Dark hexes
+    src_text = Path(crs.__file__).read_text(encoding="utf-8").lower()
+    retired_gh = (
+        "#0f131a", "#e6edf3", "#58d1eb", "#161b24", "#2b3445",
+        "#1b2230", "#9ccfd8", "#141922", "#ff6b81", "#f5c542", "#2d2210",
+    )
+    for retired in retired_gh:
+        assert retired not in src_text, f"retired GitHub-Dark hex {retired} in source/comments"
 
     a2l_path = _write_rich_a2l(tmp_path / "rich.a2l")
     a2l_data = parse_a2l_file(a2l_path)
@@ -475,6 +486,19 @@ def test_r_rpt_theme_16_check_html_calm_dark_kpi_svg_and_safety(tmp_path: Path) 
         ],
     )
     check_res = run_check_document(doc, mem_map, ranges, None, a2l_data.get("tags"))
+    # Exercise run_blocked_reason and declaration issues with hostile payloads
+    check_res = dc_replace(
+        check_res,
+        run_blocked_reason='Blocked <script>alert(1)</script> reason',
+        issues=[
+            ValidationIssue(
+                code="CHK_<1>",
+                severity=ValidationSeverity.ERROR,
+                message='<img src=x onerror=alert(2)> bad decl',
+                artifact="change",
+            )
+        ],
+    )
     ts = datetime(2026, 12, 11, 18, 30, 0, tzinfo=timezone.utc)
     html_text = crs.generate_check_report_html(
         check_res,
@@ -489,22 +513,33 @@ def test_r_rpt_theme_16_check_html_calm_dark_kpi_svg_and_safety(tmp_path: Path) 
     assert "@media print" in html_text
     assert "#ffffff" in html_text
     assert "#0f172a" in html_text
-    for retired in ("#0f131a", "#e6edf3", "#58d1eb", "#161b24", "#2b3445", "#1b2230", "#9ccfd8", "#141922", "#ff6b81", "#f5c542", "#2d2210"):
+    for retired in retired_gh:
         assert retired not in html_text.lower(), f"retired GitHub-Dark hex {retired} found"
     assert '<header class="report-header">' in html_text
     assert '<nav class="toc"' in html_text
     assert html_text.count('class="kpi-card ') == 4
+    for kpi_lbl in ("Passed", "Failed", "Uncheckable", "Total"):
+        assert f'<div class="kpi-label">{kpi_lbl}</div>' in html_text
     assert '<svg role="img"' in html_text
+    for seg_cls in ("svg-ok", "svg-err", "svg-warn"):
+        assert seg_cls in html_text
     assert 'class="pill pill-ok"' in html_text
     assert 'class="pill pill-err"' in html_text
     assert 'class="pill pill-warn"' in html_text
+    # Blocked callout & Declaration issues pre-escaped
+    assert '<div class="callout-title">Run blocked</div>' in html_text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_text
+    assert "<h2>Declaration issues</h2>" in html_text
+    assert "CHK_&lt;1&gt;" in html_text
+    assert "&lt;img src=x onerror=alert(2)&gt;" in html_text
+    # Whole-document security checks
     assert "<script" not in html_text.lower()
-    style = html_text.split("<style>", 1)[1].split("</style>", 1)[0]
-    assert "http://" not in style.lower() and "https://" not in style.lower()
+    assert "<img src=x" not in html_text.lower()
+    assert "http://" not in html_text.lower() and "https://" not in html_text.lower()
 
 
 def test_r_rpt_theme_17_check_html_filter_and_details_disclosure(tmp_path: Path) -> None:
-    """R-RPT-THEME.17: Check HTML renders CSS filter bar, verdict allowlist, and <details> open policy."""
+    """R-RPT-THEME.17: Check HTML renders CSS filter bar, verdict allowlist, and escaped <details> disclosure."""
     from s19_app.tui.changes.model import CheckRunEntry, CheckRunResult
     from s19_app.tui.services import check_report_service as crs
 
@@ -532,6 +567,10 @@ def test_r_rpt_theme_17_check_html_filter_and_details_disclosure(tmp_path: Path)
     for lbl in ("All", "Action Needed", "Failed", "Uncheckable", "Passed"):
         assert lbl in html_text
     assert 'id="flt-check-rows-all" checked>' in html_text
+    # Generated zero-JS radio CSS hide rules exist in <style>
+    style = html_text.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert "#flt-check-rows-fail:checked" in style
+    assert "display:none" in style
     assert '<tr data-status="pass">' in html_text
     assert '<tr data-status="fail">' in html_text
     assert '<tr data-status="uncheckable">' in html_text
@@ -539,7 +578,33 @@ def test_r_rpt_theme_17_check_html_filter_and_details_disclosure(tmp_path: Path)
     assert '<details class="item-card card-ok" data-status="pass">' in html_text
     assert '<details class="item-card card-err" open data-status="fail">' in html_text
 
-    # Hostile / unknown verdict fails closed to uncheckable
+    # Hostile / unknown verdict + hostile A2L metadata inside <details> summary/body fail closed & pre-escape
+    hostile_meta = crs.A2lMeta(
+        symbol="SYM_<script>x</script>",
+        description='<img src=x onerror="bad()"> desc',
+        compu_description="<b>conv</b>",
+        section="CHARACTERISTIC",
+        kind="VALUE",
+        datatype="UBYTE",
+        byte_order="little",
+        byte_length=1,
+        formula="LINEAR: <b>raw</b>",
+        unit="rpm<x>",
+        limits="0..100",
+        bit_mask="0xFF",
+    )
+    hostile_dec = crs.MultiBaseDecoded(hex_str="64", dec_str="100", phys_str="100", utf8_str="d")
+    hostile_row = crs._RenderedCheckRow(
+        index=1,
+        verdict='fail" onclick="alert(1)',
+        symbol="SYM_<script>x</script>",
+        address_span="0x00008000..0x00008001",
+        length=1,
+        exp=hostile_dec,
+        act=hostile_dec,
+        meta=hostile_meta,
+        reason="<b>bad verdict</b>",
+    )
     hostile_res = CheckRunResult(
         variant_id="",
         source_path=None,
@@ -561,9 +626,17 @@ def test_r_rpt_theme_17_check_html_filter_and_details_disclosure(tmp_path: Path)
         issues=[],
     )
     hostile_html = crs.generate_check_report_html(
-        hostile_res, a2l_data=a2l_data, generated_at=datetime(2026, 12, 11, 18, 30, 0, tzinfo=timezone.utc)
+        hostile_res,
+        a2l_data=a2l_data,
+        generated_at=datetime(2026, 12, 11, 18, 30, 0, tzinfo=timezone.utc),
+        _prepared_rows=[hostile_row],
     )
     assert "onclick" not in hostile_html.lower()
+    assert "<img " not in hostile_html.lower()
+    assert "<script" not in hostile_html.lower()
+    assert "&lt;img src=x onerror=&quot;bad()&quot;&gt;" in hostile_html
+    assert "SYM_&lt;script&gt;x&lt;/script&gt;" in hostile_html
+    assert "&lt;b&gt;conv&lt;/b&gt;" in hostile_html
     assert '<tr data-status="uncheckable">' in hostile_html
     assert '<details class="item-card card-warn" open data-status="uncheckable">' in hostile_html
 

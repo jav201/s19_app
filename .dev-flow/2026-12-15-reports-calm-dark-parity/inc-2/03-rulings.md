@@ -14,3 +14,8 @@ All 10 E3 design and security review findings (3 BLOCKER, 4 MAJOR, 3 MINOR) fold
 | F-8 | E3 | MINOR | fixed | `inc-2/graph.md` generate_check_report_md / generate_check_report_html |
 | F-9 | E3 | MINOR | fixed | `inc-2/01-requirements.md` R-RPT-THEME.18 |
 | F-10 | E3 | MINOR | fixed | `inc-2/01-requirements.md` R-RPT-THEME.19, `inc-2/graph.md` |
+| F-11 | E5 | MAJOR | fixed | `s19_app/tui/services/diff_report_service.py` (`_extract_field_value`, `_format_scalar_delta_html`): stop scanning at `Text:` and guard `TAB_VERB` enum labels |
+| F-12 | E5 | MINOR | fixed | `s19_app/tui/services/diff_report_service.py` (`_HTML_KIND_TONE`, `_html_a2l_run_breakdown`): map display labels `"only in A"` / `"only in B"` to `err` / `info` pills |
+| F-13 | E5 | MAJOR | fixed | `tests/test_diff_report_service.py`, `tests/test_before_after_report.py`, `tests/test_batch_e_inc4_check_reports.py`: strengthened all 7 inc-2 tests (including Check HTML `run_blocked_reason` and `result.issues`) to achieve verified `full` coverage |
+| F-14 | E5 | MINOR | fixed | `s19_app/tui/services/check_report_service.py`: removed dead `_html_esc` and unused `import html` |
+| F-15 | E5 | MINOR | fixed | `inc-2/graph.md`: removed `tool version` from `_html_header` description (emitted in `render_footer`) |
