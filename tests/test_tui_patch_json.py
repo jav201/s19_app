@@ -863,14 +863,6 @@ _EXCLUDED_LITERALS = {
     "#0284c7": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
     "#7c3aed": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
     "#d97706": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
-    "#123829": "flow_report_service HTML export (.pill-ok background) — browser surface, not the TUI",
-    "#3b3012": "flow_report_service HTML export (.pill-warn / .trunc-banner background) — browser surface, not the TUI",
-    "#f2c94c": "flow_report_service HTML export (.pill-warn / .trunc-banner text) — browser surface, not the TUI",
-    "#3d1820": "flow_report_service HTML export (.pill-err background) — browser surface, not the TUI",
-    "#ff6b6b": "flow_report_service HTML export (.pill-err text) — browser surface, not the TUI",
-    "#1c2c48": "flow_report_service HTML export (.pill-info background) — browser surface, not the TUI",
-    "#72c7ff": "flow_report_service HTML export (.pill-info text) — browser surface, not the TUI",
-    "#111829": "flow_report_service HTML export (table row background) — browser surface, not the TUI",
     # --- Shared HTML report style system (report_style.py, R-RPT-THEME.10):
     # Calm Dark + Paper Light print/byte-diff/heatmap palette — browser surface only.
     "#020617": "report_style.py HTML export — browser surface, not the TUI",

@@ -2197,7 +2197,7 @@ _FINAL_NAME_ALLOWLIST = {
         {"_unlink_own_claim"}
     ),
     "s19_app/tui/services/flow_execution_service.py": frozenset(
-        {"write_chain_set_report"}
+        {"write_chain_set_report", "write_chain_set_report_outputs"}
     ),
     "s19_app/tui/services/flow_report_service.py": frozenset(
         {"write_flow_report", "write_flow_report_outputs"}

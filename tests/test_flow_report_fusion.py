@@ -331,3 +331,194 @@ def test_tc503b_fused_report_is_written_under_the_shipped_report_name(
         "the fused report must stay visible to the shipped viewer (D-8)"
     )
     assert "# Fused flow report" in path.read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# R-RPT-THEME.29 / .30 — Fused Flow HTML Calm Dark, Bug #2 parity,
+# strict budget ceiling, and run_flow_over_variants report_format wiring
+# ---------------------------------------------------------------------------
+
+
+def test_r_rpt_theme_29_fused_flow_html_theme_parity_and_strict_budget(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """R-RPT-THEME.29/1: Fused Flow HTML uses compact Calm Dark + print CSS,
+    restores Written files, islice-capped redacted Findings/Diagnostics, and
+    cut_notes, and stays strictly within FLOW_REPORT_MAX_TOTAL_BYTES."""
+    import re
+    from s19_app.version import __version__
+    from s19_app.tui.services import flow_fused_report_service as ffrs
+    from s19_app.tui.services.flow_model import FINDING_WARN
+
+    project = tmp_path / ".s19tool" / "workarea" / "proj"
+    project.mkdir(parents=True)
+
+    counted_findings = _CountingFindings(
+        [
+            Finding(FINDING_WARN, f"alert #{i} at /home/bob/leak_{i}.s19")
+            for i in range(MAX_FUSED_FINDINGS_PER_VARIANT + 7)
+        ]
+    )
+    extra_blocks = [
+        BlockResult(
+            index=0,
+            kind="patch",
+            status=BLOCK_STATUS_NOTICES,
+            summary="applied with notices",
+            findings=counted_findings,
+            diagnostics=["diag at /home/bob/diag.s19"],
+        )
+    ] + [
+        BlockResult(index=i, kind="check", status=BLOCK_STATUS_OK, summary=f"blk {i}")
+        for i in range(1, MAX_FUSED_LEDGER_ROWS_PER_VARIANT + 4)
+    ]
+    res_a = FlowRunResult(
+        status=FLOW_STATUS_ISSUES,
+        block_results=extra_blocks,
+        written_paths=[project / "var_a_out.s19"],
+        image_ranges=[(0x1000, 0x1010)],
+    )
+    res_b = FlowRunResult(
+        status=FLOW_STATUS_OK,
+        block_results=[BlockResult(0, "source", BLOCK_STATUS_OK, "loaded b")],
+        written_paths=[project / "var_b_out.s19"],
+        image_ranges=[(0x2000, 0x2020)],
+    )
+    fused_run = FusedFlowRunResult(
+        status=FLOW_STATUS_ISSUES,
+        variant_outcomes=[
+            VariantRunOutcome("var_alpha", res_a),
+            VariantRunOutcome("var_beta", res_b),
+        ],
+        n_ok=1,
+        n_issues=1,
+        n_error=0,
+    )
+    state = build_fused_report_state('"' * 350 + "<script>x</script>", fused_run, project)
+    html_out = ffrs.compose_fused_flow_report_html(state, _AT)
+
+    assert "#0a0e1b" in html_out
+    assert "@media print" in html_out
+    assert "<header" in html_out
+    for kpi in ("Variants", "OK", "Issues", "Errors"):
+        assert kpi in html_out
+    assert f"Tool version: {__version__}" in html_out
+    assert "<script" not in html_out.lower()
+    assert "http://" not in html_out and "https://" not in html_out
+    assert "&amp;quot;" not in html_out
+    title_m = re.search(r"<title>(.*?)</title>", html_out, flags=re.S)
+    assert title_m is not None and len(title_m.group(1)) < 2000
+
+    # Bug #2a parity: Written files, producer-capped redacted Findings, cut_notes
+    assert "var_a_out.s19" in html_out and "var_b_out.s19" in html_out
+    assert "alert #0" in html_out
+    assert "/home/bob" not in html_out
+    assert counted_findings.consumed == MAX_FUSED_FINDINGS_PER_VARIANT
+    assert "callout-warn" in html_out
+    assert "ledger rows: 4 omitted" in html_out
+    assert "findings: 8 omitted" in html_out
+
+    # Strict budget: 2-variant heavy detail keeps both variant stubs + budget cut note
+    heavy_blocks = [
+        BlockResult(index=i, kind="patch", status=BLOCK_STATUS_OK, summary="X" * 180)
+        for i in range(MAX_FUSED_LEDGER_ROWS_PER_VARIANT)
+    ]
+    two_var = FusedFlowRunResult(
+        status=FLOW_STATUS_OK,
+        variant_outcomes=[
+            VariantRunOutcome(
+                "var_one",
+                FlowRunResult(status=FLOW_STATUS_OK, block_results=list(heavy_blocks), image_ranges=[(0x1000, 0x1010)]),
+            ),
+            VariantRunOutcome(
+                "var_two",
+                FlowRunResult(status=FLOW_STATUS_OK, block_results=list(heavy_blocks), image_ranges=[(0x2000, 0x2010)]),
+            ),
+        ],
+        n_ok=2,
+    )
+    two_state = build_fused_report_state("budget_two", two_var, project)
+    monkeypatch.setattr(ffrs, "FLOW_REPORT_MAX_TOTAL_BYTES", 16_384)
+    two_html = ffrs.compose_fused_flow_report_html(two_state, _AT)
+    assert len(two_html.encode("utf-8")) <= 16_384, len(two_html.encode("utf-8"))
+    assert "var_one" in two_html and "var_two" in two_html
+    assert "detail table omitted (document byte budget)" in two_html
+
+    # Strict budget: 30 quote-heavy variants NEVER exceed 16_384 B
+    thirty = FusedFlowRunResult(
+        status=FLOW_STATUS_OK,
+        variant_outcomes=[
+            VariantRunOutcome(
+                f'v{i}_' + '"' * 20,
+                FlowRunResult(
+                    status=FLOW_STATUS_OK,
+                    block_results=[BlockResult(0, "source", BLOCK_STATUS_OK, "ok")],
+                    written_paths=[project / f"out_{i}.s19"],
+                    image_ranges=[(0x1000, 0x1010)],
+                ),
+            )
+            for i in range(30)
+        ],
+        n_ok=30,
+    )
+    thirty_state = build_fused_report_state("thirty_variants", thirty, project)
+    thirty_html = ffrs.compose_fused_flow_report_html(thirty_state, _AT)
+    assert len(thirty_html.encode("utf-8")) <= 16_384, len(thirty_html.encode("utf-8"))
+    assert "callout-warn" in thirty_html
+    assert thirty_html.rstrip().endswith("</html>")
+
+
+def test_r_rpt_theme_30_run_flow_over_variants_honors_report_format(
+    tmp_path: Path,
+) -> None:
+    """R-RPT-THEME.30/1: run_flow_over_variants honors md, html, both, absent
+    ReportBlock (auto_report), and unrecognized format via locked binary writes."""
+    from types import SimpleNamespace
+    from s19_app.tui.services import flow_execution_service as fes
+    from s19_app.tui.services.flow_model import (
+        Flow,
+        FlowContext,
+        REPORT_FMT_BOTH,
+        REPORT_FMT_HTML,
+        REPORT_FMT_MD,
+        ReportBlock,
+        SourceBlock,
+    )
+
+    def _run_stub(_flow: Flow, _ctx: FlowContext) -> FlowRunResult:
+        return FlowRunResult(
+            status=FLOW_STATUS_OK,
+            block_results=[BlockResult(0, "source", BLOCK_STATUS_OK, "loaded stub")],
+            image_ranges=[(0x1000, 0x1010)],
+        )
+
+    plan = [SimpleNamespace(variant_id="v_a"), SimpleNamespace(variant_id="v_b")]
+
+    cases = [
+        ("both", [SourceBlock("a.s19"), ReportBlock(report_format=REPORT_FMT_BOTH)], False, {".md", ".html"}, ".md"),
+        ("html", [SourceBlock("a.s19"), ReportBlock(report_format=REPORT_FMT_HTML)], False, {".html"}, ".html"),
+        ("md", [SourceBlock("a.s19"), ReportBlock(report_format=REPORT_FMT_MD)], False, {".md"}, ".md"),
+        ("auto", [SourceBlock("a.s19")], True, {".md"}, ".md"),
+        ("unknown", [SourceBlock("a.s19"), ReportBlock(report_format="pdf")], False, {".md"}, ".md"),
+    ]
+    for label, blocks, auto_report, expected_exts, primary_ext in cases:
+        proj = tmp_path / f"proj_{label}"
+        proj.mkdir(parents=True)
+        ctx = FlowContext(project_dir=proj, auto_report=auto_report)
+        fused = fes.run_flow_over_variants(
+            Flow(name=f"flow_{label}", blocks=blocks),
+            ctx,
+            plan=plan,
+            run_one=_run_stub,
+        )
+        assert fused.report_path is not None, label
+        assert fused.report_path.suffix == primary_ext, (label, fused.report_path)
+        files = sorted((proj / "reports").glob("*-report.*"))
+        assert {p.suffix for p in files} == expected_exts, (label, files)
+        for p in files:
+            assert b"\r" not in p.read_bytes(), (label, p)
+        if ".html" in expected_exts:
+            html_file = next(p for p in files if p.suffix == ".html")
+            body = html_file.read_text(encoding="utf-8")
+            assert "#0a0e1b" in body and "@media print" in body
+

@@ -543,3 +543,437 @@ def test_at173b_flow_report_bytes_equal_the_encoder_output(tmp_path) -> None:
 
     assert raw == frs.document_bytes(raw.decode("utf-8"))
     assert raw == frs.document_bytes(compose_flow_report(_state(), _AT))
+
+
+# ---------------------------------------------------------------------------
+# R-RPT-THEME.27 / .28 / .32 / .33 — Flow HTML Calm Dark, Bug #1 parity,
+# strict budget, canonical UTC, ASD-STE100 copy, and retired hex removal
+# ---------------------------------------------------------------------------
+
+
+def test_r_rpt_theme_27_flow_html_theme_budget_pills_and_escaping(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """R-RPT-THEME.27/1: Flow HTML uses compact Calm Dark + print CSS, bounded
+    titles, 4 KPI cards, exact verdict pills, strict byte cap, and U+FFFD scrub."""
+    import re
+    from s19_app.version import __version__
+    from s19_app.tui.services import flow_report_service as frs
+    from s19_app.tui.services.flow_model import (
+        BLOCK_STATUS_ERROR,
+        BLOCK_STATUS_OK,
+        BlockResult,
+        FlowCheckEntryRecord,
+        FlowCheckRecord,
+        ReportBlock,
+    )
+
+    assert frs._h("<script>\u202e</script>") == "&lt;script&gt;\ufffd&lt;/script&gt;"
+    assert "\u202e" not in frs._h("<script>\u202e</script>")
+    assert frs._h(None) == ""
+    assert frs._h("a" * 300, limit=20) == "a" * 20 + frs._TRUNCATION_MARKER
+
+    hostile_title = '"' * 500 + "<script>alert(1)</script>"
+    state = FlowReportState(
+        flow_name="calib_flow",
+        block_results=[
+            BlockResult(index=0, kind="source", status=BLOCK_STATUS_OK, summary="loaded base.s19"),
+            BlockResult(index=1, kind="check", status=BLOCK_STATUS_ERROR, summary="1 check failed"),
+        ],
+        check_records=[
+            FlowCheckRecord(
+                block_index=1,
+                check_doc_ref="gate.chk.json",
+                gating="block_chain",
+                a2l_ref=None,
+                passed=1,
+                failed=1,
+                uncheckable=1,
+                entries=(
+                    FlowCheckEntryRecord(
+                        entry_type="bytes", address_start=0x1000, address_end=0x1002,
+                        expected_bytes=(0x01, 0x02), actual_bytes=(0x01, 0x02),
+                        result="pass", linkage="symbol", linkage_symbol="SYM_OK",
+                    ),
+                    FlowCheckEntryRecord(
+                        entry_type="bytes", address_start=0x1004, address_end=0x1006,
+                        expected_bytes=(0xAA, 0xBB), actual_bytes=(0xAA, 0xCC),
+                        result="fail", linkage="symbol", linkage_symbol="SYM_FAIL",
+                        reason_code="MISMATCH", reason="byte mismatch",
+                    ),
+                    FlowCheckEntryRecord(
+                        entry_type="bytes", address_start=0x1008, address_end=0x100A,
+                        expected_bytes=(0x00, 0x00), actual_bytes=None,
+                        result="uncheckable", linkage="symbol", linkage_symbol="SYM_UNC",
+                        reason_code="ABSENT", reason="missing",
+                    ),
+                    FlowCheckEntryRecord(
+                        entry_type="bytes", address_start=0x100C, address_end=0x100E,
+                        expected_bytes=(0x11, 0x22), actual_bytes=(0x11, 0x22),
+                        result="unpassed", linkage="symbol", linkage_symbol="SYM_CUST",
+                    ),
+                ),
+            )
+        ],
+        report_block=ReportBlock(title=hostile_title),
+        project_dir=tmp_path,
+    )
+    md_before = compose_flow_report(state, _AT)
+    html_out = frs.compose_flow_report_html(state, _AT)
+
+    assert "#0a0e1b" in html_out
+    assert "@media print" in html_out
+    assert "<header" in html_out
+    for label in ("Blocks", "Checks", "Applied", "Findings"):
+        assert label in html_out
+    assert '<span class="pill pill-ok">PASS</span>' in html_out
+    assert '<span class="pill pill-err">FAIL</span>' in html_out
+    assert '<span class="pill pill-warn">UNCHECKABLE</span>' in html_out
+    assert '<span class="pill pill-neutral">UNPASSED</span>' in html_out
+    assert '<span class="pill pill-err">✗ error</span>' in html_out
+    assert f"Tool version: {__version__}" in html_out
+    assert "<script" not in html_out.lower()
+    assert "http://" not in html_out and "https://" not in html_out
+    assert "\u2716" not in html_out
+    assert "&amp;quot;" not in html_out
+    title_match = re.search(r"<title>(.*?)</title>", html_out, flags=re.S)
+    assert title_match is not None and len(title_match.group(1)) < 2000
+    assert compose_flow_report(state, _AT) == md_before
+
+    # Strict 16 KiB budget enforcement even under quote-heavy payloads
+    heavy_entries = tuple(
+        FlowCheckEntryRecord(
+            entry_type="bytes",
+            address_start=0x2000 + i * 4,
+            address_end=0x2004 + i * 4,
+            expected_bytes=(0xAA, 0xBB, 0xCC, 0xDD),
+            actual_bytes=(0x11, 0x22, 0x33, 0x44),
+            result="fail",
+            linkage="symbol",
+            linkage_symbol=f'SYM_"{i}"_' + '"' * 40,
+            reason_code="DIFF",
+            reason='"' * 120,
+        )
+        for i in range(80)
+    )
+    heavy_state = FlowReportState(
+        flow_name='"' * 300,
+        block_results=[
+            BlockResult(index=i, kind="check", status=BLOCK_STATUS_ERROR, summary='"' * 180)
+            for i in range(40)
+        ],
+        check_records=[
+            FlowCheckRecord(
+                block_index=0,
+                check_doc_ref='"' * 120,
+                gating="block_chain",
+                a2l_ref=None,
+                passed=0,
+                failed=80,
+                uncheckable=0,
+                entries=heavy_entries,
+            )
+        ],
+        project_dir=tmp_path,
+    )
+    monkeypatch.setattr(frs, "FLOW_REPORT_MAX_TOTAL_BYTES", 16_384)
+    bounded = frs.compose_flow_report_html(heavy_state, _AT)
+    assert len(bounded.encode("utf-8")) <= 16_384, len(bounded.encode("utf-8"))
+    assert "callout-warn" in bounded
+    assert "Truncated" in bounded or "truncated" in bounded
+    assert bounded.rstrip().endswith("</html>")
+
+    # Tight boundary state (~11.5 KiB body): catches any omission of shell+CSS+footer+trunc reserve
+    boundary_state = FlowReportState(
+        flow_name="tight_cap",
+        block_results=[
+            BlockResult(index=i, kind="patch", status=BLOCK_STATUS_OK, summary="B" * 200)
+            for i in range(42)
+        ],
+        project_dir=tmp_path,
+    )
+    bounded_tight = frs.compose_flow_report_html(boundary_state, _AT)
+    assert len(bounded_tight.encode("utf-8")) <= 16_384, len(bounded_tight.encode("utf-8"))
+    assert bounded_tight.rstrip().endswith("</html>")
+
+
+def test_r_rpt_theme_28_flow_html_bug1_and_md_parity(tmp_path: Path) -> None:
+    """R-RPT-THEME.28/1: Bug #1 parity (Not applied, Refusals, Written files
+    metadata + external exclusion) plus all 6 residual Flow HTML/MD parity items."""
+    from s19_app.tui.services import flow_report_service as frs
+    from s19_app.tui.changes.model import (
+        DISPOSITION_APPLIED,
+        DISPOSITION_BLOCKED,
+        DISPOSITION_SKIPPED_PARTIAL,
+    )
+    from s19_app.tui.services.flow_model import (
+        BLOCK_A2B,
+        BLOCK_EXTERNAL_STEP,
+        BLOCK_PATCH,
+        BLOCK_WRITE_OUT,
+        BLOCK_STATUS_NOTICES,
+        BLOCK_STATUS_OK,
+        BlockResult,
+        FINDING_WARN,
+        Finding,
+        FlowA2BRecord,
+        FlowChangeRecord,
+        FlowCheckRecord,
+        FlowExternalRecord,
+        FlowRefusal,
+        FlowSourceRecord,
+        FlowWriteRecord,
+        REPORT_FACET_BYTES,
+        REPORT_FACET_DETAILS,
+        REPORT_FACET_VERDICTS,
+        ReportBlock,
+    )
+
+    clean_html = frs.compose_flow_report_html(FlowReportState(flow_name="clean"), _AT)
+    assert "<h2>Not applied</h2>" in clean_html
+    assert "<h2>Refusals</h2>" in clean_html
+    assert clean_html.count("none") >= 2
+
+    many_findings = [
+        Finding(FINDING_WARN, f"warn #{i} at /home/alice/secret_{i}.s19")
+        for i in range(frs.MAX_REPORT_FINDINGS_PER_BLOCK + 5)
+    ]
+    rich = FlowReportState(
+        flow_name="parity_flow",
+        block_results=[
+            BlockResult(index=0, kind="source", status=BLOCK_STATUS_OK, summary="loaded"),
+            BlockResult(index=1, kind="patch", status=BLOCK_STATUS_NOTICES, summary="partial", findings=many_findings),
+            BlockResult(index=2, kind="patch", status=BLOCK_STATUS_OK, summary="excluded patch"),
+            BlockResult(index=3, kind="check", status=BLOCK_STATUS_NOTICES, summary="blocked"),
+            BlockResult(index=4, kind="a2b", status=BLOCK_STATUS_OK, summary="diffed"),
+            BlockResult(index=5, kind="external_step", status=BLOCK_STATUS_OK, summary="ext ok"),
+            BlockResult(index=6, kind="external_step", status=BLOCK_STATUS_OK, summary="ext excluded"),
+            BlockResult(index=7, kind="write_out", status=BLOCK_STATUS_OK, summary="wrote verified"),
+            BlockResult(index=8, kind="write_out", status=BLOCK_STATUS_NOTICES, summary="wrote mismatch"),
+            BlockResult(index=9, kind="write_out", status=BLOCK_STATUS_OK, summary="wrote excluded"),
+        ],
+        source_records=[
+            FlowSourceRecord(
+                block_index=0,
+                image_ref="base.s19",
+                file_type="S19",
+                resolved_name="base.s19",
+                range_count=2,
+                total_bytes=64,
+                integrity_notice_count=3,
+            )
+        ],
+        check_records=[
+            FlowCheckRecord(
+                block_index=3,
+                check_doc_ref="gate.chk.json",
+                gating="block_chain",
+                a2l_ref=None,
+                passed=0,
+                failed=0,
+                uncheckable=0,
+                run_blocked_reason="precondition missing",
+            )
+        ],
+        change_records=[
+            FlowChangeRecord(
+                block_index=1, change_doc_ref="applied.json", a2l_ref="a.a2l",
+                entry_type="bytes", symbol="SYM_A", address_start=0x1000, address_end=0x1002,
+                disposition=DISPOSITION_APPLIED, before_bytes=(0x01, 0x02), after_bytes=(0x03, 0x04),
+            ),
+            FlowChangeRecord(
+                block_index=1, change_doc_ref="skip.json", a2l_ref=None,
+                entry_type="bytes", symbol="SYM_B", address_start=0x1010, address_end=0x1012,
+                disposition=DISPOSITION_SKIPPED_PARTIAL, before_bytes=None, after_bytes=(0x07, 0x08),
+            ),
+            FlowChangeRecord(
+                block_index=2, change_doc_ref="excl.json", a2l_ref=None,
+                entry_type="bytes", symbol="SYM_C", address_start=0x1020, address_end=0x1022,
+                disposition=DISPOSITION_BLOCKED, before_bytes=None, after_bytes=(0x0B, 0x0C),
+            ),
+        ],
+        refusals=[
+            FlowRefusal(
+                block_index=1, change_doc_ref="skip.json", a2l_ref=None,
+                code="REF_01", symbol=None, address=None,
+                message="refused at /home/alice/private/file.s19",
+            ),
+            FlowRefusal(
+                block_index=2, change_doc_ref="excl.json", a2l_ref=None,
+                code="REF_EXCL", symbol=None, address=None,
+                message="must stay excluded",
+            ),
+        ],
+        a2b_records=[
+            FlowA2BRecord(
+                block_index=4,
+                image_a_label="A",
+                image_a_source="file",
+                image_b_label="B",
+                image_b_source="flow",
+                changed_runs=2,
+                changed_bytes=16,
+                only_a_runs=1,
+                only_a_bytes=4,
+                only_b_runs=0,
+                only_b_bytes=0,
+                report_name="20261207T190000Z-flow-a2b.md",
+            )
+        ],
+        external_records=[
+            FlowExternalRecord(
+                block_index=5,
+                mode="manual",
+                instruction="sign firmware",
+                confirmed=True,
+                log_name="ext5.log",
+                copied_output_name="signed_inc.s19",
+            ),
+            FlowExternalRecord(
+                block_index=6,
+                mode="manual",
+                instruction="hidden step",
+                confirmed=True,
+                log_name="ext6.log",
+                copied_output_name="secret_ext_excluded.s19",
+            ),
+        ],
+        write_records=[
+            FlowWriteRecord(7, "verified_out.s19", "verified_out.s19", "S19", 2, 128, True),
+            FlowWriteRecord(8, "mismatch_out.s19", "mismatch_out.s19", "HEX", 1, 64, False),
+            FlowWriteRecord(9, "excluded_out.s19", "excluded_out.s19", "S19", 1, 32, True),
+        ],
+        written_paths=[
+            tmp_path / "verified_out.s19",
+            tmp_path / "mismatch_out.s19",
+            tmp_path / "excluded_out.s19",
+            tmp_path / "secret_ext_excluded.s19",
+            tmp_path / "signed_inc.s19",
+        ],
+        report_block=ReportBlock(
+            excluded_blocks=(2, 6, 9),
+            facet_overrides=(
+                (1, REPORT_FACET_DETAILS, False),
+                (4, REPORT_FACET_BYTES, False),
+                (5, REPORT_FACET_DETAILS, False),
+            ),
+        ),
+        project_dir=tmp_path,
+    )
+    html_out = frs.compose_flow_report_html(rich, _AT)
+
+    # Not applied & Refusals parity (Bug #1)
+    assert "<h2>Not applied</h2>" in html_out
+    assert "callout-warn" in html_out
+    assert "0x00001010" in html_out and "skipped-partial" in html_out
+    assert "0x00001020" not in html_out
+    assert "<h2>Refusals</h2>" in html_out
+    assert "callout-err" in html_out
+    assert "REF_01" in html_out
+    assert "/home/alice" not in html_out
+    assert "REF_EXCL" not in html_out
+
+    # Written files enrichment + excluded write/external filtering (Bug #1)
+    assert "verified_out.s19" in html_out
+    assert "128 bytes" in html_out and "2 ranges" in html_out
+    assert '<span class="pill pill-ok">verified</span>' in html_out
+    assert "mismatch_out.s19" in html_out
+    assert '<span class="pill pill-err">read-back mismatch</span>' in html_out
+    assert "signed_inc.s19" in html_out
+    assert "excluded_out.s19" not in html_out
+    assert "secret_ext_excluded.s19" not in html_out
+
+    # 6 residual MD parity items
+    assert "details hidden by facet configuration" in html_out
+    assert "precondition missing" in html_out
+    assert "3 load notice(s)" in html_out
+    assert "5 more findings omitted" in html_out
+    assert "reports/20261207T190000Z-flow-a2b.md" in html_out
+    assert "16B" not in html_out  # A2B bytes facet off
+    assert "sign firmware" not in html_out  # EXT details facet off
+    assert "session output" in html_out and "signed_inc.s19" in html_out
+
+
+def test_r_rpt_theme_32_flow_utc_ste100_and_ac6_golden(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """R-RPT-THEME.32/1: Canonical UTC timestamps, active-voice STE100 copy
+    (<= 20 words/sentence), and byte-identical pinned AC-6 Flow Markdown golden."""
+    import re
+    from tests.conftest import canonical_report_bytes
+    from tests import test_flow_report_ac6_golden as ac6_mod
+    from s19_app.tui.services import flow_execution_service as fes
+    from s19_app.tui.services import flow_fused_report_service as ffrs
+    from s19_app.tui.services import flow_report_service as frs
+    from s19_app.tui.services.flow_model import FLOW_STATUS_OK, FlowContext
+
+    flow_html = frs.compose_flow_report_html(FlowReportState(flow_name="ste_flow"), _AT)
+    fused_html = ffrs.compose_fused_flow_report_html(
+        ffrs.FusedFlowReportState(flow_name="ste_fused", status=FLOW_STATUS_OK, sections=[]),
+        _AT,
+    )
+    cs_html = fes.compose_chain_set_report_html(
+        fes.ChainSetRunRecord(mode="sequential", outcomes=[]),
+        "ste_set",
+        _AT,
+    )
+    iso_re = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\b")
+    expected_utc = _AT.strftime("%Y-%m-%d %H:%M:%S UTC")
+    for label, doc in (("flow", flow_html), ("fused", fused_html), ("chain_set", cs_html)):
+        assert expected_utc in doc, label
+        assert not iso_re.search(doc), f"ISO T..Z leaked in {label}"
+        for tag in ("h1", "h2", "p"):
+            for text in re.findall(rf"<{tag}[^>]*>(.*?)</{tag}>", doc, flags=re.S):
+                clean = re.sub(r"<[^>]+>", " ", text).strip()
+                if not clean:
+                    continue
+                for sentence in re.split(r"[.!?]+", clean):
+                    words = [w for w in sentence.strip().split() if w]
+                    assert len(words) <= 20, f"{label} <{tag}> exceeds 20 words: {sentence!r}"
+
+    # Verify pinned AC-6 golden remains byte-identical end-to-end
+    monkeypatch.setattr(frs, "_default_now", lambda: ac6_mod._FIXED_INSTANT)
+    project = ac6_mod._build_fixture(tmp_path)
+    run_res = fes.run_flow(ac6_mod._build_flow(), FlowContext(project_dir=project))
+    assert run_res.status == FLOW_STATUS_OK
+    reports = sorted((project / "reports").glob("*.md"))
+    assert len(reports) == 1
+    produced = canonical_report_bytes(reports[0].read_bytes(), run_root=tmp_path)
+    golden = canonical_report_bytes(ac6_mod._AC6_GOLDEN.read_bytes())
+    assert produced == golden
+
+
+def test_r_rpt_theme_33_flow_retired_hexes_and_invariants() -> None:
+    """R-RPT-THEME.33/1: Legacy flow CSS, _status_css_class, unused html import,
+    and all 8 retired hex literals removed cleanly with pure LF endings."""
+    import ast
+    from tests import test_tui_patch_json
+    from s19_app.tui.services import flow_report_service as frs
+
+    assert not hasattr(frs, "_HTML_STYLESHEET")
+    assert not hasattr(frs, "_status_css_class")
+
+    root = Path(__file__).resolve().parent.parent
+    frs_path = root / "s19_app" / "tui" / "services" / "flow_report_service.py"
+    raw_bytes = frs_path.read_bytes()
+    assert b"\r\n" not in raw_bytes, "flow_report_service.py must keep pure LF endings"
+
+    tree = ast.parse(raw_bytes.decode("utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            assert all(alias.name != "html" for alias in node.names)
+
+    retired = {
+        "#111829", "#123829", "#1c2c48", "#3b3012",
+        "#3d1820", "#72c7ff", "#f2c94c", "#ff6b6b",
+    }
+    for rel in (
+        "s19_app/tui/services/flow_report_service.py",
+        "s19_app/tui/services/flow_fused_report_service.py",
+        "s19_app/tui/services/flow_execution_service.py",
+    ):
+        text = (root / rel).read_text(encoding="utf-8").lower()
+        for hx in retired:
+            assert hx not in text, f"Retired hex {hx} still present in {rel}"
+    assert retired.isdisjoint(test_tui_patch_json._EXCLUDED_LITERALS)
+
