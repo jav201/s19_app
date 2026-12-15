@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CI fan-in and 95/1 release — review</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 1050px; margin: 2rem auto; padding: 0 1rem; color: #1d2330; background: #fbfbfd; }
+  h1 { font-size: 1.55rem; margin-bottom: .2rem; } h2 { margin-top: 2rem; border-bottom: 1px solid #d8dbe4; padding-bottom: .3rem; }
+  .bluf { background: #eef6ee; border-left: 4px solid #3c8f4a; padding: .8rem 1rem; }
+  table { border-collapse: collapse; width: 100%; margin: .6rem 0; } th, td { border: 1px solid #d8dbe4; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #eef0f6; } code { background: #eef0f6; padding: 0 .25rem; border-radius: 3px; }
+  .ok { color: #2f7d3b; font-weight: 600; } .hold { color: #8a5600; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>CI fan-in and 95/1 release (<code>2026-12-15-ci-fanin-and-95-1</code>) — review</h1>
+<p>Branch <code>feat/ci-fanin-and-95-1</code> off <code>main</code> (<code>bca4d2fde</code>) · local only · not pushed · branch protection untouched</p>
+
+<div class="bluf">
+<p><b>Batch ready for push, PR, and post-merge branch-protection approval.</b> All stages passed (<code>E0</code>, <code>E1</code>, <code>E2</code>, <code>E3</code>, <code>E4</code>, <code>E5</code>, <code>END</code>), <code>7/7</code> mutants killed on their exact assertions, <code>174/174</code> repository law guards passed, and independent E3 + E5 security reviews closed with <b>0 open findings</b>.</p>
+<p><b>No product module (<code>s19_app/</code>) or engine-frozen file was modified.</b></p>
+</div>
+
+<h2>Change map</h2>
+<table>
+<tr><th>File</th><th>What changed</th><th>Requirements</th></tr>
+<tr><td><code>.github/workflows/tui-ci.yml</code></td><td>Added fan-in gate job <code>tui-ci-done</code> (display name <code>tui-ci done</code>, <code>permissions: {}</code>, <code>if: always()</code>, <code>needs: [tui-ci, tui-ci-heavy]</code>, <code>runs-on: ubuntu-latest</code>, <code>timeout-minutes: 5</code>, single ungated bash step using <code>env</code> bindings, no <code>${{</code> in <code>run</code>, no checkout/pytest) directly after <code>tui-ci-heavy</code> so <code>snapshot</code> stays unchanged for <code>R-TST.13</code>.</td><td><code>R-TST.222</code>, <code>R-TST.223</code></td></tr>
+<tr><td><code>tests/test_suite_hygiene.py</code></td><td>Added 5 workflow hygiene tests (12 structural checks + exhaustive 28-pair bash execution under <code>bash --noprofile --norc -eo pipefail</code> with minimal scrubbed env) and hardened YAML parsers (<code>_workflow_jobs</code>, <code>_job_steps</code>, <code>_step_run</code>, <code>_step_env</code>, <code>_strip_yaml_comment</code>, <code>_job_field</code>, <code>_job_needs</code>) against comment, indentation, folded-scalar, and duplicate-key bypasses.</td><td><code>R-TST.222</code>, <code>R-TST.223</code></td></tr>
+<tr><td><code>tests/test_b103_inc9b_w.py</code></td><td>Lowered <code>R-PE-BENCH.95/1</code> decode gate release from <code>0.15 s</code> to <code>0.12 s</code> (+ docstring), and moved <code>pick(DISPLAY)</code> + <code>gc.collect()</code> ahead of arming <code>Stamps</code>, <code>gate.hold.add(MAP)</code>, and <code>_compositor_refresh = hooked</code> so cold-checkout Gen-2 GC pauses (~90 ms) do not land inside the unchanged <code>0.2 s</code> grace.</td><td><code>R-PE-BENCH.95</code></td></tr>
+<tr><td><code>REQUIREMENTS.md</code></td><td>Folded <code>R-TST.222</code> and <code>R-TST.223</code> into S0.14b directly after <code>R-TST.221</code>; <code>R-PE-BENCH.95</code> unchanged.</td><td><code>R-TST.222</code>, <code>R-TST.223</code></td></tr>
+<tr><td><code>CLAUDE.md</code></td><td>Extended the CI workflow paragraph with one sentence documenting <code>tui-ci done</code>.</td><td><code>R-TST.222</code>, <code>R-TST.223</code></td></tr>
+</table>
+
+<h2>Verification summary</h2>
+<table>
+<tr><th>Check</th><th>Result</th><th>Evidence</th></tr>
+<tr><td>RED before workflow edit</td><td class="ok">5/5 fan-in tests failed on base workflow</td><td><code>inc-1/evidence/red-fanin.txt</code></td></tr>
+<tr><td>Fan-in, hardening &amp; doc hygiene</td><td class="ok">7 + 52 passed</td><td><code>inc-1/evidence/green-fanin.txt</code></td></tr>
+<tr><td><code>R-PE-BENCH.95/1</code> serial 5x</td><td class="ok">5/5 passed (0.135–0.159 s / 0.200 s, 0 under 20% margin)</td><td><code>inc-1/evidence/green-95-1-5x.txt</code></td></tr>
+<tr><td>Mutant battery</td><td class="ok">7/7 killed on exact assertions</td><td><code>inc-1/evidence/mutants.txt</code></td></tr>
+<tr><td><code>compileall</code> + repository law guards</td><td class="ok">compileall rc=0; 174/174 law guards passed (0 private tokens)</td><td><code>inc-1/evidence/e5-guards.txt</code></td></tr>
+<tr><td>Independent E3 &amp; E5 reviews</td><td class="ok">12 findings (F-1..F-12: 6 MAJOR, 6 MINOR), all fixed; final E5 PASS</td><td><code>inc-1/03-rulings.md</code>, <code>inc-1/04-validation.md</code></td></tr>
+<tr><td>Code-Wire batch extraction</td><td class="ok">13 Python marks, 15 nodes parsed, 0 parse failures</td><td><code>extract/diff-report.md</code>, <code>05-corrections.md</code></td></tr>
+<tr><td>External actions (push / PR / branch protection)</td><td class="hold">Held pending explicit operator approval</td><td>Review packet in chat</td></tr>
+</table>
+</body>
+</html>
