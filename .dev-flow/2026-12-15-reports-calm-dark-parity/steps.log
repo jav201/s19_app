@@ -51,3 +51,7 @@
 2026-12-15T17:20:10Z · dev-flow E5 inc-4 Validate · checks 5 ran · 5 pass · 0 fail · tests 150 · skipped 0 · expected 0 · us 5 · req 7 · ears 7 · slice 10 · warnings 0 · links 5 · gaps 0 · sections 5 · evidence 6 · cases 12 · after E4 · PASS · model gemini-4-neon
 2026-12-15T17:23:04Z · dev-flow E1 inc-5 Requirements · checks 3 ran · 3 pass · 0 fail · increments 5 · stories 7 · us 6 · req 7 · ears 7 · slice 12 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model gemini-4-neon
 2026-12-15T17:23:04Z · dev-flow E2 inc-5 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 12 · examples 12 · req 7 · extract 0 · after E1 · PASS · model gemini-4-neon
+2026-12-15T17:36:45Z · dev-flow E1 inc-5 Requirements · checks 3 ran · 2 pass · 1 fail · increments 5 · stories 7 · us 6 · req 7 · ears 5 · slice 12 · warnings 0 · links 1 · gaps 0 · after E0 · FAIL · model gemini-4-neon
+2026-12-15T17:37:04Z · dev-flow E1 inc-5 Requirements · checks 3 ran · 3 pass · 0 fail · increments 5 · stories 7 · us 6 · req 7 · ears 7 · slice 12 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model gemini-4-neon
+2026-12-15T17:37:05Z · dev-flow E2 inc-5 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 12 · examples 12 · req 7 · extract 0 · after E1 · PASS · model gemini-4-neon
+2026-12-15T17:37:05Z · dev-flow E3 inc-5 Design review · checks 1 ran · 1 pass · 0 fail · findings 6 · major 5 · ruled 6 · after E2 · PASS · model gemini-4-neon
