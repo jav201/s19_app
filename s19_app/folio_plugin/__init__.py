@@ -56,8 +56,12 @@ class S19FolioPlugin:
           ``is_supported_image_path``.
         - ``render_dossier(path, width, pal)`` delegates to
           ``render_dossier_for_path`` without mutating ``pal``.
-        - ``open_screen(path, pal)`` returns ``None`` in increment 2 (wired
-          lazily to ``S19InspectorScreen`` in increment 3).
+        - ``open_screen(path, pal)`` gates lexically via
+          ``is_supported_image_path(path)``, returning ``None`` without
+          importing ``textual``, ``s19_app.tui``, or ``folio`` on unsupported
+          or invalid inputs, and lazily imports and returns
+          :class:`S19InspectorScreen` for lexically supported firmware paths
+          without mutating ``pal``.
 
     Dependencies:
         Uses:
@@ -156,36 +160,51 @@ class S19FolioPlugin:
     def open_screen(self, path: Path, pal: Mapping[str, str]) -> Any:
         """
         Summary:
-            Interactive inspector screen hook for ``folio``; returns ``None``
-            cleanly in increment 2 without importing ``textual`` or raising.
+            Lazily construct and return the interactive read-only
+            :class:`S19InspectorScreen` modal for lexically supported S19 or
+            Intel HEX firmware paths without mutating ``pal`` or importing
+            ``folio``.
 
         Args:
             path (Path): Selected firmware image path supplied by ``folio``.
             pal (Mapping[str, str]): Host theme palette mapping (read-only).
 
         Returns:
-            Any: ``None`` in increment 2 (wired lazily to the interactive
-                ``S19InspectorScreen`` in increment 3).
+            Any: ``S19InspectorScreen`` modal instance for any lexically
+                supported firmware ``Path`` (including missing files, which
+                render a sanitized load-error notice inside the modal), or
+                ``None`` for non-``Path``, embedded-NUL, empty-suffix, or
+                unsupported paths.
 
         Raises:
-            None: Accepts any path or palette argument cleanly without raising.
+            None: Unsupported or malformed path inputs return ``None`` cleanly
+                without raising or importing ``textual``, ``s19_app.tui``, or
+                ``folio``.
 
         Data Flow:
-            - Accept ``path`` and ``pal`` without mutating either and return
-              ``None``.
+            - Gate purely lexically via ``is_supported_image_path(path)`` and
+              return ``None`` immediately on non-matching or invalid inputs.
+            - Lazily import ``S19InspectorScreen`` from ``.screen`` only after
+              the lexical check passes.
+            - Return ``S19InspectorScreen(path=path, pal=pal)`` without
+              mutating ``pal``.
 
         Dependencies:
             Uses:
-                - None
+                - ``is_supported_image_path``
+                - ``s19_app.folio_plugin.screen.S19InspectorScreen`` (lazy)
             Used by:
                 - ``folio`` interactive plugin screen launcher
 
         Example:
-            >>> S19FolioPlugin().open_screen(Path("fw.s19"), {}) is None
+            >>> S19FolioPlugin().open_screen(Path("fw.bin"), {}) is None
             True
         """
-        _ = (path, pal)
-        return None
+        if not is_supported_image_path(path):
+            return None
+        from .screen import S19InspectorScreen
+
+        return S19InspectorScreen(path=path, pal=pal)
 
 
 def create_plugin() -> S19FolioPlugin:

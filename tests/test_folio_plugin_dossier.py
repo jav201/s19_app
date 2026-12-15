@@ -1614,22 +1614,32 @@ def test_r_fplg_044_create_plugin_returns_fresh_instances() -> None:
 
 
 def test_r_fplg_044_open_screen_returns_none_without_raising(tmp_path: Path) -> None:
-    """R-FPLG-044/2: open_screen returns None without raising on valid, missing, and bad inputs."""
+    """R-FPLG-044/2 (wired in inc-3): open_screen returns None on bad/unsupported inputs and S19InspectorScreen on supported paths."""
+    from s19_app.folio_plugin.screen import S19InspectorScreen
+
     plugin = _plugin_mod().create_plugin()
     valid_s19 = _write_clean_s19(tmp_path / "open_test.s19")
     missing_s19 = tmp_path / "missing.s19"
 
-    cases: list[tuple[Any, Any]] = [
-        (valid_s19, DARK_CUSTOM_PALETTE),
-        (valid_s19, MappingProxyType(LIGHT_LEDGER_PALETTE)),
-        (missing_s19, {}),
+    invalid_cases: list[tuple[Any, Any]] = [
         (tmp_path / "unsupported.bin", {}),
         (Path("a\x00.s19"), {}),
         (None, None),
         ("not_a_path.s19", 42),
     ]
-    for path_arg, pal_arg in cases:
+    for path_arg, pal_arg in invalid_cases:
         assert plugin.open_screen(path_arg, pal_arg) is None
+
+    dark_copy = dict(DARK_CUSTOM_PALETTE)
+    supported_cases: list[tuple[Path, Mapping[str, str]]] = [
+        (valid_s19, dark_copy),
+        (valid_s19, MappingProxyType(LIGHT_LEDGER_PALETTE)),
+        (missing_s19, {}),
+    ]
+    for path_arg, pal_arg in supported_cases:
+        scr = plugin.open_screen(path_arg, pal_arg)
+        assert isinstance(scr, S19InspectorScreen)
+    assert dark_copy == DARK_CUSTOM_PALETTE
 
 
 def test_r_fplg_044_pyproject_and_wheel_metadata_declare_folio_entry_point(
@@ -1698,26 +1708,36 @@ print("CLEAN_IMPORT_OK")
 
 
 def test_r_fplg_045_execute_plugin_operations_no_forbidden_modules(tmp_path: Path) -> None:
-    """R-FPLG-045/2: create_plugin/matches/render_dossier/open_screen import no forbidden modules."""
+    """R-FPLG-045/2 (wired in inc-3): matches/render_dossier/unsupported open_screen import zero forbidden modules, supported open_screen never imports folio."""
     sample_s19 = _write_clean_s19(tmp_path / "isolated_exec.s19")
+    unsupported_bin = tmp_path / "unsupported.bin"
     script = f"""
 import sys
 from pathlib import Path
 from s19_app.folio_plugin import create_plugin
 
 p = Path({str(sample_s19)!r})
+u = Path({str(unsupported_bin)!r})
 plugin = create_plugin()
 assert plugin.matches(p) is True
 doc = plugin.render_dossier(p, 60, {{}})
 assert doc is not None and "S19" in doc.plain
-assert plugin.open_screen(p, {{}}) is None
+assert plugin.open_screen(u, {{}}) is None
 
 forbidden_roots = ("folio", "textual", "s19_app.tui")
 leaked = sorted(
     m for m in sys.modules
     if any(m == root or m.startswith(root + ".") for root in forbidden_roots)
 )
-assert not leaked, f"Forbidden modules imported during execution: {{leaked}}"
+assert not leaked, f"Forbidden modules imported during headless operations: {{leaked}}"
+
+scr = plugin.open_screen(p, {{}})
+assert scr is not None
+folio_leaked = sorted(
+    m for m in sys.modules
+    if m == "folio" or m.startswith("folio.")
+)
+assert not folio_leaked, f"folio module imported during open_screen: {{folio_leaked}}"
 print("CLEAN_EXEC_OK")
 """
     proc = _run_isolated_python(script)
