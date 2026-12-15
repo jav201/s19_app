@@ -1748,9 +1748,9 @@ def _census_text_box_constructions() -> dict:
     return counts
 
 
-#: R-HYG.3 pass threshold (ci-green inc-2): 69 single-line boxes, all OsClipboardInput kinds. Was 68; Batch E
-#: added the compliant ``#check_spec_path_input`` (R-BE.8c). The count is the requirement's, not a re-count.
-OS_CLIPBOARD_BOXES = 69
+#: R-HYG.3 pass threshold (ci-green inc-2 -> folio-s19-plugin inc-3): 70 single-line boxes, all OsClipboardInput kinds.
+#: Was 69; ``A2LPickerModal`` added ``#s19-a2l-input`` (R-FPLG-059) using ``OsClipboardInput``.
+OS_CLIPBOARD_BOXES = 70
 
 
 def test_r_tui_044_1_18_every_single_line_box_is_os_clipboard_input() -> None:

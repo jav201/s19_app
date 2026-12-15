@@ -58,6 +58,7 @@ MEASURED_CONSUMERS = {
     "s19_app.tui.services.load_service",
     "s19_app.tui.services.report_service",
     "s19_app.tui.services.diff_report_service",
+    "s19_app.folio_plugin.engine",
 }
 
 #: The 8 measured old-address TEST importers (LLR-001.4 negative control,

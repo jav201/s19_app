@@ -30,6 +30,7 @@ from textual.widgets import Button, Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 from ..tui.capped_text_area import CappedTextArea
+from ..tui.os_clipboard_input import OsClipboardInput
 from .dossier import PALETTE_KEYS, resolve_palette
 from .engine import (
     A2LEnrichedTag,
@@ -1828,7 +1829,7 @@ class A2LPickerModal(ModalScreen[A2LPickerResult]):
         with Vertical(id="s19-a2l-box"):
             yield Static(self._build_header_text(), id="s19-a2l-header")
             yield OptionList(*options, id="s19-a2l-list")
-            yield Input(
+            yield OsClipboardInput(
                 placeholder="Manual .a2l path (relative to image folder or absolute)",
                 id="s19-a2l-input",
             )

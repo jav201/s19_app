@@ -1018,10 +1018,16 @@ def test_r_dlg_14_101_copy_quit_has_reachable_shared_opener(clipboard) -> None:
     # dialog ``CdfxExportPatchScreen``, opened by the ``Export JSON``
     # button of the CDFX import panel, approved by R-CDFX-EXP.13 (re-pinned by
     # CI-green inc-4, R-DLG.14).
-    assert len(census.dialogs) == 24, sorted(census.dialogs)
+    # 27 since batch 2026-12-15-folio-s19-plugin inc-3: ``S19InspectorScreen``
+    # (opened via ``S19FolioPlugin.open_screen`` entry point), ``NotationGuideModal``,
+    # and ``A2LPickerModal`` (R-FPLG-046, R-FPLG-057, R-FPLG-059).
+    assert len(census.dialogs) == 27, sorted(census.dialogs)
     assert "CdfxExportPatchScreen" in census.dialogs, sorted(census.dialogs)
     assert "_CopyQuitScreen" in census.dialogs, sorted(census.dialogs)
     assert "LabelListPasteModal" in census.dialogs, sorted(census.dialogs)
+    assert "S19InspectorScreen" in census.dialogs, sorted(census.dialogs)
+    assert "NotationGuideModal" in census.dialogs, sorted(census.dialogs)
+    assert "A2LPickerModal" in census.dialogs, sorted(census.dialogs)
     assert census.dialogs_without_opener == [], census.dialogs_without_opener
     action = "S19TuiApp.action_help_quit"
     assert action in census.actions, action
