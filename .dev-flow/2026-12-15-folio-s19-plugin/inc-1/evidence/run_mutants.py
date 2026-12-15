@@ -82,10 +82,8 @@ ANCHORS = [  # (requirement id[/n], file under PACKAGE, text to replace, replace
     (
         "R-FPLG-006",
         "folio_plugin/query.py",
-        "    if repeat_depth >= 1:\n"
-        "        return \"nested regex quantifiers are not allowed\", 0, 0",
-        "    if False and repeat_depth >= 1:\n"
-        "        return \"nested regex quantifiers are not allowed\", 0, 0",
+        "        if wide_count >= 1 and choice_product > MAX_REGEX_WIDE_CHOICE_PRODUCT:",
+        "        if False and wide_count >= 1 and choice_product > MAX_REGEX_WIDE_CHOICE_PRODUCT:",
     ),
     (
         "R-FPLG-007",
@@ -190,9 +188,9 @@ ANCHORS = [  # (requirement id[/n], file under PACKAGE, text to replace, replace
     (
         "R-FPLG-019",
         "folio_plugin/engine.py",
-        "                if m_start == m_end:\n"
+        "                if abs_start == abs_end:\n"
         "                    continue",
-        "                if False and m_start == m_end:\n"
+        "                if False and abs_start == abs_end:\n"
         "                    continue",
     ),
     (
@@ -213,23 +211,22 @@ ANCHORS = [  # (requirement id[/n], file under PACKAGE, text to replace, replace
     (
         "R-FPLG-021",
         "folio_plugin/engine.py",
-        "                if len(rule_hits) < effective_limit:\n"
-        "                    rule_hits.append(\n"
-        "                        _build_search_hit(\n"
-        "                            rule, run, offset_in_run, actual_len, sorted_overlaps\n"
-        "                        )\n"
-        "                    )\n"
-        "                else:",
-        "                if len(rule_hits) < effective_limit:\n"
-        "                    rule_hits.append(\n"
-        "                        _build_search_hit(\n"
-        "                            rule, run, offset_in_run, actual_len, sorted_overlaps\n"
-        "                        )\n"
-        "                    )\n"
-        "                    if len(rule_hits) == effective_limit:\n"
-        "                        rule_truncated = True\n"
-        "                        run_truncated = True\n"
-        "                else:",
+        "        if len(rule_hits) < effective_limit:\n"
+        "            rule_hits.append(\n"
+        "                _build_search_hit(\n"
+        "                    rule, run, offset_in_run, actual_len, sorted_overlaps\n"
+        "                )\n"
+        "            )\n"
+        "        else:",
+        "        if len(rule_hits) < effective_limit:\n"
+        "            rule_hits.append(\n"
+        "                _build_search_hit(\n"
+        "                    rule, run, offset_in_run, actual_len, sorted_overlaps\n"
+        "                )\n"
+        "            )\n"
+        "            if len(rule_hits) == effective_limit:\n"
+        "                rule_truncated = True\n"
+        "        else:",
     ),
     (
         "R-FPLG-022",
@@ -271,12 +268,12 @@ ANCHORS = [  # (requirement id[/n], file under PACKAGE, text to replace, replace
     (
         "R-FPLG-026",
         "folio_plugin/engine.py",
-        "            addr = rule.address\n"
-        "            if 0 <= addr <= MAX_ADDR_VALUE:\n"
-        "                pinned_addresses.append(addr)",
-        "            addr = rule.address\n"
-        "            if False and 0 <= addr <= MAX_ADDR_VALUE:\n"
-        "                pinned_addresses.append(addr)",
+        "    addr = rule.address\n"
+        "    if 0 <= addr <= MAX_ADDR_VALUE:\n"
+        "        pinned_addresses.append(addr)",
+        "    addr = rule.address\n"
+        "    if False and 0 <= addr <= MAX_ADDR_VALUE:\n"
+        "        pinned_addresses.append(addr)",
     ),
     (
         "R-FPLG-027",
@@ -299,48 +296,33 @@ ANCHORS = [  # (requirement id[/n], file under PACKAGE, text to replace, replace
     (
         "R-FPLG-029",
         "folio_plugin/engine.py",
-        "            if rule_regions >= MAX_A2L_MATCHES_PER_RULE:\n"
-        "                rule_truncated = True\n"
-        "                regions_truncated = True\n"
-        "                break",
-        "            if False and rule_regions >= MAX_A2L_MATCHES_PER_RULE:\n"
-        "                rule_truncated = True\n"
-        "                regions_truncated = True\n"
-        "                break",
+        "        if rule_regions >= MAX_A2L_MATCHES_PER_RULE or len(nearby_regions) >= total_region_cap:\n"
+        "            rule_truncated = True\n"
+        "            break",
+        "        if False and (rule_regions >= MAX_A2L_MATCHES_PER_RULE or len(nearby_regions) >= total_region_cap):\n"
+        "            rule_truncated = True\n"
+        "            break",
     ),
     (
         "R-FPLG-030",
         "folio_plugin/engine.py",
-        "        if a2l_index is None:\n"
-        "            rule_summaries.append(\n"
-        "                RuleExecutionSummary(\n"
-        "                    line_number=rule.line_number,\n"
-        "                    kind=\"a2l\",\n"
-        "                    raw_line=clean_raw,\n"
-        "                    label=clean_label,\n"
-        "                    hit_count=0,\n"
-        "                    region_count=0,\n"
-        "                    truncated=False,\n"
-        "                    status_code=\"NO_A2L\",\n"
-        "                    diagnostic=\"No A2L file attached\",\n"
-        "                )\n"
-        "            )\n"
-        "            continue",
-        "        if a2l_index is None:\n"
-        "            rule_summaries.append(\n"
-        "                RuleExecutionSummary(\n"
-        "                    line_number=rule.line_number,\n"
-        "                    kind=\"a2l\",\n"
-        "                    raw_line=clean_raw,\n"
-        "                    label=clean_label,\n"
-        "                    hit_count=0,\n"
-        "                    region_count=0,\n"
-        "                    truncated=False,\n"
-        "                    status_code=\"NO_A2L\",\n"
-        "                    diagnostic=\"No A2L file attached\",\n"
-        "                )\n"
-        "            )\n"
-        "            break",
+        "    if a2l_index is None:\n"
+        "        return (\n"
+        "            RuleExecutionSummary(\n"
+        "                line_number=rule.line_number,\n"
+        "                kind=\"a2l\",\n"
+        "                raw_line=clean_raw,\n"
+        "                label=clean_label,\n"
+        "                hit_count=0,\n"
+        "                region_count=0,\n"
+        "                truncated=False,\n"
+        "                status_code=\"NO_A2L\",\n"
+        "                diagnostic=\"No A2L file attached\",\n"
+        "            ),\n"
+        "            False,\n"
+        "        )",
+        "    if a2l_index is None:\n"
+        "        raise RuntimeError(\"No A2L attached\")",
     ),
     (
         "R-FPLG-031",

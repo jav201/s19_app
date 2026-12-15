@@ -14,15 +14,15 @@ check_regex_safety
 req: R-FPLG-006
 in: str pattern
 out: str?
-func: validates ASCII-only regex of length `<= MAX_REGEX_LEN` by parsing its AST via `re._parser.parse`; rejects invalid syntax, backreferences, lookarounds, conditional groups, nested quantifiers (including fixed nested multipliers), quantified alternations (`BRANCH` under repeat), repeat counts `> MAX_REGEX_REPEAT` (64), branches with more than 1 wide variable quantifier (unbounded or span `> 16`), and branches with more than 4 variable quantifiers; returns None when safe or a sanitized error reason
+func: validates printable-ASCII-only regex of length `<= MAX_REGEX_LEN` by parsing its AST via `re._parser.parse`; rejects invalid syntax, verbose `(?x)` flag, backreferences, lookarounds, conditional groups, nested quantifiers (including fixed nested multipliers), quantified alternations (`BRANCH` under repeat or parenthesized `|` followed by quantifier ignoring `(?#...)`), repeat counts `> MAX_REGEX_REPEAT` (64), branches with more than 1 wide variable quantifier (unbounded or span `> 16`), branches with more than 4 variable choices (counting both variable quantifiers and sequential `BRANCH` nodes), and branches whose multiplicative choice product exceeds `MAX_REGEX_CHOICE_PRODUCT` (512) or `MAX_REGEX_WIDE_CHOICE_PRODUCT` (4) when a wide quantifier is present; returns None when safe or a sanitized error reason
 module: s19_app/folio_plugin/query.py
-examples: (T-2) `check_regex_safety("(a+)+")` -> non-None; `check_regex_safety("a.*a.*a.*b")` -> non-None; `check_regex_safety("PN[0-9]{4}")` -> `None`
+examples: (T-2) `check_regex_safety("(a+)+")` -> non-None; `check_regex_safety("(a|)"*10)` -> non-None; `check_regex_safety(".*.{0,16}.{0,16}b")` -> non-None; `check_regex_safety("PN[0-9]{4}")` -> `None`
 
 parse_query_lines
 req: R-FPLG-001, R-FPLG-002, R-FPLG-003, R-FPLG-004, R-FPLG-005, R-FPLG-006, R-FPLG-007, R-FPLG-008, R-FPLG-009, R-FPLG-010, R-FPLG-011, R-FPLG-012, R-FPLG-013, R-FPLG-014
 in: str text
 out: QuerySpec
-func: splits raw query text strictly on `\r\n|\r|\n` under char/line caps, skips blank and `#` comment lines preserving 1-based line numbers, dispatches Design 1 prefixes (`txt:`/`t:`, `glob:`/`g:`, `re:`/`r:`, `re!:`/`r!:`, `hex:`/`h:`, `addr:`/`0x`/`0X`, `a2l:`/`a:`, default `txt`), splits inline `#` labels before leading-space strip outside explicit `txt:`/`t:`, rejects non-ASCII in `txt`/`glob`/`re`, compiles `glob` into collapsed literal/`?` `glob_segments` capped at 128 chars and 8 stars rejecting `*`-only globs, compiles AST-checked ASCII `re`/`re!`, validates per-token even-length `hex` with `??` wildcards, validates strict unsigned 32-bit `addr`, and records per-line structured errors without aborting valid lines
+func: splits raw query text strictly on `\r\n|\r|\n` under char/line caps, skips blank and `#` comment lines preserving 1-based line numbers, dispatches Design 1 prefixes (`txt:`/`t:`, `glob:`/`g:`, `re:`/`r:`, `re!:`/`r!:`, `hex:`/`h:`, `addr:`/`0x`/`0X`, `a2l:`/`a:`, default `txt`), splits inline `#` labels before leading-space strip outside explicit `txt:`/`t:`, rejects non-printable-ASCII in `txt`/`glob`/`re`, compiles `glob` into collapsed literal/`?` `glob_segments` capped at 128 chars and 8 stars rejecting `*`-only globs, compiles AST-checked ASCII `re`/`re!`, validates per-token even-length `hex` with `??` wildcards, validates strict unsigned 32-bit `addr`, and records per-line structured errors without aborting valid lines
 module: s19_app/folio_plugin/query.py
 examples: (T-3) multi-line query with `# comment`, `part_number # PN`, `t:A #1`, `g:PN6??5**`, `r!:PL/s`, `h:1A ?? 20`, `0x8008_0000 # cal`, `a:Eng_*` -> `QuerySpec` with 7 valid rules preserving line numbers and 0 errors
 

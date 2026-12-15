@@ -22,6 +22,8 @@ MAX_REGEX_REPEAT: int = 64
 MAX_REGEX_WIDE_SPAN: int = 16
 MAX_REGEX_WIDE_REPEATS_PER_BRANCH: int = 1
 MAX_REGEX_VAR_REPEATS_PER_BRANCH: int = 4
+MAX_REGEX_CHOICE_PRODUCT: int = 512
+MAX_REGEX_WIDE_CHOICE_PRODUCT: int = 4
 MAX_GLOB_LEN: int = 128
 MAX_GLOB_STARS: int = 8
 MAX_GLOB_WILDCARD_SPAN: int = 64
@@ -38,6 +40,8 @@ __all__ = [
     "MAX_REGEX_WIDE_SPAN",
     "MAX_REGEX_WIDE_REPEATS_PER_BRANCH",
     "MAX_REGEX_VAR_REPEATS_PER_BRANCH",
+    "MAX_REGEX_CHOICE_PRODUCT",
+    "MAX_REGEX_WIDE_CHOICE_PRODUCT",
     "MAX_GLOB_LEN",
     "MAX_GLOB_STARS",
     "MAX_GLOB_WILDCARD_SPAN",
@@ -77,6 +81,7 @@ _WS_HASH_RE = re.compile(r"[ \t]+#")
 _WS_SPLIT_RE = re.compile(r"[ \t]+")
 _MULTI_STAR_RE = re.compile(r"\*+")
 _ADDR_RE = re.compile(r"\A(?:0[xX])?[0-9A-Fa-f]+(?:_[0-9A-Fa-f]+)*\Z")
+_BRACE_QUANT_RE = re.compile(r"\{[0-9]+(?:,[0-9]*)?\}")
 _HEX_CHARS = frozenset("0123456789abcdefABCDEF")
 
 _REPEAT_OPCODES = frozenset(
@@ -284,59 +289,96 @@ def sanitize_query_label(raw: str, max_len: int = MAX_LABEL_LEN) -> str:
 def _check_regex_repeat(
     av: Any,
     repeat_depth: int,
-) -> tuple[str | None, int, int]:
-    """Validate one repeat node and return ``(error, wide_delta, var_delta)``."""
+) -> tuple[str | None, int, int, int]:
+    """Validate one repeat node and return ``(error, wide_delta, var_delta, choice_factor)``."""
     if repeat_depth >= 1:
-        return "nested regex quantifiers are not allowed", 0, 0
+        return "nested regex quantifiers are not allowed", 0, 0, 1
     min_count, max_count, inner = av
     if min_count > MAX_REGEX_REPEAT:
-        return f"regex repeat count exceeds {MAX_REGEX_REPEAT}", 0, 0
+        return f"regex repeat count exceeds {MAX_REGEX_REPEAT}", 0, 0, 1
     is_unbounded = max_count == _re_const.MAXREPEAT
     if not is_unbounded and max_count > MAX_REGEX_REPEAT:
-        return f"regex repeat count exceeds {MAX_REGEX_REPEAT}", 0, 0
-    err, _, _ = _walk_regex_subpattern(inner, repeat_depth + 1)
+        return f"regex repeat count exceeds {MAX_REGEX_REPEAT}", 0, 0, 1
+    err, _, _, _ = _walk_regex_subpattern(inner, repeat_depth + 1)
     if err is not None:
-        return err, 0, 0
+        return err, 0, 0, 1
     var_delta = 1 if max_count != min_count else 0
-    wide_delta = (
-        1 if (is_unbounded or (max_count - min_count) > MAX_REGEX_WIDE_SPAN) else 0
-    )
-    return None, wide_delta, var_delta
+    is_wide = is_unbounded or (max_count - min_count) > MAX_REGEX_WIDE_SPAN
+    wide_delta = 1 if is_wide else 0
+    if is_wide or max_count == min_count:
+        choice_factor = 1
+    else:
+        choice_factor = (max_count - min_count) + 1
+    return None, wide_delta, var_delta, choice_factor
 
 
 def _walk_regex_subpattern(
     subpattern: Any,
     repeat_depth: int,
-) -> tuple[str | None, int, int]:
-    """Walk a parsed regex AST sequence and return ``(error, wide_cnt, var_cnt)``."""
+) -> tuple[str | None, int, int, int]:
+    """Walk a parsed regex AST sequence enforcing safety and choice-product bounds.
+
+    Summary:
+        Recursively traverse one sequential AST subpattern to reject backrefs,
+        lookarounds, nested quantifiers, quantified alternations, excessive
+        variable choices, and superlinear choice products.
+
+    Args:
+        subpattern: Parsed ``re._parser.SubPattern`` node sequence.
+        repeat_depth: Current nesting depth inside quantifiers.
+
+    Returns:
+        Tuple ``(error, wide_count, var_count, choice_product)``.
+
+    Raises:
+        RecursionError: Propagated to caller if pattern nesting exceeds stack.
+
+    Data Flow:
+        subpattern -> per-opcode checks -> accumulate wide_count, var_count,
+        and choice_product -> enforce branch limits -> tuple result.
+
+    Dependencies:
+        Uses: ``_check_regex_repeat``, ``_walk_regex_branches``, ``_re_const``.
+        Used by: ``check_regex_safety``, ``_check_regex_repeat``, ``_walk_regex_branches``.
+
+    Example:
+        >>> # Internal helper invoked by check_regex_safety.
+        >>> True
+        True
+    """
     wide_count = 0
     var_count = 0
+    choice_product = 1
 
     for op, av in subpattern:
         if op == _re_const.GROUPREF:
-            return "regex backreferences are not allowed", 0, 0
+            return "regex backreferences are not allowed", 0, 0, 1
         if op == _re_const.GROUPREF_EXISTS:
-            return "regex conditional groups are not allowed", 0, 0
+            return "regex conditional groups are not allowed", 0, 0, 1
         if op in (_re_const.ASSERT, _re_const.ASSERT_NOT):
-            return "regex lookarounds are not allowed", 0, 0
+            return "regex lookarounds are not allowed", 0, 0, 1
 
         if op in _REPEAT_OPCODES:
-            err, w_delta, v_delta = _check_regex_repeat(av, repeat_depth)
+            err, w_delta, v_delta, c_factor = _check_regex_repeat(av, repeat_depth)
         elif op == _re_const.SUBPATTERN:
-            err, w_delta, v_delta = _walk_regex_subpattern(av[3], repeat_depth)
+            err, w_delta, v_delta, c_factor = _walk_regex_subpattern(av[3], repeat_depth)
         elif _ATOMIC_GROUP_OPCODE is not None and op == _ATOMIC_GROUP_OPCODE:
-            err, w_delta, v_delta = _walk_regex_subpattern(av, repeat_depth)
+            err, w_delta, v_delta, c_factor = _walk_regex_subpattern(av, repeat_depth)
         elif op == _re_const.BRANCH:
             if repeat_depth >= 1:
-                return "quantified alternation is not allowed in regex", 0, 0
-            err, w_delta, v_delta = _walk_regex_branches(av[1], repeat_depth)
+                return "quantified alternation is not allowed in regex", 0, 0, 1
+            arms = av[1]
+            err, w_delta, b_var, b_prod = _walk_regex_branches(arms, repeat_depth)
+            v_delta = 1 + b_var
+            c_factor = max(1, len(arms)) * b_prod
         else:
             continue
 
         if err is not None:
-            return err, 0, 0
+            return err, 0, 0, 1
         wide_count += w_delta
         var_count += v_delta
+        choice_product *= c_factor
 
         if wide_count > MAX_REGEX_WIDE_REPEATS_PER_BRANCH:
             return (
@@ -344,41 +386,62 @@ def _walk_regex_subpattern(
                 "wide quantifier per branch",
                 0,
                 0,
+                1,
             )
         if var_count > MAX_REGEX_VAR_REPEATS_PER_BRANCH:
             return (
                 f"regex exceeds {MAX_REGEX_VAR_REPEATS_PER_BRANCH} "
-                "variable quantifiers per branch",
+                "variable choices per branch",
                 0,
                 0,
+                1,
+            )
+        if wide_count >= 1 and choice_product > MAX_REGEX_WIDE_CHOICE_PRODUCT:
+            return (
+                "regex combines wide quantifier with excessive branching "
+                f"(>{MAX_REGEX_WIDE_CHOICE_PRODUCT})",
+                0,
+                0,
+                1,
+            )
+        if choice_product > MAX_REGEX_CHOICE_PRODUCT:
+            return (
+                f"regex choice product exceeds {MAX_REGEX_CHOICE_PRODUCT}",
+                0,
+                0,
+                1,
             )
 
-    return None, wide_count, var_count
+    return None, wide_count, var_count, choice_product
 
 
 def _walk_regex_branches(
     branches: Any,
     repeat_depth: int,
-) -> tuple[str | None, int, int]:
+) -> tuple[str | None, int, int, int]:
     """Walk all branches of an alternation and return worst-case counts."""
     max_wide = 0
     max_var = 0
+    max_prod = 1
     for branch in branches:
-        err, b_wide, b_var = _walk_regex_subpattern(branch, repeat_depth)
+        err, b_wide, b_var, b_prod = _walk_regex_subpattern(branch, repeat_depth)
         if err is not None:
-            return err, 0, 0
+            return err, 0, 0, 1
         if b_wide > max_wide:
             max_wide = b_wide
         if b_var > max_var:
             max_var = b_var
-    return None, max_wide, max_var
+        if b_prod > max_prod:
+            max_prod = b_prod
+    return None, max_wide, max_var, max_prod
 
 
 def _has_quantified_alternation(pattern: str) -> bool:
     """Return True when any parenthesized group holding '|' is quantified.
 
     Catches single-character alternations such as ``(a|b)+`` or ``(x|y)?`` that
-    CPython's ``re._parser`` optimizes into ``IN`` instead of ``BRANCH``.
+    CPython's ``re._parser`` optimizes into ``IN`` instead of ``BRANCH``, while
+    ignoring ``(?#...)`` comment groups and non-quantifier literal braces.
     """
     in_class = False
     escaped = False
@@ -409,6 +472,18 @@ def _has_quantified_alternation(pattern: str) -> bool:
             i += 1
             continue
         if ch == "(":
+            # Skip inline comment groups (?#...) completely without tracking '|'.
+            if pattern[i : i + 3] == "(?#":
+                i += 3
+                while i < n:
+                    if pattern[i] == "\\":
+                        i += 2
+                        continue
+                    if pattern[i] == ")":
+                        i += 1
+                        break
+                    i += 1
+                continue
             group_has_pipe.append(False)
             i += 1
             continue
@@ -418,8 +493,12 @@ def _has_quantified_alternation(pattern: str) -> bool:
             continue
         if ch == ")" and group_has_pipe:
             had_pipe = group_has_pipe.pop()
-            if had_pipe and i + 1 < n and pattern[i + 1] in "*+?{":
-                return True
+            if had_pipe and i + 1 < n:
+                nxt = pattern[i + 1]
+                if nxt in "*+?" or (
+                    nxt == "{" and _BRACE_QUANT_RE.match(pattern, i + 1) is not None
+                ):
+                    return True
             if had_pipe and group_has_pipe:
                 group_has_pipe[-1] = True
             i += 1
@@ -430,8 +509,8 @@ def _has_quantified_alternation(pattern: str) -> bool:
 
 def check_regex_safety(pattern: str) -> str | None:
     """Summary:
-        Validate an ASCII regex pattern via ``re._parser.parse`` to block ReDoS
-        and unsupported constructs before compilation.
+        Validate a printable-ASCII regex pattern via ``re._parser.parse`` to
+        block ReDoS and unsupported constructs before compilation.
 
     Args:
         pattern: Candidate regex pattern string.
@@ -445,9 +524,9 @@ def check_regex_safety(pattern: str) -> str | None:
 
     Data Flow:
         pattern -> type/length/printable-ASCII checks -> ``re._parser.parse``
-        on ASCII bytes -> AST walk enforcing repeat depth, repeat cap, branch
-        limits, and forbidden opcodes -> quantified-alternation check ->
-        ``None`` or sanitized reason.
+        on ASCII bytes -> verbose-flag check -> AST walk enforcing repeat
+        depth, repeat cap, branch choice-product limits, and forbidden opcodes
+        -> quantified-alternation check -> ``None`` or sanitized reason.
 
     Dependencies:
         Uses: ``re``, ``re._constants``, ``re._parser``,
@@ -476,8 +555,11 @@ def check_regex_safety(pattern: str) -> str | None:
             max_len=_ERROR_MAX_LEN,
         )
 
+    if getattr(parsed.state, "flags", 0) & re.VERBOSE:
+        return "verbose (?x) regex mode is not allowed"
+
     try:
-        err, _, _ = _walk_regex_subpattern(parsed, 0)
+        err, _, _, _ = _walk_regex_subpattern(parsed, 0)
     except RecursionError:
         return "regex nesting depth is too high"
 
@@ -526,14 +608,14 @@ def _parse_txt_rule(
     pattern = pattern_part.strip(" \t")
     if not pattern:
         return _error_line(line_number, raw_line, "txt", "", label, "empty txt pattern")
-    if not pattern.isascii():
+    if not _is_printable_ascii(pattern):
         return _error_line(
             line_number,
             raw_line,
             "txt",
-            pattern,
+            sanitize_query_label(pattern, max_len=MAX_REGEX_LEN),
             label,
-            "txt pattern must contain only ASCII characters",
+            "txt pattern must contain only printable ASCII characters",
         )
     return ParsedQueryLine(
         line_number=line_number,

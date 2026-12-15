@@ -14,6 +14,18 @@ E3 independent design and security review of `s19_app` batch `.dev-flow/2026-12-
 | F-8 | E3 | MAJOR | fixed | `01-requirements.md` `R-FPLG-017`; `graph.md` `load_image_snapshot` |
 | F-9 | E3 | MAJOR | fixed | `01-requirements.md` `R-FPLG-007`, `R-FPLG-008`, `R-FPLG-009`, `R-FPLG-010`, `R-FPLG-011`, `R-FPLG-012`, `R-FPLG-014`, `R-FPLG-021`, `R-FPLG-024`, `R-FPLG-031`; `graph.md` |
 | F-10 | E3 | MINOR | fixed | `interfaces.md` Implementation Addenda (`s19_app/folio_plugin/engine.py`, `s19_app/folio_plugin/query.py`) |
+| F-11 | E5 | BLOCKER | fixed | `01-requirements.md` `R-FPLG-006`; `interfaces.md`; `graph.md` `check_regex_safety`; `s19_app/folio_plugin/query.py` |
+| F-12 | E5 | BLOCKER | fixed | `s19_app/folio_plugin/engine.py` `_iter_glob_matches` |
+| F-13 | E5 | MAJOR | fixed | `s19_app/folio_plugin/engine.py` `_open_regular_file_checked` |
+| F-14 | E5 | MAJOR | fixed | `s19_app/folio_plugin/engine.py` `_iter_glob_matches` |
+| F-15 | E5 | MAJOR | fixed | `s19_app/folio_plugin/engine.py` `_iter_regex_matches` |
+| F-16 | E5 | MAJOR | fixed | `01-requirements.md` `R-FPLG-012`; `graph.md` `parse_query_lines`; `s19_app/folio_plugin/query.py` `_parse_txt_rule` |
+| F-17 | E5 | MAJOR | fixed | `tests/test_folio_plugin_engine.py` (`test_r_fplg_025_byte_classes_and_safe_gap_style`, `_patch_identity_mismatch`) |
+| F-18 | E5 | MINOR | fixed | `s19_app/folio_plugin/query.py` `_has_quantified_alternation`, `check_regex_safety` |
+| F-19 | E5 | MINOR | fixed | `s19_app/folio_plugin/engine.py` `load_a2l_index` |
+| F-20 | E5 | MINOR | fixed | `s19_app/folio_plugin/engine.py` `run_query_list` split and helper docstrings |
+| F-21 | E5 | MINOR | deferred | `s19_app/folio_plugin/engine.py` `_iter_regex_matches` |
+| F-22 | E5 | MINOR | deferred | `s19_app/folio_plugin/query.py` `_walk_regex_subpattern`, `_BRACE_QUANT_RE` |
 
 ## E3 finding rulings and resolutions
 
@@ -71,3 +83,18 @@ E3 independent design and security review of `s19_app` batch `.dev-flow/2026-12-
 - Test case `full`/`partial` mark audit: test cases are authored at E4.
 - Pytest suite, `compileall`, negative-control mutant runs, and live fuzzing: no product code exists yet at E3.
 - Windows-specific reparse-point execution: Linux host only; Windows paths audited statically.
+
+## E5 finding rulings and resolutions
+
+- **F-11 (BLOCKER, design-gap):** Fixed by counting sequential `BRANCH` nodes as variable choices and capping per-branch multiplicative choice product at `MAX_REGEX_CHOICE_PRODUCT = 512` (`MAX_REGEX_WIDE_CHOICE_PRODUCT = 4` when a wide quantifier is present) in `check_regex_safety`, `R-FPLG-006`, `interfaces.md`, and `graph.md`.
+- **F-12 (BLOCKER, impl):** Fixed by replacing per-occurrence DP restarts in `_iter_glob_matches` with a single linear `O(K * N)` sliding-window active-deque matcher across the printable run.
+- **F-13 (MAJOR, impl):** Fixed by catching `(OSError, ValueError)` around `os.lstat` and `os.open` in `_open_regular_file_checked` so embedded-NUL paths return sanitized errors.
+- **F-14 (MAJOR, impl):** Fixed by separating `min_match_start` (updated only on emitted matches) from scan position in `_iter_glob_matches` so leading `*` never truncates after failed earlier matches.
+- **F-15 (MAJOR, impl):** Fixed by executing `compiled.finditer(data, win_offset, win_end)` with half-window overlap (`512` B) and internal-end `$` guard in `_iter_regex_matches`.
+- **F-16 (MAJOR, design-gap):** Fixed by enforcing `_is_printable_ascii(pattern)` in `_parse_txt_rule` and updating `R-FPLG-012` and `graph.md`.
+- **F-17 (MAJOR, impl):** Fixed by patching `engine._hex_byte_style` directly with a non-empty call assertion and splitting `_patch_identity_mismatch` to mutate `lstat` on the post-parse `_verify_regular_file_identity` call.
+- **F-18 (MINOR, impl):** Fixed by rejecting `re.VERBOSE` (`(?x)`) in `check_regex_safety`, ignoring `(?#...)` comment groups, and matching valid `{m,n}` braces in `_has_quantified_alternation`.
+- **F-19 (MINOR, impl):** Fixed by moving lazy `s19_app.tui` imports inside the `try: ... finally: os.close(fd)` block in `load_a2l_index`.
+- **F-20 (MINOR, impl):** Fixed by extracting `_eval_search_rule`, `_eval_addr_rule`, and `_eval_a2l_rule` helpers from `run_query_list` and upgrading non-trivial private helper docstrings.
+- **F-21 (MINOR, impl):** Deferred to backlog — greedy `$`/`\Z`-anchored regex on >1024-byte printable runs can match artificial `win_end + 1` probe bound; non-blocking and zero security/latency risk.
+- **F-22 (MINOR, impl):** Deferred to backlog — scoped `(?x:(a|b) +)` and `{,n}` on single-char `IN` alternations; zero ReDoS risk because CPython optimizes single-char `a|b` to linear `IN` while multi-char alternations remain blocked by AST `BRANCH` checks.

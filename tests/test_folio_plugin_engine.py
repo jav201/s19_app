@@ -311,11 +311,11 @@ def _extract_first_float(text: str) -> float:
 
 
 def _patch_identity_mismatch(monkeypatch: pytest.MonkeyPatch, target: Path) -> None:
-    """Simulate a post-parse inode change on target via os.stat and os.lstat."""
+    """Simulate a post-parse inode change on target after open succeeds."""
     target_str = os.fspath(target)
     target_resolved = str(target.resolve())
-    real_stat = os.stat
     real_lstat = os.lstat
+    calls = {"count": 0}
 
     def _mutate_stat(result: os.stat_result) -> os.stat_result:
         return os.stat_result(
@@ -339,15 +339,14 @@ def _patch_identity_mismatch(monkeypatch: pytest.MonkeyPatch, target: Path) -> N
         raw = os.fsdecode(path_arg)
         return raw == target_str or raw == target_resolved
 
-    def _fake_stat(path_arg: Any, *args: Any, **kwargs: Any) -> os.stat_result:
-        res = real_stat(path_arg, *args, **kwargs)
-        return _mutate_stat(res) if _matches(path_arg) else res
-
     def _fake_lstat(path_arg: Any, *args: Any, **kwargs: Any) -> os.stat_result:
         res = real_lstat(path_arg, *args, **kwargs)
-        return _mutate_stat(res) if _matches(path_arg) else res
+        if _matches(path_arg):
+            calls["count"] += 1
+            if calls["count"] >= 2:
+                return _mutate_stat(res)
+        return res
 
-    monkeypatch.setattr(os, "stat", _fake_stat)
     monkeypatch.setattr(os, "lstat", _fake_lstat)
 
 
@@ -832,7 +831,15 @@ def test_r_fplg_018_identity_change_during_load_rejected(
     _patch_identity_mismatch(monkeypatch, path)
     res = _engine().load_image_snapshot(path)
     assert res.snapshot is None
+    assert res.error and "during load" in res.error.lower()
+
+
+def test_r_fplg_018_embedded_nul_path_rejected() -> None:
+    """R-FPLG-018/8: embedded NUL byte in image path returns structured error without raising."""
+    res = _engine().load_image_snapshot(Path("bad\x00name.s19"))
+    assert res.snapshot is None
     assert res.error
+    _assert_sanitized(res.error)
 
 
 # ---------------------------------------------------------------------------
@@ -1580,24 +1587,15 @@ def test_r_fplg_025_byte_classes_and_safe_gap_style(
     ]
     snap = _load_valid_snapshot(_write_lines(tmp_path / "byte_cls.s19", lines))
 
-    hexview_mod = None
-    for mod_name in ("s19_app.tui.hexview", "s19_app.hexview"):
-        try:
-            hexview_mod = importlib.import_module(mod_name)
-            break
-        except ImportError:
-            continue
-
+    real_style = engine._hex_byte_style
     called_values: list[Any] = []
-    if hexview_mod is not None and hasattr(hexview_mod, "_hex_byte_style"):
-        real_style = hexview_mod._hex_byte_style
 
-        def _guarded_style(value: Any) -> str:
-            assert value is not None, "_hex_byte_style must never be called with None"
-            called_values.append(value)
-            return real_style(value)
+    def _guarded_style(value: Any) -> str:
+        assert value is not None, "_hex_byte_style must never be called with None"
+        called_values.append(value)
+        return real_style(value)
 
-        monkeypatch.setattr(hexview_mod, "_hex_byte_style", _guarded_style)
+    monkeypatch.setattr(engine, "_hex_byte_style", _guarded_style)
 
     region = engine.extract_nearby_region(snap, 0x1000, target_len=len(sample), radius=0)
     by_addr = {cell.address: cell for cell in region.cells}
@@ -1619,6 +1617,7 @@ def test_r_fplg_025_byte_classes_and_safe_gap_style(
     assert gap_cell.byte_style == ""
     assert gap_cell.is_target is False
     assert gap_cell.is_overlap is False
+    assert len(called_values) == len(sample)
     assert None not in called_values
 
 
@@ -2260,3 +2259,155 @@ def test_r_fplg_031_result_immutability(tmp_path: Path) -> None:
         res.nearby_regions[0].status = "GAP"  # type: ignore[misc]
     with pytest.raises((dataclasses.FrozenInstanceError, AttributeError)):
         res.nearby_regions[0].cells[0].value = 0  # type: ignore[misc]
+
+
+def test_r_fplg_019_glob_span_boundary_leading_star_and_adversarial_linear(tmp_path: Path) -> None:
+    """R-FPLG-019/6: glob enforces 64 vs 65 wildcard span, preserves leading '*' after misses, and runs linearly."""
+    engine = _engine()
+    query = _query()
+
+    # Exact 64 vs 65 wildcard span boundary
+    buf_64 = b"A" + b"x" * 64 + b"B"
+    buf_65 = b"A" + b"x" * 65 + b"B"
+    snap_64 = _load_valid_snapshot(
+        _write_lines(tmp_path / "g64.s19", [_srec("S0", 0, b"G"), *_make_s19_records_for_bytes(0x1000, buf_64), _srec("S9", 0)])
+    )
+    snap_65 = _load_valid_snapshot(
+        _write_lines(tmp_path / "g65.s19", [_srec("S0", 0, b"G"), *_make_s19_records_for_bytes(0x1000, buf_65), _srec("S9", 0)])
+    )
+    spec_ab = query.parse_query_lines("g:a*b")
+    res_64 = engine.run_query_list(snap_64, spec_ab)
+    res_65 = engine.run_query_list(snap_65, spec_ab)
+    assert len(res_64.hits) == 1 and res_64.hits[0].length == 66
+    assert len(res_65.hits) == 0
+
+    # Leading '*' must not truncate after failed earlier occurrences of 'a'
+    lead_buf = b"PREFIX" + b"a" * 5 + b"x" * 64 + b"b"
+    snap_lead = _load_valid_snapshot(
+        _write_lines(tmp_path / "glead.s19", [_srec("S0", 0, b"G"), *_make_s19_records_for_bytes(0x2000, lead_buf), _srec("S9", 0)])
+    )
+    res_lead = engine.run_query_list(snap_lead, query.parse_query_lines("g:*a*b"))
+    assert len(res_lead.hits) == 1
+    assert res_lead.hits[0].address == 0x2000
+    assert res_lead.hits[0].length == len(lead_buf)
+    assert res_lead.hits[0].matched_bytes.startswith(b"PREFIXaaaaa")
+
+    # Adversarial multi-segment glob with repeating tail segment 'b' and late 'x'
+    adv_buf = (b"a" * 200 + b"b") * 20 + b"x"
+    snap_adv = _load_valid_snapshot(
+        _write_lines(tmp_path / "gadv.s19", [_srec("S0", 0, b"G"), *_make_s19_records_for_bytes(0x3000, adv_buf), _srec("S9", 0)])
+    )
+    res_adv = engine.run_query_list(snap_adv, query.parse_query_lines("g:a*a*a*a*a*a*a*x*b"))
+    assert len(res_adv.hits) == 0
+
+
+def test_r_fplg_019_regex_long_run_crossing_window_and_anchors(tmp_path: Path) -> None:
+    """R-FPLG-019/7: regex over >1024-byte run matches cross-boundary patterns without false internal ^/$ hits."""
+    engine = _engine()
+    query = _query()
+
+    # Build a 2200-byte printable ASCII run with:
+    # - 'BOOT' placed at offset 896 (old chunk boundary) preceded by 'Z'
+    # - 130-byte pattern A*64 + B*64 + CC spanning byte 1024 (offsets 950..1080)
+    # - 'X' + 'y'*10 + 'END' ending at offset 1024 inside the run, and real 'END' at very end
+    buf = bytearray(b"z" * 2200)
+    buf[896:900] = b"BOOT"
+    buf[950:1080] = b"A" * 64 + b"B" * 64 + b"CC"
+    buf[2197:2200] = b"END"
+    snap = _load_valid_snapshot(
+        _write_lines(
+            tmp_path / "long_re.s19",
+            [_srec("S0", 0, b"LR"), *_make_s19_records_for_bytes(0x4000, bytes(buf)), _srec("S9", 0)],
+        )
+    )
+
+    spec = query.parse_query_lines("r:A{64}B{64}CC\nr:^BOOT\nr:z{3}END$")
+    res = engine.run_query_list(snap, spec)
+
+    cross_hits = [h for h in res.hits if h.rule_line == 1]
+    assert len(cross_hits) == 1
+    assert cross_hits[0].address == 0x4000 + 950
+    assert cross_hits[0].length == 130
+    assert len(cross_hits[0].matched_bytes) == engine.MAX_MATCH_BYTES
+
+    anchor_start_hits = [h for h in res.hits if h.rule_line == 2]
+    assert anchor_start_hits == [], f"unexpected false mid-run ^BOOT hit: {anchor_start_hits!r}"
+
+    anchor_end_hits = [h for h in res.hits if h.rule_line == 3]
+    assert len(anchor_end_hits) == 1
+    assert anchor_end_hits[0].address == 0x4000 + 2194
+
+
+def test_r_fplg_028_embedded_nul_a2l_path_rejected(tmp_path: Path) -> None:
+    """R-FPLG-028/6: embedded NUL byte in A2L path returns structured error without raising."""
+    engine = _engine()
+    snap = _load_valid_snapshot(_make_a2l_backing_s19(tmp_path))
+    res = engine.load_a2l_index(Path("bad\x00file.a2l"), snap)
+    assert res.index is None
+    assert res.error
+    _assert_sanitized(res.error)
+
+
+def test_r_fplg_029_excludes_none_and_64bit_addresses_from_pins(tmp_path: Path) -> None:
+    """R-FPLG-029/5: A2L tags with address=None or >32-bit address are excluded from pinned_addresses."""
+    engine = _engine()
+    query = _query()
+    snap = _load_valid_snapshot(_make_a2l_backing_s19(tmp_path))
+    a2l_idx = engine.A2LIndex(
+        path=tmp_path / "synthetic.a2l",
+        file_size=128,
+        tag_count=3,
+        parse_errors=(),
+        from_cache=False,
+        tags=(
+            engine.A2LEnrichedTag(
+                name="Pin_Valid32",
+                section="CHARACTERISTIC",
+                address=0x8000,
+                byte_size=1,
+                decode_type="UBYTE",
+                raw_available=True,
+                raw_value="100",
+                physical_value="100",
+                unit="",
+                conversion_status="ok",
+                value_outside_limits=False,
+                overlap_conflict=False,
+            ),
+            engine.A2LEnrichedTag(
+                name="Pin_NoneAddr",
+                section="CHARACTERISTIC",
+                address=None,
+                byte_size=1,
+                decode_type="UBYTE",
+                raw_available=False,
+                raw_value="",
+                physical_value="",
+                unit="",
+                conversion_status="missing",
+                value_outside_limits=False,
+                overlap_conflict=False,
+            ),
+            engine.A2LEnrichedTag(
+                name="Pin_High64",
+                section="CHARACTERISTIC",
+                address=0x1_0000_0000,
+                byte_size=1,
+                decode_type="UBYTE",
+                raw_available=False,
+                raw_value="",
+                physical_value="",
+                unit="",
+                conversion_status="missing",
+                value_outside_limits=False,
+                overlap_conflict=False,
+            ),
+        ),
+    )
+    res = engine.run_query_list(snap, query.parse_query_lines("a:Pin_*"), a2l_index=a2l_idx)
+    assert res.pinned_addresses == (0x8000,)
+    assert len(res.nearby_regions) == 3
+    by_name = {r.a2l_symbol.name: r for r in res.nearby_regions if r.a2l_symbol is not None}
+    assert by_name["Pin_Valid32"].status == "OK"
+    assert by_name["Pin_NoneAddr"].status == "GAP" and by_name["Pin_NoneAddr"].cells == ()
+    assert by_name["Pin_High64"].status == "GAP" and by_name["Pin_High64"].cells == ()

@@ -8,6 +8,7 @@ loaders without eagerly importing Textual or ``S19TuiApp``.
 from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
+from collections import deque
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 import errno
@@ -404,7 +405,7 @@ def _open_regular_file_checked(
             None,
             sanitize_query_label(f"Permission denied: {target.name}", max_len=_ERROR_TEXT_MAX_LEN),
         )
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         return (
             None,
             None,
@@ -448,8 +449,8 @@ def _open_regular_file_checked(
     )
     try:
         fd = os.open(target, flags)
-    except OSError as exc:
-        if exc.errno in {errno.ELOOP, getattr(errno, "EMLINK", -1)}:
+    except (OSError, ValueError) as exc:
+        if isinstance(exc, OSError) and exc.errno in {errno.ELOOP, getattr(errno, "EMLINK", -1)}:
             return (
                 None,
                 None,
@@ -933,15 +934,15 @@ def load_a2l_index(
     if open_err is not None or target is None or fd is None or fst is None or read_path is None:
         return A2LLoadResult(index=None, error=open_err or "Cannot open A2L file")
 
-    # Lazy imports keep headless Dossier previews free of Textual / S19TuiApp.
-    from ..tui import a2l, a2l_cache
-    from ..tui.a2l_extract import enrich_a2l_tags_with_values
-    from ..tui.a2l_parse import parse_a2l_file
-
     a2l_data: dict | None = None
     from_cache = False
 
     try:
+        # Lazy imports inside try so fd is always closed even if import fails.
+        from ..tui import a2l, a2l_cache
+        from ..tui.a2l_extract import enrich_a2l_tags_with_values
+        from ..tui.a2l_parse import parse_a2l_file
+
         try:
             cache_st = a2l_cache.cache_state()
             if isinstance(cache_st, a2l_cache.CacheOn):
@@ -1535,6 +1536,19 @@ def _iter_txt_matches(
             pos = idx + needle_len
 
 
+def _segment_matches_at(text: bytes, seg: bytes, pos: int) -> bool:
+    """Return True when lowercase glob segment ``seg`` (with ``?`` wildcards) matches at ``pos``."""
+    seg_len = len(seg)
+    if pos < 0 or pos + seg_len > len(text):
+        return False
+    if 0x3F not in seg:
+        return text.startswith(seg, pos)
+    for offset, expected in enumerate(seg):
+        if expected != 0x3F and text[pos + offset] != expected:
+            return False
+    return True
+
+
 def _iter_glob_matches(
     printable_runs: Sequence[_PrintableRun],
     rule: ParsedQueryLine,
@@ -1606,74 +1620,116 @@ def _iter_glob_matches(
         if not possible:
             continue
 
-        cursor = 0
-        while cursor <= text_len - first_len:
-            p0 = _find_glob_segment(text, first_seg, cursor, text_len - first_len)
-            if p0 == -1:
-                break
-
-            if core_count == 1:
-                match_end_core = p0 + first_len
-            else:
-                next_last = _find_glob_segment(
-                    text, last_seg, p0 + min_prefix_len, text_len - last_len
-                )
-                if next_last == -1:
+        if core_count == 1:
+            min_match_start = 0
+            cursor = 0
+            while cursor <= text_len - first_len:
+                p0 = _find_glob_segment(text, first_seg, cursor, text_len - first_len)
+                if p0 == -1:
                     break
-                if next_last > p0 + max_prefix_span:
-                    cursor = max(p0 + 1, next_last - max_prefix_span)
-                    continue
+                match_end_core = p0 + first_len
+                match_start = (
+                    max(min_match_start, p0 - MAX_GLOB_WILDCARD_SPAN)
+                    if has_leading_star
+                    else p0
+                )
+                match_end = (
+                    min(text_len, match_end_core + MAX_GLOB_WILDCARD_SPAN)
+                    if has_trailing_star
+                    else match_end_core
+                )
+                if match_end > match_start:
+                    yield (prun.run, prun.offset + match_start, match_end - match_start)
+                min_match_start = match_end
+                cursor = max(match_end, p0 + 1)
+            continue
 
-                prev_ends = [p0 + first_len]
-                for seg in core[1:]:
-                    seg_len = len(seg)
-                    lo = prev_ends[0]
-                    hi = min(text_len - seg_len, prev_ends[-1] + MAX_GLOB_WILDCARD_SPAN)
-                    next_ends: list[int] = []
-                    prev_idx = 0
-                    prev_count = len(prev_ends)
-                    scan = lo
-                    while scan <= hi:
-                        q = _find_glob_segment(text, seg, scan, hi)
-                        if q == -1:
-                            break
-                        while prev_idx + 1 < prev_count and prev_ends[prev_idx + 1] <= q:
-                            prev_idx += 1
-                        if prev_ends[prev_idx] <= q <= prev_ends[prev_idx] + MAX_GLOB_WILDCARD_SPAN:
-                            next_ends.append(q + seg_len)
-                        scan = q + 1
-                    prev_ends = next_ends
-                    if not prev_ends:
-                        break
-                if not prev_ends:
-                    cursor = p0 + 1
-                    continue
-                match_end_core = prev_ends[0]
+        # Linear O(K * N) sliding-window active-deque matcher across the printable run.
+        stage_count = core_count - 1
+        pending: list[deque[tuple[int, int]]] = [deque() for _ in range(stage_count)]
+        active: list[deque[tuple[int, int]]] = [deque() for _ in range(stage_count)]
+        seg_lens = [len(seg) for seg in core]
+        min_total_len = min_prefix_len + last_len
+        min_match_start = 0
+        pos = 0
 
-            match_start = (
-                max(cursor, p0 - MAX_GLOB_WILDCARD_SPAN) if has_leading_star else p0
-            )
-            match_end = (
-                min(text_len, match_end_core + MAX_GLOB_WILDCARD_SPAN)
-                if has_trailing_star
-                else match_end_core
-            )
-            if match_end > match_start:
-                yield (prun.run, prun.offset + match_start, match_end - match_start)
-            cursor = max(match_end, p0 + 1)
+        while pos <= text_len - last_len:
+            # Fast jump to next first_seg whenever no partial match is in flight.
+            if not any(active) and not any(pending):
+                if pos > text_len - min_total_len:
+                    break
+                jumped = _find_glob_segment(
+                    text, first_seg, pos, text_len - min_total_len
+                )
+                if jumped == -1:
+                    break
+                pos = jumped
+
+            for j in range(stage_count):
+                p_q = pending[j]
+                a_q = active[j]
+                while p_q and p_q[0][0] <= pos:
+                    end_j, p0_j = p_q.popleft()
+                    # Newer end_j with <= p0_j strictly dominates older entries.
+                    while a_q and a_q[-1][1] >= p0_j:
+                        a_q.pop()
+                    a_q.append((end_j, p0_j))
+                expire_before = pos - MAX_GLOB_WILDCARD_SPAN
+                while a_q and a_q[0][0] < expire_before:
+                    a_q.popleft()
+
+            if active[stage_count - 1] and _segment_matches_at(text, last_seg, pos):
+                p0 = active[stage_count - 1][0][1]
+                match_end_core = pos + last_len
+                match_start = (
+                    max(min_match_start, p0 - MAX_GLOB_WILDCARD_SPAN)
+                    if has_leading_star
+                    else p0
+                )
+                match_end = (
+                    min(text_len, match_end_core + MAX_GLOB_WILDCARD_SPAN)
+                    if has_trailing_star
+                    else match_end_core
+                )
+                if match_end > match_start:
+                    yield (prun.run, prun.offset + match_start, match_end - match_start)
+                min_match_start = match_end
+                for j in range(stage_count):
+                    pending[j].clear()
+                    active[j].clear()
+                pos = max(match_end, p0 + 1)
+                continue
+
+            for j in range(stage_count - 1, 0, -1):
+                if active[j - 1] and pos <= text_len - seg_lens[j]:
+                    if _segment_matches_at(text, core[j], pos):
+                        pending[j].append((pos + seg_lens[j], active[j - 1][0][1]))
+
+            if pos <= text_len - min_total_len and _segment_matches_at(
+                text, first_seg, pos
+            ):
+                pending[0].append((pos + first_len, pos))
+
+            pos += 1
 
 
 def _iter_regex_matches(
     printable_runs: Sequence[_PrintableRun],
     rule: ParsedQueryLine,
 ) -> Iterator[tuple[ContiguousRun, int, int]]:
-    """Yield non-empty bounded-window regex matches over printable ASCII runs."""
+    """Yield non-empty bounded-window regex matches over printable ASCII runs.
+
+    Uses ``compiled.finditer(data, pos, endpos)`` with half-window overlap so
+    internal window boundaries never synthesize fake ``^``/``\\b`` anchors,
+    guards internal-end ``$`` matches against ``endpos + 1``, and captures
+    multi-hundred-byte matches crossing window boundaries.
+    """
     compiled = rule.compiled_regex
     if compiled is None:
         return
 
     window = MAX_ASCII_RUN_WINDOW
-    step = MAX_ASCII_RUN_WINDOW - MAX_MATCH_BYTES
+    step = MAX_ASCII_RUN_WINDOW // 2
 
     for prun in printable_runs:
         data = prun.raw
@@ -1684,19 +1740,21 @@ def _iter_regex_matches(
 
         while win_offset < data_len:
             win_end = min(data_len, win_offset + window)
-            chunk = data[win_offset:win_end]
             has_more = win_end < data_len
 
-            for match in compiled.finditer(chunk):
-                m_start = match.start()
-                m_end = match.end()
-                if m_start == m_end:
+            for match in compiled.finditer(data, win_offset, win_end):
+                abs_start = match.start()
+                abs_end = match.end()
+                if abs_start == abs_end:
                     continue
-                # Defer matches touching the right edge inside the overlap tail so the next window sees them whole.
-                if has_more and m_end == len(chunk) and m_start >= step:
-                    continue
-                abs_start = win_offset + m_start
-                abs_end = win_offset + m_end
+                if has_more and abs_end == win_end:
+                    # Guard against fake internal '$' hits and truncated greedy runs.
+                    if abs_start >= win_offset + step:
+                        continue
+                    probe = compiled.match(data, abs_start, min(data_len, win_end + 1))
+                    if probe is None:
+                        continue
+                    abs_end = probe.end()
                 if abs_start in seen_starts or abs_start < max_emitted_end:
                     continue
                 seen_starts.add(abs_start)
@@ -1841,6 +1899,234 @@ def _build_search_hit(
 # ---------------------------------------------------------------------------
 
 
+def _eval_search_rule(
+    snapshot: ImageSnapshot,
+    rule: ParsedQueryLine,
+    clean_raw: str,
+    clean_label: str,
+    printable_runs: Sequence[_PrintableRun],
+    sorted_overlaps: Sequence[int],
+    all_hits: list[SearchHit],
+    rule_hit_cap: int,
+    total_hit_cap: int,
+) -> tuple[RuleExecutionSummary, bool]:
+    """Evaluate one search rule (txt/glob/re/re!/hex) under per-rule and total caps."""
+    rule_hits: list[SearchHit] = []
+    rule_truncated = False
+    remaining_total = max(0, total_hit_cap - len(all_hits))
+    effective_limit = min(rule_hit_cap, remaining_total)
+
+    for run, offset_in_run, actual_len in _iter_rule_matches(
+        snapshot, rule, printable_runs
+    ):
+        if len(rule_hits) < effective_limit:
+            rule_hits.append(
+                _build_search_hit(
+                    rule, run, offset_in_run, actual_len, sorted_overlaps
+                )
+            )
+        else:
+            rule_truncated = True
+            break
+
+    all_hits.extend(rule_hits)
+    if rule_truncated:
+        status_code: RuleStatusCode = "TRUNCATED"
+        diagnostic: str | None = (
+            f"Truncated at {len(rule_hits)} hits (cap reached)"
+            if rule_hits
+            else "Skipped: total hit cap reached"
+        )
+    elif not rule_hits:
+        status_code = "NO_MATCH"
+        diagnostic = None
+    else:
+        status_code = "OK"
+        diagnostic = None
+
+    return (
+        RuleExecutionSummary(
+            line_number=rule.line_number,
+            kind=rule.kind,
+            raw_line=clean_raw,
+            label=clean_label,
+            hit_count=len(rule_hits),
+            region_count=0,
+            truncated=rule_truncated,
+            status_code=status_code,
+            diagnostic=diagnostic,
+        ),
+        rule_truncated,
+    )
+
+
+def _eval_addr_rule(
+    snapshot: ImageSnapshot,
+    rule: ParsedQueryLine,
+    clean_raw: str,
+    clean_label: str,
+    radius: int,
+    sorted_overlaps: Sequence[int],
+    range_index: RangeIndex,
+    pinned_addresses: list[int],
+    nearby_regions: list[NearbyRegion],
+    total_region_cap: int,
+) -> tuple[RuleExecutionSummary, bool]:
+    """Evaluate one ``addr:``/``0x`` rule, recording heatmap pin and nearby card."""
+    if rule.address is None:
+        return (
+            RuleExecutionSummary(
+                line_number=rule.line_number,
+                kind="addr",
+                raw_line=clean_raw,
+                label=clean_label,
+                hit_count=0,
+                region_count=0,
+                truncated=False,
+                status_code="SYNTAX_ERROR",
+                diagnostic="Missing address value",
+            ),
+            False,
+        )
+
+    addr = rule.address
+    if 0 <= addr <= MAX_ADDR_VALUE:
+        pinned_addresses.append(addr)
+
+    if len(nearby_regions) < total_region_cap:
+        card_label = clean_label if clean_label else f"0x{addr:08X}"
+        region = _extract_nearby_region_indexed(
+            snapshot=snapshot,
+            target_addr=addr,
+            target_len=1,
+            radius=radius,
+            rule_line=rule.line_number,
+            source_kind="addr",
+            label=card_label,
+            a2l_symbol=None,
+            sorted_overlaps=sorted_overlaps,
+            range_index=range_index,
+        )
+        nearby_regions.append(region)
+        return (
+            RuleExecutionSummary(
+                line_number=rule.line_number,
+                kind="addr",
+                raw_line=clean_raw,
+                label=clean_label,
+                hit_count=0,
+                region_count=1,
+                truncated=False,
+                status_code="OK",
+                diagnostic=None,
+            ),
+            False,
+        )
+
+    return (
+        RuleExecutionSummary(
+            line_number=rule.line_number,
+            kind="addr",
+            raw_line=clean_raw,
+            label=clean_label,
+            hit_count=0,
+            region_count=0,
+            truncated=True,
+            status_code="TRUNCATED",
+            diagnostic="Nearby region cap reached",
+        ),
+        True,
+    )
+
+
+def _eval_a2l_rule(
+    snapshot: ImageSnapshot,
+    rule: ParsedQueryLine,
+    clean_raw: str,
+    clean_label: str,
+    a2l_index: A2LIndex | None,
+    radius: int,
+    sorted_overlaps: Sequence[int],
+    range_index: RangeIndex,
+    pinned_addresses: list[int],
+    nearby_regions: list[NearbyRegion],
+    total_region_cap: int,
+) -> tuple[RuleExecutionSummary, bool]:
+    """Evaluate one ``a2l:``/``a:`` glob rule under per-rule and global region caps."""
+    if a2l_index is None:
+        return (
+            RuleExecutionSummary(
+                line_number=rule.line_number,
+                kind="a2l",
+                raw_line=clean_raw,
+                label=clean_label,
+                hit_count=0,
+                region_count=0,
+                truncated=False,
+                status_code="NO_A2L",
+                diagnostic="No A2L file attached",
+            ),
+            False,
+        )
+
+    pat_lower = rule.pattern.lower()
+    rule_regions = 0
+    rule_truncated = False
+    for tag in a2l_index.tags:
+        if not fnmatchcase(tag.name.lower(), pat_lower):
+            continue
+        if rule_regions >= MAX_A2L_MATCHES_PER_RULE or len(nearby_regions) >= total_region_cap:
+            rule_truncated = True
+            break
+        target_addr = tag.address if tag.address is not None else -1
+        if tag.address is not None and 0 <= tag.address <= MAX_ADDR_VALUE:
+            pinned_addresses.append(tag.address)
+        card_label = (
+            sanitize_query_label(f"{clean_label}: {tag.name}", max_len=MAX_LABEL_LEN)
+            if clean_label
+            else sanitize_query_label(tag.name, max_len=MAX_LABEL_LEN)
+        )
+        region = _extract_nearby_region_indexed(
+            snapshot=snapshot,
+            target_addr=target_addr,
+            target_len=max(1, tag.byte_size),
+            radius=radius,
+            rule_line=rule.line_number,
+            source_kind="a2l",
+            label=card_label,
+            a2l_symbol=tag,
+            sorted_overlaps=sorted_overlaps,
+            range_index=range_index,
+        )
+        nearby_regions.append(region)
+        rule_regions += 1
+
+    if rule_truncated:
+        a2l_status: RuleStatusCode = "TRUNCATED"
+        a2l_diag: str | None = f"Truncated at {rule_regions} A2L regions (cap reached)"
+    elif rule_regions == 0:
+        a2l_status = "NO_MATCH"
+        a2l_diag = None
+    else:
+        a2l_status = "OK"
+        a2l_diag = None
+
+    return (
+        RuleExecutionSummary(
+            line_number=rule.line_number,
+            kind="a2l",
+            raw_line=clean_raw,
+            label=clean_label,
+            hit_count=0,
+            region_count=rule_regions,
+            truncated=rule_truncated,
+            status_code=a2l_status,
+            diagnostic=a2l_diag,
+        ),
+        rule_truncated,
+    )
+
+
 def run_query_list(
     snapshot: ImageSnapshot,
     query_spec: QuerySpec,
@@ -1884,21 +2170,15 @@ def run_query_list(
     Data Flow:
         - Precompute sorted overlaps, range index, and (lazily) printable ASCII
           runs when any ``glob``/``re``/``re!`` rule is present.
-        - Walk ``query_spec.lines`` in source order: emit ``SYNTAX_ERROR``
-          summaries for broken lines without aborting valid lines.
-        - Run search rules (``txt``, ``glob``, ``re``, ``re!``, ``hex``) using
-          lazy generators, setting ``truncated=True`` only when an extra hit
-          past ``max_hits_per_rule`` or ``max_total_hits`` is dropped.
-        - Always evaluate ``addr`` and ``a2l`` rules even after search-hit
-          saturation, capping A2L matches at ``MAX_A2L_MATCHES_PER_RULE`` (50)
-          and total nearby regions at ``max_total_regions`` (200).
+        - Dispatch each line in source order to ``_eval_search_rule``,
+          ``_eval_addr_rule``, or ``_eval_a2l_rule`` without aborting on errors.
         - Build Flash Heatmap bins from collected hits and pinned addresses.
 
     Dependencies:
         Uses:
-            - ``_extract_printable_runs``, ``_iter_rule_matches``, ``_build_search_hit``
-            - ``_extract_nearby_region_indexed``, ``build_heatmap_bins``
-            - ``build_sorted_range_index``, ``fnmatchcase``, ``sanitize_query_label``
+            - ``_extract_printable_runs``, ``_eval_search_rule``,
+              ``_eval_addr_rule``, ``_eval_a2l_rule``, ``build_heatmap_bins``
+            - ``build_sorted_range_index``, ``sanitize_query_label``
         Used by:
             - ``s19_app.folio_plugin.dossier``
             - ``s19_app.folio_plugin.screen``
@@ -1951,198 +2231,50 @@ def run_query_list(
             continue
 
         if rule.kind in ("txt", "glob", "re", "re!", "hex"):
-            rule_hits: list[SearchHit] = []
-            rule_truncated = False
-            remaining_total = max(0, total_hit_cap - len(all_hits))
-            effective_limit = min(rule_hit_cap, remaining_total)
-
-            for run, offset_in_run, actual_len in _iter_rule_matches(
-                snapshot, rule, printable_runs
-            ):
-                if len(rule_hits) < effective_limit:
-                    rule_hits.append(
-                        _build_search_hit(
-                            rule, run, offset_in_run, actual_len, sorted_overlaps
-                        )
-                    )
-                else:
-                    rule_truncated = True
-                    run_truncated = True
-                    break
-
-            all_hits.extend(rule_hits)
-            if rule_truncated:
-                status_code: RuleStatusCode = "TRUNCATED"
-                diagnostic: str | None = (
-                    f"Truncated at {len(rule_hits)} hits (cap reached)"
-                    if rule_hits
-                    else "Skipped: total hit cap reached"
-                )
-            elif not rule_hits:
-                status_code = "NO_MATCH"
-                diagnostic = None
-            else:
-                status_code = "OK"
-                diagnostic = None
-
-            rule_summaries.append(
-                RuleExecutionSummary(
-                    line_number=rule.line_number,
-                    kind=rule.kind,
-                    raw_line=clean_raw,
-                    label=clean_label,
-                    hit_count=len(rule_hits),
-                    region_count=0,
-                    truncated=rule_truncated,
-                    status_code=status_code,
-                    diagnostic=diagnostic,
-                )
+            summary, was_trunc = _eval_search_rule(
+                snapshot,
+                rule,
+                clean_raw,
+                clean_label,
+                printable_runs,
+                sorted_overlaps,
+                all_hits,
+                rule_hit_cap,
+                total_hit_cap,
             )
-            continue
-
-        if rule.kind == "addr":
-            if rule.address is None:
-                rule_summaries.append(
-                    RuleExecutionSummary(
-                        line_number=rule.line_number,
-                        kind="addr",
-                        raw_line=clean_raw,
-                        label=clean_label,
-                        hit_count=0,
-                        region_count=0,
-                        truncated=False,
-                        status_code="SYNTAX_ERROR",
-                        diagnostic="Missing address value",
-                    )
-                )
-                continue
-
-            addr = rule.address
-            if 0 <= addr <= MAX_ADDR_VALUE:
-                pinned_addresses.append(addr)
-
-            if len(nearby_regions) < total_region_cap:
-                card_label = clean_label if clean_label else f"0x{addr:08X}"
-                region = _extract_nearby_region_indexed(
-                    snapshot=snapshot,
-                    target_addr=addr,
-                    target_len=1,
-                    radius=radius,
-                    rule_line=rule.line_number,
-                    source_kind="addr",
-                    label=card_label,
-                    a2l_symbol=None,
-                    sorted_overlaps=sorted_overlaps,
-                    range_index=range_index,
-                )
-                nearby_regions.append(region)
-                rule_summaries.append(
-                    RuleExecutionSummary(
-                        line_number=rule.line_number,
-                        kind="addr",
-                        raw_line=clean_raw,
-                        label=clean_label,
-                        hit_count=0,
-                        region_count=1,
-                        truncated=False,
-                        status_code="OK",
-                        diagnostic=None,
-                    )
-                )
-            else:
-                regions_truncated = True
-                rule_summaries.append(
-                    RuleExecutionSummary(
-                        line_number=rule.line_number,
-                        kind="addr",
-                        raw_line=clean_raw,
-                        label=clean_label,
-                        hit_count=0,
-                        region_count=0,
-                        truncated=True,
-                        status_code="TRUNCATED",
-                        diagnostic="Nearby region cap reached",
-                    )
-                )
-            continue
-
-        # rule.kind == "a2l"
-        if a2l_index is None:
-            rule_summaries.append(
-                RuleExecutionSummary(
-                    line_number=rule.line_number,
-                    kind="a2l",
-                    raw_line=clean_raw,
-                    label=clean_label,
-                    hit_count=0,
-                    region_count=0,
-                    truncated=False,
-                    status_code="NO_A2L",
-                    diagnostic="No A2L file attached",
-                )
+            run_truncated = run_truncated or was_trunc
+            rule_summaries.append(summary)
+        elif rule.kind == "addr":
+            summary, reg_trunc = _eval_addr_rule(
+                snapshot,
+                rule,
+                clean_raw,
+                clean_label,
+                radius,
+                sorted_overlaps,
+                range_index,
+                pinned_addresses,
+                nearby_regions,
+                total_region_cap,
             )
-            continue
-
-        pat_lower = rule.pattern.lower()
-        rule_regions = 0
-        rule_truncated = False
-        for tag in a2l_index.tags:
-            if not fnmatchcase(tag.name.lower(), pat_lower):
-                continue
-            if rule_regions >= MAX_A2L_MATCHES_PER_RULE:
-                rule_truncated = True
-                regions_truncated = True
-                break
-            if len(nearby_regions) >= total_region_cap:
-                rule_truncated = True
-                regions_truncated = True
-                break
-            target_addr = tag.address if tag.address is not None else -1
-            if tag.address is not None and 0 <= tag.address <= MAX_ADDR_VALUE:
-                pinned_addresses.append(tag.address)
-            card_label = (
-                sanitize_query_label(f"{clean_label}: {tag.name}", max_len=MAX_LABEL_LEN)
-                if clean_label
-                else sanitize_query_label(tag.name, max_len=MAX_LABEL_LEN)
-            )
-            region = _extract_nearby_region_indexed(
-                snapshot=snapshot,
-                target_addr=target_addr,
-                target_len=max(1, tag.byte_size),
-                radius=radius,
-                rule_line=rule.line_number,
-                source_kind="a2l",
-                label=card_label,
-                a2l_symbol=tag,
-                sorted_overlaps=sorted_overlaps,
-                range_index=range_index,
-            )
-            nearby_regions.append(region)
-            rule_regions += 1
-
-        if rule_truncated:
-            a2l_status: RuleStatusCode = "TRUNCATED"
-            a2l_diag: str | None = f"Truncated at {rule_regions} A2L regions (cap reached)"
-        elif rule_regions == 0:
-            a2l_status = "NO_MATCH"
-            a2l_diag = None
+            regions_truncated = regions_truncated or reg_trunc
+            rule_summaries.append(summary)
         else:
-            a2l_status = "OK"
-            a2l_diag = None
-
-        rule_summaries.append(
-            RuleExecutionSummary(
-                line_number=rule.line_number,
-                kind="a2l",
-                raw_line=clean_raw,
-                label=clean_label,
-                hit_count=0,
-                region_count=rule_regions,
-                truncated=rule_truncated,
-                status_code=a2l_status,
-                diagnostic=a2l_diag,
+            summary, reg_trunc = _eval_a2l_rule(
+                snapshot,
+                rule,
+                clean_raw,
+                clean_label,
+                a2l_index,
+                radius,
+                sorted_overlaps,
+                range_index,
+                pinned_addresses,
+                nearby_regions,
+                total_region_cap,
             )
-        )
+            regions_truncated = regions_truncated or reg_trunc
+            rule_summaries.append(summary)
 
     heatmap_bins = build_heatmap_bins(
         snapshot,

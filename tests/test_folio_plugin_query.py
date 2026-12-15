@@ -1432,3 +1432,48 @@ def test_r_fplg_015_inline_notation_strip_is_single_row_covering_all_forms() -> 
     assert "a:" in lower or "a2l:" in lower
     assert "#" in strip
     assert "?" in strip
+
+
+def test_r_fplg_006_rejects_branch_chains_choice_product_and_verbose_mode() -> None:
+    """R-FPLG-006/10: Reject sequential BRANCH chains, multiplicative choice blowup, and (?x) verbose mode."""
+    q = _q()
+    assert q.MAX_REGEX_CHOICE_PRODUCT == 512
+    assert q.MAX_REGEX_WIDE_CHOICE_PRODUCT == 4
+
+    hostile = (
+        "(a|)" * 6 + "b",
+        "(aa|a)" * 6 + "b",
+        ".*.{0,16}.{0,16}.{0,16}b",
+        ".*.{0,16}b",
+        "a{0,16}a{0,16}a{0,16}b",
+        "(?x)(a|b) +",
+        "(?x)PN [0-9]+",
+    )
+    for pat in hostile:
+        reason = q.check_regex_safety(pat)
+        assert isinstance(reason, str) and len(reason) > 0, f"expected rejection for {pat!r}"
+
+    # Verify comment groups with '|' and literal '{foo}' are not false-positived as quantified alternations.
+    assert q.check_regex_safety("((?#a|b)x)+") is None
+    assert q.check_regex_safety("(a|b){foo}") is None
+
+
+def test_r_fplg_012_non_printable_control_chars_in_txt_rejected() -> None:
+    """R-FPLG-012/6: Reject raw ESC/OSC/C0/DEL control bytes in plain and explicit txt rules."""
+    q = _q()
+    raw = "\n".join(
+        [
+            "\x1b]52;c;YQ==\x07HELLO",
+            "t:\x1b[31mRED",
+            "txt:AB\x00CD",
+            "GOOD_LINE",
+            "t:DEL\x7fCHAR",
+        ]
+    )
+    spec = q.parse_query_lines(raw)
+    assert len(spec.lines) == 5
+    for idx in (0, 1, 2, 4):
+        assert spec.lines[idx].error is not None, f"expected error on line {idx + 1}"
+    assert spec.lines[3].error is None
+    assert spec.lines[3].kind == "txt"
+    assert spec.lines[3].pattern == "GOOD_LINE"
