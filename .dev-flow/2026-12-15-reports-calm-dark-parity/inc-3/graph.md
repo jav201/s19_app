@@ -70,7 +70,7 @@ module: s19_app/tui/services/artifact_diff_report_service.py
 
 _render_cdfx_limit_gauge
 req: R-RPT-THEME.23
-in: CdfxImportItem item; Optional[Tuple[Optional[float], Optional[float]]] a2l_limits
+in: CdfxImportItem item; Optional[Tuple[Optional[float], Optional[float]]] a2l_limits = None
 out: str cell_html
 func: always renders escaped value text (`<code>{escape_html(item.values_preview or "-")}</code>`); when `item.category in ("VALUE", "BOOLEAN")` and scalar numeric value parses to a finite float (not bool), renders `render_limit_gauge_svg` alongside the value if finite two-sided bounds `lo < hi` are available (from `a2l_limits` or two-bound warnings), or renders a compact warning `render_pill` (`Below min <lo>` / `Above max <hi>`) when only one soft-limit warning bound exists without `a2l_limits`
 examples: (T-9) VALUE `150` with `a2l_limits=(0.0, 100.0)` -> `<code>150</code>` plus inline `<svg>` carrying `svg-dot-err`; ASCII `"2026"` -> escaped value text only with zero `<svg>`
@@ -86,7 +86,7 @@ module: s19_app/tui/services/artifact_diff_report_service.py
 
 _render_cdfx_html_row
 req: R-RPT-THEME.22, R-RPT-THEME.23
-in: CdfxImportItem item; Optional[Tuple[Optional[float], Optional[float]]] a2l_limits
+in: CdfxImportItem item; Optional[Tuple[Optional[float], Optional[float]]] a2l_limits = None
 out: str html_row
 func: renders one compact 7-column CDFX summary `<tr>` (`Status`, `Symbol`, `Category`, `Address / Len`, `Values / Gauge`, `Units`, `Notes & Flags`) with normalized `data-status` (failing closed to `CDFX_STATUS_BLOCKED`), filled `render_pill`, `_render_cdfx_limit_gauge`, and full `escape_html` escaping
 examples: (T-11) `item.status="warning"` -> 7 `<td>` cells inside `<tr data-status="warning">` with `pill-warn`
@@ -102,7 +102,7 @@ module: s19_app/tui/services/artifact_diff_report_service.py
 
 _render_cdfx_html
 req: R-RPT-THEME.22, R-RPT-THEME.23, R-RPT-THEME.25, R-RPT-THEME.26
-in: CdfxImportPlan plan; datetime timestamp; Optional[dict] a2l_data
+in: CdfxImportPlan plan; datetime timestamp; Optional[dict] a2l_data = None
 out: str html_doc
 func: resolves numeric (`definition.kind == "number"`) A2L scalar limits when `isinstance(a2l_data, dict)`, then renders CDFX import HTML via `report_style` (`render_report_header`, `render_toc`, origin `.prov-grid` with active-voice traversal warning callout, 4 `KpiCard`s, `render_stacked_bar_svg`, compact 7-column summary table + `<details>` cards wrapped in `render_status_filter` counted from normalized items and omitted when empty, `render_callout` diagnostics, `render_footer`, wrapped in `render_html_document`)
 examples: (T-13) plan with blocked + warning + ready + MAP items -> 7-col table, `class="filter-group"`, `svg-ok`/`svg-warn`/`svg-err`, open blocked/warning `<details>`, collapsed ready `<details>`, `<table class="hm-tbl">`, `2026-12-07 19:00:00 UTC`
@@ -110,7 +110,7 @@ module: s19_app/tui/services/artifact_diff_report_service.py
 
 generate_cdfx_import_report_html
 req: R-RPT-THEME.22, R-RPT-THEME.23
-in: CdfxImportPlan plan; Optional[Path] project_dir; Optional[str] dest_input; Clock clock; Optional[dict] a2l_data
+in: CdfxImportPlan plan; Optional[Path] project_dir = None; Optional[str] dest_input = None; Clock clock = _utc_now; Optional[dict] a2l_data = None
 out: ArtifactReportOutcome outcome
 func: preserves refusal/destination/collision/atomic-write discipline and forwards optional `a2l_data` into `_render_cdfx_html` so numeric scalar items receive exact A2L limit gauges when A2L data is supplied while remaining backward-compatible when omitted
 examples: (T-14) `a2l_data` provided -> written HTML contains limit gauge SVGs; `a2l_data=None` -> backward-compatible output written cleanly
