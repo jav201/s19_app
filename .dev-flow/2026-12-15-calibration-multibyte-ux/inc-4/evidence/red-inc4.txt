@@ -1,0 +1,465 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- ~/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: ~/Github/_parallel/s19-cal-multibyte-ux
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+created: 6/6 workers
+6 workers [6 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_patch_v2_workbench.py::test_r_pe_v2_41_bulk_paste_modal_alt_b_ctrl_v_cancel_undo_and_fit 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_40_j_bench_real_key_budget_stage_and_apply 
+tests/test_patch_four_base.py::test_r_pe_v2_36_parse_and_apply_2d_paste_tsv_csv_hex_and_purity 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle 
+tests/test_patch_four_base.py::test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow 
+[gw1] [ 16%] FAILED tests/test_patch_four_base.py::test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow 
+[gw0] [ 33%] FAILED tests/test_patch_four_base.py::test_r_pe_v2_36_parse_and_apply_2d_paste_tsv_csv_hex_and_purity 
+[gw5] [ 50%] FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_41_bulk_paste_modal_alt_b_ctrl_v_cancel_undo_and_fit 
+[gw2] [ 66%] FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle 
+[gw3] [ 83%] FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells 
+[gw4] [100%] FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_40_j_bench_real_key_budget_stage_and_apply 
+
+=================================== FAILURES ===================================
+_______ test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow ________
+[gw1] linux -- Python 3.11.18 ~/miniforge3/envs/s19env/bin/python
+
+    def test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow():
+        """R-PE-V2.37/1: Fail-closed refusal on all 5+ hostile classes mutating zero cells."""
+        from array import array
+        from s19_app.tui import definition_bench as db
+        from s19_app.tui.a2l_definition import Definition, EnumEntry, Limits
+    
+        def _mdef(**kw) -> Definition:
+            base = dict(
+                name="CAL_IGN_MAP",
+                section="CHARACTERISTIC",
+                char_type="MAP",
+                kind="map",
+                address=0x1080,
+                byte_length=12,
+                datatype="UWORD",
+                byte_order="little",
+                bit_mask=None,
+                bit_mask_text=None,
+                conversion_type="IDENTICAL",
+                method_name=None,
+                display_format="%6.0",
+                decimals=0,
+                unit="cnt",
+                limits=Limits(0.0, 65535.0, "0", "65535"),
+                extended_limits=None,
+                enum_table=None,
+                enum_entries=(),
+                default_text=None,
+                coeffs_linear=None,
+                coeffs=None,
+                compu_tab_ref=None,
+                shared_with=None,
+                refusal=None,
+                shape=(3, 2),
+                element_count=6,
+                index_mode="ROW_DIR",
+                values_offset=0,
+                record_layout="RL_MAP_U16",
+                axes=(),
+            )
+            base.update(kw)
+            return Definition(**base)
+    
+        mdef = _mdef()
+        grid = db.bench_grid(mdef)
+        vals = db.BenchValues(array("d", [10, 20, 30, 40, 50, 60]), None, frozenset())
+        st = db.BenchState(cursor=(0, 0), anchor=(0, 0), edit={(0, 0): "11"}, focus=True, values=vals)
+    
+        # 1. Empty / oversized >65536 chars / >4096 cells
+        for bad in ("", "   \n  ", "1 " * 33000):
+>           p = db.parse_2d_paste(bad, "phys", mdef, grid, vals, st)
+                ^^^^^^^^^^^^^^^^^
+E           AttributeError: module 's19_app.tui.definition_bench' has no attribute 'parse_2d_paste'
+
+tests/test_patch_four_base.py:1268: AttributeError
+_______ test_r_pe_v2_36_parse_and_apply_2d_paste_tsv_csv_hex_and_purity ________
+[gw0] linux -- Python 3.11.18 ~/miniforge3/envs/s19env/bin/python
+
+    def test_r_pe_v2_36_parse_and_apply_2d_paste_tsv_csv_hex_and_purity():
+        """R-PE-V2.36/1: Pure 2D paste parser supports TSV, CSV, and spaced hex bytes / 0x words across
+        VAL_BLK, CURVE, ROW_DIR and COLUMN_DIR MAPs with lossless canonical LINEAR/RAT_FUNC decode,
+        selection-bounded placement, max finite delta, atomic single-step undo, C-7 purity, and 0 raw hex."""
+        import ast
+        import re
+        from array import array
+        from pathlib import Path
+        from s19_app.tui import definition_bench as db
+        from s19_app.tui.a2l_definition import Definition, Limits, encode_definition
+    
+        # C-7 purity & 0 raw hex check on definition_bench.py
+        src_path = Path(db.__file__)
+        src_text = src_path.read_text(encoding="utf-8")
+        tree = ast.parse(src_text)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert not alias.name.startswith("textual"), alias.name
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                assert not node.module.startswith("textual"), node.module
+>       assert not re.search(r"#[0-9a-fA-F]{6}\b", src_text), "Raw hex literal in definition_bench.py"
+E       AssertionError: Raw hex literal in definition_bench.py
+E       assert not <re.Match object; span=(20733, 20740), match='#1c2438'>
+E        +  where <re.Match object; span=(20733, 20740), match='#1c2438'> = <function search at 0x7dd7ae706fc0>('#[0-9a-fA-F]{6}\\b', '"""The model of the Patch Editor\'s array, curve and map benches (Inc 9, group B1).\n\nPure module: the standard library, ``rich.text.Text`` and the I-2 types of\n``a2l_definition`` only, no ``textual`` import. It builds the grid of a bench\ndefinition, keeps the decoded values compact, holds each bench row\'s edit state\nand moves its cursor and window. The lines that paint a bench live in\n``definition_bench_view.py``; the sheet that keeps these states per row is\n``patch_editor/bench_sheet.py``.\n\nUnit U1 holds: ``Grid``, ``bench_grid``, ``BenchValues``, ``BenchState``,\n``move_cursor``, ``page_cursor``, ``window_for``.\n"""\n\nfrom __future__ import annotations\n\nimport math\nimport re\nfrom array import array\nfrom dataclasses import dataclass, field, replace\nfrom decimal import Decimal, ROUND_HALF_UP\nfrom typing import Mapping, Sequence\n\nfrom rich.text import Text\n\nfrom .a2l_definition import (\n    Decoded,\n    DecodedAxis,\n    DecodedValues,\n    Definition,\n    Encoded,\n    Refusal,\n    display_text,\n    element_name,\n)\nfrom .definition_sheet import (\n    Preview,\n    SheetRow,\n    SheetWidths,\n    StagedOverlay,\n    kind_word,\n    name_echo,\n    ...))\n    if definition.kind == "map":\n        kind = f"{kind} {grid.nx}x{grid.ny}"\n\n    if state is not None and state.values is not None:\n        strip = state.strip if state.strip is not None else Text()\n        current = strip.copy()\n        current.append(f" {count}")\n    elif state is not None and state.job in ("summary", "decode"):\n        current = Text(f"… {count}")\n    elif state is not None and state.refusal is not None:\n        current = Text("--")\n    else:\n        current = Text(f"{count} values")\n\n    changed = len(_changed_cells(definition, state, grid)) if state is not None else 0\n    new = Text(count_text(changed, "pt" if grid.mode == "chart" else "cell") if changed else "·")\n\n    limits_text = range_cell(definition.limits.lower, definition.limits.upper)\n\n    return Text(kind), current, new, limits_text, _delta_text(row, state, grid)\n\n\ndef bench_preview(\n    definition: Definition, a2l_data: dict, text: str, overlay: StagedOverlay\n) -> Preview:\n    """The bench never previews on a keystroke: a Preview with no result (the\n    preview job runs off the thread after an apply, R-PE-BENCH.66)."""\n    return Preview(result=None, decoded=None)\n')
+E        +    where <function search at 0x7dd7ae706fc0> = <module 're' from '~/miniforge3/envs/s19env/lib/python3.11/re/__init__.py'>.search
+
+tests/test_patch_four_base.py:1114: AssertionError
+______ test_r_pe_v2_41_bulk_paste_modal_alt_b_ctrl_v_cancel_undo_and_fit _______
+[gw5] linux -- Python 3.11.18 ~/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-3498/popen-gw5/test_r_pe_v2_41_bulk_paste_mod0')
+
+    def test_r_pe_v2_41_bulk_paste_modal_alt_b_ctrl_v_cancel_undo_and_fit(tmp_path: Path) -> None:
+        """R-PE-V2.41/1: Alt+B, multi-line Ctrl+V, and bracketed paste from body/input/hex open
+        CappedTextArea BenchPasteModal unclipped at 80x24 and 118x34, refuse >65536 chars and stale
+        dismissal, insert atomically on Alt+I undoable via u, cancel cleanly on Escape, and add 0 hex/light."""
+        from textual import events
+        from s19_app.tui.capped_text_area import CappedTextArea
+>       from s19_app.tui.screens_directionb.patch_editor.bench_paste_modal import BenchPasteModal
+E       ModuleNotFoundError: No module named 's19_app.tui.screens_directionb.patch_editor.bench_paste_modal'
+
+tests/test_patch_v2_workbench.py:2414: ModuleNotFoundError
+_ test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle __
+[gw2] linux -- Python 3.11.18 ~/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-3498/popen-gw2/test_r_pe_v2_38_direct_spreads0')
+
+    def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(tmp_path: Path) -> None:
+        """R-PE-V2.38/1: Direct digit/sign/decimal typing in bench focus preserves first digit ('500'),
+        arrow and shift-arrow commit & step/extend, invalid '-' refused fail-closed, Enter returns to body,
+        Escape cancels clearing inline text, blur resets inline state, explicit Enter retains R-PE-BENCH.51,
+        and off-bench digit keys still switch screens."""
+        s19_path, a2l_path = _write_inc4_map_fixture_files(tmp_path)
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(118, 34)) as pilot:
+                await _load_inc2_session(app, pilot, s19_path, a2l_path)
+                await pilot.press("6")
+                for _ in range(10):
+                    await pilot.pause(0.03)
+                panel = app.query_one("#patch_editor_panel")
+                sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
+                for _ in range(60):
+                    st0 = sheet.states.get("CAL_BLK_U16")
+                    if st0 is not None and st0.values is not None and st0.job is None:
+                        break
+                    await pilot.pause(0.02)
+    
+                # Off-bench focus: pressing '1' switches to Workspace (window-switch digits untouched)
+                await pilot.press("1")
+                await pilot.pause(0.04)
+                off_bench_ws = app.active_screen_key
+                await pilot.press("6")
+                for _ in range(8):
+                    await pilot.pause(0.02)
+    
+                # Enter #1 activates bench focus on CAL_BLK_U16
+                await pilot.press("enter")
+                await pilot.pause(0.03)
+    
+                # 1. Direct typing '5','0','0' + Right commits '500' (not '00'!) and steps to [1]
+                await pilot.press("5", "0", "0", "right")
+                await pilot.pause(0.04)
+                edit_after_right = dict(sheet.states["CAL_BLK_U16"].edit)
+                cursor_after_right = sheet.states["CAL_BLK_U16"].cursor
+                foc_after_right = getattr(app.focused, "id", None)
+    
+                # 2. Invalid inline '-' + Right refuses fail-closed keeping focus in input
+                await pilot.press("-", "right")
+                await pilot.pause(0.04)
+                edit_after_minus = dict(sheet.states["CAL_BLK_U16"].edit)
+                foc_after_minus = getattr(app.focused, "id", None)
+                # Escape cancels inline edit and clears inline text
+                await pilot.press("escape")
+                await pilot.pause(0.04)
+                foc_after_esc = getattr(app.focused, "id", None)
+                inp_after_esc = panel.query_one("#patch_sheet_input", Input).value
+    
+                # 3. Direct typing '6','5','0' + Enter commits and returns focus to body
+                await pilot.press("6", "5", "0", "enter")
+                await pilot.pause(0.04)
+                edit_after_enter = dict(sheet.states["CAL_BLK_U16"].edit)
+                foc_after_enter = getattr(app.focused, "id", None)
+    
+                # 4. Direct typing + Shift+Right commits & extends selection
+                await pilot.press("right")
+                await pilot.pause(0.02)
+                await pilot.press("7", "0", "0", "shift+right")
+                await pilot.pause(0.04)
+                edit_after_shift = dict(sheet.states["CAL_BLK_U16"].edit)
+                sel_after_shift = (sheet.states["CAL_BLK_U16"].anchor, sheet.states["CAL_BLK_U16"].cursor)
+    
+                # 5. Blur resets inline state & restores select_on_focus=True
+                await pilot.press("9")
+                await pilot.pause(0.02)
+                inline_active_during = sheet._inline_editing
+                await pilot.press("tab")
+                await pilot.pause(0.03)
+                inline_after_blur = sheet._inline_editing
+                sof_after_blur = sheet._input.select_on_focus
+    
+                # 6. Explicit Enter #2 preserves R-PE-BENCH.51 (focus stays in op input on Enter)
+                panel.query_one("#patch_sheet_body").focus()
+                await pilot.pause(0.02)
+                await pilot.press("enter")
+                await pilot.pause(0.03)
+                sheet._input.value = "111"
+                await pilot.press("enter")
+                await pilot.pause(0.03)
+                foc_explicit_enter = getattr(app.focused, "id", None)
+    
+                return (
+                    off_bench_ws,
+                    edit_after_right,
+                    cursor_after_right,
+                    foc_after_right,
+                    edit_after_minus,
+                    foc_after_minus,
+                    foc_after_esc,
+                    inp_after_esc,
+                    edit_after_enter,
+                    foc_after_enter,
+                    edit_after_shift,
+                    sel_after_shift,
+                    inline_active_during,
+                    inline_after_blur,
+                    sof_after_blur,
+                    foc_explicit_enter,
+                )
+    
+        (
+            off_ws,
+            ed_r,
+            cur_r,
+            foc_r,
+            ed_m,
+            foc_m,
+            foc_e,
+            inp_e,
+            ed_ent,
+            foc_ent,
+            ed_sh,
+            sel_sh,
+            in_dur,
+            in_blur,
+            sof_blur,
+            foc_exp,
+>       ) = asyncio.run(_drive())
+            ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_v2_workbench.py:2288: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            await pilot.press("6")
+            for _ in range(10):
+                await pilot.pause(0.03)
+            panel = app.query_one("#patch_editor_panel")
+            sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
+            for _ in range(60):
+                st0 = sheet.states.get("CAL_BLK_U16")
+                if st0 is not None and st0.values is not None and st0.job is None:
+                    break
+                await pilot.pause(0.02)
+    
+            # Off-bench focus: pressing '1' switches to Workspace (window-switch digits untouched)
+            await pilot.press("1")
+            await pilot.pause(0.04)
+>           off_bench_ws = app.active_screen_key
+                           ^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'S19TuiApp' object has no attribute 'active_screen_key'
+
+tests/test_patch_v2_workbench.py:2192: AttributeError
+_______ test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells _______
+[gw3] linux -- Python 3.11.18 ~/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-3498/popen-gw3/test_r_pe_v2_39_one_key_interp0')
+
+    def test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells(tmp_path: Path) -> None:
+        """R-PE-V2.39/1: Single-key i and m execute immediately over edited cells with 1-step undo,
+        undersized selection preserves tool='i'/'m' with refusal status, and 0 app actions run."""
+        s19_path, a2l_path = _write_inc4_map_fixture_files(tmp_path)
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(118, 34)) as pilot:
+                await _load_inc2_session(app, pilot, s19_path, a2l_path)
+                await pilot.press("6")
+                for _ in range(10):
+                    await pilot.pause(0.03)
+                panel = app.query_one("#patch_editor_panel")
+                sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
+                for _ in range(60):
+                    st0 = sheet.states.get("CAL_BLK_U16")
+                    if st0 is not None and st0.values is not None and st0.job is None:
+                        break
+                    await pilot.pause(0.02)
+    
+                await pilot.press("enter")
+                await pilot.pause(0.02)
+                # Undersized 1-col selection: i selects tool='i', does not edit, reports status
+                await pilot.press("i")
+                await pilot.pause(0.03)
+                one_col_tool = sheet.states["CAL_BLK_U16"].tool
+                one_col_edit = dict(sheet.states["CAL_BLK_U16"].edit)
+                one_col_status = sheet.states["CAL_BLK_U16"].status
+    
+                # Edit [0]=500 and [3]=800, select [0..3], press single key 'i'
+                await pilot.press("5", "0", "0", "right", "right", "right", "8", "0", "0", "shift+left", "shift+left", "shift+left")
+                await pilot.pause(0.03)
+                await pilot.press("i")
+                await pilot.pause(0.04)
+                after_i = dict(sheet.states["CAL_BLK_U16"].edit)
+    
+                # Single key 'u' undoes interpolation back to endpoints only
+                await pilot.press("u")
+                await pilot.pause(0.03)
+                after_undo_i = dict(sheet.states["CAL_BLK_U16"].edit)
+    
+                # Edit [1]=900 so [0]=500, [1]=900, [2]=300, [3]=800 -> select [0..3], press single key 'm'
+                await pilot.press("right", "9", "0", "0", "enter")
+                await pilot.pause(0.03)
+                await pilot.press("left", "shift+right", "shift+right", "shift+right")
+                await pilot.pause(0.03)
+                await pilot.press("m")
+                await pilot.pause(0.04)
+                after_m = dict(sheet.states["CAL_BLK_U16"].edit)
+                return one_col_tool, one_col_edit, one_col_status, after_i, after_undo_i, after_m
+    
+        tool1, ed1, st1, ed_i, ed_u, ed_m = asyncio.run(_drive())
+>       assert tool1 == "i" and ed1 == {} and st1 and "2 columns" in st1, (tool1, ed1, st1)
+E       AssertionError: ('i', {}, None)
+E       assert ('i' == 'i'
+E         
+E           i and {} == {}
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           {} and None)
+
+tests/test_patch_v2_workbench.py:2351: AssertionError
+___________ test_r_pe_v2_40_j_bench_real_key_budget_stage_and_apply ____________
+[gw4] linux -- Python 3.11.18 ~/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-3498/popen-gw4/test_r_pe_v2_40_j_bench_real_k0')
+
+    def test_r_pe_v2_40_j_bench_real_key_budget_stage_and_apply(tmp_path: Path) -> None:
+        """R-PE-V2.40/1: Real-key Pilot J-Bench on CAL_BLK_U16 stages [0]=500, [1]=600, [2]=700, [3]=800
+        in <= 17 keypresses (0 Tabs) and applies loaded changes to RAM in <= 18 keypresses (0 Tabs)."""
+        s19_path, a2l_path = _write_inc4_map_fixture_files(tmp_path)
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(118, 34)) as pilot:
+                await _load_inc2_session(app, pilot, s19_path, a2l_path)
+                keys_stage = [
+                    "6", "enter",
+                    "5", "0", "0", "right",
+                    "right", "right",
+                    "8", "0", "0", "shift+left", "shift+left", "shift+left",
+                    "i", "alt+s",
+                ]
+                assert len(keys_stage) <= 17 and "tab" not in keys_stage
+                panel = app.query_one("#patch_editor_panel")
+                sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
+                for idx, k in enumerate(keys_stage):
+                    await pilot.press(k)
+                    await pilot.pause(0.03)
+                    if idx == 0:
+                        for _ in range(60):
+                            st0 = sheet.states.get("CAL_BLK_U16")
+                            if st0 is not None and st0.values is not None and st0.job is None:
+                                break
+                            await pilot.pause(0.02)
+                for _ in range(40):
+                    if len(app._change_service.document.entries) == 1:
+                        break
+                    await pilot.pause(0.03)
+                staged_bytes = bytes(app._change_service.document.entries[0].encoded_bytes)
+    
+                # +1 key: Alt+A applies to RAM
+                await pilot.press("alt+a")
+                for _ in range(25):
+                    if panel._applied_in_ram:
+                        break
+                    await pilot.pause(0.03)
+                ram_bytes = bytes(app.current_file.mem_map[0x1050 + i] for i in range(8))
+                return len(keys_stage), len(keys_stage) + 1, staged_bytes, ram_bytes, panel._applied_in_ram
+    
+>       n_stage, n_apply, staged_b, ram_b, applied = asyncio.run(_drive())
+                                                     ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_v2_workbench.py:2401: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            keys_stage = [
+                "6", "enter",
+                "5", "0", "0", "right",
+                "right", "right",
+                "8", "0", "0", "shift+left", "shift+left", "shift+left",
+                "i", "alt+s",
+            ]
+            assert len(keys_stage) <= 17 and "tab" not in keys_stage
+            panel = app.query_one("#patch_editor_panel")
+            sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
+            for idx, k in enumerate(keys_stage):
+                await pilot.press(k)
+                await pilot.pause(0.03)
+                if idx == 0:
+                    for _ in range(60):
+                        st0 = sheet.states.get("CAL_BLK_U16")
+                        if st0 is not None and st0.values is not None and st0.job is None:
+                            break
+                        await pilot.pause(0.02)
+            for _ in range(40):
+                if len(app._change_service.document.entries) == 1:
+                    break
+                await pilot.pause(0.03)
+>           staged_bytes = bytes(app._change_service.document.entries[0].encoded_bytes)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           IndexError: list index out of range
+
+tests/test_patch_v2_workbench.py:2390: IndexError
+=========================== short test summary info ============================
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_36_parse_and_apply_2d_paste_tsv_csv_hex_and_purity
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_41_bulk_paste_modal_alt_b_ctrl_v_cancel_undo_and_fit
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_40_j_bench_real_key_budget_stage_and_apply
+============================== 6 failed in 10.72s ==============================

@@ -2101,4 +2101,433 @@ def test_r_pe_v2_35_raw_pane_fit_80x24_and_background_load_focus(tmp_path: Path)
     assert switch_focus == "patch_raw_addr_input", f"1->6 switch did not focus raw addr: {switch_focus}"
 
 
+# ===========================================================================
+# Track 3 inc-4 — Spreadsheet Bench UX & 2D Bulk Paste Modal (R-PE-V2.38..41)
+# ===========================================================================
+
+
+def _write_inc4_map_fixture_files(workdir: Path) -> tuple[Path, Path]:
+    def _s2(addr: int, data: list[int]) -> str:
+        payload = [3 + len(data) + 1] + list(addr.to_bytes(3, "big")) + list(data)
+        csum = (~(payload[0] + sum(payload[1:]))) & 0xFF
+        return "S2" + f"{payload[0]:02X}" + "".join(f"{b:02X}" for b in payload[1:]) + f"{csum:02X}"
+
+    mem: dict[int, int] = {0x1000 + i: 0 for i in range(0xA0)}
+    for addr, bs in (
+        (0x1050, struct.pack("<4H", 100, 200, 300, 400)),
+        (0x1080, struct.pack("<6H", 10, 20, 30, 40, 50, 60)),
+    ):
+        for off, b in enumerate(bs):
+            mem[addr + off] = b
+    lines = ["S0030000FC"]
+    for off in range(0, 0xA0, 16):
+        lines.append(_s2(0x1000 + off, [mem[0x1000 + off + j] for j in range(16)]))
+    lines.append("S804000000FB")
+    s19_path = workdir / "inc4_demo.s19"
+    s19_path.write_text("\n".join(lines) + "\n", encoding="ascii")
+
+    a2l_text = """ASAP2_VERSION 1 71
+/begin PROJECT CAL_INC4 ""
+  /begin MODULE ECU_CAL ""
+    /begin MOD_COMMON ""
+      BYTE_ORDER MSB_LAST
+    /end MOD_COMMON
+    /begin RECORD_LAYOUT RL_U16
+      FNC_VALUES 1 UWORD ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_MAP_U16
+      FNC_VALUES 1 UWORD ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin COMPU_METHOD CM_IDENT_CNT ""
+      IDENTICAL "%6.0" "cnt"
+    /end COMPU_METHOD
+    /begin CHARACTERISTIC CAL_BLK_U16 "4-word block"
+      VAL_BLK 0x1050 RL_U16 0 CM_IDENT_CNT 0 65535
+      MATRIX_DIM 4 1 1
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC CAL_IGN_MAP "Ignition map 3x2"
+      MAP 0x1080 RL_MAP_U16 0 CM_IDENT_CNT 0 65535
+      /begin AXIS_DESCR
+        FIX_AXIS NO_INPUT_QUANTITY CM_IDENT_CNT 3 0 3000
+        FIX_AXIS_PAR 1000 10 3
+      /end AXIS_DESCR
+      /begin AXIS_DESCR
+        FIX_AXIS NO_INPUT_QUANTITY CM_IDENT_CNT 2 0 100
+        FIX_AXIS_PAR 20 5 2
+      /end AXIS_DESCR
+    /end CHARACTERISTIC
+  /end MODULE
+/end PROJECT
+"""
+    a2l_path = workdir / "inc4_demo.a2l"
+    a2l_path.write_text(a2l_text, encoding="utf-8")
+    return s19_path, a2l_path
+
+
+def test_r_pe_v2_38_direct_spreadsheet_typing_arrow_commit_and_inline_lifecycle(tmp_path: Path) -> None:
+    """R-PE-V2.38/1: Direct digit/sign/decimal typing in bench focus preserves first digit ('500'),
+    arrow and shift-arrow commit & step/extend, invalid '-' refused fail-closed, Enter returns to body,
+    Escape cancels clearing inline text, blur resets inline state, explicit Enter retains R-PE-BENCH.51,
+    and off-bench digit keys still switch screens."""
+    s19_path, a2l_path = _write_inc4_map_fixture_files(tmp_path)
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            await pilot.press("6")
+            for _ in range(10):
+                await pilot.pause(0.03)
+            panel = app.query_one("#patch_editor_panel")
+            sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
+            for _ in range(60):
+                st0 = sheet.states.get("CAL_BLK_U16")
+                if st0 is not None and st0.values is not None and st0.job is None:
+                    break
+                await pilot.pause(0.02)
+
+            # Off-bench focus: pressing '1' switches to Workspace (window-switch digits untouched)
+            await pilot.press("1")
+            await pilot.pause(0.04)
+            off_bench_ws = "workspace" if not app.query_one("#screen_workspace").has_class("hidden") else "other"
+            await pilot.press("6")
+            for _ in range(8):
+                await pilot.pause(0.02)
+
+            # Enter #1 activates bench focus on CAL_BLK_U16
+            await pilot.press("enter")
+            await pilot.pause(0.03)
+
+            # 1. Direct typing '5','0','0' + Right commits '500' (not '00'!) and steps to [1]
+            await pilot.press("5", "0", "0", "right")
+            await pilot.pause(0.04)
+            edit_after_right = dict(sheet.states["CAL_BLK_U16"].edit)
+            cursor_after_right = sheet.states["CAL_BLK_U16"].cursor
+            foc_after_right = getattr(app.focused, "id", None)
+
+            # 2. Invalid inline '-' + Right refuses fail-closed keeping focus in input
+            await pilot.press("-", "right")
+            await pilot.pause(0.04)
+            edit_after_minus = dict(sheet.states["CAL_BLK_U16"].edit)
+            foc_after_minus = getattr(app.focused, "id", None)
+            # Escape cancels inline edit and clears inline text
+            await pilot.press("escape")
+            await pilot.pause(0.04)
+            foc_after_esc = getattr(app.focused, "id", None)
+            inp_after_esc = panel.query_one("#patch_sheet_input", Input).value
+
+            # 3. Direct typing '6','5','0' + Enter commits and returns focus to body
+            await pilot.press("6", "5", "0", "enter")
+            await pilot.pause(0.04)
+            edit_after_enter = dict(sheet.states["CAL_BLK_U16"].edit)
+            foc_after_enter = getattr(app.focused, "id", None)
+
+            # 4. Direct typing + Shift+Right commits & extends selection
+            await pilot.press("right")
+            await pilot.pause(0.02)
+            await pilot.press("7", "0", "0", "shift+right")
+            await pilot.pause(0.04)
+            edit_after_shift = dict(sheet.states["CAL_BLK_U16"].edit)
+            sel_after_shift = (sheet.states["CAL_BLK_U16"].anchor, sheet.states["CAL_BLK_U16"].cursor)
+
+            # 5. Blur resets inline state & restores select_on_focus=True
+            await pilot.press("9")
+            await pilot.pause(0.02)
+            inline_active_during = sheet._inline_editing
+            await pilot.press("tab")
+            await pilot.pause(0.03)
+            inline_after_blur = sheet._inline_editing
+            sof_after_blur = sheet._input.select_on_focus
+
+            # 6. Explicit Enter #2 preserves R-PE-BENCH.51 (focus stays in op input on Enter)
+            panel.query_one("#patch_sheet_body").focus()
+            await pilot.pause(0.02)
+            await pilot.press("enter")
+            await pilot.pause(0.03)
+            sheet._input.value = "111"
+            await pilot.press("enter")
+            await pilot.pause(0.03)
+            foc_explicit_enter = getattr(app.focused, "id", None)
+
+            return (
+                off_bench_ws,
+                edit_after_right,
+                cursor_after_right,
+                foc_after_right,
+                edit_after_minus,
+                foc_after_minus,
+                foc_after_esc,
+                inp_after_esc,
+                edit_after_enter,
+                foc_after_enter,
+                edit_after_shift,
+                sel_after_shift,
+                inline_active_during,
+                inline_after_blur,
+                sof_after_blur,
+                foc_explicit_enter,
+            )
+
+    (
+        off_ws,
+        ed_r,
+        cur_r,
+        foc_r,
+        ed_m,
+        foc_m,
+        foc_e,
+        inp_e,
+        ed_ent,
+        foc_ent,
+        ed_sh,
+        sel_sh,
+        in_dur,
+        in_blur,
+        sof_blur,
+        foc_exp,
+    ) = asyncio.run(_drive())
+    assert off_ws == "workspace", off_ws
+    assert ed_r == {(0,): "500"} and cur_r == (1, 0) and foc_r == "patch_sheet_body", (ed_r, cur_r, foc_r)
+    assert ed_m == {(0,): "500"} and foc_m == "patch_sheet_input", (ed_m, foc_m)
+    assert foc_e == "patch_sheet_body" and inp_e == "", (foc_e, inp_e)
+    assert ed_ent == {(0,): "500", (1,): "650"} and foc_ent == "patch_sheet_body", (ed_ent, foc_ent)
+    assert ed_sh[(2,)] == "700" and sel_sh == ((2, 0), (3, 0)), (ed_sh, sel_sh)
+    assert in_dur is True and in_blur is False and sof_blur is True, (in_dur, in_blur, sof_blur)
+    assert foc_exp == "patch_sheet_input", foc_exp
+
+
+def test_r_pe_v2_39_one_key_interpolate_and_smooth_over_edited_cells(tmp_path: Path) -> None:
+    """R-PE-V2.39/1: Single-key i and m execute immediately over edited cells with 1-step undo,
+    undersized selection preserves tool='i'/'m' with refusal status, and 0 app actions run."""
+    s19_path, a2l_path = _write_inc4_map_fixture_files(tmp_path)
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            await pilot.press("6")
+            for _ in range(10):
+                await pilot.pause(0.03)
+            panel = app.query_one("#patch_editor_panel")
+            sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
+            for _ in range(60):
+                st0 = sheet.states.get("CAL_BLK_U16")
+                if st0 is not None and st0.values is not None and st0.job is None:
+                    break
+                await pilot.pause(0.02)
+
+            await pilot.press("enter")
+            await pilot.pause(0.02)
+            # Undersized 1-col selection: i selects tool='i', does not edit, reports status
+            await pilot.press("i")
+            await pilot.pause(0.03)
+            one_col_tool = sheet.states["CAL_BLK_U16"].tool
+            one_col_edit = dict(sheet.states["CAL_BLK_U16"].edit)
+            one_col_status = sheet.states["CAL_BLK_U16"].status
+
+            # Edit [0]=500 and [3]=800, select [0..3], press single key 'i'
+            await pilot.press("5", "0", "0", "right", "right", "right", "8", "0", "0", "shift+left", "shift+left", "shift+left")
+            await pilot.pause(0.03)
+            await pilot.press("i")
+            await pilot.pause(0.04)
+            after_i = dict(sheet.states["CAL_BLK_U16"].edit)
+
+            # Single key 'u' undoes interpolation back to endpoints only
+            await pilot.press("u")
+            await pilot.pause(0.03)
+            after_undo_i = dict(sheet.states["CAL_BLK_U16"].edit)
+
+            # Edit [1]=900 so [0]=500, [1]=900, [2]=300, [3]=800 -> select [0..3], press single key 'm'
+            await pilot.press("right", "9", "0", "0", "enter")
+            await pilot.pause(0.03)
+            await pilot.press("left", "shift+right", "shift+right", "shift+right")
+            await pilot.pause(0.03)
+            await pilot.press("m")
+            await pilot.pause(0.04)
+            after_m = dict(sheet.states["CAL_BLK_U16"].edit)
+            return one_col_tool, one_col_edit, one_col_status, after_i, after_undo_i, after_m
+
+    tool1, ed1, st1, ed_i, ed_u, ed_m = asyncio.run(_drive())
+    assert tool1 == "i" and ed1 == {} and st1 and "2 columns" in st1, (tool1, ed1, st1)
+    assert ed_i == {(0,): "500", (1,): "600", (2,): "700", (3,): "800"}, ed_i
+    assert ed_u == {(0,): "500", (3,): "800"}, ed_u
+    # Smooth averages (500+900+300)/3=567 and (900+300+800)/3=667
+    assert ed_m[(1,)] == "567" and ed_m[(2,)] == "667", ed_m
+
+
+def test_r_pe_v2_40_j_bench_real_key_budget_stage_and_apply(tmp_path: Path) -> None:
+    """R-PE-V2.40/1: Real-key Pilot J-Bench on CAL_BLK_U16 stages [0]=500, [1]=600, [2]=700, [3]=800
+    in <= 17 keypresses (0 Tabs) and applies loaded changes to RAM in <= 18 keypresses (0 Tabs)."""
+    s19_path, a2l_path = _write_inc4_map_fixture_files(tmp_path)
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(118, 34)) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            keys_stage = [
+                "6", "enter",
+                "5", "0", "0", "right",
+                "right", "right",
+                "8", "0", "0", "shift+left", "shift+left", "shift+left",
+                "i", "alt+s",
+            ]
+            assert len(keys_stage) <= 17 and "tab" not in keys_stage
+            panel = app.query_one("#patch_editor_panel")
+            sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
+            for idx, k in enumerate(keys_stage):
+                await pilot.press(k)
+                await pilot.pause(0.03)
+                if idx == 0:
+                    for _ in range(60):
+                        st0 = sheet.states.get("CAL_BLK_U16")
+                        if st0 is not None and st0.values is not None and st0.job is None:
+                            break
+                        await pilot.pause(0.02)
+            for _ in range(40):
+                if len(app._change_service.document.entries) == 1:
+                    break
+                await pilot.pause(0.03)
+            staged_bytes = bytes(app._change_service.document.entries[0].encoded_bytes)
+
+            # +1 key: Alt+A applies to RAM
+            await pilot.press("alt+a")
+            for _ in range(25):
+                if panel._applied_in_ram:
+                    break
+                await pilot.pause(0.03)
+            ram_bytes = bytes(app.current_file.mem_map[0x1050 + i] for i in range(8))
+            return len(keys_stage), len(keys_stage) + 1, staged_bytes, ram_bytes, panel._applied_in_ram
+
+    n_stage, n_apply, staged_b, ram_b, applied = asyncio.run(_drive())
+    want = struct.pack("<4H", 500, 600, 700, 800)
+    assert n_stage <= 17 and n_apply <= 18, (n_stage, n_apply)
+    assert staged_b == want, (staged_b.hex(), want.hex())
+    assert applied is True and ram_b == want, (applied, ram_b.hex(), want.hex())
+
+
+def test_r_pe_v2_41_bulk_paste_modal_alt_b_ctrl_v_cancel_undo_and_fit(tmp_path: Path) -> None:
+    """R-PE-V2.41/1: Alt+B, multi-line Ctrl+V, and bracketed paste from body/input/hex open
+    CappedTextArea BenchPasteModal unclipped at 80x24 and 118x34, refuse >65536 chars and stale
+    dismissal, insert atomically on Alt+I undoable via u, cancel cleanly on Escape, and add 0 hex/light."""
+    from textual import events
+    from s19_app.tui.capped_text_area import CappedTextArea
+    from s19_app.tui.screens_directionb.patch_editor.bench_paste_modal import BenchPasteModal
+
+    # Verify styles.tcss has zero raw hex and zero forbidden 'light' substring in Track 3 inc-4 block
+    css_text = Path("s19_app/tui/styles.tcss").read_text(encoding="utf-8")
+    assert "#bench_paste_dialog" in css_text
+    inc4_css = css_text[css_text.index("#bench_paste_dialog"):]
+    assert not re.search(r"#[0-9a-fA-F]{6}\b", inc4_css), "Raw hex literal in inc-4 CSS"
+    assert "light" not in inc4_css.lower(), "Forbidden 'light' substring in inc-4 CSS"
+    modal_src = Path("s19_app/tui/screens_directionb/patch_editor/bench_paste_modal.py").read_text(encoding="utf-8")
+    assert not re.search(r"#[0-9a-fA-F]{6}\b", modal_src), "Raw hex literal in bench_paste_modal.py"
+    import ast
+    modal_tree = ast.parse(modal_src)
+    imported_names = {
+        alias.name
+        for node in ast.walk(modal_tree)
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+        for alias in node.names
+    }
+    assert "safe_text" not in imported_names, "bench_paste_modal.py must not import safe_text (F-5)"
+
+    s19_path, a2l_path = _write_inc4_map_fixture_files(tmp_path)
+
+    async def _drive(size: tuple[int, int]):
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            await pilot.press("6")
+            for _ in range(10):
+                await pilot.pause(0.03)
+            panel = app.query_one("#patch_editor_panel")
+            sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
+            # Select CAL_IGN_MAP (row 1)
+            await pilot.press("down")
+            for _ in range(60):
+                st0 = sheet.states.get("CAL_IGN_MAP")
+                if st0 is not None and st0.values is not None and st0.job is None:
+                    break
+                await pilot.pause(0.02)
+            await pilot.press("enter")
+            await pilot.pause(0.03)
+
+            # 1. Alt+B opens BenchPasteModal -> check CappedTextArea, 80x24/118x34 fit, Escape cancel = 0 mutations
+            await pilot.press("alt+b")
+            await pilot.pause(0.05)
+            assert isinstance(app.screen, BenchPasteModal)
+            modal = app.screen
+            ta = modal.query_one("#bench_paste_textarea")
+            assert isinstance(ta, CappedTextArea)
+            dlg = modal.query_one("#bench_paste_dialog")
+            w, h = size
+            kids = [
+                modal.query_one("#bench_paste_title"),
+                modal.query_one("#bench_paste_mode"),
+                ta,
+                modal.query_one("#bench_paste_summary"),
+                modal.query_one("#bench_paste_insert"),
+                modal.query_one("#bench_paste_cancel"),
+            ]
+            all_inside = all(
+                dlg.region.contains_region(k.region) and k.region.height >= 1
+                and k.region.right <= w and k.region.bottom <= h
+                for k in kids
+            )
+            # Seed 3x2 TSV then press Escape -> 0 mutations!
+            ta.text = "100\t200\t300\n400\t500\t600"
+            await pilot.pause(0.03)
+            await pilot.press("escape")
+            await pilot.pause(0.04)
+            after_cancel = dict(sheet.states["CAL_IGN_MAP"].edit)
+
+            # 2. Multi-line Paste on body -> Alt+I inserts all 6 cells -> 'u' undoes atomically
+            sheet.post_message(events.Paste("100\t200\t300\n400\t500\t600"))
+            await pilot.pause(0.05)
+            assert isinstance(app.screen, BenchPasteModal)
+            summary_ok = str(app.screen.query_one("#bench_paste_summary", Static).render())
+            await pilot.press("alt+i")
+            await pilot.pause(0.05)
+            after_insert = dict(sheet.states["CAL_IGN_MAP"].edit)
+            await pilot.press("u")
+            await pilot.pause(0.04)
+            after_undo = dict(sheet.states["CAL_IGN_MAP"].edit)
+
+            # 3. Ctrl+V from #v2_inp_hex opens modal in 'hex' mode; >65536 chars refused without silent truncation
+            app.copy_to_clipboard("64 00\tC8 00\n2C 01\t90 01")
+            await pilot.press("alt+x")
+            await pilot.pause(0.03)
+            await pilot.press("ctrl+v")
+            await pilot.pause(0.06)
+            assert isinstance(app.screen, BenchPasteModal)
+            hex_mode_opened = app.screen._base
+            # Test oversized >65536 char refusal (F-6)
+            app.screen.query_one("#bench_paste_textarea", CappedTextArea).text = "1 " * 33000
+            await pilot.pause(0.04)
+            oversize_disabled = app.screen.query_one("#bench_paste_insert", Button).disabled
+            # Test stale dismissal (F-9): bump generation before confirming valid text -> 0 mutations!
+            app.screen.query_one("#bench_paste_textarea", CappedTextArea).text = "64 00\tC8 00\n2C 01\t90 01"
+            await pilot.pause(0.03)
+            sheet.generation += 1
+            await pilot.press("alt+i")
+            await pilot.pause(0.05)
+            after_stale = dict(sheet.states["CAL_IGN_MAP"].edit)
+            return all_inside, after_cancel, summary_ok, after_insert, after_undo, hex_mode_opened, oversize_disabled, after_stale
+
+    for size in ((80, 24), (118, 34)):
+        ok_fit, ed_can, sum_ok, ed_ins, ed_u, hex_b, ov_dis, ed_stale = asyncio.run(_drive(size))
+        assert ok_fit is True, (size, ok_fit)
+        assert ed_can == {}, (size, ed_can)
+        assert "3×2" in sum_ok or "3x2" in sum_ok, (size, sum_ok)
+        assert ed_ins == {
+            (0, 0): "100", (1, 0): "200", (2, 0): "300",
+            (0, 1): "400", (1, 1): "500", (2, 1): "600",
+        }, (size, ed_ins)
+        assert ed_u == {}, (size, ed_u)
+        assert hex_b == "hex", (size, hex_b)
+        assert ov_dis is True, (size, ov_dis)
+        assert ed_stale == {}, (size, ed_stale)
+
+
+
 

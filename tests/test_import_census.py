@@ -86,6 +86,7 @@ MEASURED_SAFE_TEXT_CONSUMERS = {
     "s19_app.tui.flow_screens",
     "s19_app.tui.issues_view",
     "s19_app.tui.open_folder_chip",
+    "s19_app.tui.patch_raw_packer",
     "s19_app.tui.screens",
     "s19_app.tui.screens_directionb",
     "s19_app.tui.screens_directionb.ab_diff",

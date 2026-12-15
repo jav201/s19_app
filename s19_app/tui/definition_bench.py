@@ -29,6 +29,7 @@ from .a2l_definition import (
     Definition,
     Encoded,
     Refusal,
+    decode_definition,
     display_text,
     element_name,
 )
@@ -708,3 +709,341 @@ def bench_preview(
     """The bench never previews on a keystroke: a Preview with no result (the
     preview job runs off the thread after an apply, R-PE-BENCH.66)."""
     return Preview(result=None, decoded=None)
+
+
+# --------------------------------------------------------------------------- Track 3 inc-4: 2D Bulk Paste
+
+BENCH_PASTE_MAX_CHARS = 65536
+BENCH_PASTE_MAX_CELLS = 4096
+
+_PASTE_ELEM_BYTES: Mapping[str, int] = {
+    "UBYTE": 1,
+    "SBYTE": 1,
+    "BYTE": 1,
+    "UWORD": 2,
+    "SWORD": 2,
+    "WORD": 2,
+    "FLOAT16_IEEE": 2,
+    "ULONG": 4,
+    "SLONG": 4,
+    "LONG": 4,
+    "FLOAT32_IEEE": 4,
+    "A_UINT64": 8,
+    "A_INT64": 8,
+    "FLOAT64_IEEE": 8,
+}
+
+_HEX_BYTE_2_RE = re.compile(r"^[0-9a-fA-F]{2}$")
+_HEX_WORD_0X_RE = re.compile(r"^0[xX]([0-9a-fA-F]+)$")
+
+
+@dataclass(frozen=True)
+class BenchPastePlan:
+    """Validated 2D bulk paste plan over a bench grid (R-PE-V2.36, R-PE-V2.37)."""
+
+    ok: bool
+    rows: int
+    cols: int
+    cell_count: int
+    origin: tuple[int, int]
+    target_matches_selection: bool
+    max_delta: float | None
+    updates: tuple[tuple[Position, str], ...]
+    error: str | None
+
+
+def _parse_paste_matrix(
+    text: str, base: str, elem_size: int
+) -> tuple[list[list[str]] | None, str | None]:
+    """Split and validate rectangular TSV/CSV/whitespace/hex 2D paste text fail-closed."""
+    if not isinstance(text, str) or not text:
+        return None, "Paste buffer is empty."
+    if len(text) > BENCH_PASTE_MAX_CHARS:
+        return None, f"Paste exceeds {BENCH_PASTE_MAX_CHARS} character cap."
+    for ch in text:
+        code = ord(ch)
+        if not (0x20 <= code <= 0x7E or ch in "\t\r\n"):
+            return None, "Non-ASCII, control, bidi, or surrogate character refused in paste."
+    norm = text.replace("\r\n", "\n").replace("\r", "\n")
+    raw_lines = norm.split("\n")
+    while raw_lines and raw_lines[-1].strip() == "":
+        raw_lines.pop()
+    if not raw_lines:
+        return None, "Paste buffer is empty."
+    if any(ln.strip() == "" for ln in raw_lines):
+        return None, "Blank line inside pasted matrix refused."
+
+    has_tab = any("\t" in ln for ln in raw_lines)
+    has_comma = (not has_tab) and any("," in ln for ln in raw_lines)
+    matrix: list[list[str]] = []
+    expected_cols: int | None = None
+    for row_idx, line in enumerate(raw_lines, start=1):
+        if has_tab:
+            cells = [cell.strip() for cell in line.split("\t")]
+            if any(c == "" for c in cells):
+                return None, f"Empty cell in row {row_idx} refused."
+        elif has_comma:
+            cells = [cell.strip() for cell in line.split(",")]
+            if any(c == "" for c in cells):
+                return None, f"Empty cell in row {row_idx} refused."
+        else:
+            tokens = line.split()
+            if not tokens:
+                return None, f"Empty row {row_idx} refused."
+            if base == "hex":
+                if elem_size <= 0:
+                    return None, "Unsupported datatype width for hex paste."
+                prefixed = [tok.startswith(("0x", "0X")) for tok in tokens]
+                if all(prefixed):
+                    cells = tokens
+                elif any(prefixed):
+                    return None, f"Mixed 0x words and bare hex bytes in row {row_idx} refused."
+                else:
+                    if len(tokens) % elem_size != 0:
+                        return (
+                            None,
+                            f"Row {row_idx} has {len(tokens)} hex byte(s), not a multiple of {elem_size} B.",
+                        )
+                    cells = [
+                        " ".join(tokens[i : i + elem_size])
+                        for i in range(0, len(tokens), elem_size)
+                    ]
+            else:
+                cells = tokens
+        if expected_cols is None:
+            expected_cols = len(cells)
+        elif len(cells) != expected_cols:
+            return (
+                None,
+                f"Ragged paste matrix: row {row_idx} has {len(cells)} column(s), expected {expected_cols}.",
+            )
+        matrix.append(cells)
+
+    rows = len(matrix)
+    cols = expected_cols or 0
+    if rows <= 0 or cols <= 0:
+        return None, "Paste buffer is empty."
+    if rows * cols > BENCH_PASTE_MAX_CELLS:
+        return None, f"Paste exceeds {BENCH_PASTE_MAX_CELLS} cell cap ({rows * cols} cells)."
+    return matrix, None
+
+
+def _scalar_paste_def(definition: Definition, elem_size: int) -> Definition:
+    """Build a synthetic 1-element scalar Definition for canonical hex cell decoding (F-3)."""
+    conv = definition.conversion_type
+    kind = "enum" if conv == "TAB_VERB" else "number"
+    method_name = definition.method_name
+    if conv not in (None, "IDENTICAL") and method_name in (None, "NO_COMPU_METHOD"):
+        method_name = "__SYNTH_METHOD__"
+    return replace(
+        definition,
+        kind=kind,
+        address=0,
+        byte_length=elem_size,
+        method_name=method_name,
+        shape=(),
+        element_count=1,
+        values_offset=0,
+        index_mode=None,
+        record_layout=None,
+        axes=(),
+        shared_with=None,
+        refusal=None,
+    )
+
+
+def _canonical_paste_number(value: int | float) -> str:
+    """Format a finite numeric value losslessly without rounding to display decimals (F-3)."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return str(value)
+    fv = float(value)
+    if fv == 0.0:
+        return "0"
+    if fv.is_integer() and abs(fv) < 1e15:
+        return str(int(fv))
+    return f"{fv:.15g}"
+
+
+def _decode_hex_paste_cell(
+    token: str,
+    scalar_def: Definition,
+    elem_size: int,
+    a2l_data: dict | None,
+) -> tuple[str | None, str | None]:
+    """Decode one hex cell (0x word or spaced 2-hex bytes) canonically through a2l_definition (F-3)."""
+    if elem_size <= 0:
+        return None, "Unsupported datatype width for hex paste."
+    body = token.strip()
+    if not body:
+        return None, "Empty hex cell."
+    byte_order = "big" if scalar_def.byte_order == "big" else "little"
+    m_word = _HEX_WORD_0X_RE.match(body)
+    if m_word is not None:
+        digits = m_word.group(1)
+        if len(digits) > elem_size * 2:
+            return None, f"Hex word '{name_echo(body)}' exceeds {elem_size} B width."
+        raw_bytes = int(digits, 16).to_bytes(elem_size, byte_order, signed=False)
+    else:
+        parts = body.split()
+        if len(parts) != elem_size:
+            return (
+                None,
+                f"Hex cell '{name_echo(body)}' needs {elem_size} byte(s), got {len(parts)}.",
+            )
+        vals: list[int] = []
+        for part in parts:
+            if not _HEX_BYTE_2_RE.match(part):
+                return None, f"Invalid hex byte '{name_echo(part)}'."
+            vals.append(int(part, 16))
+        raw_bytes = bytes(vals)
+
+    mem = {idx: b for idx, b in enumerate(raw_bytes)}
+    scrubbed_a2l = {"compu_tabs_by_name": (a2l_data or {}).get("compu_tabs_by_name") or {}}
+    dec = decode_definition(scalar_def, scrubbed_a2l, mem)
+    if isinstance(dec, Refusal):
+        return None, plain(dec.message)
+    if scalar_def.kind == "enum":
+        if dec.value is None:
+            return None, f"Unmatched enum code '{name_echo(body)}'."
+        return str(dec.value), None
+    if not _is_number(dec.value) or not math.isfinite(float(dec.value)):
+        return None, f"Non-finite decoded value from '{name_echo(body)}'."
+    return _canonical_paste_number(dec.value), None
+
+
+def parse_2d_paste(
+    text: str,
+    base: str,
+    definition: Definition,
+    grid: Grid,
+    values: BenchValues,
+    state: BenchState,
+    *,
+    a2l_data: dict | None = None,
+) -> BenchPastePlan:
+    """Parse and validate a rectangular 2D bench paste without mutating state (R-PE-V2.36/.37)."""
+    def _fail(msg: str, origin: tuple[int, int] = (0, 0), rows: int = 0, cols: int = 0) -> BenchPastePlan:
+        return BenchPastePlan(False, rows, cols, 0, origin, False, None, (), msg)
+
+    if base not in ("phys", "hex"):
+        return _fail(f"Unsupported paste base '{name_echo(str(base))}'.")
+    if definition.refusal is not None:
+        return _fail(plain(definition.refusal.message))
+    if grid.nx <= 0 or grid.ny <= 0 or grid.count <= 0:
+        return _fail("Bench grid has no editable cells.")
+
+    elem_size = _PASTE_ELEM_BYTES.get((definition.datatype or "").upper(), 0)
+    if base == "hex" and (values.texts is not None or elem_size <= 0):
+        return _fail("Hex 2D paste requires a numeric datatype with fixed byte width.")
+
+    matrix, err = _parse_paste_matrix(text, base, elem_size)
+    if err is not None or matrix is None:
+        return _fail(err or "Invalid paste.")
+
+    rows = len(matrix)
+    cols = len(matrix[0])
+    lo_c, hi_c = sorted((state.anchor[0], state.cursor[0]))
+    lo_r, hi_r = sorted((state.anchor[1], state.cursor[1]))
+    sel_cols = hi_c - lo_c + 1
+    sel_rows = hi_r - lo_r + 1
+
+    if sel_cols > 1 or sel_rows > 1:
+        origin = (lo_c, lo_r)
+        if cols != sel_cols or rows != sel_rows:
+            return _fail(
+                f"Paste shape {cols}x{rows} does not match selection {sel_cols}x{sel_rows}.",
+                origin=origin,
+                rows=rows,
+                cols=cols,
+            )
+        target_matches_selection = True
+    else:
+        origin = state.cursor
+        target_matches_selection = False
+
+    c0, r0 = origin
+    if c0 < 0 or r0 < 0 or c0 + cols > grid.nx or r0 + rows > grid.ny:
+        return _fail(
+            f"Paste shape {cols}x{rows} at ({c0},{r0}) exceeds grid {grid.nx}x{grid.ny}.",
+            origin=origin,
+            rows=rows,
+            cols=cols,
+        )
+
+    scalar_def = _scalar_paste_def(definition, elem_size) if base == "hex" else None
+    updates: list[tuple[Position, str]] = []
+    max_delta: float | None = None
+    for r in range(rows):
+        for c in range(cols):
+            gc, gr = c0 + c, r0 + r
+            pos = _position_of(grid, gr, gc)
+            idx = _element_index(grid, pos)
+            if idx < 0 or idx >= grid.count:
+                return _fail(
+                    f"Paste cell ({gc},{gr}) exceeds {grid.count} elements.",
+                    origin=origin,
+                    rows=rows,
+                    cols=cols,
+                )
+            tok = matrix[r][c]
+            if base == "hex":
+                assert scalar_def is not None
+                val_text, cell_err = _decode_hex_paste_cell(tok, scalar_def, elem_size, a2l_data)
+                if cell_err is not None or val_text is None:
+                    return _fail(cell_err or "Invalid hex cell.", origin=origin, rows=rows, cols=cols)
+                num_val = parse_operand(val_text)
+            elif values.texts is not None:
+                val_text = tok
+                num_val = None
+            else:
+                num_val = parse_operand(tok)
+                if num_val is None:
+                    return _fail(
+                        f"'{name_echo(tok)}' at row {r + 1}, col {c + 1} is not a finite number.",
+                        origin=origin,
+                        rows=rows,
+                        cols=cols,
+                    )
+                val_text = tok.strip()
+            if (
+                num_val is not None
+                and idx not in values.missing
+                and idx < len(values.numbers)
+                and math.isfinite(values.numbers[idx])
+            ):
+                delta = abs(num_val - values.numbers[idx])
+                if math.isfinite(delta):
+                    max_delta = delta if max_delta is None else max(max_delta, delta)
+            updates.append((pos, val_text))
+
+    return BenchPastePlan(
+        ok=True,
+        rows=rows,
+        cols=cols,
+        cell_count=len(updates),
+        origin=origin,
+        target_matches_selection=target_matches_selection,
+        max_delta=max_delta,
+        updates=tuple(updates),
+        error=None,
+    )
+
+
+def apply_2d_paste(
+    definition: Definition,
+    state: BenchState,
+    grid: Grid,
+    values: BenchValues,
+    plan: BenchPastePlan,
+) -> BenchState:
+    """Apply a validated 2D paste plan atomically onto ``state.edit`` with single-step undo."""
+    if not plan.ok or not plan.updates:
+        return _refuse(state, plan.error or "Invalid 2D paste.")
+    new_edit: dict[Position, str] = dict(state.edit)
+    for position, value_text in plan.updates:
+        idx = _element_index(grid, position)
+        if value_text != _current_text(definition, values, idx):
+            new_edit[position] = value_text
+        else:
+            new_edit.pop(position, None)
+    return _finish_apply(state, new_edit)

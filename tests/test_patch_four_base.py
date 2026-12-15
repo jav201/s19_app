@@ -1085,3 +1085,251 @@ def test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range():
     assert "--" in res_oor.was_slice.plain
 
 
+# ===========================================================================
+# Track 3 inc-4 — Pure 2D Bench Paste Parser (R-PE-V2.36..37)
+# ===========================================================================
+
+
+def test_r_pe_v2_36_parse_and_apply_2d_paste_tsv_csv_hex_and_purity():
+    """R-PE-V2.36/1: Pure 2D paste parser supports TSV, CSV, and spaced hex bytes / 0x words across
+    VAL_BLK, CURVE, ROW_DIR and COLUMN_DIR MAPs with lossless canonical LINEAR/RAT_FUNC decode,
+    selection-bounded placement, max finite delta, atomic single-step undo, C-7 purity, and 0 raw hex."""
+    import ast
+    import re
+    from array import array
+    from pathlib import Path
+    from s19_app.tui import definition_bench as db
+    from s19_app.tui.a2l_definition import Definition, Limits, encode_definition
+
+    # C-7 purity & 0 raw hex check on definition_bench.py
+    src_path = Path(db.__file__)
+    src_text = src_path.read_text(encoding="utf-8")
+    tree = ast.parse(src_text)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                assert not alias.name.startswith("textual"), alias.name
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            assert not node.module.startswith("textual"), node.module
+    inc4_src = src_text[src_text.index("Track 3 inc-4"):]
+    assert not re.search(r"#[0-9a-fA-F]{6}\b", inc4_src), "New raw hex literal in definition_bench.py"
+
+    def _map_def(index_mode: str = "ROW_DIR", **kw) -> Definition:
+        base = dict(
+            name="CAL_IGN_MAP",
+            section="CHARACTERISTIC",
+            char_type="MAP",
+            kind="map",
+            address=0x1080,
+            byte_length=12,
+            datatype="UWORD",
+            byte_order="little",
+            bit_mask=None,
+            bit_mask_text=None,
+            conversion_type="IDENTICAL",
+            method_name=None,
+            display_format="%6.0",
+            decimals=0,
+            unit="cnt",
+            limits=Limits(0.0, 65535.0, "0", "65535"),
+            extended_limits=None,
+            enum_table=None,
+            enum_entries=(),
+            default_text=None,
+            coeffs_linear=None,
+            coeffs=None,
+            compu_tab_ref=None,
+            shared_with=None,
+            refusal=None,
+            shape=(3, 2),
+            element_count=6,
+            index_mode=index_mode,
+            values_offset=0,
+            record_layout="RL_MAP_U16",
+            axes=(),
+        )
+        base.update(kw)
+        return Definition(**base)
+
+    # 1. 3x2 TSV paste on ROW_DIR and COLUMN_DIR maps (positions are always (col, row), never transposed!)
+    for idx_mode in ("ROW_DIR", "COLUMN_DIR"):
+        mdef = _map_def(index_mode=idx_mode)
+        grid = db.bench_grid(mdef)
+        vals = db.BenchValues(array("d", [10, 20, 30, 40, 50, 60]), None, frozenset())
+        st = db.BenchState(cursor=(0, 0), anchor=(0, 0), focus=True, values=vals)
+        plan = db.parse_2d_paste("100\t200\t300\n400\t500\t600\n", "phys", mdef, grid, vals, st)
+        assert plan.ok and (plan.cols, plan.rows, plan.cell_count) == (3, 2, 6), plan
+        assert plan.origin == (0, 0) and plan.max_delta == 540.0, plan
+        upd = dict(plan.updates)
+        assert upd == {
+            (0, 0): "100", (1, 0): "200", (2, 0): "300",
+            (0, 1): "400", (1, 1): "500", (2, 1): "600",
+        }, (idx_mode, upd)
+        applied = db.apply_2d_paste(mdef, st, grid, vals, plan)
+        assert dict(applied.edit) == upd
+        undone = db.undo(applied)
+        assert dict(undone.edit) == {}
+
+    # 2. CSV paste onto reverse-dragged multi-cell selection (origin = top-left (1, 0))
+    mdef = _map_def()
+    grid = db.bench_grid(mdef)
+    vals = db.BenchValues(array("d", [10, 20, 30, 40, 50, 60]), None, frozenset())
+    st_sel = db.BenchState(cursor=(1, 1), anchor=(2, 0), focus=True, values=vals)
+    plan_csv = db.parse_2d_paste("25, 35\n55, 65", "phys", mdef, grid, vals, st_sel)
+    assert plan_csv.ok and plan_csv.target_matches_selection is True and plan_csv.origin == (1, 0)
+    assert dict(plan_csv.updates) == {(1, 0): "25", (2, 0): "35", (1, 1): "55", (2, 1): "65"}
+
+    # 3. Spaced hex bytes AND 0x logical words with lossless LINEAR (a=0.03, decimals=1) & RAT_FUNC (F-3)
+    lin_def = _map_def(
+        conversion_type="LINEAR",
+        method_name="NO_COMPU_METHOD",
+        coeffs_linear=(0.03, 0.0),
+        decimals=1,
+        limits=Limits(0.0, 100.0, "0", "100"),
+    )
+    lin_vals = db.BenchValues(array("d", [0.0] * 6), None, frozenset())
+    st_lin = db.BenchState(cursor=(0, 0), anchor=(0, 0), focus=True, values=lin_vals)
+    plan_hex_b = db.parse_2d_paste("01 00 03 00\n05 00 0A 00", "hex", lin_def, grid, lin_vals, st_lin)
+    assert plan_hex_b.ok and (plan_hex_b.cols, plan_hex_b.rows) == (2, 2), plan_hex_b
+    upd_hex = dict(plan_hex_b.updates)
+    # Lossless canonical text must round-trip raw 0x0001 and 0x0003 back through encode_definition!
+    scalar_d = db._scalar_paste_def(lin_def, 2)
+    enc1 = encode_definition(scalar_d, {}, upd_hex[(0, 0)], {0: 0, 1: 0})
+    enc3 = encode_definition(scalar_d, {}, upd_hex[(1, 0)], {0: 0, 1: 0})
+    assert getattr(enc1, "data", None) == b"\x01\x00", (upd_hex[(0, 0)], enc1)
+    assert getattr(enc3, "data", None) == b"\x03\x00", (upd_hex[(1, 0)], enc3)
+
+    # Space-separated 0x logical words in hex mode (F-6)
+    plan_hex_w = db.parse_2d_paste("0x0064 0x00C8\n0x012C 0x0190", "hex", mdef, grid, vals, st)
+    assert plan_hex_w.ok and dict(plan_hex_w.updates) == {
+        (0, 0): "100", (1, 0): "200", (0, 1): "300", (1, 1): "400"
+    }
+
+    # RAT_FUNC with method_name="NO_COMPU_METHOD" (F-3)
+    rat_def = _map_def(
+        conversion_type="RAT_FUNC",
+        method_name="NO_COMPU_METHOD",
+        coeffs=(0.0, 10.0, 0.0, 0.0, 0.0, 1.0),
+        decimals=1,
+    )
+    plan_rat = db.parse_2d_paste("64 00\tC8 00", "hex", rat_def, grid, vals, st)
+    assert plan_rat.ok and dict(plan_rat.updates) == {(0, 0): "10", (1, 0): "20"}, plan_rat
+
+
+def test_r_pe_v2_37_parse_2d_paste_fail_closed_hostile_and_overflow():
+    """R-PE-V2.37/1: Fail-closed refusal on all 5+ hostile classes mutating zero cells."""
+    from array import array
+    from s19_app.tui import definition_bench as db
+    from s19_app.tui.a2l_definition import Definition, EnumEntry, Limits
+
+    def _mdef(**kw) -> Definition:
+        base = dict(
+            name="CAL_IGN_MAP",
+            section="CHARACTERISTIC",
+            char_type="MAP",
+            kind="map",
+            address=0x1080,
+            byte_length=12,
+            datatype="UWORD",
+            byte_order="little",
+            bit_mask=None,
+            bit_mask_text=None,
+            conversion_type="IDENTICAL",
+            method_name=None,
+            display_format="%6.0",
+            decimals=0,
+            unit="cnt",
+            limits=Limits(0.0, 65535.0, "0", "65535"),
+            extended_limits=None,
+            enum_table=None,
+            enum_entries=(),
+            default_text=None,
+            coeffs_linear=None,
+            coeffs=None,
+            compu_tab_ref=None,
+            shared_with=None,
+            refusal=None,
+            shape=(3, 2),
+            element_count=6,
+            index_mode="ROW_DIR",
+            values_offset=0,
+            record_layout="RL_MAP_U16",
+            axes=(),
+        )
+        base.update(kw)
+        return Definition(**base)
+
+    mdef = _mdef()
+    grid = db.bench_grid(mdef)
+    vals = db.BenchValues(array("d", [10, 20, 30, 40, 50, 60]), None, frozenset())
+    st = db.BenchState(cursor=(0, 0), anchor=(0, 0), edit={(0, 0): "11"}, focus=True, values=vals)
+
+    # 1. Empty / oversized >65536 chars / >4096 cells
+    for bad in ("", "   \n  ", "1 " * 33000):
+        p = db.parse_2d_paste(bad, "phys", mdef, grid, vals, st)
+        assert not p.ok and p.updates == () and p.error
+        after = db.apply_2d_paste(mdef, st, grid, vals, p)
+        assert dict(after.edit) == {(0, 0): "11"} and after.status
+
+    big_def = _mdef(shape=(100, 50), element_count=5000, byte_length=10000)
+    big_grid = db.bench_grid(big_def)
+    big_vals = db.BenchValues(array("d", [0.0] * 5000), None, frozenset())
+    big_st = db.BenchState(cursor=(0, 0), anchor=(0, 0), focus=True, values=big_vals)
+    row_50 = "\t".join(["1"] * 50)
+    p_cells = db.parse_2d_paste("\n".join([row_50] * 82), "phys", big_def, big_grid, big_vals, big_st)
+    assert not p_cells.ok and p_cells.updates == () and p_cells.error
+
+    # 2. Ragged rows / internal blank line / empty CSV cell
+    for bad in ("1\t2\n3", "1,2\n\n3,4", "1, ,3"):
+        p = db.parse_2d_paste(bad, "phys", mdef, grid, vals, st)
+        assert not p.ok and p.updates == (), (bad, p)
+
+    # 3. Shape mismatch vs selection & grid overflow from cursor
+    st_sel = db.BenchState(cursor=(2, 0), anchor=(0, 0), focus=True, values=vals)
+    p_mis = db.parse_2d_paste("1\t2", "phys", mdef, grid, vals, st_sel)
+    assert not p_mis.ok and p_mis.updates == ()
+    p_ov = db.parse_2d_paste("1\t2\t3\t4\n5\t6\t7\t8", "phys", mdef, grid, vals, st)
+    assert not p_ov.ok and p_ov.updates == ()
+    st_edge = db.BenchState(cursor=(2, 1), anchor=(2, 1), focus=True, values=vals)
+    p_edge = db.parse_2d_paste("1\t2", "phys", mdef, grid, vals, st_edge)
+    assert not p_edge.ok and p_edge.updates == ()
+
+    # 4. Malformed / non-finite / non-ASCII / invalid hex width / FLOAT32 NaN / unmatched TAB_VERB
+    for bad_p in ("nan\t1", "inf\t1", "abc\t1", "1\u00a02", "\uff11\t2", "1\u20282"):
+        p = db.parse_2d_paste(bad_p, "phys", mdef, grid, vals, st)
+        assert not p.ok and p.updates == (), (bad_p, p)
+    for bad_h in ("AA", "0x12345", "0x0001 AA BB", "ZZ 00"):
+        p = db.parse_2d_paste(bad_h, "hex", mdef, grid, vals, st)
+        assert not p.ok and p.updates == (), (bad_h, p)
+
+    f32_def = _mdef(datatype="FLOAT32_IEEE", byte_length=24)
+    p_nan = db.parse_2d_paste("00 00 C0 7F", "hex", f32_def, grid, vals, st)
+    p_inf = db.parse_2d_paste("00 00 80 7F", "hex", f32_def, grid, vals, st)
+    assert not p_nan.ok and not p_inf.ok, (p_nan, p_inf)
+
+    f16_def = _mdef(datatype="FLOAT16_IEEE", byte_length=12)
+    p_nan16 = db.parse_2d_paste("00 7E", "hex", f16_def, grid, vals, st)
+    assert not p_nan16.ok, p_nan16
+
+    enum_def = _mdef(
+        datatype="UBYTE",
+        byte_length=6,
+        conversion_type="TAB_VERB",
+        method_name="CM_ENUM",
+        enum_entries=(EnumEntry(0, 0, "OFF"), EnumEntry(1, 1, "ON")),
+    )
+    enum_vals = db.BenchValues(array("d", [float("nan")] * 6), ("OFF",) * 6, frozenset(range(6)))
+    p_enum = db.parse_2d_paste("09", "hex", enum_def, grid, enum_vals, st)
+    assert not p_enum.ok, p_enum
+
+    # 5. Control / surrogate / bidi / bad base / hostile markup scrubbing
+    for bad_c in ("1\x002", "1\x1b[31m2", "1\x7f2", "1\ud8002", "1\u202e2"):
+        p = db.parse_2d_paste(bad_c, "phys", mdef, grid, vals, st)
+        assert not p.ok and p.updates == (), (bad_c, p)
+    p_base = db.parse_2d_paste("1\t2", "oct", mdef, grid, vals, st)
+    assert not p_base.ok
+    p_mark = db.parse_2d_paste("[red]BAD[/red]", "phys", mdef, grid, vals, st)
+    assert not p_mark.ok and p_mark.error and "\x1b" not in p_mark.error
+
+
+

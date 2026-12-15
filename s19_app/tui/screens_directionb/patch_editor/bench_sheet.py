@@ -1,17 +1,21 @@
 """The bench widget of the Patch Editor (batch-103 Inc 9, interface I-9.1): the StagingSheet subclass that paints and edits the array, curve and map benches over the pure model in definition_bench and the pure render in definition_bench_view, keeping each bench row's BenchState and running its decode, preview, summary, staged and record jobs off the UI thread."""
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import replace
 
-from textual import work
+from textual import events, work
 from textual.binding import Binding
 from textual.message import Message
+from textual.widgets import Input
 
 from ...a2l_definition import Definition, Refusal, decode_values, encode_values
 from ...definition_bench import (
+    BenchPastePlan,
     BenchState,
     BenchValues,
+    apply_2d_paste,
     apply_multi_set,
     apply_tool,
     bench_cells,
@@ -21,6 +25,7 @@ from ...definition_bench import (
     finite_range,
     move_cursor,
     page_cursor,
+    parse_operand,
     staged_delta,
     summary_strip,
     undo,
@@ -41,13 +46,26 @@ from ...definition_sheet import (
     _KIND_OPS,
     name_echo,
 )
+from ...os_clipboard_input import read_os_clipboard
 from ...patch_four_base import (
     _bench_cell_index,
     decode_bench_base_input,
     fit_v2_widths as sheet_widths,
     four_base_for_row,
 )
+from .bench_paste_modal import BenchPasteModal
 from .sheet import StagingSheet
+
+_INLINE_STEP_KEYS: dict[str, tuple[int, int, bool]] = {
+    "left": (-1, 0, False),
+    "right": (1, 0, False),
+    "up": (0, -1, False),
+    "down": (0, 1, False),
+    "shift+left": (-1, 0, True),
+    "shift+right": (1, 0, True),
+    "shift+up": (0, -1, True),
+    "shift+down": (0, 1, True),
+}
 
 BENCH_KINDS = ("curve", "map", "array")
 BENCH_LARGE = 4096
@@ -83,7 +101,11 @@ class ArrayBenchSheet(StagingSheet):
         Binding("u", "tool('u')", "Undo", show=False),
         Binding("escape", "leave_bench", "Leave bench", show=False),
         Binding("alt+s", "stage_record", "Stage record", show=False),
+        Binding("alt+b", "open_bulk_paste", "2D bulk paste", show=False),
+        Binding("ctrl+v", "paste_clipboard", "Paste 2D", show=False),
     ]
+
+    _inline_editing: bool = False
 
     class BenchApplyRequested(Message):
         """Enter in a bench row's op input: apply ``name``'s tool with operand ``text``."""
@@ -128,9 +150,30 @@ class ArrayBenchSheet(StagingSheet):
         self._window_timer = None
         self._pending_bench_operands: dict[str, tuple[int, list[str]]] = {}
         self._bench_input_dirty: set[str] = set()
+        self._inline_editing: bool = False
 
     def on_mount(self) -> None:
         self._busy_timer = self.set_interval(BUSY_TICK_S, self._busy_tick, pause=True)
+        for inp, base in (
+            (self._input, "phys"),
+            (self._v2_dec, "phys"),
+            (self._v2_hex, "hex"),
+            (self._v2_utf, "phys"),
+        ):
+            if inp is not None:
+                inp._take_paste = self._make_input_paste_hook(base)
+
+    def _make_input_paste_hook(self, default_base: str):
+        """Return an OsClipboardInput ``_take_paste`` hook routing 2D/tabbed pastes to BenchPasteModal (F-2)."""
+        def _hook(text: str) -> bool:
+            if not text or not any(ch in text for ch in ("\n", "\r", "\t")):
+                return False
+            if self._bench_row() is None:
+                return False
+            self._open_paste_modal(text, default_base)
+            return True
+
+        return _hook
 
     def _paint(self) -> None:
         row = self._bench_row()
@@ -420,7 +463,21 @@ class ArrayBenchSheet(StagingSheet):
                     or self._v2_pane_has_focus()
                 )
             )
+        if action == "open_bulk_paste":
+            return bool(row is not None and self.has_focus_within)
+        if action == "paste_clipboard":
+            return bool(row is not None and not self._input_has_focus() and self.has_focus_within)
         return True
+
+    def _end_inline_edit(self) -> None:
+        """Clear direct spreadsheet inline-edit state and restore default Input select_on_focus (F-1, F-8)."""
+        self._inline_editing = False
+        if self._input is not None:
+            self._input.select_on_focus = True
+
+    def on_descendant_blur(self, event: events.DescendantBlur) -> None:
+        if self._inline_editing and event.widget is self._input:
+            self._end_inline_edit()
 
     def _bench_geometry(self, state, grid) -> tuple[int, int]:
         """The (rows shown, columns shown) of the bench canvas, as bench_detail computes them."""
@@ -450,8 +507,87 @@ class ArrayBenchSheet(StagingSheet):
             self.states[row.name] = replace(state, focus=True)
             self._paint()
             return
+        self._end_inline_edit()
         self._input.disabled = False
         self._input.focus()
+
+    @staticmethod
+    def _valid_inline_numeric(text: str) -> bool:
+        tokens = [tok for tok in text.strip().replace(",", " ").split() if tok]
+        return bool(tokens) and all(parse_operand(tok) is not None for tok in tokens)
+
+    def _start_inline_edit(self, row, state: BenchState, char: str) -> None:
+        """Start direct spreadsheet cell edit on a decoded numeric bench row (F-1, R-PE-V2.38/.40)."""
+        if self._input is None or not self._input.is_mounted:
+            return
+        self._pending_bench_operands.pop(row.name, None)
+        self._v2_base_error = None
+        self.states[row.name] = replace(state, tool="s", status=None)
+        self._inline_editing = True
+        self._bench_input_dirty.add(row.name)
+        self._input.disabled = False
+        self._input.select_on_focus = False
+        with self._input.prevent(Input.Changed):
+            self._input.value = char
+        self._input.cursor_position = len(char)
+        self._input.focus()
+        self._paint()
+
+    def _commit_inline_step(
+        self, row, state: BenchState, dx: int, dy: int, extend: bool
+    ) -> None:
+        """Validate and commit inline cell edit then step or extend cursor on arrow/shift-arrow (F-7)."""
+        if state.values is None or state.job == "decode":
+            self._status(
+                f"Patch Editor: {name_echo(row.name)} is still decoding — "
+                "try again when its values show."
+            )
+            return
+        text = self._input.value if self._input is not None else ""
+        if state.values.texts is None and not self._valid_inline_numeric(text):
+            self._status(f"Patch Editor: '{name_echo(text)}' is not a number.")
+            return
+        applied = self._apply_bench_input(row, state, text)
+        if applied is None or applied.status:
+            return
+        self._end_inline_edit()
+        if self._body is not None:
+            self._body.focus()
+        grid = bench_grid(row.definition)
+        self._reveal(row.name, move_cursor(replace(applied, focus=True), grid, dx, dy, extend), grid)
+
+    def on_key(self, event: events.Key) -> None:
+        row = self._bench_row()
+        if row is not None:
+            state = self._state_for(row.name)
+            if (
+                state.focus
+                and not self._input_has_focus()
+                and not self._v2_pane_has_focus()
+                and state.values is not None
+                and state.job != "decode"
+                and state.values.texts is None
+            ):
+                ch = event.character
+                if (
+                    event.is_printable
+                    and ch
+                    and len(ch) == 1
+                    and ch in "0123456789-.+"
+                    and not event.key.startswith(("ctrl+", "alt+"))
+                ):
+                    event.stop()
+                    event.prevent_default()
+                    self._start_inline_edit(row, state, ch)
+                    return
+            if self._inline_editing and self._input_has_focus():
+                step = _INLINE_STEP_KEYS.get(event.key)
+                if step is not None:
+                    event.stop()
+                    event.prevent_default()
+                    self._commit_inline_step(row, state, *step)
+                    return
+        super().on_key(event)
 
     def action_move(self, delta: int) -> None:
         """In bench focus move the cursor down (up: negative); else select the row below."""
@@ -500,6 +636,7 @@ class ArrayBenchSheet(StagingSheet):
 
     def action_leave_bench(self) -> None:
         """Escape in bench focus: turn bench focus off, the focus stays on the body."""
+        self._end_inline_edit()
         row = self._bench_row()
         if row is None:
             return
@@ -568,6 +705,7 @@ class ArrayBenchSheet(StagingSheet):
             return
         self._v2_base_error = None
         self._pending_bench_operands.pop(row.name, None)
+        self._end_inline_edit()
         if live_draft is not None:
             if state.tool != "s":
                 self.states[row.name] = replace(state, tool="s", status=None)
@@ -609,6 +747,8 @@ class ArrayBenchSheet(StagingSheet):
 
     def _on_formula_escape(self) -> None:
         """Escape in a bench row's op input: back to the body with bench focus on."""
+        was_inline = self._inline_editing
+        self._end_inline_edit()
         self._v2_base_error = None
         row = self._bench_row()
         if row is None:
@@ -616,6 +756,8 @@ class ArrayBenchSheet(StagingSheet):
             return
         self._pending_bench_operands.pop(row.name, None)
         self._bench_input_dirty.discard(row.name)
+        if was_inline:
+            self._set_input_value("")
         if self._body is not None:
             self._body.focus()
         state = self._state_for(row.name)
@@ -624,6 +766,7 @@ class ArrayBenchSheet(StagingSheet):
 
     def _revert_button_pressed(self) -> None:
         """Revert button on a bench row: clear bench edits, preview, runs, and pending operands (R-BE.7a)."""
+        self._end_inline_edit()
         self._v2_base_error = None
         row = self._bench_row()
         if row is None:
@@ -700,16 +843,33 @@ class ArrayBenchSheet(StagingSheet):
             self._status(f"Patch Editor: {name_echo(row.name)} has no bench edit to stage.")
 
     def action_tool(self, key) -> None:
-        """s/d/p/i/m: pick the tool; u: undo; a refusal shows in the status line."""
+        """s/d/p: select tool; i/m: immediate 1-key Interpolate/Smooth; u: undo (R-PE-V2.39/.40)."""
+        if self._input_has_focus():
+            return
         row = self._bench_row()
         if row is None:
             return
         state = self._state_for(row.name)
         if not state.focus:
             return
+        self._end_inline_edit()
         self._pending_bench_operands.pop(row.name, None)
         self._bench_input_dirty.discard(row.name)
-        new = undo(state) if key == "u" else replace(state, tool=key, status=None)
+        if key == "u":
+            new = undo(state)
+        elif key in ("i", "m"):
+            picked = replace(state, tool=key, status=None)
+            if state.values is None or state.job == "decode":
+                msg = (
+                    f"Patch Editor: {name_echo(row.name)} is still decoding — "
+                    "try again when its values show."
+                )
+                new = replace(picked, status=msg)
+            else:
+                grid = bench_grid(row.definition)
+                new = apply_tool(row.definition, picked, grid, state.values, "")
+        else:
+            new = replace(state, tool=key, status=None)
         if new.status is not None:
             self._status(new.status)
         self._edit_changed(row.name, state, new)
@@ -732,6 +892,7 @@ class ArrayBenchSheet(StagingSheet):
     def on_array_bench_sheet_bench_apply_requested(self, event) -> None:
         """Enter in the op input: apply the tool, or say the row is still decoding."""
         event.stop()
+        was_inline = self._inline_editing
         row = next((r for r in self.rows if r.name == event.name), None)
         if row is None or row.kind not in BENCH_KINDS:
             return
@@ -742,7 +903,117 @@ class ArrayBenchSheet(StagingSheet):
                 "try again when its values show."
             )
             return
-        self._apply_bench_input(row, state, event.text)
+        if was_inline and state.values.texts is None and not self._valid_inline_numeric(event.text):
+            self._status(f"Patch Editor: '{name_echo(event.text)}' is not a number.")
+            return
+        applied = self._apply_bench_input(row, state, event.text)
+        if was_inline and applied is not None and not applied.status:
+            self._end_inline_edit()
+            if self._body is not None:
+                self._body.focus()
+            self.states[row.name] = replace(applied, focus=True)
+            self._paint()
+
+    def _open_paste_modal(self, initial_text: str, initial_base: str = "phys") -> None:
+        """Push BenchPasteModal once for the active decoded bench row with TOCTOU snapshot (F-9)."""
+        if not self.is_attached or self.app.screen is not self.screen:
+            return
+        row = self._bench_row()
+        if row is None:
+            return
+        state = self._state_for(row.name)
+        if state.refusal is not None:
+            self._status(f"Patch Editor: {name_echo(row.name)} cannot accept 2D paste — {state.refusal.message}")
+            return
+        if state.values is None or state.job == "decode":
+            self._status(
+                f"Patch Editor: {name_echo(row.name)} is still decoding — "
+                "try again when its values show."
+            )
+            return
+        self._end_inline_edit()
+        grid = bench_grid(row.definition)
+        open_gen = self.generation
+        open_pages = self._pages
+        open_def = row.definition
+        open_values = state.values
+        modal = BenchPasteModal(
+            row.name,
+            row.definition,
+            grid,
+            state.values,
+            state,
+            initial_text=initial_text,
+            a2l_data=self.a2l_data,
+            initial_base=initial_base,
+        )
+        self.app.push_screen(
+            modal,
+            lambda plan, _n=row.name, _g=open_gen, _p=open_pages, _d=open_def, _v=open_values: (
+                self._on_bulk_paste_dismissed(_n, _g, _p, _d, _v, plan)
+            ),
+        )
+
+    def action_open_bulk_paste(self) -> None:
+        """Panel-local Alt+B: open 2D Bulk Paste preview modal for the active bench row."""
+        self._open_paste_modal("", "phys")
+
+    async def action_paste_clipboard(self) -> None:
+        """Panel-local Ctrl+V on bench body: open 2D Bulk Paste modal for multi-line/tabbed clipboard (F-2)."""
+        if self._input_has_focus() or self._bench_row() is None:
+            return
+        text = await asyncio.get_running_loop().run_in_executor(None, read_os_clipboard)
+        if not text and self.is_attached:
+            text = self.app.clipboard or ""
+        if text and any(ch in text for ch in ("\n", "\r", "\t")):
+            self._open_paste_modal(text, "phys")
+
+    def on_paste(self, event: events.Paste) -> None:
+        """Bracketed multi-line or tabbed paste on bench body opens BenchPasteModal (F-2)."""
+        if self._bench_row() is None:
+            return
+        if event.text and any(ch in event.text for ch in ("\n", "\r", "\t")):
+            event.stop()
+            event.prevent_default()
+            self._open_paste_modal(event.text, "phys")
+
+    def _on_bulk_paste_dismissed(
+        self,
+        row_name: str,
+        open_gen: int,
+        open_pages: int,
+        open_def: Definition,
+        open_values: BenchValues,
+        plan: BenchPastePlan | None,
+    ) -> None:
+        """Apply confirmed BenchPastePlan only if sheet context did not drift while modal was open (F-9)."""
+        if plan is None or not plan.ok or not self.is_attached or not self.is_mounted:
+            return
+        row = next((r for r in self.rows if r.name == row_name), None)
+        state = self.states.get(row_name)
+        if (
+            row is None
+            or state is None
+            or self.generation != open_gen
+            or self._pages != open_pages
+            or row.definition != open_def
+            or state.values is not open_values
+            or state.job == "decode"
+        ):
+            self._status(
+                f"Patch Editor: {name_echo(row_name)} changed while 2D paste modal was open — paste again."
+            )
+            return
+        grid = bench_grid(row.definition)
+        new = apply_2d_paste(row.definition, replace(state, focus=True), grid, state.values, plan)
+        if new.status is not None:
+            self._status(new.status)
+        self._pending_bench_operands.pop(row_name, None)
+        self._bench_input_dirty.discard(row_name)
+        self._v2_force_sync = True
+        self._edit_changed(row_name, state, new)
+        if self._body is not None:
+            self._body.focus()
 
     def action_stage_record(self) -> None:
         """alt+s on a bench row: stage the encoded record of its edit."""
@@ -763,6 +1034,7 @@ class ArrayBenchSheet(StagingSheet):
 
     def record_staged(self, name, edit) -> None:
         """The record of ``name`` is staged: drop its edit when it still matches."""
+        self._end_inline_edit()
         self._pending_bench_operands.pop(name, None)
         self._bench_input_dirty.discard(name)
         state = self.states.get(name)
@@ -857,12 +1129,14 @@ class ArrayBenchSheet(StagingSheet):
         self._paint()
 
     def _select(self, index: int) -> None:
+        self._end_inline_edit()
         self._pending_bench_operands.clear()
         self._bench_input_dirty.clear()
         super()._select(index)
 
     def show_page(self, names, definitions, a2l_data, image) -> None:
         """Rebuild the page rows and queue the bench rows' summary decodes."""
+        self._end_inline_edit()
         self._pending_bench_operands.clear()
         self._bench_input_dirty.clear()
         super().show_page(names, definitions, a2l_data, image)
@@ -881,6 +1155,7 @@ class ArrayBenchSheet(StagingSheet):
 
     def set_document(self, entries, image) -> None:
         """Rebuild the rows over the new document and requeue the changed bench work."""
+        self._end_inline_edit()
         self._pending_bench_operands.clear()
         self._bench_input_dirty.clear()
         image_changed = image is not self._image
