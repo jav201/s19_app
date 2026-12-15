@@ -1,3 +1,6 @@
 2026-12-15T02:54:06Z · dev-flow E0 Plan · checks 1 ran · 1 pass · 0 fail · increments 1 · stories 2 · PASS · model gemini-4-neon
 2026-12-15T02:56:42Z · dev-flow E1 inc-1 Requirements · checks 3 ran · 3 pass · 0 fail · increments 1 · stories 2 · us 2 · req 3 · ears 3 · slice 3 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model gemini-4-neon
 2026-12-15T02:57:40Z · dev-flow E2 inc-1 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 10 · examples 17 · req 3 · extract 0 · after E1 · PASS · model gemini-4-neon
+2026-12-15T03:09:00Z · dev-flow E1 inc-1 Requirements · checks 3 ran · 3 pass · 0 fail · increments 1 · stories 2 · us 2 · req 3 · ears 3 · slice 4 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model gemini-4-neon
+2026-12-15T03:09:00Z · dev-flow E2 inc-1 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 14 · examples 18 · req 3 · extract 0 · after E1 · PASS · model gemini-4-neon
+2026-12-15T03:09:00Z · dev-flow E3 inc-1 Design review · checks 1 ran · 1 pass · 0 fail · findings 7 · major 3 · ruled 7 · after E2 · PASS · model gemini-4-neon
