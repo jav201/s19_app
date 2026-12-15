@@ -2,7 +2,7 @@
 
 Scope: 4 source files (`s19_app/tui/definition_bench.py`, `s19_app/tui/screens_directionb/patch_editor/bench_paste_modal.py`, `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py`, `s19_app/tui/styles.tcss`).
 Zero edits to engine-frozen files, `s19_app/tui/a2l_definition.py`, `S19TuiApp.BINDINGS`, or raw hex colour census.
-Preserves all shipped `test_b103_inc9*` and `test_p279*` contracts (`Enter` #1 activates bench focus; explicit `Enter` #2 keeps `apply_tool(..., back=False)` semantics; `test_r_pe_bench_44` tool selection and app-binding isolation remain intact).
+E3 rulings F-1..F-11 folded: `select_on_focus=False` + `_end_inline_edit` lifecycle, `_take_paste` + `ctrl+v` + `on_paste` across all 3 bench surfaces, lossless `_scalar_paste_def` + `_decode_hex_paste_cell`, `CappedTextArea` (`R-PASTE.18`), `plain`/`name_echo` (`test_tc653_safe_text_import_census`), `BENCH_PASTE_MAX_CHARS + 1` fail-closed cap, inline numeric pre-validation, TOCTOU generation/pages/definition/values snapshot, `job != "decode"` guard, and compact `80x24` modal styles.
 
 ## Nodes
 
@@ -10,29 +10,36 @@ _parse_paste_matrix
 req: R-PE-V2.36, R-PE-V2.37
 in: str text; str base; int elem_size
 out: tuple[list[list[str]] | None, str | None] rows_and_error
-func: validates ASCII/UTF-8 length (`<= BENCH_PASTE_MAX_CHARS`), refuses C0 controls (except `\t`, `\r`, `\n`), C1 controls, DEL, lone surrogates, and bidi controls; normalizes `\r\n`/`\r` to `\n` and drops trailing blank lines; chooses delimiter (`\t` TSV, `,` CSV, else whitespace); in `hex` mode without tabs/commas groups `elem_size` hex byte tokens per cell; verifies rectangular `rows x cols` with `1 <= rows*cols <= BENCH_PASTE_MAX_CELLS` and fails closed on empty cells or ragged rows
-examples: (T-1) `"10\t20\t30\n40\t50\t60"` (`phys`) -> `([["10","20","30"],["40","50","60"]], None)`
-examples: (T-2) `"64 00 C8 00\n2C 01 90 01"` (`hex`, `elem_size=2`) -> `([["64 00","C8 00"],["2C 01","90 01"]], None)`
-examples: (T-3) `"10\t20\n30"` -> `(None, "Ragged paste matrix: row 2 has 1 column(s), expected 2.")`
+func: refuses empty text, `len(text) > BENCH_PASTE_MAX_CHARS`, and any character outside ASCII printable `0x20..0x7E` plus `\t\r\n` (rejecting C0/C1/DEL, lone surrogates, bidi controls, NBSP, `\u2028`/`\u2029`, and non-ASCII digits); normalizes `\r\n`/`\r` to `\n`, splits strictly on `"\n"`, strips trailing blank lines, refuses leading/internal blank lines; chooses delimiter (`\t` TSV, `,` CSV, else whitespace); in whitespace `hex` mode guards `elem_size <= 0`, preserves 1 cell per token if all tokens start with `0x`/`0X`, groups `elem_size` bare hex tokens when none start with `0x`/`0X`, and refuses mixed `0x` and bare tokens; enforces rectangular `rows x cols` with `1 <= rows*cols <= BENCH_PASTE_MAX_CELLS` and zero empty cells
+examples: (T-1) `"10\t20\t30\n40\t50\t60"` (`phys`, 2) -> `([["10","20","30"],["40","50","60"]], None)`
+examples: (T-2) `"64 00 C8 00\n2C 01 90 01"` (`hex`, 2) -> `([["64 00","C8 00"],["2C 01","90 01"]], None)`; `"0x0064 0x00C8"` (`hex`, 2) -> `([["0x0064","0x00C8"]], None)`
+examples: (T-3) `"10\t20\n30"` or `"\u00a0"` or `"1\n\n2"` -> `(None, error)`
+module: s19_app/tui/definition_bench.py
+
+_scalar_paste_def
+req: R-PE-V2.36, R-PE-V2.37
+in: Definition definition; int elem_size
+out: Definition scalar_def
+func: builds a synthetic 1-element scalar `Definition` mirroring `patch_four_base._scalar_element_def` (`kind="enum"` if `conversion_type == "TAB_VERB"` else `"number"`, `address=0`, `byte_length=elem_size`, `shape=()`, `element_count=1`, `values_offset=0`, `index_mode=None`, `record_layout=None`, `axes=()`, `shared_with=None`, `refusal=None`, synthesizing `method_name="__SYNTH_METHOD__"` when `conversion_type not in (None, "IDENTICAL")` and `method_name in (None, "NO_COMPU_METHOD")`)
+examples: (T-3a) `MAP` with `RAT_FUNC` and `method_name="NO_COMPU_METHOD"` -> `scalar_def.kind == "number"` and `scalar_def.method_name == "__SYNTH_METHOD__"`
 module: s19_app/tui/definition_bench.py
 
 _decode_hex_paste_cell
 req: R-PE-V2.36, R-PE-V2.37
 in: str token; Definition scalar_def; int elem_size; dict | None a2l_data
 out: tuple[str | None, str | None] phys_text_and_error
-func: parses one cell in `hex` mode as either `0x<hex>` logical word (packed in `scalar_def.byte_order` or `"little"`) or space-separated hex bytes matching exact `elem_size`; decodes wire bytes canonically through `a2l_definition.decode_definition(scalar_def, a2l_data or {}, mem)` so `RAT_FUNC`, `LINEAR`, `TAB_INTP`, `BIT_MASK`, and `FLOAT32_IEEE` are respected without ad-hoc math; returns `(decoded.text, None)` or `(None, scrubbed_error)`
-examples: (T-4) `"F4 01"` on `UWORD` LE `IDENTICAL` -> `("500", None)`; `"0x01F4"` -> `("500", None)`
-examples: (T-5) `"ZZ"` or wrong byte width `"AA"` for 2-byte `UWORD` -> `(None, error)`
+func: parses one `hex` cell strictly as either a single `0x`/`0X` ASCII hex word (`1 <= len(digits) <= elem_size * 2`, unsigned in `"big"` if `byte_order == "big"` else `"little"`) or exactly `elem_size` space-separated 2-hex-digit ASCII bytes; decodes canonically via `a2l_definition.decode_definition(scalar_def, scrubbed_a2l, mem)`; refuses `Refusal`, unmatched `TAB_VERB` (`dec.value is None`), and non-finite `FLOAT16/32/64_IEEE` (`NaN`/`Inf`); returns lossless canonical physical string (never rounded `decoded.text`)
+examples: (T-4) `"03 00"` on `LINEAR a=0.03, decimals=1` -> `("0.09", None)` (round-trips back to `b"\x03\x00"`)
+examples: (T-5) `"00 00 C0 7F"` (`FLOAT32` NaN) or `"09"` (unmatched `TAB_VERB`) or `"AA"` (wrong width for `UWORD`) -> `(None, scrubbed_error)`
 module: s19_app/tui/definition_bench.py
 
 parse_2d_paste
 req: R-PE-V2.36, R-PE-V2.37
 in: str text; str base; Definition definition; Grid grid; BenchValues values; BenchState state; dict | None a2l_data
 out: BenchPastePlan plan
-func: parses rectangular 2D paste via `_parse_paste_matrix`; resolves target origin from multi-cell `Shift+arrows` selection (requiring exact `cols == sel_cols and rows == sel_rows`) or expands right/down from `state.cursor` checking `c0 + cols <= grid.nx`, `r0 + rows <= grid.ny`, and every cell index `< grid.count`; validates each token via `parse_operand` (`phys` numeric) or `_decode_hex_paste_cell` (`hex`) or literal text (`values.texts is not None`); maps every `(r, c)` to canonical `_position_of(grid, r0 + r, c0 + c)` respecting `ROW_DIR`/`COLUMN_DIR`; computes `max |new - current|` across finite cells; fails closed with `BenchPastePlan(ok=False, ..., updates=(), error=...)` on any violation
-examples: (T-6) `3x2` TSV on `CAL_IGN_MAP` (3x2 `MAP`) at `(0,0)` -> `plan.ok=True, rows=2, cols=3, cell_count=6` with positions `(0,0)..(2,1)`
-examples: (T-7) `4x2` TSV on `3x2` `CAL_IGN_MAP` -> `plan.ok=False, updates=()`, error mentions grid overflow
-examples: (T-8) `2x1` TSV with `3x1` selection active -> `plan.ok=False, updates=()`, error mentions selection mismatch
+func: validates `base in ("phys", "hex")` and `definition.refusal is None`; calls `_parse_paste_matrix`; resolves target origin `(min(anchor[0], cursor[0]), min(anchor[1], cursor[1]))` for multi-cell selection (requiring exact `cols == sel_cols and rows == sel_rows`) or expands right/down from `state.cursor` checking `c0 + cols <= grid.nx`, `r0 + rows <= grid.ny`, and every cell index `< grid.count`; validates each token via `parse_operand` (`phys` numeric), `_decode_hex_paste_cell` (`hex`), or literal text (`values.texts is not None`); maps `(r, c)` via `_position_of(grid, r0 + r, c0 + c)` matching `ROW_DIR`/`COLUMN_DIR`; computes finite `max |new - current|` (guarded with `math.isfinite`); scrubs echoed tokens via `name_echo`; fails closed with `BenchPastePlan(ok=False, ..., updates=(), error=...)` on any violation
+examples: (T-6) `3x2` TSV on `CAL_IGN_MAP` (`ROW_DIR` or `COLUMN_DIR`) at `(0,0)` -> `plan.ok=True, rows=2, cols=3, cell_count=6`
+examples: (T-7) `4x2` TSV on `3x2` map or `2x1` TSV on `3x1` selection -> `plan.ok=False, updates=()`
 module: s19_app/tui/definition_bench.py
 
 apply_2d_paste
@@ -48,23 +55,23 @@ BenchPasteModal.compose
 req: R-PE-V2.41
 in: None
 out: ComposeResult widgets
-func: composes modal dialog `#bench_paste_dialog` containing header title (`safe_text` literal `markup=False`), mode bar `#bench_paste_mode` (`Alt+T` Phys/Hex · `Alt+I` Insert · `Esc` Cancel), bounded `TextArea` `#bench_paste_textarea`, live plan summary `#bench_paste_summary` (`markup=False`), and footer buttons `#bench_paste_insert` (`Insert (Alt+I)`) and `#bench_paste_cancel` (`Cancel (Esc)`) styled via `styles.tcss` `$tokens` only
-examples: (T-11) mounts inside `ModalScreen` at `80x24` and `118x34` with 0 clipped controls and 0 raw hex literals
+func: composes modal dialog `#bench_paste_dialog` containing header title (`name_echo` literal `markup=False`, zero `safe_text` import), mode bar `#bench_paste_mode` (`Alt+T` Phys/Hex · `Alt+I` Insert · `Esc` Cancel), `CappedTextArea` `#bench_paste_textarea` (`R-PASTE.18` compliant), live plan summary `#bench_paste_summary` (`markup=False`), and compact 1-row footer buttons `#bench_paste_insert` (`Insert (Alt+I)`) and `#bench_paste_cancel` (`Cancel (Esc)`) styled via `styles.tcss` `$tokens` only
+examples: (T-11) mounts inside `ModalScreen` at `80x24` and `118x34` with 0 clipped controls, 0 raw hex literals, and `CappedTextArea`
 module: s19_app/tui/screens_directionb/patch_editor/bench_paste_modal.py
 
 BenchPasteModal.on_mount
 req: R-PE-V2.41
 in: None
 out: None
-func: seeds `#bench_paste_textarea` with clamped `initial_text`, calls `_refresh_plan()`, and focuses `#bench_paste_textarea`
-examples: (T-12) mounting with `"10\t20\n30\t40"` populates textarea and computes initial `2x2` plan
+func: seeds `#bench_paste_textarea` with `initial_text[:BENCH_PASTE_MAX_CHARS + 1]` (preserving `>65536` refusal without silent truncation while bounding UI memory), calls `_refresh_plan()`, and focuses `#bench_paste_textarea`
+examples: (T-12) mounting with `"10\t20\n30\t40"` populates textarea and computes initial `2x2` plan; mounting with 70000 chars shows oversized refusal
 module: s19_app/tui/screens_directionb/patch_editor/bench_paste_modal.py
 
 BenchPasteModal._refresh_plan
 req: R-PE-V2.41
 in: None
 out: BenchPastePlan plan
-func: reads textarea text (clamping to `BENCH_PASTE_MAX_CHARS`), calls `parse_2d_paste(...)`, updates `#bench_paste_mode` and `#bench_paste_summary` with literal `Text` (`W×H`, target origin/selection match, `max |Δ|`, or scrubbed refusal), and sets `#bench_paste_insert.disabled = not plan.ok`
+func: reads textarea text clamped to `BENCH_PASTE_MAX_CHARS + 1`, calls `parse_2d_paste(...)`, updates `#bench_paste_mode` and `#bench_paste_summary` with literal `Text` (`W×H`, target origin/selection match, `max |Δ|`, or `plain(plan.error)` refusal), and sets `#bench_paste_insert.disabled = not plan.ok`
 examples: (T-13) invalid ragged paste disables `#bench_paste_insert` and shows refusal; fixing matrix enables button and shows `3×2` and `max |Δ|`
 module: s19_app/tui/screens_directionb/patch_editor/bench_paste_modal.py
 
@@ -80,7 +87,7 @@ BenchPasteModal.action_toggle_base
 req: R-PE-V2.41
 in: None
 out: None
-func: toggles modal base between `"phys"` and `"hex"` (`Alt+T`) and calls `_refresh_plan()`
+func: priority `Alt+T` binding toggling modal base between `"phys"` and `"hex"` and calling `_refresh_plan()`
 examples: (T-15) pressing `Alt+T` switches mode bar to `Hex` and re-parses pasted hex bytes
 module: s19_app/tui/screens_directionb/patch_editor/bench_paste_modal.py
 
@@ -88,7 +95,7 @@ BenchPasteModal.action_confirm_paste
 req: R-PE-V2.41
 in: None
 out: None
-func: refreshes plan and calls `self.dismiss(plan)` when `plan.ok` is True; stays open when `not plan.ok`
+func: priority `Alt+I` binding: refreshes plan and calls `self.dismiss(plan)` when `plan.ok` is True; stays open when `not plan.ok`
 examples: (T-16) pressing `Alt+I` on valid `3x2` plan dismisses modal returning `BenchPastePlan`
 module: s19_app/tui/screens_directionb/patch_editor/bench_paste_modal.py
 
@@ -108,19 +115,51 @@ func: routes `#bench_paste_insert` to `action_confirm_paste()` and `#bench_paste
 examples: (T-18) clicking Cancel dismisses with `None`; clicking Insert dismisses with valid `BenchPastePlan`
 module: s19_app/tui/screens_directionb/patch_editor/bench_paste_modal.py
 
+ArrayBenchSheet.on_mount
+req: R-PE-V2.41
+in: None
+out: None
+func: starts busy timer and wires `OsClipboardInput`'s `_take_paste` hook on `_input`, `_v2_dec`, `_v2_hex`, and `_v2_utf` via `_make_input_paste_hook` so both bracketed paste and `Ctrl+V` of multi-line or tabbed text route to `BenchPasteModal` instead of truncating to line 1
+examples: (T-18a) `Ctrl+V` or bracketed paste of `"10\t20\n30\t40"` inside `#patch_sheet_input` or `#v2_inp_hex` opens `BenchPasteModal` (with `"hex"` base for `#v2_inp_hex`)
+module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
+
+ArrayBenchSheet._make_input_paste_hook
+req: R-PE-V2.41
+in: str default_base
+out: Callable[[str], bool] hook
+func: returns a `_take_paste(text)` callback that checks if active row is a decoded bench row and `any(c in text for c in ("\n", "\r", "\t"))`; when True opens `BenchPasteModal(initial_text=text, initial_base=default_base)` and returns `True`; else returns `False` preserving single-line paste
+examples: (T-18b) single-line `"123.5"` returns `False`; multi-line `"10\t20\n30\t40"` opens modal and returns `True`
+module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
+
 ArrayBenchSheet.check_action
 req: R-PE-V2.39, R-PE-V2.41
 in: str action; tuple parameters
 out: bool | None allowed
-func: preserves shipped `cursor`/`page`/`tool`/`leave_bench`/`stage_record` gating and enables `open_bulk_paste` (`Alt+B`) whenever on a bench row with bench focus, op input focus, or right-pane focus
-examples: (T-19) `check_action("open_bulk_paste", ())` is True on active bench row and False on scalar row
+func: preserves shipped `cursor`/`page`/`tool`/`leave_bench`/`stage_record` gating; enables `open_bulk_paste` (`Alt+B`) when `row is not None and self.has_focus_within`; enables `paste_clipboard` (`Ctrl+V`) when `row is not None and not self._input_has_focus() and self.has_focus_within`
+examples: (T-19) `check_action("open_bulk_paste", ())` is True on focused bench row and False on scalar row
+module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
+
+ArrayBenchSheet._end_inline_edit
+req: R-PE-V2.38
+in: None
+out: None
+func: resets `self._inline_editing = False` and restores `self._input.select_on_focus = True` whenever `_input` exists; called from `on_descendant_blur`, `action_edit`, `_on_formula_escape`, `_revert_button_pressed`, `action_leave_bench`, `action_snap_precision`, `record_staged`, `_select`, `show_page`, `set_document`, `_open_paste_modal`, and clean inline commits
+examples: (T-19a) leaving inline edit via Tab or row switch clears `_inline_editing` and restores `select_on_focus=True`
+module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
+
+ArrayBenchSheet.on_descendant_blur
+req: R-PE-V2.38
+in: events.DescendantBlur event
+out: None
+func: when `event.widget is self._input` and `self._inline_editing` is True, calls `_end_inline_edit()` so blur via Tab, `Alt+P/D/X/U`, or mouse click never leaves stale inline state
+examples: (T-19b) Tab out of inline edit clears `_inline_editing` immediately
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
 ArrayBenchSheet.action_edit
 req: R-PE-V2.38
 in: None
 out: None
-func: preserves Enter #1 enabling `state.focus=True` and Enter #2 focusing `#patch_sheet_input`, explicitly setting `self._inline_editing = False` so explicit Enter keeps shipped `R-PE-BENCH.51` focus-stay behavior
+func: preserves Enter #1 enabling `state.focus=True` and Enter #2 focusing `#patch_sheet_input`, calling `_end_inline_edit()` before focusing so explicit Enter retains `select_on_focus=True` and shipped `R-PE-BENCH.51` focus-stay behavior
 examples: (T-20) Enter #1 sets `state.focus=True`; Enter #2 focuses `#patch_sheet_input` with `_inline_editing=False`
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
@@ -128,24 +167,24 @@ ArrayBenchSheet._start_inline_edit
 req: R-PE-V2.38, R-PE-V2.40
 in: SheetRow row; BenchState state; str char
 out: None
-func: enters direct spreadsheet cell edit from bench focus: sets `state.tool = "s"`, clears stale status/operands, sets `self._inline_editing = True`, marks `_bench_input_dirty`, writes `char` into `#patch_sheet_input` with cursor at end (no selection), enables and focuses `#patch_sheet_input`, and repaints live 4-base preview immediately
-examples: (T-21) typing `"5"` on cell `[0]` in bench focus focuses `#patch_sheet_input` with `"5"`, cursor at index 1, `_inline_editing=True`
+func: sets `state.tool = "s"`, clears stale status/operands, sets `self._inline_editing = True`, marks `_bench_input_dirty`, disables `self._input.select_on_focus = False` BEFORE `focus()` (preventing Textual `Input._on_focus` select-all from overwriting the first typed digit), writes `char` inside `with self._input.prevent(Input.Changed):`, sets `cursor_position = len(char)`, enables and focuses `#patch_sheet_input`, and repaints live 4-base preview immediately
+examples: (T-21) typing `"5"`, `"0"`, `"0"` on cell `[0]` produces exact value `"500"` (not `"00"`) with `_inline_editing=True`
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
 ArrayBenchSheet._commit_inline_step
 req: R-PE-V2.38, R-PE-V2.40
 in: SheetRow row; BenchState state; int dx; int dy; bool extend
 out: None
-func: commits `#patch_sheet_input.value` via `_apply_bench_input(row, state, text)`; if refused or error, keeps focus in `#patch_sheet_input` fail-closed; on clean commit clears `self._inline_editing = False`, returns focus to `self._body`, and steps/extends cursor via `_reveal(row.name, move_cursor(applied, grid, dx, dy, extend), grid)`
+func: validates `#patch_sheet_input.value` via `parse_operand` (or every token for multi-token Set) on numeric bench rows BEFORE calling `_apply_bench_input`; on empty or invalid numeric text (e.g. `"-"`, `""`, `"5..0"`) emits honest status refusal and stays in `#patch_sheet_input` fail-closed; on clean commit calls `_end_inline_edit()`, returns focus to `self._body`, and steps/extends cursor via `_reveal(row.name, move_cursor(applied, grid, dx, dy, extend), grid)`
 examples: (T-22) pressing `Right` after typing `"500"` commits `{(0,): "500"}`, returns focus to `#patch_sheet_body`, and moves cursor to `[1]`
-examples: (T-23) pressing `Shift+Left` after typing `"800"` at `[3]` commits `[3]="800"` and extends selection to `[2..3]`
+examples: (T-23) typing `"-"` then `Right` refuses fail-closed leaving `state.edit` clean and focus in `#patch_sheet_input`
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
 ArrayBenchSheet.on_key
 req: R-PE-V2.38, R-PE-V2.40
 in: events.Key event
 out: None
-func: handles two bench spreadsheet fast paths before falling back to `super().on_key(event)`: (1) when `state.focus` is True on a decoded numeric bench row and focus is on `#patch_sheet_body` (not an `Input`), a plain printable char in `"0123456789-.+"` stops/prevents default (shadowing app digit keys `1..6` ONLY inside active bench focus) and calls `_start_inline_edit(row, state, char)`; (2) when `self._inline_editing` is True and `#patch_sheet_input` has focus, `left`/`right`/`up`/`down` and `shift+{left,right,up,down}` stop/prevent default and call `_commit_inline_step(...)`
+func: handles two bench spreadsheet fast paths before `super().on_key(event)`: (1) when `state.focus` is True on a decoded numeric bench row (`state.values is not None and state.job != "decode" and state.values.texts is None`) and `#patch_sheet_body` has focus, a printable char in `"0123456789-.+"` with no `ctrl+`/`alt+` modifier stops/prevents default and calls `_start_inline_edit(row, state, char)`; (2) when `self._inline_editing` is True and `#patch_sheet_input` has focus, `left`/`right`/`up`/`down` and `shift+{left,right,up,down}` stop/prevent default and call `_commit_inline_step(...)`
 examples: (T-24) `state.focus=True`, press `"5"`, `"0"`, `"0"`, `"right"` -> commits `[0]="500"` and lands cursor on `[1]` in 4 keys
 examples: (T-25) `state.focus=False`, press `"1"` -> not intercepted, switches to Workspace cleanly
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
@@ -154,15 +193,15 @@ ArrayBenchSheet._on_formula_escape
 req: R-PE-V2.38
 in: None
 out: None
-func: clears `self._inline_editing = False` along with dirty/pending flags and returns focus to `#patch_sheet_body` with `state.focus=True` (cancelling inline edit cleanly and preserving `R-PE-BENCH.47` when entered explicitly)
-examples: (T-26) typing `"99"` via direct typing then pressing `Escape` cancels without mutating `state.edit` and returns focus to `#patch_sheet_body`
+func: captures `was_inline = self._inline_editing`, calls `_end_inline_edit()`, clears dirty/pending flags, clears `#patch_sheet_input` text ONLY when `was_inline` was True (so explicit `Enter` preserves operand per `R-PE-BENCH.47`), and returns focus to `#patch_sheet_body` with `state.focus=True`
+examples: (T-26) typing `"99"` via direct typing then pressing `Escape` cancels without mutating `state.edit` and clears `#patch_sheet_input`; explicit `Enter` keeps operand
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
 ArrayBenchSheet.action_tool
 req: R-PE-V2.39, R-PE-V2.40
 in: str key
 out: None
-func: in active bench focus: `u` runs `undo(state)`; `s`/`d`/`p` select the tool without applying; `i` (Interpolate) and `m` (Smooth) select `tool=key` AND immediately run `apply_tool(row.definition, replace(state, tool=key, status=None), grid, state.values, "")` when decoded values exist (applying immediately on `>= 2` cols for `i` or `>= 3` cols for `m` over edited cells, or reporting honest refusal status on narrower selections while keeping `tool=key` so `R-PE-BENCH.44` stays intact)
+func: guards `if self._input_has_focus(): return`; in active bench focus: `u` runs `undo(state)`; `s`/`d`/`p` select tool without applying; `i` (Interpolate) and `m` (Smooth) select `tool=key` AND immediately run `apply_tool(row.definition, replace(state, tool=key, status=None), grid, state.values, "")` when `state.values is not None and state.job != "decode"` (executing immediately on `>= 2` cols for `i` or `>= 3` cols for `m` over edited cells, or reporting honest refusal status on narrower/decoding selections while keeping `tool=key` so `R-PE-BENCH.44` stays intact)
 examples: (T-27) `[0]=500`, `[3]=800`, selection `[0..3]`, single key `i` -> `state.edit` immediately holds `[1]="600"`, `[2]="700"`
 examples: (T-28) single-cell selection `(0,0)`, key `i` -> `state.tool == "i"`, `state.edit` unchanged, honest status message emitted
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
@@ -171,7 +210,7 @@ ArrayBenchSheet.on_array_bench_sheet_bench_apply_requested
 req: R-PE-V2.38, R-PE-V2.40
 in: ArrayBenchSheet.BenchApplyRequested event
 out: None
-func: applies bench input via `_apply_bench_input(row, state, event.text)`; when `self._inline_editing` was True and apply succeeded without status refusal, clears `self._inline_editing = False` and returns focus to `self._body` (`state.focus=True`); when entered explicitly (`_inline_editing=False`), keeps focus in `#patch_sheet_input` (`R-PE-BENCH.51`)
+func: when `self._inline_editing` is True on a numeric bench row, validates `parse_operand` fail-closed before applying; calls `_apply_bench_input(row, state, event.text)`; when `was_inline` and apply succeeded without status refusal, calls `_end_inline_edit()` and returns focus to `self._body` (`state.focus=True`); when entered explicitly (`_inline_editing=False`), keeps focus in `#patch_sheet_input` (`R-PE-BENCH.51`)
 examples: (T-29) direct-typed `"800"` + `Enter` commits `[3]="800"` and returns focus to `#patch_sheet_body`; explicit `Enter` + `"10"` + `Enter` keeps focus in `#patch_sheet_input`
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
@@ -179,8 +218,8 @@ ArrayBenchSheet._open_paste_modal
 req: R-PE-V2.41
 in: str initial_text; str initial_base
 out: None
-func: validates active decoded bench row (`state.values is not None and state.job != "decode"`), clears `_inline_editing`, builds `grid = bench_grid(row.definition)`, and pushes `BenchPasteModal(row.name, row.definition, grid, state.values, state, initial_text=initial_text, a2l_data=self.a2l_data, initial_base=initial_base)` with callback `_on_bulk_paste_dismissed`
-examples: (T-30) called on decoded `CAL_IGN_MAP` -> pushes `BenchPasteModal` onto screen stack
+func: guards `self.is_attached and self.app.screen is self.screen` (preventing stacked duplicate modals), verifies active decoded bench row (emitting honest status if `state.values is None or state.job == "decode"` or `state.refusal`), calls `_end_inline_edit()`, snapshots `(self.generation, self._pages, row.definition, state.values)`, and pushes `BenchPasteModal(...)` with `_on_bulk_paste_dismissed`
+examples: (T-30) called on decoded `CAL_IGN_MAP` -> pushes one `BenchPasteModal`; double call while modal open is a no-op
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
 ArrayBenchSheet.action_open_bulk_paste
@@ -191,26 +230,36 @@ func: panel-local `Alt+B` action: opens empty `BenchPasteModal` via `_open_paste
 examples: (T-31) press `Alt+B` on bench row -> opens `BenchPasteModal`
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
+ArrayBenchSheet.action_paste_clipboard
+req: R-PE-V2.41
+in: None
+out: None
+func: async `Ctrl+V` action on bench body (`not self._input_has_focus()`): reads clipboard via `os_clipboard_input.read_os_clipboard` in executor with `self.app.clipboard` fallback; if text contains `\n`, `\r`, or `\t`, calls `_open_paste_modal(text, "phys")`
+examples: (T-31a) `Ctrl+V` on `#patch_sheet_body` with `"10\t20\n30\t40"` in clipboard -> opens `BenchPasteModal` seeded with `2x2` matrix
+module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
+
 ArrayBenchSheet.on_paste
 req: R-PE-V2.41
 in: events.Paste event
 out: None
-func: when on a decoded bench row and pasted text contains `\n`, `\r`, or `\t`, stops/prevents default single-line paste and opens `BenchPasteModal` seeded with `event.text` (defaulting to `"hex"` when `#v2_inp_hex` held focus else `"phys"`)
-examples: (T-32) `Paste("10\t20\n30\t40")` on `CAL_IGN_MAP` -> opens `BenchPasteModal` seeded with `2x2` matrix
+func: when on a decoded bench row and bracketed paste text on `#patch_sheet_body` contains `\n`, `\r`, or `\t`, stops/prevents default and opens `BenchPasteModal` seeded with `event.text`
+examples: (T-32) `Paste("10\t20\n30\t40")` on `#patch_sheet_body` -> opens `BenchPasteModal` seeded with `2x2` matrix
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
 ArrayBenchSheet._on_bulk_paste_dismissed
 req: R-PE-V2.41
-in: str row_name; BenchPastePlan | None plan
+in: str row_name; int open_gen; int open_pages; Definition open_def; BenchValues open_values; BenchPastePlan | None plan
 out: None
-func: callback when `BenchPasteModal` closes: if `plan is None or not plan.ok`, leaves `state.edit` unchanged; otherwise re-verifies row and `state.values`, applies `apply_2d_paste(...)`, calls `_edit_changed(row_name, state, new)` (queuing live preview), and returns focus to `#patch_sheet_body` with `state.focus=True`
-examples: (T-33) valid `3x2` `BenchPastePlan` -> updates 6 cells on `CAL_IGN_MAP`; single `u` restores pre-paste state
+func: guards `self.is_attached and self.is_mounted`; if `plan is None or not plan.ok`, leaves `state.edit` unchanged; verifies `(self.generation, self._pages, row.definition, state.values)` still match snapshot and `state.job != "decode"` (refusing with honest status and 0 mutations on TOCTOU drift); applies `apply_2d_paste(...)`, sets `focus=True`, calls `_edit_changed(row_name, state, new)`, and focuses `#patch_sheet_body`
+examples: (T-33) valid `3x2` `BenchPastePlan` -> updates 6 cells on `CAL_IGN_MAP`; single `u` restores pre-paste state; stale generation bump -> refused with 0 mutations
 module: s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
 
 ## Edges
 
 parse_2d_paste ──▶ _parse_paste_matrix
 when: parser splits and validates rectangular paste text
+parse_2d_paste ──▶ _scalar_paste_def
+when: parser constructs canonical 1-element definition for hex decoding
 parse_2d_paste ──▶ _decode_hex_paste_cell
 when: parser decodes hex bytes or words through canonical a2l_definition
 BenchPasteModal.on_mount ──▶ BenchPasteModal._refresh_plan
@@ -225,15 +274,33 @@ BenchPasteModal.on_button_pressed ──▶ BenchPasteModal.action_confirm_paste
 when: operator clicks Insert button
 BenchPasteModal.on_button_pressed ──▶ BenchPasteModal.action_cancel_paste
 when: operator clicks Cancel button
+ArrayBenchSheet.on_mount ──▶ ArrayBenchSheet._make_input_paste_hook
+when: sheet mounts and wires OsClipboardInput _take_paste hooks
+ArrayBenchSheet._make_input_paste_hook ──▶ ArrayBenchSheet._open_paste_modal
+when: multi-line or tabbed paste arrives in any bench base input
+ArrayBenchSheet.on_descendant_blur ──▶ ArrayBenchSheet._end_inline_edit
+when: focus leaves inline op input via Tab, base jump, or click
+ArrayBenchSheet.action_edit ──▶ ArrayBenchSheet._end_inline_edit
+when: explicit Enter focuses op input preserving R-PE-BENCH.51
 ArrayBenchSheet.on_key ──▶ ArrayBenchSheet._start_inline_edit
 when: operator types digit, sign, or decimal in active bench focus
 ArrayBenchSheet.on_key ──▶ ArrayBenchSheet._commit_inline_step
 when: operator presses arrow or shift-arrow during inline cell edit
+ArrayBenchSheet._commit_inline_step ──▶ ArrayBenchSheet._end_inline_edit
+when: inline commit succeeds before stepping cursor
+ArrayBenchSheet._on_formula_escape ──▶ ArrayBenchSheet._end_inline_edit
+when: Escape cancels inline edit
+ArrayBenchSheet.on_array_bench_sheet_bench_apply_requested ──▶ ArrayBenchSheet._end_inline_edit
+when: inline Enter commits cell back to bench body
 ArrayBenchSheet.action_open_bulk_paste ──▶ ArrayBenchSheet._open_paste_modal
 when: operator presses Alt+B on bench row
+ArrayBenchSheet.action_paste_clipboard ──▶ ArrayBenchSheet._open_paste_modal
+when: Ctrl+V on bench body reads multi-line or tabbed clipboard text
 ArrayBenchSheet.on_paste ──▶ ArrayBenchSheet._open_paste_modal
-when: multi-line or tabbed paste arrives on bench row
+when: multi-line or tabbed bracketed paste arrives on bench body
+ArrayBenchSheet._open_paste_modal ──▶ ArrayBenchSheet._end_inline_edit
+when: opening modal cleanly terminates any active inline edit
 ArrayBenchSheet._open_paste_modal ──▶ BenchPasteModal.compose
 when: sheet pushes 2D bulk paste modal onto app screen stack
 ArrayBenchSheet._on_bulk_paste_dismissed ──▶ apply_2d_paste
-when: modal confirms valid BenchPastePlan
+when: modal confirms valid BenchPastePlan with matching context snapshot
