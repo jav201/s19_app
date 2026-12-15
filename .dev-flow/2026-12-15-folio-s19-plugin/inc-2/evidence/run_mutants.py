@@ -117,15 +117,15 @@ ANCHORS = [  # (requirement id[/n], file under PACKAGE, text to replace, replace
     (
         "R-FPLG-041",
         "s19_app/folio_plugin/dossier.py",
-        "        return suffix.lower() in _SUPPORTED_EXTENSIONS_SET",
-        "        return suffix in _SUPPORTED_EXTENSIONS_SET",
+        "        return suffix_str.lower() in _SUPPORTED_EXTENSIONS_SET",
+        "        return suffix_str in _SUPPORTED_EXTENSIONS_SET",
     ),
     (
         "R-FPLG-042",
         "s19_app/folio_plugin/dossier.py",
-        "    if not isinstance(path, Path):\n"
+        "    if not issubclass(type(path), Path):\n"
         "        return False",
-        "    if not isinstance(path, Path):\n"
+        "    if not issubclass(type(path), Path):\n"
         "        raise TypeError(\"expected Path\")",
     ),
     (

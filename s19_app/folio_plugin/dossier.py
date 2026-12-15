@@ -611,11 +611,12 @@ def _append_head_sample_rows(
         else:
             prefix = ""
 
-        hex_part = " ".join(f"{val & 0xFF:02X}" for _addr, val in chunk)
+        masked = [val & 0xFF for _addr, val in chunk]
+        hex_part = " ".join(f"{b:02X}" for b in masked)
         if len(chunk) < bytes_per_row:
             hex_part = hex_part.ljust(hex_col_width)
         ascii_part = "".join(
-            chr(val) if 0x20 <= val <= 0x7E else "." for _addr, val in chunk
+            chr(b) if 0x20 <= b <= 0x7E else "." for b in masked
         )
 
         row = Text(no_wrap=True)
@@ -671,16 +672,19 @@ def is_supported_image_path(path: object) -> bool:
         >>> is_supported_image_path("ecu.s19")
         False
     """
-    if not isinstance(path, Path):
+    if not issubclass(type(path), Path):
         return False
     try:
         raw = os.fspath(path)
-        if not isinstance(raw, str) or "\x00" in raw:
+        if not issubclass(type(raw), str) or "\x00" in str.__str__(raw):
             return False
         suffix = path.suffix
-        if not isinstance(suffix, str) or not suffix:
+        if not issubclass(type(suffix), str):
             return False
-        return suffix.lower() in _SUPPORTED_EXTENSIONS_SET
+        suffix_str = str.__str__(suffix)
+        if not suffix_str:
+            return False
+        return suffix_str.lower() in _SUPPORTED_EXTENSIONS_SET
     except Exception:
         return False
 
@@ -727,13 +731,13 @@ def resolve_palette(pal: Mapping[str, str] | None = None) -> Mapping[str, str]:
         ('#1122AA', True, 12)
     """
     resolved: dict[str, str] = dict(DEFAULT_PALETTE)
-    if isinstance(pal, Mapping):
+    if issubclass(type(pal), Mapping):
         for key in PALETTE_KEYS:
             try:
                 raw_val = pal.get(key)
             except Exception:
                 continue
-            if isinstance(raw_val, str):
+            if issubclass(type(raw_val), str):
                 plain = str.__str__(raw_val)
                 if _HEX_COLOR_RE.fullmatch(plain) is not None:
                     resolved[key] = plain.upper()
@@ -1048,9 +1052,10 @@ def render_dossier_for_path(
 
     try:
         raw_name = path.name
+        name_text = str.__str__(raw_name) if issubclass(type(raw_name), str) else str(raw_name)
     except Exception:
-        raw_name = ""
-    safe_name = sanitize_query_label(str(raw_name), max_len=effective_width * 2)
+        name_text = ""
+    safe_name = sanitize_query_label(name_text, max_len=effective_width * 2)
 
     error_text = res_error or "Cannot load image"
     if error_text.startswith(_OVERSIZE_ERROR_PREFIX):

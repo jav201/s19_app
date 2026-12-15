@@ -1,0 +1,43 @@
+mutant-run: 14 mutant(s)
+R-FPLG-032: KILLED
+    1 failed, 100 passed in 0.62s
+
+R-FPLG-033: KILLED
+    2 failed, 99 passed in 0.78s
+
+R-FPLG-034: KILLED
+    1 failed, 100 passed in 0.64s
+
+R-FPLG-035: KILLED
+    1 failed, 100 passed in 0.61s
+
+R-FPLG-036: KILLED
+    1 failed, 100 passed in 0.63s
+
+R-FPLG-037: KILLED
+    4 failed, 97 passed in 0.68s
+
+R-FPLG-038: KILLED
+    1 failed, 100 passed in 0.62s
+
+R-FPLG-039: KILLED
+    1 failed, 100 passed in 0.63s
+
+R-FPLG-040: KILLED
+    2 failed, 99 passed in 1.03s
+
+R-FPLG-041: KILLED
+    AssertionError: Filesystem I/O is forbidden during lexical matches()
+
+R-FPLG-042: KILLED
+    AssertionError: Disk I/O must not occur for non-Path input
+
+R-FPLG-043: KILLED
+    AssertionError: Disk I/O must not occur for non-Path input
+
+R-FPLG-044: KILLED
+    1 failed, 100 passed in 0.93s
+
+R-FPLG-045: KILLED
+    2 failed, 99 passed in 0.93s
+

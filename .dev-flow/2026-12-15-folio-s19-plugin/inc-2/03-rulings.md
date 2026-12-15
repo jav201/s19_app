@@ -10,6 +10,11 @@ Independent E3 design and security review of `s19_app` batch `.dev-flow/2026-12-
 | F-4 | E3 | MAJOR | fixed | `01-requirements.md` `R-FPLG-038`; `interfaces.md` `render_dossier_for_path`; `graph.md` `render_dossier_for_path` |
 | F-5 | E3 | MAJOR | fixed | `01-requirements.md` `R-FPLG-041`, `R-FPLG-042`, `R-FPLG-043`; `interfaces.md` `S19FolioPlugin.matches`, `render_dossier_for_path`; `graph.md` `S19FolioPlugin.matches`, `render_dossier_for_path` |
 | F-6 | E3 | MINOR | fixed | `interfaces.md` Constants, Public API Signatures, Standing Law Constraints; `graph.md` Edges |
+| F-7 | E5 | MAJOR | fixed | `tests/test_folio_plugin_dossier.py` (`R-FPLG-034/1`, `036/1`, `036/2`, `036/5`, `039/1`) |
+| F-8 | E5 | MINOR | fixed | `s19_app/folio_plugin/dossier.py` `_append_head_sample_rows` |
+| F-9 | E5 | MINOR | fixed | `s19_app/folio_plugin/dossier.py` `is_supported_image_path`, `resolve_palette`, `render_dossier_for_path` |
+| F-10 | E5 | MINOR | fixed | `tests/test_folio_plugin_dossier.py` scoped `monkeypatch.context()` I/O traps |
+| F-11 | E5 | MINOR | deferred | `s19_app/folio_plugin/dossier.py` private helper docstring polish |
 
 ## E3 findings
 

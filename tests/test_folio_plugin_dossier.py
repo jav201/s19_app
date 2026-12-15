@@ -606,6 +606,8 @@ def test_r_fplg_034_segments_limit_and_overflow_indicator(tmp_path: Path) -> Non
     plain_default = doc_default.plain.upper()
     for idx in range(6):
         assert f"{snap.segments[idx].start:08X}" in plain_default
+        assert f"{snap.segments[idx].end - 1:08X}" in plain_default
+    assert "64 B" in doc_default.plain
     assert f"{snap.segments[6].start:08X}" not in plain_default
     assert re.search(r"\+3\s+more", doc_default.plain, re.IGNORECASE), (
         f"Expected '+3 more' overflow cue:\n{doc_default.plain}"
@@ -849,9 +851,10 @@ def test_r_fplg_036_exact_int_knob_validation_rejects_bool_negative_str_none(tmp
         doc = dossier.render_compact_dossier(snap_ascii, width=60, max_lines=bad_lines, pal=DARK_CUSTOM_PALETTE)
         lines = _assert_dossier_invariants(doc, effective_width=60, max_lines=dossier.MAX_DOSSIER_LINES)
         assert len(lines) > 2, f"Expected bool/str/None max_lines={bad_lines!r} to fall back to 40, got {len(lines)}"
-    # Negative max_lines must not raise or trigger negative slicing.
+    # Negative max_lines must clamp to 1 line and never negative-slice.
     doc_neg_lines = dossier.render_compact_dossier(snap_ascii, width=60, max_lines=-5, pal=DARK_CUSTOM_PALETTE)
-    _assert_dossier_invariants(doc_neg_lines, effective_width=60, max_lines=dossier.MAX_DOSSIER_LINES)
+    neg_lines = _assert_dossier_invariants(doc_neg_lines, effective_width=60, max_lines=1)
+    assert len(neg_lines) == 1, f"Expected max_lines=-5 to clamp to 1 line, got {len(neg_lines)}"
 
     # max_segments: bool (True==1, False==0), str, None rejected -> fallback 6 segments (indices 0..5).
     for bad_segs in (True, False, "0", None):
@@ -861,11 +864,12 @@ def test_r_fplg_036_exact_int_knob_validation_rejects_bool_negative_str_none(tmp
         assert f"{snap_segs.segments[2].start:08X}" in plain_u, (
             f"max_segments={bad_segs!r} was not rejected to default=6:\n{doc.plain}"
         )
-    # Negative max_segments must not negative-slice (9[:-5] == 4 segments).
+    # Negative max_segments must clamp to 0 (omit segments section, never negative-slice).
     doc_neg_segs = dossier.render_compact_dossier(snap_segs, width=72, max_segments=-5, pal=DARK_CUSTOM_PALETTE)
     _assert_dossier_invariants(doc_neg_segs, effective_width=72)
-    shown_segs = sum(1 for seg in snap_segs.segments if f"{seg.start:08X}" in doc_neg_segs.plain.upper())
-    assert shown_segs != 4, f"Negative max_segments=-5 sliced list instead of clamping/rejecting:\n{doc_neg_segs.plain}"
+    assert "Segments" not in doc_neg_segs.plain
+    shown_inner = sum(1 for seg in snap_segs.segments[1:] if f"{seg.start:08X}" in doc_neg_segs.plain.upper())
+    assert shown_inner == 0, f"Negative max_segments=-5 must clamp to 0 segments:\n{doc_neg_segs.plain}"
 
     # max_ascii: bool (True==1, False==0), str, None rejected -> fallback 4 strings.
     top_ascii = _engine_mod().extract_top_ascii(snap_ascii, limit=6)
@@ -875,10 +879,11 @@ def test_r_fplg_036_exact_int_knob_validation_rejects_bool_negative_str_none(tmp
         assert top_ascii[2].text in doc.plain, (
             f"max_ascii={bad_ascii!r} was not rejected to default=4:\n{doc.plain}"
         )
-    # Negative max_ascii=-1 must not negative-slice 6 strings to 5.
+    # Negative max_ascii=-1 must clamp to 0 (omit Top ASCII section).
     doc_neg_ascii = dossier.render_compact_dossier(snap_ascii, width=76, max_ascii=-1, pal=DARK_CUSTOM_PALETTE)
     _assert_dossier_invariants(doc_neg_ascii, effective_width=76)
-    assert top_ascii[4].text not in doc_neg_ascii.plain
+    assert "Top ASCII" not in doc_neg_ascii.plain
+    assert all(item.text not in doc_neg_ascii.plain for item in top_ascii)
 
     # max_head_bytes: bool (True==1, False==0), str, None rejected -> fallback 16 bytes (all 4 chunks).
     for bad_head in (True, False, "0", None):
@@ -887,10 +892,11 @@ def test_r_fplg_036_exact_int_knob_validation_rejects_bool_negative_str_none(tmp
         assert "QRT" in doc.plain, f"max_head_bytes={bad_head!r} was not rejected to default=16:\n{doc.plain}"
     doc_neg_head = dossier.render_compact_dossier(snap_ascii, width=76, max_head_bytes=-2, pal=DARK_CUSTOM_PALETTE)
     _assert_dossier_invariants(doc_neg_head, effective_width=76)
+    assert "Head Sample" not in doc_neg_head.plain
 
 
 def test_r_fplg_036_display_cell_width_bounds_wide_cjk_chars(tmp_path: Path) -> None:
-    """R-FPLG-036/2: wide CJK characters (固件) stay within display-cell width."""
+    """R-FPLG-036/2: wide CJK characters (固件) in error samples and filenames stay within display-cell width."""
     dossier = _dossier_mod()
     base = _load_snapshot(_write_clean_s19(tmp_path / "cjk.s19"))
     cjk_name = "固件" * 16 + ".s19"
@@ -905,6 +911,11 @@ def test_r_fplg_036_display_cell_width_bounds_wide_cjk_chars(tmp_path: Path) -> 
         doc = dossier.render_compact_dossier(snap, width=requested, pal=DARK_CUSTOM_PALETTE)
         lines = _assert_dossier_invariants(doc, effective_width=expected)
         assert any("固件" in ln for ln in lines), f"Expected CJK text to appear (truncated, not dropped):\n{doc.plain}"
+        # Also verify wide CJK filename through render_dossier_for_path (error/oversize notice).
+        doc_path = dossier.render_dossier_for_path(tmp_path / cjk_name, width=requested, pal=DARK_CUSTOM_PALETTE)
+        assert doc_path is not None
+        path_lines = _assert_dossier_invariants(doc_path, effective_width=expected)
+        assert any("固件" in ln for ln in path_lines), f"Expected CJK filename in notice:\n{doc_path.plain}"
 
 
 def test_r_fplg_036_no_wrap_true_and_no_right_padding(tmp_path: Path) -> None:
@@ -966,8 +977,8 @@ def test_r_fplg_036_segment_cap_and_zero_style_link_or_meta(tmp_path: Path) -> N
 
     doc = dossier.render_compact_dossier(snap, width=80, pal=DARK_CUSTOM_PALETTE)
     _assert_dossier_invariants(doc, effective_width=80, max_segments_per_line=256)
-    # Brackets should remain literal rather than being stripped as Rich markup.
-    assert "[link=https://evil.test]SAMPLE_TAG[/]" in doc.plain or "SAMPLE_TAG" in doc.plain
+    # Brackets must remain literal rather than being parsed/stripped as Rich markup.
+    assert "[link=https://evil.test]SAMPLE_TAG[/]" in doc.plain
 
 
 def test_r_fplg_036_host_palette_colors_applied_dark_and_light_ledger(tmp_path: Path) -> None:
@@ -1146,27 +1157,29 @@ def test_r_fplg_038_single_loader_zero_direct_stat_or_lstat(
     def forbid_io(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("Direct filesystem stat/lstat/open outside load_image_snapshot is forbidden")
 
-    monkeypatch.setattr(eng, "load_image_snapshot", spy_loader)
-    if hasattr(dossier, "load_image_snapshot"):
-        monkeypatch.setattr(dossier, "load_image_snapshot", spy_loader)
-    monkeypatch.setattr(os, "stat", forbid_io)
-    monkeypatch.setattr(os, "lstat", forbid_io)
-    monkeypatch.setattr(Path, "stat", forbid_io)
-    monkeypatch.setattr(Path, "lstat", forbid_io)
-    monkeypatch.setattr(builtins, "open", forbid_io)
+    with monkeypatch.context() as mp:
+        mp.setattr(eng, "load_image_snapshot", spy_loader)
+        if hasattr(dossier, "load_image_snapshot"):
+            mp.setattr(dossier, "load_image_snapshot", spy_loader)
+        mp.setattr(os, "stat", forbid_io)
+        mp.setattr(os, "lstat", forbid_io)
+        mp.setattr(Path, "stat", forbid_io)
+        mp.setattr(Path, "lstat", forbid_io)
+        mp.setattr(builtins, "open", forbid_io)
 
-    doc = dossier.render_dossier_for_path(sample_path, width=64, pal=DARK_CUSTOM_PALETTE)
+        doc = dossier.render_dossier_for_path(sample_path, width=64, pal=DARK_CUSTOM_PALETTE)
+        dossier.render_dossier_for_path(sample_path, width=64, max_file_bytes=4096)
+        dossier.render_dossier_for_path(sample_path, width=64, max_file_bytes=True)
+        dossier.render_dossier_for_path(sample_path, width=64, max_file_bytes=-1)
+
     assert doc is not None
     _assert_dossier_invariants(doc, effective_width=64)
-    assert calls == [(sample_path, dossier.MAX_DOSSIER_FILE_BYTES)]
-
-    # Custom positive max_file_bytes forwarded; invalid bool/negative falls back to default cap.
-    dossier.render_dossier_for_path(sample_path, width=64, max_file_bytes=4096)
-    dossier.render_dossier_for_path(sample_path, width=64, max_file_bytes=True)
-    dossier.render_dossier_for_path(sample_path, width=64, max_file_bytes=-1)
-    assert calls[1] == (sample_path, 4096)
-    assert calls[2] == (sample_path, dossier.MAX_DOSSIER_FILE_BYTES)
-    assert calls[3] == (sample_path, dossier.MAX_DOSSIER_FILE_BYTES)
+    assert calls == [
+        (sample_path, dossier.MAX_DOSSIER_FILE_BYTES),
+        (sample_path, 4096),
+        (sample_path, dossier.MAX_DOSSIER_FILE_BYTES),
+        (sample_path, dossier.MAX_DOSSIER_FILE_BYTES),
+    ]
 
 
 # ===========================================================================
@@ -1175,21 +1188,27 @@ def test_r_fplg_038_single_loader_zero_direct_stat_or_lstat(
 
 
 def test_r_fplg_039_hostile_filename_sanitized(tmp_path: Path) -> None:
-    """R-FPLG-039/1: hostile filename with CSI/OSC-52/C0/C1/bidi is stripped clean."""
+    """R-FPLG-039/1: hostile filename with CSI/OSC-52/C0/C1/bidi is stripped clean on load-error and oversize notices."""
     dossier = _dossier_mod()
-    base = _load_snapshot(_write_clean_s19(tmp_path / "base_san.s19"))
     hostile_name = "\x1b[31mRED\x1b[0m\x1b]52;c;ZGF0YQ==\x07\x07\x08\x9b2J\u202eSPOOF.s19"
-    snap = dataclasses.replace(base, path=tmp_path / hostile_name)
 
-    doc_loaded = dossier.render_compact_dossier(snap, width=80, pal=DARK_CUSTOM_PALETTE)
-    _assert_dossier_invariants(doc_loaded, effective_width=80)
-    _assert_no_terminal_hazards(doc_loaded.plain)
-
-    # Also verify load-error path sanitizes hostile missing filename.
+    # Load-error path sanitizes hostile missing filename and preserves visible stem.
     doc_err = dossier.render_dossier_for_path(tmp_path / hostile_name, width=80, pal=DARK_CUSTOM_PALETTE)
     assert doc_err is not None
     _assert_dossier_invariants(doc_err, effective_width=80)
     _assert_no_terminal_hazards(doc_err.plain)
+    assert "REDSPOOF.s19" in doc_err.plain
+
+    # Oversize notice path also sanitizes hostile filename on real oversized file (POSIX) or via small cap.
+    if os.name != "nt":
+        real_hostile = _write_clean_s19(tmp_path / hostile_name)
+        doc_over = dossier.render_dossier_for_path(
+            real_hostile, width=80, pal=DARK_CUSTOM_PALETTE, max_file_bytes=16
+        )
+        assert doc_over is not None
+        _assert_dossier_invariants(doc_over, effective_width=80)
+        _assert_no_terminal_hazards(doc_over.plain)
+        assert "REDSPOOF.s19" in doc_over.plain
 
 
 def test_r_fplg_039_hostile_error_samples_sanitized(tmp_path: Path) -> None:
@@ -1356,19 +1375,22 @@ def test_r_fplg_041_matches_zero_filesystem_io(monkeypatch: pytest.MonkeyPatch) 
     def forbid_io(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("Filesystem I/O is forbidden during lexical matches()")
 
-    monkeypatch.setattr(os, "stat", forbid_io)
-    monkeypatch.setattr(os, "lstat", forbid_io)
-    monkeypatch.setattr(Path, "stat", forbid_io)
-    monkeypatch.setattr(Path, "lstat", forbid_io)
-    monkeypatch.setattr(builtins, "open", forbid_io)
+    results: list[tuple[bool, bool]] = []
+    with monkeypatch.context() as mp:
+        mp.setattr(os, "stat", forbid_io)
+        mp.setattr(os, "lstat", forbid_io)
+        mp.setattr(Path, "stat", forbid_io)
+        mp.setattr(Path, "lstat", forbid_io)
+        mp.setattr(builtins, "open", forbid_io)
 
-    for ext in EXPECTED_EXTENSIONS:
-        for variant in (ext.lower(), ext.upper()):
-            p = Path(f"ghost/ecu{variant}")
-            r1 = plugin.matches(p)
-            r2 = dossier.is_supported_image_path(p)
-            assert type(r1) is bool and r1 is True
-            assert type(r2) is bool and r2 is True
+        for ext in EXPECTED_EXTENSIONS:
+            for variant in (ext.lower(), ext.upper()):
+                p = Path(f"ghost/ecu{variant}")
+                results.append((plugin.matches(p), dossier.is_supported_image_path(p)))
+
+    for r1, r2 in results:
+        assert type(r1) is bool and r1 is True
+        assert type(r2) is bool and r2 is True
 
 
 # ===========================================================================
@@ -1489,12 +1511,15 @@ def test_r_fplg_043_non_path_returns_none_without_io(
     def forbid_io(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("Disk I/O must not occur for non-Path input")
 
-    monkeypatch.setattr(os, "stat", forbid_io)
-    monkeypatch.setattr(os, "lstat", forbid_io)
-    monkeypatch.setattr(builtins, "open", forbid_io)
+    with monkeypatch.context() as mp:
+        mp.setattr(os, "stat", forbid_io)
+        mp.setattr(os, "lstat", forbid_io)
+        mp.setattr(builtins, "open", forbid_io)
+        r1 = plugin.render_dossier(bad_input, 60, {})
+        r2 = dossier.render_dossier_for_path(bad_input, 60, {})
 
-    assert plugin.render_dossier(bad_input, 60, {}) is None
-    assert dossier.render_dossier_for_path(bad_input, 60, {}) is None
+    assert r1 is None
+    assert r2 is None
 
 
 def test_r_fplg_043_embedded_nul_returns_none_without_io(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1506,12 +1531,15 @@ def test_r_fplg_043_embedded_nul_returns_none_without_io(monkeypatch: pytest.Mon
     def forbid_io(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("Disk I/O must not occur for embedded-NUL path")
 
-    monkeypatch.setattr(os, "stat", forbid_io)
-    monkeypatch.setattr(os, "lstat", forbid_io)
-    monkeypatch.setattr(builtins, "open", forbid_io)
+    with monkeypatch.context() as mp:
+        mp.setattr(os, "stat", forbid_io)
+        mp.setattr(os, "lstat", forbid_io)
+        mp.setattr(builtins, "open", forbid_io)
+        r1 = plugin.render_dossier(nul_path, 60, {})
+        r2 = dossier.render_dossier_for_path(nul_path, 60, {})
 
-    assert plugin.render_dossier(nul_path, 60, {}) is None
-    assert dossier.render_dossier_for_path(nul_path, 60, {}) is None
+    assert r1 is None
+    assert r2 is None
 
 
 def test_r_fplg_043_empty_suffix_returns_none_without_io(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1523,12 +1551,15 @@ def test_r_fplg_043_empty_suffix_returns_none_without_io(monkeypatch: pytest.Mon
     def forbid_io(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("Disk I/O must not occur for empty-suffix path")
 
-    monkeypatch.setattr(os, "stat", forbid_io)
-    monkeypatch.setattr(os, "lstat", forbid_io)
-    monkeypatch.setattr(builtins, "open", forbid_io)
+    with monkeypatch.context() as mp:
+        mp.setattr(os, "stat", forbid_io)
+        mp.setattr(os, "lstat", forbid_io)
+        mp.setattr(builtins, "open", forbid_io)
+        r1 = plugin.render_dossier(dot_path, 60, {})
+        r2 = dossier.render_dossier_for_path(dot_path, 60, {})
 
-    assert plugin.render_dossier(dot_path, 60, {}) is None
-    assert dossier.render_dossier_for_path(dot_path, 60, {}) is None
+    assert r1 is None
+    assert r2 is None
 
 
 def test_r_fplg_043_unsupported_bin_returns_none_without_io_or_mutation(
@@ -1545,18 +1576,21 @@ def test_r_fplg_043_unsupported_bin_returns_none_without_io_or_mutation(
     def forbid(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("Loader/disk I/O must not be invoked for unsupported .bin")
 
-    monkeypatch.setattr(eng, "load_image_snapshot", forbid)
-    if hasattr(dossier, "load_image_snapshot"):
-        monkeypatch.setattr(dossier, "load_image_snapshot", forbid)
-    monkeypatch.setattr(os, "stat", forbid)
-    monkeypatch.setattr(os, "lstat", forbid)
-    monkeypatch.setattr(builtins, "open", forbid)
-
     caller_pal = {"accent": "#aabbcc"}
     caller_before = dict(caller_pal)
 
-    assert plugin.render_dossier(bin_file, 60, caller_pal) is None
-    assert dossier.render_dossier_for_path(bin_file, 60, caller_pal) is None
+    with monkeypatch.context() as mp:
+        mp.setattr(eng, "load_image_snapshot", forbid)
+        if hasattr(dossier, "load_image_snapshot"):
+            mp.setattr(dossier, "load_image_snapshot", forbid)
+        mp.setattr(os, "stat", forbid)
+        mp.setattr(os, "lstat", forbid)
+        mp.setattr(builtins, "open", forbid)
+        r1 = plugin.render_dossier(bin_file, 60, caller_pal)
+        r2 = dossier.render_dossier_for_path(bin_file, 60, caller_pal)
+
+    assert r1 is None
+    assert r2 is None
     assert caller_pal == caller_before
 
 
