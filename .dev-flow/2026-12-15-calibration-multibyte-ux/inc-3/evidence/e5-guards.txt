@@ -18,3 +18,14 @@ bringing up nodes...
 ........................................................................ [ 98%]
 .....                                                                    [100%]
 365 passed in 203.42s (0:03:23)
+=== post-E5-fix verification ===
+compileall: PASS
+tui_lint: 0 error(s), 0 warning(s) · files 4 · rules 18: inspected 9 · none present 9 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-COL-01, TUI-COL-02, TUI-COL-03, TUI-CSS-03, TUI-CSS-05, TUI-PY-01, TUI-PY-04, TUI-PY-05, TUI-PY-08
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 36%]
+........................................................................ [ 72%]
+.......................................................                  [100%]
+199 passed in 99.22s (0:01:39)

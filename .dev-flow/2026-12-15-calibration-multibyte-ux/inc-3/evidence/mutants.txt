@@ -1,19 +1,19 @@
 mutant-run: 6 mutant(s)
 R-PE-V2.30: KILLED
-    1 failed in 0.11s
+    1 failed in 0.06s
 
 R-PE-V2.31: KILLED
-    1 failed in 0.07s
+    1 failed in 0.05s
 
 R-PE-V2.32: KILLED
-    1 failed in 9.67s
+    1 failed in 6.69s
 
 R-PE-V2.33: KILLED
-    1 failed in 9.27s
+    1 failed in 5.48s
 
 R-PE-V2.34: KILLED
-    1 failed in 12.62s
+    1 failed in 13.16s
 
 R-PE-V2.35: KILLED
-    1 failed in 16.15s
+    1 failed in 4.73s
 

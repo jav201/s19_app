@@ -5,103 +5,101 @@ rootdir: ~/Github/_parallel/s19-cal-multibyte-ux
 configfile: pyproject.toml
 plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
 created: 6/6 workers
-6 workers [47 items]
+6 workers [46 items]
 
 scheduling tests via LoadScheduling
 
-tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[88] 
-tests/test_patch_four_base.py::test_r_pe_v2_4_bidirectional_dec_hex_utf_transcoding 
-tests/test_b99_staging.py::test_at_b99_05_save_project_after_same_name_save_back 
-tests/test_patch_four_base.py::test_r_pe_v2_6_s19_memory_context_was_vs_now_and_unmapped 
-tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[64] 
-tests/test_patch_four_base.py::test_r_pe_v2_2_ascii_text_four_base_and_nul_padding 
-[gw1] [  2%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_2_ascii_text_four_base_and_nul_padding 
-tests/test_patch_four_base.py::test_r_pe_v2_3_bench_curve_and_column_dir_map_cursor_cell 
-[gw4] [  4%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[64] 
-[gw1] [  6%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_3_bench_curve_and_column_dir_map_cursor_cell 
-[gw3] [  8%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_6_s19_memory_context_was_vs_now_and_unmapped 
-[gw2] [ 10%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_4_bidirectional_dec_hex_utf_transcoding 
-tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[52] 
-tests/test_patch_four_base.py::test_r_pe_v2_5_fail_closed_hostile_and_out_of_bounds_inputs 
-tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[130] 
-tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[76] 
-[gw5] [ 12%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[88] 
-[gw2] [ 14%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_5_fail_closed_hostile_and_out_of_bounds_inputs 
-[gw4] [ 17%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[76] 
-[gw1] [ 19%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[130] 
-[gw3] [ 21%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[52] 
-tests/test_patch_four_base.py::test_r_pe_v2_15_canonical_transcoding_rat_func_tab_bitmask_float_linear 
-tests/test_patch_four_base.py::test_r_pe_v2_8_pure_c7_isolation_and_zero_raw_hex_literals 
 tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[104] 
+tests/test_patch_four_base.py::test_r_pe_v2_1_scalar_enum_and_bitmask_four_base_pair 
+tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[76] 
+tests/test_patch_four_base.py::test_r_pe_v2_3_bench_curve_and_column_dir_map_cursor_cell 
+tests/test_patch_four_base.py::test_r_pe_v2_5_fail_closed_hostile_and_out_of_bounds_inputs 
+tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[52] 
+[gw5] [  2%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[104] 
+tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[130] 
+[gw5] [  4%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[130] 
+tests/test_patch_four_base.py::test_r_pe_v2_8_pure_c7_isolation_and_zero_raw_hex_literals 
+[gw0] [  6%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_1_scalar_enum_and_bitmask_four_base_pair 
+[gw2] [  8%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_5_fail_closed_hostile_and_out_of_bounds_inputs 
+[gw1] [ 10%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_3_bench_curve_and_column_dir_map_cursor_cell 
+tests/test_patch_four_base.py::test_r_pe_v2_2_ascii_text_four_base_and_nul_padding 
+tests/test_patch_four_base.py::test_r_pe_v2_6_s19_memory_context_was_vs_now_and_unmapped 
+[gw3] [ 13%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[52] 
+[gw4] [ 15%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[76] 
+tests/test_patch_four_base.py::test_r_pe_v2_4_bidirectional_dec_hex_utf_transcoding 
+[gw2] [ 17%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_6_s19_memory_context_was_vs_now_and_unmapped 
+tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[88] 
+[gw0] [ 19%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_2_ascii_text_four_base_and_nul_padding 
+tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[64] 
 tests/test_patch_four_base.py::test_r_pe_v2_16_logical_hex_word_vs_wire_bytes_le_and_be 
+[gw1] [ 21%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_4_bidirectional_dec_hex_utf_transcoding 
 tests/test_patch_four_base.py::test_r_pe_v2_17_snap_candidate_precision_non_integral_and_tab_nointp 
-[gw5] [ 23%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[104] 
-tests/test_patch_four_base.py::test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits 
-[gw2] [ 25%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_15_canonical_transcoding_rat_func_tab_bitmask_float_linear 
-[gw4] [ 27%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_16_logical_hex_word_vs_wire_bytes_le_and_be 
 tests/test_patch_four_base.py::test_r_pe_v2_18_fail_closed_hostile_inputs_and_bitmask_guard 
-[gw1] [ 29%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_17_snap_candidate_precision_non_integral_and_tab_nointp 
-[gw5] [ 31%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits 
+[gw4] [ 23%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[88] 
+[gw3] [ 26%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_7_v2_widths_header_rows_details_and_adaptive_limits[64] 
+tests/test_patch_four_base.py::test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits 
+tests/test_patch_four_base.py::test_r_pe_v2_19_bench_live_draft_updates_four_base_before_enter 
+[gw2] [ 28%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_16_logical_hex_word_vs_wire_bytes_le_and_be 
 tests/test_patch_four_base.py::test_r_pe_v2_22_c7_purity_and_zero_new_raw_hex_literals 
+[gw1] [ 30%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_18_fail_closed_hostile_inputs_and_bitmask_guard 
+[gw0] [ 32%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_17_snap_candidate_precision_non_integral_and_tab_nointp 
+[gw4] [ 34%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_19_bench_live_draft_updates_four_base_before_enter 
+[gw3] [ 36%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_20_interpolate_and_smooth_overlay_bench_edits 
 tests/test_patch_four_base.py::test_r_pe_v2_30_pure_raw_packer_kinds_endian_slices_and_purity 
 tests/test_patch_four_base.py::test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range 
-[gw2] [ 34%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_18_fail_closed_hostile_inputs_and_bitmask_guard 
 tests/test_patch_v2_workbench.py::test_r_pe_v2_9_split_workbench_zero_hscroll_and_slimmer_lands_in 
-[gw5] [ 36%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_12_fail_closed_invalid_base_input_and_revert_recovery 
-[gw4] [ 38%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_30_pure_raw_packer_kinds_endian_slices_and_purity 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_11_live_bidirectional_hex_dec_utf_sync_and_stage 
-[gw3] [ 40%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_8_pure_c7_isolation_and_zero_raw_hex_literals 
-tests/test_patch_four_base.py::test_r_pe_v2_19_bench_live_draft_updates_four_base_before_enter 
-[gw1] [ 42%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_22_c7_purity_and_zero_new_raw_hex_literals 
 tests/test_patch_v2_workbench.py::test_r_pe_v2_10_four_base_fields_was_lines_and_s19_memory_context 
-[gw3] [ 44%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_19_bench_live_draft_updates_four_base_before_enter 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_16_live_pane_shows_hex_endian_and_word 
-[gw3] [ 46%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_16_live_pane_shows_hex_endian_and_word 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_18_live_bounded_inputs_and_c17_snap_label 
-[gw4] [ 48%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_11_live_bidirectional_hex_dec_utf_sync_and_stage 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_15_live_rat_func_hex_stages_exact_bytes 
-[gw1] [ 51%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_10_four_base_fields_was_lines_and_s19_memory_context 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_17_live_alt_n_and_snap_button_scalar_and_bench 
-[gw5] [ 53%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_12_fail_closed_invalid_base_input_and_revert_recovery 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_14_window_help_covers_v2_controls_and_zero_raw_hex 
-[gw5] [ 55%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_14_window_help_covers_v2_controls_and_zero_raw_hex 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_23_direct_focus_landing_and_post_load_rehome 
-[gw3] [ 57%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_18_live_bounded_inputs_and_c17_snap_label 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_19_live_bench_typing_updates_memory_before_enter 
-[gw1] [ 59%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_17_live_alt_n_and_snap_button_scalar_and_bench 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_22_inline_was_zero_clip_at_118x34 
-[gw4] [ 61%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_15_live_rat_func_hex_stages_exact_bytes 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_21_base_jump_hotkeys_and_select_after_overwrite 
-[gw3] [ 63%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_19_live_bench_typing_updates_memory_before_enter 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w 
-[gw2] [ 65%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_9_split_workbench_zero_hscroll_and_slimmer_lands_in 
+[gw1] [ 39%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range 
 tests/test_patch_v2_workbench.py::test_r_pe_v2_13_bench_cursor_four_base_sync_tool_labels_and_focus 
-[gw2] [ 68%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_13_bench_cursor_four_base_sync_tool_labels_and_focus 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow 
-[gw4] [ 70%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_21_base_jump_hotkeys_and_select_after_overwrite 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_27_inspector_and_saveback_enter_submit 
-[gw1] [ 72%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_22_inline_was_zero_clip_at_118x34 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_26_j_scalar_real_key_budget_phys_and_hex 
-[gw5] [ 74%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_23_direct_focus_landing_and_post_load_rehome 
+[gw0] [ 41%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_30_pure_raw_packer_kinds_endian_slices_and_purity 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_12_fail_closed_invalid_base_input_and_revert_recovery 
+[gw5] [ 43%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_8_pure_c7_isolation_and_zero_raw_hex_literals 
+tests/test_patch_four_base.py::test_r_pe_v2_15_canonical_transcoding_rat_func_tab_bitmask_float_linear 
+[gw5] [ 45%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_15_canonical_transcoding_rat_func_tab_bitmask_float_linear 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_18_live_bounded_inputs_and_c17_snap_label 
+[gw2] [ 47%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_22_c7_purity_and_zero_new_raw_hex_literals 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_11_live_bidirectional_hex_dec_utf_sync_and_stage 
+[gw3] [ 50%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_10_four_base_fields_was_lines_and_s19_memory_context 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_15_live_rat_func_hex_stages_exact_bytes 
+[gw2] [ 52%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_11_live_bidirectional_hex_dec_utf_sync_and_stage 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_21_base_jump_hotkeys_and_select_after_overwrite 
+[gw1] [ 54%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_13_bench_cursor_four_base_sync_tool_labels_and_focus 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_16_live_pane_shows_hex_endian_and_word 
+[gw5] [ 56%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_18_live_bounded_inputs_and_c17_snap_label 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_19_live_bench_typing_updates_memory_before_enter 
+[gw0] [ 58%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_12_fail_closed_invalid_base_input_and_revert_recovery 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_17_live_alt_n_and_snap_button_scalar_and_bench 
+[gw1] [ 60%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_16_live_pane_shows_hex_endian_and_word 
 tests/test_patch_v2_workbench.py::test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints 
-[gw3] [ 76%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_28_lifecycle_stepper_state_machine_and_zero_hex 
-[gw4] [ 78%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_27_inspector_and_saveback_enter_submit 
+[gw3] [ 63%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_15_live_rat_func_hex_stages_exact_bytes 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_22_inline_was_zero_clip_at_118x34 
+[gw5] [ 65%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_19_live_bench_typing_updates_memory_before_enter 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w 
+[gw0] [ 67%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_17_live_alt_n_and_snap_button_scalar_and_bench 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_26_j_scalar_real_key_budget_phys_and_hex 
+[gw4] [ 69%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_9_split_workbench_zero_hscroll_and_slimmer_lands_in 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_14_window_help_covers_v2_controls_and_zero_raw_hex 
+[gw4] [ 71%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_14_window_help_covers_v2_controls_and_zero_raw_hex 
 tests/test_patch_v2_workbench.py::test_r_pe_v2_33_j_raw_real_key_budget_118x34_and_80x24 
-[gw2] [ 80%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow 
-tests/test_patch_v2_workbench.py::test_r_pe_v2_32_adaptive_top_target_activation_and_alt_t_e_r 
-[gw0] [ 82%] PASSED tests/test_b99_staging.py::test_at_b99_05_save_project_after_same_name_save_back 
-tests/test_patch_four_base.py::test_r_pe_v2_1_scalar_enum_and_bitmask_four_base_pair 
-[gw0] [ 85%] PASSED tests/test_patch_four_base.py::test_r_pe_v2_1_scalar_enum_and_bitmask_four_base_pair 
-[gw5] [ 87%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints 
+[gw2] [ 73%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_21_base_jump_hotkeys_and_select_after_overwrite 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_23_direct_focus_landing_and_post_load_rehome 
+[gw3] [ 76%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_22_inline_was_zero_clip_at_118x34 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_28_lifecycle_stepper_state_machine_and_zero_hex 
+[gw5] [ 78%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_25_apply_autofocus_write_and_fail_closed_alt_w 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow 
+[gw2] [ 80%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_23_direct_focus_landing_and_post_load_rehome 
 tests/test_patch_v2_workbench.py::test_r_pe_v2_35_raw_pane_fit_80x24_and_background_load_focus 
-[gw2] [ 89%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_32_adaptive_top_target_activation_and_alt_t_e_r 
-[gw3] [ 91%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_28_lifecycle_stepper_state_machine_and_zero_hex 
-[gw1] [ 93%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_26_j_scalar_real_key_budget_phys_and_hex 
+[gw1] [ 82%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_27_inspector_and_saveback_enter_submit 
+[gw0] [ 84%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_26_j_scalar_real_key_budget_phys_and_hex 
+tests/test_patch_v2_workbench.py::test_r_pe_v2_32_adaptive_top_target_activation_and_alt_t_e_r 
+[gw4] [ 86%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_33_j_raw_real_key_budget_118x34_and_80x24 
 tests/test_patch_v2_workbench.py::test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit 
-[gw4] [ 95%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_33_j_raw_real_key_budget_118x34_and_80x24 
-[gw1] [ 97%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit 
-[gw5] [100%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_35_raw_pane_fit_80x24_and_background_load_focus 
+[gw1] [ 89%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_27_inspector_and_saveback_enter_submit 
+[gw5] [ 91%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow 
+[gw3] [ 93%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_28_lifecycle_stepper_state_machine_and_zero_hex 
+[gw0] [ 95%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_32_adaptive_top_target_activation_and_alt_t_e_r 
+[gw2] [ 97%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_35_raw_pane_fit_80x24_and_background_load_focus 
+[gw4] [100%] PASSED tests/test_patch_v2_workbench.py::test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit 
 
-============================= 47 passed in 41.25s ==============================
+============================= 46 passed in 32.98s ==============================

@@ -8,7 +8,7 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, DataTable, Input, Label, Select, Static
 from ...insight_style import DGRAY, PURPLE
 from ...os_clipboard_input import OsClipboardInput
-from ...patch_raw_packer import format_raw_entry_reload
+from ...patch_raw_packer import DEFAULT_RAW_MAX_BYTES, format_raw_entry_reload
 from .layout import RawTargetPane
 from .shared import _Unset, _UNSET, CARD_NO_ENTRIES, BeforeAfterCard
 
@@ -229,14 +229,20 @@ class EntriesMixin:
     ) -> None:
         """Stage or update a packed raw target entry through the shipped ChangeService seam."""
         event.stop()
+        matching = sum(
+            1 for row in self._entry_rows if getattr(row, "address", None) == event.address
+        )
+        if matching > 1:
+            self.notify(
+                f"Multiple ledger entries share {event.address_text} — edit via Inspector or Edit JSON.",
+                severity="warning",
+                markup=False,
+            )
+            return
         self.query_one("#patch_entry_address_input", Input).value = event.address_text
         self.query_one("#patch_entry_value_input", Input).value = event.value_text
         self.query_one("#patch_entry_bytes_input", Input).value = event.bytes_text
-        exists = any(
-            getattr(row, "address", None) == event.address
-            for row in self._entry_rows
-        )
-        self.request_action("edit_entry" if exists else "add_entry")
+        self.request_action("edit_entry" if matching == 1 else "add_entry")
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
         """Enter on a ledger row reloads its address and bytes into visible RawTargetPane & Inspector."""
@@ -261,6 +267,12 @@ class EntriesMixin:
             self._raw_focus_armed = True
             self._sync_raw_target_mode()
             raw_panes.first(RawTargetPane).load_entry(address, encoded, focus=True)
+        if len(encoded) > DEFAULT_RAW_MAX_BYTES:
+            self.notify(
+                f"Entry exceeds {DEFAULT_RAW_MAX_BYTES} B raw packer cap — edit via Inspector or Edit JSON.",
+                severity="warning",
+                markup=False,
+            )
 
     def _render_before_after_card(self, index: Optional[int] = None) -> None:
         """Render the before→after strip for one entry index (LLR-080.3, D5).

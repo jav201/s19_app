@@ -1018,6 +1018,16 @@ def test_r_pe_v2_30_pure_raw_packer_kinds_endian_slices_and_purity():
     r_utf = prp.pack_raw_target("0x1000", " A1 ", "utf8", "little", mem)
     assert r_utf.ok and r_utf.bytes_hex == "20 41 31 20"
 
+    # Unaligned 16-byte row alignment & 2-row cross-boundary slice (F-13)
+    mem_ext = {0x1000 + i: i for i in range(32)}
+    r_unaligned = prp.pack_raw_target("0x1005", "AA BB", "raw", "little", mem_ext)
+    assert r_unaligned.ok and r_unaligned.was_slice.plain.startswith("0x1000 WAS ")
+    assert "0x1000 NOW " in r_unaligned.now_slice.plain and "AA BB" in r_unaligned.now_slice.plain
+    r_cross = prp.pack_raw_target("0x100E", "DE AD BE EF", "raw", "little", mem_ext)
+    assert r_cross.ok and len(r_cross.was_slice.plain.splitlines()) == 2
+    assert "0x1000 WAS " in r_cross.was_slice.plain and "0x1010 WAS " in r_cross.was_slice.plain
+    assert "DE AD" in r_cross.now_slice.plain and "BE EF" in r_cross.now_slice.plain
+
     # Reload helper
     assert prp.format_raw_entry_reload(0x1000, (0xDE, 0xAD, 0xBE, 0xEF)) == ("0x1000", "DE AD BE EF")
 
@@ -1064,6 +1074,8 @@ def test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range():
     assert not res_big_utf.ok and res_big_utf.error is not None
     res_kind = prp.pack_raw_target("0x1000", "AA", "i64", "little", mem)
     assert not res_kind.ok and res_kind.error is not None
+    res_end = prp.pack_raw_target("0x1000", "500", "u16", "middle", mem)
+    assert not res_end.ok and res_end.error is not None
     res_mark = prp.pack_raw_target("[red]bad[/red]\x1b[31m", "AA", "raw", "little", mem)
     assert not res_mark.ok and res_mark.error is not None and "\x1b" not in res_mark.error
 

@@ -119,15 +119,15 @@ EntriesMixin.on_raw_target_pane_raw_target_submitted
 req: R-PE-V2.33, R-PE-V2.34
 in: RawTargetPane.RawTargetSubmitted event
 out: None
-func: stops event, assigns explicit named fields (`event.address_text -> #patch_entry_address_input`, `event.value_text -> #patch_entry_value_input`, `event.bytes_text -> #patch_entry_bytes_input`), checks `any(getattr(row, "address", None) == event.address for row in self._entry_rows)`, and calls `self.request_action("edit_entry")` when an entry already exists at `event.address` else `self.request_action("add_entry")` (preventing `ChangeService` duplicate-address refusal on ledger re-edit)
-examples: (T-21) new address `0x1000` -> dispatches `"add_entry"`; reloaded existing `0x1000` -> dispatches `"edit_entry"` updating bytes in place
+func: stops event, counts matching entries at `event.address` in `self._entry_rows`; if `matching > 1`, refuses fail-closed with a warning directing the operator to Inspector / Edit JSON so duplicate-address entries are never silently overwritten; otherwise assigns explicit named fields (`event.address_text -> #patch_entry_address_input`, `event.value_text -> #patch_entry_value_input`, `event.bytes_text -> #patch_entry_bytes_input`) and dispatches `"edit_entry"` when `matching == 1` else `"add_entry"`
+examples: (T-21) new address `0x1000` -> dispatches `"add_entry"`; unique existing `0x1000` -> dispatches `"edit_entry"` updating bytes in place; duplicate `0x1000` rows -> warns and leaves both rows unchanged
 module: s19_app/tui/screens_directionb/patch_editor/entries.py
 
 EntriesMixin.on_data_table_row_selected
 req: R-PE-V2.34
 in: DataTable.RowSelected event
 out: None
-func: filters strictly to `getattr(getattr(event, "data_table", None), "id", None) == "patch_doc_entries_table"`, stops event, validates `0 <= event.cursor_row < len(self._entry_rows)`, formats `(addr_text, bytes_hex)` via `format_raw_entry_reload`, populates Inspector `#patch_entry_address_input` and `#patch_entry_bytes_input` (clearing `#patch_entry_value_input`), switches top canvas explicitly to visible `RawTargetPane` (`_raw_target_manual = True`, `_raw_target_override = True`, `_sync_raw_target_mode()`), and calls `raw_pane.load_entry(address, encoded_bytes, focus=True)` so Enter on any ledger row always reloads into a visible input for immediate replace
+func: filters strictly to `getattr(getattr(event, "data_table", None), "id", None) == "patch_doc_entries_table"`, stops event, validates `0 <= event.cursor_row < len(self._entry_rows)`, formats `(addr_text, bytes_hex)` via `format_raw_entry_reload`, populates Inspector `#patch_entry_address_input` and `#patch_entry_bytes_input` (clearing `#patch_entry_value_input`), switches top canvas explicitly to visible `RawTargetPane` (`_raw_target_manual = True`, `_raw_target_override = True`, `_sync_raw_target_mode()`), calls `raw_pane.load_entry(address, encoded_bytes, focus=True)`, and emits an explicit warning pointing to Inspector / Edit JSON if `len(encoded) > DEFAULT_RAW_MAX_BYTES`
 examples: (T-22) Enter on ledger row `0x1000 DE AD BE EF` -> RawTargetPane visible and populated with `0x1000` and `DE AD BE EF`, value input focused
 module: s19_app/tui/screens_directionb/patch_editor/entries.py
 
@@ -149,10 +149,10 @@ module: s19_app/tui/screens_directionb/patch_editor/panel.py
 
 PatchEditorPanel._sync_raw_target_mode
 req: R-PE-V2.32, R-PE-V2.35
-in: bool switch_tab
+in: None
 out: None
-func: switches `#patch_sheet_switcher.current` to `"patch_raw_target_pane"` when `_raw_target_active()` is True else `"patch_sheet"`, updates `#patch_sheet_win` border title/subtitle (`"RAW TARGET PACKER"` / `"Alt+T type · Alt+E endian · Enter stage · Alt+R sheet"` using `"·"` never `"●"` vs `"STAGING SHEET"` / `"enter edit · ↑↓ row · arrays open the bench"`), forwards `self._mem_map` to `RawTargetPane`, and never yanks `#patch_inspector` tabs
-examples: (T-25) `_raw_target_active()=True` -> `#patch_sheet_switcher.current == "patch_raw_target_pane"` and border title `"RAW TARGET PACKER"`
+func: switches `#patch_sheet_switcher.current` to `"patch_raw_target_pane"` when `_raw_target_active()` is True else `"patch_sheet"`, rehoming focus cleanly to `#patch_raw_addr_input`, `#patch_sheet_body`, or `self` whenever the outgoing pane held focus on the active panel (never leaving `screen.focused` as `None`), updates `#patch_sheet_win` border title/subtitle (`"RAW TARGET PACKER"` / `"Alt+T type · Alt+E endian · Enter stage · Alt+R sheet"` using `"·"` never `"●"` vs `"STAGING SHEET"` / `"enter edit · ↑↓ row · arrays open the bench"`), forwards `self._mem_map` to `RawTargetPane`, and never yanks `#patch_inspector` tabs
+examples: (T-25) `_raw_target_active()=True` -> `#patch_sheet_switcher.current == "patch_raw_target_pane"` and border title `"RAW TARGET PACKER"`; automatic A2L attach while focused on raw addr rehomes focus onto `#patch_sheet_body`
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
 
 PatchEditorPanel.action_toggle_raw_target
@@ -163,11 +163,19 @@ func: guarded by `_is_panel_active()`; sets `target_raw = not self._raw_target_a
 examples: (T-26) press `Alt+R` with A2L loaded -> switches top canvas to Raw Target Packer and focuses `#patch_raw_addr_input`; press `Alt+R` again -> returns to `#patch_sheet_body`
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
 
+PatchEditorPanel._raw_addr_focus_target
+req: R-PE-V2.33, R-PE-V2.35
+in: None
+out: Widget | None target
+func: returns `#patch_raw_addr_input` when `_raw_target_active() and self._raw_focus_armed` and the input passes `_is_focus_candidate`, else `None`
+examples: (T-26a) S19-only armed -> returns `#patch_raw_addr_input`; background load unarmed -> returns `None`
+module: s19_app/tui/screens_directionb/patch_editor/panel.py
+
 PatchEditorPanel.primary_focus_target
 req: R-PE-V2.33, R-PE-V2.35
 in: None
 out: Widget target
-func: uses direct `self.query(...)` calls (preserving `R-PE.114` AST guard): when `_raw_target_active() and self._raw_focus_armed`, returns `#patch_raw_addr_input` if focusable and visible; else when `not _raw_target_active()` and `self._sheet.rows`, returns `#patch_sheet_body` if focusable and visible; else returns `self` (so background S19 load onto already-open empty Patch Editor preserves `test_b100_focus.py` panel landing while pressing `6` after loading S19 on Workspace lands directly on `#patch_raw_addr_input`)
+func: delegates raw landing to `_raw_addr_focus_target()` and uses direct `self.query("#patch_sheet_body")` calls (preserving `R-PE.114` AST guard): returns `#patch_raw_addr_input` when raw mode is active and armed; else returns `#patch_sheet_body` when A2L rows exist; else returns `self`
 examples: (T-27) S19-only loaded on Workspace (`_raw_focus_armed=True`), press `6` -> `#patch_raw_addr_input`
 examples: (T-28) Patch Editor open empty, background S19 load finishes (`_raw_focus_armed=False`) -> `#patch_editor_panel`
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
@@ -176,7 +184,7 @@ PatchEditorPanel._focus_raw_addr_if_on_panel
 req: R-PE-V2.33, R-PE-V2.35
 in: None
 out: None
-func: guarded post-refresh callback scheduled by `on_show`; ONLY when `self._is_panel_active()`, `self._raw_target_active()`, `self._raw_focus_armed`, and `self.screen.focused is self`, focuses `#patch_raw_addr_input` (covering the S19-loaded-on-Patch -> `1` -> `6` switch where `on_show` fires after `_land_focus`, without ever stealing focus from modals or user-chosen controls)
+func: guarded post-refresh callback scheduled by `on_show`; ONLY when `self._is_panel_active()` and `self.screen.focused is self`, focuses `_raw_addr_focus_target()` if non-None
 examples: (T-29a) S19 loaded on Patch -> `1` -> `6` -> focus moves cleanly from `#patch_editor_panel` onto `#patch_raw_addr_input`
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
 
@@ -201,8 +209,8 @@ PatchEditorPanel.set_image_mem_map
 req: R-PE-V2.32, R-PE-V2.35
 in: Mapping[int, int] | None mem_map
 out: None
-func: updates `_mem_map`, resets `_raw_focus_armed = False` when `mem_map is None` (unload), calls `_sync_raw_target_mode()`, updates sheet/prompts, and refreshes lifecycle stepper
-examples: (T-30) image unload (`mem_map=None`) -> `_raw_focus_armed=False`, top canvas returns to `#patch_sheet`
+func: updates `_mem_map`, resets `_raw_focus_armed = False`, `_raw_target_manual = False`, and `_raw_target_override = False` when `mem_map is None` (unload), calls `_sync_raw_target_mode()`, updates sheet/prompts, and refreshes lifecycle stepper
+examples: (T-30) image unload (`mem_map=None`) -> resets manual raw override and `_raw_focus_armed=False`, top canvas returns to `#patch_sheet` and fresh S19 load re-activates raw mode
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
 
 PatchEditorPanel._on_a2l_parameter_picker_view_changed
@@ -257,8 +265,12 @@ PatchEditorPanel._sync_raw_target_mode ──▶ RawTargetPane.set_mem_map
 when: mode sync refreshes raw pane memory slice
 PatchEditorPanel.action_toggle_raw_target ──▶ PatchEditorPanel._sync_raw_target_mode
 when: Alt+R toggles between Raw Target Packer and Staging Sheet
-PatchEditorPanel.primary_focus_target ──▶ PatchEditorPanel._raw_target_active
-when: focus resolution checks active top target
+PatchEditorPanel.primary_focus_target ──▶ PatchEditorPanel._raw_addr_focus_target
+when: focus resolution checks armed raw target input
+PatchEditorPanel._raw_addr_focus_target ──▶ PatchEditorPanel._raw_target_active
+when: raw focus helper checks whether raw target mode is active
+PatchEditorPanel._focus_raw_addr_if_on_panel ──▶ PatchEditorPanel._raw_addr_focus_target
+when: guarded post-refresh callback resolves armed raw target input
 PatchEditorPanel.on_show ──▶ PatchEditorPanel._sync_raw_target_mode
 when: switching to Patch Editor syncs top target
 PatchEditorPanel.on_show ──▶ PatchEditorPanel._focus_raw_addr_if_on_panel
