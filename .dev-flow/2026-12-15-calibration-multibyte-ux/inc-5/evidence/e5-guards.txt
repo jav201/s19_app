@@ -27,3 +27,16 @@ bringing up nodes...
 48.0%  0.136 s / 0.261 s  r_paste_27_3  tests/test_b103_clipboard_core.py::test_r_paste_27_3_linux_right_click_copy_ends_within_typed_key_time
 QC-TM: 6 bounds, 0 under 20 % margin
 491 passed, 2 skipped in 232.39s (0:03:52)
+=== post-F10..F14 compileall ===
+COMPILEALL_OK
+=== post-F10..F14 tui_lint --strict ===
+tui_lint: 0 error(s), 0 warning(s) · files 1 · rules 18: inspected 7 · none present 11 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-CSS-04, TUI-PY-SYNTAX, TUI-PY-01, TUI-PY-02, TUI-PY-03, TUI-PY-04, TUI-PY-05, TUI-PY-06, TUI-PY-07, TUI-PY-08, TUI-GLYPH-01
+=== post-F10..F14 fast law guards ===
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 45%]
+........................................................................ [ 91%]
+..............                                                           [100%]
+158 passed in 65.23s (0:01:05)

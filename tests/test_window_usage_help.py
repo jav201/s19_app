@@ -956,10 +956,15 @@ def test_r_pe_v2_46_patch_help_reconciles_live_bindings_and_renders_unclipped(tm
     for stale in ("A2L tab", "A2L PARAMETERS", "on the left", "on the right"):
         assert stale.lower() not in body.lower(), stale
     assert "`^L`" in steps[0]
-    # Zero unquoted italic pairs (*...*) in any step
+    # Zero unquoted italic pairs (*...*), zero R-/LLR-/inc- refs, 0 backticked non-app tokens, 56 label lines (F-12)
+    from tests.test_b101_help_legend_docs import _key_defects
+    assert _key_defects(WINDOW_HELP_SECTIONS) == []
+    label_lines = [s for s in steps if " — " in s]
+    assert len(label_lines) == 56, len(label_lines)
     for idx, step in enumerate(steps, 1):
         stripped = re.sub(r"`[^`]*`", "", step)
         assert not re.search(r"\*[^*\n]+\*", stripped), (idx, step)
+        assert not re.search(r"\b(?:R-[A-Z0-9-]+|LLR-[0-9.]+|inc-[0-9]+)\b", step), (idx, step)
 
     # 3) Live Pilot render of `?` help modal at 80x24 and 118x34 with 0 OOB clipping
     async def _drive(size: tuple[int, int]):
@@ -998,7 +1003,9 @@ def test_r_pe_v2_46_patch_help_reconciles_live_bindings_and_renders_unclipped(tm
         fits, oob = asyncio.run(_drive(sz))
         assert fits is True and oob == [], (sz, fits, oob)
 
-    # 4) Strict stylesheet lint passes with 0 errors and 0 warnings
+    # 4) Stylesheet static hygiene + strict tui_lint check when skill script is installed in HOME (F-12)
+    tcss_text = re.sub(r"/\*.*?\*/", "", Path("s19_app/tui/styles.tcss").read_text(encoding="utf-8"), flags=re.S)
+    assert "light" not in tcss_text.lower()
     lint_script = Path.home() / ".agents/skills/tui-design/scripts/tui_lint.py"
     if lint_script.is_file():
         res = subprocess.run(

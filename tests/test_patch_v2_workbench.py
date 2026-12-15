@@ -2894,20 +2894,39 @@ def test_r_pe_v2_42_std_axis_view_helpers_canvas_bounds_purity(tmp_path: Path) -
     assert all(ln.cell_len <= 60 for ln in ch_w)
     assert any("▸2500" in ln.plain for ln in ch_w), [l.plain for l in ch_w]
 
+    # bench_detail renders a Axis hint on STD_AXIS curve and omits it on COM_AXIS curve (F-12, SM-1)
+    det_crv = dv.bench_detail(row_crv, None, 90, st_ch, 16)
+    assert any(" a  Axis" in ln.plain for ln in det_crv) and all(ln.cell_len <= 90 for ln in det_crv)
+    assert any("X axis" in ln.plain and "▸3200*" in ln.plain for ln in det_crv)
+    # _chart_axis_row returns empty Text at width=0 (F-13)
+    assert dv._chart_axis_row(labels_crv[0], 0, 5, st_ch, 0).cell_len == 0
+
+    # chart_canvas C-17 scrub & EDIT style span on edited axis point (F-12)
+    st_ch_hostile = dataclasses.replace(st_ch, axis_edit={("X", 2): "32[b]\x1b[2J"})
+    ch_h = dv.chart_canvas(d_crv, grid_crv, vals_crv, None, st_ch_hostile, 80, 12)
+    ax_ln = next(ln for ln in ch_h if "X axis" in ln.plain)
+    assert "32[b]\ufffd[2J*" in ax_ln.plain and "\x1b" not in ax_ln.plain
+    assert not any(getattr(sp.style, "link", None) for sp in ax_ln.spans)
+    ax_ln_ed = next(ln for ln in ch_20 if "X axis" in ln.plain)
+    idx_ed = ax_ln_ed.plain.index("▸3200*")
+    assert any(sp.start <= idx_ed < sp.end and dv.EDIT in str(sp.style) for sp in ax_ln_ed.spans)
+
     # COM_AXIS curve render stays byte-identical between plain BenchState and AxisBenchState
     dec_com = decode_values(d_com, a2l5, mem5)
     vals_com = db.BenchValues.from_decoded(dec_com)
     grid_com = db.bench_grid(d_com)
     lo_cm, hi_cm = db.finite_range(vals_com.numbers, vals_com.missing)
     lbl_com = dv.axis_labels(d_com, dec_com.axes, grid_com)
+    row_com = build_row(d_com, a2l5, mem5, StagedOverlay(mem5, ()))
     st_plain_com = db.BenchState(values=vals_com, axes=dec_com.axes, lo=lo_cm, hi=hi_cm, labels=lbl_com)
     st_ax_com = dv.AxisBenchState(values=vals_com, axes=dec_com.axes, lo=lo_cm, hi=hi_cm, labels=lbl_com)
+    assert not any(" a  Axis" in ln.plain for ln in dv.bench_detail(row_com, None, 90, st_ax_com, 16))
     assert [l.plain for l in dv.chart_canvas(d_com, grid_com, vals_com, None, st_ax_com, 80, 12)] == [
         l.plain for l in dv.chart_canvas(d_com, grid_com, vals_com, None, st_plain_com, 80, 12)
     ]
     assert not any("X axis" in l.plain for l in dv.chart_canvas(d_com, grid_com, vals_com, None, st_ax_com, 80, 12))
 
-    # grid_canvas on dual-STD_AXIS MAP: X header and Y gutter overlay + value ▸ suppressed when axis_cursor active
+    # grid_canvas on dual-STD_AXIS MAP: X header and Y gutter overlay + EDIT style + Y axis_cursor + C-17 scrub (F-12)
     dec_map = decode_values(d_map, a2l5, mem5)
     vals_map = db.BenchValues.from_decoded(dec_map)
     grid_map = db.bench_grid(d_map)
@@ -2927,8 +2946,16 @@ def test_r_pe_v2_42_std_axis_view_helpers_canvas_bounds_purity(tmp_path: Path) -
     )
     gm = dv.grid_canvas(d_map, grid_map, vals_map, None, st_map_x, 80, 12)
     assert "▸220*" in gm[0].plain, gm[0].plain
+    idx_hdr = gm[0].plain.index("▸220*")
+    assert any(sp.start <= idx_hdr < sp.end and dv.EDIT in str(sp.style) for sp in gm[0].spans)
     assert any("25*" in ln.plain for ln in gm[1:]), [l.plain for l in gm]
     assert all("▸" not in ln.plain for ln in gm[1:]), "value cells must omit ▸ during axis focus"
+    st_map_y = dataclasses.replace(st_map_x, axis_cursor=("Y", 1))
+    gm_y = dv.grid_canvas(d_map, grid_map, vals_map, None, st_map_y, 80, 12)
+    assert "▸" not in gm_y[0].plain and any("▸25*" in ln.plain for ln in gm_y[1:]), [l.plain for l in gm_y]
+    st_map_hostile = dataclasses.replace(st_map_x, axis_edit={("X", 1): "A\x1b[2J"})
+    gm_h = dv.grid_canvas(d_map, grid_map, vals_map, None, st_map_hostile, 80, 12)
+    assert "\x1b" not in gm_h[0].plain and "\ufffd" in gm_h[0].plain
 
     # C-7 purity & 0 new raw hex literals & 0 safe_text imports in definition_bench_view.py
     view_src = Path(dv.__file__).read_text(encoding="utf-8")
@@ -2960,6 +2987,8 @@ def test_r_pe_v2_43_inline_std_axis_toggle_navigation_typing_undo_and_guards(tmp
 
     async def _drive():
         app = _SheetHost(bench=True)
+        statuses: list[str] = []
+        app.set_status = statuses.append  # type: ignore[attr-defined]
         async with app.run_test(size=(118, 34)) as pilot:
             sheet = app.query_one("#patch_sheet", ArrayBenchSheet)
             sheet.show_page(["CAL_TRQ_CRV"], {"CAL_TRQ_CRV": d_crv}, a2l1, mem1)
@@ -2968,12 +2997,15 @@ def test_r_pe_v2_43_inline_std_axis_toggle_navigation_typing_undo_and_guards(tmp
                 st = sheet.states.get("CAL_TRQ_CRV")
                 if st is not None and st.values is not None and st.job is None:
                     break
-            # F-3: seed plain BenchState (simulating existing tests) then press a -> must upgrade safely!
+            # F-3: seed plain BenchState (simulating existing tests) with a pre-existing value edit,
+            # plus F-10 stale _v2_base_error -> pressing a upgrades safely and clears _v2_base_error!
             cur = sheet.states["CAL_TRQ_CRV"]
             sheet.states["CAL_TRQ_CRV"] = BenchState(
                 cursor=(2, 0),
                 anchor=(2, 0),
                 focus=True,
+                edit={(2,): "150"},
+                undo=({},),
                 values=cur.values,
                 axes=cur.axes,
                 lo=cur.lo,
@@ -2981,16 +3013,30 @@ def test_r_pe_v2_43_inline_std_axis_toggle_navigation_typing_undo_and_guards(tmp
                 strip=cur.strip,
                 labels=cur.labels,
             )
+            sheet._v2_base_error = "Hex expects 0-9 A-F bytes"
             sheet.query_one("#patch_sheet_body").focus()
             await pilot.pause(0.03)
             await pilot.press("a")
             await pilot.pause(0.04)
             st1 = sheet.states["CAL_TRQ_CRV"]
             assert st1.axis_cursor == ("X", 2), st1
+            assert sheet._v2_base_error is None, "F-10: entering axis mode must clear stale secondary-base error"
             # Right-pane label and placeholder reflect Axis X (F-9)
             lbl_axis = str(sheet.query_one("#v2_lbl_phys", Static).render())
             assert lbl_axis == "Axis X", lbl_axis
             assert "X[2]" in sheet.query_one("#patch_sheet_input", Input).placeholder
+            # Boundary clamping at X[0] and X[4] (F-12)
+            for _ in range(4):
+                await pilot.press("left")
+            await pilot.pause(0.02)
+            assert sheet.states["CAL_TRQ_CRV"].axis_cursor == ("X", 0)
+            for _ in range(7):
+                await pilot.press("right")
+            await pilot.pause(0.02)
+            assert sheet.states["CAL_TRQ_CRV"].axis_cursor == ("X", 4)
+            await pilot.press("left", "left")
+            await pilot.pause(0.02)
+            assert sheet.states["CAL_TRQ_CRV"].axis_cursor == ("X", 2)
             # Orthogonal arrow (down) is swallowed on X axis
             await pilot.press("down")
             await pilot.pause(0.02)
@@ -3010,12 +3056,29 @@ def test_r_pe_v2_43_inline_std_axis_toggle_navigation_typing_undo_and_guards(tmp
             st2 = sheet.states["CAL_TRQ_CRV"]
             assert st2.axis_edit == {("X", 2): "3200"}, st2.axis_edit
             assert st2.axis_cursor == ("X", 3), st2.axis_cursor
-            # Non-applicable tools i/m/d/p, Alt+X, Alt+N, Alt+B refuse without mutating value cells or pushing modal
+            # Non-applicable tools i/m/d/p, Alt+X, Alt+N, Alt+B, secondary base input, and paste hooks refuse with status (F-12)
             for key in ("i", "m", "d", "p", "alt+x", "alt+n", "alt+b"):
+                statuses.clear()
                 await pilot.press(key)
                 await pilot.pause(0.02)
-            assert sheet.states["CAL_TRQ_CRV"].edit == {}
+                assert statuses and "axis mode" in statuses[-1].lower(), (key, statuses)
+            statuses.clear()
+            sheet._on_secondary_base_input(sheet._row(), "00 01", "hex")
+            assert statuses and "axis mode" in statuses[-1].lower()
+            statuses.clear()
+            assert sheet._make_input_paste_hook("phys")("10\t20\n30\t40") is True
+            assert statuses and "axis mode" in statuses[-1].lower()
+            assert sheet.states["CAL_TRQ_CRV"].edit == {(2,): "150"}
             assert not isinstance(app.screen, BenchPasteModal)
+            # Refused arrow commit-and-step stays on X[3] and input (F-12)
+            await pilot.press("-")
+            await pilot.pause(0.02)
+            await pilot.press("right")
+            await pilot.pause(0.03)
+            assert sheet.states["CAL_TRQ_CRV"].axis_cursor == ("X", 3)
+            assert sheet._input_has_focus()
+            await pilot.press("escape")
+            await pilot.pause(0.03)
             # Hostile / non-ASCII / multi-token axis input refused fail-closed via Enter (F-6)
             await pilot.press("enter")
             await pilot.pause(0.02)
@@ -3029,11 +3092,22 @@ def test_r_pe_v2_43_inline_std_axis_toggle_navigation_typing_undo_and_guards(tmp
             await pilot.press("escape")
             await pilot.pause(0.03)
             assert sheet.states["CAL_TRQ_CRV"].axis_cursor == ("X", 3)
-            # u undoes axis_edit cleanly
+            # Bounded 32-step axis_undo cap (F-12, SM-5) + non-crossing undo (preserves state.edit!)
+            for step_i in range(35):
+                sheet._apply_axis_input(sheet._row(), sheet.states["CAL_TRQ_CRV"], str(3500 + step_i))
+            assert len(sheet.states["CAL_TRQ_CRV"].axis_undo) == 32
             await pilot.press("u")
+            await pilot.pause(0.03)
+            assert len(sheet.states["CAL_TRQ_CRV"].axis_undo) == 31
+            assert sheet.states["CAL_TRQ_CRV"].edit == {(2,): "150"}, "axis undo must never touch value edit"
+            # show_page resets axis_cursor=None on retained rows (F-12); focus stays True so `a` enters axis mode directly
+            sheet.show_page(["CAL_TRQ_CRV"], {"CAL_TRQ_CRV": d_crv}, a2l1, mem1)
             await pilot.pause(0.04)
-            assert sheet.states["CAL_TRQ_CRV"].axis_edit == {}
-            # Two-step Escape: 1st exits axis mode keeping focus=True, 2nd leaves bench
+            assert sheet.states["CAL_TRQ_CRV"].axis_cursor is None
+            sheet.query_one("#patch_sheet_body").focus()
+            await pilot.press("a")
+            await pilot.pause(0.03)
+            assert sheet.states["CAL_TRQ_CRV"].axis_cursor is not None
             await pilot.press("escape")
             await pilot.pause(0.03)
             assert sheet.states["CAL_TRQ_CRV"].axis_cursor is None and sheet.states["CAL_TRQ_CRV"].focus is True
@@ -3180,27 +3254,55 @@ def test_r_pe_v2_44_atomic_std_axis_and_value_stage_roundtrip_and_staged_axes(tm
                 None if not sheet.states["CAL_TRQ_CRV"].staged_axes
                 else sheet.states["CAL_TRQ_CRV"].staged_axes[0].points[2].text
             )
-            # Test dirty inline flush directly on Alt+S (without pressing Enter first) AND Revert clearing axis_edit
-            await pilot.press("3", "1", "5", "0")
+            # Non-vacuous Revert check (F-11, SM-2): commit real axis_edit + edit BEFORE clicking Revert!
+            await pilot.press("3", "1", "5", "0", "enter")
             await pilot.pause(0.03)
+            assert sheet.states["CAL_TRQ_CRV"].axis_edit == {("X", 2): "3150"}
             sheet._revert_button_pressed()
             await pilot.pause(0.03)
             after_revert = (dict(sheet.states["CAL_TRQ_CRV"].axis_edit), sheet.states["CAL_TRQ_CRV"].axis_cursor)
-            await pilot.press("a", "3", "1", "0", "0", "alt+s")
+            # Exercise [Stage] button (_stage_button_pressed) with dirty inline axis input (F-11, SM-3)
+            # Also verify F-10: stale secondary-base error cleared on entering axis mode so [Stage] succeeds!
+            sheet._v2_base_error = "Hex expects 0-9 A-F bytes"
+            await pilot.press("a", "3", "1", "0", "0")
+            await pilot.pause(0.03)
+            sheet.query_one("#v2_btn_stage", Button).press()
             for _ in range(40):
                 await pilot.pause(0.04)
                 if app._change_service.document.entries:
                     break
             dirty_flush_bytes = bytes(app._change_service.document.entries[0].encoded_bytes)[6:8]
-            return oob, staged_x2, after_undo_staged, after_revert, dirty_flush_bytes
+            # Large-row eviction clears staged_axes and axis_cursor (F-11, SM-4)
+            import dataclasses as _dc
+            from s19_app.tui.a2l_definition import Decoded, DecodedAxis
+            from s19_app.tui.screens_directionb.patch_editor.bench_sheet import BENCH_LARGE
+            crv_idx = next(i for i, r in enumerate(sheet.rows) if r.name == "CAL_TRQ_CRV")
+            orig_row = sheet.rows[crv_idx]
+            sheet.rows[crv_idx] = _dc.replace(
+                orig_row,
+                definition=_dc.replace(orig_row.definition, element_count=BENCH_LARGE + 1),
+            )
+            sheet.states["CAL_TRQ_CRV"] = _dc.replace(
+                sheet._state_for("CAL_TRQ_CRV"),
+                axis_cursor=("X", 2),
+                staged_axes=(DecodedAxis("X", (Decoded(0, 3100, "3100"),)),),
+            )
+            sheet._select(0)
+            await pilot.pause(0.04)
+            evicted = (
+                sheet.states["CAL_TRQ_CRV"].staged_axes,
+                sheet.states["CAL_TRQ_CRV"].axis_cursor,
+            )
+            return oob, staged_x2, after_undo_staged, after_revert, dirty_flush_bytes, evicted
 
     for sz in ((118, 34), (80, 24)):
-        oob, st_x2, after_u, after_rev, dirty_b = asyncio.run(_drive(sz))
+        oob, st_x2, after_u, after_rev, dirty_b, ev = asyncio.run(_drive(sz))
         assert oob == [], (sz, oob)
         assert st_x2 == "3200", (sz, st_x2)
         assert after_u in (None, "3000"), (sz, after_u)
         assert after_rev == ({}, None), (sz, after_rev)
         assert dirty_b == b"\x1c\x0c", (sz, dirty_b.hex(" "))  # 3100 LE = 0x0C1C
+        assert ev == ((), None), (sz, ev)
 
 
 def test_r_pe_v2_45_std_axis_refusals_non_editable_partial_and_monotony(tmp_path: Path) -> None:
@@ -3300,9 +3402,20 @@ def test_r_pe_v2_45_std_axis_refusals_non_editable_partial_and_monotony(tmp_path
             await pilot.press("alt+s")
             await pilot.pause(0.15)
             entries_after_lim = len(app._change_service.document.entries)
-            return non_edit_results, blk_res, mono_preview, entries_after_mono, lim_preview, entries_after_lim
+            # Still-decoding refusal class (F-12, SM-6): job=="decode" refuses `a` with "still decoding"
+            import dataclasses as _dc
+            sheet._revert_button_pressed()
+            await pilot.pause(0.02)
+            sheet.states["CAL_TRQ_CRV"] = _dc.replace(
+                sheet._state_for("CAL_TRQ_CRV"), focus=True, values=None, job="decode", axis_cursor=None
+            )
+            statuses.clear()
+            await pilot.press("a")
+            await pilot.pause(0.03)
+            dec_refusal = (sheet.states["CAL_TRQ_CRV"].axis_cursor, " | ".join(statuses))
+            return non_edit_results, blk_res, mono_preview, entries_after_mono, lim_preview, entries_after_lim, dec_refusal
 
-    non_edit, blk_res, mono_p, n_mono, lim_p, n_lim = asyncio.run(_drive())
+    non_edit, blk_res, mono_p, n_mono, lim_p, n_lim, dec_ref = asyncio.run(_drive())
     assert non_edit["CRV_COM_X"][0] is None and "STD_AXIS" in non_edit["CRV_COM_X"][1]
     assert non_edit["CRV_FIX_X"][0] is None and "STD_AXIS" in non_edit["CRV_FIX_X"][1]
     assert non_edit["CRV_PARTIAL_STD"][0] is None and "still decoding" not in non_edit["CRV_PARTIAL_STD"][1].lower()
@@ -3312,6 +3425,7 @@ def test_r_pe_v2_45_std_axis_refusals_non_editable_partial_and_monotony(tmp_path
     assert n_mono == 0, f"monotony refusal must stage 0 entries, got {n_mono}"
     assert isinstance(lim_p, Refusal), lim_p
     assert n_lim == 0, f"limit refusal must stage 0 entries, got {n_lim}"
+    assert dec_ref[0] is None and "still decoding" in dec_ref[1].lower(), dec_ref
 
 
 

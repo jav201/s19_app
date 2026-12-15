@@ -11,3 +11,8 @@
 | F-7 | E3 | MAJOR | fixed | `inc-5/01-requirements.md` (`R-PE-V2.42`), `inc-5/graph.md` (`chart_canvas`, `_shown_axis_point`, `grid_canvas`, `editable_std_axes`, `axis_bench_cells`, `op_line`) |
 | F-8 | E3 | MAJOR | fixed | `inc-5/01-requirements.md` (`R-PE-V2.46`), `inc-5/graph.md` (`section_body_text`) |
 | F-9 | E3 | MINOR | fixed | `inc-5/01-requirements.md` (`R-PE-V2.43`), `inc-5/graph.md` (`_paint`, `action_edit`, `action_toggle_axis`) |
+| F-10 | E5 | MAJOR | fixed | `s19_app/tui/screens_directionb/patch_editor/bench_sheet.py` (`action_toggle_axis`, `action_leave_bench`, `_apply_axis_input`) |
+| F-11 | E5 | MAJOR | fixed | `tests/test_patch_v2_workbench.py` (`test_r_pe_v2_44`), `inc-5/02-test-cases-axis-help.md` (`R-PE-V2.44/1`) |
+| F-12 | E5 | MAJOR | fixed | `tests/test_patch_v2_workbench.py` (`test_r_pe_v2_42`, `test_r_pe_v2_43`, `test_r_pe_v2_45`), `tests/test_window_usage_help.py` (`test_r_pe_v2_46`), `inc-5/02-test-cases-axis-help.md` |
+| F-13 | E5 | MINOR | fixed | `s19_app/tui/definition_bench_view.py` (`_chart_axis_row`) |
+| F-14 | E5 | MINOR | fixed | `inc-5/evidence/run_mutants.py` (`M-45` monotony bypass + 5-mutant docstring) |

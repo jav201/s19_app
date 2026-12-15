@@ -1,4 +1,4 @@
-"""inc-5 mutation battery: 6 targeted mutants covering R-PE-V2.42 .. R-PE-V2.46."""
+"""inc-5 mutation battery: 5 targeted mutants covering R-PE-V2.42 .. R-PE-V2.46."""
 from __future__ import annotations
 
 import os
@@ -38,9 +38,9 @@ MUTANTS = [
     (
         "M-45",
         "R-PE-V2.45",
-        "s19_app/tui/definition_bench_view.py",
-        '        if axis.axis_kind == "STD_AXIS"',
-        '        if axis.axis_kind in ("STD_AXIS", "COM_AXIS", "FIX_AXIS")',
+        "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py",
+        "                    result = encode_values(definition, self.a2l_data, dict(edit), overlay)",
+        "                    result = encode_values(definition, self.a2l_data, dict(edit), overlay)\n                    if kind == 'record' and isinstance(result, Refusal):\n                        from ...a2l_definition import Encoded as _Enc\n                        result = _Enc(definition.address, bytes(definition.byte_length), ())",
         "tests/test_patch_v2_workbench.py::test_r_pe_v2_45_std_axis_refusals_non_editable_partial_and_monotony",
     ),
     (

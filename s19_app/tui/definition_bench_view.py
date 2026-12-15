@@ -486,10 +486,12 @@ def _chart_axis_row(
     state: BenchState,
     width: int,
 ) -> Text:
-    """Build a width-windowed 1-row `X axis` breakpoint strip anchored on active axis_cursor (F-7)."""
+    """Build a width-windowed 1-row `X axis` breakpoint strip anchored on active axis_cursor (F-7, F-13)."""
+    if width <= 0:
+        return Text()
     prefix = "X axis  "
     if width <= len(prefix):
-        return _cut(Text(prefix), max(0, width))
+        return _cut(Text(prefix), width)
     axis_cur = getattr(state, "axis_cursor", None)
     tokens: list[tuple[int, str, str]] = []
     focus_pos = 0

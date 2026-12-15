@@ -654,6 +654,7 @@ class ArrayBenchSheet(StagingSheet):
             if 0 <= cur_idx + 1 < len(axes):
                 next_axis = axes[cur_idx + 1]
         self._end_inline_edit()
+        self._v2_base_error = None
         self._pending_bench_operands.pop(row.name, None)
         self._bench_input_dirty.discard(row.name)
         self._set_input_value("")
@@ -720,6 +721,7 @@ class ArrayBenchSheet(StagingSheet):
             new_axis_edit.pop((letter, k), None)
         else:
             new_axis_edit[(letter, k)] = body
+        self._v2_base_error = None
         self._pending_bench_operands.pop(row.name, None)
         self._bench_input_dirty.discard(row.name)
         if new_axis_edit == dict(state.axis_edit):
@@ -910,6 +912,7 @@ class ArrayBenchSheet(StagingSheet):
         if not state.focus:
             return
         if state.axis_cursor is not None:
+            self._v2_base_error = None
             self._pending_bench_operands.pop(row.name, None)
             self._bench_input_dirty.discard(row.name)
             self._set_input_value("")
@@ -1163,6 +1166,7 @@ class ArrayBenchSheet(StagingSheet):
         if not state.focus:
             return
         self._end_inline_edit()
+        self._v2_base_error = None
         self._pending_bench_operands.pop(row.name, None)
         self._bench_input_dirty.discard(row.name)
         if state.axis_cursor is not None:
