@@ -2269,17 +2269,20 @@ def test_r_rpt_theme_22_cdfx_html_calm_dark_7col_table_and_filter(tmp_path: Path
         assert lbl in html_text
     assert 'id="flt-cdfx-items-all" checked>' in html_text
     assert f"Tool version: {__version__}" in html_text
+    assert '<div class="callout-title">Origin path safety</div>' in html_text
+    assert 'class="callout callout-warn"' in html_text
     assert "<script" not in html_text.lower()
     assert "<img src=x" not in html_text.lower()
     assert "http://" not in html_text.lower() and "https://" not in html_text.lower()
 
-    # Unknown/hostile status fails closed to blocked
+    # Unknown/hostile status fails closed to blocked with normalized filter counts recomputed from rows
     hostile_item = dc_replace(items[0], status='ready" onclick="alert(1)')
-    hostile_plan = dc_replace(plan, items=(hostile_item,))
+    hostile_plan = dc_replace(plan, items=(hostile_item,), counts={CDFX_STATUS_READY: 99})
     hostile_html = reports._render_cdfx_html(hostile_plan, fixed_clock())
     assert "onclick" not in hostile_html.lower()
     assert '<tr data-status="blocked">' in hostile_html
     assert '<details class="item-card card-err" open data-status="blocked">' in hostile_html
+    assert "All (1)" in hostile_html and "Action Needed (1)" in hostile_html and "Blocked (1)" in hostile_html and "Ready (0)" in hostile_html
 
     # Empty plan omits filter bar
     empty_plan = dc_replace(plan, items=(), counts={})
@@ -2319,9 +2322,13 @@ def test_r_rpt_theme_23_cdfx_html_gauges_map_heatmap_and_details(tmp_path: Path)
       FNC_VALUES 1 UBYTE ROW_DIR DIRECT
     /end RECORD_LAYOUT
     /begin COMPU_METHOD CM_ID "" IDENTICAL "%6.2" "rpm" /end COMPU_METHOD
+    /begin COMPU_VTAB VT_MODE "" TAB_VERB 2 0 "OFF" 1 "ON" /end COMPU_VTAB
+    /begin COMPU_METHOD CM_MODE "" TAB_VERB "%1.0" "" COMPU_TAB_REF VT_MODE /end COMPU_METHOD
     /begin CHARACTERISTIC P_OVER "over" VALUE 0x8000 RL_U16 0 CM_ID 0.0 100.0 /end CHARACTERISTIC
     /begin CHARACTERISTIC P_OK "ok" VALUE 0x8002 RL_U16 0 CM_ID 0.0 100.0 /end CHARACTERISTIC
     /begin CHARACTERISTIC P_TEXT "ascii" ASCII 0x8010 RL_U8 0 NO_COMPU_METHOD 0 255 NUMBER 4 /end CHARACTERISTIC
+    /begin CHARACTERISTIC P_ENUM "enum" VALUE 0x8014 RL_U8 0 CM_MODE 0.0 1.0 /end CHARACTERISTIC
+    /begin CHARACTERISTIC P_BOOL "flag" VALUE 0x8015 RL_U8 0 CM_ID 0.0 1.0 /end CHARACTERISTIC
   /end MODULE
 /end PROJECT
 """,
@@ -2385,6 +2392,31 @@ def test_r_rpt_theme_23_cdfx_html_gauges_map_heatmap_and_details(tmp_path: Path)
             axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
             block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=6,
         ),
+        CdfxImportItem(
+            short_name="P_ENUM", long_name="TAB_VERB enum", category="VALUE",
+            feature_ref="FEAT_E", variant_id="VAR_1", status=CDFX_STATUS_READY,
+            address=0x8014, byte_length=1, encoded_bytes=(0x05,),
+            a2l_unit="", cdfx_unit="", values_preview="5", values_raw=("5",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=7,
+        ),
+        CdfxImportItem(
+            short_name="P_BOOL", long_name="Boolean scalar", category="BOOLEAN",
+            feature_ref="FEAT_E", variant_id="VAR_1", status=CDFX_STATUS_READY,
+            address=0x8015, byte_length=1, encoded_bytes=(0x01,),
+            a2l_unit="", cdfx_unit="", values_preview="1", values_raw=("1",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=8,
+        ),
+        CdfxImportItem(
+            short_name="P_LOW", long_name="Below min scalar", category="VALUE",
+            feature_ref="FEAT_E", variant_id="VAR_1", status=CDFX_STATUS_WARNING,
+            address=0x8016, byte_length=2, encoded_bytes=(0xFB, 0xFF),
+            a2l_unit="deg", cdfx_unit="deg", values_preview="-5", values_raw=("-5",),
+            axis_x=None, axis_y=None, flags=(), history=(),
+            warnings=("Value -5 is below A2L lower limit 0",),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=9,
+        ),
     )
     plan = CdfxImportPlan(
         source_label="gauge.cdfx", source_path="", origin=origin, items=items,
@@ -2400,25 +2432,54 @@ def test_r_rpt_theme_23_cdfx_html_gauges_map_heatmap_and_details(tmp_path: Path)
     row_over = [ln for ln in html_a2l.splitlines() if "P_OVER" in ln and "<tr " in ln][0]
     row_ok = [ln for ln in html_a2l.splitlines() if "P_OK" in ln and "<tr " in ln][0]
     row_text = [ln for ln in html_a2l.splitlines() if "P_TEXT" in ln and "<tr " in ln][0]
+    row_enum = [ln for ln in html_a2l.splitlines() if "P_ENUM" in ln and "<tr " in ln][0]
+    row_bool = [ln for ln in html_a2l.splitlines() if "P_BOOL" in ln and "<tr " in ln][0]
     assert "<code>150</code>" in row_over and 'class="svg-dot-err"' in row_over
     assert "<code>50</code>" in row_ok and 'class="svg-dot-ok"' in row_ok
     assert "<code>2026</code>" in row_text and "<svg" not in row_text
-    # Direct category gate: ASCII item must NOT draw an SVG gauge even when numeric a2l_limits are passed
+    # TAB_VERB enum (defn.kind != "number") MUST NOT draw an SVG gauge or false red overflow
+    assert "<code>5</code>" in row_enum and "<svg" not in row_enum and "svg-dot-err" not in row_enum
+    # BOOLEAN numeric scalar draws an inline SVG gauge
+    assert "<code>1</code>" in row_bool and 'class="svg-dot-ok"' in row_bool
+    # Direct category gate + NaN/inverted bounds guards
     ascii_cell = reports._render_cdfx_limit_gauge(items[2], a2l_limits=(0.0, 255.0))
     assert "<svg" not in ascii_cell and "<code>2026</code>" in ascii_cell
+    inv_cell = reports._render_cdfx_limit_gauge(items[5], a2l_limits=(10.0, 0.0))
+    assert "<svg" not in inv_cell and "pill" not in inv_cell
+    nan_item = CdfxImportItem(
+        short_name="P_NAN", long_name="", category="VALUE", feature_ref="", variant_id="",
+        status=CDFX_STATUS_READY, address=0x10, byte_length=4, encoded_bytes=(),
+        a2l_unit="", cdfx_unit="", values_preview="nan", values_raw=("nan",),
+        axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+        block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=11,
+    )
+    nan_cell = reports._render_cdfx_limit_gauge(nan_item, a2l_limits=(0.0, 100.0))
+    assert "<svg" not in nan_cell and "pill" not in nan_cell
 
-    # 2. Without a2l_data: one-sided soft-limit warning renders escaped value + warning bound pill
+    # 2. Without a2l_data: one-sided soft-limit warnings render escaped value + Above max / Below min pills
     html_no_a2l = reports._render_cdfx_html(plan, fixed_clock(), a2l_data=None)
     row_over_no_a2l = [ln for ln in html_no_a2l.splitlines() if "P_OVER" in ln and "<tr " in ln][0]
-    assert "<code>150</code>" in row_over_no_a2l
-    assert "Above max 100" in row_over_no_a2l
+    row_low_no_a2l = [ln for ln in html_no_a2l.splitlines() if "P_LOW" in ln and "<tr " in ln][0]
+    assert "<code>150</code>" in row_over_no_a2l and "Above max 100" in row_over_no_a2l
+    assert "<code>-5</code>" in row_low_no_a2l and "Below min 0" in row_low_no_a2l
 
     # 3. 2D MAP renders diverging <table class="hm-tbl"> with explicit mean subtitle and untruncated hex/history
     assert '<table class="hm-tbl">' in html_a2l
     assert "hm-neg2" in html_a2l and "hm-pos2" in html_a2l
     assert "Δ vs mean 25" in html_a2l
     assert long_remark in html_a2l
-    assert "27" in html_a2l  # final byte 0x27 of 40-byte encoded hex untruncated
+    assert "24 25 26 27" in html_a2l  # final 4 bytes of 40-byte encoded hex untruncated
+    # Extreme float64 MAP mean does not overflow to inf/nan
+    ext_map = CdfxImportItem(
+        short_name="EXT_MAP", long_name="", category="MAP", feature_ref="", variant_id="",
+        status=CDFX_STATUS_READY, address=0x2000, byte_length=16, encoded_bytes=(),
+        a2l_unit="", cdfx_unit="", values_preview="", values_raw=("1.5e308", "1.5e308"),
+        axis_x=CdfxAxisData(category="STD_AXIS", unit="", points=("0", "1"), instance_ref=""),
+        axis_y=CdfxAxisData(category="STD_AXIS", unit="", points=("0",), instance_ref=""),
+        flags=(), history=(), warnings=(), block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=12,
+    )
+    ext_hm = reports._render_cdfx_map_heatmap(ext_map)
+    assert '<table class="hm-tbl">' in ext_hm and "inf" not in ext_hm.lower() and "nan" not in ext_hm.lower()
 
     # 4. Progressive disclosure open policy: blocked & warning open; ready & unchanged collapsed
     assert '<details class="item-card card-err" open data-status="blocked">' in html_a2l
@@ -2480,19 +2541,36 @@ def test_r_rpt_theme_25_artifact_canonical_utc_and_ste100_copy(tmp_path: Path) -
     # Filenames retain compact YYYYMMDDTHHMMSSZ scheme
     out_cdfx = reports.generate_cdfx_import_report_html(cdfx_plan, project_dir=tmp_path, clock=lambda: ts)
     assert out_cdfx.path is not None and out_cdfx.path.name == "20261207T190000Z-cdfx-import-report.html"
-    # Active-voice ASD-STE100 copy check (<= 20 words per sentence)
-    assert "Tool neutralized parent-directory traversal segments in origin path." in docs[5][1]
+    # Active-voice ASD-STE100 copy check (<= 20 words per sentence) across artifact reports
+    ste_lines = [
+        "No MAC rows compared.",
+        "No A2L symbols compared.",
+        "No supporting block differences.",
+        "No calibration items found.",
+        "Tool neutralized parent-directory traversal segments in origin path.",
+    ]
+    for line in ste_lines:
+        assert len(line.split()) <= 20, f"exceeds STE100 20-word cap: {line}"
+    assert "No MAC rows compared." in docs[1][1]
+    assert "No A2L symbols compared." in docs[3][1]
+    assert "No supporting block differences." in docs[2][1]
     assert "No supporting block differences." in docs[3][1]
+    assert "No calibration items found." in docs[5][1]
+    assert "Tool neutralized parent-directory traversal segments in origin path." in docs[4][1]
+    assert "Tool neutralized parent-directory traversal segments in origin path." in docs[5][1]
 
 
 def test_r_rpt_theme_26_retired_98a9c8_and_import_purity() -> None:
-    """R-RPT-THEME.26: Legacy _HTML_CSS and #98a9c8 are removed from source and hue census with TC-654 purity."""
+    """R-RPT-THEME.26: Legacy _HTML_CSS, dead local helpers, and #98a9c8 are removed with hue & import purity."""
     from s19_app.tui.services import artifact_diff_report_service as reports
     from tests import test_import_census as tic
     from tests import test_tui_patch_json as tpj
 
     src = Path(reports.__file__).read_text(encoding="utf-8")
     assert "_HTML_CSS" not in src
+    assert "def _esc(" not in src
+    assert "import html" not in src
+    assert "_normalise" not in src
     assert "#98a9c8" not in src.lower()
     assert "#98a9c8" not in tpj._EXCLUDED_LITERALS
     tpj.test_tc079_5c_hue_census_is_complete()

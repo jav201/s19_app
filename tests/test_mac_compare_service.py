@@ -326,28 +326,34 @@ def test_r_rpt_theme_20_mac_html_calm_dark_filter_details_and_safety(tmp_path: P
     assert '<tr data-status="unchanged">' in html_text
     assert '<details class="item-card ' in html_text
     assert 'class="byte-del"' in html_text and 'class="byte-add"' in html_text
+    # Valid HTML5 nesting: never emit <div> inside <pre>
+    assert "<pre><div" not in html_text
     assert f"Tool version: {__version__}" in html_text
     assert "<script" not in html_text.lower()
     assert "http://" not in html_text.lower() and "https://" not in html_text.lower()
 
-    # Unknown/hostile MAC status fails closed to parse_error (triage-visible) and never injects attributes
+    # Unknown/hostile MAC status fails closed to parse_error with filter counts recomputed from normalized rows
     hostile_row = MacDiffRow(
         name="SYM_<x>",
         status='bogus" onclick="alert(1)',
         addr_a=0x10,
         addr_b=0x20,
-        line_a=1,
+        line_a=0,
         line_b=1,
         raw_a="<b>old</b>",
         raw_b="<script>new</script>",
         note="note <y>",
     )
-    hostile_cmp = dc_replace(res, rows=(hostile_row,), diagnostics=("<img src=x onerror=1>",))
+    hostile_cmp = dc_replace(
+        res, rows=(hostile_row,), counts={"unchanged": 99}, diagnostics=("<img src=x onerror=1>",)
+    )
     hostile_html = adrs._render_mac_html(hostile_cmp, _fixed_clock())
     assert "onclick" not in hostile_html.lower()
     assert "<img src=x" not in hostile_html.lower()
     assert "<script" not in hostile_html.lower()
     assert '<tr data-status="parse_error">' in hostile_html
+    assert "All (1)" in hostile_html and "Parse Error (1)" in hostile_html and "Unchanged (0)" in hostile_html
+    assert "- L0:" in hostile_html
     assert 'class="callout callout-warn"' in hostile_html
 
     # Empty MAC comparison omits the filter bar

@@ -52,6 +52,12 @@ ANCHORS = [
         '            group_id="a2l-rows-broken",\n',
     ),
     (
+        "R-RPT-THEME.21/3",
+        "tui/services/artifact_diff_report_service.py",
+        '    tone = _BLOCK_STATUS_TONE.get(blk.status, "neutral")\n',
+        '    tone = "neutral"\n',
+    ),
+    (
         "R-RPT-THEME.22/1",
         "tui/services/artifact_diff_report_service.py",
         '    return s if s in _VALID_CDFX_STATUSES else CDFX_STATUS_BLOCKED\n',
@@ -82,10 +88,22 @@ ANCHORS = [
         '    if False and not (1 <= nx <= _CDFX_MAX_HEATMAP_AXIS and 1 <= ny <= _CDFX_MAX_HEATMAP_AXIS):\n',
     ),
     (
-        "R-RPT-THEME.24",
+        "R-RPT-THEME.23/4",
+        "tui/services/artifact_diff_report_service.py",
+        '        if defn.kind != "number":\n',
+        '        if False and defn.kind != "number":\n',
+    ),
+    (
+        "R-RPT-THEME.24/1",
         "tui/services/artifact_diff_report_service.py",
         '        extra_css=_H2_EXTRA_CSS,\n        light_default=True,\n',
         '        extra_css=_H2_EXTRA_CSS,\n        light_default=False,\n',
+    ),
+    (
+        "R-RPT-THEME.24/2",
+        "tui/services/artifact_diff_report_service.py",
+        '        title=f"ECU Calibration Release Dossier — {sa.label} vs {sb.label}",\n',
+        '        title=f"ECU Calibration Release Dossier — {escape_html(sa.label)} vs {escape_html(sb.label)}",\n',
     ),
     (
         "R-RPT-THEME.25",

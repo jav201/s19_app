@@ -59,15 +59,12 @@ from .full_calibration_compare_service import (
     FULL_CMP_ADDED,
     FULL_CMP_DEF_CHANGED,
     FULL_CMP_MAC_DRIFT,
-    FULL_CMP_ORDER,
     FULL_CMP_RELOCATED_ONLY,
     FULL_CMP_REMOVED,
     FULL_CMP_UNCHANGED,
     FULL_CMP_VAL_CHANGED,
     FullCalCompareResult,
     FullCalCompareRow,
-    MacDriftRecord,
-    UnattributedSpan,
 )
 from .mac_compare_service import (
     MAC_STATUS_ADDED,
@@ -789,15 +786,17 @@ def _render_mac_html(comparison: MacCompareResult, timestamp: datetime) -> str:
             continue
         body_lines: List[str] = []
         if row.raw_a:
+            la = row.line_a if row.line_a is not None else "?"
             body_lines.append(
-                f'<div><span class="byte-del">- L{escape_html(row.line_a or "?")}: {escape_html(row.raw_a)}</span></div>'
+                f'<span class="byte-del">- L{escape_html(la)}: {escape_html(row.raw_a)}</span>'
             )
         if row.raw_b:
+            lb = row.line_b if row.line_b is not None else "?"
             body_lines.append(
-                f'<div><span class="byte-add">+ L{escape_html(row.line_b or "?")}: {escape_html(row.raw_b)}</span></div>'
+                f'<span class="byte-add">+ L{escape_html(lb)}: {escape_html(row.raw_b)}</span>'
             )
         card_body = (
-            f'<pre>{"".join(body_lines)}</pre>'
+            "<pre>" + "\n".join(body_lines) + "</pre>"
             if body_lines
             else "<p>No raw source lines recorded.</p>"
         )
@@ -1078,7 +1077,7 @@ def _render_a2l_markdown(comparison: A2lCompareResult, timestamp: datetime) -> s
             ]
             lines.append("| " + " | ".join(blk_cells) + " |")
     else:
-        lines.append("No supporting block differences detected.")
+        lines.append("No supporting block differences.")
     lines.append("")
 
     if comparison.errors_a or comparison.errors_b:
@@ -1682,17 +1681,27 @@ def _render_cdfx_limit_gauge(
         cand_lo, cand_hi = a2l_limits
         lo = _parse_finite_float(cand_lo) if cand_lo is not None else None
         hi = _parse_finite_float(cand_hi) if cand_hi is not None else None
+        if lo is not None and hi is not None and hi > lo:
+            gauge = render_limit_gauge_svg(
+                lo=lo,
+                hi=hi,
+                val_a=None,
+                val_b=val,
+                unit=item.a2l_unit or item.cdfx_unit,
+                symbol=item.short_name,
+            )
+            return f"<div>{val_html}</div><div>{gauge}</div>"
+        return val_html
 
-    if lo is None or hi is None:
-        for warning in item.warnings:
-            if lo is None:
-                m_lo = _CDFX_LOW_WARN_RE.search(warning)
-                if m_lo:
-                    lo = _parse_finite_float(m_lo.group(1))
-            if hi is None:
-                m_hi = _CDFX_HIGH_WARN_RE.search(warning)
-                if m_hi:
-                    hi = _parse_finite_float(m_hi.group(1))
+    for warning in item.warnings:
+        if lo is None:
+            m_lo = _CDFX_LOW_WARN_RE.search(warning)
+            if m_lo:
+                lo = _parse_finite_float(m_lo.group(1))
+        if hi is None:
+            m_hi = _CDFX_HIGH_WARN_RE.search(warning)
+            if m_hi:
+                hi = _parse_finite_float(m_hi.group(1))
 
     if lo is not None and hi is not None and hi > lo:
         gauge = render_limit_gauge_svg(
@@ -1704,10 +1713,11 @@ def _render_cdfx_limit_gauge(
             symbol=item.short_name,
         )
         return f"<div>{val_html}</div><div>{gauge}</div>"
-    if lo is not None and val < lo:
-        return f"{val_html} {render_pill(f'Below min {lo:g}', 'warn')}"
-    if hi is not None and val > hi:
-        return f"{val_html} {render_pill(f'Above max {hi:g}', 'warn')}"
+    if (lo is None) != (hi is None):
+        if lo is not None and val < lo:
+            return f"{val_html} {render_pill(f'Below min {lo:g}', 'warn')}"
+        if hi is not None and val > hi:
+            return f"{val_html} {render_pill(f'Above max {hi:g}', 'warn')}"
     return val_html
 
 
@@ -1868,7 +1878,14 @@ def _resolve_cdfx_a2l_limits(
     described = describe_definitions(names, a2l_data)
     limits_map: Dict[str, Tuple[Optional[float], Optional[float]]] = {}
     for name, defn in described.items():
-        if defn is None or defn.kind != "number" or defn.limits is None:
+        if defn is None:
+            continue
+        if defn.kind != "number":
+            # Explicitly mark non-numeric A2L symbols (e.g. TAB_VERB enum, ASCII) with sentinel
+            # (None, None) so _render_cdfx_limit_gauge does not fall back to soft-limit pills.
+            limits_map[name] = (None, None)
+            continue
+        if defn.limits is None:
             continue
         lo = _parse_finite_float(defn.limits.lower) if defn.limits.lower is not None else None
         hi = _parse_finite_float(defn.limits.upper) if defn.limits.upper is not None else None

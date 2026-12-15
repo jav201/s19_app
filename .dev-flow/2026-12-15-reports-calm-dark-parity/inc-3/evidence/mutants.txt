@@ -1,73 +1,46 @@
-mutant-run: 12 mutant(s)
+mutant-run: 15 mutant(s)
 R-RPT-THEME.20/1: KILLED
-    1 failed, 6 passed, 26 deselected in 4.52s
+    1 failed, 6 passed, 26 deselected in 7.81s
 
 R-RPT-THEME.20/2: KILLED
-    1 failed, 6 passed, 26 deselected in 4.43s
+    1 failed, 6 passed, 26 deselected in 7.56s
 
 R-RPT-THEME.21/1: KILLED
-    1 failed, 6 passed, 26 deselected in 4.47s
+    1 failed, 6 passed, 26 deselected in 8.82s
 
 R-RPT-THEME.21/2: KILLED
-    1 failed, 6 passed, 26 deselected in 5.25s
+    1 failed, 6 passed, 26 deselected in 9.64s
+
+R-RPT-THEME.21/3: KILLED
+    1 failed, 6 passed, 26 deselected in 11.32s
 
 R-RPT-THEME.22/1: KILLED
-    1 failed, 6 passed, 26 deselected in 5.35s
+    1 failed, 6 passed, 26 deselected in 11.74s
 
 R-RPT-THEME.22/2: KILLED
-    1 failed, 6 passed, 26 deselected in 5.31s
+    1 failed, 6 passed, 26 deselected in 7.99s
 
 R-RPT-THEME.23/1: KILLED
-    1 failed, 6 passed, 26 deselected in 5.54s
-
-R-RPT-THEME.23/2: SURVIVED
-    7 passed, 26 deselected in 5.68s
-
-R-RPT-THEME.23/3: KILLED
-    1 failed, 6 passed, 26 deselected in 5.58s
-
-R-RPT-THEME.24: KILLED
-    1 failed, 6 passed, 26 deselected in 5.56s
-
-R-RPT-THEME.25: KILLED
-    1 failed, 6 passed, 26 deselected in 5.76s
-
-R-RPT-THEME.26: KILLED
-    1 failed, 6 passed, 26 deselected in 0.50s
-
-R-RPT-THEME.20/1: KILLED
-    1 failed, 6 passed, 26 deselected in 5.34s
-
-R-RPT-THEME.20/2: KILLED
-    1 failed, 6 passed, 26 deselected in 6.26s
-
-R-RPT-THEME.21/1: KILLED
-    1 failed, 6 passed, 26 deselected in 5.76s
-
-R-RPT-THEME.21/2: KILLED
-    1 failed, 6 passed, 26 deselected in 5.72s
-
-R-RPT-THEME.22/1: KILLED
-    1 failed, 6 passed, 26 deselected in 5.83s
-
-R-RPT-THEME.22/2: KILLED
-    1 failed, 6 passed, 26 deselected in 5.93s
-
-R-RPT-THEME.23/1: KILLED
-    1 failed, 6 passed, 26 deselected in 6.50s
+    1 failed, 6 passed, 26 deselected in 6.67s
 
 R-RPT-THEME.23/2: KILLED
-    1 failed, 6 passed, 26 deselected in 6.61s
+    1 failed, 6 passed, 26 deselected in 10.25s
 
 R-RPT-THEME.23/3: KILLED
-    1 failed, 6 passed, 26 deselected in 6.09s
+    1 failed, 6 passed, 26 deselected in 12.25s
 
-R-RPT-THEME.24: KILLED
-    1 failed, 6 passed, 26 deselected in 5.82s
+R-RPT-THEME.23/4: KILLED
+    1 failed, 6 passed, 26 deselected in 7.17s
+
+R-RPT-THEME.24/1: KILLED
+    1 failed, 6 passed, 26 deselected in 6.39s
+
+R-RPT-THEME.24/2: KILLED
+    1 failed, 6 passed, 26 deselected in 6.91s
 
 R-RPT-THEME.25: KILLED
-    1 failed, 6 passed, 26 deselected in 6.30s
+    1 failed, 6 passed, 26 deselected in 6.47s
 
 R-RPT-THEME.26: KILLED
-    1 failed, 6 passed, 26 deselected in 0.52s
+    1 failed, 6 passed, 26 deselected in 0.56s
 

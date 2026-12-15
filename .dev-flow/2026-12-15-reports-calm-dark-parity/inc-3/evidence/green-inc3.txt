@@ -11,75 +11,75 @@ scheduling tests via LoadScheduling
 
 tests/test_mac_compare_service.py::test_compare_mac_cross_checks_a2l_and_memory_ranges 
 tests/test_a2l_compare_service.py::test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence 
-tests/test_mac_compare_service.py::test_mac_diff_reports_complete_and_no_overwrite_and_listing_order 
+tests/test_mac_compare_service.py::test_mac_diff_reports_escape_hostile_markdown_and_html_payloads 
 tests/test_a2l_compare_service.py::test_r_a2l_cmp_6_block_diffs_added_removed_changed 
+tests/test_a2l_compare_service.py::test_r_rpt_theme_21_a2l_html_calm_dark_risk_filter_and_safety 
+tests/test_a2l_compare_service.py::test_r_a2l_cmp_10_reports_refuse_invalid_dest_and_refused_compare 
+tests/test_a2l_compare_service.py::test_r_a2l_cmp_8_refuses_invalid_inputs_and_enforces_preread_cap 
 tests/test_mac_compare_service.py::test_compare_mac_classifies_all_states_and_orders_by_triage_risk 
-tests/test_cdfx_service.py::test_r_cdfx_2_refuses_missing_symlink_dir_size_depth_malformed_root 
-tests/test_full_cal_compare_report.py::test_r_full_cmp_10_h2_html_zero_script_zero_cdn_and_c17_escaping 
-[gw1] [  2%] PASSED tests/test_mac_compare_service.py::test_compare_mac_cross_checks_a2l_and_memory_ranges 
-tests/test_cdfx_service.py::test_r_cdfx_13_14_15_16_reports_safety_and_purity 
-tests/test_full_cal_compare_report.py::test_r_full_cmp_12_reports_hub_catalog_batch_and_recent_scan 
-tests/test_mac_compare_service.py::test_compare_mac_refuses_missing_and_same_file_and_parser_error 
+tests/test_mac_compare_service.py::test_mac_diff_reports_complete_and_no_overwrite_and_listing_order 
+[gw0] [  2%] PASSED tests/test_mac_compare_service.py::test_compare_mac_cross_checks_a2l_and_memory_ranges 
+[gw7] [  5%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_10_reports_refuse_invalid_dest_and_refused_compare 
+[gw2] [  8%] PASSED tests/test_mac_compare_service.py::test_compare_mac_classifies_all_states_and_orders_by_triage_risk 
 tests/test_cdfx_service.py::test_r_rpt_theme_26_retired_98a9c8_and_import_purity 
 tests/test_cdfx_service.py::test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged 
-[gw1] [  5%] PASSED tests/test_mac_compare_service.py::test_compare_mac_refuses_missing_and_same_file_and_parser_error 
-[gw0] [  8%] PASSED tests/test_mac_compare_service.py::test_compare_mac_classifies_all_states_and_orders_by_triage_risk 
-tests/test_full_cal_compare_report.py::test_r_rpt_theme_24_h2_print_first_shared_tokens_and_structure 
-tests/test_mac_compare_service.py::test_compare_mac_flags_duplicate_names_within_single_file 
-tests/test_mac_compare_service.py::test_mac_diff_reports_escape_hostile_markdown_and_html_payloads 
-tests/test_a2l_compare_service.py::test_r_a2l_cmp_10_reports_refuse_invalid_dest_and_refused_compare 
-tests/test_a2l_compare_service.py::test_r_rpt_theme_21_a2l_html_calm_dark_risk_filter_and_safety 
-[gw0] [ 11%] PASSED tests/test_mac_compare_service.py::test_compare_mac_flags_duplicate_names_within_single_file 
-[gw3] [ 13%] PASSED tests/test_mac_compare_service.py::test_mac_diff_reports_complete_and_no_overwrite_and_listing_order 
-tests/test_import_census.py::test_tc654_format_census_and_shim_identity 
-tests/test_mac_compare_service.py::test_mac_diff_reports_refuse_invalid_dest_and_refused_compare 
-[gw3] [ 16%] PASSED tests/test_mac_compare_service.py::test_mac_diff_reports_refuse_invalid_dest_and_refused_compare 
 tests/test_cdfx_service.py::test_r_rpt_theme_23_cdfx_html_gauges_map_heatmap_and_details 
-tests/test_a2l_compare_service.py::test_r_a2l_cmp_8_refuses_invalid_inputs_and_enforces_preread_cap 
-[gw9] [ 19%] PASSED tests/test_cdfx_service.py::test_r_cdfx_2_refuses_missing_symlink_dir_size_depth_malformed_root 
-[gw5] [ 22%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_8_refuses_invalid_inputs_and_enforces_preread_cap 
-[gw7] [ 25%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_10_reports_refuse_invalid_dest_and_refused_compare 
-[gw4] [ 27%] PASSED tests/test_mac_compare_service.py::test_mac_diff_reports_escape_hostile_markdown_and_html_payloads 
-[gw8] [ 30%] PASSED tests/test_a2l_compare_service.py::test_r_rpt_theme_21_a2l_html_calm_dark_risk_filter_and_safety 
-tests/test_mac_compare_service.py::test_r_rpt_theme_20_mac_html_calm_dark_filter_details_and_safety 
-tests/test_cdfx_service.py::test_r_cdfx_1_rejects_doctype_xxe_param_and_utf16 
-tests/test_cdfx_service.py::test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics 
-tests/test_a2l_compare_service.py::test_r_a2l_cmp_9_reports_complete_no_overwrite_and_listing 
-[gw8] [ 33%] PASSED tests/test_cdfx_service.py::test_r_cdfx_1_rejects_doctype_xxe_param_and_utf16 
-[gw15] [ 36%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_12_reports_hub_catalog_batch_and_recent_scan 
-[gw13] [ 38%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_10_h2_html_zero_script_zero_cdn_and_c17_escaping 
+tests/test_cdfx_service.py::test_r_cdfx_2_refuses_missing_symlink_dir_size_depth_malformed_root 
+tests/test_full_cal_compare_report.py::test_r_full_cmp_12_reports_hub_catalog_batch_and_recent_scan 
+[gw9] [ 11%] PASSED tests/test_a2l_compare_service.py::test_r_rpt_theme_21_a2l_html_calm_dark_risk_filter_and_safety 
+tests/test_full_cal_compare_report.py::test_r_full_cmp_10_h2_html_zero_script_zero_cdn_and_c17_escaping 
+tests/test_mac_compare_service.py::test_compare_mac_refuses_missing_and_same_file_and_parser_error 
 tests/test_a2l_compare_service.py::test_r_a2l_cmp_11_reports_escape_and_normalise_hostile_payloads 
-tests/test_full_cal_compare_report.py::test_r_full_cmp_13_c7_purity_report_services 
-[gw12] [ 41%] PASSED tests/test_cdfx_service.py::test_r_rpt_theme_23_cdfx_html_gauges_map_heatmap_and_details 
-tests/test_full_cal_compare_report.py::test_r_full_cmp_11_markdown_report_complete_and_sanitized 
-tests/test_cdfx_service.py::test_r_rpt_theme_25_artifact_canonical_utc_and_ste100_copy 
-[gw9] [ 44%] PASSED tests/test_cdfx_service.py::test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics 
-[gw4] [ 47%] PASSED tests/test_mac_compare_service.py::test_r_rpt_theme_20_mac_html_calm_dark_filter_details_and_safety 
-[gw7] [ 50%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_11_reports_escape_and_normalise_hostile_payloads 
-[gw2] [ 52%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence 
-[gw6] [ 55%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_6_block_diffs_added_removed_changed 
-tests/test_a2l_compare_service.py::test_r_a2l_cmp_7_duplicate_symbol_names_both_sides 
-tests/test_a2l_compare_service.py::test_r_a2l_cmp_5_real_asam_v161_vs_v171 
-[gw5] [ 58%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_9_reports_complete_no_overwrite_and_listing 
-[gw6] [ 61%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_7_duplicate_symbol_names_both_sides 
-[gw13] [ 63%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_11_markdown_report_complete_and_sanitized 
-[gw12] [ 66%] PASSED tests/test_cdfx_service.py::test_r_rpt_theme_25_artifact_canonical_utc_and_ste100_copy 
-[gw1] [ 69%] PASSED tests/test_full_cal_compare_report.py::test_r_rpt_theme_24_h2_print_first_shared_tokens_and_structure 
+[gw5] [ 13%] PASSED tests/test_mac_compare_service.py::test_mac_diff_reports_escape_hostile_markdown_and_html_payloads 
+[gw13] [ 16%] PASSED tests/test_cdfx_service.py::test_r_cdfx_2_refuses_missing_symlink_dir_size_depth_malformed_root 
+tests/test_mac_compare_service.py::test_compare_mac_flags_duplicate_names_within_single_file 
+tests/test_cdfx_service.py::test_r_cdfx_1_rejects_doctype_xxe_param_and_utf16 
+tests/test_mac_compare_service.py::test_r_rpt_theme_20_mac_html_calm_dark_filter_details_and_safety 
+tests/test_cdfx_service.py::test_r_cdfx_13_14_15_16_reports_safety_and_purity 
+[gw0] [ 19%] PASSED tests/test_mac_compare_service.py::test_compare_mac_refuses_missing_and_same_file_and_parser_error 
+[gw4] [ 22%] PASSED tests/test_mac_compare_service.py::test_mac_diff_reports_complete_and_no_overwrite_and_listing_order 
+[gw11] [ 25%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_8_refuses_invalid_inputs_and_enforces_preread_cap 
+[gw9] [ 27%] PASSED tests/test_cdfx_service.py::test_r_cdfx_1_rejects_doctype_xxe_param_and_utf16 
+[gw2] [ 30%] PASSED tests/test_mac_compare_service.py::test_compare_mac_flags_duplicate_names_within_single_file 
+tests/test_mac_compare_service.py::test_mac_diff_reports_refuse_invalid_dest_and_refused_compare 
+tests/test_cdfx_service.py::test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics 
+tests/test_import_census.py::test_tc654_format_census_and_shim_identity 
+[gw7] [ 33%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_11_reports_escape_and_normalise_hostile_payloads 
+[gw4] [ 36%] PASSED tests/test_mac_compare_service.py::test_mac_diff_reports_refuse_invalid_dest_and_refused_compare 
+tests/test_a2l_compare_service.py::test_r_a2l_cmp_9_reports_complete_no_overwrite_and_listing 
+[gw13] [ 38%] PASSED tests/test_cdfx_service.py::test_r_cdfx_3_4_5_parses_all_categories_namespaces_origin_and_diagnostics 
 tests/test_import_census.py::test_tc653_safe_text_import_census 
-[gw2] [ 72%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_5_real_asam_v161_vs_v171 
-[gw11] [ 75%] PASSED tests/test_cdfx_service.py::test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged 
-tests/test_cdfx_service.py::test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist 
-[gw11] [ 77%] PASSED tests/test_cdfx_service.py::test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist 
-[gw15] [ 80%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_13_c7_purity_report_services 
-[gw10] [ 83%] PASSED tests/test_cdfx_service.py::test_r_cdfx_13_14_15_16_reports_safety_and_purity 
-tests/test_cdfx_service.py::test_r_rpt_theme_22_cdfx_html_calm_dark_7col_table_and_filter 
-[gw10] [ 86%] PASSED tests/test_cdfx_service.py::test_r_rpt_theme_22_cdfx_html_calm_dark_7col_table_and_filter 
-[gw0] [ 88%] PASSED tests/test_import_census.py::test_tc654_format_census_and_shim_identity 
+tests/test_full_cal_compare_report.py::test_r_rpt_theme_24_h2_print_first_shared_tokens_and_structure 
+[gw14] [ 41%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_10_h2_html_zero_script_zero_cdn_and_c17_escaping 
+[gw5] [ 44%] PASSED tests/test_mac_compare_service.py::test_r_rpt_theme_20_mac_html_calm_dark_filter_details_and_safety 
+tests/test_full_cal_compare_report.py::test_r_full_cmp_11_markdown_report_complete_and_sanitized 
+[gw1] [ 47%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_1_2_3_4_classifies_all_tiers_and_precedence 
 tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete 
-[gw0] [ 91%] PASSED tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete 
-[gw1] [ 94%] PASSED tests/test_import_census.py::test_tc653_safe_text_import_census 
-[gw14] [ 97%] PASSED tests/test_cdfx_service.py::test_r_rpt_theme_26_retired_98a9c8_and_import_purity 
+[gw8] [ 50%] PASSED tests/test_cdfx_service.py::test_r_rpt_theme_23_cdfx_html_gauges_map_heatmap_and_details 
+tests/test_a2l_compare_service.py::test_r_a2l_cmp_5_real_asam_v161_vs_v171 
+[gw15] [ 52%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_12_reports_hub_catalog_batch_and_recent_scan 
+tests/test_cdfx_service.py::test_r_rpt_theme_25_artifact_canonical_utc_and_ste100_copy 
+tests/test_full_cal_compare_report.py::test_r_full_cmp_13_c7_purity_report_services 
+[gw10] [ 55%] PASSED tests/test_cdfx_service.py::test_r_cdfx_6_7_8_12_reconciles_encodes_warnings_blocks_and_unchanged 
+[gw3] [ 58%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_6_block_diffs_added_removed_changed 
+tests/test_cdfx_service.py::test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist 
+[gw14] [ 61%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_11_markdown_report_complete_and_sanitized 
+tests/test_a2l_compare_service.py::test_r_a2l_cmp_7_duplicate_symbol_names_both_sides 
+[gw3] [ 63%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_7_duplicate_symbol_names_both_sides 
+[gw8] [ 66%] PASSED tests/test_cdfx_service.py::test_r_rpt_theme_25_artifact_canonical_utc_and_ste100_copy 
+[gw0] [ 69%] PASSED tests/test_full_cal_compare_report.py::test_r_rpt_theme_24_h2_print_first_shared_tokens_and_structure 
+[gw11] [ 72%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_9_reports_complete_no_overwrite_and_listing 
+[gw10] [ 75%] PASSED tests/test_cdfx_service.py::test_r_cdfx_9_10_11_target_adapters_patch_check_watchlist 
+[gw1] [ 77%] PASSED tests/test_a2l_compare_service.py::test_r_a2l_cmp_5_real_asam_v161_vs_v171 
+[gw5] [ 80%] PASSED tests/test_tui_patch_json.py::test_tc079_5c_hue_census_is_complete 
+[gw15] [ 83%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_13_c7_purity_report_services 
+[gw12] [ 86%] PASSED tests/test_cdfx_service.py::test_r_cdfx_13_14_15_16_reports_safety_and_purity 
+tests/test_cdfx_service.py::test_r_rpt_theme_22_cdfx_html_calm_dark_7col_table_and_filter 
+[gw12] [ 88%] PASSED tests/test_cdfx_service.py::test_r_rpt_theme_22_cdfx_html_calm_dark_7col_table_and_filter 
+[gw2] [ 91%] PASSED tests/test_import_census.py::test_tc654_format_census_and_shim_identity 
+[gw7] [ 94%] PASSED tests/test_import_census.py::test_tc653_safe_text_import_census 
+[gw6] [ 97%] PASSED tests/test_cdfx_service.py::test_r_rpt_theme_26_retired_98a9c8_and_import_purity 
 tests/test_full_cal_compare_report.py::test_r_full_cmp_9_h2_html_dossier_structure_svgs_and_refusals 
-[gw14] [100%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_9_h2_html_dossier_structure_svgs_and_refusals 
+[gw6] [100%] PASSED tests/test_full_cal_compare_report.py::test_r_full_cmp_9_h2_html_dossier_structure_svgs_and_refusals 
 
-============================== 36 passed in 7.84s ==============================
+============================== 36 passed in 8.95s ==============================

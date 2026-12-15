@@ -1406,7 +1406,9 @@ def test_r_rpt_theme_21_a2l_html_calm_dark_risk_filter_and_safety(tmp_path: Path
     assert "<script" not in html_text.lower()
     assert "http://" not in html_text.lower() and "https://" not in html_text.lower()
 
-    # Unknown/hostile risk tier fails closed to breaking with zero attribute injection
+    # Unknown/hostile risk tier fails closed to breaking + normalized counts + supporting block pills & escaping
+    from s19_app.tui.services.a2l_compare_service import A2lBlockDiffRow
+
     hostile_row = A2lCompareRow(
         name="SYM_<x>",
         kind="MEASUREMENT",
@@ -1417,12 +1419,30 @@ def test_r_rpt_theme_21_a2l_html_calm_dark_risk_filter_and_safety(tmp_path: Path
         changed_fields=(("datatype", "<b>UBYTE</b>", "<script>UWORD</script>"),),
         note="note",
     )
-    hostile_cmp = dc_replace(res, rows=(hostile_row,), diagnostics=("<img src=x onerror=1>",))
+    blk_diffs = (
+        A2lBlockDiffRow("COMPU_METHOD", "CM_ADD_<1>", "added", "", "LINEAR <b>x</b>"),
+        A2lBlockDiffRow("RECORD_LAYOUT", "RL_CHG", "changed", "UBYTE", "UWORD"),
+        A2lBlockDiffRow("MEMORY_SEGMENT", "SEG_REM", "removed", "0x8000", ""),
+    )
+    hostile_cmp = dc_replace(
+        res,
+        rows=(hostile_row,),
+        block_diffs=blk_diffs,
+        counts={"unchanged": 99},
+        diagnostics=("<img src=x onerror=1>",),
+    )
     hostile_html = rep._render_a2l_html(hostile_cmp, _fixed_clock())
     assert "onclick" not in hostile_html.lower()
     assert "<script" not in hostile_html.lower()
     assert "<img src=x" not in hostile_html.lower()
     assert '<tr data-status="breaking">' in hostile_html
+    assert "All (1)" in hostile_html and "Action Needed (1)" in hostile_html and "Breaking (1)" in hostile_html and "Unchanged (0)" in hostile_html
+    # Supporting block rows render semantic pills and escaped names/summaries
+    blk_sec = hostile_html.split('id="blocks"', 1)[1].split("</section>", 1)[0]
+    assert "CM_ADD_&lt;1&gt;" in blk_sec and "LINEAR &lt;b&gt;x&lt;/b&gt;" in blk_sec
+    assert 'class="pill pill-ok">added<' in blk_sec
+    assert 'class="pill pill-warn">changed<' in blk_sec
+    assert 'class="pill pill-err">removed<' in blk_sec
     assert 'class="callout callout-warn"' in hostile_html
 
     # Empty A2L rows omit filter bar
