@@ -61,16 +61,26 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
     "patch": {
         "title": "Patch Editor",
         "steps": (
-            "Edit a change-set: the filter row narrows the loaded A2L's "
-            "parameters, the STAGING SHEET lists them one row each to stage "
-            "an edit, and LANDS IN holds the Patch script, Inspector, JSON "
-            "and Checks tabs. Load an S19/HEX image first (`^L`) to see the "
-            "bytes an entry replaces.",
+            "Edit a change-set: the top lifecycle stepper tracks Draft → Staged "
+            "→ Applied (RAM) → Written (disk), the filter row narrows the "
+            "loaded A2L's parameters, the STAGING SHEET lists them one row "
+            "each to stage an edit (Alt+R switches to the Raw Target Packer "
+            "for typed multi-byte raw edits), and LANDS IN holds the Patch "
+            "script, Inspector, JSON and Checks tabs. Load an S19/HEX image "
+            "first (`^L`) to see the bytes an entry replaces.",
             "Patch script — the ledger of the document's entries, one row "
-            "each, with the highlighted entry's BEFORE → AFTER bytes.",
+            "each, with the highlighted entry's BEFORE → AFTER bytes; enter "
+            "reloads the highlighted row into the Raw Target Packer when raw "
+            "mode is active.",
             "STAGING SHEET — ↑↓ select a row, enter moves to the formula "
-            "input, ←→ choose an enum entry, esc returns from the formula "
-            "input to the sheet.",
+            "input (or enters bench focus on curves, maps and arrays), ←→ "
+            "choose an enum entry or move cells, shift+arrows select a range, "
+            "pgup/pgdn page large benches, direct digit/sign/decimal typing "
+            "edits cells with arrow commit-and-step, s (Set), d (+Δ), p (×%), "
+            "1-key i (Interpolate), m (Smooth), u (Undo), a (inline STD_AXIS "
+            "breakpoints), Alt+S stages a bench record, Alt+B or Ctrl+V opens "
+            "the 2D Bulk Paste modal (Alt+I inserts, Alt+T toggles Phys/Hex), "
+            "and esc steps back from input or axis mode to the sheet.",
             "new = — the formula input of a number row; enter stages the "
             "typed value.",
             "field = — the formula input of a bit mask row; enter stages the "
@@ -78,15 +88,20 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "text = — the formula input of a text row; enter stages the "
             "typed text.",
             "Phys — live physical value (or bench +Δ / ×% operand) of the "
-            "selected row or bench cell; editing recomputes Dec, Hex and UTF-8.",
-            "Dec — live raw integer / byte-list decimal view; editing converts "
-            "through the A2L datatype and conversion formula.",
-            "Hex — live uppercase raw hex bytes in target byte order; editing "
-            "updates Phys, Dec, UTF-8 and S19 memory preview.",
-            "UTF-8 — live scrubbed UTF-8 / ASCII text preview; editing encodes "
-            "into the parameter's byte span.",
+            "selected row or bench cell (Alt+P focuses Phys; Alt+N snaps a "
+            "precision refusal to the nearest representable value); editing "
+            "recomputes Dec, Hex and UTF-8.",
+            "Dec — live raw integer / byte-list decimal view (Alt+D focuses "
+            "Dec); editing converts through the A2L datatype and conversion "
+            "formula.",
+            "Hex — live uppercase raw hex wire bytes in target LE/BE byte "
+            "order alongside the logical `0x` word (Alt+X focuses Hex); "
+            "editing updates Phys, Dec, UTF-8 and S19 memory preview.",
+            "UTF-8 — live scrubbed UTF-8 / ASCII text preview (Alt+U focuses "
+            "UTF-8); editing encodes into the parameter's byte span.",
             "Stage — stages the pending edit from the active 4-base editor "
-            "into the change-set (same as Enter).",
+            "into the change-set (same as enter on scalar/raw rows or Alt+S "
+            "on bench rows).",
             "Revert — discards pending edits on the selected row and returns "
             "focus to the staging sheet (same as Esc).",
             "Inspector — shows the highlighted entry's BEFORE → AFTER bytes, "
@@ -115,7 +130,10 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "selected row: copies its address and the loaded image's current "
             "bytes into the entry form; the document changes only through "
             "Add or Edit.",
-            "Address — the entry's start address, `0x…` hex.",
+            "Address — the entry's start address, `0x…` hex; in the Raw "
+            "Target Packer (Alt+R), Alt+T cycles raw/u8/u16/u32/f32/utf8, "
+            "Alt+E toggles LE/BE byte order, and enter stages the packed "
+            "bytes with a live 16-byte WAS/NOW preview.",
             "String — a text value, written in the document's encoding.",
             "Bytes — every token is a hex byte (1–2 digits, `0x` optional); "
             "decimals are not accepted, e.g. `DE AD BE EF`.",
@@ -139,7 +157,8 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "and shows the current format name; Width shows only for S19.",
             "Width — cycles the S19 record width of that file (32 or 16 "
             "bytes per line).",
-            "Write file — writes the patched image.",
+            "Write file — writes the patched image (Alt+W while the save-back "
+            "prompt is open).",
             "Don't save — closes the prompt without writing.",
             "Write before/after report — writes the report of the last "
             "save.",
@@ -151,10 +170,10 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Load — loads the typed path (a pick in the list loads at once).",
             "Refresh — re-reads the file list (project files, then the "
             "library).",
-            "Validate — checks the document against the loaded image.",
+            "Validate — checks the document against the loaded image (Alt+V).",
             "Apply loaded changes — writes the entries into the loaded image "
-            "and offers to save it.",
-            "Save — writes the document as a change-set file.",
+            "and offers to save it (Alt+A).",
+            "Save — writes the document as a change-set file (Alt+J).",
             "Open patches/ — opens the folder change-set files live in: the "
             "project's, or the common `workarea\\patches\\` without a "
             "project.",

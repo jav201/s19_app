@@ -1,0 +1,225 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- ~/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: ~/Github/_parallel/s19-cal-multibyte-ux
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 46 items / 40 deselected / 6 selected
+
+tests/test_patch_four_base.py::test_r_pe_v2_30_pure_raw_packer_kinds_endian_slices_and_purity FAILED [ 16%]
+tests/test_patch_four_base.py::test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range FAILED [ 33%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_32_adaptive_top_target_activation_and_alt_t_e_r FAILED [ 50%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_33_j_raw_real_key_budget_118x34_and_80x24 FAILED [ 66%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit FAILED [ 83%]
+tests/test_patch_v2_workbench.py::test_r_pe_v2_35_raw_pane_fit_80x24_and_background_load_focus FAILED [100%]
+
+=================================== FAILURES ===================================
+________ test_r_pe_v2_30_pure_raw_packer_kinds_endian_slices_and_purity ________
+tests/test_patch_four_base.py:967: in test_r_pe_v2_30_pure_raw_packer_kinds_endian_slices_and_purity
+    from s19_app.tui import patch_raw_packer as prp
+E   ImportError: cannot import name 'patch_raw_packer' from 's19_app.tui' (~/Github/_parallel/s19-cal-multibyte-ux/s19_app/tui/__init__.py)
+_______ test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range ________
+tests/test_patch_four_base.py:1027: in test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range
+    from s19_app.tui import patch_raw_packer as prp
+E   ImportError: cannot import name 'patch_raw_packer' from 's19_app.tui' (~/Github/_parallel/s19-cal-multibyte-ux/s19_app/tui/__init__.py)
+_________ test_r_pe_v2_32_adaptive_top_target_activation_and_alt_t_e_r _________
+tests/test_patch_v2_workbench.py:1779: in test_r_pe_v2_32_adaptive_top_target_activation_and_alt_t_e_r
+    ) = asyncio.run(_drive())
+        ^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_v2_workbench.py:1698: in _drive
+    sw = panel.query_one("#patch_sheet_switcher")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#patch_sheet_switcher' on PatchEditorPanel(id='patch_editor_panel')
+____________ test_r_pe_v2_33_j_raw_real_key_budget_118x34_and_80x24 ____________
+tests/test_patch_v2_workbench.py:1822: in test_r_pe_v2_33_j_raw_real_key_budget_118x34_and_80x24
+    n_keys, n_tabs, focused_6, got_bytes = asyncio.run(_run_raw(tmp_path / label, size))
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_v2_workbench.py:1815: in _run_raw
+    saved = app._change_service.last_summary.saved_path
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'NoneType' object has no attribute 'saved_path'
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_33_j_raw_real_key0/118x34 workarea=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_33_j_raw_real_key0/118x34/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_33_j_raw_real_key0/118x34/inc1_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_33_j_raw_real_key0/118x34/inc1_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=inc1_demo.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_33_j_raw_real_key0/118x34/.s19tool/workarea/temp/inc1_demo.s19 size_bytes=384 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=inc1_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=inc1_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_33_j_raw_real_key0/118x34/.s19tool/workarea/temp/inc1_demo.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=inc1_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_33_j_raw_real_key0/118x34/.s19tool/workarea/temp/inc1_demo.s19 addresses=128 range_count=1 range_bytes=128 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=inc1_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=inc1_demo.s19 elapsed=0.059s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=inc1_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.040
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=8
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=inc1_demo.s19 precomputed=True elapsed=0.055s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=inc1_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=inc1_demo.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=inc1_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=inc1_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_33_j_raw_real_key0/118x34/.s19tool/workarea/temp/inc1_demo.s19 file_type=s19 elapsed_seconds=0.289 has_mac=False precomputed=True
+INFO     s19tui:projects.py:292 Operations view action. options=['crc', 'extract', 'split_by_segment']
+_________ test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit __________
+tests/test_patch_v2_workbench.py:1913: in test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit
+    ) = asyncio.run(_drive())
+        ^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_v2_workbench.py:1860: in _drive
+    first_bytes = tuple(app._change_service.document.entries[0].payload)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ChangeEntry' object has no attribute 'payload'
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0 workarea=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.a2l size_bytes=1824 copy_seconds=0.108
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.a2l size_bytes=1824
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1824 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5091 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=5
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.a2l elapsed_seconds=0.002 sections=1 tags=5 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.a2l elapsed_seconds=0.038
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/inc1_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/inc1_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=inc1_demo.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.s19 size_bytes=384 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=inc1_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=inc1_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.a2l size_bytes=1824
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=inc1_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.s19 addresses=128 range_count=1 range_bytes=128 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=inc1_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=inc1_demo.s19 elapsed=0.021s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=inc1_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.a2l a2l_generation=2 image_generation=1 mem_size=128 names=5
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=5
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=5 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=5
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=8
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=inc1_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=inc1_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=inc1_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=5 total=5 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=inc1_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=inc1_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_34_raw_enter_subm0/.s19tool/workarea/temp/inc1_demo.s19 file_type=s19 elapsed_seconds=0.331 has_mac=False precomputed=True
+_________ test_r_pe_v2_35_raw_pane_fit_80x24_and_background_load_focus _________
+tests/test_patch_v2_workbench.py:1964: in test_r_pe_v2_35_raw_pane_fit_80x24_and_background_load_focus
+    ok_in, ovs, mem_txt = asyncio.run(_check_fit(size))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_v2_workbench.py:1942: in _check_fit
+    pane = panel.query_one("#patch_raw_target_pane")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: in query_one
+    raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E   textual.css.query.NoMatches: No nodes match '#patch_raw_target_pane' on PatchEditorPanel(id='patch_editor_panel', classes='-compact-height')
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_35_raw_pane_fit_80 workarea=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_35_raw_pane_fit_80/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_35_raw_pane_fit_80/inc1_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_35_raw_pane_fit_80/inc1_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=inc1_demo.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_35_raw_pane_fit_80/.s19tool/workarea/temp/inc1_demo.s19 size_bytes=384 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=inc1_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=inc1_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_35_raw_pane_fit_80/.s19tool/workarea/temp/inc1_demo.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=inc1_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_35_raw_pane_fit_80/.s19tool/workarea/temp/inc1_demo.s19 addresses=128 range_count=1 range_bytes=128 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=inc1_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=inc1_demo.s19 elapsed=0.016s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=inc1_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=8
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=inc1_demo.s19 precomputed=True elapsed=0.010s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=inc1_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=inc1_demo.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=inc1_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=inc1_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-3146/test_r_pe_v2_35_raw_pane_fit_80/.s19tool/workarea/temp/inc1_demo.s19 file_type=s19 elapsed_seconds=0.392 has_mac=False precomputed=True
+INFO     s19tui:projects.py:292 Operations view action. options=['crc', 'extract', 'split_by_segment']
+=========================== short test summary info ============================
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_30_pure_raw_packer_kinds_endian_slices_and_purity
+FAILED tests/test_patch_four_base.py::test_r_pe_v2_31_raw_packer_fail_closed_hostile_and_out_of_range
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_32_adaptive_top_target_activation_and_alt_t_e_r
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_33_j_raw_real_key_budget_118x34_and_80x24
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_35_raw_pane_fit_80x24_and_background_load_focus
+====================== 6 failed, 40 deselected in 19.41s =======================

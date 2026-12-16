@@ -85,16 +85,16 @@ class StagingSheet(Vertical):
     StagingSheet #patch_sheet_input { width: 1fr; height: 1; border: none; padding: 0 1; }
     #patch_sheet_input > .input--placeholder { color: $text-muted; }
     StagingSheet #patch_sheet_tail { width: 1fr; height: 1; }
-    StagingSheet > #v2_right_pane { width: 34%; height: 1fr; padding: 0 1; }
+    StagingSheet > #v2_right_pane { width: 34%; height: 1fr; padding: 0 1; scrollbar-size: 0 0; }
     StagingSheet #v2_hdr { height: auto; }
     StagingSheet .v2-field-row { height: 1; }
-    StagingSheet .v2-flbl { width: 6; height: 1; }
+    StagingSheet .v2-flbl { width: 7; height: 1; }
     StagingSheet .v2-inp { width: 1fr; height: 1; border: none; padding: 0 1; }
-    StagingSheet .v2-was { height: 1; padding-left: 6; }
-    StagingSheet #v2_verdict { height: auto; margin-top: 1; }
-    StagingSheet #v2_mem { height: auto; margin-top: 1; }
-    StagingSheet #v2_btns { height: 1; margin-top: 1; }
-    StagingSheet .v2-btn { height: 1; min-width: 8; border: none; padding: 0 1; margin-right: 1; }
+    StagingSheet .v2-was { width: auto; max-width: 14; height: 1; padding-left: 1; }
+    StagingSheet #v2_verdict { height: auto; margin-top: 0; }
+    StagingSheet #v2_mem { height: auto; margin-top: 0; }
+    StagingSheet #v2_btns { height: 1; margin-top: 0; }
+    StagingSheet .v2-btn { height: 1; min-width: 7; border: none; padding: 0 1; margin-right: 1; }
     """
 
     BINDINGS = [
@@ -105,6 +105,11 @@ class StagingSheet(Vertical):
         Binding("right", "choose(1)", "Next entry", show=False),
         Binding("home", "scroll_grid('home')", "Grid start", show=False),
         Binding("end", "scroll_grid('end')", "Grid end", show=False),
+        Binding("alt+p", "focus_base('phys')", "Focus Phys", show=False),
+        Binding("alt+d", "focus_base('dec')", "Focus Dec", show=False),
+        Binding("alt+x", "focus_base('hex')", "Focus Hex", show=False),
+        Binding("alt+u", "focus_base('utf')", "Focus UTF-8", show=False),
+        Binding("alt+n", "snap_precision", "Snap nearest", show=False),
     ]
 
     class StageRequested(Message):
@@ -161,9 +166,15 @@ class StagingSheet(Vertical):
         )
         self._tail = Static(Text(""), id="patch_sheet_tail", markup=False)
         self._grid = Container(self._body, id="patch_sheet_grid")
-        self._v2_dec = OsClipboardInput(id="v2_inp_dec", classes="v2-inp", compact=True)
-        self._v2_hex = OsClipboardInput(id="v2_inp_hex", classes="v2-inp", compact=True)
-        self._v2_utf = OsClipboardInput(id="v2_inp_utf", classes="v2-inp", compact=True)
+        self._v2_dec = OsClipboardInput(
+            id="v2_inp_dec", classes="v2-inp", compact=True, max_length=16384
+        )
+        self._v2_hex = OsClipboardInput(
+            id="v2_inp_hex", classes="v2-inp", compact=True, max_length=16384
+        )
+        self._v2_utf = OsClipboardInput(
+            id="v2_inp_utf", classes="v2-inp", compact=True, max_length=FORMULA_MAX
+        )
 
         with Vertical(id="v2_left_col"):
             yield self._grid
@@ -174,6 +185,8 @@ class StagingSheet(Vertical):
 
         delta = Static("", id="v2_delta", markup=False)
         delta.display = False
+        snap_btn = Button("Snap", id="v2_btn_snap", classes="v2-btn", compact=True)
+        snap_btn.display = False
 
         with VerticalScroll(id="v2_right_pane", can_focus=False):
             yield Static("", id="v2_hdr", markup=False)
@@ -181,28 +194,29 @@ class StagingSheet(Vertical):
             with Horizontal(classes="v2-field-row"):
                 yield Label("Phys", id="v2_lbl_phys", classes="v2-flbl -active")
                 yield self._input
-            yield Static("", id="v2_was_phys", classes="v2-was", markup=False)
+                yield Static("", id="v2_was_phys", classes="v2-was", markup=False)
 
             with Horizontal(classes="v2-field-row"):
                 yield Label("Dec", id="v2_lbl_dec", classes="v2-flbl")
                 yield self._v2_dec
-            yield Static("", id="v2_was_dec", classes="v2-was", markup=False)
+                yield Static("", id="v2_was_dec", classes="v2-was", markup=False)
 
             with Horizontal(classes="v2-field-row"):
                 yield Label("Hex", id="v2_lbl_hex", classes="v2-flbl")
                 yield self._v2_hex
-            yield Static("", id="v2_was_hex", classes="v2-was", markup=False)
+                yield Static("", id="v2_was_hex", classes="v2-was", markup=False)
 
             with Horizontal(classes="v2-field-row"):
                 yield Label("UTF-8", id="v2_lbl_utf", classes="v2-flbl")
                 yield self._v2_utf
-            yield Static("", id="v2_was_utf", classes="v2-was", markup=False)
+                yield Static("", id="v2_was_utf", classes="v2-was", markup=False)
 
             yield Static("", id="v2_verdict", markup=False)
             yield Static("", id="v2_mem", markup=False)
             with Horizontal(id="v2_btns"):
                 yield Button("Stage", id="v2_btn_stage", classes="v2-btn -stage", compact=True)
                 yield Button("Revert", id="v2_btn_revert", classes="v2-btn", compact=True)
+                yield snap_btn
 
     def on_mount(self) -> None:
         self._fill_input()
@@ -281,7 +295,7 @@ class StagingSheet(Vertical):
         self._select(min(len(self.rows) - 1, max(0, self.selected + int(delta))))
 
     def select_after(self, name: str) -> None:
-        """Drop ``name``'s pending text; select the row after it (or keep it on the last row)."""
+        """Drop ``name``'s pending text; select the row after it and select text if a base input holds focus."""
         self.pending.pop(name, None)
         self._previews.pop(name, None)
         index = next((i for i, row in enumerate(self.rows) if row.name == name), None)
@@ -290,6 +304,10 @@ class StagingSheet(Vertical):
             self._paint()
             return
         self._select(min(len(self.rows) - 1, index + 1))
+        if self.is_attached:
+            focused = self.app.focused
+            if focused is not None and focused in self._base_inputs() and not focused.disabled:
+                focused.action_select_all()
 
     def _select(self, index: int) -> None:
         before = self.selected_name
@@ -372,9 +390,58 @@ class StagingSheet(Vertical):
         self._set_formula_text(row, event.value)
         self._paint()
 
+    def action_focus_base(self, base: str) -> None:
+        """Panel-local Alt+P/D/X/U shortcut to focus and select a base input (R-PE-V2.21)."""
+        self._focus_base(base)
+
+    def _focus_base(self, base: str) -> bool:
+        """Enable, focus, and select all text in the target base input for editable rows (R-PE-V2.21)."""
+        row = self._row()
+        if row is None or not ops_for(row.kind).editable(row.definition):
+            return False
+        target = {
+            "phys": self._input,
+            "dec": self._v2_dec,
+            "hex": self._v2_hex,
+            "utf": self._v2_utf,
+        }.get(base)
+        if target is None or not target.is_mounted:
+            return False
+        target.disabled = False
+        target.focus()
+        target.action_select_all()
+        return True
+
+    def action_snap_precision(self) -> None:
+        """Alt+N / Snap button: replace refused scalar text with nearest representable candidate (R-PE-V2.17)."""
+        row = self._row()
+        if row is None or self._input is None:
+            return
+        pair = four_base_for_row(
+            row,
+            self._preview_of(row),
+            self.states.get(row.name),
+            live_draft=self._live_bench_draft(row),
+            a2l_data=self.a2l_data,
+        )
+        cand = pair.snap_candidate
+        if not cand:
+            return
+        self._v2_base_error = None
+        self._v2_force_sync = True
+        self._set_formula_text(row, cand)
+        self._set_input_value(cand)
+        self._input.disabled = False
+        self._input.focus()
+        self._paint()
+
+    def _live_bench_draft(self, row) -> Optional[str]:
+        """Base stub for unsaved bench draft text (overridden on ArrayBenchSheet, R-PE-V2.19)."""
+        return None
+
     def _on_secondary_base_input(self, row, value: str, base: str) -> None:
         """Decode secondary-base input for a scalar/text row (overridden on ArrayBenchSheet)."""
-        phys_text, err = decode_base_input(row, value, base)
+        phys_text, err = decode_base_input(row, value, base, a2l_data=self.a2l_data)
         if err is not None:
             self._v2_base_error = err
             self._paint()
@@ -430,6 +497,9 @@ class StagingSheet(Vertical):
         elif bid == "v2_btn_revert":
             event.stop()
             self._revert_button_pressed()
+        elif bid == "v2_btn_snap":
+            event.stop()
+            self.action_snap_precision()
 
     def on_key(self, event: events.Key) -> None:
         if event.key == "escape" and self._input_has_focus():
@@ -515,6 +585,10 @@ class StagingSheet(Vertical):
             self._paint_delta([])
             for w in self.query("#v2_hdr"):
                 w.update(Text("No parameter selected", style=DGRAY))
+            for w in self.query("#v2_lbl_hex"):
+                w.update("Hex")
+            for btn in self.query("#v2_btn_snap"):
+                btn.display = False
             for qid in ("#v2_was_phys", "#v2_was_dec", "#v2_was_hex", "#v2_was_utf", "#v2_verdict", "#v2_mem"):
                 for w in self.query(qid):
                     w.update(Text(""))
@@ -532,12 +606,28 @@ class StagingSheet(Vertical):
             return
 
         state = self.states.get(row.name)
-        pair = four_base_for_row(row, preview, state)
+        pair = four_base_for_row(
+            row,
+            preview,
+            state,
+            live_draft=self._live_bench_draft(row),
+            a2l_data=self.a2l_data,
+        )
 
-        hdr = Text()
-        hdr.append(pair.target_label, style=f"bold {VALUE}")
+        pane_w = 36
+        for pane in self.query("#v2_right_pane"):
+            if pane.content_size.width > 10:
+                pane_w = pane.content_size.width
+
+        hdr = Text(no_wrap=True, overflow="ellipsis")
+        hdr.append(clip(pair.target_label, max(16, pane_w)), style=f"bold {VALUE}")
         addr_s = f"0x{pair.address:08X}" if pair.address is not None else "--------"
-        hdr.append(f"\n{addr_s} · {pair.type_tag} · {pair.formula}", style=CYAN)
+        meta_parts = [addr_s, pair.type_tag]
+        if pair.hex_word:
+            meta_parts.append(f"Word {pair.hex_word}")
+        meta_parts.append(pair.formula)
+        meta_line = " · ".join(meta_parts)
+        hdr.append(f"\n{clip(meta_line, max(16, pane_w))}", style=CYAN)
         for w in self.query("#v2_hdr"):
             w.update(hdr)
         self._paint_delta(delta_lines(row, self.pending.get(row.name), preview, state))
@@ -552,6 +642,11 @@ class StagingSheet(Vertical):
             phys_hint = f"×% operand ({pair.phys_after})"
         for w in self.query("#v2_lbl_phys"):
             w.update(lbl1)
+        hex_lbl = "Hex"
+        if row.kind != "text" and pair.byte_length > 1:
+            hex_lbl = "Hex BE" if row.definition.byte_order == "big" else "Hex LE"
+        for w in self.query("#v2_lbl_hex"):
+            w.update(hex_lbl)
         if self._input is not None and self._input.is_mounted and self._input.placeholder != phys_hint:
             self._input.placeholder = phys_hint
 
@@ -580,12 +675,14 @@ class StagingSheet(Vertical):
                 self._v2_syncing = False
 
         def _was_line(before_s: str, after_s: str) -> Text:
-            t = Text("was ", style=DGRAY)
-            t.append(clip(before_s, 26), style=DGRAY)
+            t = Text(no_wrap=True, overflow="ellipsis")
             if before_s != after_s:
-                t.append(" ◆", style=f"bold {PURPLE}")
+                t.append("◆ ", style=f"bold {PURPLE}")
+            t.append("was ", style=DGRAY)
+            t.append(clip(before_s, 26), style=DGRAY)
             return t
 
+        show_was = pane_w >= 30
         phys_was = (
             f"{pair.phys_before} → {pair.phys_after}"
             if pair.bench_tool in ("d", "p")
@@ -599,6 +696,7 @@ class StagingSheet(Vertical):
         ):
             for w in self.query(qid):
                 w.update(_was_line(b_s, a_s))
+                w.display = show_was
 
         ver = Text()
         if self._v2_base_error is not None:
@@ -609,10 +707,14 @@ class StagingSheet(Vertical):
         for w in self.query("#v2_verdict"):
             w.update(ver)
 
-        pane_w = 40
-        for pane in self.query("#v2_right_pane"):
-            if pane.content_size.width > 10:
-                pane_w = pane.content_size.width
+        snap_budget = max(4, min(7, pane_w - 28))
+        for btn in self.query("#v2_btn_snap"):
+            if pair.snap_candidate and self._v2_base_error is None:
+                btn.label = Text(f"Snap {clip(plain(pair.snap_candidate), snap_budget)}")
+                btn.display = True
+            else:
+                btn.display = False
+
         mem_lines = render_memory_context(pair, pane_w)
         for w in self.query("#v2_mem"):
             w.update(Text("\n").join(mem_lines))

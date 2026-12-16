@@ -1,0 +1,42 @@
+=== compileall ===
+COMPILEALL_OK
+=== tui_lint --strict ===
+tui_lint: 0 error(s), 0 warning(s) · files 1 · rules 18: inspected 7 · none present 11 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-CSS-04, TUI-PY-SYNTAX, TUI-PY-01, TUI-PY-02, TUI-PY-03, TUI-PY-04, TUI-PY-05, TUI-PY-06, TUI-PY-07, TUI-PY-08, TUI-GLYPH-01
+=== inc-5 source file diff count ===
+s19_app/tui/definition_bench_view.py
+s19_app/tui/screens_directionb/patch_editor/bench_sheet.py
+s19_app/tui/window_help.py
+=== law & regression guard suite ===
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 14%]
+........................................................................ [ 29%]
+........................................................................ [ 43%]
+........................................................................ [ 58%]
+........................................................................ [ 73%]
+........................................................................ [ 87%]
+......................................ss.....................            [100%]
+============================= QC-TM timing margins =============================
+31.7%  0.192 s / 0.281 s  r_paste_31_m  tests/test_b103_clipboard_core.py::test_r_paste_31_3_4_linux_right_click_paste_ends_within_typed_key_time[multi]
+31.9%  0.195 s / 0.286 s  r_tui_043_10_1_m  tests/test_b103_clipboard_core.py::test_r_tui_043_10_1_3_4_linux_ctrl_v_ends_within_typed_key_time[multi]
+33.6%  0.175 s / 0.263 s  r_paste_31_a  tests/test_b103_clipboard_core.py::test_r_paste_31_3_4_linux_right_click_paste_ends_within_typed_key_time[single]
+33.9%  0.172 s / 0.260 s  r_tui_043_10_1_a  tests/test_b103_clipboard_core.py::test_r_tui_043_10_1_3_4_linux_ctrl_v_ends_within_typed_key_time[single]
+37.1%  0.165 s / 0.262 s  r_paste_11_3  tests/test_b103_clipboard_core.py::test_r_paste_11_3_linux_copy_ends_within_typed_key_time
+48.0%  0.136 s / 0.261 s  r_paste_27_3  tests/test_b103_clipboard_core.py::test_r_paste_27_3_linux_right_click_copy_ends_within_typed_key_time
+QC-TM: 6 bounds, 0 under 20 % margin
+491 passed, 2 skipped in 232.39s (0:03:52)
+=== post-F10..F14 compileall ===
+COMPILEALL_OK
+=== post-F10..F14 tui_lint --strict ===
+tui_lint: 0 error(s), 0 warning(s) · files 1 · rules 18: inspected 7 · none present 11 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-CSS-04, TUI-PY-SYNTAX, TUI-PY-01, TUI-PY-02, TUI-PY-03, TUI-PY-04, TUI-PY-05, TUI-PY-06, TUI-PY-07, TUI-PY-08, TUI-GLYPH-01
+=== post-F10..F14 fast law guards ===
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 45%]
+........................................................................ [ 91%]
+..............                                                           [100%]
+158 passed in 65.23s (0:01:05)

@@ -1,0 +1,640 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+__________ test_r_pe_v2_42_std_axis_view_helpers_canvas_bounds_purity __________
+
+tmp_path = PosixPath('/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_42_std_axis_view_0')
+
+    def test_r_pe_v2_42_std_axis_view_helpers_canvas_bounds_purity(tmp_path: Path) -> None:
+        """R-PE-V2.42/1: Pure STD_AXIS view helpers, grid/chart overlays, room=3 & width=60 bounds, C-17 & C-7 purity."""
+        import ast
+        import dataclasses
+        import re
+        from s19_app.tui import definition_bench as db
+        from s19_app.tui import definition_bench_view as dv
+        from s19_app.tui.a2l_definition import (
+            Decoded,
+            DecodedAxis,
+            Refusal,
+            decode_values,
+            describe_definition,
+        )
+        from s19_app.tui.definition_sheet import SheetWidths, build_row
+    
+>       assert hasattr(dv, "AxisBenchState"), "AxisBenchState must be defined in definition_bench_view"
+E       AssertionError: AxisBenchState must be defined in definition_bench_view
+E       assert False
+E        +  where False = hasattr(<module 's19_app.tui.definition_bench_view' from '<HOME>/Github/_parallel/s19-cal-multibyte-ux/s19_app/tui/definition_bench_view.py'>, 'AxisBenchState')
+
+tests/test_patch_v2_workbench.py:2775: AssertionError
+___ test_r_pe_v2_43_inline_std_axis_toggle_navigation_typing_undo_and_guards ___
+
+tmp_path = PosixPath('/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_43_inline_std_axi0')
+
+    def test_r_pe_v2_43_inline_std_axis_toggle_navigation_typing_undo_and_guards(tmp_path: Path) -> None:
+        """R-PE-V2.43/1: Real-key Pilot axis toggle, X/Y nav, direct typing, arrow step, hostile refusal, Esc, undo, guards."""
+        from s19_app.tui.a2l_definition import describe_definition
+        from s19_app.tui.definition_bench import BenchState
+        from s19_app.tui.screens_directionb.patch_editor.bench_paste_modal import BenchPasteModal
+    
+        (tmp_path / "inc1").mkdir(parents=True, exist_ok=True)
+        _, _, a2l1, mem1 = _write_inc1_fixture_files(tmp_path / "inc1")
+        _, _, a2l5, mem5 = _write_inc5_axis_fixture(tmp_path / "inc5")
+        d_crv = describe_definition("CAL_TRQ_CRV", a2l1)
+        d_map = describe_definition("MAP_STD_XY", a2l5)
+        d_verb = describe_definition("CRV_VERB_STD", a2l5)
+    
+        async def _drive():
+            app = _SheetHost(bench=True)
+            async with app.run_test(size=(118, 34)) as pilot:
+                sheet = app.query_one("#patch_sheet", ArrayBenchSheet)
+                sheet.show_page(["CAL_TRQ_CRV"], {"CAL_TRQ_CRV": d_crv}, a2l1, mem1)
+                for _ in range(30):
+                    await pilot.pause(0.03)
+                    st = sheet.states.get("CAL_TRQ_CRV")
+                    if st is not None and st.values is not None and st.job is None:
+                        break
+                # F-3: seed plain BenchState (simulating existing tests) then press a -> must upgrade safely!
+                cur = sheet.states["CAL_TRQ_CRV"]
+                sheet.states["CAL_TRQ_CRV"] = BenchState(
+                    cursor=(2, 0),
+                    anchor=(2, 0),
+                    focus=True,
+                    values=cur.values,
+                    axes=cur.axes,
+                    lo=cur.lo,
+                    hi=cur.hi,
+                    strip=cur.strip,
+                    labels=cur.labels,
+                )
+                sheet.query_one("#patch_sheet_body").focus()
+                await pilot.pause(0.03)
+                await pilot.press("a")
+                await pilot.pause(0.04)
+                st1 = sheet.states["CAL_TRQ_CRV"]
+                assert st1.axis_cursor == ("X", 2), st1
+                # Right-pane label and placeholder reflect Axis X (F-9)
+                lbl_axis = str(sheet.query_one("#v2_lbl_phys", Static).render())
+                assert lbl_axis == "Axis X", lbl_axis
+                assert "X[2]" in sheet.query_one("#patch_sheet_input", Input).placeholder
+                # Orthogonal arrow (down) is swallowed on X axis
+                await pilot.press("down")
+                await pilot.pause(0.02)
+                assert sheet.states["CAL_TRQ_CRV"].axis_cursor == ("X", 2)
+                # Shift+right & pagedown do not mutate value anchor
+                anchor_before = sheet.states["CAL_TRQ_CRV"].anchor
+                await pilot.press("shift+right")
+                await pilot.press("pagedown")
+                await pilot.pause(0.02)
+                assert sheet.states["CAL_TRQ_CRV"].anchor == anchor_before
+                # Direct typing 3200 + right commits X[2]=3200 and steps to X[3]; _live_bench_draft is None!
+                await pilot.press("3")
+                await pilot.pause(0.02)
+                assert sheet._live_bench_draft(sheet._row()) is None
+                await pilot.press("2", "0", "0", "right")
+                await pilot.pause(0.05)
+                st2 = sheet.states["CAL_TRQ_CRV"]
+                assert st2.axis_edit == {("X", 2): "3200"}, st2.axis_edit
+                assert st2.axis_cursor == ("X", 3), st2.axis_cursor
+                # Non-applicable tools i/m/d/p, Alt+X, Alt+N, Alt+B refuse without mutating value cells or pushing modal
+                for key in ("i", "m", "d", "p", "alt+x", "alt+n", "alt+b"):
+                    await pilot.press(key)
+                    await pilot.pause(0.02)
+                assert sheet.states["CAL_TRQ_CRV"].edit == {}
+                assert not isinstance(app.screen, BenchPasteModal)
+                # Hostile / non-ASCII / multi-token axis input refused fail-closed via Enter (F-6)
+                await pilot.press("enter")
+                await pilot.pause(0.02)
+                inp = sheet.query_one("#patch_sheet_input", Input)
+                for bad in ("\x853500", "\xa03500", "abc", "3100, 3200"):
+                    inp.value = bad
+                    await pilot.press("enter")
+                    await pilot.pause(0.03)
+                    assert ("X", 3) not in sheet.states["CAL_TRQ_CRV"].axis_edit, bad
+                # Escape in input returns to body keeping axis_cursor
+                await pilot.press("escape")
+                await pilot.pause(0.03)
+                assert sheet.states["CAL_TRQ_CRV"].axis_cursor == ("X", 3)
+                # u undoes axis_edit cleanly
+                await pilot.press("u")
+                await pilot.pause(0.04)
+                assert sheet.states["CAL_TRQ_CRV"].axis_edit == {}
+                # Two-step Escape: 1st exits axis mode keeping focus=True, 2nd leaves bench
+                await pilot.press("escape")
+                await pilot.pause(0.03)
+                assert sheet.states["CAL_TRQ_CRV"].axis_cursor is None and sheet.states["CAL_TRQ_CRV"].focus is True
+                await pilot.press("escape")
+                await pilot.pause(0.03)
+                assert sheet.states["CAL_TRQ_CRV"].focus is False
+    
+                # Dual-STD_AXIS MAP cycles None -> X -> Y -> None, and TAB_VERB STD_AXIS allows direct numeric typing
+                sheet.show_page(["MAP_STD_XY", "CRV_VERB_STD"], {"MAP_STD_XY": d_map, "CRV_VERB_STD": d_verb}, a2l5, mem5)
+                for _ in range(30):
+                    await pilot.pause(0.03)
+                    st = sheet.states.get("MAP_STD_XY")
+                    if st is not None and st.values is not None and st.job is None:
+                        break
+                sheet.query_one("#patch_sheet_body").focus()
+                await pilot.press("enter")
+                await pilot.pause(0.02)
+                await pilot.press("a")
+                await pilot.pause(0.02)
+                c_x = sheet.states["MAP_STD_XY"].axis_cursor
+                await pilot.press("a")
+                await pilot.pause(0.02)
+                c_y = sheet.states["MAP_STD_XY"].axis_cursor
+                await pilot.press("down")
+                await pilot.pause(0.02)
+                c_y1 = sheet.states["MAP_STD_XY"].axis_cursor
+                await pilot.press("right")  # swallowed on Y
+                await pilot.pause(0.02)
+                c_y_stay = sheet.states["MAP_STD_XY"].axis_cursor
+                await pilot.press("a")
+                await pilot.pause(0.02)
+                c_off = sheet.states["MAP_STD_XY"].axis_cursor
+    
+                # TAB_VERB curve with STD_AXIS still permits numeric typing in axis mode
+                await pilot.press("escape")
+                await pilot.press("down")
+                for _ in range(30):
+                    await pilot.pause(0.03)
+                    st = sheet.states.get("CRV_VERB_STD")
+                    if st is not None and st.values is not None and st.job is None:
+                        break
+                await pilot.press("enter", "a", "1", "2", "0", "enter")
+                await pilot.pause(0.05)
+                verb_ax = dict(sheet.states["CRV_VERB_STD"].axis_edit)
+                return c_x, c_y, c_y1, c_y_stay, c_off, verb_ax
+    
+>       c_x, c_y, c_y1, c_y_stay, c_off, verb_ax = asyncio.run(_drive())
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_v2_workbench.py:3082: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive():
+        app = _SheetHost(bench=True)
+        async with app.run_test(size=(118, 34)) as pilot:
+            sheet = app.query_one("#patch_sheet", ArrayBenchSheet)
+            sheet.show_page(["CAL_TRQ_CRV"], {"CAL_TRQ_CRV": d_crv}, a2l1, mem1)
+            for _ in range(30):
+                await pilot.pause(0.03)
+                st = sheet.states.get("CAL_TRQ_CRV")
+                if st is not None and st.values is not None and st.job is None:
+                    break
+            # F-3: seed plain BenchState (simulating existing tests) then press a -> must upgrade safely!
+            cur = sheet.states["CAL_TRQ_CRV"]
+            sheet.states["CAL_TRQ_CRV"] = BenchState(
+                cursor=(2, 0),
+                anchor=(2, 0),
+                focus=True,
+                values=cur.values,
+                axes=cur.axes,
+                lo=cur.lo,
+                hi=cur.hi,
+                strip=cur.strip,
+                labels=cur.labels,
+            )
+            sheet.query_one("#patch_sheet_body").focus()
+            await pilot.pause(0.03)
+            await pilot.press("a")
+            await pilot.pause(0.04)
+            st1 = sheet.states["CAL_TRQ_CRV"]
+>           assert st1.axis_cursor == ("X", 2), st1
+                   ^^^^^^^^^^^^^^^
+E           AttributeError: 'BenchState' object has no attribute 'axis_cursor'
+
+tests/test_patch_v2_workbench.py:2988: AttributeError
+__ test_r_pe_v2_44_atomic_std_axis_and_value_stage_roundtrip_and_staged_axes ___
+
+tmp_path = PosixPath('/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_44_atomic_std_axi0')
+
+    def test_r_pe_v2_44_atomic_std_axis_and_value_stage_roundtrip_and_staged_axes(tmp_path: Path) -> None:
+        """R-PE-V2.44/1: Full S19TuiApp real-key CAL_TRQ_CRV atomic axis+value stage, exact bytes, staged_axes, Revert, 80x24 & 118x34 fit."""
+        from s19_app.tui.a2l_definition import Encoded
+        from s19_app.tui.app import S19TuiApp
+    
+        s19_path, a2l_path, _, _ = _write_inc1_fixture_files(tmp_path)
+    
+        async def _drive(size: tuple[int, int]):
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.06)
+                await _load_inc2_session(app, pilot, s19_path, a2l_path)
+                await pilot.press("6")
+                await pilot.pause(0.08)
+                panel = app.query_one("#patch_editor_panel")
+                sheet = app.query_one("#patch_sheet", ArrayBenchSheet)
+                # Navigate down to CAL_TRQ_CRV (row index 4)
+                target_idx = next(i for i, r in enumerate(sheet.rows) if r.name == "CAL_TRQ_CRV")
+                for _ in range(target_idx):
+                    await pilot.press("down")
+                    await pilot.pause(0.02)
+                for _ in range(40):
+                    await pilot.pause(0.03)
+                    st = sheet.states.get("CAL_TRQ_CRV")
+                    if st is not None and st.values is not None and st.job is None:
+                        break
+                assert sheet.selected_name == "CAL_TRQ_CRV"
+                # Enter bench, move to cell [2] (140.0 -> 150), enter axis mode (X[2] 3000 -> 3200)
+                await pilot.press("enter", "right", "right", "1", "5", "0", "enter")
+                await pilot.pause(0.06)
+                await pilot.press("a", "3", "2", "0", "0", "enter")
+                for _ in range(40):
+                    await pilot.pause(0.03)
+                    st = sheet.states["CAL_TRQ_CRV"]
+                    if isinstance(st.preview, Encoded) and st.job is None:
+                        break
+                st_pre = sheet.states["CAL_TRQ_CRV"]
+                assert isinstance(st_pre.preview, Encoded), st_pre.preview
+                assert st_pre.edit == {(2,): "150"} and st_pre.axis_edit == {("X", 2): "3200"}
+                # Check zero OOB clipping inside #patch_editor_panel
+                pr = panel.region
+                oob = [
+                    w.id or type(w).__name__
+                    for w in panel.query("*")
+                    if w.display
+                    and w.region.width > 0
+                    and w.region.height > 0
+                    and (
+                        w.region.x < pr.x
+                        or w.region.y < pr.y
+                        or w.region.right > pr.right
+                        or w.region.bottom > pr.bottom
+                    )
+                ]
+                # Stage atomically with Alt+S
+                await pilot.press("alt+s")
+                for _ in range(40):
+                    await pilot.pause(0.04)
+                    st = sheet.states["CAL_TRQ_CRV"]
+                    if st.edit == {} and st.axis_edit == {} and app._change_service.document.entries:
+                        break
+                doc_entries = list(app._change_service.document.entries)
+                assert len(doc_entries) == 1, doc_entries
+                entry = doc_entries[0]
+                raw = bytes(entry.encoded_bytes)
+                assert entry.address == 0x1060 and len(raw) == 22
+                assert raw[0:2] == b"\x05\x00", raw[0:2].hex(" ")
+                assert raw[6:8] == b"\x80\x0c", raw[6:8].hex(" ")
+                assert raw[16:18] == b"\x2c\x01", raw[16:18].hex(" ")
+                # Wait for staged_axes refresh after staging
+                for _ in range(40):
+                    await pilot.pause(0.03)
+                    st = sheet.states["CAL_TRQ_CRV"]
+                    if st.staged_axes and st.staged_axes[0].points and st.staged_axes[0].points[2].text == "3200":
+                        break
+                staged_x2 = sheet.states["CAL_TRQ_CRV"].staged_axes[0].points[2].text
+                # Undo staged entry (^z) -> _staged_differs triggers refresh clearing staged_axes back to base
+                await pilot.press("ctrl+z")
+                for _ in range(40):
+                    await pilot.pause(0.04)
+                    st = sheet.states["CAL_TRQ_CRV"]
+                    if not st.staged_axes or (st.staged_axes[0].points and st.staged_axes[0].points[2].text == "3000"):
+                        break
+                after_undo_staged = (
+                    None if not sheet.states["CAL_TRQ_CRV"].staged_axes
+                    else sheet.states["CAL_TRQ_CRV"].staged_axes[0].points[2].text
+                )
+                # Test dirty inline flush directly on Alt+S (without pressing Enter first) AND Revert clearing axis_edit
+                await pilot.press("3", "1", "5", "0")
+                await pilot.pause(0.03)
+                sheet._revert_button_pressed()
+                await pilot.pause(0.03)
+                after_revert = (dict(sheet.states["CAL_TRQ_CRV"].axis_edit), sheet.states["CAL_TRQ_CRV"].axis_cursor)
+                await pilot.press("a", "3", "1", "0", "0", "alt+s")
+                for _ in range(40):
+                    await pilot.pause(0.04)
+                    if app._change_service.document.entries:
+                        break
+                dirty_flush_bytes = bytes(app._change_service.document.entries[0].encoded_bytes)[6:8]
+                return oob, staged_x2, after_undo_staged, after_revert, dirty_flush_bytes
+    
+        for sz in ((118, 34), (80, 24)):
+>           oob, st_x2, after_u, after_rev, dirty_b = asyncio.run(_drive(sz))
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_v2_workbench.py:3189: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+size = (118, 34)
+
+    async def _drive(size: tuple[int, int]):
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.06)
+            await _load_inc2_session(app, pilot, s19_path, a2l_path)
+            await pilot.press("6")
+            await pilot.pause(0.08)
+            panel = app.query_one("#patch_editor_panel")
+            sheet = app.query_one("#patch_sheet", ArrayBenchSheet)
+            # Navigate down to CAL_TRQ_CRV (row index 4)
+            target_idx = next(i for i, r in enumerate(sheet.rows) if r.name == "CAL_TRQ_CRV")
+            for _ in range(target_idx):
+                await pilot.press("down")
+                await pilot.pause(0.02)
+            for _ in range(40):
+                await pilot.pause(0.03)
+                st = sheet.states.get("CAL_TRQ_CRV")
+                if st is not None and st.values is not None and st.job is None:
+                    break
+            assert sheet.selected_name == "CAL_TRQ_CRV"
+            # Enter bench, move to cell [2] (140.0 -> 150), enter axis mode (X[2] 3000 -> 3200)
+            await pilot.press("enter", "right", "right", "1", "5", "0", "enter")
+            await pilot.pause(0.06)
+            await pilot.press("a", "3", "2", "0", "0", "enter")
+            for _ in range(40):
+                await pilot.pause(0.03)
+                st = sheet.states["CAL_TRQ_CRV"]
+                if isinstance(st.preview, Encoded) and st.job is None:
+                    break
+            st_pre = sheet.states["CAL_TRQ_CRV"]
+>           assert isinstance(st_pre.preview, Encoded), st_pre.preview
+E           AssertionError: Refusal(code='A2L-DEF-LIMITS', message='CAL_TRQ_CRV[2]: 3200 is outside the limits 0..1000')
+E           assert False
+E            +  where False = isinstance(Refusal(code='A2L-DEF-LIMITS', message='CAL_TRQ_CRV[2]: 3200 is outside the limits 0..1000'), <class 's19_app.tui.a2l_definition.Encoded'>)
+E            +    where Refusal(code='A2L-DEF-LIMITS', message='CAL_TRQ_CRV[2]: 3200 is outside the limits 0..1000') = BenchState(cursor=(2, 0), anchor=(2, 0), tool='s', edit={(2,): '3200'}, undo=({}, {(2,): '150'}), origin=(0, 0), focus...969aad'), Span(4, 5, '#969aad')] ''>, labels=(['1000', '2000', '3000', '4000', '5000'], []), status=None, refusal=None).preview
+
+tests/test_patch_v2_workbench.py:3124: AssertionError
+_____ test_r_pe_v2_45_std_axis_refusals_non_editable_partial_and_monotony ______
+
+tmp_path = PosixPath('/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0')
+
+    def test_r_pe_v2_45_std_axis_refusals_non_editable_partial_and_monotony(tmp_path: Path) -> None:
+        """R-PE-V2.45/1: Non-editable axes, partial STD_AXIS decode refusal, and monotony/limit refusals stage 0 bytes."""
+        from s19_app.tui.a2l_definition import Refusal
+        from s19_app.tui.app import S19TuiApp
+    
+        (tmp_path / "inc1").mkdir(parents=True, exist_ok=True)
+        s19_1, a2l_1, _, _ = _write_inc1_fixture_files(tmp_path / "inc1")
+        s19_5, a2l_5, _, _ = _write_inc5_axis_fixture(tmp_path / "inc5")
+    
+        async def _drive():
+            app = S19TuiApp(base_dir=tmp_path)
+            statuses: list[str] = []
+            orig_status = app.set_status
+    
+            def _cap(msg: str) -> None:
+                statuses.append(msg)
+                orig_status(msg)
+    
+            app.set_status = _cap  # type: ignore[method-assign]
+            async with app.run_test(size=(118, 34)) as pilot:
+                await pilot.pause(0.06)
+                # 1) Non-editable COM_AXIS, FIX_AXIS, and A2L-DEF-AXIS-PARTIAL decode refusal
+                await _load_inc2_session(app, pilot, s19_5, a2l_5)
+                await pilot.press("6")
+                await pilot.pause(0.08)
+                sheet = app.query_one("#patch_sheet", ArrayBenchSheet)
+    
+                non_edit_results = {}
+                for name in ("CRV_COM_X", "CRV_FIX_X", "CRV_PARTIAL_STD"):
+                    idx = next(i for i, r in enumerate(sheet.rows) if r.name == name)
+                    sheet._select(idx)
+                    for _ in range(40):
+                        await pilot.pause(0.03)
+                        st = sheet.states.get(name)
+                        if st is not None and st.job is None and (st.values is not None or st.refusal is not None):
+                            break
+                    sheet.query_one("#patch_sheet_body").focus()
+                    await pilot.press("enter")
+                    await pilot.pause(0.02)
+                    statuses.clear()
+                    await pilot.press("a")
+                    await pilot.pause(0.03)
+                    non_edit_results[name] = (sheet.states[name].axis_cursor, " | ".join(statuses))
+                    await pilot.press("escape")
+                    await pilot.pause(0.02)
+    
+                # 2) CAL_BLK_U16 (VAL_BLK) non-editable + CAL_TRQ_CRV monotony refusal (X[2]=4500) & limit refusal (X[4]=20000)
+                await _load_inc2_session(app, pilot, s19_1, a2l_1)
+                await pilot.press("6")
+                await pilot.pause(0.06)
+                blk_idx = next(i for i, r in enumerate(sheet.rows) if r.name == "CAL_BLK_U16")
+                sheet._select(blk_idx)
+                for _ in range(40):
+                    await pilot.pause(0.03)
+                    st = sheet.states.get("CAL_BLK_U16")
+                    if st is not None and st.values is not None and st.job is None:
+                        break
+                sheet.query_one("#patch_sheet_body").focus()
+                await pilot.press("enter")
+                statuses.clear()
+                await pilot.press("a")
+                await pilot.pause(0.03)
+                blk_res = (sheet.states["CAL_BLK_U16"].axis_cursor, " | ".join(statuses))
+                await pilot.press("escape")
+    
+                crv_idx = next(i for i, r in enumerate(sheet.rows) if r.name == "CAL_TRQ_CRV")
+                sheet._select(crv_idx)
+                for _ in range(40):
+                    await pilot.pause(0.03)
+                    st = sheet.states.get("CAL_TRQ_CRV")
+                    if st is not None and st.values is not None and st.job is None:
+                        break
+                sheet.query_one("#patch_sheet_body").focus()
+                await pilot.press("enter", "a", "right", "right", "4", "5", "0", "0", "enter")
+                for _ in range(40):
+                    await pilot.pause(0.03)
+                    st = sheet.states["CAL_TRQ_CRV"]
+                    if isinstance(st.preview, Refusal) and st.job is None:
+                        break
+                mono_preview = sheet.states["CAL_TRQ_CRV"].preview
+                await pilot.press("alt+s")
+                await pilot.pause(0.15)
+                entries_after_mono = len(app._change_service.document.entries)
+    
+                # Limit refusal: revert, move to X[4], type 20000 (> max 10000)
+                sheet._revert_button_pressed()
+                await pilot.pause(0.03)
+                await pilot.press("a", "right", "right", "right", "right", "2", "0", "0", "0", "0", "enter")
+                for _ in range(40):
+                    await pilot.pause(0.03)
+                    st = sheet.states["CAL_TRQ_CRV"]
+                    if isinstance(st.preview, Refusal) and st.job is None:
+                        break
+                lim_preview = sheet.states["CAL_TRQ_CRV"].preview
+                await pilot.press("alt+s")
+                await pilot.pause(0.15)
+                entries_after_lim = len(app._change_service.document.entries)
+                return non_edit_results, blk_res, mono_preview, entries_after_mono, lim_preview, entries_after_lim
+    
+>       non_edit, blk_res, mono_p, n_mono, lim_p, n_lim = asyncio.run(_drive())
+                                                          ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_v2_workbench.py:3296: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive():
+        app = S19TuiApp(base_dir=tmp_path)
+        statuses: list[str] = []
+        orig_status = app.set_status
+    
+        def _cap(msg: str) -> None:
+            statuses.append(msg)
+            orig_status(msg)
+    
+        app.set_status = _cap  # type: ignore[method-assign]
+        async with app.run_test(size=(118, 34)) as pilot:
+            await pilot.pause(0.06)
+            # 1) Non-editable COM_AXIS, FIX_AXIS, and A2L-DEF-AXIS-PARTIAL decode refusal
+            await _load_inc2_session(app, pilot, s19_5, a2l_5)
+            await pilot.press("6")
+            await pilot.pause(0.08)
+            sheet = app.query_one("#patch_sheet", ArrayBenchSheet)
+    
+            non_edit_results = {}
+            for name in ("CRV_COM_X", "CRV_FIX_X", "CRV_PARTIAL_STD"):
+                idx = next(i for i, r in enumerate(sheet.rows) if r.name == name)
+                sheet._select(idx)
+                for _ in range(40):
+                    await pilot.pause(0.03)
+                    st = sheet.states.get(name)
+                    if st is not None and st.job is None and (st.values is not None or st.refusal is not None):
+                        break
+                sheet.query_one("#patch_sheet_body").focus()
+                await pilot.press("enter")
+                await pilot.pause(0.02)
+                statuses.clear()
+                await pilot.press("a")
+                await pilot.pause(0.03)
+>               non_edit_results[name] = (sheet.states[name].axis_cursor, " | ".join(statuses))
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               AttributeError: 'BenchState' object has no attribute 'axis_cursor'
+
+tests/test_patch_v2_workbench.py:3239: AttributeError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0 workarea=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.a2l size_bytes=2772 copy_seconds=0.029
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.a2l size_bytes=2772
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2772 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=6945 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=5
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.a2l elapsed_seconds=0.003 sections=1 tags=5 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.a2l elapsed_seconds=0.044
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/inc5/inc5_axis.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/inc5/inc5_axis.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=inc5_axis.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.s19 size_bytes=744 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=inc5_axis.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=inc5_axis.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.a2l size_bytes=2772
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=inc5_axis.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=inc5_axis.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=inc5_axis.s19 elapsed=0.026s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=inc5_axis.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.a2l a2l_generation=2 image_generation=1 mem_size=256 names=5
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=5
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=5 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=5
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=inc5_axis.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=inc5_axis.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=inc5_axis.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=5 total=5 elapsed=0.006
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=inc5_axis.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=inc5_axis.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_45_std_axis_refus0/.s19tool/workarea/temp/inc5_axis.s19 file_type=s19 elapsed_seconds=0.413 has_mac=False precomputed=True
+__ test_r_pe_v2_46_patch_help_reconciles_live_bindings_and_renders_unclipped ___
+
+tmp_path = PosixPath('/tmp/pytest-of-<USER>/pytest-3627/test_r_pe_v2_46_patch_help_rec0')
+
+    def test_r_pe_v2_46_patch_help_reconciles_live_bindings_and_renders_unclipped(tmp_path: Path) -> None:
+        """R-PE-V2.46/1: Patch Editor help documents every live panel-local binding with 57 steps, 0 phantoms, 0 OOB clipping."""
+        import re
+        import subprocess
+        import sys
+    
+        from s19_app.tui.screens_directionb.patch_editor.bench_paste_modal import BenchPasteModal
+        from s19_app.tui.screens_directionb.patch_editor.bench_sheet import ArrayBenchSheet
+        from s19_app.tui.screens_directionb.patch_editor.layout import RawTargetPane
+        from s19_app.tui.screens_directionb.patch_editor.panel import PatchEditorPanel
+        from s19_app.tui.screens_directionb.patch_editor.sheet import StagingSheet
+    
+        steps = WINDOW_HELP_SECTIONS["patch"]["steps"]
+        assert len(steps) == 57, len(steps)
+        body = section_body_text("patch")
+    
+        # 1) Every live Alt+* / Ctrl+* binding on patch_editor widgets is documented
+        live_mod_keys: set[str] = set()
+        for cls in (PatchEditorPanel, RawTargetPane, StagingSheet, ArrayBenchSheet, BenchPasteModal):
+            for b in getattr(cls, "BINDINGS", ()):
+                k = str(b.key if hasattr(b, "key") else b[0]).lower()
+                if k.startswith(("alt+", "ctrl+")):
+                    prefix, rest = k.split("+", 1)
+                    live_mod_keys.add(f"{prefix.capitalize()}+{rest.upper()}")
+        assert live_mod_keys >= {
+            "Alt+P", "Alt+D", "Alt+X", "Alt+U", "Alt+N",
+            "Alt+V", "Alt+A", "Alt+W", "Alt+J", "Alt+R",
+            "Alt+T", "Alt+E", "Alt+S", "Alt+B", "Alt+I", "Ctrl+V",
+        }, sorted(live_mod_keys)
+    
+        def _check_help_body(text: str) -> tuple[list[str], list[str]]:
+            missing_mod = sorted(k for k in live_mod_keys if k not in text)
+            mentioned = set(re.findall(r"\b(?:Alt|Ctrl)\+[A-Za-z0-9]\b", text))
+            allowed = live_mod_keys | {"Ctrl+Z", "Ctrl+Y", "Ctrl+L", "Ctrl+S", "Ctrl+P", "Ctrl+Q", "Ctrl+K"}
+            phantoms = sorted(mentioned - allowed)
+            return missing_mod, phantoms
+    
+        missing_mod, phantoms = _check_help_body(body)
+>       assert missing_mod == [], f"undocumented live shortcuts: {missing_mod}"
+E       AssertionError: undocumented live shortcuts: ['Alt+A', 'Alt+B', 'Alt+D', 'Alt+E', 'Alt+I', 'Alt+J', 'Alt+N', 'Alt+P', 'Alt+R', 'Alt+S', 'Alt+T', 'Alt+U', 'Alt+V', 'Alt+W', 'Alt+X', 'Ctrl+V']
+E       assert ['Alt+A', 'Al... 'Alt+J', ...] == []
+E         
+E         Left contains 16 more items, first extra item: 'Alt+A'
+E         Use -v to get more diff
+
+tests/test_window_usage_help.py:928: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_42_std_axis_view_helpers_canvas_bounds_purity
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_43_inline_std_axis_toggle_navigation_typing_undo_and_guards
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_44_atomic_std_axis_and_value_stage_roundtrip_and_staged_axes
+FAILED tests/test_patch_v2_workbench.py::test_r_pe_v2_45_std_axis_refusals_non_editable_partial_and_monotony
+FAILED tests/test_window_usage_help.py::test_r_pe_v2_46_patch_help_reconciles_live_bindings_and_renders_unclipped
+5 failed in 13.18s

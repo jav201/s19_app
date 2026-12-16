@@ -885,3 +885,134 @@ def test_help_modal_close_names_its_key_and_the_keys_block_stands_apart(tmp_path
     assert any(gap is not None for _label, gap in out.values()), "guard: some section has a keys block"
     bad = {k: v for k, v in out.items() if v[0] != ["Close", "esc"] or (v[1] is not None and v[1] < 1)}
     assert bad == {}, bad
+
+
+def test_r_pe_v2_46_patch_help_reconciles_live_bindings_and_renders_unclipped(tmp_path: Path) -> None:
+    """R-PE-V2.46/1: Patch Editor help documents every live panel-local binding with 57 steps, 0 phantoms, 0 OOB clipping."""
+    import re
+    import subprocess
+    import sys
+
+    from s19_app.tui.screens_directionb.patch_editor.bench_paste_modal import BenchPasteModal
+    from s19_app.tui.screens_directionb.patch_editor.bench_sheet import ArrayBenchSheet
+    from s19_app.tui.screens_directionb.patch_editor.layout import RawTargetPane
+    from s19_app.tui.screens_directionb.patch_editor.panel import PatchEditorPanel
+    from s19_app.tui.screens_directionb.patch_editor.sheet import StagingSheet
+
+    steps = WINDOW_HELP_SECTIONS["patch"]["steps"]
+    assert len(steps) == 57, len(steps)
+    body = section_body_text("patch")
+
+    # 1) Every live Alt+* / Ctrl+* binding on patch_editor widgets is documented
+    live_mod_keys: set[str] = set()
+    for cls in (PatchEditorPanel, RawTargetPane, StagingSheet, ArrayBenchSheet, BenchPasteModal):
+        for b in getattr(cls, "BINDINGS", ()):
+            k = str(b.key if hasattr(b, "key") else b[0]).lower()
+            if k.startswith(("alt+", "ctrl+")):
+                prefix, rest = k.split("+", 1)
+                live_mod_keys.add(f"{prefix.capitalize()}+{rest.upper()}")
+    assert live_mod_keys >= {
+        "Alt+P", "Alt+D", "Alt+X", "Alt+U", "Alt+N",
+        "Alt+V", "Alt+A", "Alt+W", "Alt+J", "Alt+R",
+        "Alt+T", "Alt+E", "Alt+S", "Alt+B", "Alt+I", "Ctrl+V",
+    }, sorted(live_mod_keys)
+
+    def _check_help_body(text: str) -> tuple[list[str], list[str]]:
+        missing_mod = sorted(k for k in live_mod_keys if k not in text)
+        mentioned = set(re.findall(r"\b(?:Alt|Ctrl)\+[A-Za-z0-9]\b", text))
+        allowed = live_mod_keys | {"Ctrl+Z", "Ctrl+Y", "Ctrl+L", "Ctrl+S", "Ctrl+P", "Ctrl+Q", "Ctrl+K"}
+        phantoms = sorted(mentioned - allowed)
+        return missing_mod, phantoms
+
+    missing_mod, phantoms = _check_help_body(body)
+    assert missing_mod == [], f"undocumented live shortcuts: {missing_mod}"
+    assert phantoms == [], f"phantom shortcuts in patch help: {phantoms}"
+
+    # Negative controls: removing Alt+R or injecting phantom Alt+Q is caught
+    assert _check_help_body(body.replace("Alt+R", ""))[0] == ["Alt+R"]
+    assert _check_help_body(body + " Alt+Q")[1] == ["Alt+Q"]
+
+    # 2) Required bench/stepper/raw concepts documented, zero stale/mark/home/end/backtick defects
+    for phrase in (
+        "Draft",
+        "Staged",
+        "Applied (RAM)",
+        "Written (disk)",
+        "Raw Target",
+        "STD_AXIS",
+        "Interpolate",
+        "Smooth",
+        "shift+arrows",
+        "pgup/pgdn",
+        "2D Bulk Paste",
+    ):
+        assert phrase.lower() in body.lower(), f"missing concept {phrase!r} in patch help"
+    # Inline STD_AXIS key `a`, tools s/d/p/i/m/u, and direct typing documented in STAGING SHEET step
+    sheet_step = next(s for s in steps if s.startswith("STAGING SHEET — "))
+    for tok in ("s (", "d (", "p (", "i (", "m (", "u (", "a ("):
+        assert tok in sheet_step, (tok, sheet_step)
+    for forbidden in ("home", "end"):
+        assert not re.search(rf"\b{forbidden}\b", sheet_step.lower()), (forbidden, sheet_step)
+    for stale in ("A2L tab", "A2L PARAMETERS", "on the left", "on the right"):
+        assert stale.lower() not in body.lower(), stale
+    assert "`^L`" in steps[0]
+    # Zero unquoted italic pairs (*...*), zero R-/LLR-/inc- refs, 0 backticked non-app tokens, 56 label lines (F-12)
+    from tests.test_b101_help_legend_docs import _key_defects
+    assert _key_defects(WINDOW_HELP_SECTIONS) == []
+    label_lines = [s for s in steps if " — " in s]
+    assert len(label_lines) == 56, len(label_lines)
+    for idx, step in enumerate(steps, 1):
+        stripped = re.sub(r"`[^`]*`", "", step)
+        assert not re.search(r"\*[^*\n]+\*", stripped), (idx, step)
+        assert not re.search(r"\b(?:R-[A-Z0-9-]+|LLR-[0-9.]+|inc-[0-9]+)\b", step), (idx, step)
+
+    # 3) Live Pilot render of `?` help modal at 80x24 and 118x34 with 0 OOB clipping
+    async def _drive(size: tuple[int, int]):
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await _pilot_pause(pilot)
+            assert open_window_help(app, "patch")
+            await _pilot_pause(pilot)
+            scr = app.screen
+            sr = scr.region
+            dialog = scr.query_one("#window_help_dialog")
+            dr = dialog.region
+            oob = []
+            for qid in ("#window_help_scroll", "#window_help_close"):
+                w = dialog.query_one(qid)
+                wr = w.region
+                if (
+                    not w.display
+                    or wr.width <= 0
+                    or wr.height <= 0
+                    or wr.x < dr.x
+                    or wr.y < dr.y
+                    or wr.right > dr.right
+                    or wr.bottom > dr.bottom
+                ):
+                    oob.append((qid, wr, dr))
+            for w in dialog.query("*"):
+                if w.display and w.region.width > 0 and (w.region.x < dr.x or w.region.right > dr.right):
+                    oob.append((w.id or type(w).__name__, w.region, dr))
+            dialog_fits = dr.x >= sr.x and dr.y >= sr.y and dr.right <= sr.right and dr.bottom <= sr.bottom
+            await pilot.press("escape")
+            await _pilot_pause(pilot)
+            return dialog_fits, oob
+
+    for sz in ((80, 24), (118, 34)):
+        fits, oob = asyncio.run(_drive(sz))
+        assert fits is True and oob == [], (sz, fits, oob)
+
+    # 4) Stylesheet static hygiene + strict tui_lint check when skill script is installed in HOME (F-12)
+    tcss_text = re.sub(r"/\*.*?\*/", "", Path("s19_app/tui/styles.tcss").read_text(encoding="utf-8"), flags=re.S)
+    assert "light" not in tcss_text.lower()
+    lint_script = Path.home() / ".agents/skills/tui-design/scripts/tui_lint.py"
+    if lint_script.is_file():
+        res = subprocess.run(
+            [sys.executable, str(lint_script), "--strict", "s19_app/tui/styles.tcss"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 0, (res.stdout, res.stderr)
+

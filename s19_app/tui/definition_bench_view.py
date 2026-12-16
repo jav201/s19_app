@@ -16,11 +16,14 @@ Unit U4 holds: ``bench_detail``, ``grid_canvas``, ``chart_canvas``,
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass, field
+from typing import Mapping
 
 from rich.style import Style
 from rich.text import Text
 
 from .a2l_definition import (
+    AxisDefinition,
     Decoded,
     DecodedAxis,
     Definition,
@@ -31,6 +34,7 @@ from .a2l_definition import (
 from .definition_sheet import (
     Preview,
     SheetRow,
+    SheetWidths,
     _FALLBACK_OPS,
     clip,
     name_echo,
@@ -43,7 +47,9 @@ from .definition_bench import (
     BenchState,
     BenchValues,
     Grid,
+    bench_cells,
     bench_grid,
+    bench_mark,
     count_text,
     finite_range,
     ramp_step,
@@ -65,6 +71,86 @@ _CHART_LABEL = 9
 
 #: The cells of the formula bar's name label (Inc 8's ``#patch_sheet_name`` max-width).
 _NAME_CELLS = 28
+
+
+@dataclass(frozen=True)
+class AxisBenchState(BenchState):
+    """BenchState extended with inline STD_AXIS cursor, edits, undo stack, and staged axis points (R-PE-V2.42)."""
+
+    axis_cursor: tuple[str, int] | None = None
+    axis_edit: Mapping[tuple[str, int], str] = field(default_factory=dict)
+    axis_undo: tuple[Mapping[tuple[str, int], str], ...] = ()
+    staged_axes: tuple[DecodedAxis, ...] = ()
+
+
+def editable_std_axes(definition: Definition) -> tuple[AxisDefinition, ...]:
+    """Return editable STD_AXIS definitions for a curve (X) or map (X, Y) with stored points (R-PE-V2.42, F-7)."""
+    if definition.kind == "curve":
+        allowed = ("X",)
+    elif definition.kind == "map":
+        allowed = ("X", "Y")
+    else:
+        return ()
+    return tuple(
+        axis
+        for axis in definition.axes
+        if axis.axis_kind == "STD_AXIS"
+        and axis.has_points
+        and (axis.point_count or 0) > 0
+        and axis.letter in allowed
+    )
+
+
+def _shown_axis_point(
+    letter: str, index: int, base_label: str, state: BenchState | None,
+) -> tuple[str, bool]:
+    """Resolve (scrubbed label, edited) for one STD_AXIS point: pending axis_edit, staged_axes, else base (F-7)."""
+    clean_base = plain(base_label)
+    if state is None:
+        return clean_base, False
+    axis_edit = getattr(state, "axis_edit", None) or {}
+    if (letter, index) in axis_edit:
+        return plain(axis_edit[(letter, index)]), True
+    staged_axes = getattr(state, "staged_axes", ()) or ()
+    for axis in staged_axes:
+        if axis.letter == letter and axis.points is not None and 0 <= index < len(axis.points):
+            point = axis.points[index]
+            if isinstance(point, Decoded):
+                staged_text = plain(point.text)
+                if staged_text != clean_base:
+                    return staged_text, True
+    return clean_base, False
+
+
+def _axis_count_text(n: int) -> str:
+    """Grammatical axis count (`1 axis`, `2 axes`, never `2 axiss`; F-7)."""
+    return "1 axis" if n == 1 else f"{n} axes"
+
+
+def axis_bench_cells(
+    row: SheetRow, state: BenchState | None, widths: SheetWidths,
+) -> tuple[Text, Text, Text, Text, Text]:
+    """KindOps.cells wrapper surfacing pending axis_edit counts and refusal delta (R-PE-V2.42, F-7)."""
+    kind, current, new, limits_text, delta = bench_cells(row, state, widths)
+    axis_edit = getattr(state, "axis_edit", None) if state is not None else None
+    if not axis_edit:
+        return kind, current, new, limits_text, delta
+    n_ax = len(axis_edit)
+    ax_txt = _axis_count_text(n_ax)
+    if new.plain == "·":
+        new = Text(ax_txt)
+    else:
+        new = Text(f"{new.plain}+{n_ax} ax")
+    if state is not None and not isinstance(state.preview, Refusal) and not state.edit:
+        delta = Text(ax_txt)
+    return kind, current, new, limits_text, delta
+
+
+def axis_bench_mark(row: SheetRow, state: BenchState | None) -> str:
+    """KindOps.mark wrapper returning `◆` when value or axis edits are pending (R-PE-V2.42)."""
+    if state is not None and (state.edit or getattr(state, "axis_edit", None)):
+        return "◆"
+    return bench_mark(row, state)
 
 
 # --------------------------------------------------------------------------- helpers
@@ -163,18 +249,36 @@ def _grid_cell(
             text += "*"
     if not two_rows and selected:
         style = (style + " underline").strip()
-    if state.focus and (col, row) == state.cursor:
+    if state.focus and getattr(state, "axis_cursor", None) is None and (col, row) == state.cursor:
         text = "▸" + text
     return _fit(text, cw, style=style, align="center")
 
 
-def _grid_header(columns: tuple, origin_col: int, nc: int, cw: int) -> Text:
+def _grid_header(
+    columns: tuple,
+    origin_col: int,
+    nc: int,
+    cw: int,
+    state: BenchState | None = None,
+    editable_x: bool = False,
+) -> Text:
     """The grid's column-label header (a 6-cell row-label gutter on the left)."""
     line = Text(" " * 6)
+    axis_cur = getattr(state, "axis_cursor", None) if state is not None else None
     for k in range(nc):
         col = origin_col + k
-        label = columns[col] if col < len(columns) else ""
-        line.append_text(_fit(label, cw, align="center"))
+        base = columns[col] if col < len(columns) else ""
+        if editable_x:
+            label, edited = _shown_axis_point("X", col, base, state)
+            active = bool(state is not None and state.focus and axis_cur == ("X", col))
+            style = EDIT if edited else ("bold underline" if active else "")
+            if edited and cw >= 6:
+                label = label + "*"
+            if active:
+                label = "▸" + label
+            line.append_text(_fit(label, cw, style=style, align="center"))
+        else:
+            line.append_text(_fit(base, cw, align="center"))
         if k < nc - 1:
             line.append(" ")
     return line
@@ -318,7 +422,13 @@ def bench_detail(
     if window is not None:
         lines.append(window)
     lines.append(legend_line(row.definition, grid, state.values, state))
-    lines.append(tool_row(state.tool))
+    lines.append(
+        tool_row(
+            state.tool,
+            has_std_axis=bool(editable_std_axes(row.definition)),
+            axis_active=getattr(state, "axis_cursor", None) is not None,
+        )
+    )
     lines.append(bytes_line(row.definition, state.runs, state.preview, width))
     return [_cut(line, width) for line in lines[: room]]
 
@@ -336,12 +446,27 @@ def grid_canvas(
     columns, row_labels = _canvas_labels(state, definition, grid)
     lo_c, hi_c = sorted((state.anchor[0], state.cursor[0]))
     lo_r, hi_r = sorted((state.anchor[1], state.cursor[1]))
-    lines = [_grid_header(columns, origin_col, nc, cw)]
+    std_letters = {a.letter for a in editable_std_axes(definition)}
+    editable_x = "X" in std_letters
+    editable_y = "Y" in std_letters
+    axis_cur = getattr(state, "axis_cursor", None)
+    lines = [_grid_header(columns, origin_col, nc, cw, state=state, editable_x=editable_x)]
     for r in range(rows_shown):
         row = origin_row + r
         if row >= grid.ny:
             break
-        value = _fit(row_labels[row] if row < len(row_labels) else "", 6, align="right")
+        base_y = row_labels[row] if row < len(row_labels) else ""
+        if editable_y:
+            y_lbl, y_ed = _shown_axis_point("Y", row, base_y, state)
+            y_act = bool(state.focus and axis_cur == ("Y", row))
+            y_style = EDIT if y_ed else ("bold underline" if y_act else "")
+            if y_ed and len(y_lbl) < 6:
+                y_lbl = y_lbl + "*"
+            if y_act:
+                y_lbl = "▸" + y_lbl
+            value = _fit(y_lbl, 6, style=y_style, align="right")
+        else:
+            value = _fit(base_y, 6, align="right")
         for k in range(nc):
             col = origin_col + k
             selected = lo_c <= col <= hi_c and lo_r <= row <= hi_r
@@ -354,6 +479,69 @@ def grid_canvas(
     return lines[: room]
 
 
+def _chart_axis_row(
+    columns: list[str] | tuple[str, ...],
+    origin_col: int,
+    n: int,
+    state: BenchState,
+    width: int,
+) -> Text:
+    """Build a width-windowed 1-row `X axis` breakpoint strip anchored on active axis_cursor (F-7, F-13)."""
+    if width <= 0:
+        return Text()
+    prefix = "X axis  "
+    if width <= len(prefix):
+        return _cut(Text(prefix), width)
+    axis_cur = getattr(state, "axis_cursor", None)
+    tokens: list[tuple[int, str, str]] = []
+    focus_pos = 0
+    for k in range(n):
+        point = origin_col + k
+        base = columns[point] if point < len(columns) else f"x{point}"
+        label, edited = _shown_axis_point("X", point, base, state)
+        active = bool(state.focus and axis_cur == ("X", point))
+        if axis_cur == ("X", point):
+            focus_pos = k
+        tok = ("▸" if active else "") + label + ("*" if edited else "")
+        style = EDIT if edited else ("bold underline" if active else "")
+        tokens.append((point, tok, style))
+    if not tokens:
+        return _cut(Text(prefix), width)
+
+    avail = width - len(prefix)
+    # Greedily expand window around focus_pos so active breakpoint stays visible even on wide curves.
+    lo = hi = focus_pos
+    def _window_width(a: int, b: int) -> int:
+        used = sum(Text(tokens[i][1]).cell_len for i in range(a, b + 1)) + 2 * (b - a)
+        if a > 0:
+            used += 2
+        if b < len(tokens) - 1:
+            used += 2
+        return used
+
+    while True:
+        grew = False
+        if hi + 1 < len(tokens) and _window_width(lo, hi + 1) <= avail:
+            hi += 1
+            grew = True
+        if lo - 1 >= 0 and _window_width(lo - 1, hi) <= avail:
+            lo -= 1
+            grew = True
+        if not grew:
+            break
+
+    line = Text(prefix)
+    if lo > 0:
+        line.append("… ")
+    for i in range(lo, hi + 1):
+        if i > lo:
+            line.append("  ")
+        line.append(tokens[i][1], style=tokens[i][2])
+    if hi < len(tokens) - 1:
+        line.append(" …")
+    return _cut(line, width)
+
+
 def chart_canvas(
     definition: Definition, grid: Grid, values: BenchValues, staged: BenchValues | None,
     state: BenchState, width: int, room: int,
@@ -361,7 +549,9 @@ def chart_canvas(
     """The chart of CTX-PE-BENCH over the window of points, cut to ``room``."""
     if room < 1:
         return []
-    h = max(1, min(16, room - 4))
+    has_std_x = any(a.letter == "X" for a in editable_std_axes(definition))
+    show_axis_row = has_std_x and room >= 3
+    h = max(1, min(16, room - (5 if show_axis_row else 4)))
     lo, hi = state.lo, state.hi
     origin_col = state.origin[1]
     cwid, n = chart_geometry(width, grid, origin_col)
@@ -380,11 +570,18 @@ def chart_canvas(
     for k, (text, edited, bar, cur) in enumerate(cells):
         if k % 4 == 0:
             point = origin_col + k
-            label = columns[point] if point < len(columns) else ""
-            tick.append(f"{plain(label)} pt")
+            base = columns[point] if point < len(columns) else ""
+            label = _shown_axis_point("X", point, base, state)[0] if has_std_x else plain(base)
+            tick.append(f"{label} pt")
         else:
             tick.append(" " * cwid)
-    lines.append(tick)
+    lines.append(_cut(tick, width) if has_std_x else tick)
+    if show_axis_row:
+        axis_row = _chart_axis_row(columns, origin_col, n, state, width)
+        if len(lines) >= room:
+            lines = lines[: room - 1] + [axis_row]
+        else:
+            lines.append(axis_row)
     return lines[: room]
 
 
@@ -447,13 +644,16 @@ _TOOL_ROW = (
 )
 
 
-def tool_row(tool: str) -> Text:
+def tool_row(tool: str, has_std_axis: bool = False, axis_active: bool = False) -> Text:
     """The tool row of CTX-PE-BENCH, the current tool's key and label reversed."""
     line = Text()
     for index, (key, label) in enumerate(_TOOL_ROW):
         if index:
             line.append("  ")
-        line.append(f" {key}  {label}", style="reverse" if key == tool else "")
+        line.append(f" {key}  {label}", style="reverse" if (key == tool and not axis_active) else "")
+    if has_std_axis:
+        line.append("  ")
+        line.append(" a  Axis", style="reverse" if axis_active else "")
     line.append("    shift+arrows select")
     return line
 
@@ -508,6 +708,33 @@ def bytes_line(
 
 def op_line(row: SheetRow, state: BenchState, width: int) -> tuple[str, Text]:
     """The op line bar: the name with its ``<where>`` and the tail, cut to fit."""
+    axis_cursor = getattr(state, "axis_cursor", None)
+    if axis_cursor is not None:
+        letter, k = axis_cursor
+        where = f"[{letter}{k}]"
+        name = name_echo(row.name)
+        room = _NAME_CELLS - Text(where).cell_len
+        if Text(name).cell_len > room:
+            name = clip(name, max(1, room))
+        name += where
+        tail = Text()
+        axis_def = next((a for a in row.definition.axes if a.letter == letter), None)
+        axis_unit = (
+            plain(axis_def.points.unit)
+            if axis_def is not None and axis_def.points is not None
+            else ""
+        )
+        if axis_unit:
+            tail.append(axis_unit)
+            tail.append("  ")
+        tail.append(f"Axis {letter}[{k}]")
+        preview = state.preview
+        if isinstance(preview, Encoded):
+            tail.append(" ✓" if not preview.notices else f" ▲ {count_text(len(preview.notices), 'notice')}")
+        elif isinstance(preview, Refusal):
+            tail.append(" ✗ " + plain(preview.message))
+        tail.append("   enter apply  a/esc cells  alt+s stage record")
+        return name, _cut(tail, width) if width > 0 else Text()
     grid = bench_grid(row.definition)
     where = where_text(state, grid)
     name = name_echo(row.name)
