@@ -1,0 +1,30 @@
+=== compileall ===
+compileall OK
+=== tui_lint ===
+tui_lint: 0 error(s), 0 warning(s) · files 3 · rules 18: inspected 6 · none present 12 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-COL-01, TUI-COL-02, TUI-COL-03, TUI-CSS-01, TUI-CSS-02, TUI-CSS-03, TUI-CSS-04, TUI-CSS-05, TUI-PY-01, TUI-PY-03, TUI-PY-05, TUI-PY-08
+=== runtime compositor audit (118x34 & 80x24) ===
+PRE  (118, 34): top_h=1 stepper_w=56 right_virt=16/16 ctrl_vis=True hints_ok=True
+POST (118, 34): focused=patch_saveback_confirm_button stage=3 dock_vis=True overlap=False
+PRE  (80, 24): top_h=1 stepper_w=36 right_virt=19/10 ctrl_vis=True hints_ok=True
+POST (80, 24): focused=patch_saveback_confirm_button stage=3 dock_vis=True overlap=False
+=== law guards ===
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 17%]
+........................................................................ [ 35%]
+........................................................................ [ 53%]
+........................................................................ [ 71%]
+........................................................................ [ 89%]
+............................................                             [100%]
+404 passed in 251.82s (0:04:11)
+=== E5 post-fix verification (F-11..F-17) ===
+tui_lint: 0 error(s), 0 warning(s) · files 4 · rules 18: inspected 13 · none present 5 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-CSS-04, TUI-PY-01, TUI-PY-03, TUI-PY-05, TUI-PY-08
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 92%]
+......                                                                   [100%]
+78 passed in 129.74s (0:02:09)

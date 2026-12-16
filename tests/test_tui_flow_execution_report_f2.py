@@ -95,7 +95,18 @@ def _html_reports(project_dir: Path) -> list[Path]:
     reports_dir = project_dir / "reports"
     if not reports_dir.is_dir():
         return []
-    return sorted(reports_dir.glob("*-report.html"))
+    return sorted(
+        p
+        for p in reports_dir.glob("*-report.html")
+        if not p.name.endswith("-chain-set-report.html")
+    )
+
+
+def _set_html_reports(project_dir: Path) -> list[Path]:
+    reports_dir = project_dir / "reports"
+    if not reports_dir.is_dir():
+        return []
+    return sorted(reports_dir.glob("*-chain-set-report.html"))
 
 
 # --------------------------------------------------------------------------- #
@@ -408,9 +419,11 @@ def test_r_flow_rptb_27_fx_parallel_check_only_and_mixed_lanes_auto_report_and_f
             per_lane_mds = _non_set_md_reports(project_dir)
             per_lane_htmls = _html_reports(project_dir)
             set_mds = _set_md_reports(project_dir)
+            set_htmls = _set_html_reports(project_dir)
             assert len(per_lane_mds) == 3, per_lane_mds
             assert len(per_lane_htmls) == 1, per_lane_htmls
             assert len(set_mds) == 1, set_mds
+            assert len(set_htmls) == 1, set_htmls
 
             set_body = set_mds[0].read_text(encoding="utf-8")
             assert "- **Mode:** parallel" in set_body

@@ -1018,10 +1018,14 @@ def test_r_dlg_14_101_copy_quit_has_reachable_shared_opener(clipboard) -> None:
     # dialog ``CdfxExportPatchScreen``, opened by the ``Export JSON``
     # button of the CDFX import panel, approved by R-CDFX-EXP.13 (re-pinned by
     # CI-green inc-4, R-DLG.14).
-    # 27 since batch 2026-12-15-folio-s19-plugin inc-3: ``S19InspectorScreen``
+    # 25 since calibration-multibyte-ux inc-4 (R-PE-V2.40): the 2D bulk paste
+    # modal ``BenchPasteModal``, opened by alt+b / multi-line paste on
+    # ArrayBenchSheet.
+    # 28 since batch 2026-12-15-folio-s19-plugin inc-3: ``S19InspectorScreen``
     # (opened via ``S19FolioPlugin.open_screen`` entry point), ``NotationGuideModal``,
     # and ``A2LPickerModal`` (R-FPLG-046, R-FPLG-057, R-FPLG-059).
-    assert len(census.dialogs) == 27, sorted(census.dialogs)
+    assert len(census.dialogs) == 28, sorted(census.dialogs)
+    assert "BenchPasteModal" in census.dialogs, sorted(census.dialogs)
     assert "CdfxExportPatchScreen" in census.dialogs, sorted(census.dialogs)
     assert "_CopyQuitScreen" in census.dialogs, sorted(census.dialogs)
     assert "LabelListPasteModal" in census.dialogs, sorted(census.dialogs)

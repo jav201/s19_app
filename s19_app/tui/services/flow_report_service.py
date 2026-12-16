@@ -52,13 +52,14 @@ reports with linkify and raw HTML disabled regardless of document text.
 
 from __future__ import annotations
 
-import html
 from itertools import islice
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePath
 from typing import Dict, List, Optional, Sequence, Set, Tuple
+
+from ...version import __version__
 
 from .flow_model import (
     BLOCK_A2B,
@@ -113,6 +114,17 @@ from .report_service import (
     _line_bytes,
     _report_filename,
     document_bytes,
+)
+from .report_style import (
+    KpiCard,
+    escape_html,
+    format_report_utc,
+    render_callout,
+    render_footer,
+    render_html_document,
+    render_kpi_strip,
+    render_pill,
+    render_report_header,
 )
 
 #: Whole-document byte budget for a flow report. Bound to the project-report
@@ -1120,46 +1132,97 @@ def compose_flow_report(state: FlowReportState, generated_at: datetime) -> str:
     return "\n".join(lines)
 
 
-_HTML_STYLESHEET = """
-:root { color-scheme: dark; }
-body { font-family: system-ui, -apple-system, sans-serif; background: #0a0e1b; color: #e9e9e9; margin: 0; padding: 24px; line-height: 1.5; }
-.wrap { max-width: 1120px; margin: 0 auto; background: #0f1525; border: 1px solid #223050; border-radius: 8px; padding: 24px; }
-h1 { margin: 0 0 12px; font-size: 1.4rem; color: #91abec; }
-h2 { margin: 22px 0 10px; font-size: 1.08rem; color: #56e0d6; border-bottom: 1px solid #223050; padding-bottom: 4px; }
-.meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.9rem; color: #969aad; margin-bottom: 14px; }
-.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.82rem; }
-.st-clean { background: #123829; color: #54efae; }
-.st-issues { background: #3b3012; color: #f2c94c; }
-.st-failed { background: #3d1820; color: #ff6b6b; }
-.st-paused { background: #1c2c48; color: #72c7ff; }
-table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 0.88rem; }
-th, td { border: 1px solid #223050; padding: 6px 10px; text-align: left; vertical-align: top; }
-th { background: #131a2c; color: #91abec; font-weight: 600; }
-tr:nth-child(even) td { background: #111829; }
-code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; }
-ul { margin: 6px 0 12px 20px; padding: 0; }
-li { margin: 4px 0; }
-.trunc { background: #3b3012; border-left: 4px solid #f2c94c; padding: 8px 12px; margin: 14px 0; color: #f2c94c; }
-footer { margin-top: 24px; padding-top: 10px; border-top: 1px solid #223050; font-size: 0.82rem; color: #969aad; }
-""".strip()
+def _raw_cell(value: object, limit: int = MAX_REPORT_CELL_CHARS) -> str:
+    """Truncate raw text to ``limit`` before single-pass escaping in ``report_style``."""
+    if value is None:
+        return ""
+    text = str(value)
+    if len(text) > limit:
+        return text[:limit] + _TRUNCATION_MARKER
+    return text
 
 
 def _h(value: object, limit: int = MAX_REPORT_CELL_CHARS) -> str:
-    """Truncate and HTML-escape ``value`` (quotes included) for XSS-safe output."""
+    """Truncate, Unicode-scrub, and HTML-escape ``value`` for XSS-safe output."""
+    if value is None:
+        return ""
     text = str(value)
     if len(text) > limit:
         text = text[:limit] + _TRUNCATION_MARKER
-    return html.escape(text, quote=True)
+    return escape_html(text, limit=None)
 
 
-def _status_css_class(status_label: str) -> str:
-    if status_label == STATUS_CLEAN:
-        return "st-clean"
-    if status_label == STATUS_FAILED:
-        return "st-failed"
-    if status_label == STATUS_PAUSED:
-        return "st-paused"
-    return "st-issues"
+def _flow_status_tone(status_label: str) -> str:
+    norm = str(status_label or "").strip().lower()
+    if norm in (STATUS_CLEAN.lower(), "ok"):
+        return "ok"
+    if norm in (STATUS_FAILED.lower(), "error"):
+        return "err"
+    if norm == STATUS_PAUSED.lower():
+        return "info"
+    if norm in (STATUS_ISSUES.lower(), "completed-with-issues", "notices"):
+        return "warn"
+    return "neutral"
+
+
+def _block_status_tone(status: str) -> str:
+    if status == BLOCK_STATUS_OK:
+        return "ok"
+    if status == BLOCK_STATUS_ERROR:
+        return "err"
+    if status == BLOCK_STATUS_NOTICES:
+        return "warn"
+    return "neutral"
+
+
+def _verdict_pill(result: str) -> str:
+    """Render an exact-matched semantic check verdict pill (never substring-matched)."""
+    raw = str(result or "").strip()
+    norm = raw.lower()
+    if norm == "pass":
+        return render_pill("PASS", "ok")
+    if norm == "fail":
+        return render_pill("FAIL", "err")
+    if norm == "uncheckable":
+        return render_pill("UNCHECKABLE", "warn")
+    label = _raw_cell(raw.upper() if raw else "UNKNOWN", limit=32)
+    return render_pill(label, "neutral")
+
+
+def _disposition_pill(disposition: str) -> str:
+    norm = str(disposition or "").strip().lower()
+    if norm == DISPOSITION_APPLIED:
+        return render_pill("applied", "ok")
+    if norm == "blocked":
+        return render_pill("blocked", "err")
+    return render_pill(_raw_cell(disposition or "skipped", limit=32), "warn")
+
+
+def _bounded_omitted_html(sections: Sequence[str], max_utf8_bytes: int = 180) -> str:
+    """Format omitted section labels within a strict escaped UTF-8 byte ceiling."""
+    parts: List[str] = []
+    used = 0
+    dropped = 0
+    cap = max(40, max_utf8_bytes - 24)
+    for idx, name in enumerate(sections):
+        piece = _h(_raw_cell(name, limit=32), limit=32)
+        piece_bytes = len(piece.encode("utf-8"))
+        sep = 2 if parts else 0
+        if parts and used + sep + piece_bytes > cap:
+            dropped = len(sections) - idx
+            break
+        if not parts and piece_bytes > cap:
+            piece = _h(str(name)[:16], limit=16)
+            piece_bytes = len(piece.encode("utf-8"))
+            if piece_bytes > cap:
+                piece = "section"
+                piece_bytes = len(piece)
+        parts.append(piece)
+        used += sep + piece_bytes
+    joined = ", ".join(parts)
+    if dropped > 0:
+        return f"{joined} (+{dropped} more)" if joined else f"{dropped} section(s)"
+    return joined
 
 
 def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> str:
@@ -1167,11 +1230,56 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
     is_included, facet_on, rb = _build_facet_oracle(state)
     status_label = _provisional_status(state)
     custom_title = rb.title.strip()
-    header_title = custom_title if custom_title else state.flow_name
+    raw_title = _raw_cell(custom_title if custom_title else state.flow_name)
+    raw_flow = _raw_cell(state.flow_name)
+    doc_title = f"Flow report — {raw_title}"
+    utc_str = format_report_utc(generated_at)
 
-    tail_reserve = 512  # guarantees room for truncation notice + closing footer/html tags
-    hard_limit = max(1024, FLOW_REPORT_MAX_TOTAL_BYTES - tail_reserve)
-    budget = _ByteBudget(limit=hard_limit)
+    active_checks = [rec for rec in state.check_records if is_included(rec.block_index)]
+    applied = [
+        r
+        for r in state.change_records
+        if r.disposition == DISPOSITION_APPLIED and is_included(r.block_index)
+    ]
+    not_applied = [
+        r
+        for r in state.change_records
+        if r.disposition != DISPOSITION_APPLIED and is_included(r.block_index)
+    ]
+    visible_refusals = [
+        ref for ref in state.refusals if is_included(ref.block_index)
+    ]
+    total_findings_cnt = sum(
+        len(br.findings) + len(br.diagnostics)
+        for br in state.block_results
+        if facet_on(br.index, br.kind, REPORT_FACET_FINDINGS)
+    )
+    chk_passed = sum(r.passed for r in active_checks)
+    chk_failed = sum(r.failed for r in active_checks)
+    chk_unc = sum(r.uncheckable for r in active_checks)
+    chk_total = chk_passed + chk_failed + chk_unc
+
+    footer_html = render_footer(
+        [
+            f"Tool version: {__version__}",
+            utc_str,
+            "Generated by s19_app Flow Builder",
+        ]
+    )
+    shell_overhead = len(
+        render_html_document(title=doc_title, body_html="", compact_css=True).encode("utf-8")
+    )
+    footer_bytes = len(footer_html.encode("utf-8")) + 1
+    worst_trunc = render_callout(
+        "Truncated",
+        f"<p>Output exceeded the {FLOW_REPORT_MAX_TOTAL_BYTES:,}-byte budget. "
+        f"Omitted: {'x' * 180}.</p>",
+        tone="warn",
+    )
+    trunc_reserve = len(worst_trunc.encode("utf-8")) + 24
+    budget = _ByteBudget(
+        limit=max(0, FLOW_REPORT_MAX_TOTAL_BYTES - shell_overhead - footer_bytes - trunc_reserve)
+    )
     chunks: List[str] = []
     truncated_sections: List[str] = []
 
@@ -1184,26 +1292,70 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
         chunks.extend(lines_batch)
         return True
 
-    flow_meta = (
-        f"<span><strong>Flow:</strong> {_h(state.flow_name)}</span>"
-        if custom_title and custom_title != state.flow_name
-        else ""
+    meta_items: List[Tuple[str, str]] = []
+    if custom_title and custom_title != state.flow_name:
+        meta_items.append(("Flow", raw_flow))
+    meta_items.append(("Generated", utc_str))
+    meta_items.append(("Blocks", str(len(state.block_results))))
+
+    header_html = render_report_header(
+        eyebrow="Flow Execution Report",
+        title=raw_title,
+        meta_items=meta_items,
+        stamp_text=status_label,
+        stamp_tone=_flow_status_tone(status_label),
     )
-    head_block = [
-        "<!DOCTYPE html>",
-        '<html lang="en"><head><meta charset="utf-8">',
-        f"<title>Flow report — {_h(header_title)}</title>",
-        f"<style>{_HTML_STYLESHEET}</style></head><body><div class=\"wrap\">",
-        f"<h1>Flow report — {_h(header_title)}</h1>",
-        '<div class="meta">',
-        flow_meta,
-        f"<span><strong>Generated:</strong> {generated_at.strftime(REPORT_BODY_TIMESTAMP_FORMAT)}</span>",
-        f'<span><strong>Status:</strong> <span class="badge {_status_css_class(status_label)}">{_h(status_label)}</span></span>',
-        f"<span><strong>Blocks reported:</strong> {len(state.block_results)}</span>",
-        "</div>",
-    ]
-    chunks.extend(head_block)
-    budget.consume(_line_bytes(head_block))
+    put_html([header_html], "Header")
+
+    kpi_html = render_kpi_strip(
+        [
+            KpiCard(
+                label="Blocks",
+                value=str(len(state.block_results)),
+                sub=status_label,
+                tone=_flow_status_tone(status_label),
+            ),
+            KpiCard(
+                label="Checks",
+                value=f"{chk_passed}/{chk_total}" if chk_total else "0",
+                sub=(
+                    f"{chk_failed} failed, {chk_unc} uncheckable"
+                    if chk_total
+                    else "No checks"
+                ),
+                tone=(
+                    "err"
+                    if chk_failed
+                    else ("warn" if chk_unc else ("ok" if chk_passed else "neutral"))
+                ),
+            ),
+            KpiCard(
+                label="Applied",
+                value=str(len(applied)),
+                sub=(
+                    f"{len(not_applied)} not applied"
+                    if not_applied
+                    else ("All applied" if applied else "No changes")
+                ),
+                tone="warn" if not_applied else ("ok" if applied else "neutral"),
+            ),
+            KpiCard(
+                label="Findings",
+                value=str(total_findings_cnt + len(visible_refusals)),
+                sub=(
+                    f"{len(visible_refusals)} refusal(s)"
+                    if visible_refusals
+                    else "No refusals"
+                ),
+                tone=(
+                    "err"
+                    if visible_refusals
+                    else ("warn" if total_findings_cnt else "ok")
+                ),
+            ),
+        ]
+    )
+    put_html([kpi_html], "Summary KPIs")
 
     # 1. Pipeline ledger
     visible_ledger = [
@@ -1213,18 +1365,29 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
     ]
     ledger_html = ["<h2>Pipeline ledger</h2>"]
     if state.block_results and not visible_ledger:
-        ledger_html.append("<p><em>All ledger rows excluded by report configuration.</em></p>")
+        ledger_html.append(
+            '<p class="muted">Report configuration excludes all ledger rows.</p>'
+        )
+    elif not visible_ledger:
+        ledger_html.append('<p class="muted">No blocks ran.</p>')
     else:
         ledger_html.append(
-            "<table><thead><tr><th>#</th><th>Block</th><th>Status</th><th>Summary</th></tr></thead><tbody>"
+            '<div class="table-wrap"><table class="data"><thead>'
+            "<tr><th>#</th><th>Block</th><th>Status</th><th>Summary</th></tr>"
+            "</thead><tbody>"
         )
         for br in visible_ledger:
             glyph = _STATUS_GLYPH.get(br.status, "·")
+            pill = render_pill(
+                _raw_cell(br.status, limit=32),
+                _block_status_tone(br.status),
+                glyph=glyph,
+            )
             ledger_html.append(
                 f"<tr><td>{br.index + 1}</td><td>{_h(br.kind.upper())}</td>"
-                f"<td>{_h(glyph)} {_h(br.status)}</td><td>{_h(br.summary)}</td></tr>"
+                f"<td>{pill}</td><td>{_h(br.summary)}</td></tr>"
             )
-        ledger_html.append("</tbody></table>")
+        ledger_html.append("</tbody></table></div>")
     put_html(ledger_html, "Pipeline ledger")
 
     # 2. Source provenance
@@ -1245,6 +1408,11 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
                 if rec.a2l_ref
                 else ""
             )
+            notice_txt = (
+                f" &middot; {render_pill(f'{rec.integrity_notice_count} load notice(s)', 'warn')}"
+                if rec.integrity_notice_count
+                else ""
+            )
             funnel_txt = ""
             if rec.funnel_vars and facet_on(rec.block_index, BLOCK_SOURCE, REPORT_FACET_DETAILS):
                 pairs = ", ".join(f"{_h(k)}={_h(v)}" for k, v in rec.funnel_vars)
@@ -1252,13 +1420,13 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
             src_html.append(
                 f"<li><strong>#{rec.block_index + 1} SOURCE</strong> &mdash; "
                 f"<code>{_h(rec.image_ref)}</code> ({_h(rec.file_type)}, "
-                f"{rec.range_count} ranges, {rec.total_bytes:,} bytes){a2l_txt}{funnel_txt}</li>"
+                f"{rec.range_count} ranges, {rec.total_bytes:,} bytes)"
+                f"{a2l_txt}{notice_txt}{funnel_txt}</li>"
             )
         src_html.append("</ul>")
         put_html(src_html, "Source provenance")
 
     # 3. Check verdicts
-    active_checks = [rec for rec in state.check_records if is_included(rec.block_index)]
     if active_checks:
         a2l_index: Optional[A2lLookupIndex] = (
             build_a2l_lookup_index(state.a2l_data)
@@ -1267,10 +1435,16 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
         )
         chk_html = ["<h2>Check verdicts</h2>"]
         for rec in active_checks:
+            blocked_html = (
+                f" &middot; {render_pill('blocked', 'warn')} {_h(rec.run_blocked_reason)}"
+                if rec.run_blocked_reason
+                else ""
+            )
             chk_html.append(
                 f"<p><strong>#{rec.block_index + 1} CHECK</strong> &mdash; "
                 f"<code>{_h(rec.check_doc_ref)}</code> (gating: {_h(rec.gating)}) &mdash; "
-                f"passed={rec.passed} failed={rec.failed} uncheckable={rec.uncheckable}</p>"
+                f"passed={rec.passed} failed={rec.failed} uncheckable={rec.uncheckable}"
+                f"{blocked_html}</p>"
             )
             show_table = (
                 facet_on(rec.block_index, BLOCK_CHECK, REPORT_FACET_VERDICTS)
@@ -1286,26 +1460,31 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
                         [e.linkage_symbol for e in shown if e.linkage_symbol],
                     )
                     chk_html.append(
-                        "<table><thead><tr><th>Check</th><th>Document</th><th>Address</th>"
+                        '<div class="table-wrap"><table class="data"><thead>'
+                        "<tr><th>Check</th><th>Document</th><th>Address</th>"
                         "<th>Length</th><th>Expected</th><th>Actual</th><th>Verdict</th>"
                         "<th>Symbol</th><th>A2L</th><th>Reason</th></tr></thead><tbody>"
                     )
                 elif show_bytes:
                     chk_html.append(
-                        "<table><thead><tr><th>Check</th><th>Document</th><th>Address</th>"
+                        '<div class="table-wrap"><table class="data"><thead>'
+                        "<tr><th>Check</th><th>Document</th><th>Address</th>"
                         "<th>Length</th><th>Expected</th><th>Actual</th><th>Verdict</th>"
                         "<th>Symbol</th><th>Reason</th></tr></thead><tbody>"
                     )
                 else:
                     chk_html.append(
-                        "<table><thead><tr><th>Check</th><th>Document</th><th>Address</th>"
-                        "<th>Length</th><th>Verdict</th><th>Symbol</th><th>Reason</th></tr></thead><tbody>"
+                        '<div class="table-wrap"><table class="data"><thead>'
+                        "<tr><th>Check</th><th>Document</th><th>Address</th>"
+                        "<th>Length</th><th>Verdict</th><th>Symbol</th><th>Reason</th></tr>"
+                        "</thead><tbody>"
                     )
                 for entry in shown:
                     sym = _h(entry.linkage_symbol) if entry.linkage_symbol else "-"
                     rsn_raw = entry.reason_code or entry.reason
                     rsn = _h(rsn_raw) if rsn_raw else "-"
                     length = entry.address_end - entry.address_start
+                    v_pill = _verdict_pill(entry.result)
                     if enrich_a2l:
                         meta, definition = resolve_a2l_meta(
                             a2l_index,
@@ -1340,65 +1519,132 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
                         a2l_html = _h(_normalise(_format_flow_a2l_summary(meta)))
                         chk_html.append(
                             f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.check_doc_ref)}</td>"
-                            f"<td class=\"mono\">0x{entry.address_start:08X}</td><td>{length}</td>"
-                            f"<td class=\"mono\">{exp_html}</td>"
-                            f"<td class=\"mono\">{act_html}</td>"
-                            f"<td>{_h(entry.result)}</td><td>{sym}</td>"
+                            f'<td class="mono">0x{entry.address_start:08X}</td><td>{length}</td>'
+                            f'<td class="mono">{exp_html}</td>'
+                            f'<td class="mono">{act_html}</td>'
+                            f"<td>{v_pill}</td><td>{sym}</td>"
                             f"<td>{a2l_html}</td><td>{rsn}</td></tr>"
                         )
                     elif show_bytes:
                         chk_html.append(
                             f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.check_doc_ref)}</td>"
-                            f"<td class=\"mono\">0x{entry.address_start:08X}</td><td>{length}</td>"
-                            f"<td class=\"mono\">{_h(_fmt_hex_bytes(entry.expected_bytes))}</td>"
-                            f"<td class=\"mono\">{_h(_fmt_hex_bytes(entry.actual_bytes))}</td>"
-                            f"<td>{_h(entry.result)}</td><td>{sym}</td><td>{rsn}</td></tr>"
+                            f'<td class="mono">0x{entry.address_start:08X}</td><td>{length}</td>'
+                            f'<td class="mono">{_h(_fmt_hex_bytes(entry.expected_bytes))}</td>'
+                            f'<td class="mono">{_h(_fmt_hex_bytes(entry.actual_bytes))}</td>'
+                            f"<td>{v_pill}</td><td>{sym}</td><td>{rsn}</td></tr>"
                         )
                     else:
                         chk_html.append(
                             f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.check_doc_ref)}</td>"
-                            f"<td class=\"mono\">0x{entry.address_start:08X}</td><td>{length}</td>"
-                            f"<td>{_h(entry.result)}</td><td>{sym}</td><td>{rsn}</td></tr>"
+                            f'<td class="mono">0x{entry.address_start:08X}</td><td>{length}</td>'
+                            f"<td>{v_pill}</td><td>{sym}</td><td>{rsn}</td></tr>"
                         )
-                chk_html.append("</tbody></table>")
+                chk_html.append("</tbody></table></div>")
                 omitted = len(rec.entries) - len(shown)
                 if omitted > 0:
                     chk_html.append(
-                        f"<p><em>{omitted} more check entries omitted "
-                        f"(per-block cap {MAX_REPORT_CHECK_ENTRIES_PER_BLOCK}).</em></p>"
+                        f'<p class="muted">{omitted} more check entries omitted '
+                        f"(per-block cap {MAX_REPORT_CHECK_ENTRIES_PER_BLOCK}).</p>"
                     )
         put_html(chk_html, "Check verdicts")
 
-    # 4. Change attribution, Not applied & Refusals
-    applied = [
-        r
-        for r in state.change_records
-        if r.disposition == DISPOSITION_APPLIED and is_included(r.block_index)
-    ]
+    # 4. Change attribution
     chg_html = ["<h2>Change attribution</h2>"]
     if not applied:
-        chg_html.append("<p>(no changes applied)</p>")
+        chg_html.append('<p class="muted">No changes applied.</p>')
     else:
-        chg_html.append(
-            "<table><thead><tr><th>Patch</th><th>Document</th><th>Address</th>"
-            "<th>Length</th><th>Before</th><th>After</th><th>Symbol</th><th>A2L</th></tr></thead><tbody>"
-        )
+        detailed_records = [
+            rec for rec in applied if facet_on(rec.block_index, BLOCK_PATCH, REPORT_FACET_DETAILS)
+        ]
+        summarized_blocks: Dict[int, Tuple[str, int]] = {}
         for rec in applied:
             if not facet_on(rec.block_index, BLOCK_PATCH, REPORT_FACET_DETAILS):
-                continue
-            show_b = facet_on(rec.block_index, BLOCK_PATCH, REPORT_FACET_BYTES)
-            before = _fmt_hex_bytes(rec.before_bytes) if show_b else "(hidden)"
-            after = _fmt_hex_bytes(rec.after_bytes) if show_b else "(hidden)"
+                prev_ref, prev_cnt = summarized_blocks.get(
+                    rec.block_index, (rec.change_doc_ref, 0)
+                )
+                summarized_blocks[rec.block_index] = (prev_ref, prev_cnt + 1)
+        if summarized_blocks:
+            chg_html.append("<ul>")
+            for blk_idx, (doc_ref, count) in summarized_blocks.items():
+                chg_html.append(
+                    f"<li><strong>#{blk_idx + 1} PATCH</strong> &mdash; "
+                    f"<code>{_h(doc_ref)}</code>: {count} applied change(s) "
+                    "(details hidden by facet configuration)</li>"
+                )
+            chg_html.append("</ul>")
+        if detailed_records:
             chg_html.append(
-                f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.change_doc_ref)}</td>"
-                f"<td class=\"mono\">0x{rec.address_start:08X}</td>"
-                f"<td>{rec.address_end - rec.address_start}</td>"
-                f"<td class=\"mono\">{_h(before)}</td><td class=\"mono\">{_h(after)}</td>"
-                f"<td>{_h(rec.symbol) if rec.symbol else '-'}</td>"
-                f"<td>{_h(rec.a2l_ref) if rec.a2l_ref else '-'}</td></tr>"
+                '<div class="table-wrap"><table class="data"><thead>'
+                "<tr><th>Patch</th><th>Document</th><th>Address</th>"
+                "<th>Length</th><th>Before</th><th>After</th><th>Symbol</th><th>A2L</th></tr>"
+                "</thead><tbody>"
             )
-        chg_html.append("</tbody></table>")
+            for rec in detailed_records:
+                show_b = facet_on(rec.block_index, BLOCK_PATCH, REPORT_FACET_BYTES)
+                before = _fmt_hex_bytes(rec.before_bytes) if show_b else "(hidden)"
+                after = _fmt_hex_bytes(rec.after_bytes) if show_b else "(hidden)"
+                chg_html.append(
+                    f"<tr><td>#{rec.block_index + 1}</td><td>{_h(rec.change_doc_ref)}</td>"
+                    f'<td class="mono">0x{rec.address_start:08X}</td>'
+                    f"<td>{rec.address_end - rec.address_start}</td>"
+                    f'<td class="mono">{_h(before)}</td><td class="mono">{_h(after)}</td>'
+                    f"<td>{_h(rec.symbol) if rec.symbol else '-'}</td>"
+                    f"<td>{_h(rec.a2l_ref) if rec.a2l_ref else '-'}</td></tr>"
+                )
+            chg_html.append("</tbody></table></div>")
     put_html(chg_html, "Change attribution")
+
+    # 4b. Not applied (always present — Bug #1 parity)
+    na_html = ["<h2>Not applied</h2>"]
+    if not not_applied:
+        na_html.append('<p class="muted">none</p>')
+    else:
+        na_html.append(
+            render_callout(
+                "Not applied entries",
+                f"<p>{len(not_applied)} patch entry(s) did not apply.</p>",
+                tone="warn",
+            )
+        )
+        na_html.append(
+            '<div class="table-wrap"><table class="data"><thead>'
+            "<tr><th>Patch</th><th>Change document</th><th>Address</th><th>Disposition</th></tr>"
+            "</thead><tbody>"
+        )
+        for rec in not_applied:
+            na_html.append(
+                f"<tr><td>#{rec.block_index + 1}</td><td><code>{_h(rec.change_doc_ref)}</code></td>"
+                f'<td class="mono">0x{rec.address_start:08X}</td>'
+                f"<td>{_disposition_pill(rec.disposition)}</td></tr>"
+            )
+        na_html.append("</tbody></table></div>")
+    put_html(na_html, "Not applied")
+
+    # 4c. Refusals (always present — Bug #1 parity)
+    ref_html = ["<h2>Refusals</h2>"]
+    if not visible_refusals:
+        ref_html.append('<p class="muted">none</p>')
+    else:
+        ref_html.append(
+            render_callout(
+                "Patch refusals",
+                f"<p>{len(visible_refusals)} refusal(s) blocked changes.</p>",
+                tone="err",
+            )
+        )
+        ref_html.append(
+            '<div class="table-wrap"><table class="data"><thead>'
+            "<tr><th>Patch</th><th>Change document</th><th>Code</th><th>Detail</th></tr>"
+            "</thead><tbody>"
+        )
+        for ref in visible_refusals:
+            ref_html.append(
+                f"<tr><td>#{ref.block_index + 1}</td><td><code>{_h(ref.change_doc_ref)}</code></td>"
+                f"<td>{render_pill(_raw_cell(ref.code, limit=64), 'err')}</td>"
+                f"<td>{_h(_redact_absolute_paths(ref.message))}</td></tr>"
+            )
+        ref_html.append("</tbody></table></div>")
+    put_html(ref_html, "Refusals")
 
     # 5. CRC, A2B & External Step
     active_crcs = [
@@ -1415,12 +1661,41 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
         crc_html = ["<h2>CRC computation</h2><ul>"]
         for rec in active_crcs:
             show_b = facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_BYTES)
-            for reg in list(rec.regions)[:MAX_REPORT_CRC_REGIONS_PER_BLOCK]:
-                crc_val = f" &middot; CRC=<code>0x{reg.computed_crc:08X}</code>" if show_b else ""
+            show_v = facet_on(rec.block_index, BLOCK_CRC, REPORT_FACET_VERDICTS)
+            shown_regs = list(rec.regions)[:MAX_REPORT_CRC_REGIONS_PER_BLOCK]
+            if not shown_regs:
                 crc_html.append(
                     f"<li><strong>#{rec.block_index + 1} CRC</strong> &mdash; "
-                    f"<code>{_h(rec.config_ref)}</code> &rarr; "
-                    f"<code>0x{reg.output_address:08X}</code> ({reg.output_bytes}B){crc_val}</li>"
+                    f"<code>{_h(rec.config_ref)}</code> (0 regions)</li>"
+                )
+                continue
+            for reg in shown_regs:
+                span_txt = (
+                    ", ".join(f"0x{s:08X}&ndash;0x{e:08X}" for s, e in reg.spans)
+                    if reg.spans
+                    else "configured span"
+                )
+                crc_val = f" &middot; CRC=<code>0x{reg.computed_crc:08X}</code>" if show_b else ""
+                verdict_txt = ""
+                if show_v:
+                    verdict = "injected" if reg.written else ("matched" if reg.matched else "checked")
+                    verdict_txt = f" &middot; {render_pill(verdict, 'ok' if (reg.written or reg.matched) else 'info')}"
+                absent_txt = (
+                    f" &middot; absent={reg.absent_bytes}B"
+                    if reg.absent_bytes > 0
+                    else ""
+                )
+                crc_html.append(
+                    f"<li><strong>#{rec.block_index + 1} CRC</strong> &mdash; "
+                    f"<code>{_h(rec.config_ref)}</code> &middot; {span_txt} &rarr; "
+                    f"<code>0x{reg.output_address:08X}</code> ({reg.output_bytes}B)"
+                    f"{crc_val}{verdict_txt}{absent_txt}</li>"
+                )
+            omitted_regs = len(rec.regions) - len(shown_regs)
+            if omitted_regs > 0:
+                crc_html.append(
+                    f'<li class="muted">{omitted_regs} more CRC regions omitted '
+                    f"(per-block cap {MAX_REPORT_CRC_REGIONS_PER_BLOCK}).</li>"
                 )
         crc_html.append("</ul>")
         put_html(crc_html, "CRC computation")
@@ -1437,12 +1712,29 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
     if active_a2b:
         a2b_html = ["<h2>A2B image delta</h2><ul>"]
         for rec in active_a2b:
+            show_b = facet_on(rec.block_index, BLOCK_A2B, REPORT_FACET_BYTES)
+            if show_b:
+                delta = (
+                    f"changed={rec.changed_runs} runs ({rec.changed_bytes:,}B), "
+                    f"only_a={rec.only_a_runs} runs ({rec.only_a_bytes:,}B), "
+                    f"only_b={rec.only_b_runs} runs ({rec.only_b_bytes:,}B)"
+                )
+            else:
+                delta = (
+                    f"changed={rec.changed_runs} runs, "
+                    f"only_a={rec.only_a_runs} runs, "
+                    f"only_b={rec.only_b_runs} runs"
+                )
+            rpt_clause = (
+                f" &middot; artifact: <code>reports/{_h(rec.report_name)}</code>"
+                if rec.report_name
+                else ""
+            )
             a2b_html.append(
                 f"<li><strong>#{rec.block_index + 1} A2B</strong> &mdash; "
-                f"{_h(rec.image_a_label)} vs {_h(rec.image_b_label)} &mdash; "
-                f"changed={rec.changed_runs} runs ({rec.changed_bytes:,}B), "
-                f"only_a={rec.only_a_runs} runs ({rec.only_a_bytes:,}B), "
-                f"only_b={rec.only_b_runs} runs ({rec.only_b_bytes:,}B)</li>"
+                f"{_h(rec.image_a_label)} ({_h(rec.image_a_source)}) vs "
+                f"{_h(rec.image_b_label)} ({_h(rec.image_b_source)}) &mdash; "
+                f"{delta}{rpt_clause}</li>"
             )
         a2b_html.append("</ul>")
         put_html(a2b_html, "A2B image delta")
@@ -1459,11 +1751,29 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
     if active_ext:
         ext_html = ["<h2>External step evidence</h2><ul>"]
         for rec in active_ext:
-            v_txt = "confirmed" if rec.confirmed else "pending confirmation"
+            verdict_part = ""
+            if facet_on(rec.block_index, BLOCK_EXTERNAL_STEP, REPORT_FACET_VERDICTS):
+                v_txt = "confirmed" if rec.confirmed else "pending confirmation"
+                verdict_part = f" {render_pill(v_txt, 'ok' if rec.confirmed else 'warn')}"
+            instr_part = (
+                f" &mdash; {_h(rec.instruction)}"
+                if facet_on(rec.block_index, BLOCK_EXTERNAL_STEP, REPORT_FACET_DETAILS)
+                and rec.instruction
+                else ""
+            )
+            log_part = (
+                f" &middot; log: <code>{_h(rec.log_name)}</code>"
+                if rec.log_name
+                else ""
+            )
+            out_part = (
+                f" &middot; session output: <code>{_h(rec.copied_output_name)}</code>"
+                if rec.copied_output_name
+                else ""
+            )
             ext_html.append(
                 f"<li><strong>#{rec.block_index + 1} EXTERNAL_STEP</strong> "
-                f"({_h(rec.mode)}) [{v_txt}] &mdash; {_h(rec.instruction)} "
-                f"&middot; log: <code>{_h(rec.log_name)}</code></li>"
+                f"({_h(rec.mode)}){verdict_part}{instr_part}{log_part}{out_part}</li>"
             )
         ext_html.append("</ul>")
         put_html(ext_html, "External step evidence")
@@ -1474,10 +1784,17 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
         if not facet_on(br.index, br.kind, REPORT_FACET_FINDINGS):
             continue
         prefix = f"<strong>[{_h(br.kind.upper())} #{br.index + 1}]</strong>"
-        for finding in list(br.findings)[:MAX_REPORT_FINDINGS_PER_BLOCK]:
+        shown_f = list(br.findings)[:MAX_REPORT_FINDINGS_PER_BLOCK]
+        for finding in shown_f:
             sev = _h(getattr(finding, "severity", "warning"))
             msg = _h(_redact_absolute_paths(getattr(finding, "message", finding)))
             f_items.append(f"<li>{prefix} ({sev}) {msg}</li>")
+        suppressed = len(br.findings) - len(shown_f)
+        if suppressed > 0:
+            f_items.append(
+                f'<li class="muted">{suppressed} more findings omitted '
+                f"(per-block cap {MAX_REPORT_FINDINGS_PER_BLOCK}).</li>"
+            )
         for diag in list(br.diagnostics)[:MAX_REPORT_FINDINGS_PER_BLOCK]:
             f_items.append(
                 f"<li>{prefix} (diagnostic) {_h(_redact_absolute_paths(diag))}</li>"
@@ -1485,15 +1802,30 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
     if f_items:
         put_html(["<h2>Findings</h2><ul>", *f_items, "</ul>"], "Findings")
 
-    # 7. Footprint & Written files
+    # 7. Footprint & Written files (Bug #1 parity)
     fp_html = ["<h2>Image footprint</h2><ul>"]
     if state.pre_crc_ranges:
-        fp_html.append(f"<li><strong>Before CRC:</strong> {_h(_fmt_ranges(state.pre_crc_ranges))}</li>")
-    fp_html.append(f"<li><strong>Final:</strong> {_h(_fmt_ranges(state.image_ranges))}</li></ul>")
+        fp_html.append(
+            f"<li><strong>Before CRC:</strong> <span class=\"mono\">{_h(_fmt_ranges(state.pre_crc_ranges))}</span></li>"
+        )
+    fp_html.append(
+        f"<li><strong>Final:</strong> <span class=\"mono\">{_h(_fmt_ranges(state.image_ranges))}</span></li></ul>"
+    )
     put_html(fp_html, "Image footprint")
 
     excluded_saved = {
-        rec.saved_name for rec in state.write_records if not is_included(rec.block_index)
+        rec.saved_name
+        for rec in state.write_records
+        if not is_included(rec.block_index)
+    } | {
+        rec.copied_output_name
+        for rec in state.external_records
+        if rec.copied_output_name and not is_included(rec.block_index)
+    }
+    write_meta_by_name = {
+        rec.saved_name: rec
+        for rec in state.write_records
+        if is_included(rec.block_index)
     }
     filtered_paths = [
         p for p in state.written_paths if Path(p).name not in excluded_saved
@@ -1501,21 +1833,44 @@ def compose_flow_report_html(state: FlowReportState, generated_at: datetime) -> 
     wr_html = ["<h2>Written files</h2><ul>"]
     if filtered_paths:
         for p in filtered_paths:
-            wr_html.append(f"<li><code>{_h(_display_path(p, state.project_dir))}</code></li>")
+            disp = _h(_display_path(p, state.project_dir))
+            meta = write_meta_by_name.get(Path(p).name)
+            if meta is not None and facet_on(
+                meta.block_index, BLOCK_WRITE_OUT, REPORT_FACET_DETAILS
+            ):
+                ver_pill = (
+                    render_pill("verified", "ok")
+                    if meta.verified
+                    else render_pill("read-back mismatch", "err")
+                )
+                wr_html.append(
+                    f"<li><code>{disp}</code> ({_h(meta.fmt)}, {meta.range_count} ranges, "
+                    f"{meta.total_bytes:,} bytes, {ver_pill})</li>"
+                )
+            else:
+                wr_html.append(f"<li><code>{disp}</code></li>")
     else:
-        wr_html.append("<li>(none)</li>")
+        wr_html.append('<li class="muted">none</li>')
     wr_html.append("</ul>")
     put_html(wr_html, "Written files")
 
     if truncated_sections:
-        omitted_txt = _h(", ".join(truncated_sections))
+        omitted_txt = _bounded_omitted_html(truncated_sections, max_utf8_bytes=180)
         chunks.append(
-            f'<div class="trunc"><strong>Truncated:</strong> exceeded '
-            f"{FLOW_REPORT_MAX_TOTAL_BYTES:,}-byte budget; omitted: {omitted_txt}.</div>"
+            render_callout(
+                "Truncated",
+                f"<p>Output exceeded the {FLOW_REPORT_MAX_TOTAL_BYTES:,}-byte budget. "
+                f"Omitted: {omitted_txt}.</p>",
+                tone="warn",
+            )
         )
 
-    chunks.append("<footer>Generated by the s19_app Flow Builder (F2 report).</footer></div></body></html>")
-    return "\n".join(chunks)
+    chunks.append(footer_html)
+    return render_html_document(
+        title=doc_title,
+        body_html="\n".join(chunks),
+        compact_css=True,
+    )
 
 
 def _flow_report_filename(dest_dir: Path, timestamp: datetime, ext: str = ".md") -> str:

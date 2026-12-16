@@ -1,0 +1,3192 @@
+{
+  "marks": [
+    {
+      "name": "compose_before_after_report",
+      "reqs": [
+        "R-RPT-THEME.15"
+      ],
+      "file": "s19_app/tui/services/before_after_service.py",
+      "line": 206,
+      "def": {
+        "qualname": "compose_before_after_report",
+        "line": 207,
+        "params": [
+          {
+            "name": "summary",
+            "type": "Optional['ChangeSummary']",
+            "default": null
+          },
+          {
+            "name": "loaded_path",
+            "type": "Optional[Path]",
+            "default": null
+          },
+          {
+            "name": "project_dir",
+            "type": "Optional[Path]",
+            "default": null
+          },
+          {
+            "name": "workarea",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "now_fn",
+            "type": "Optional[NowFn]",
+            "default": "None"
+          },
+          {
+            "name": "report_filter",
+            "type": "Optional['ReportFilterMatcher']",
+            "default": "None"
+          },
+          {
+            "name": "a2l_data",
+            "type": "Optional[dict]",
+            "default": "None"
+          },
+          {
+            "name": "a2l_records",
+            "type": "Optional[Sequence[dict]]",
+            "default": "None"
+          },
+          {
+            "name": "mac_records",
+            "type": "Optional[Sequence[dict]]",
+            "default": "None"
+          }
+        ],
+        "returns": "BeforeAfterReportResult"
+      }
+    },
+    {
+      "name": "generate_check_report_md",
+      "reqs": [
+        "R-RPT-THEME.18"
+      ],
+      "file": "s19_app/tui/services/check_report_service.py",
+      "line": 837,
+      "def": {
+        "qualname": "generate_check_report_md",
+        "line": 838,
+        "params": [
+          {
+            "name": "result",
+            "type": "CheckRunResult",
+            "default": null
+          },
+          {
+            "name": "document",
+            "type": "Optional[ChangeDocument]",
+            "default": "None"
+          },
+          {
+            "name": "a2l_data",
+            "type": "Optional[dict]",
+            "default": "None"
+          },
+          {
+            "name": "spec_name",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "image_name",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "a2l_name",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "generated_at",
+            "type": "Optional[datetime]",
+            "default": "None"
+          },
+          {
+            "name": "_prepared_rows",
+            "type": "Optional[List[_RenderedCheckRow]]",
+            "default": "None"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "generate_check_report_html",
+      "reqs": [
+        "R-RPT-THEME.16",
+        "R-RPT-THEME.17",
+        "R-RPT-THEME.18",
+        "R-RPT-THEME.19"
+      ],
+      "file": "s19_app/tui/services/check_report_service.py",
+      "line": 1007,
+      "def": {
+        "qualname": "generate_check_report_html",
+        "line": 1008,
+        "params": [
+          {
+            "name": "result",
+            "type": "CheckRunResult",
+            "default": null
+          },
+          {
+            "name": "document",
+            "type": "Optional[ChangeDocument]",
+            "default": "None"
+          },
+          {
+            "name": "a2l_data",
+            "type": "Optional[dict]",
+            "default": "None"
+          },
+          {
+            "name": "spec_name",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "image_name",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "a2l_name",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "generated_at",
+            "type": "Optional[datetime]",
+            "default": "None"
+          },
+          {
+            "name": "_prepared_rows",
+            "type": "Optional[List[_RenderedCheckRow]]",
+            "default": "None"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "_html_a2l_run_breakdown",
+      "reqs": [
+        "R-RPT-THEME.14"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2004,
+      "def": {
+        "qualname": "_html_a2l_run_breakdown",
+        "line": 2005,
+        "params": [
+          {
+            "name": "rows",
+            "type": "Sequence[_RunBreakdownRow]",
+            "default": null
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_header",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2536,
+      "def": {
+        "qualname": "_html_header",
+        "line": 2537,
+        "params": [
+          {
+            "name": "comparison",
+            "type": "ComparisonResult",
+            "default": null
+          },
+          {
+            "name": "generated_at",
+            "type": "datetime",
+            "default": null
+          },
+          {
+            "name": "title",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_audit_header",
+      "reqs": [
+        "R-RPT-THEME.12"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2602,
+      "def": {
+        "qualname": "_html_audit_header",
+        "line": 2603,
+        "params": [
+          {
+            "name": "filter_name",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "linkage_counts",
+            "type": "Optional[Tuple[int, int]]",
+            "default": null
+          },
+          {
+            "name": "run_counts",
+            "type": "Tuple[int, int]",
+            "default": null
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_provenance",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2621,
+      "def": {
+        "qualname": "_html_provenance",
+        "line": 2622,
+        "params": [
+          {
+            "name": "provenance",
+            "type": "BeforeAfterProvenance",
+            "default": null
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_linkage",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2652,
+      "def": {
+        "qualname": "_html_linkage",
+        "line": 2653,
+        "params": [
+          {
+            "name": "entries",
+            "type": "Sequence['ChangeSummaryEntry']",
+            "default": null
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_stats",
+      "reqs": [
+        "R-RPT-THEME.12"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2690,
+      "def": {
+        "qualname": "_html_stats",
+        "line": 2691,
+        "params": [
+          {
+            "name": "comparison",
+            "type": "ComparisonResult",
+            "default": null
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_run_rows",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2739,
+      "def": {
+        "qualname": "_html_run_rows",
+        "line": 2740,
+        "params": [
+          {
+            "name": "comparison",
+            "type": "ComparisonResult",
+            "default": null
+          },
+          {
+            "name": "symbol_addresses",
+            "type": "Sequence[Tuple[int, ...]]",
+            "default": null
+          },
+          {
+            "name": "runs",
+            "type": "Optional[Sequence[DiffRun]]",
+            "default": "None"
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_check_addendum",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2781,
+      "def": {
+        "qualname": "_html_check_addendum",
+        "line": 2782,
+        "params": [
+          {
+            "name": "check_spec",
+            "type": "ChangeDocument",
+            "default": null
+          },
+          {
+            "name": "check_spec_name",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "symbol_addresses",
+            "type": "Sequence[Tuple[int, ...]]",
+            "default": null
+          },
+          {
+            "name": "mem_map_a",
+            "type": "Optional[Dict[int, int]]",
+            "default": "None"
+          },
+          {
+            "name": "mem_map_b",
+            "type": "Optional[Dict[int, int]]",
+            "default": "None"
+          },
+          {
+            "name": "a2l_data",
+            "type": "Optional[dict]",
+            "default": "None"
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_flow_change_attribution",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2860,
+      "def": {
+        "qualname": "_html_flow_change_attribution",
+        "line": 2861,
+        "params": [
+          {
+            "name": "attribution",
+            "type": "FlowChangeAttribution",
+            "default": null
+          },
+          {
+            "name": "runs",
+            "type": "Sequence[DiffRun]",
+            "default": null
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_hex_windows",
+      "reqs": [
+        "R-RPT-THEME.13",
+        "R-RPT-THEME.18"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 2934,
+      "def": {
+        "qualname": "_html_hex_windows",
+        "line": 2935,
+        "params": [
+          {
+            "name": "comparison",
+            "type": "ComparisonResult",
+            "default": null
+          },
+          {
+            "name": "mem_map_a",
+            "type": "Dict[int, int]",
+            "default": null
+          },
+          {
+            "name": "mem_map_b",
+            "type": "Dict[int, int]",
+            "default": null
+          },
+          {
+            "name": "context_bytes",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "runs",
+            "type": "Optional[Sequence[DiffRun]]",
+            "default": "None"
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "_html_hex_row",
+      "reqs": [
+        "R-RPT-THEME.13"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 3001,
+      "def": {
+        "qualname": "_html_hex_row",
+        "line": 3002,
+        "params": [
+          {
+            "name": "mem_map",
+            "type": "Dict[int, int]",
+            "default": null
+          },
+          {
+            "name": "other_map",
+            "type": "Dict[int, int]",
+            "default": null
+          },
+          {
+            "name": "base",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "diff_class",
+            "type": "str",
+            "default": "'byte-del'"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "_html_side_by_side_pane",
+      "reqs": [
+        "R-RPT-THEME.13"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 3033,
+      "def": {
+        "qualname": "_html_side_by_side_pane",
+        "line": 3034,
+        "params": [
+          {
+            "name": "mem_map_a",
+            "type": "Dict[int, int]",
+            "default": null
+          },
+          {
+            "name": "mem_map_b",
+            "type": "Dict[int, int]",
+            "default": null
+          },
+          {
+            "name": "low",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "high",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "top_a",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "top_b",
+            "type": "int",
+            "default": null
+          }
+        ],
+        "returns": "List[str]"
+      }
+    },
+    {
+      "name": "generate_diff_report_html",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.13",
+        "R-RPT-THEME.14",
+        "R-RPT-THEME.18",
+        "R-RPT-THEME.19"
+      ],
+      "file": "s19_app/tui/services/diff_report_service.py",
+      "line": 3069,
+      "def": {
+        "qualname": "generate_diff_report_html",
+        "line": 3070,
+        "params": [
+          {
+            "name": "comparison",
+            "type": "ComparisonResult",
+            "default": null
+          },
+          {
+            "name": "mem_map_a",
+            "type": "Dict[int, int]",
+            "default": null
+          },
+          {
+            "name": "mem_map_b",
+            "type": "Dict[int, int]",
+            "default": null
+          },
+          {
+            "name": "project_dir",
+            "type": "Optional[Path]",
+            "default": "None"
+          },
+          {
+            "name": "dest_input",
+            "type": "Optional[str]",
+            "default": "None"
+          },
+          {
+            "name": "a2l_records",
+            "type": "Optional[Sequence[dict]]",
+            "default": "None"
+          },
+          {
+            "name": "mac_records",
+            "type": "Optional[Sequence[dict]]",
+            "default": "None"
+          },
+          {
+            "name": "a2l_data",
+            "type": "Optional[dict]",
+            "default": "None"
+          },
+          {
+            "name": "context_bytes",
+            "type": "int",
+            "default": "REPORT_CONTEXT_BYTES_DEFAULT"
+          },
+          {
+            "name": "now_fn",
+            "type": "Optional[NowFn]",
+            "default": "None"
+          },
+          {
+            "name": "provenance",
+            "type": "Optional[BeforeAfterProvenance]",
+            "default": "None"
+          },
+          {
+            "name": "linkage_entries",
+            "type": "Optional[Sequence['ChangeSummaryEntry']]",
+            "default": "None"
+          },
+          {
+            "name": "filename_stem",
+            "type": "Optional[str]",
+            "default": "None"
+          },
+          {
+            "name": "report_filter",
+            "type": "Optional['ReportFilterMatcher']",
+            "default": "None"
+          },
+          {
+            "name": "flow_changes",
+            "type": "Optional['FlowChangeAttribution']",
+            "default": "None"
+          },
+          {
+            "name": "check_spec",
+            "type": "Optional[ChangeDocument]",
+            "default": "None"
+          },
+          {
+            "name": "check_spec_name",
+            "type": "str",
+            "default": "''"
+          }
+        ],
+        "returns": "DiffReportResult"
+      }
+    },
+    {
+      "name": "format_report_utc",
+      "reqs": [
+        "R-RPT-THEME.1",
+        "R-RPT-THEME.4"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 310,
+      "def": {
+        "qualname": "format_report_utc",
+        "line": 311,
+        "params": [
+          {
+            "name": "ts",
+            "type": "Optional[datetime]",
+            "default": "None"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "escape_html",
+      "reqs": [
+        "R-RPT-THEME.1",
+        "R-RPT-THEME.5"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 322,
+      "def": {
+        "qualname": "escape_html",
+        "line": 323,
+        "params": [
+          {
+            "name": "value",
+            "type": "object",
+            "default": null
+          },
+          {
+            "name": "limit",
+            "type": "Optional[int]",
+            "default": "None"
+          },
+          {
+            "name": "preserve_newlines",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "sanitize_extra_css",
+      "reqs": [
+        "R-RPT-THEME.2",
+        "R-RPT-THEME.5"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 376,
+      "def": {
+        "qualname": "sanitize_extra_css",
+        "line": 377,
+        "params": [
+          {
+            "name": "extra_css",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_html_document",
+      "reqs": [
+        "R-RPT-THEME.2",
+        "R-RPT-THEME.3",
+        "R-RPT-THEME.5",
+        "R-RPT-THEME.10",
+        "R-RPT-THEME.11"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 400,
+      "def": {
+        "qualname": "render_html_document",
+        "line": 401,
+        "params": [
+          {
+            "name": "title",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "body_html",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "extra_css",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "light_default",
+            "type": "bool",
+            "default": "False"
+          },
+          {
+            "name": "compact_css",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_report_header",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 447,
+      "def": {
+        "qualname": "render_report_header",
+        "line": 448,
+        "params": [
+          {
+            "name": "eyebrow",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "title",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "meta_items",
+            "type": "Sequence[Tuple[str, str]]",
+            "default": "()"
+          },
+          {
+            "name": "stamp_text",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "stamp_tone",
+            "type": "str",
+            "default": "'neutral'"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_toc",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 480,
+      "def": {
+        "qualname": "render_toc",
+        "line": 481,
+        "params": [
+          {
+            "name": "items",
+            "type": "Sequence[Tuple[str, str]]",
+            "default": null
+          },
+          {
+            "name": "label",
+            "type": "str",
+            "default": "'Sections'"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_kpi_strip",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 497,
+      "def": {
+        "qualname": "render_kpi_strip",
+        "line": 498,
+        "params": [
+          {
+            "name": "cards",
+            "type": "Sequence[KpiCard]",
+            "default": null
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_pill",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 516,
+      "def": {
+        "qualname": "render_pill",
+        "line": 517,
+        "params": [
+          {
+            "name": "label",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "tone",
+            "type": "str",
+            "default": "'neutral'"
+          },
+          {
+            "name": "glyph",
+            "type": "str",
+            "default": "''"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_callout",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 524,
+      "def": {
+        "qualname": "render_callout",
+        "line": 525,
+        "params": [
+          {
+            "name": "title",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "body_html",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "tone",
+            "type": "str",
+            "default": "'info'"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_footer",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 536,
+      "def": {
+        "qualname": "render_footer",
+        "line": 537,
+        "params": [
+          {
+            "name": "items",
+            "type": "Sequence[str]",
+            "default": null
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_stacked_bar_svg",
+      "reqs": [
+        "R-RPT-THEME.7"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 559,
+      "def": {
+        "qualname": "render_stacked_bar_svg",
+        "line": 560,
+        "params": [
+          {
+            "name": "segments",
+            "type": "Sequence[BarSegment]",
+            "default": null
+          },
+          {
+            "name": "total_label",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "aria_label",
+            "type": "str",
+            "default": "'Breakdown'"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_limit_gauge_svg",
+      "reqs": [
+        "R-RPT-THEME.7"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 639,
+      "def": {
+        "qualname": "render_limit_gauge_svg",
+        "line": 640,
+        "params": [
+          {
+            "name": "lo",
+            "type": "Optional[float]",
+            "default": null
+          },
+          {
+            "name": "hi",
+            "type": "Optional[float]",
+            "default": null
+          },
+          {
+            "name": "val_a",
+            "type": "Optional[float]",
+            "default": null
+          },
+          {
+            "name": "val_b",
+            "type": "Optional[float]",
+            "default": null
+          },
+          {
+            "name": "ext_lo",
+            "type": "Optional[float]",
+            "default": "None"
+          },
+          {
+            "name": "ext_hi",
+            "type": "Optional[float]",
+            "default": "None"
+          },
+          {
+            "name": "unit",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "symbol",
+            "type": "str",
+            "default": "''"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_diverging_heatmap",
+      "reqs": [
+        "R-RPT-THEME.8"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 740,
+      "def": {
+        "qualname": "render_diverging_heatmap",
+        "line": 741,
+        "params": [
+          {
+            "name": "title",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "subtitle",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "x_headers",
+            "type": "Sequence[str]",
+            "default": "()"
+          },
+          {
+            "name": "y_headers",
+            "type": "Sequence[str]",
+            "default": "()"
+          },
+          {
+            "name": "values",
+            "type": "Sequence[Sequence[Optional[float]]]",
+            "default": "()"
+          },
+          {
+            "name": "deltas",
+            "type": "Sequence[Sequence[Optional[float]]]",
+            "default": "()"
+          },
+          {
+            "name": "unit",
+            "type": "str",
+            "default": "''"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_details_card",
+      "reqs": [
+        "R-RPT-THEME.9"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 831,
+      "def": {
+        "qualname": "render_details_card",
+        "line": 832,
+        "params": [
+          {
+            "name": "summary_html",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "body_html",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "tone",
+            "type": "str",
+            "default": "'neutral'"
+          },
+          {
+            "name": "open_by_default",
+            "type": "bool",
+            "default": "False"
+          },
+          {
+            "name": "status_attr",
+            "type": "str",
+            "default": "''"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_status_filter",
+      "reqs": [
+        "R-RPT-THEME.9"
+      ],
+      "file": "s19_app/tui/services/report_style.py",
+      "line": 853,
+      "def": {
+        "qualname": "render_status_filter",
+        "line": 854,
+        "params": [
+          {
+            "name": "group_id",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "options",
+            "type": "Sequence[FilterOption]",
+            "default": null
+          },
+          {
+            "name": "items_html",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "label",
+            "type": "str",
+            "default": "'Filter'"
+          }
+        ],
+        "returns": "Tuple[str, str]"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "format_report_utc",
+      "reqs": [
+        "R-RPT-THEME.1",
+        "R-RPT-THEME.4"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[datetime]",
+          "name": "ts",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "formatted_utc"
+        ],
+        "raw": "str formatted_utc"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-1) `datetime(2026, 12, 15, 6, 42, 8, tzinfo=timezone(timedelta(hours=-5)))` -> `\"2026-12-15 11:42:08 UTC\"`; naive `datetime(2026, 12, 15, 11, 42, 8)` -> `\"2026-12-15 11:42:08 UTC\"`; `None` -> matches `^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} UTC$`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "formats `ts` (defaulting to `datetime.now(timezone.utc)` when `None`) into `YYYY-MM-DD HH:MM:SS UTC`; converts timezone-aware inputs (`ts.tzinfo is not None and ts.utcoffset() is not None`) via `.astimezone(timezone.utc)` and treats naive inputs as UTC directly without local timezone shift",
+      "volatile": [],
+      "oracle": [],
+      "key": "format_report_utc"
+    },
+    {
+      "name": "escape_html",
+      "reqs": [
+        "R-RPT-THEME.1",
+        "R-RPT-THEME.5"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "limit",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "preserve_newlines",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "escaped"
+        ],
+        "raw": "str escaped"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-2) `\"<script>alert('x')</script>\"` -> `\"&lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;\"`; `\"a\\x00\\u202eb\"` -> `\"a\\ufffd\\ufffdb\"`; `\"a\\r\\n\\t\\x07b\", preserve_newlines=True` -> `\"a\\n\\t\\ufffdb\"`; `\"abcdef\", limit=3` -> `\"abc...\"`; `\"abc\", limit=0` -> `\"\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "converts `value` to string (`\"\"` for `None`), clamps `limit <= 0` immediately to `\"\"`, caps pre-normalization scan to `max(limit * 8, limit + 64)` when `limit > 0`, normalizes `\\r`/`\\n`/`\\t` to space when `preserve_newlines=False` or normalizes `\\r\\n`/`\\r` to `\\n` while exempting `\\n` and `\\t` from `Cc` replacement when `preserve_newlines=True`, replaces dropped Unicode categories (`Cc`, `Cf`, `Cs`, `Zl`, `Zp`) with `\\ufffd`, truncates normalized text longer than positive `limit` to `text[:limit] + \"...\"`, and applies `html.escape(..., quote=True)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "escape_html"
+    },
+    {
+      "name": "sanitize_extra_css",
+      "reqs": [
+        "R-RPT-THEME.2",
+        "R-RPT-THEME.5"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "extra_css",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "safe_css"
+        ],
+        "raw": "str safe_css"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-3a) `\"</st</styleyle>@\\69 mport \\75 rl(https://evil.test/x.css); \\ud800 /* a *//* b */ .a > .b {}\"` -> zero `</style`, zero `<script`, zero `@import`, zero `url(`, zero `https://`, UTF-8 encodable, `/* a *//* b */` and `.a > .b` preserved"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "normalizes `\\r\\n`/`\\r` to `\\n`, substitutes `\\ufffd` for dropped Unicode categories (`Cc`, `Cf`, `Cs`, `Zl`, `Zp` exempting `\\n` and `\\t`), decodes ASCII CSS backslash escapes (`\\00..\\7f`), replaces `<` with `\\3c ` (eliminating `</style>`, `</st</styleyle>`, and `<script` while preserving `>` child combinators), and repeatedly replaces `@import`, `url(`, `expression(`, `http://`, `https://`, `file://`, `data:`, and non-comment `//` with space so patterns cannot reassemble and adjacent `/* a *//* b */` comments remain intact",
+      "volatile": [],
+      "oracle": [],
+      "key": "sanitize_extra_css"
+    },
+    {
+      "name": "render_html_document",
+      "reqs": [
+        "R-RPT-THEME.2",
+        "R-RPT-THEME.3",
+        "R-RPT-THEME.5",
+        "R-RPT-THEME.10",
+        "R-RPT-THEME.11"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "title",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "body_html",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "extra_css",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "light_default",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "compact_css",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "html_doc"
+        ],
+        "raw": "str html_doc"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-3) default `light_default=False` -> includes `--bg: #0a0e1b`, `@media print`, `color-scheme: light`, `--bg: #ffffff !important`, zero `<script`, zero `http://`; `light_default=True` -> emits `color-scheme: light` and `--bg: #ffffff` in `:root` outside `@media print`; `compact_css=True` -> CSS <= 4096 B and LF-only"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "emits LF-only self-contained HTML5 document wrapping `body_html` in `<main class=\"report-sheet\">` with escaped `<title>`, `REPORT_BASE_CSS` (<= 14,336 B, Calm Dark `:root` + full WCAG-readable `@media print` Paper Light override + byte-diff rose/teal classes) or `REPORT_MINIMAL_CSS` (<= 4,096 B when `compact_css=True`), optional `REPORT_LIGHT_ROOT_CSS` placed after Calm Dark `:root` and outside `@media print` when `light_default=True`, and `sanitize_extra_css(extra_css)`; contains zero `<script>` tags, zero `xmlns` URLs, and zero external URLs",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_html_document"
+    },
+    {
+      "name": "render_report_header",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "eyebrow",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "title",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Tuple[str, str]]",
+          "name": "meta_items",
+          "default": "()"
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "stamp_text",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "stamp_tone",
+          "default": "\"neutral\""
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "header_html"
+        ],
+        "raw": "str header_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-4) `stamp_tone=\"ok\"` -> `stamp-ok`; hostile `stamp_tone='err\" onclick=alert(1)'` -> `stamp-neutral` with escaped `title`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "emits `<header class=\"report-header\">` with escaped eyebrow, `<h1>`, key-value metadata spans, and optional `.status-stamp stamp-<tone>` validating `stamp_tone` against `VALID_TONES` (fallback `\"neutral\"`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_report_header"
+    },
+    {
+      "name": "render_toc",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[Tuple[str, str]]",
+          "name": "items",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": "\"Sections\""
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "toc_html"
+        ],
+        "raw": "str toc_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-5) `[(\"runs\", \"Diff Runs\")]` -> `<a href=\"#runs\">Diff Runs</a>` with escaped `toc-label`; `[(\"javascript:alert(1)\", \"<b>X</b>\")]` -> `#sec-javascript-alert-1` and `&lt;b&gt;X&lt;/b&gt;`; `[]` -> `\"\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "emits `<nav class=\"toc\" aria-label=\"Report sections\">` containing `<span class=\"toc-label\">` with escaped `label` and `<a href=\"#<safe_id>\">` links with escaped titles; returns `\"\"` for empty `items`; keeps anchor verbatim only when matching `^[A-Za-z][A-Za-z0-9_-]*$` and otherwise replaces invalid runs with `-`, trims `-`, and prefixes `sec-` (fallback `sec-item`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_toc"
+    },
+    {
+      "name": "render_kpi_strip",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[KpiCard]",
+          "name": "cards",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "kpi_html"
+        ],
+        "raw": "str kpi_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-6) `[KpiCard(\"Changed\", \"25 B\", \"5 runs\", \"warn\")]` -> `.kpi-card.kpi-warn` with escaped text; invalid tone -> `kpi-neutral`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "emits `<div class=\"kpi-grid\">` containing `.kpi-card kpi-<tone>` tiles with escaped label, value, and optional subtitle; validates `tone` against `VALID_TONES` (fallback `\"neutral\"`); returns `\"\"` when `cards` is empty",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_kpi_strip"
+    },
+    {
+      "name": "render_pill",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "tone",
+          "default": "\"neutral\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "glyph",
+          "default": "\"\""
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "pill_html"
+        ],
+        "raw": "str pill_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-7) `render_pill(\"PASS\", \"ok\", glyph=\"✓\")` -> `<span class=\"pill pill-ok\">✓ PASS</span>`; unknown tone -> `pill-neutral`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "emits `<span class=\"pill pill-<tone>\">` with optional escaped glyph and escaped label; validates `tone` against `VALID_PILL_TONES` (fallback `\"neutral\"`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_pill"
+    },
+    {
+      "name": "render_callout",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "title",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "body_html",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "tone",
+          "default": "\"info\""
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "callout_html"
+        ],
+        "raw": "str callout_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-8) `render_callout(\"Refusals\", \"<p>None.</p>\", \"err\")` -> `.callout.callout-err`; invalid tone -> `callout-info`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "emits `<div class=\"callout callout-<tone>\">` with escaped `.callout-title` and trusted pre-escaped `body_html`; validates `tone` against `VALID_CALLOUT_TONES` (fallback `\"info\"`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_callout"
+    },
+    {
+      "name": "render_footer",
+      "reqs": [
+        "R-RPT-THEME.6"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[str]",
+          "name": "items",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "footer_html"
+        ],
+        "raw": "str footer_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-9) `[\"s19_app\", \"2026-12-15 11:42:08 UTC\"]` -> two escaped spans inside `<footer class=\"report-footer\">`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "emits `<footer class=\"report-footer\">` containing one escaped `<span>` per non-empty item; returns `\"\"` when no non-empty items exist",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_footer"
+    },
+    {
+      "name": "render_stacked_bar_svg",
+      "reqs": [
+        "R-RPT-THEME.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[BarSegment]",
+          "name": "segments",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "total_label",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "aria_label",
+          "default": "\"Breakdown\""
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "svg_panel_html"
+        ],
+        "raw": "str svg_panel_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-10) `[BarSegment(\"A2L\", 24, \"svg-a2l\"), BarSegment(\"Raw\", 6, \"svg-raw\")]` -> 80% / 20% rects; `[BarSegment(\"<b>X</b>\", -5, 'bad\" onload=1')]` -> `svg-muted-bar`, escaped label, zero exception"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders a `.viz-panel` with inline `<svg role=\"img\" viewBox=\"0 0 600 22\">` (zero `xmlns` URL) proportional `<rect>` segments using `VALID_SVG_BAR_CLASSES` (fallback `\"svg-muted-bar\"`) and escaped `aria_label`, `total_label`, and legend labels; coerces non-finite or negative counts to `0`, clamps cumulative width within `600`, and renders empty `.svg-track` cleanly when total is 0",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_stacked_bar_svg"
+    },
+    {
+      "name": "render_limit_gauge_svg",
+      "reqs": [
+        "R-RPT-THEME.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[float]",
+          "name": "lo",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[float]",
+          "name": "hi",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[float]",
+          "name": "val_a",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[float]",
+          "name": "val_b",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[float]",
+          "name": "ext_lo",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[float]",
+          "name": "ext_hi",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "unit",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "symbol",
+          "default": "\"\""
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "gauge_svg_html"
+        ],
+        "raw": "str gauge_svg_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-11) `lo=0, hi=100, val_a=40, val_b=120, symbol=\"T_ENG\"` -> `.svg-dot-err` + `>` overflow + `aria-label=\"Limit gauge for T_ENG\"`; `lo=-1e308, hi=1e308, val_a=0.0, val_b=1e308` -> finite coords, zero `NaN`; `lo=10, hi=10` or `val_b=nan, val_a=None` -> neutral span"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders inline `<svg role=\"img\" aria-label=\"Limit gauge for <escaped_symbol>\" viewBox=\"0 0 180 28\">` (zero `xmlns` URL) with legal `[lo, hi]` rail, optional finite extended `[ext_lo, ext_hi]` rail (`ext_lo < ext_hi`), optional baseline `val_a`, target `val_b` (CDFX single-value mode when `val_a` is `None`), delta connector when both finite, and explicit overflow marker (`<` or `>` with `.svg-dot-err`) when `val_b` falls outside `[lo, hi]`; uses half-scaled ratio when `hi - lo` overflows float; returns neutral `<span class=\"muted\">—</span>` with zero `NaN` when limits are missing, non-finite, or `hi <= lo`, or when both `val_a` and `val_b` are missing or non-finite",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_limit_gauge_svg"
+    },
+    {
+      "name": "render_diverging_heatmap",
+      "reqs": [
+        "R-RPT-THEME.8"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "title",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "subtitle",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[str]",
+          "name": "x_headers",
+          "default": "()"
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[str]",
+          "name": "y_headers",
+          "default": "()"
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Sequence[Optional[float]]]",
+          "name": "values",
+          "default": "()"
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Sequence[Optional[float]]]",
+          "name": "deltas",
+          "default": "()"
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "unit",
+          "default": "\"\""
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "heatmap_html"
+        ],
+        "raw": "str heatmap_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-12) `deltas=[[-10.0, -2.0], [0.0, 10.0]]` -> `hm-neg2`, `hm-neg1`, `hm-zero`, `hm-pos2`; finite `value=42.5` with `delta=None` -> renders `42.5` in `hm-zero`; `deltas=[[float(\"nan\")]]` -> `hm-zero`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders a `.hm-card` containing `<table class=\"hm-tbl\">` with escaped title, subtitle, unit, and headers (synthesizing `X0..`/`Y0..` for short headers and normalizing ragged row widths), classifying each finite delta against epsilon `1e-12` (`hm-zero`) and strong ratio `0.5` of max finite `abs(delta)` (`hm-neg2`/`hm-neg1`/`hm-pos1`/`hm-pos2`), preserving finite calibration `values[r][c]` with neutral `hm-zero` when `deltas[r][c]` is `None` or non-finite, and returning `\"\"` for empty matrices",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_diverging_heatmap"
+    },
+    {
+      "name": "render_details_card",
+      "reqs": [
+        "R-RPT-THEME.9"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "summary_html",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "body_html",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "tone",
+          "default": "\"neutral\""
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "open_by_default",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "status_attr",
+          "default": "\"\""
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "details_html"
+        ],
+        "raw": "str details_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-13) `open_by_default=True, status_attr=\"parse_error\"` -> `open data-status=\"parse_error\"`; `open_by_default=False, status_attr=\"ready\"` -> no `open` attribute"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "emits `<details class=\"item-card card-<tone>\"[ open][ data-status=\"<safe_status>\"]><summary><span class=\"chev\"></span>...</summary><div class=\"item-body\">...</div></details>` validating `tone` against `VALID_TONES` and scrubbing `status_attr` with shared status-token sanitizer `[a-z0-9_-]+` (preserving underscores like `parse_error`, omitting attribute when empty)",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_details_card"
+    },
+    {
+      "name": "render_status_filter",
+      "reqs": [
+        "R-RPT-THEME.9"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "group_id",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[FilterOption]",
+          "name": "options",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "items_html",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": "\"Filter\""
+        }
+      ],
+      "out": {
+        "type": "Tuple[str, str]",
+        "names": [
+          "css_and_html"
+        ],
+        "raw": "Tuple[str, str] css_and_html"
+      },
+      "module": "s19_app/tui/services/report_style.py",
+      "examples": [
+        "(T-14) `group_id=\"mac\", options=[FilterOption(\"all\", \"All\", 3, True), FilterOption(\"err\", \"Errors\", 1, False, (\"parse_error\",))]` -> scoped `.filter-group`, selector matching `parse_error`, print restores `tr` as `table-row`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "wraps hidden `.sr-ctrl` radio inputs, `.filter-bar` with escaped `label` and option labels, and `.filter-items` inside `<div class=\"filter-group\">`, sanitizing HTML ID slugs to `[a-z0-9-]+` with deterministic collision suffixes (`-2`, `-3`) and status match tokens to `[a-z0-9_-]+` (matching `render_details_card`), checking exactly one default radio (falling back to option 0), emitting negated descendant hide rules (`#flt-<g>-<k>:checked ~ .filter-items [data-status]:not([data-status=\"...\"]) { display: none; }`) and `@media print` rules that hide `.filter-bar`/`.sr-ctrl` and restore `tr[data-status] { display: table-row !important; }` and `details[data-status] { display: block !important; }` with zero `<script>`; returns `(\"\", items_html)` when `options` is empty",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_status_filter"
+    },
+    {
+      "name": "_html_header",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ComparisonResult",
+          "name": "comparison",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "datetime",
+          "name": "generated_at",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "title",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-1) `generated_at=datetime(2026,6,11,12,0,0,tzinfo=timezone.utc)` -> index 0 is `<header ...>` containing `2026-06-11 12:00:00 UTC` and index 1 is `.prov-grid` with escaped Image A/B details"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `[header_html, prov_grid_html]` where index 0 is `report_style.render_report_header` with `format_report_utc(generated_at)`, run/byte summary metadata, and status stamp (tool version is emitted by `render_footer`), and index 1 is a `.prov-grid` pair showing escaped Image A and Image B identities, paths, parse-error counts, and artifact-usage notes",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_header"
+    },
+    {
+      "name": "_html_audit_header",
+      "reqs": [
+        "R-RPT-THEME.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "filter_name",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Tuple[int, int]]",
+          "name": "linkage_counts",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Tuple[int, int]",
+          "name": "run_counts",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-2a) `filter_name=\"<b>cal</b>\", run_counts=(1, 3)` -> `.callout-info` with `&lt;b&gt;cal&lt;/b&gt;` and exact single heading `\"Report filter applied\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders the S-F6 filter audit block via `report_style.render_callout(\"Report filter applied\", body_html, tone=\"info\")` with pre-escaped `filter_name` (`escape_html(_strip_ctl(filter_name))`), linkage/run counts, and succinct merged-context note; never linked from `render_toc` so `\"Report filter applied\"` appears once",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_audit_header"
+    },
+    {
+      "name": "_html_provenance",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "BeforeAfterProvenance",
+          "name": "provenance",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-2b) `applied_at_utc=\"2026-07-02T09:00:00+00:00\"` -> preserved verbatim inside `<section id=\"provenance\">`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `<section id=\"provenance\"><h2>Before/after provenance</h2>` inside a `.prov-card` with pre-escaped `original_path`, `saved_path`, `change_doc_path` (or `(in-memory document)`), and caller-supplied `applied_at_utc` preserved verbatim after `_strip_ctl` + `escape_html`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_provenance"
+    },
+    {
+      "name": "_html_linkage",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[ChangeSummaryEntry]",
+          "name": "entries",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-2c) empty -> `No entries.`; entry with `disposition=\"applied\"` -> `.pill-ok` inside `table.data`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `<section id=\"linkage\"><h2>Change-entry linkage</h2>` with succinct `No entries.` when empty or `.table-wrap` + `table.data` preserving plain `<td>` cells for symbol/address compatibility, semantic disposition pills, and escaped values",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_linkage"
+    },
+    {
+      "name": "_html_stats",
+      "reqs": [
+        "R-RPT-THEME.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ComparisonResult",
+          "name": "comparison",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-2) 1 changed run (4 B), 0 only-in-A, 0 only-in-B -> 4 `.kpi-card` tiles, `<svg role=\"img\"`, `.pill-warn`, zero `#b58900`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `<section id=\"statistics\"><h2>Statistics</h2>` with a 4-card KPI strip (`Changed bytes`, `Only in A`, `Only in B`, `Total runs`), an inline SVG stacked diff-classification byte bar (`Changed` `svg-warn`, `Only in A` `svg-err`, `Only in B` `svg-info`), and `.table-wrap` + `table.data` with filled semantic classification pills",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_stats"
+    },
+    {
+      "name": "_html_run_rows",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ComparisonResult",
+          "name": "comparison",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Tuple[int, ...]]",
+          "name": "symbol_addresses",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[DiffRun]]",
+          "name": "runs",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-3) empty runs -> `No differing runs. Images are identical.`; changed run -> `<tr><td>0x00000100</td><td>0x00000104</td><td>4</td><td><span class=\"pill pill-warn\">changed</span></td><td>-</td></tr>`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `<section id=\"runs\"><h2>Runs</h2>` with succinct empty state `No differing runs. Images are identical.` or `.table-wrap` + `table.data` preserving plain `<tr><td>0x...</td><td>0x...</td><td>{len}</td><td>{pill}</td><td>{syms}</td></tr>` cells for downstream test parsers",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_run_rows"
+    },
+    {
+      "name": "_html_a2l_run_breakdown",
+      "reqs": [
+        "R-RPT-THEME.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[_RunBreakdownRow]",
+          "name": "rows",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-4) `Phys: 40 rpm` -> `Phys: 50 rpm` => `.delta-pos` `+10 (+25.0%)`; `Phys: -10` -> `Phys: -5` => `+5 (+50.0%)`; `Phys: ON` (enum) -> `—`; `Phys: nan` -> `—`; `Phys: 0` -> `Phys: 5` => `+5`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `<section id=\"a2l-breakdown\"><h2>A2L &amp; multi-base run breakdown</h2>` as `.table-wrap` + `table.data` with `#`, `Range`, `Kind`, `Symbol`, `A2L metadata`, `Before (A)`, `After (B)`, and `Delta` columns; parses same-base finite scalars (`Phys:` strictly on both sides without `Dec:` fallback when either side contains `Phys:`, else full single-scalar `Dec:` rejecting arrays/enums/strings/`(u32)`/`be=`), formats `abs(delta) <= 1e-12` as `0` (`.delta-mod`), non-zero as signed `+`/`-` (`.delta-pos`/`.delta-neg`) plus `({pct:+.1f}%)` using `abs(before)` when `before != 0` and finite, and `—` otherwise",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_a2l_run_breakdown"
+    },
+    {
+      "name": "_html_flow_change_attribution",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "FlowChangeAttribution",
+          "name": "attribution",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[DiffRun]",
+          "name": "runs",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-4b) records + refusals -> literal `<h2>Flow change attribution</h2>`, `table.data`, escaped refusal text"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `<section id=\"flow-attribution\"><h2>Flow change attribution</h2>` with `.table-wrap` + `table.data` for flow records (semantic disposition pills, escaped fields), unattributed run notes, and refusal callouts (`render_callout`) with pre-escaped fields",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_flow_change_attribution"
+    },
+    {
+      "name": "_html_check_addendum",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ChangeDocument",
+          "name": "check_spec",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "check_spec_name",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Tuple[int, ...]]",
+          "name": "symbol_addresses",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Dict[int, int]]",
+          "name": "mem_map_a",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Dict[int, int]]",
+          "name": "mem_map_b",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[dict]",
+          "name": "a2l_data",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-5) live row `verdict_a=\"PASS\"`, `verdict_b=\"FAIL\"` -> `.pill-ok` and `.pill-err` inside `table.data`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `<section id=\"checks\"><h2>Checks</h2>` using succinct ASD-STE100 summary (`0 byte changes. Image unchanged.`), `.table-wrap` + `table.data` tables, and filled semantic verdict pills (`PASS` ok, `FAIL` err, `UNCHECKABLE` warn) on live A/B evaluation rows (leaving Markdown `_check_addendum_lines` untouched)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_check_addendum"
+    },
+    {
+      "name": "_html_hex_row",
+      "reqs": [
+        "R-RPT-THEME.13"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "other_map",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "base",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "diff_class",
+          "default": "\"byte-del\""
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "row_html"
+        ],
+        "raw": "str row_html"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-6) differing A byte -> `<span class=\"byte-del\">AA</span>`; differing B byte -> `<span class=\"byte-add\">BB</span>`; invalid `diff_class=\"bad\"` -> `byte-del`; ASCII `<` -> `<span class=\"byte-del\">&lt;</span>`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds one 16-byte HTML hex row escaping each byte and ASCII character first before wrapping differing present bytes in `<span class=\"{cls}\">` with `cls` validated against `{\"byte-del\", \"byte-add\"}` (fail-closed fallback `\"byte-del\"`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_hex_row"
+    },
+    {
+      "name": "_html_side_by_side_pane",
+      "reqs": [
+        "R-RPT-THEME.13"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map_a",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map_b",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "low",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "high",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "top_a",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "top_b",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-7) changed window -> `.pane-del` + `.byte-del` on left and `.pane-add` + `.byte-add` on right, zero `#ffd54d`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `<div class=\"diff-panes\">` with left `.hex-pane.pane-del` (`Before (A)`, `_html_hex_row(..., diff_class=\"byte-del\")`) and right `.hex-pane.pane-add` (`After (B)`, `_html_hex_row(..., diff_class=\"byte-add\")`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_side_by_side_pane"
+    },
+    {
+      "name": "_html_hex_windows",
+      "reqs": [
+        "R-RPT-THEME.13",
+        "R-RPT-THEME.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ComparisonResult",
+          "name": "comparison",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map_a",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map_b",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "context_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[DiffRun]]",
+          "name": "runs",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "List[str]",
+        "names": [
+          "lines"
+        ],
+        "raw": "List[str] lines"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-8) empty runs -> `No differing runs.`; only-in-A run -> `.pane-del` preserving multi-line `<pre>` rows; changed run -> `.diff-panes`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `<section id=\"hex-windows\"><h2>Hex windows</h2>` with succinct empty notices, semantic pill headers per merged window, `.diff-panes` for changed runs, and `.hex-pane.pane-del` / `.pane-add` using `_window_rows` + `escape_html(body, preserve_newlines=True)` (zero extra leading/trailing newlines) for single-side runs",
+      "volatile": [],
+      "oracle": [],
+      "key": "_html_hex_windows"
+    },
+    {
+      "name": "generate_diff_report_html",
+      "reqs": [
+        "R-RPT-THEME.12",
+        "R-RPT-THEME.13",
+        "R-RPT-THEME.14",
+        "R-RPT-THEME.18",
+        "R-RPT-THEME.19"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ComparisonResult",
+          "name": "comparison",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map_a",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map_b",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Path]",
+          "name": "project_dir",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "dest_input",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[dict]]",
+          "name": "a2l_records",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[dict]]",
+          "name": "mac_records",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[dict]",
+          "name": "a2l_data",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "context_bytes",
+          "default": "REPORT_CONTEXT_BYTES_DEFAULT"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[NowFn]",
+          "name": "now_fn",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[BeforeAfterProvenance]",
+          "name": "provenance",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[ChangeSummaryEntry]]",
+          "name": "linkage_entries",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "filename_stem",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[ReportFilterMatcher]",
+          "name": "report_filter",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[FlowChangeAttribution]",
+          "name": "flow_changes",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[ChangeDocument]",
+          "name": "check_spec",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "check_spec_name",
+          "default": "\"\""
+        }
+      ],
+      "out": {
+        "type": "DiffReportResult",
+        "names": [
+          "result"
+        ],
+        "raw": "DiffReportResult result"
+      },
+      "module": "s19_app/tui/services/diff_report_service.py",
+      "examples": [
+        "(T-9) unfiltered diff -> Calm Dark `#0a0e1b`, `@media print`, `#ffffff`, `2026-06-11 12:00:00 UTC`, `Tool version: `, `<nav class=\"toc\">`, `.byte-del`/`.byte-add`, zero `#fdf6e3`, zero `#ffd54d`, zero `<script>`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "composes the complete self-contained HTML diff or before/after report via `report_style.render_html_document` in strict top-down order: `<header>` -> optional audit callout (S-F6, never in TOC) -> `<nav class=\"toc\">` -> `.prov-grid` -> provenance/linkage/statistics/runs/A2L breakdown/hex windows/flow attribution/checks sections -> `render_footer` carrying `f\"Tool version: {__version__}\"` and canonical UTC timestamp; keeps Markdown `generate_diff_report` backward-compatible",
+      "volatile": [],
+      "oracle": [],
+      "key": "generate_diff_report_html"
+    },
+    {
+      "name": "compose_before_after_report",
+      "reqs": [
+        "R-RPT-THEME.15"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[ChangeSummary]",
+          "name": "summary",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Path]",
+          "name": "loaded_path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Path]",
+          "name": "project_dir",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "workarea",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[NowFn]",
+          "name": "now_fn",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[ReportFilterMatcher]",
+          "name": "report_filter",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[dict]",
+          "name": "a2l_data",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[dict]]",
+          "name": "a2l_records",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[dict]]",
+          "name": "mac_records",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "BeforeAfterReportResult",
+        "names": [
+          "result"
+        ],
+        "raw": "BeforeAfterReportResult result"
+      },
+      "module": "s19_app/tui/services/before_after_service.py",
+      "examples": [
+        "(T-10) `a2l_data` loaded -> both `.md` and `.html` include `A2L & multi-base run breakdown`; `a2l_data=None` -> `a2l_data` omitted from `kwargs` and MD output byte-identical"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "forwards `a2l_data` into `kwargs` whenever `a2l_data is not None` alongside `a2l_records` and `mac_records` before calling `generate_diff_report` and `generate_diff_report_html`, preserving the exact no-A2L `kwargs` shape when `a2l_data is None`",
+      "volatile": [],
+      "oracle": [],
+      "key": "compose_before_after_report"
+    },
+    {
+      "name": "generate_check_report_md",
+      "reqs": [
+        "R-RPT-THEME.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CheckRunResult",
+          "name": "result",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[ChangeDocument]",
+          "name": "document",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[dict]",
+          "name": "a2l_data",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "spec_name",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "image_name",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "a2l_name",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "Optional[datetime]",
+          "name": "generated_at",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[List[_RenderedCheckRow]]",
+          "name": "_prepared_rows",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "markdown_text"
+        ],
+        "raw": "str markdown_text"
+      },
+      "module": "s19_app/tui/services/check_report_service.py",
+      "examples": [
+        "(T-11) `generated_at=datetime(2026,12,11,18,30,0,tzinfo=timezone.utc)` -> `- Generated UTC: 2026-12-11 18:30:00 UTC`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "emits Markdown Check Report using canonical `format_report_utc(ts)` (`YYYY-MM-DD HH:MM:SS UTC`) and succinct ASD-STE100 wording (`0 byte changes. Image unchanged.`), preserving all existing 4-base decode and Mode-A escaping guarantees",
+      "volatile": [],
+      "oracle": [],
+      "key": "generate_check_report_md"
+    },
+    {
+      "name": "generate_check_report_html",
+      "reqs": [
+        "R-RPT-THEME.16",
+        "R-RPT-THEME.17",
+        "R-RPT-THEME.18",
+        "R-RPT-THEME.19"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CheckRunResult",
+          "name": "result",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[ChangeDocument]",
+          "name": "document",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[dict]",
+          "name": "a2l_data",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "spec_name",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "image_name",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "a2l_name",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "Optional[datetime]",
+          "name": "generated_at",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[List[_RenderedCheckRow]]",
+          "name": "_prepared_rows",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "html_text"
+        ],
+        "raw": "str html_text"
+      },
+      "module": "s19_app/tui/services/check_report_service.py",
+      "examples": [
+        "(T-12) 5 pass, 1 fail, 1 uncheckable -> Calm Dark `#0a0e1b`, `@media print`, `2026-12-11 18:30:00 UTC`, `.filter-group` with `All` checked, `<details ... open` for fail/uncheckable, collapsed for pass, zero `#0f131a`, zero `<script>`; empty rows -> no `.filter-group`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders self-contained HTML Check Report via `report_style.render_html_document` (Calm Dark + `@media print` Paper Light, zero GitHub-Dark literals), `render_report_header` (`format_report_utc(ts)`, `0 byte changes. Image unchanged.`), `render_toc`, 4 KPI cards (`Passed` ok, `Failed` err, `Uncheckable` warn, `Total` neutral), inline SVG verdict bar (`svg-ok`, `svg-err`, `svg-warn`), pre-escaped blocked callout and `Declaration issues` section, zero-JS `render_status_filter` (`All` default=True, `Action Needed` `(\"fail\",\"uncheckable\")`, `Failed`, `Uncheckable`, `Passed`) over non-empty `<tr data-status=\"...\">` rows (verdicts normalized against `{\"pass\",\"fail\",\"uncheckable\"}` -> default `\"uncheckable\"`, omitted when `not rows`), and `<section id=\"a2l-details\">` `<details>` cards (`open_by_default=(verdict != \"pass\")`, pre-escaped summary/body) plus footer",
+      "volatile": [],
+      "oracle": [],
+      "key": "generate_check_report_html"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "_html_a2l_run_breakdown",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2001"
+      ]
+    },
+    {
+      "caller": "_html_a2l_run_breakdown",
+      "callee": "render_pill",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2026"
+      ]
+    },
+    {
+      "caller": "_html_audit_header",
+      "callee": "render_callout",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2618"
+      ]
+    },
+    {
+      "caller": "_html_check_addendum",
+      "callee": "render_pill",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2775",
+        "s19_app/tui/services/diff_report_service.py:2777",
+        "s19_app/tui/services/diff_report_service.py:2778"
+      ]
+    },
+    {
+      "caller": "_html_flow_change_attribution",
+      "callee": "render_callout",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2929"
+      ]
+    },
+    {
+      "caller": "_html_flow_change_attribution",
+      "callee": "render_pill",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2649"
+      ]
+    },
+    {
+      "caller": "_html_header",
+      "callee": "format_report_utc",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2541"
+      ]
+    },
+    {
+      "caller": "_html_header",
+      "callee": "render_report_header",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2553"
+      ]
+    },
+    {
+      "caller": "_html_hex_windows",
+      "callee": "_html_side_by_side_pane",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2974"
+      ]
+    },
+    {
+      "caller": "_html_hex_windows",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2987"
+      ]
+    },
+    {
+      "caller": "_html_hex_windows",
+      "callee": "render_pill",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2970"
+      ]
+    },
+    {
+      "caller": "_html_linkage",
+      "callee": "render_pill",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2649"
+      ]
+    },
+    {
+      "caller": "_html_run_rows",
+      "callee": "render_pill",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2765"
+      ]
+    },
+    {
+      "caller": "_html_side_by_side_pane",
+      "callee": "_html_hex_row",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3049"
+      ]
+    },
+    {
+      "caller": "_html_stats",
+      "callee": "render_kpi_strip",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2706"
+      ]
+    },
+    {
+      "caller": "_html_stats",
+      "callee": "render_pill",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2731"
+      ]
+    },
+    {
+      "caller": "_html_stats",
+      "callee": "render_stacked_bar_svg",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:2714"
+      ]
+    },
+    {
+      "caller": "compose_before_after_report",
+      "callee": "generate_diff_report_html",
+      "sites": [
+        "s19_app/tui/services/before_after_service.py:412"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1071",
+        "s19_app/tui/services/check_report_service.py:1103",
+        "s19_app/tui/services/check_report_service.py:1104",
+        "s19_app/tui/services/check_report_service.py:1105",
+        "s19_app/tui/services/check_report_service.py:1138",
+        "s19_app/tui/services/check_report_service.py:1139",
+        "s19_app/tui/services/check_report_service.py:1140",
+        "s19_app/tui/services/check_report_service.py:1141",
+        "s19_app/tui/services/check_report_service.py:1144",
+        "s19_app/tui/services/check_report_service.py:1145",
+        "s19_app/tui/services/check_report_service.py:1146",
+        "s19_app/tui/services/check_report_service.py:1147",
+        "s19_app/tui/services/check_report_service.py:1153",
+        "s19_app/tui/services/check_report_service.py:1154",
+        "s19_app/tui/services/check_report_service.py:1158",
+        "s19_app/tui/services/check_report_service.py:1186",
+        "s19_app/tui/services/check_report_service.py:1187",
+        "s19_app/tui/services/check_report_service.py:1193",
+        "s19_app/tui/services/check_report_service.py:1197",
+        "s19_app/tui/services/check_report_service.py:1200",
+        "s19_app/tui/services/check_report_service.py:1201",
+        "s19_app/tui/services/check_report_service.py:1202",
+        "s19_app/tui/services/check_report_service.py:1205",
+        "s19_app/tui/services/check_report_service.py:1208",
+        "s19_app/tui/services/check_report_service.py:1213",
+        "s19_app/tui/services/check_report_service.py:1214",
+        "s19_app/tui/services/check_report_service.py:1217",
+        "s19_app/tui/services/check_report_service.py:1218",
+        "s19_app/tui/services/check_report_service.py:1219",
+        "s19_app/tui/services/check_report_service.py:1220",
+        "s19_app/tui/services/check_report_service.py:1223",
+        "s19_app/tui/services/check_report_service.py:1224",
+        "s19_app/tui/services/check_report_service.py:1225",
+        "s19_app/tui/services/check_report_service.py:1226"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "format_report_utc",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1021"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_callout",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1069",
+        "s19_app/tui/services/check_report_service.py:1111"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_details_card",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1229"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_footer",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1240"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_html_document",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1242"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_kpi_strip",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1079"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_pill",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:996",
+        "s19_app/tui/services/check_report_service.py:998",
+        "s19_app/tui/services/check_report_service.py:999"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_report_header",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1050"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_stacked_bar_svg",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1089"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_status_filter",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1162"
+      ]
+    },
+    {
+      "caller": "generate_check_report_html",
+      "callee": "render_toc",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:1064"
+      ]
+    },
+    {
+      "caller": "generate_check_report_md",
+      "callee": "format_report_utc",
+      "sites": [
+        "s19_app/tui/services/check_report_service.py:864"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_a2l_run_breakdown",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3285"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_audit_header",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3248"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_check_addendum",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3296"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_flow_change_attribution",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3293"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_header",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3222"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_hex_windows",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3287"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_linkage",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3271"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_provenance",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3259"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_run_rows",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3279"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "_html_stats",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3272"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "format_report_utc",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3306"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "render_footer",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3306"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "render_html_document",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3309"
+      ]
+    },
+    {
+      "caller": "generate_diff_report_html",
+      "callee": "render_toc",
+      "sites": [
+        "s19_app/tui/services/diff_report_service.py:3256"
+      ]
+    },
+    {
+      "caller": "render_callout",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:530"
+      ]
+    },
+    {
+      "caller": "render_diverging_heatmap",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:771",
+        "s19_app/tui/services/report_style.py:775",
+        "s19_app/tui/services/report_style.py:779",
+        "s19_app/tui/services/report_style.py:818",
+        "s19_app/tui/services/report_style.py:821"
+      ]
+    },
+    {
+      "caller": "render_footer",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:539"
+      ]
+    },
+    {
+      "caller": "render_html_document",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:433"
+      ]
+    },
+    {
+      "caller": "render_html_document",
+      "callee": "sanitize_extra_css",
+      "sites": [
+        "s19_app/tui/services/report_style.py:422"
+      ]
+    },
+    {
+      "caller": "render_kpi_strip",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:505",
+        "s19_app/tui/services/report_style.py:508",
+        "s19_app/tui/services/report_style.py:509"
+      ]
+    },
+    {
+      "caller": "render_limit_gauge_svg",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:717",
+        "s19_app/tui/services/report_style.py:719"
+      ]
+    },
+    {
+      "caller": "render_pill",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:520",
+        "s19_app/tui/services/report_style.py:521"
+      ]
+    },
+    {
+      "caller": "render_report_header",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:460",
+        "s19_app/tui/services/report_style.py:467",
+        "s19_app/tui/services/report_style.py:471",
+        "s19_app/tui/services/report_style.py:472"
+      ]
+    },
+    {
+      "caller": "render_stacked_bar_svg",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:597",
+        "s19_app/tui/services/report_style.py:600",
+        "s19_app/tui/services/report_style.py:603",
+        "s19_app/tui/services/report_style.py:604"
+      ]
+    },
+    {
+      "caller": "render_status_filter",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:896",
+        "s19_app/tui/services/report_style.py:925",
+        "s19_app/tui/services/report_style.py:926"
+      ]
+    },
+    {
+      "caller": "render_toc",
+      "callee": "escape_html",
+      "sites": [
+        "s19_app/tui/services/report_style.py:486",
+        "s19_app/tui/services/report_style.py:491"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "compose_before_after_report": [
+      "s19_app/tui/app/reports.py:305"
+    ],
+    "generate_diff_report_html": [
+      "s19_app/tui/app/reports.py:1648",
+      "s19_app/tui/services/report_hub_service.py:1198 (ref)",
+      "s19_app/tui/services/report_hub_service.py:1230 (ref)"
+    ],
+    "generate_check_report_html": [
+      "s19_app/tui/services/check_report_service.py:1412"
+    ],
+    "generate_check_report_md": [
+      "s19_app/tui/services/check_report_service.py:1402"
+    ]
+  },
+  "findings": [],
+  "parse_failures": []
+}

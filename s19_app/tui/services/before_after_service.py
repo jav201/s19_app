@@ -398,6 +398,8 @@ def compose_before_after_report(
         # conditionally so the no-filter kwargs shape stays byte-for-byte
         # today's (F-01, TC-311 pin).
         kwargs["report_filter"] = report_filter
+    if a2l_data is not None:
+        kwargs["a2l_data"] = a2l_data
     if a2l_records is not None:
         kwargs["a2l_records"] = a2l_records
     if mac_records is not None:

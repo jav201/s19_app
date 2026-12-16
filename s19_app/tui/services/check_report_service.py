@@ -29,7 +29,6 @@ from __future__ import annotations
 from bisect import bisect_left
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
-import html
 import os
 from pathlib import Path
 import re
@@ -51,6 +50,23 @@ from ..changes.model import ChangeDocument, CheckRunEntry, CheckRunResult
 from ..workspace import _is_reparse_point
 from .markdown_safety import _normalise, md_safe
 from .report_service import REPORT_TIMESTAMP_FORMAT
+from .report_style import (
+    BarSegment,
+    FilterOption,
+    KpiCard,
+    escape_html,
+    format_report_utc,
+    render_callout,
+    render_details_card,
+    render_footer,
+    render_html_document,
+    render_kpi_strip,
+    render_pill,
+    render_report_header,
+    render_stacked_bar_svg,
+    render_status_filter,
+    render_toc,
+)
 
 #: Filename regexes for standalone Check Reports (R-BE.10).
 CHECK_REPORT_MD_REGEX = re.compile(r"^\d{8}T\d{6}Z(-\d{2})?-check-report\.md$")
@@ -87,11 +103,6 @@ NowFn = Callable[[], datetime]
 
 def _default_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def _html_esc(value: object) -> str:
-    """Normalize control/bidi/surrogate chars then HTML-escape (M-4)."""
-    return html.escape(_normalise(str(value)), quote=True)
 
 
 def _md_val(value: object, *, limit: int = 160) -> str:
@@ -849,12 +860,12 @@ def generate_check_report_md(
     lines: List[str] = [
         "# Check report",
         "",
-        f"- Generated UTC: {ts.isoformat()}",
+        f"- Generated UTC: {format_report_utc(ts)}",
         f"- Tool version: {_md_val(__version__, limit=64)}",
         f"- Check spec: {_md_val(spec_name or '(inline check spec)', limit=160)}",
         f"- Image: {_md_val(image_name or '(no image loaded)', limit=160)}",
         f"- A2L: {_md_val(a2l_name or '(none)', limit=160)}",
-        "- Safety doctrine: 0 byte changes — image never modified",
+        "- Safety doctrine: 0 byte changes. Image unchanged.",
         "",
     ]
 
@@ -972,6 +983,26 @@ def generate_check_report_md(
     return "\n".join(lines)
 
 
+def _norm_check_verdict(raw: object) -> str:
+    """Normalize a check row verdict against the closed allowlist; fail closed to ``uncheckable``."""
+    v = str(raw or "").strip().lower()
+    return v if v in ("pass", "fail", "uncheckable") else "uncheckable"
+
+
+def _verdict_pill(verdict: str) -> str:
+    norm = _norm_check_verdict(verdict)
+    if norm == "pass":
+        return render_pill("PASS", "ok", glyph="✓")
+    if norm == "fail":
+        return render_pill("FAIL", "err", glyph="✗")
+    return render_pill("UNCHECKABLE", "warn", glyph="▲")
+
+
+def _verdict_tone(verdict: str) -> str:
+    norm = _norm_check_verdict(verdict)
+    return "ok" if norm == "pass" else ("err" if norm == "fail" else "warn")
+
+
 def generate_check_report_html(
     result: CheckRunResult,
     *,
@@ -983,8 +1014,9 @@ def generate_check_report_html(
     generated_at: Optional[datetime] = None,
     _prepared_rows: Optional[List[_RenderedCheckRow]] = None,
 ) -> str:
-    """Render a self-contained HTML Check Report (inline CSS, zero JS, zero external URLs)."""
+    """Render a self-contained HTML Check Report (Calm Dark + Paper Light print, zero JS)."""
     ts = generated_at if generated_at is not None else _default_now()
+    ts_str = format_report_utc(ts)
     rows = (
         _prepared_rows
         if _prepared_rows is not None
@@ -995,172 +1027,221 @@ def generate_check_report_html(
     uncheckable = int(result.aggregates.get("uncheckable", 0))
     total = len(result.entries)
 
-    badge_cls = {
-        "pass": "verdict-pass",
-        "fail": "verdict-fail",
-        "uncheckable": "verdict-warn",
-    }
+    if result.run_blocked_reason:
+        stamp_text, stamp_tone = "BLOCKED", "warn"
+    elif failed > 0:
+        stamp_text, stamp_tone = f"{failed} FAIL / {total} TOTAL", "err"
+    elif uncheckable > 0:
+        stamp_text, stamp_tone = f"{uncheckable} UNCHECKABLE / {total} TOTAL", "warn"
+    else:
+        stamp_text, stamp_tone = f"{passed}/{total} PASS", "ok"
 
-    parts: List[str] = [
-        "<!DOCTYPE html>",
-        '<html lang="en">',
-        "<head>",
-        '<meta charset="utf-8">',
-        f"<title>Check report — {_html_esc(spec_name or 'check spec')}</title>",
-        "<style>",
-        "body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f131a;color:#e6edf3;margin:24px;line-height:1.45;}",
-        "h1,h2,h3{color:#58d1eb;margin-top:1.2em;}",
-        ".meta{background:#161b24;border:1px solid #2b3445;border-radius:6px;padding:12px 16px;margin:12px 0;}",
-        ".meta li{margin:4px 0;}",
-        ".summary{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;}",
-        ".kpi{background:#161b24;border:1px solid #2b3445;border-radius:6px;padding:10px 16px;min-width:110px;}",
-        ".kpi b{display:block;font-size:1.35em;}",
-        "table{border-collapse:collapse;width:100%;margin:12px 0;font-size:0.9em;}",
-        "th,td{border:1px solid #2b3445;padding:6px 8px;text-align:left;vertical-align:top;}",
-        "th{background:#1b2230;color:#9ccfd8;}",
-        "tr:nth-child(even){background:#141922;}",
-        "code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:0.92em;background:#1b2230;padding:1px 4px;border-radius:3px;}",
-        ".verdict-pass{color:#54efae;font-weight:700;}",
-        ".verdict-fail{color:#ff6b81;font-weight:700;}",
-        ".verdict-warn{color:#f5c542;font-weight:700;}",
-        ".card{background:#161b24;border:1px solid #2b3445;border-radius:6px;padding:12px 16px;margin:10px 0;}",
-        ".notice{background:#2d2210;border-left:4px solid #f5c542;padding:10px 14px;margin:12px 0;}",
-        "</style>",
-        "</head>",
-        "<body>",
-        "<h1>Check report</h1>",
-        '<ul class="meta">',
-        f"<li><strong>Generated UTC:</strong> <code>{_html_esc(ts.isoformat())}</code></li>",
-        f"<li><strong>Tool version:</strong> <code>{_html_esc(__version__)}</code></li>",
-        f"<li><strong>Check spec:</strong> <code>{_html_esc(spec_name or '(inline check spec)')}</code></li>",
-        f"<li><strong>Image:</strong> <code>{_html_esc(image_name or '(no image loaded)')}</code></li>",
-        f"<li><strong>A2L:</strong> <code>{_html_esc(a2l_name or '(none)')}</code></li>",
-        "<li><strong>Safety doctrine:</strong> 0 byte changes — image never modified</li>",
-        "</ul>",
+    a2l_rows = [row for row in rows if row.meta is not None]
+    toc_items: List[Tuple[str, str]] = [("summary", "Summary")]
+    if result.issues:
+        toc_items.append(("issues", f"Declaration issues ({len(result.issues)})"))
+    toc_items.append(("results", f"Check results ({len(rows)})"))
+    if a2l_rows:
+        toc_items.append(("a2l-details", f"A2L parameter details ({len(a2l_rows)})"))
+
+    body_parts: List[str] = [
+        render_report_header(
+            eyebrow="Check Report",
+            title=f"Check report — {spec_name or 'check spec'}",
+            meta_items=[
+                ("Generated UTC", ts_str),
+                ("Tool version", __version__),
+                ("Check spec", spec_name or "(inline check spec)"),
+                ("Image", image_name or "(no image loaded)"),
+                ("A2L", a2l_name or "(none)"),
+                ("Safety", "0 byte changes. Image unchanged."),
+            ],
+            stamp_text=stamp_text,
+            stamp_tone=stamp_tone,
+        ),
+        render_toc(toc_items),
     ]
 
     if result.run_blocked_reason:
-        parts.append(
-            f'<div class="notice"><strong>Run blocked:</strong> {_html_esc(result.run_blocked_reason)}</div>'
+        body_parts.append(
+            render_callout(
+                "Run blocked",
+                f"<p>{escape_html(result.run_blocked_reason)}</p>",
+                tone="warn",
+            )
         )
 
-    parts.extend(
-        [
-            "<h2>Summary</h2>",
-            '<div class="summary">',
-            f'<div class="kpi"><span class="verdict-pass">Passed</span><b>{passed}</b></div>',
-            f'<div class="kpi"><span class="verdict-fail">Failed</span><b>{failed}</b></div>',
-            f'<div class="kpi"><span class="verdict-warn">Uncheckable</span><b>{uncheckable}</b></div>',
-            f'<div class="kpi"><span>Total</span><b>{total}</b></div>',
-            "</div>",
-        ]
-    )
-
-    if result.issues:
-        parts.append("<h2>Declaration issues</h2><ul>")
-        for issue in result.issues:
-            parts.append(
-                f"<li><code>[{_html_esc(issue.code)}]</code> "
-                f"<strong>{_html_esc(issue.severity.value)}:</strong> "
-                f"{_html_esc(issue.message)}</li>"
-            )
-        parts.append("</ul>")
-
-    parts.append("<h2>Check results</h2>")
-    if not rows:
-        parts.append("<p>No check entries declared.</p>")
-    else:
-        parts.extend(
+    body_parts.append('<section id="summary">')
+    body_parts.append("<h2>Summary</h2>")
+    body_parts.append(
+        render_kpi_strip(
             [
-                "<table>",
-                "<tr>"
-                "<th>#</th><th>Verdict</th><th>Symbol</th><th>Address</th><th>Len</th>"
-                "<th>Expected (Hex / Dec / Physical / UTF-8)</th>"
-                "<th>Actual (Hex / Dec / Physical / UTF-8)</th>"
-                "<th>A2L Explanation</th>"
-                "</tr>",
+                KpiCard("Passed", str(passed), f"{total} total", "ok"),
+                KpiCard("Failed", str(failed), "Requires action" if failed else "None", "err" if failed else "neutral"),
+                KpiCard("Uncheckable", str(uncheckable), "Review scope" if uncheckable else "None", "warn" if uncheckable else "neutral"),
+                KpiCard("Total", str(total), "Read-only check", "neutral"),
             ]
         )
-        for row in rows:
-            cls = badge_cls.get(row.verdict, "verdict-warn")
+    )
+    body_parts.append(
+        render_stacked_bar_svg(
+            [
+                BarSegment("Passed", passed, "svg-ok"),
+                BarSegment("Failed", failed, "svg-err"),
+                BarSegment("Uncheckable", uncheckable, "svg-warn"),
+            ],
+            total_label=f"{total} checks",
+            aria_label="Check verdict breakdown",
+        )
+    )
+    body_parts.append("</section>")
+
+    if result.issues:
+        issue_items = "".join(
+            f"<li><code>[{escape_html(issue.code)}]</code> "
+            f"<strong>{escape_html(issue.severity.value)}:</strong> "
+            f"{escape_html(issue.message)}</li>"
+            for issue in result.issues
+        )
+        body_parts.append(
+            '<section id="issues">'
+            "<h2>Declaration issues</h2>"
+            + render_callout("Issues", f"<ul>{issue_items}</ul>", tone="warn")
+            + "</section>"
+        )
+
+    extra_css = ""
+    body_parts.append('<section id="results">')
+    body_parts.append("<h2>Check results</h2>")
+    if not rows:
+        body_parts.append("<p>No check entries declared.</p>")
+    else:
+        norm_verdicts = [_norm_check_verdict(row.verdict) for row in rows]
+        n_pass = sum(1 for v in norm_verdicts if v == "pass")
+        n_fail = sum(1 for v in norm_verdicts if v == "fail")
+        n_unchk = sum(1 for v in norm_verdicts if v == "uncheckable")
+        row_html_parts: List[str] = [
+            '<div class="table-wrap"><table class="data"><thead><tr>'
+            "<th>#</th><th>Verdict</th><th>Symbol</th><th>Address</th><th>Len</th>"
+            "<th>Expected (Hex / Dec / Physical / UTF-8)</th>"
+            "<th>Actual (Hex / Dec / Physical / UTF-8)</th>"
+            "<th>A2L Explanation</th>"
+            "</tr></thead><tbody>"
+        ]
+        for row, verdict in zip(rows, norm_verdicts):
             expl = _a2l_explanation_summary(row.meta)
             if row.reason:
                 expl = f"{expl} — Note: {row.reason}" if expl != "-" else f"Note: {row.reason}"
             exp_cell = (
-                f"<div><strong>Hex:</strong> <code>{_html_esc(row.exp.hex_str)}</code></div>"
-                f"<div><strong>Dec:</strong> <code>{_html_esc(row.exp.dec_str)}</code></div>"
-                f"<div><strong>Phys:</strong> <code>{_html_esc(row.exp.phys_str)}</code></div>"
-                f"<div><strong>UTF-8:</strong> <code>{_html_esc(row.exp.utf8_str)}</code></div>"
+                f"<div><strong>Hex:</strong> <code>{escape_html(row.exp.hex_str)}</code></div>"
+                f"<div><strong>Dec:</strong> <code>{escape_html(row.exp.dec_str)}</code></div>"
+                f"<div><strong>Phys:</strong> <code>{escape_html(row.exp.phys_str)}</code></div>"
+                f"<div><strong>UTF-8:</strong> <code>{escape_html(row.exp.utf8_str)}</code></div>"
             )
             act_cell = (
-                f"<div><strong>Hex:</strong> <code>{_html_esc(row.act.hex_str)}</code></div>"
-                f"<div><strong>Dec:</strong> <code>{_html_esc(row.act.dec_str)}</code></div>"
-                f"<div><strong>Phys:</strong> <code>{_html_esc(row.act.phys_str)}</code></div>"
-                f"<div><strong>UTF-8:</strong> <code>{_html_esc(row.act.utf8_str)}</code></div>"
+                f"<div><strong>Hex:</strong> <code>{escape_html(row.act.hex_str)}</code></div>"
+                f"<div><strong>Dec:</strong> <code>{escape_html(row.act.dec_str)}</code></div>"
+                f"<div><strong>Phys:</strong> <code>{escape_html(row.act.phys_str)}</code></div>"
+                f"<div><strong>UTF-8:</strong> <code>{escape_html(row.act.utf8_str)}</code></div>"
             )
-            parts.append(
-                "<tr>"
+            row_html_parts.append(
+                f'<tr data-status="{verdict}">'
                 f"<td>{row.index}</td>"
-                f'<td class="{cls}">{_html_esc(row.verdict.upper())}</td>'
-                f"<td><code>{_html_esc(row.symbol)}</code></td>"
-                f"<td><code>{_html_esc(row.address_span)}</code></td>"
+                f"<td>{_verdict_pill(verdict)}</td>"
+                f"<td><code>{escape_html(row.symbol)}</code></td>"
+                f"<td><code>{escape_html(row.address_span)}</code></td>"
                 f"<td>{row.length}</td>"
                 f"<td>{exp_cell}</td>"
                 f"<td>{act_cell}</td>"
-                f"<td>{_html_esc(expl)}</td>"
+                f"<td>{escape_html(expl)}</td>"
                 "</tr>"
             )
-        parts.append("</table>")
+        row_html_parts.append("</tbody></table></div>")
+        filter_css, filter_html = render_status_filter(
+            group_id="check-rows",
+            options=[
+                FilterOption("all", "All", len(rows), True, ()),
+                FilterOption("action", "Action Needed", n_fail + n_unchk, False, ("fail", "uncheckable")),
+                FilterOption("fail", "Failed", n_fail, False, ("fail",)),
+                FilterOption("uncheckable", "Uncheckable", n_unchk, False, ("uncheckable",)),
+                FilterOption("pass", "Passed", n_pass, False, ("pass",)),
+            ],
+            items_html="\n".join(row_html_parts),
+            label="Filter",
+        )
+        extra_css = filter_css
+        body_parts.append(filter_html)
+    body_parts.append("</section>")
 
-    a2l_rows = [row for row in rows if row.meta is not None]
     if a2l_rows:
-        parts.append("<h2>A2L parameter details</h2>")
+        body_parts.append('<section id="a2l-details">')
+        body_parts.append("<h2>A2L parameter details</h2>")
         for row in a2l_rows:
             meta = row.meta
             assert meta is not None
-            cls = badge_cls.get(row.verdict, "verdict-warn")
-            parts.append('<div class="card">')
-            parts.append(
-                f'<h3>#{row.index} <code>{_html_esc(meta.symbol)}</code> '
-                f'({_html_esc(row.address_span)}, {row.length} B) — '
-                f'<span class="{cls}">{_html_esc(row.verdict.upper())}</span></h3>'
+            verdict = _norm_check_verdict(row.verdict)
+            summary_html = (
+                f'<span>#{row.index} <code>{escape_html(meta.symbol)}</code> '
+                f'<span class="muted">({escape_html(row.address_span)}, {row.length} B)</span></span>'
+                f"{_verdict_pill(verdict)}"
             )
-            parts.append("<ul>")
+            detail_items: List[str] = []
             if meta.description:
-                parts.append(f"<li><strong>Description:</strong> {_html_esc(meta.description)}</li>")
+                detail_items.append(
+                    f"<li><strong>Description:</strong> {escape_html(meta.description)}</li>"
+                )
             if meta.compu_description and meta.compu_description != meta.description:
-                parts.append(f"<li><strong>Conversion note:</strong> {_html_esc(meta.compu_description)}</li>")
-            parts.append(
-                f"<li><strong>Type:</strong> <code>{_html_esc(meta.section)}</code> / "
-                f"<code>{_html_esc(meta.kind)}</code> · "
-                f"<code>{_html_esc(meta.datatype)}</code> ({_html_esc(meta.byte_order)})</li>"
+                detail_items.append(
+                    f"<li><strong>Conversion note:</strong> {escape_html(meta.compu_description)}</li>"
+                )
+            detail_items.append(
+                f"<li><strong>Type:</strong> <code>{escape_html(meta.section)}</code> / "
+                f"<code>{escape_html(meta.kind)}</code> · "
+                f"<code>{escape_html(meta.datatype)}</code> ({escape_html(meta.byte_order)})</li>"
             )
-            parts.append(f"<li><strong>Formula:</strong> <code>{_html_esc(meta.formula)}</code></li>")
+            detail_items.append(
+                f"<li><strong>Formula:</strong> <code>{escape_html(meta.formula)}</code></li>"
+            )
             mask_part = (
-                f" · <strong>Bit mask:</strong> <code>{_html_esc(meta.bit_mask)}</code>"
+                f" · <strong>Bit mask:</strong> <code>{escape_html(meta.bit_mask)}</code>"
                 if meta.bit_mask
                 else ""
             )
-            parts.append(
-                f"<li><strong>Unit:</strong> <code>{_html_esc(meta.unit or '-')}</code> · "
-                f"<strong>Limits:</strong> <code>{_html_esc(meta.limits)}</code>{mask_part}</li>"
+            detail_items.append(
+                f"<li><strong>Unit:</strong> <code>{escape_html(meta.unit or '-')}</code> · "
+                f"<strong>Limits:</strong> <code>{escape_html(meta.limits)}</code>{mask_part}</li>"
             )
-            parts.append(
-                f"<li><strong>Expected:</strong> Hex <code>{_html_esc(row.exp.hex_str)}</code> | "
-                f"Dec <code>{_html_esc(row.exp.dec_str)}</code> | "
-                f"Physical <code>{_html_esc(row.exp.phys_str)}</code> | "
-                f"UTF-8 <code>{_html_esc(row.exp.utf8_str)}</code></li>"
+            detail_items.append(
+                f"<li><strong>Expected:</strong> Hex <code>{escape_html(row.exp.hex_str)}</code> | "
+                f"Dec <code>{escape_html(row.exp.dec_str)}</code> | "
+                f"Physical <code>{escape_html(row.exp.phys_str)}</code> | "
+                f"UTF-8 <code>{escape_html(row.exp.utf8_str)}</code></li>"
             )
-            parts.append(
-                f"<li><strong>Actual:</strong> Hex <code>{_html_esc(row.act.hex_str)}</code> | "
-                f"Dec <code>{_html_esc(row.act.dec_str)}</code> | "
-                f"Physical <code>{_html_esc(row.act.phys_str)}</code> | "
-                f"UTF-8 <code>{_html_esc(row.act.utf8_str)}</code></li>"
+            detail_items.append(
+                f"<li><strong>Actual:</strong> Hex <code>{escape_html(row.act.hex_str)}</code> | "
+                f"Dec <code>{escape_html(row.act.dec_str)}</code> | "
+                f"Physical <code>{escape_html(row.act.phys_str)}</code> | "
+                f"UTF-8 <code>{escape_html(row.act.utf8_str)}</code></li>"
             )
-            parts.append("</ul></div>")
+            body_parts.append(
+                render_details_card(
+                    summary_html=summary_html,
+                    body_html="<ul>" + "".join(detail_items) + "</ul>",
+                    tone=_verdict_tone(verdict),
+                    open_by_default=(verdict != "pass"),
+                    status_attr=verdict,
+                )
+            )
+        body_parts.append("</section>")
 
-    parts.extend(["</body>", "</html>", ""])
-    return "\n".join(parts)
+    body_parts.append(
+        render_footer([f"Tool version: {__version__}", ts_str, "0 byte changes. Image unchanged."])
+    )
+    return render_html_document(
+        title=f"Check report — {spec_name or 'check spec'}",
+        body_html="\n".join(body_parts),
+        extra_css=extra_css,
+    )
 
 
 def _validate_dest_dir(

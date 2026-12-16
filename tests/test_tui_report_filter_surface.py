@@ -1028,10 +1028,12 @@ def test_at_053b_hostile_valid_filter_proceeds_sanitized_everywhere(
         1 for ln in pr_lines if ln == "## Report filter applied"
     ) == 1, "AT-053b: the project audit heading must appear exactly once"
     html_lines = html_text.splitlines()
-    title_index = html_lines.index("<h1>Before/after report</h1>")
-    assert html_lines[title_index + 1] == (
-        "<h2>Report filter applied</h2>"
-    ), "AT-053b: the HTML audit heading must follow the title"
+    title_index = next(
+        i for i, ln in enumerate(html_lines) if "<h1>Before/after report</h1>" in ln
+    )
+    assert '<div class="callout-title">Report filter applied</div>' in html_lines[
+        title_index + 1
+    ], "AT-053b: the HTML audit callout must follow the title header"
     assert html_text.count("Report filter applied") == 1, (
         "AT-053b: the HTML audit heading must appear exactly once"
     )

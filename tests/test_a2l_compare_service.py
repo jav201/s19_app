@@ -1332,3 +1332,134 @@ def test_r_a2l_cmp_11_reports_escape_and_normalise_hostile_payloads(tmp_path: Pa
         assert header_pipes >= 3
         for row_line in table[1:]:
             assert len(_UNESCAPED_PIPE_RE.findall(row_line)) == header_pipes
+
+
+def test_r_rpt_theme_21_a2l_html_calm_dark_risk_filter_and_safety(tmp_path: Path) -> None:
+    """R-RPT-THEME.21: A2L HTML renders Calm Dark + print CSS, KPIs, SVG risk bar, CSS filter, fail-closed breaking."""
+    from dataclasses import replace as dc_replace
+    from s19_app.tui.services import a2l_compare_service as svc
+    from s19_app.tui.services import artifact_diff_report_service as rep
+    from s19_app.tui.services.a2l_compare_service import A2lCompareResult, A2lCompareRow, A2lFileRef
+    from s19_app.version import __version__
+
+    a2l_a = _write_a2l(
+        tmp_path / "a21_a.a2l",
+        """
+        /begin MEASUREMENT M_BRK "d"
+          UBYTE CM_OK 1 0 0 100
+          ECU_ADDRESS 0x1000
+        /end MEASUREMENT
+        /begin MEASUREMENT M_ADDR "d"
+          UWORD CM_OK 1 0 0 100
+          ECU_ADDRESS 0x1010
+        /end MEASUREMENT
+        /begin MEASUREMENT M_SAME "d"
+          UWORD CM_OK 1 0 0 100
+          ECU_ADDRESS 0x1020
+        /end MEASUREMENT
+        """,
+    )
+    a2l_b = _write_a2l(
+        tmp_path / "a21_b.a2l",
+        """
+        /begin MEASUREMENT M_BRK "d"
+          UWORD CM_OK 1 0 0 100
+          ECU_ADDRESS 0x1000
+        /end MEASUREMENT
+        /begin MEASUREMENT M_ADDR "d"
+          UWORD CM_OK 1 0 0 100
+          ECU_ADDRESS 0x1018
+        /end MEASUREMENT
+        /begin MEASUREMENT M_SAME "d"
+          UWORD CM_OK 1 0 0 100
+          ECU_ADDRESS 0x1020
+        /end MEASUREMENT
+        """,
+    )
+    res = svc.compare_a2l_files(a2l_a, a2l_b, base_dir=tmp_path)
+    proj = tmp_path / "proj21"
+    proj.mkdir()
+    out = rep.generate_a2l_diff_report_html(res, project_dir=proj, clock=_fixed_clock)
+    assert not out.refused and out.path is not None
+    html_text = out.path.read_text(encoding="utf-8")
+
+    assert "#0a0e1b" in html_text
+    assert "@media print" in html_text
+    assert "#ffffff" in html_text and "#0f172a" in html_text
+    assert "#98a9c8" not in html_text.lower()
+    assert '<header class="report-header">' in html_text
+    assert '<nav class="toc"' in html_text
+    assert 'class="prov-grid"' in html_text
+    assert html_text.count('class="kpi-card ') == 4
+    assert '<svg role="img"' in html_text
+    assert "svg-err" in html_text and "svg-shift" in html_text
+    assert 'class="pill pill-shift"' in html_text
+    assert 'class="filter-group"' in html_text
+    for lbl in ("All", "Action Needed", "Breaking", "Removed", "Address", "Limits", "Meta", "Added", "Unchanged"):
+        assert lbl in html_text
+    assert 'id="flt-a2l-rows-all" checked>' in html_text
+    assert '<tr data-status="breaking">' in html_text
+    assert '<tr data-status="address">' in html_text
+    assert '<tr data-status="unchanged">' in html_text
+    assert "No supporting block differences." in html_text
+    assert f"Tool version: {__version__}" in html_text
+    assert "<script" not in html_text.lower()
+    assert "http://" not in html_text.lower() and "https://" not in html_text.lower()
+
+    # Unknown/hostile risk tier fails closed to breaking + normalized counts + supporting block pills & escaping
+    from s19_app.tui.services.a2l_compare_service import A2lBlockDiffRow
+
+    hostile_row = A2lCompareRow(
+        name="SYM_<x>",
+        kind="MEASUREMENT",
+        risk_tier='unknown" onclick="alert(1)',
+        addr_a=0x1000,
+        addr_b=0x1000,
+        addr_offset=0,
+        changed_fields=(("datatype", "<b>UBYTE</b>", "<script>UWORD</script>"),),
+        note="note",
+    )
+    blk_diffs = (
+        A2lBlockDiffRow("COMPU_METHOD", "CM_ADD_<1>", "added", "", "LINEAR <b>x</b>"),
+        A2lBlockDiffRow("RECORD_LAYOUT", "RL_CHG", "changed", "UBYTE", "UWORD"),
+        A2lBlockDiffRow("MEMORY_SEGMENT", "SEG_REM", "removed", "0x8000", ""),
+    )
+    hostile_cmp = dc_replace(
+        res,
+        rows=(hostile_row,),
+        block_diffs=blk_diffs,
+        counts={"unchanged": 99},
+        diagnostics=("<img src=x onerror=1>",),
+    )
+    hostile_html = rep._render_a2l_html(hostile_cmp, _fixed_clock())
+    assert "onclick" not in hostile_html.lower()
+    assert "<script" not in hostile_html.lower()
+    assert "<img src=x" not in hostile_html.lower()
+    assert '<tr data-status="breaking">' in hostile_html
+    assert "All (1)" in hostile_html and "Action Needed (1)" in hostile_html and "Breaking (1)" in hostile_html and "Unchanged (0)" in hostile_html
+    # Supporting block rows render semantic pills and escaped names/summaries
+    blk_sec = hostile_html.split('id="blocks"', 1)[1].split("</section>", 1)[0]
+    assert "CM_ADD_&lt;1&gt;" in blk_sec and "LINEAR &lt;b&gt;x&lt;/b&gt;" in blk_sec
+    assert 'class="pill pill-ok">added<' in blk_sec
+    assert 'class="pill pill-warn">changed<' in blk_sec
+    assert 'class="pill pill-err">removed<' in blk_sec
+    assert 'class="callout callout-warn"' in hostile_html
+
+    # Empty A2L rows omit filter bar
+    empty_meta = A2lFileRef(label="empty.a2l", path=None, total_symbols=0, parse_errors=0)
+    empty_cmp = A2lCompareResult(
+        a2l_a=empty_meta,
+        a2l_b=empty_meta,
+        rows=(),
+        block_diffs=(),
+        counts={},
+        diagnostics=(),
+        errors_a=(),
+        errors_b=(),
+        addr_min=None,
+        addr_max=None,
+        refused=False,
+    )
+    empty_html = rep._render_a2l_html(empty_cmp, _fixed_clock())
+    assert 'class="filter-group"' not in empty_html
+

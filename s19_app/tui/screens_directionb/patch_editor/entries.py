@@ -5,9 +5,11 @@ from typing import Mapping, Optional, Sequence, Union
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Button, DataTable, Label, Select, Static
+from textual.widgets import Button, DataTable, Input, Label, Select, Static
 from ...insight_style import DGRAY, PURPLE
 from ...os_clipboard_input import OsClipboardInput
+from ...patch_raw_packer import DEFAULT_RAW_MAX_BYTES, format_raw_entry_reload
+from .layout import RawTargetPane
 from .shared import _Unset, _UNSET, CARD_NO_ENTRIES, BeforeAfterCard
 
 
@@ -171,6 +173,9 @@ class EntriesMixin:
             empty_state.update(self.EMPTY_STATE_TEXT)
         self.query_one("#patch_doc_tally", Static).update(self._tally_text())
         self._render_before_after_card()
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes:
+            raw_panes.first(RawTargetPane).set_mem_map(self._mem_map)
         if not isinstance(document, _Unset):
             self._show_document(document)
         # The Status column is sized to the longest status (D21 input): only a
@@ -218,6 +223,56 @@ class EntriesMixin:
         if getattr(table, "id", None) != "patch_doc_entries_table":
             return
         self._render_before_after_card(event.cursor_row)
+
+    def on_raw_target_pane_raw_target_submitted(
+        self, event: RawTargetPane.RawTargetSubmitted
+    ) -> None:
+        """Stage or update a packed raw target entry through the shipped ChangeService seam."""
+        event.stop()
+        matching = sum(
+            1 for row in self._entry_rows if getattr(row, "address", None) == event.address
+        )
+        if matching > 1:
+            self.notify(
+                f"Multiple ledger entries share {event.address_text} — edit via Inspector or Edit JSON.",
+                severity="warning",
+                markup=False,
+            )
+            return
+        self.query_one("#patch_entry_address_input", Input).value = event.address_text
+        self.query_one("#patch_entry_value_input", Input).value = event.value_text
+        self.query_one("#patch_entry_bytes_input", Input).value = event.bytes_text
+        self.request_action("edit_entry" if matching == 1 else "add_entry")
+
+    def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
+        """Enter on a ledger row reloads its address and bytes into visible RawTargetPane & Inspector."""
+        table = getattr(event, "data_table", None)
+        if getattr(table, "id", None) != "patch_doc_entries_table":
+            return
+        event.stop()
+        index = event.cursor_row
+        if not 0 <= index < len(self._entry_rows):
+            return
+        row = self._entry_rows[index]
+        address = int(row.address)
+        encoded = tuple(row.encoded_bytes)
+        addr_text, bytes_hex = format_raw_entry_reload(address, encoded)
+        self.query_one("#patch_entry_address_input", Input).value = addr_text
+        self.query_one("#patch_entry_value_input", Input).value = ""
+        self.query_one("#patch_entry_bytes_input", Input).value = bytes_hex
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes:
+            self._raw_target_manual = True
+            self._raw_target_override = True
+            self._raw_focus_armed = True
+            self._sync_raw_target_mode()
+            raw_panes.first(RawTargetPane).load_entry(address, encoded, focus=True)
+        if len(encoded) > DEFAULT_RAW_MAX_BYTES:
+            self.notify(
+                f"Entry exceeds {DEFAULT_RAW_MAX_BYTES} B raw packer cap — edit via Inspector or Edit JSON.",
+                severity="warning",
+                markup=False,
+            )
 
     def _render_before_after_card(self, index: Optional[int] = None) -> None:
         """Render the before→after strip for one entry index (LLR-080.3, D5).

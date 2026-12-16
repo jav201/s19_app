@@ -5641,3 +5641,92 @@ ReportViewerScreen .db-screen-header {
 #n1_menubar #n1_folder.-dimmed {
     text-opacity: 0.75;
 }
+
+/* Track 3 inc-2: top stepper bar, pipeline hints, and 80x24 bottom dock. */
+#patch_editor_panel #patch_top_bar {
+    layout: horizontal;
+    height: 1;
+    width: 100%;
+    padding: 0;
+}
+
+#patch_editor_panel #patch_top_bar #patch_identity_ribbon {
+    width: 1fr;
+}
+
+#patch_editor_panel #patch_lifecycle_stepper {
+    width: auto;
+    height: 1;
+    padding: 0 1 0 0;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#patch_editor_panel #patch_pipeline_hints {
+    width: 1fr;
+    height: 1;
+    text-align: right;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#patch_editor_panel.-compact-height #patch_doc_controls {
+    dock: bottom;
+    background: $bg-panel;
+}
+
+#patch_editor_panel.-compact-height.-export-open #patch_doc_controls {
+    dock: none;
+}
+
+#patch_editor_panel.-compact-height.-export-open #patch_export_dock {
+    dock: bottom;
+    background: $bg-panel;
+}
+
+/* Track 3 inc-4: 2D bulk paste modal. */
+BenchPasteModal {
+    align: center middle;
+}
+
+#bench_paste_dialog {
+    width: 90%;
+    max-width: 96;
+    height: 85%;
+    max-height: 22;
+    background: $bg-panel;
+    border: round $accent-calm;
+    padding: 0 1;
+}
+
+#bench_paste_title,
+#bench_paste_mode,
+#bench_paste_summary {
+    height: 1;
+    width: 100%;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#bench_paste_textarea {
+    height: 1fr;
+    min-height: 5;
+    width: 100%;
+    background: $bg-base;
+    border: tall $rule;
+}
+
+#bench_paste_textarea:focus {
+    border: tall $accent-calm;
+}
+
+#bench_paste_footer {
+    height: 1;
+    width: 100%;
+    align-horizontal: right;
+    margin-top: 1;
+}
+
+#bench_paste_footer Button {
+    margin-left: 1;
+}

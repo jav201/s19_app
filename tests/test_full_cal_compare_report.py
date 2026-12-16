@@ -235,3 +235,57 @@ def test_r_full_cmp_13_c7_purity_report_services() -> None:
                 mod = node.module or ""
                 for bad in ("textual", "rich", "insight_style", "logging"):
                     assert bad not in mod, f"Forbidden from-import {mod} in {rel}"
+
+
+def test_r_rpt_theme_24_h2_print_first_shared_tokens_and_structure(tmp_path: Path) -> None:
+    """R-RPT-THEME.24: H2 Full Cal Dossier uses light_default=True shared tokens, no duplicate .sheet, intact SVGs."""
+    from s19_app.tui.services import artifact_diff_report_service as adrs
+    from s19_app.tui.services.report_style import REPORT_LIGHT_ROOT_CSS
+
+    src = Path(adrs.__file__).read_text(encoding="utf-8")
+    assert "_H2_HTML_CSS" not in src
+    assert "--paper:" not in src and "--ink:" not in src and "--line:" not in src
+
+    res = _sample_compare_result(tmp_path / "fx24")
+    out = adrs.generate_full_cal_compare_report_html(
+        res, project_dir=tmp_path, clock=lambda: FIXED_UTC
+    )
+    assert not out.refused and out.path is not None
+    html_text = out.path.read_text(encoding="utf-8")
+
+    # Shared Print-First Paper Light screen default precedes @media print
+    assert REPORT_LIGHT_ROOT_CSS in html_text
+    assert html_text.index(REPORT_LIGHT_ROOT_CSS) < html_text.index("@media print {")
+    assert '<main class="report-sheet">' in html_text
+    assert 'class="sheet"' not in html_text
+    # No :root duplication and no !important overrides in H2 extra CSS after shared base CSS
+    style_text = html_text.split("<style>\n", 1)[1].split("</style>", 1)[0]
+    from s19_app.tui.services.report_style import REPORT_BASE_CSS
+    _, base_after = REPORT_BASE_CSS.split("@media print {", 1)
+    assert base_after in style_text
+    extra_block = style_text.split(base_after, 1)[1]
+    assert "table.hm-tbl th" in extra_block
+    assert ":root" not in extra_block
+    assert "!important" not in extra_block
+    # Raw title single-escaping verified on hostile labels (kills double-escape mutants)
+    from dataclasses import replace as dc_replace
+    hostile_res = dc_replace(
+        res,
+        set_a=dc_replace(res.set_a, label='A<x>&"1'),
+        set_b=dc_replace(res.set_b, label="B>y"),
+    )
+    hostile_html = adrs._render_full_cal_html(hostile_res, FIXED_UTC)
+    title_line = [ln for ln in hostile_html.splitlines() if ln.startswith("<title>")][0]
+    assert "&lt;x&gt;&amp;&quot;1" in title_line and "B&gt;y" in title_line
+    assert "&amp;lt;" not in title_line and "&amp;quot;" not in title_line
+    # All shipped H2 visual components preserved
+    assert 'aria-label="Binary diff coverage bar"' in html_text
+    assert 'aria-label="Limit gauge for TRQ_MAX_LIM"' in html_text
+    assert "hm-tbl" in html_text
+    assert "<polyline" in html_text
+    assert "MAC DRIFT" in html_text and "UNATTRIB" in html_text
+    assert "<details" in html_text
+    assert "Calibration Engineer" in html_text and "Release Disposition" in html_text
+    assert "<script" not in html_text.lower()
+    assert "http://" not in html_text.lower() and "https://" not in html_text.lower()
+

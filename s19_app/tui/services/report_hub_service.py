@@ -1,15 +1,17 @@
 """Unified Reports Hub service — catalog, batch generation, and recent-report scan.
 
-Pure headless service for Wave 4 (``US-CMP-08``, ``R-RPT-HUB.1..7``) coordinating
-all seven session report families behind one deterministic contract:
+Pure headless service coordinating all nine session report families behind one
+deterministic contract:
 
-- ``project`` — Markdown project summary report (``report_service``)
+- ``project`` — Markdown + HTML project summary report (``report_service``)
 - ``before_after`` — Markdown + HTML before/after save-back diff report
 - ``ab_diff`` — Markdown + HTML A2B image comparison report
+- ``check_report`` — Markdown + HTML check verification report (``check_report_service``)
 - ``mac_diff`` — Markdown + HTML MAC address-map comparison report
 - ``a2l_diff`` — Markdown + HTML A2L symbol/block comparison report
+- ``full_cal_compare`` — Markdown + HTML full calibration release dossier
 - ``cdfx_import`` — Markdown + HTML CDFX calibration import report
-- ``flow_run`` — Markdown flow-execution report (``flow_report_service``)
+- ``flow_run`` — Markdown + HTML flow-execution report (``flow_report_service``)
 
 Security, purity, and reliability guarantees:
 - **Zero UI / logging imports (``R-RPT-HUB.7``):** never imports any Textual,
@@ -35,7 +37,8 @@ import re
 import secrets
 import stat
 import tempfile
-from dataclasses import dataclass
+from collections.abc import Mapping as AbcMapping, Sequence as AbcSequence
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -53,6 +56,10 @@ from .artifact_diff_report_service import (
     generate_mac_diff_report_html,
 )
 from .before_after_service import _BEFORE_AFTER_REPORT_STEM, _load_map
+from .check_report_service import (
+    generate_check_report_html,
+    generate_check_report_md,
+)
 from .compare_service import SOURCE_EXTERNAL, ImageSource, compare_images
 from .diff_report_service import (
     BeforeAfterProvenance,
@@ -74,13 +81,15 @@ from .report_service import (
     REPORTS_DIR_NAME,
     ReportOptions,
     generate_project_report,
+    generate_project_report_html,
 )
 
-#: Deterministic order of all eight report families exposed by the Reports Hub.
+#: Deterministic order of all nine report families exposed by the Reports Hub.
 REPORT_HUB_IDS: Tuple[str, ...] = (
     "project",
     "before_after",
     "ab_diff",
+    "check_report",
     "mac_diff",
     "a2l_diff",
     "full_cal_compare",
@@ -94,12 +103,15 @@ VALID_REPORT_FORMATS: frozenset[str] = frozenset({"md", "html", "both"})
 #: Filename stem for hub-generated flow execution reports.
 FLOW_REPORT_STEM = "flow-report"
 
+#: Filename stem for hub-generated check verification reports.
+CHECK_REPORT_STEM = "check-report"
+
 #: Canonical report filename pattern across all report families (.md and .html).
 REPORT_HUB_FILENAME_REGEX = re.compile(
     r"^(\d{8}T\d{6}Z)(?:-(\d{2}))?-"
-    r"(?:report|diff-report|before-after-report|mac-diff-report|"
+    r"(?:report|diff-report|before-after-report|check-report|mac-diff-report|"
     r"a2l-diff-report|full-cal-compare-report|cdfx-import-report|"
-    r"flow-report|chain-set-report)"
+    r"flow-report|flow-a2b|chain-set-report)"
     r"\.(?:md|html)\Z"
 )
 
@@ -193,6 +205,10 @@ class ReportSessionSnapshot:
     flow_run_result: Any = None
     flow_run_name: str = "flow"
     recent_reports: Tuple[Path, ...] = ()
+    check_run_result: Any = None
+    check_document: Any = None
+    check_spec_name: str = ""
+    a2l_name: str = ""
 
 
 @dataclass(frozen=True)
@@ -425,10 +441,7 @@ def _extract_project_execution(
         assignment_source = REPORT_SOURCE_DEFAULT
 
     project_name = Path(snapshot.project_dir).name or str(snapshot.project_dir)
-    reason = (
-        f"Ready — {len(variant_results)} executed variant(s) in {project_name} "
-        "(Markdown only)."
-    )
+    reason = f"Ready — {len(variant_results)} executed variant(s) in {project_name}."
     return (execution_mode, assignment_source, variant_results), reason
 
 
@@ -442,7 +455,7 @@ def _evaluate_project_entry(snapshot: ReportSessionSnapshot) -> ReportCatalogEnt
         available=extracted is not None,
         reason=reason,
         supports_md=True,
-        supports_html=False,
+        supports_html=True,
     )
 
 
@@ -494,6 +507,54 @@ def _evaluate_ab_diff_entry(snapshot: ReportSessionSnapshot) -> ReportCatalogEnt
         report_id="ab_diff",
         title="A2B Image Diff Report",
         category="Compare",
+        available=available,
+        reason=reason,
+        supports_md=True,
+        supports_html=True,
+    )
+
+
+def _evaluate_check_report_entry(snapshot: ReportSessionSnapshot) -> ReportCatalogEntry:
+    """Build the catalog entry for ``check_report``."""
+    result = snapshot.check_run_result
+    available = False
+    if result is None:
+        reason = "No current check run result in current session."
+    elif getattr(result, "refused", False):
+        reason = "Latest check run was refused."
+    elif getattr(result, "run_blocked_reason", None) or getattr(
+        result, "run_blocked_reason_code", None
+    ):
+        blocked = (
+            getattr(result, "run_blocked_reason", None)
+            or getattr(result, "run_blocked_reason_code", None)
+        )
+        reason = f"Latest check run was blocked: {blocked}"
+    else:
+        agg = getattr(result, "aggregates", None)
+        entries = getattr(result, "entries", None)
+        if (
+            not isinstance(agg, AbcMapping)
+            or not isinstance(entries, AbcSequence)
+            or isinstance(entries, (str, bytes))
+        ):
+            reason = "Check run result has an unrecognized format."
+        else:
+            try:
+                passed = int(agg.get("passed", 0))
+                failed = int(agg.get("failed", 0))
+                unc = int(agg.get("uncheckable", 0))
+            except (TypeError, ValueError):
+                reason = "Check run result has an unrecognized format."
+            else:
+                available = True
+                reason = (
+                    f"Ready — Check run ({passed} pass, {failed} fail, {unc} uncheckable)."
+                )
+    return ReportCatalogEntry(
+        report_id="check_report",
+        title="Check Verification Report",
+        category="Verification",
         available=available,
         reason=reason,
         supports_md=True,
@@ -627,7 +688,7 @@ def build_report_catalog(
 ) -> Tuple[ReportCatalogEntry, ...]:
     """
     Summary:
-        Evaluate live session state and return the deterministic 7-entry
+        Evaluate live session state and return the deterministic 9-entry
         Reports Hub catalog with fail-closed availability and explicit reasons.
 
     Args:
@@ -635,7 +696,7 @@ def build_report_catalog(
             artifacts.
 
     Returns:
-        Tuple[ReportCatalogEntry, ...]: Seven entries in exact
+        Tuple[ReportCatalogEntry, ...]: Nine entries in exact
         :data:`REPORT_HUB_IDS` order, every entry carrying a non-empty
         ``reason``.
 
@@ -644,7 +705,7 @@ def build_report_catalog(
 
     Data Flow:
         - Inspects each report family's required session artifact in order.
-        - Rejects missing or refused artifacts (``available=False``).
+        - Rejects missing, refused, or malformed artifacts (``available=False``).
         - Returns a deterministic tuple of :class:`ReportCatalogEntry` items.
 
     Dependencies:
@@ -652,8 +713,10 @@ def build_report_catalog(
             - :func:`_evaluate_project_entry`
             - :func:`_evaluate_before_after_entry`
             - :func:`_evaluate_ab_diff_entry`
+            - :func:`_evaluate_check_report_entry`
             - :func:`_evaluate_mac_diff_entry`
             - :func:`_evaluate_a2l_diff_entry`
+            - :func:`_evaluate_full_cal_compare_entry`
             - :func:`_evaluate_cdfx_import_entry`
             - :func:`_evaluate_flow_run_entry`
         Used by:
@@ -662,12 +725,13 @@ def build_report_catalog(
 
     Example:
         >>> len(build_report_catalog(ReportSessionSnapshot()))
-        7
+        9
     """
     return (
         _evaluate_project_entry(snapshot),
         _evaluate_before_after_entry(snapshot),
         _evaluate_ab_diff_entry(snapshot),
+        _evaluate_check_report_entry(snapshot),
         _evaluate_mac_diff_entry(snapshot),
         _evaluate_a2l_diff_entry(snapshot),
         _evaluate_full_cal_compare_entry(snapshot),
@@ -1009,7 +1073,7 @@ def _generate_project_item(
     writers: Mapping[str, Callable[..., Any]],
     written_paths: List[Path],
 ) -> ReportBatchItemOutcome:
-    """Generate the Markdown project summary report."""
+    """Generate the Markdown and/or HTML project summary report."""
     extracted, reason = _extract_project_execution(snapshot)
     if extracted is None or snapshot.project_dir is None:
         return ReportBatchItemOutcome(
@@ -1026,47 +1090,43 @@ def _generate_project_item(
         assignment_source=assignment_source,
         declared_regions=tuple(snapshot.declared_regions),
     )
-    if use_explicit_dest and "project:md" not in writers:
-        generated_at = clock()
-        with tempfile.TemporaryDirectory(prefix="s19-rpt-proj-") as tmp_root:
-            staged_path = generate_project_report(
-                Path(tmp_root),
-                variant_results,
-                options,
-                variant_set=snapshot.variant_set,
-                now_fn=lambda: generated_at,
-            )
-            payload = staged_path.read_bytes()
-        filename = _next_report_filename(dest_dir, generated_at, ".md", "report")
-        target = dest_dir / filename
-        _write_bytes_atomic(target, payload)
-        ok, paths, diags = True, (target,), ()
-    else:
-        md_writer = writers.get("project:md", generate_project_report)
-        raw = _invoke_format_writer(
-            md_writer,
+
+    def _run_staged_or_direct(
+        key: str,
+        default_writer: Callable[..., Path],
+        ext: str,
+    ) -> Any:
+        if use_explicit_dest and key not in writers:
+            generated_at = clock()
+            with tempfile.TemporaryDirectory(prefix="s19-rpt-proj-") as tmp_root:
+                staged_path = default_writer(
+                    Path(tmp_root),
+                    variant_results,
+                    options,
+                    variant_set=snapshot.variant_set,
+                    now_fn=lambda: generated_at,
+                )
+                payload = staged_path.read_bytes()
+            filename = _next_report_filename(dest_dir, generated_at, ext, "report")
+            target = dest_dir / filename
+            _write_bytes_atomic(target, payload)
+            return target
+        writer = writers.get(key, default_writer)
+        return _invoke_format_writer(
+            writer,
             Path(snapshot.project_dir),
             variant_results,
             options,
             variant_set=snapshot.variant_set,
             now_fn=clock,
         )
-        ok, paths, diags = _extract_outcome_paths(raw)
-    written_paths.extend(paths)
-    notes: List[str] = list(diags)
-    if ok and fmt == "both":
-        notes.append(
-            "HTML format not supported for Project Summary Report "
-            "(Markdown only); wrote Markdown."
-        )
-    item_reason = "" if ok else (notes[0] if notes else "Project report failed.")
-    return ReportBatchItemOutcome(
-        report_id="project",
-        ok=ok,
-        skipped=False,
-        paths=tuple(written_paths),
-        diagnostics=tuple(notes),
-        reason=item_reason,
+
+    return _run_dual_format_writers(
+        "project",
+        fmt,
+        lambda: _run_staged_or_direct("project:md", generate_project_report, ".md"),
+        lambda: _run_staged_or_direct("project:html", generate_project_report_html, ".html"),
+        written_paths,
     )
 
 
@@ -1189,6 +1249,8 @@ def _generate_before_after_item(
         "filename_stem": _BEFORE_AFTER_REPORT_STEM,
         "now_fn": clock,
     }
+    if snapshot.a2l_data is not None:
+        kwargs["a2l_data"] = snapshot.a2l_data
     if snapshot.a2l_records is not None:
         kwargs["a2l_records"] = snapshot.a2l_records
     if snapshot.mac_records is not None:
@@ -1226,6 +1288,8 @@ def _generate_ab_diff_item(
         "check_spec": snapshot.ab_diff_check_spec,
         "check_spec_name": snapshot.ab_diff_check_spec_name,
     }
+    if snapshot.a2l_data is not None:
+        kwargs["a2l_data"] = snapshot.a2l_data
     md_writer = writers.get("ab_diff:md", generate_diff_report)
     html_writer = writers.get("ab_diff:html", generate_diff_report_html)
     return _run_dual_format_writers(
@@ -1249,6 +1313,8 @@ def _generate_artifact_item(
     clock: Clock,
     writers: Mapping[str, Callable[..., Any]],
     written_paths: List[Path],
+    *,
+    html_extra_kwargs: Optional[Mapping[str, Any]] = None,
 ) -> ReportBatchItemOutcome:
     """Generate a MAC, A2L, or CDFX artifact report in requested format(s)."""
     kwargs: Dict[str, Any] = {
@@ -1256,13 +1322,123 @@ def _generate_artifact_item(
         "dest_input": str(dest_dir) if use_explicit_dest else None,
         "clock": clock,
     }
+    html_kwargs: Dict[str, Any] = dict(kwargs)
+    if html_extra_kwargs:
+        html_kwargs.update(html_extra_kwargs)
     md_writer = writers.get(f"{report_id}:md", default_md_writer)
     html_writer = writers.get(f"{report_id}:html", default_html_writer)
     return _run_dual_format_writers(
         report_id,
         fmt,
         lambda: _invoke_format_writer(md_writer, artifact, **kwargs),
-        lambda: _invoke_format_writer(html_writer, artifact, **kwargs),
+        lambda: _invoke_format_writer(html_writer, artifact, **html_kwargs),
+        written_paths,
+    )
+
+
+def _resolve_snapshot_a2l_name(snapshot: ReportSessionSnapshot) -> str:
+    if snapshot.a2l_name.strip():
+        return snapshot.a2l_name.strip()
+    if isinstance(snapshot.a2l_data, dict):
+        raw_path = snapshot.a2l_data.get("path")
+        if raw_path:
+            return Path(str(raw_path)).name
+    return ""
+
+
+def _write_check_report_md_atomic(
+    result: Any,
+    dest_dir: Path,
+    clock: Clock,
+    *,
+    document: Any = None,
+    a2l_data: Optional[dict] = None,
+    spec_name: str = "",
+    image_name: str = "",
+    a2l_name: str = "",
+) -> Path:
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    generated_at = clock()
+    filename = _next_report_filename(dest_dir, generated_at, ".md", CHECK_REPORT_STEM)
+    target = dest_dir / filename
+    text = generate_check_report_md(
+        result,
+        document=document,
+        a2l_data=a2l_data,
+        spec_name=spec_name,
+        image_name=image_name,
+        a2l_name=a2l_name,
+        generated_at=generated_at,
+    )
+    _write_bytes_atomic(target, text.replace("\r\n", "\n").encode("utf-8"))
+    return target
+
+
+def _write_check_report_html_atomic(
+    result: Any,
+    dest_dir: Path,
+    clock: Clock,
+    *,
+    document: Any = None,
+    a2l_data: Optional[dict] = None,
+    spec_name: str = "",
+    image_name: str = "",
+    a2l_name: str = "",
+) -> Path:
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    generated_at = clock()
+    filename = _next_report_filename(dest_dir, generated_at, ".html", CHECK_REPORT_STEM)
+    target = dest_dir / filename
+    text = generate_check_report_html(
+        result,
+        document=document,
+        a2l_data=a2l_data,
+        spec_name=spec_name,
+        image_name=image_name,
+        a2l_name=a2l_name,
+        generated_at=generated_at,
+    )
+    _write_bytes_atomic(target, text.replace("\r\n", "\n").encode("utf-8"))
+    return target
+
+
+def _generate_check_report_item(
+    snapshot: ReportSessionSnapshot,
+    fmt: str,
+    dest_dir: Path,
+    use_explicit_dest: bool,
+    clock: Clock,
+    writers: Mapping[str, Callable[..., Any]],
+    written_paths: List[Path],
+) -> ReportBatchItemOutcome:
+    """Generate Check Verification Markdown and/or HTML report atomically."""
+    del use_explicit_dest  # dest_dir is already resolved (explicit or project/reports)
+    loaded_path = _resolve_loaded_path(snapshot.loaded_file)
+    image_name = loaded_path.name if loaded_path is not None else ""
+    spec_name = snapshot.check_spec_name.strip()
+    if not spec_name:
+        src = getattr(snapshot.check_run_result, "source_path", None)
+        if src is not None:
+            spec_name = Path(src).name
+    a2l_name = _resolve_snapshot_a2l_name(snapshot)
+    extra_kw: Dict[str, Any] = {
+        "document": snapshot.check_document,
+        "a2l_data": snapshot.a2l_data,
+        "spec_name": spec_name,
+        "image_name": image_name,
+        "a2l_name": a2l_name,
+    }
+    md_writer = writers.get("check_report:md", _write_check_report_md_atomic)
+    html_writer = writers.get("check_report:html", _write_check_report_html_atomic)
+    return _run_dual_format_writers(
+        "check_report",
+        fmt,
+        lambda: _invoke_format_writer(
+            md_writer, snapshot.check_run_result, dest_dir, clock, **extra_kw
+        ),
+        lambda: _invoke_format_writer(
+            html_writer, snapshot.check_run_result, dest_dir, clock, **extra_kw
+        ),
         written_paths,
     )
 
@@ -1271,6 +1447,8 @@ def _build_flow_report_state(snapshot: ReportSessionSnapshot) -> FlowReportState
     """Convert ``snapshot.flow_run_result`` into a :class:`FlowReportState`."""
     res = snapshot.flow_run_result
     if isinstance(res, FlowReportState):
+        if res.a2l_data is None and snapshot.a2l_data is not None:
+            return replace(res, a2l_data=snapshot.a2l_data)
         return res
     status_val = getattr(res, "status", "")
     return FlowReportState(
@@ -1292,6 +1470,7 @@ def _build_flow_report_state(snapshot: ReportSessionSnapshot) -> FlowReportState
         external_records=tuple(getattr(res, "external_records", ())),
         write_records=tuple(getattr(res, "write_records", ())),
         paused=status_val == FLOW_STATUS_PAUSED,
+        a2l_data=snapshot.a2l_data,
     )
 
 
@@ -1394,6 +1573,10 @@ def _dispatch_single_report(
         return _generate_ab_diff_item(
             snapshot, fmt, dest_dir, use_explicit_dest, clock, writers, written_paths
         )
+    if report_id == "check_report":
+        return _generate_check_report_item(
+            snapshot, fmt, dest_dir, use_explicit_dest, clock, writers, written_paths
+        )
     if report_id == "mac_diff":
         return _generate_artifact_item(
             "mac_diff",
@@ -1437,6 +1620,11 @@ def _dispatch_single_report(
             written_paths,
         )
     if report_id == "cdfx_import":
+        cdfx_html_extra = (
+            {"a2l_data": snapshot.a2l_data}
+            if snapshot.a2l_data is not None
+            else None
+        )
         return _generate_artifact_item(
             "cdfx_import",
             snapshot.cdfx_import_plan,
@@ -1449,6 +1637,7 @@ def _dispatch_single_report(
             clock,
             writers,
             written_paths,
+            html_extra_kwargs=cdfx_html_extra,
         )
     return _generate_flow_run_item(
         snapshot, fmt, dest_dir, clock, writers, written_paths

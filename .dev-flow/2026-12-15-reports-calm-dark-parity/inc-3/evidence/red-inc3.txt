@@ -1,0 +1,44 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+E   assert '@media print' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>MAC Address-Map Comparison Report</titl...ass="diag-list"><li><strong>MAC B:</strong> Line 4: expected one &#x27;=&#x27; separator</li></ul>\n</body>\n</html>\n'
+~/Github/_parallel/s19-reports-calm-dark/tests/test_mac_compare_service.py:311: assert '@media print' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>MAC Address-Map Comparison Report</titl...ass="diag-list"><li><strong>MAC B:</strong> Line 4: expected one &#x27;=&#x27; separator</li></ul>\n</body>\n</html>\n'
+E   assert '@media print' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>A2L Comparison Report</title>\n  <style...upporting Block Differences</h2>\n  <p class="label">No supporting block differences detected.</p>\n</body>\n</html>\n'
+~/Github/_parallel/s19-reports-calm-dark/tests/test_a2l_compare_service.py:1387: assert '@media print' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>A2L Comparison Report</title>\n  <style...upporting Block Differences</h2>\n  <p class="label">No supporting block differences detected.</p>\n</body>\n</html>\n'
+E   assert '@media print' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>CDFX Calibration Import Report</title>\...\n  <h2>Import Diagnostics</h2><ul class="diag-list"><li>&lt;img src=x onerror=1&gt;diag</li></ul>\n</body>\n</html>\n'
+~/Github/_parallel/s19-reports-calm-dark/tests/test_cdfx_service.py:2249: assert '@media print' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>CDFX Calibration Import Report</title>\...\n  <h2>Import Diagnostics</h2><ul class="diag-list"><li>&lt;img src=x onerror=1&gt;diag</li></ul>\n</body>\n</html>\n'
+E   TypeError: generate_cdfx_import_report_html() got an unexpected keyword argument 'a2l_data'
+~/Github/_parallel/s19-reports-calm-dark/tests/test_cdfx_service.py:2395: TypeError: generate_cdfx_import_report_html() got an unexpected keyword argument 'a2l_data'
+E   AssertionError: mac_md missing canonical UTC timestamp
+    assert '2026-12-07 19:00:00 UTC' in '# MAC Address-Map Comparison Report\n\n- **Generated (UTC):** 2026-12-07T19:00:00Z\n- **Tool version:** 1.0.0\n- **MA... Deltas\n\n| Status | Tag | Line A | Addr A | Line B | Addr B | Offset | Note |\n|---|---|---:|---|---:|---|---|---|\n'
+~/Github/_parallel/s19-reports-calm-dark/tests/test_cdfx_service.py:2473: AssertionError: mac_md missing canonical UTC timestamp
+E   assert '_HTML_CSS' not in '"""Artifact...sed=False)\n'
+      
+      '_HTML_CSS' is contained here:
+         reports.
+        _HTML_CSS = """
+        :root {
+          --bg: #0a0e1b;
+          --panel: #0f1525;...
+      
+      ...Full output truncated, use '-vv' to show
+~/Github/_parallel/s19-reports-calm-dark/tests/test_cdfx_service.py:2492: assert '_HTML_CSS' not in '"""Artifact...sed=False)\n'
+E   assert '_H2_HTML_CSS' not in '"""Artifact...sed=False)\n'
+      
+      '_H2_HTML_CSS' is contained here:
+        --------
+        
+        _H2_HTML_CSS = """
+        :root {
+          --paper: #ffffff;...
+      
+      ...Full output truncated, use '-vv' to show
+~/Github/_parallel/s19-reports-calm-dark/tests/test_full_cal_compare_report.py:246: assert '_H2_HTML_CSS' not in '"""Artifact...sed=False)\n'
+=========================== short test summary info ============================
+FAILED tests/test_mac_compare_service.py::test_r_rpt_theme_20_mac_html_calm_dark_filter_details_and_safety
+FAILED tests/test_a2l_compare_service.py::test_r_rpt_theme_21_a2l_html_calm_dark_risk_filter_and_safety
+FAILED tests/test_cdfx_service.py::test_r_rpt_theme_22_cdfx_html_calm_dark_7col_table_and_filter
+FAILED tests/test_cdfx_service.py::test_r_rpt_theme_23_cdfx_html_gauges_map_heatmap_and_details
+FAILED tests/test_cdfx_service.py::test_r_rpt_theme_25_artifact_canonical_utc_and_ste100_copy
+FAILED tests/test_cdfx_service.py::test_r_rpt_theme_26_retired_98a9c8_and_import_purity
+FAILED tests/test_full_cal_compare_report.py::test_r_rpt_theme_24_h2_print_first_shared_tokens_and_structure
+7 failed, 26 deselected in 0.30s
