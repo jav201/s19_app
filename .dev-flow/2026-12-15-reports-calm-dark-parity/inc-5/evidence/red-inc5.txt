@@ -1,0 +1,53 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+_____ test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink _____
+tests/test_report_service.py:1810: in test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink
+    picked = rsvc._report_filename(sym_dir, at, ext=".html")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _report_filename() got an unexpected keyword argument 'ext'
+________ test_r_rpt_theme_35_hub_forwards_a2l_data_for_diff_ba_and_cdfx ________
+tests/test_report_hub_service.py:938: in test_r_rpt_theme_35_hub_forwards_a2l_data_for_diff_ba_and_cdfx
+    assert captured[k].get("a2l_data") is a2l_data, k
+E   AssertionError: ba:md
+E   assert None is {'path': '<HOME>/Github/_parallel/s19-reports-calm-dark/examples/case_00_public/ASAP2_Demo_V161.a2l', 's...ce': 'formula', 'unit': None, ...}, {'address': 80384, 'length': 1, 'source': 'formula', 'unit': None, ...}, ...], ...}
+E    +  where None = <built-in method get of dict object at 0x75b375a40100>('a2l_data')
+E    +    where <built-in method get of dict object at 0x75b375a40100> = {'mem_map_a': {4096: 17, 4097: 34}, 'mem_map_b': {4096: 17, 4097: 51}, 'project_dir': None, 'dest_input': '/tmp/pytest-of-<USER>/pytest-3427/test_r_rpt_theme_35_hub_forwar0', ...}.get
+__________ test_r_rpt_theme_36_hub_flow_state_forwards_a2l_immutably ___________
+tests/test_report_hub_service.py:989: in test_r_rpt_theme_36_hub_flow_state_forwards_a2l_immutably
+    assert st_from_run.a2l_data is sample_a2l
+E   AssertionError: assert None is {'characteristics': [{'name': 'K_GAIN', 'address': 4096}]}
+E    +  where None = FlowReportState(flow_name='f1', block_results=[BlockResult(index=0, kind='source', status='ok', summary='ok', diagnost..._records=(), external_records=(), write_records=(), report_block=None, upstream_blocks=(), paused=False, a2l_data=None).a2l_data
+___ test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot ____
+tests/test_report_hub_service.py:1023: in test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot
+    assert len(REPORT_HUB_IDS) == 9
+E   AssertionError: assert 8 == 9
+E    +  where 8 = len(('project', 'before_after', 'ab_diff', 'mac_diff', 'a2l_diff', 'full_cal_compare', ...))
+__ test_r_rpt_theme_38_all_12_reports_theme_print_html5_security_and_widgets ___
+tests/test_report_markup_safety.py:1496: in test_r_rpt_theme_38_all_12_reports_theme_print_html5_security_and_widgets
+    docs = _render_all_12_html_reports(tmp_path)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_report_markup_safety.py:1243: in _render_all_12_html_reports
+    p_html = rsvc.generate_project_report_html(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 's19_app.tui.services.report_service' has no attribute 'generate_project_report_html'
+_______ test_r_rpt_theme_39_all_12_reports_canonical_utc_and_ste100_copy _______
+tests/test_report_markup_safety.py:1549: in test_r_rpt_theme_39_all_12_reports_canonical_utc_and_ste100_copy
+    docs = _render_all_12_html_reports(tmp_path)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_report_markup_safety.py:1243: in _render_all_12_html_reports
+    p_html = rsvc.generate_project_report_html(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: module 's19_app.tui.services.report_service' has no attribute 'generate_project_report_html'
+_______ test_r_rpt_theme_40_whole_batch_invariants_purity_and_allowlist ________
+tests/test_report_markup_safety.py:1570: in test_r_rpt_theme_40_whole_batch_invariants_purity_and_allowlist
+    assert "generate_project_report_html" in test_b99_staging._FINAL_NAME_ALLOWLIST[
+E   AssertionError: assert 'generate_project_report_html' in frozenset({'generate_project_report'})
+=========================== short test summary info ============================
+FAILED tests/test_report_service.py::test_r_rpt_theme_34_project_html_theme_filter_budget_xss_and_symlink
+FAILED tests/test_report_hub_service.py::test_r_rpt_theme_35_hub_forwards_a2l_data_for_diff_ba_and_cdfx
+FAILED tests/test_report_hub_service.py::test_r_rpt_theme_36_hub_flow_state_forwards_a2l_immutably
+FAILED tests/test_report_hub_service.py::test_r_rpt_theme_37_hub_9_reports_check_project_html_regex_and_snapshot
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_38_all_12_reports_theme_print_html5_security_and_widgets
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_39_all_12_reports_canonical_utc_and_ste100_copy
+FAILED tests/test_report_markup_safety.py::test_r_rpt_theme_40_whole_batch_invariants_purity_and_allowlist
+7 failed in 0.27s

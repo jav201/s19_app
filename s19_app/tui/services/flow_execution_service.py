@@ -46,6 +46,7 @@ from ...compare import ComparisonResult, ImageRef, diff_mem_maps
 from ...core import S19File, S19_INTEGRITY_NOTICE_CODES, load_notice_code
 from ...hexfile import HEX_INTEGRITY_NOTICE_CODES, IntelHexFile
 from ...validation.model import ValidationIssue, ValidationSeverity
+from ...version import __version__
 from ..changes import (
     READ_SIZE_CAP_BYTES,
     apply_change_document,
@@ -60,7 +61,7 @@ from ..a2l_parse import parse_a2l_file
 from .a2l_service import enrich_tags_and_render
 from .cdfx_import_service import validate_patch_document_against_a2l
 from .compare_service import SOURCE_EXTERNAL
-from .diff_report_service import generate_diff_report
+from .diff_report_service import generate_diff_report, generate_diff_report_html
 from .markdown_safety import md_code, md_safe
 from .flow_model import (
     A2BBlock,
@@ -78,6 +79,9 @@ from .flow_model import (
     FLOW_STATUS_ISSUES,
     FLOW_STATUS_OK,
     FLOW_STATUS_PAUSED,
+    REPORT_FMT_BOTH,
+    REPORT_FMT_HTML,
+    REPORT_FMT_MD,
     WRITE_FMT_HEX,
     WRITE_FMT_S19,
     BlockResult,
@@ -109,17 +113,35 @@ from .flow_model import (
 )
 from .flow_fused_report_service import (
     build_fused_report_state,
-    write_fused_flow_report,
+    write_fused_flow_report_outputs,
 )
 from .flow_report_service import (
     REPORT_BODY_TIMESTAMP_FORMAT,
     FlowReportState,
+    _disposition_pill,
+    _flow_status_tone,
+    _fmt_hex_bytes,
+    _raw_cell,
+    _redact_absolute_paths,
+    _verdict_pill,
     write_flow_report_outputs,
 )
 from .report_service import (
     REPORTS_DIR_NAME,
     REPORT_TIMESTAMP_FORMAT,
     document_bytes,
+)
+from .report_style import (
+    KpiCard,
+    escape_html,
+    format_report_utc,
+    render_callout,
+    render_footer,
+    render_html_document,
+    render_kpi_strip,
+    render_pill,
+    render_report_header,
+    render_toc,
 )
 from .load_service import build_loaded_hex, build_loaded_s19
 from .variant_execution_service import (
@@ -1213,35 +1235,73 @@ def run_flow(flow: Flow, ctx: FlowContext) -> FlowRunResult:
                     runs=runs,
                     stats=stats,
                 )
+                emit_a2b_html = any(
+                    isinstance(b, ReportBlock)
+                    and b.report_format in (REPORT_FMT_HTML, REPORT_FMT_BOTH)
+                    for b in flow.blocks
+                )
                 report = None
-                try:
-                    # Fixed stem (never flow.name — operator text): the report
-                    # filename stays inside the producer's M-5 scheme.
-                    report = generate_diff_report(
-                        comparison,
-                        mem_map_a=mem_map_a,
-                        mem_map_b=mem_map_b,
-                        project_dir=ctx.project_dir,
-                        filename_stem="flow-a2b",
-                    )
-                except Exception as exc:  # noqa: BLE001 - degrade, never abort
-                    result.block_results.append(
-                        BlockResult(index, kind, BLOCK_STATUS_ERROR,
-                                    "report write failed",
-                                    [f"{type(exc).__name__}: {exc}"])
-                    )
-                else:
-                    if not report.written:
+                with _REPORT_WRITE_LOCK:
+                    try:
+                        # Fixed stem (never flow.name — operator text): the report
+                        # filename stays inside the producer's M-5 scheme.
+                        report = generate_diff_report(
+                            comparison,
+                            mem_map_a=mem_map_a,
+                            mem_map_b=mem_map_b,
+                            project_dir=ctx.project_dir,
+                            filename_stem="flow-a2b",
+                        )
+                    except Exception as exc:  # noqa: BLE001 - degrade, never abort
                         result.block_results.append(
                             BlockResult(index, kind, BLOCK_STATUS_ERROR,
                                         "report write failed",
-                                        list(report.diagnostics))
+                                        [f"{type(exc).__name__}: {exc}"])
                         )
                     else:
-                        result.block_results.append(
-                            BlockResult(index, kind, BLOCK_STATUS_OK,
-                                        f"wrote reports/{report.path.name}")
-                        )
+                        if not report.written:
+                            result.block_results.append(
+                                BlockResult(index, kind, BLOCK_STATUS_ERROR,
+                                            "report write failed",
+                                            list(report.diagnostics))
+                            )
+                        else:
+                            a2b_block_result = BlockResult(
+                                index, kind, BLOCK_STATUS_OK,
+                                f"wrote reports/{report.path.name}",
+                            )
+                            if emit_a2b_html:
+                                try:
+                                    html_report = generate_diff_report_html(
+                                        comparison,
+                                        mem_map_a=mem_map_a,
+                                        mem_map_b=mem_map_b,
+                                        project_dir=ctx.project_dir,
+                                        filename_stem="flow-a2b",
+                                    )
+                                except Exception as exc:  # noqa: BLE001 - degrade non-fatally
+                                    warn_msg = _redact_absolute_paths(
+                                        f"flow-a2b HTML report failed: {type(exc).__name__}: {exc}"
+                                    )
+                                    a2b_block_result.status = BLOCK_STATUS_NOTICES
+                                    a2b_block_result.findings.append(
+                                        Finding(FINDING_WARN, warn_msg)
+                                    )
+                                else:
+                                    if not html_report.written:
+                                        detail = (
+                                            "; ".join(html_report.diagnostics)
+                                            if html_report.diagnostics
+                                            else "write refused"
+                                        )
+                                        warn_msg = _redact_absolute_paths(
+                                            f"flow-a2b HTML report refused: {detail}"
+                                        )
+                                        a2b_block_result.status = BLOCK_STATUS_NOTICES
+                                        a2b_block_result.findings.append(
+                                            Finding(FINDING_WARN, warn_msg)
+                                        )
+                            result.block_results.append(a2b_block_result)
                 result.a2b_records.append(
                     FlowA2BRecord(
                         block_index=index,
@@ -1850,16 +1910,31 @@ def run_flow_over_variants(
     if any(isinstance(block, ReportBlock) for block in flow.blocks) or (
         ctx.auto_report and flow.blocks
     ):
+        report_blocks = [
+            block for block in flow.blocks if isinstance(block, ReportBlock)
+        ]
+        raw_fmt = report_blocks[-1].report_format if report_blocks else REPORT_FMT_MD
+        fused_fmt = (
+            raw_fmt
+            if raw_fmt in (REPORT_FMT_MD, REPORT_FMT_HTML, REPORT_FMT_BOTH)
+            else REPORT_FMT_MD
+        )
         try:
-            fused.report_path = write_fused_flow_report(
-                build_fused_report_state(flow.name, fused, ctx.project_dir),
-                ctx.project_dir,
-            )
+            with _REPORT_WRITE_LOCK:
+                written_fused = write_fused_flow_report_outputs(
+                    build_fused_report_state(flow.name, fused, ctx.project_dir),
+                    ctx.project_dir,
+                    report_format=fused_fmt,
+                )
+            if written_fused:
+                fused.report_path = written_fused[0]
         except Exception as exc:  # noqa: BLE001 - degrade, never lose the run
             # Mirrors run_flow's report handler: a failed write is RECORDED, not
             # swallowed, and never costs the operator the run's results.
             fused.diagnostics.append(
-                f"fused report write failed: {type(exc).__name__}: {exc}"
+                _redact_absolute_paths(
+                    f"fused report write failed: {type(exc).__name__}: {exc}"
+                )
             )
     return fused
 
@@ -2331,20 +2406,42 @@ def run_chain_set(
         for spec in chains:
             record.outcomes.append(_run_one(spec))
 
-    try:
-        with _REPORT_WRITE_LOCK:
-            record.report_path = write_chain_set_report(
+    with _REPORT_WRITE_LOCK:
+        captured_ts = _default_chain_set_now()
+        try:
+            md_paths = write_chain_set_report_outputs(
                 record,
                 set_name,
                 ctx.project_dir,
+                report_format=REPORT_FMT_MD,
+                now_fn=lambda: captured_ts,
                 included_chains=included_chains,
             )
-    except Exception as exc:  # noqa: BLE001 - degrade, never lose the run
-        # Mirrors the fused-report idiom: a failed write is RECORDED, not
-        # swallowed, and never costs the operator the run's results.
-        record.diagnostics.append(
-            f"chain-set report write failed: {type(exc).__name__}: {exc}"
-        )
+            if md_paths:
+                record.report_path = md_paths[0]
+        except Exception as exc:  # noqa: BLE001 - degrade, never lose the run
+            # Mirrors the fused-report idiom: a failed write is RECORDED, not
+            # swallowed, and never costs the operator the run's results.
+            record.diagnostics.append(
+                _redact_absolute_paths(
+                    f"chain-set report write failed: {type(exc).__name__}: {exc}"
+                )
+            )
+        try:
+            write_chain_set_report_outputs(
+                record,
+                set_name,
+                ctx.project_dir,
+                report_format=REPORT_FMT_HTML,
+                now_fn=lambda: captured_ts,
+                included_chains=included_chains,
+            )
+        except Exception as exc:  # noqa: BLE001 - degrade HTML failure non-fatally
+            record.diagnostics.append(
+                _redact_absolute_paths(
+                    f"chain-set HTML report write failed: {type(exc).__name__}: {exc}"
+                )
+            )
     return record
 
 
@@ -2539,23 +2636,369 @@ def compose_chain_set_report(
     return "\n".join(lines)
 
 
-def _chain_set_report_filename(dest_dir: Path, timestamp: datetime) -> str:
+def compose_chain_set_report_html(
+    record: ChainSetRunRecord,
+    set_name: str,
+    generated_at: datetime,
+    *,
+    included_chains: Optional[Sequence[str]] = None,
+) -> str:
+    """Compose a self-contained Calm Dark + print Paper Light Chain-Set HTML report."""
+    if included_chains is None:
+        outcomes = list(record.outcomes)
+    else:
+        allowed = set(included_chains)
+        outcomes = [o for o in record.outcomes if o.chain in allowed]
+
+    raw_set = _raw_cell(set_name, limit=120)
+    utc_str = format_report_utc(generated_at)
+
+    n_ok = sum(1 for o in outcomes if o.status == FLOW_STATUS_OK)
+    n_issues = sum(1 for o in outcomes if o.status == FLOW_STATUS_ISSUES)
+    n_error = sum(1 for o in outcomes if o.status == FLOW_STATUS_ERROR)
+    n_paused = sum(1 for o in outcomes if o.status == FLOW_STATUS_PAUSED)
+    total_refusals = sum(len(o.refusals) for o in outcomes)
+    non_applied_cnt = sum(
+        1
+        for o in outcomes
+        for chg in o.change_records
+        if chg.disposition != DISPOSITION_APPLIED
+    )
+
+    if n_error:
+        stamp_text, stamp_tone = "FAILED", "err"
+    elif n_paused:
+        stamp_text, stamp_tone = "PAUSED", "info"
+    elif n_issues or total_refusals or non_applied_cnt:
+        stamp_text, stamp_tone = "COMPLETED WITH ISSUES", "warn"
+    elif outcomes and n_ok == len(outcomes):
+        stamp_text, stamp_tone = "CLEAN", "ok"
+    elif outcomes:
+        stamp_text, stamp_tone = "COMPLETED WITH ISSUES", "warn"
+    else:
+        stamp_text, stamp_tone = "EMPTY", "neutral"
+
+    has_checks = any(o.check_records for o in outcomes)
+    has_lane_reports = any(o.report_paths for o in outcomes)
+
+    toc_items: List[Tuple[str, str]] = [
+        ("chain-ledger", "Chain ledger"),
+        ("input-provenance", "Input provenance"),
+        ("written-files", "Written files"),
+        ("not-applied", "Not applied"),
+        ("refusals", "Refusals"),
+        ("notices", "Notices"),
+    ]
+    if has_checks:
+        toc_items.append(("check-verdicts", "Check verdicts"))
+    if has_lane_reports:
+        toc_items.append(("lane-reports", "Lane reports"))
+
+    meta_items: List[Tuple[str, str]] = [
+        ("Generated", utc_str),
+        ("Mode", _raw_cell(record.mode, limit=32)),
+        ("Chains", str(len(record.outcomes))),
+    ]
+    if included_chains is not None:
+        meta_items.append(("Included", str(len(outcomes))))
+
+    parts: List[str] = [
+        render_report_header(
+            eyebrow="Chain-Set Execution Report",
+            title=raw_set,
+            meta_items=meta_items,
+            stamp_text=stamp_text,
+            stamp_tone=stamp_tone,
+        ),
+        render_toc(toc_items),
+        render_kpi_strip(
+            [
+                KpiCard(
+                    label="Chains",
+                    value=str(len(outcomes)),
+                    sub=(
+                        f"of {len(record.outcomes)} total"
+                        if included_chains is not None
+                        else f"Mode: {_raw_cell(record.mode, limit=24)}"
+                    ),
+                    tone=stamp_tone,
+                ),
+                KpiCard(
+                    label="Clean",
+                    value=str(n_ok),
+                    sub="No issues",
+                    tone="ok" if n_ok else "neutral",
+                ),
+                KpiCard(
+                    label="Issues",
+                    value=str(n_issues),
+                    sub="With notices",
+                    tone="warn" if n_issues else "neutral",
+                ),
+                KpiCard(
+                    label="Errors",
+                    value=str(n_error),
+                    sub=(
+                        f"{total_refusals} refusal(s)"
+                        if total_refusals
+                        else "No refusals"
+                    ),
+                    tone="err" if (n_error or total_refusals) else "neutral",
+                ),
+            ]
+        ),
+    ]
+
+    # 1. Chain ledger
+    parts.append('<section id="chain-ledger"><h2>Chain ledger</h2>')
+    if not outcomes:
+        parts.append('<p class="muted">No chains included in this report.</p>')
+    else:
+        parts.append(
+            '<div class="table-wrap"><table class="data"><thead>'
+            "<tr><th>#</th><th>Chain</th><th>Template</th><th>Status</th>"
+            "<th>Blocks</th><th>Elapsed</th></tr></thead><tbody>"
+        )
+        for pos, outcome in enumerate(outcomes, start=1):
+            glyph = _CHAIN_STATUS_GLYPH.get(outcome.status, "·")
+            elapsed = outcome.finished_at - outcome.started_at
+            pill = render_pill(
+                _raw_cell(outcome.status, limit=32),
+                _flow_status_tone(outcome.status),
+                glyph=glyph,
+            )
+            parts.append(
+                f"<tr><td>{pos}</td>"
+                f"<td><code>{escape_html(outcome.chain, limit=64)}</code></td>"
+                f"<td>{escape_html(outcome.template, limit=64)}</td>"
+                f"<td>{pill}</td><td>{len(outcome.block_results)}</td>"
+                f'<td class="mono">{elapsed:.3f}s</td></tr>'
+            )
+        parts.append("</tbody></table></div>")
+    parts.append("</section>")
+
+    # 2. Input provenance
+    parts.append('<section id="input-provenance"><h2>Input provenance</h2>')
+    if not any(o.inputs for o in outcomes):
+        parts.append('<p class="muted">No inputs consumed.</p>')
+    else:
+        parts.append("<ul>")
+        for outcome in outcomes:
+            cname = escape_html(outcome.chain, limit=64)
+            for idx, (ref, resolved) in enumerate(outcome.inputs, start=1):
+                safe_ref = escape_html(ref, limit=120)
+                safe_res = escape_html(resolved, limit=240)
+                copy_name = outcome.in_place_inputs.get(idx)
+                rebound_html = ""
+                if copy_name is not None:
+                    safe_copy = escape_html(copy_name, limit=120)
+                    rebound_html = (
+                        f" &middot; read <code>{safe_copy}</code> "
+                        f"in place of <code>{safe_ref}</code>"
+                    )
+                parts.append(
+                    f"<li><strong>Chain {cname}</strong> input {idx}: "
+                    f"<code>{safe_ref}</code> [bound] "
+                    f"path=<code>{safe_res}</code>{rebound_html}</li>"
+                )
+        parts.append("</ul>")
+    parts.append("</section>")
+
+    # 3. Written files
+    parts.append('<section id="written-files"><h2>Written files</h2>')
+    if not outcomes:
+        parts.append('<p class="muted">No written files.</p>')
+    else:
+        parts.append("<ul>")
+        for outcome in outcomes:
+            cname = escape_html(outcome.chain, limit=64)
+            if not outcome.written_paths:
+                parts.append(f"<li><strong>Chain {cname}:</strong> none</li>")
+                continue
+            for wpath in outcome.written_paths:
+                parts.append(
+                    f"<li><strong>Chain {cname}:</strong> "
+                    f"<code>{escape_html(str(wpath), limit=240)}</code></li>"
+                )
+        parts.append("</ul>")
+    parts.append("</section>")
+
+    # 4. Not applied
+    parts.append('<section id="not-applied"><h2>Not applied</h2>')
+    non_applied_rows: List[Tuple[str, FlowChangeRecord]] = [
+        (outcome.chain, chg)
+        for outcome in outcomes
+        for chg in outcome.change_records
+        if chg.disposition != DISPOSITION_APPLIED
+    ]
+    if not non_applied_rows:
+        parts.append('<p class="muted">No non-applied entries.</p>')
+    else:
+        parts.append(
+            render_callout(
+                "Not applied entries",
+                f"<p>{len(non_applied_rows)} patch entry(s) did not apply.</p>",
+                tone="warn",
+            )
+        )
+        parts.append(
+            '<div class="table-wrap"><table class="data"><thead>'
+            "<tr><th>Chain</th><th>Address</th><th>Disposition</th><th>Change document</th></tr>"
+            "</thead><tbody>"
+        )
+        for cname_raw, chg in non_applied_rows:
+            parts.append(
+                f"<tr><td><code>{escape_html(cname_raw, limit=64)}</code></td>"
+                f'<td class="mono">0x{chg.address_start:08X}</td>'
+                f"<td>{_disposition_pill(chg.disposition)}</td>"
+                f"<td><code>{escape_html(chg.change_doc_ref, limit=120)}</code></td></tr>"
+            )
+        parts.append("</tbody></table></div>")
+    parts.append("</section>")
+
+    # 5. Refusals
+    parts.append('<section id="refusals"><h2>Refusals</h2>')
+    if total_refusals == 0:
+        parts.append('<p class="muted">No refusals.</p>')
+    else:
+        ref_items: List[str] = ["<ul>"]
+        for outcome in outcomes:
+            cname = escape_html(outcome.chain, limit=64)
+            for ref in outcome.refusals:
+                redacted = _redact_absolute_paths(ref.message)
+                ref_items.append(
+                    f"<li><strong>Chain {cname}:</strong> "
+                    f"{render_pill(_raw_cell(ref.code, limit=64), 'err')} "
+                    f"{escape_html(redacted, limit=240)}</li>"
+                )
+        ref_items.append("</ul>")
+        parts.append(
+            render_callout(
+                "Patch refusals",
+                f"<p>{total_refusals} refusal(s) blocked changes.</p>" + "".join(ref_items),
+                tone="err",
+            )
+        )
+    parts.append("</section>")
+
+    # 6. Notices
+    parts.append('<section id="notices"><h2>Notices</h2>')
+    notice_rows: List[Tuple[str, BlockResult, Finding]] = [
+        (outcome.chain, br, finding)
+        for outcome in outcomes
+        for br in outcome.block_results
+        for finding in br.findings
+    ]
+    if not notice_rows:
+        parts.append('<p class="muted">No notices.</p>')
+    else:
+        parts.append("<ul>")
+        for cname_raw, br, finding in notice_rows:
+            redacted = _redact_absolute_paths(getattr(finding, "message", finding))
+            parts.append(
+                f"<li><strong>Chain {escape_html(cname_raw, limit=64)}</strong> "
+                f"block {br.index + 1} ({escape_html(br.kind, limit=16)}): "
+                f"{escape_html(redacted, limit=240)}</li>"
+            )
+        parts.append("</ul>")
+    parts.append("</section>")
+
+    # 7. Check verdicts (optional)
+    if has_checks:
+        parts.append('<section id="check-verdicts"><h2>Check verdicts</h2>')
+        for outcome in outcomes:
+            cname = escape_html(outcome.chain, limit=64)
+            for chk in outcome.check_records:
+                parts.append(
+                    f"<p><strong>Chain {cname}</strong> block {chk.block_index + 1} "
+                    f"(<code>{escape_html(chk.check_doc_ref, limit=120)}</code>, "
+                    f"gating={escape_html(chk.gating, limit=24)}): "
+                    f"{chk.passed} PASS, {chk.failed} FAIL, {chk.uncheckable} UNCHECKABLE</p>"
+                )
+                shown_entries = list(chk.entries)[:MAX_CHAIN_SET_CHECK_ENTRIES_PER_BLOCK]
+                if shown_entries:
+                    parts.append(
+                        '<div class="table-wrap"><table class="data"><thead>'
+                        "<tr><th>Address</th><th>Symbol</th><th>Expected</th>"
+                        "<th>Actual</th><th>Verdict</th></tr></thead><tbody>"
+                    )
+                    for entry in shown_entries:
+                        sym = (
+                            escape_html(entry.linkage_symbol, limit=80)
+                            if entry.linkage_symbol
+                            else "-"
+                        )
+                        exp_hex = _fmt_hex_bytes(entry.expected_bytes)
+                        act_hex = (
+                            _fmt_hex_bytes(entry.actual_bytes)
+                            if entry.actual_bytes is not None
+                            else "absent"
+                        )
+                        parts.append(
+                            f'<tr><td class="mono">0x{entry.address_start:08X}</td>'
+                            f"<td>{sym}</td>"
+                            f'<td class="mono">{escape_html(exp_hex, limit=160)}</td>'
+                            f'<td class="mono">{escape_html(act_hex, limit=160)}</td>'
+                            f"<td>{_verdict_pill(entry.result)}</td></tr>"
+                        )
+                    parts.append("</tbody></table></div>")
+                omitted_n = len(chk.entries) - len(shown_entries)
+                if omitted_n > 0:
+                    parts.append(
+                        f'<p class="muted">{omitted_n} additional check entries omitted '
+                        f"(cap {MAX_CHAIN_SET_CHECK_ENTRIES_PER_BLOCK}).</p>"
+                    )
+        parts.append("</section>")
+
+    # 8. Lane reports (optional)
+    if has_lane_reports:
+        parts.append('<section id="lane-reports"><h2>Lane reports</h2><ul>')
+        for outcome in outcomes:
+            cname = escape_html(outcome.chain, limit=64)
+            for rpath in outcome.report_paths:
+                parts.append(
+                    f"<li><strong>Chain {cname}:</strong> "
+                    f"<code>reports/{escape_html(rpath.name, limit=160)}</code></li>"
+                )
+        parts.append("</ul></section>")
+
+    parts.append(
+        render_footer(
+            [
+                f"Tool version: {__version__}",
+                utc_str,
+                "Generated by s19_app Flow Execution (chain-set run)",
+            ]
+        )
+    )
+    return render_html_document(
+        title=f"Chain-set report — {raw_set}",
+        body_html="\n".join(parts),
+        compact_css=False,
+    )
+
+
+def _chain_set_report_filename(
+    dest_dir: Path,
+    timestamp: datetime,
+    ext: str = ".md",
+) -> str:
     """Build the chain-set report filename — the M-5 idiom with its own stem.
 
-    ``<ts>-chain-set-report.md``, then ``<ts>-01-chain-set-report.md`` ..
-    ``<ts>-99-`` on a same-second collision (the ``_diff_report_filename``
-    pattern applied unchanged) — never a silent overwrite.
+    ``<ts>-chain-set-report<ext>``, then ``<ts>-01-chain-set-report<ext>`` ..
+    ``<ts>-99-`` on a same-second collision — using ``os.path.lexists`` so
+    existing files and dangling symlinks are never overwritten or followed.
     """
     base = timestamp.strftime(REPORT_TIMESTAMP_FORMAT)
-    candidate = f"{base}-{CHAIN_SET_REPORT_STEM}.md"
-    if not (dest_dir / candidate).exists():
+    candidate = f"{base}-{CHAIN_SET_REPORT_STEM}{ext}"
+    if not os.path.lexists(dest_dir / candidate):
         return candidate
     for counter in range(1, 100):
-        candidate = f"{base}-{counter:02d}-{CHAIN_SET_REPORT_STEM}.md"
-        if not (dest_dir / candidate).exists():
+        candidate = f"{base}-{counter:02d}-{CHAIN_SET_REPORT_STEM}{ext}"
+        if not os.path.lexists(dest_dir / candidate):
             return candidate
     raise FileExistsError(
-        f"100 chain-set reports already exist for second {base} - refusing "
+        f"100 chain-set reports ({ext}) already exist for second {base} - refusing "
         "to overwrite an existing report"
     )
 
@@ -2565,22 +3008,30 @@ def _default_chain_set_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def write_chain_set_report(
+def write_chain_set_report_outputs(
     record: ChainSetRunRecord,
     set_name: str,
     project_dir: Path,
-    now_fn=None,
+    report_format: str = REPORT_FMT_BOTH,
+    now_fn: Optional[Callable[[], datetime]] = None,
     *,
     included_chains: Optional[Sequence[str]] = None,
-) -> Path:
-    """Compose and write the chain-set report under ``<project>/reports/``."""
+) -> Tuple[Path, ...]:
+    """Compose and write Markdown and/or HTML chain-set reports in binary mode."""
+    fmt = (
+        report_format
+        if report_format in (REPORT_FMT_MD, REPORT_FMT_HTML, REPORT_FMT_BOTH)
+        else REPORT_FMT_MD
+    )
     clock = now_fn if now_fn is not None else _default_chain_set_now
     generated_at = clock()
     reports_dir = Path(project_dir) / REPORTS_DIR_NAME
     reports_dir.mkdir(parents=True, exist_ok=True)
-    target = reports_dir / _chain_set_report_filename(reports_dir, generated_at)
-    target.write_bytes(
-        document_bytes(
+
+    md_bytes: Optional[bytes] = None
+    html_bytes: Optional[bytes] = None
+    if fmt in (REPORT_FMT_MD, REPORT_FMT_BOTH):
+        md_bytes = document_bytes(
             compose_chain_set_report(
                 record,
                 set_name,
@@ -2588,5 +3039,46 @@ def write_chain_set_report(
                 included_chains=included_chains,
             )
         )
-    )
-    return target
+    if fmt in (REPORT_FMT_HTML, REPORT_FMT_BOTH):
+        html_bytes = document_bytes(
+            compose_chain_set_report_html(
+                record,
+                set_name,
+                generated_at,
+                included_chains=included_chains,
+            )
+        )
+
+    written: List[Path] = []
+    if md_bytes is not None:
+        md_target = reports_dir / _chain_set_report_filename(
+            reports_dir, generated_at, ext=".md"
+        )
+        md_target.write_bytes(md_bytes)
+        written.append(md_target)
+    if html_bytes is not None:
+        html_target = reports_dir / _chain_set_report_filename(
+            reports_dir, generated_at, ext=".html"
+        )
+        html_target.write_bytes(html_bytes)
+        written.append(html_target)
+    return tuple(written)
+
+
+def write_chain_set_report(
+    record: ChainSetRunRecord,
+    set_name: str,
+    project_dir: Path,
+    now_fn: Optional[Callable[[], datetime]] = None,
+    *,
+    included_chains: Optional[Sequence[str]] = None,
+) -> Path:
+    """Compose and write the Markdown chain-set report under ``<project>/reports/``."""
+    return write_chain_set_report_outputs(
+        record,
+        set_name,
+        project_dir,
+        report_format=REPORT_FMT_MD,
+        now_fn=now_fn,
+        included_chains=included_chains,
+    )[0]

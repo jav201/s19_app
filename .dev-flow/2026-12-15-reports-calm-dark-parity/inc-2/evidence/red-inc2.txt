@@ -1,0 +1,47 @@
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+_________ test_r_rpt_theme_12_diff_html_calm_dark_toc_kpi_svg_and_sf6 __________
+tests/test_diff_report_service.py:2729: in test_r_rpt_theme_12_diff_html_calm_dark_toc_kpi_svg_and_sf6
+    assert "#0a0e1b" in html_text
+E   assert '#0a0e1b' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Diff report</title>\n<style>body{font-famil...yle="background:#ffd54d;color:#000;font-weight:bold">.</span>            |</pre></td>\n</tr></table>\n</body>\n</html>'
+__________ test_r_rpt_theme_13_rose_teal_hex_panes_and_multiline_pre ___________
+tests/test_diff_report_service.py:2775: in test_r_rpt_theme_13_rose_teal_hex_panes_and_multiline_pre
+    row_a = drs._html_hex_row({0x100: ord("<")}, {0x100: ord(">")}, 0x100, diff_class="bogus")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _html_hex_row() got an unexpected keyword argument 'diff_class'
+___________ test_r_rpt_theme_14_a2l_breakdown_same_base_signed_delta ___________
+tests/test_diff_report_service.py:2827: in test_r_rpt_theme_14_a2l_breakdown_same_base_signed_delta
+    assert "<th>Delta</th>" in out
+E   AssertionError: assert '<th>Delta</th>' in '<h2>A2L &amp; multi-base run breakdown</h2>\n<table>\n<tr><th>#</th><th>Range</th><th>Kind</th><th>Symbol</th><th>A2L...1D (1 B)</td><td>changed</td><td>P_RAW1</td><td>-</td><td>Hex: 0A; Dec: 10</td><td>Hex: 04; Dec: 4</td></tr>\n</table>'
+______________ test_r_rpt_theme_18_canonical_utc_and_ste100_copy _______________
+tests/test_diff_report_service.py:2862: in test_r_rpt_theme_18_canonical_utc_and_ste100_copy
+    assert "2026-06-11 12:00:00 UTC" in diff_html
+E   assert '2026-06-11 12:00:00 UTC' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Diff report</title>\n<style>body{font-famil...yle="background:#ffd54d;color:#000;font-weight:bold">.</span>            |</pre></td>\n</tr></table>\n</body>\n</html>'
+_________ test_r_rpt_theme_19_retired_solarized_and_github_dark_hexes __________
+tests/test_diff_report_service.py:2894: in test_r_rpt_theme_19_retired_solarized_and_github_dark_hexes
+    assert lit not in tpj._EXCLUDED_LITERALS, f"retired hex {lit} still in _EXCLUDED_LITERALS"
+E   AssertionError: retired hex #b58900 still in _EXCLUDED_LITERALS
+E   assert '#b58900' not in {'#b58900': 'diff_report_service HTML export — browser surface, not the TUI', '#dc322f': 'diff_report_service HTML exp...export — browser surface, not the TUI', '#ffd54d': 'diff_report_service HTML changed-byte span — browser surface', ...}
+E    +  where {'#b58900': 'diff_report_service HTML export — browser surface, not the TUI', '#dc322f': 'diff_report_service HTML exp...export — browser surface, not the TUI', '#ffd54d': 'diff_report_service HTML changed-byte span — browser surface', ...} = <module 'tests.test_tui_patch_json' from '~/Github/_parallel/s19-reports-calm-dark/tests/test_tui_patch_json.py'>._EXCLUDED_LITERALS
+______________ test_r_rpt_theme_15_before_after_forwards_a2l_data ______________
+tests/test_before_after_report.py:1835: in test_r_rpt_theme_15_before_after_forwards_a2l_data
+    assert "## A2L & multi-base run breakdown" in md_with
+E   AssertionError: assert '## A2L & multi-base run breakdown' in '# Before/after report\n\n- Generated (UTC): 2026-07-02T10:00:00+00:00\n- Tool version: 1.0.0\n- Image A: orig\\.s19 [...            |................|\n0x00000100  AA BB 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|\n```\n'
+_________ test_r_rpt_theme_16_check_html_calm_dark_kpi_svg_and_safety __________
+tests/test_batch_e_inc4_check_reports.py:488: in test_r_rpt_theme_16_check_html_calm_dark_kpi_svg_and_safety
+    assert "#0a0e1b" in html_text
+E   assert '#0a0e1b' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Check report — audit.chk.json</title>\n<sty... <code>2</code> | Physical <code>SPORT</code> | UTF-8 <code>&quot;·&quot;</code></li>\n</ul></div>\n</body>\n</html>\n'
+_________ test_r_rpt_theme_17_check_html_filter_and_details_disclosure _________
+tests/test_batch_e_inc4_check_reports.py:531: in test_r_rpt_theme_17_check_html_filter_and_details_disclosure
+    assert 'class="filter-group"' in html_text
+E   assert 'class="filter-group"' in '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Check report — check spec</title>\n<style>\... <code>2</code> | Physical <code>SPORT</code> | UTF-8 <code>&quot;·&quot;</code></li>\n</ul></div>\n</body>\n</html>\n'
+=========================== short test summary info ============================
+FAILED tests/test_diff_report_service.py::test_r_rpt_theme_12_diff_html_calm_dark_toc_kpi_svg_and_sf6
+FAILED tests/test_diff_report_service.py::test_r_rpt_theme_13_rose_teal_hex_panes_and_multiline_pre
+FAILED tests/test_diff_report_service.py::test_r_rpt_theme_14_a2l_breakdown_same_base_signed_delta
+FAILED tests/test_diff_report_service.py::test_r_rpt_theme_18_canonical_utc_and_ste100_copy
+FAILED tests/test_diff_report_service.py::test_r_rpt_theme_19_retired_solarized_and_github_dark_hexes
+FAILED tests/test_before_after_report.py::test_r_rpt_theme_15_before_after_forwards_a2l_data
+FAILED tests/test_batch_e_inc4_check_reports.py::test_r_rpt_theme_16_check_html_calm_dark_kpi_svg_and_safety
+FAILED tests/test_batch_e_inc4_check_reports.py::test_r_rpt_theme_17_check_html_filter_and_details_disclosure
+8 failed, 111 deselected in 0.25s

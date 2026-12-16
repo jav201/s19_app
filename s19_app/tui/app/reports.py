@@ -1821,6 +1821,23 @@ class ReportsMixin:
         scan_dir = self._resolve_reports_hub_scan_dir(dest_input, project_dir)
         recent_reports = collect_recent_reports(scan_dir)
 
+        check_run_result = None
+        check_document = None
+        check_spec_name = ""
+        if change_service is not None:
+            is_current_fn = getattr(change_service, "check_run_is_current", None)
+            if callable(is_current_fn) and is_current_fn():
+                check_run_result = getattr(change_service, "last_check_result", None)
+                check_document = getattr(change_service, "document", None)
+                src_path = getattr(check_document, "source_path", None) or getattr(
+                    check_run_result, "source_path", None
+                )
+                if src_path is not None:
+                    check_spec_name = Path(src_path).name
+
+        current_a2l_path = getattr(self, "current_a2l_path", None)
+        a2l_name = Path(current_a2l_path).name if current_a2l_path is not None else ""
+
         return ReportSessionSnapshot(
             project_dir=project_dir,
             workarea=getattr(self, "workarea", None),
@@ -1846,12 +1863,16 @@ class ReportsMixin:
             flow_run_result=getattr(self, "_last_flow_run", None),
             flow_run_name=flow_run_name,
             recent_reports=recent_reports,
+            check_run_result=check_run_result,
+            check_document=check_document,
+            check_spec_name=check_spec_name,
+            a2l_name=a2l_name,
         )
 
     def _refresh_reports_hub(self, *, dest_input: Optional[str] = None) -> None:
         """
         Summary:
-            Rebuild the 7-entry live report catalog and recent-reports list and
+            Rebuild the 9-entry live report catalog and recent-reports list and
             render them into ``#report_hub_panel`` (``R-RPT-HUB.8``,
             ``R-RPT-HUB.9``).
 

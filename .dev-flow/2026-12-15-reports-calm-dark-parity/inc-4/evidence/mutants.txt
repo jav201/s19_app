@@ -1,0 +1,57 @@
+mutant-run: 19 mutant(s)
+R-RPT-THEME.27/1: KILLED
+    1 failed in 0.02s
+
+R-RPT-THEME.27/2: KILLED
+    1 failed in 0.03s
+
+R-RPT-THEME.28/1: KILLED
+    1 failed in 0.02s
+
+R-RPT-THEME.28/2: KILLED
+    1 failed in 0.02s
+
+R-RPT-THEME.28/3: KILLED
+    1 failed in 0.02s
+
+R-RPT-THEME.29/1: KILLED
+    1 failed in 0.04s
+
+R-RPT-THEME.29/2: KILLED
+    1 failed in 0.04s
+
+R-RPT-THEME.29/3: KILLED
+    1 failed in 0.04s
+
+R-RPT-THEME.29/4: KILLED
+    1 failed in 0.04s
+
+R-RPT-THEME.30/1: KILLED
+    1 failed in 0.05s
+
+R-RPT-THEME.30/2: KILLED
+    1 failed in 0.05s
+
+R-RPT-THEME.31/1: KILLED
+    1 failed in 0.03s
+
+R-RPT-THEME.31/2: KILLED
+    1 failed in 0.03s
+
+R-RPT-THEME.31/3: KILLED
+    1 failed in 0.03s
+
+R-RPT-THEME.31/4: KILLED
+    1 failed in 0.03s
+
+R-RPT-THEME.31/5: KILLED
+    1 failed in 0.03s
+
+R-RPT-THEME.31/6: KILLED
+    1 failed in 0.03s
+
+R-RPT-THEME.32: KILLED
+    1 failed in 0.03s
+
+R-RPT-THEME.33: KILLED
+    1 failed in 0.03s

@@ -657,3 +657,944 @@ def test_bytes_render_without_reopening_the_grammar() -> None:
     assert live_tokens(VIEWER, f"- {md_safe(b'a`b', limit=240)}") == {
         "bullet_list_open", "bullet_list_close", "list_item_open", "list_item_close",
     }
+
+
+# --------------------------------------------------------------------------- #
+# Shared HTML report style system — R-RPT-THEME.1 .. R-RPT-THEME.11
+# --------------------------------------------------------------------------- #
+
+
+def test_r_rpt_theme_1_pure_stdlib_leaf_no_logging_or_tui() -> None:
+    """R-RPT-THEME.1: report_style.py imports only stdlib modules excluding logging."""
+    import ast
+    import pathlib
+    import sys
+
+    src_path = (
+        pathlib.Path(__file__).resolve().parents[1]
+        / "s19_app"
+        / "tui"
+        / "services"
+        / "report_style.py"
+    )
+    assert src_path.is_file(), "report_style.py must exist"
+    tree = ast.parse(src_path.read_text(encoding="utf-8"), filename=str(src_path))
+    allowed = set(sys.stdlib_module_names) - {"logging"}
+    imported_roots: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[0]
+                imported_roots.add(root)
+                assert root in allowed, f"forbidden import in report_style.py: {alias.name}"
+        elif isinstance(node, ast.ImportFrom):
+            assert node.level == 0, f"relative import forbidden in report_style.py (level={node.level})"
+            assert node.module, "empty ImportFrom module forbidden"
+            root = node.module.split(".")[0]
+            imported_roots.add(root)
+            assert root in allowed, f"forbidden from-import in report_style.py: {node.module}"
+    for forbidden in ("logging", "textual", "rich", "s19_app"):
+        assert forbidden not in imported_roots
+
+
+def test_r_rpt_theme_2_calm_dark_screen_and_print_paper_light() -> None:
+    """R-RPT-THEME.2: default HTML emits Calm Dark screen + Paper Light print CSS."""
+    import re
+    from s19_app.tui.services import report_style as rs
+
+    doc = rs.render_html_document(title="A2B Report", body_html="<p>Ready.</p>")
+    assert doc.startswith("<!DOCTYPE html>")
+    assert "<script" not in doc.lower()
+    assert "http://" not in doc.lower()
+    assert "https://" not in doc.lower()
+    assert "xmlns=" not in doc.lower()
+    assert re.search(r"\bon[a-z]+\s*=", doc, re.I) is None
+
+    style = doc.split("<style>", 1)[1].split("</style>", 1)[0]
+    screen_css, print_css = style.split("@media print", 1)
+    for token in ("#0a0e1b", "#0f1525", "#e9e9e9", "#91abec", "color-scheme: dark"):
+        assert token in screen_css, f"missing Calm Dark token {token} in screen CSS"
+    for ptoken in (
+        "color-scheme: light",
+        "#ffffff",
+        "#0f172a",
+        "#0f766e",
+        "#b45309",
+        "#b91c1c",
+        "#1d4ed8",
+        "print-color-adjust: exact",
+    ):
+        assert ptoken in print_css, f"missing Paper Light print token {ptoken}"
+
+
+def test_r_rpt_theme_3_light_default_screen_paper_light() -> None:
+    """R-RPT-THEME.3: light_default=True emits Paper Light root tokens outside @media print."""
+    from s19_app.tui.services import report_style as rs
+
+    dark_doc = rs.render_html_document(title="Dark", body_html="<p>Dark.</p>", light_default=False)
+    light_doc = rs.render_html_document(title="Light", body_html="<p>Light.</p>", light_default=True)
+    assert "<script" not in light_doc.lower()
+
+    dark_screen = dark_doc.split("<style>", 1)[1].split("@media print", 1)[0]
+    light_screen, light_print = light_doc.split("<style>", 1)[1].split("@media print", 1)
+
+    assert "color-scheme: light" not in dark_screen
+    assert "color-scheme: light" in light_screen
+    assert "--bg: #ffffff" in light_screen
+    assert "--text: #0f172a" in light_screen
+    for hue in ("#0f766e", "#b45309", "#b91c1c", "#1d4ed8"):
+        assert hue in light_screen
+    # Light root block must cascade AFTER Calm Dark :root tokens
+    assert light_screen.index("--bg: #0a0e1b") < light_screen.index("--bg: #ffffff")
+    assert "print-color-adjust: exact" in light_print
+
+    # F-13: light_default=True + compact_css=True overrides compact short tokens & stays <= 4096 B
+    cl_doc = rs.render_html_document(
+        title="CompactLight", body_html="<p>Ok.</p>", light_default=True, compact_css=True
+    )
+    cl_style = cl_doc.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert len(cl_style.encode("utf-8")) <= 4096
+    cl_screen = cl_style.split("@media print", 1)[0]
+    assert "--tx:#0f172a" in cl_screen
+    assert "--sf:#ffffff" in cl_screen
+    assert "--bg: #ffffff" in cl_screen
+
+
+def test_r_rpt_theme_4_canonical_utc_timestamp() -> None:
+    """R-RPT-THEME.4: format_report_utc normalizes aware, naive, and None timestamps."""
+    import re
+    from datetime import datetime, timedelta, timezone, tzinfo
+    from s19_app.tui.services import report_style as rs
+
+    class _NullOffsetTZ(tzinfo):
+        def utcoffset(self, dt):
+            return None
+        def dst(self, dt):
+            return None
+        def tzname(self, dt):
+            return None
+
+    assert rs.REPORT_BODY_UTC_FORMAT == "%Y-%m-%d %H:%M:%S UTC"
+    aware_neg = datetime(2026, 12, 15, 6, 42, 8, tzinfo=timezone(timedelta(hours=-5)))
+    assert rs.format_report_utc(aware_neg) == "2026-12-15 11:42:08 UTC"
+    aware_utc = datetime(2026, 12, 15, 11, 42, 8, tzinfo=timezone.utc)
+    assert rs.format_report_utc(aware_utc) == "2026-12-15 11:42:08 UTC"
+    naive = datetime(2026, 12, 15, 11, 42, 8)
+    assert rs.format_report_utc(naive) == "2026-12-15 11:42:08 UTC"
+    null_tz = datetime(2026, 12, 15, 11, 42, 8, tzinfo=_NullOffsetTZ())
+    assert rs.format_report_utc(null_tz) == "2026-12-15 11:42:08 UTC"
+    before = datetime.now(timezone.utc) - timedelta(seconds=2)
+    now_str = rs.format_report_utc(None)
+    after = datetime.now(timezone.utc) + timedelta(seconds=2)
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC", now_str)
+    parsed = datetime.strptime(now_str, rs.REPORT_BODY_UTC_FORMAT).replace(tzinfo=timezone.utc)
+    assert before <= parsed <= after
+
+
+def test_r_rpt_theme_5_escape_html_and_limits() -> None:
+    """R-RPT-THEME.5: escape_html scrubs XSS, control/surrogate categories, and limits."""
+    from s19_app.tui.services import report_style as rs
+
+    assert rs.escape_html(None) == ""
+    assert rs.escape_html("<script>alert('x')</script>") == (
+        "&lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;"
+    )
+    assert rs.escape_html('a"b&c') == "a&quot;b&amp;c"
+    assert rs.escape_html("a\r\nb\tc") == "a  b c"
+    # Dropped categories Cc, Cf (RLO), Cs (lone surrogate), Zl, Zp -> U+FFFD
+    scrubbed = rs.escape_html("x\x00\u202e\ud800\u2028\u2029y")
+    assert scrubbed == "x\ufffd\ufffd\ufffd\ufffd\ufffdy"
+    # preserve_newlines keeps \n and \t while still replacing other Cc like \x07
+    multi = rs.escape_html("line1\r\n\tline2\x07end", preserve_newlines=True)
+    assert multi == "line1\n\tline2\ufffdend"
+    # Limits: positive truncates to limit + "...", non-positive returns ""
+    assert rs.escape_html("abcdef", limit=3) == "abc..."
+    assert rs.escape_html("abc", limit=3) == "abc"
+    assert rs.escape_html("abc", limit=0) == ""
+    assert rs.escape_html("abc", limit=-5) == ""
+    # Huge input with small limit remains bounded and fast
+    huge = ("a" * 200_000) + "<script>"
+    assert rs.escape_html(huge, limit=10) == ("a" * 10) + "..."
+
+
+def test_r_rpt_theme_5_sanitize_extra_css_blocks_breakout_and_urls() -> None:
+    """R-RPT-THEME.5: sanitize_extra_css neutralizes nested style breakouts and external CSS."""
+    from s19_app.tui.services import report_style as rs
+
+    hostile = (
+        "</st</styleyle><script>alert(1)</script>\n"
+        "</STYLE\t><img src=x onerror=1>\n"
+        "@import url(https://evil.test/a.css);\n"
+        "@\\69 mport 'https:\\2f\\2f evil.test/esc.css';\n"
+        "body { background: \\75 rl('file:///etc/passwd'); width: expr\\65 ssion(alert(1)); }\n"
+        ".d { background: url(data:text/css,evil); }\n"
+        ".x { content: '//evil.test/c'; }\n"
+        "/* a *//* b */ .ok-parent > .ok-child { color: var(--ok); }\n"
+        ".ctrl { content: 'x\x00\u202e\ud800y'; }\n"
+    )
+    safe = rs.sanitize_extra_css(hostile)
+    low = safe.lower()
+    assert "</style" not in low
+    assert "<script" not in low
+    assert "<" not in safe
+    assert "@import" not in low
+    assert "@\\69" not in low
+    assert "url(" not in low
+    assert "\\75" not in low
+    assert "expression(" not in low
+    assert "expr\\65" not in low
+    assert "http://" not in low
+    assert "https://" not in low
+    assert "\\2f\\2f" not in low
+    assert "file://" not in low
+    assert "data:" not in low
+    assert "//evil" not in low
+    import re
+    assert re.search(r"(?<!\*)//(?!\*)", low) is None
+    # Adjacent comments & valid child combinator survive; UTF-8 encoding succeeds
+    assert "/* a *//* b */" in safe
+    assert ".ok-parent > .ok-child" in safe
+    assert "\ufffd\ufffd\ufffd" in safe
+    safe.encode("utf-8")
+
+    doc = rs.render_html_document(title="T", body_html="<p>Ok.</p>", extra_css=hostile)
+    doc.encode("utf-8")
+    assert doc.lower().count("</style>") == 1
+    assert "<script" not in doc.lower()
+    assert "http://" not in doc.lower()
+    assert "https://" not in doc.lower()
+
+
+def test_r_rpt_theme_6_chrome_builders_escape_and_normalize() -> None:
+    """R-RPT-THEME.6: header, TOC, KPI, pill, callout, and footer escape and validate."""
+    from s19_app.tui.services import report_style as rs
+
+    hdr = rs.render_report_header(
+        eyebrow="<eb>",
+        title="Title & <script>",
+        meta_items=[("File", 'a"b<c>')],
+        stamp_text="OK <1>",
+        stamp_tone='err" onclick="alert(1)',
+    )
+    assert "&lt;eb&gt;" in hdr
+    assert "Title &amp; &lt;script&gt;" in hdr
+    assert "a&quot;b&lt;c&gt;" in hdr
+    assert "stamp-neutral" in hdr
+    assert "onclick" not in hdr
+
+    hdr_plain = rs.render_report_header(eyebrow="EB", title="Plain")
+    assert "header-meta" not in hdr_plain
+    assert "status-stamp" not in hdr_plain
+
+    assert rs.render_toc([]) == ""
+    toc_def = rs.render_toc([("!!!", "BlankSlug")])
+    assert '<span class="toc-label">Sections</span>' in toc_def
+    assert 'href="#sec-item"' in toc_def
+    toc = rs.render_toc(
+        [("runs", "Diff Runs"), ("javascript:alert(1)", "<b>Bad</b>"), ("123", "Num")],
+        label="Jump <here>",
+    )
+    assert 'href="#runs"' in toc
+    assert 'href="#sec-javascript-alert-1"' in toc
+    assert 'href="#sec-123"' in toc
+    assert "&lt;b&gt;Bad&lt;/b&gt;" in toc
+    assert "Jump &lt;here&gt;" in toc
+
+    assert rs.render_kpi_strip([]) == ""
+    kpi = rs.render_kpi_strip([
+        rs.KpiCard("Changed", "25 B", "5 runs", "warn"),
+        rs.KpiCard("<Bad>", "1", "", "bogus-tone"),
+    ])
+    assert "kpi-warn" in kpi
+    assert "kpi-neutral" in kpi
+    assert "&lt;Bad&gt;" in kpi
+
+    assert rs.render_pill("PASS", "ok", glyph="✓") == '<span class="pill pill-ok">✓ PASS</span>'
+    assert rs.render_pill("MAP", "kind") == '<span class="pill pill-kind">MAP</span>'
+    bad_pill = rs.render_pill("<b>X</b>", "not-a-tone", glyph="<")
+    assert "pill-neutral" in bad_pill
+    assert "&lt;b&gt;X&lt;/b&gt;" in bad_pill
+
+    co = rs.render_callout("Refusals <1>", "<p>None.</p>", tone="not-valid")
+    assert "callout-info" in co
+    assert "Refusals &lt;1&gt;" in co
+
+    assert rs.render_footer([]) == ""
+    assert rs.render_footer(["", ""]) == ""
+    ft = rs.render_footer(["s19_app", "", "2026-12-15 11:42:08 UTC", "<end>"])
+    assert "<footer class=\"report-footer\">" in ft
+    assert ft.count("<span>") == 3
+    assert "&lt;end&gt;" in ft
+
+
+def test_r_rpt_theme_7_stacked_bar_svg_and_edge_cases() -> None:
+    """R-RPT-THEME.7: stacked SVG bar escapes labels, whitelists classes, handles 0/NaN."""
+    from s19_app.tui.services import report_style as rs
+
+    html_bar = rs.render_stacked_bar_svg(
+        [
+            rs.BarSegment("A2L", 24, "svg-a2l"),
+            rs.BarSegment("MAC", 6, "svg-mac"),
+            rs.BarSegment("<Bad>", 0, 'svg-ok" onload="alert(1)'),
+        ],
+        total_label="30 B <all>",
+        aria_label="Coverage <bar>",
+    )
+    assert "<svg " in html_bar
+    assert "xmlns=" not in html_bar.lower()
+    assert "onload" not in html_bar.lower()
+    assert 'class="svg-a2l" x="0.00" y="0" width="480.00"' in html_bar
+    assert 'class="svg-mac" x="480.00" y="0" width="120.00"' in html_bar
+    assert 'class="svg-muted-bar"' in html_bar
+    assert "A2L: 24 (80.0%)" in html_bar
+    assert "MAC: 6 (20.0%)" in html_bar
+    assert "&lt;Bad&gt;" in html_bar
+    assert "30 B &lt;all&gt;" in html_bar
+    assert "Coverage &lt;bar&gt;" in html_bar
+
+    zero_bar = rs.render_stacked_bar_svg(
+        [
+            rs.BarSegment("Empty", 0, "svg-ok"),
+            rs.BarSegment("Neg", -10, "svg-err"),
+            rs.BarSegment("Nan", float("nan"), "svg-warn"),  # type: ignore[arg-type]
+            rs.BarSegment("Inf", float("inf"), "svg-info"),  # type: ignore[arg-type]
+            rs.BarSegment("Bool", True, "svg-ok"),  # type: ignore[arg-type]
+        ],
+        total_label="0 B",
+    )
+    assert 'aria-label="Breakdown"' in zero_bar
+    assert "svg-track" in zero_bar
+    assert "NaN" not in zero_bar
+    # Huge integer count (F-17) must not raise OverflowError
+    huge_bar = rs.render_stacked_bar_svg([rs.BarSegment("Huge", 10**400, "svg-ok")])
+    assert 'class="svg-ok"' in huge_bar
+
+
+def test_r_rpt_theme_7_limit_gauge_svg_overflow_and_edges() -> None:
+    """R-RPT-THEME.7: limit gauge shows overflow cues, single-value mode, and guards huge/NaN."""
+    from s19_app.tui.services import report_style as rs
+
+    over_hi = rs.render_limit_gauge_svg(
+        lo=0.0, hi=100.0, val_a=40.0, val_b=120.0, unit="Nm<x>", symbol="T_ENG<1>"
+    )
+    assert 'aria-label="Limit gauge for T_ENG&lt;1&gt;"' in over_hi
+    assert "<title>T_ENG&lt;1&gt; (Nm&lt;x&gt;)</title>" in over_hi
+    assert 'class="svg-span"' in over_hi
+    assert '<circle class="svg-dot-err"' in over_hi
+    assert '<circle class="svg-dot-ok"' not in over_hi
+    assert "&gt;" in over_hi
+    assert "xmlns=" not in over_hi.lower()
+    assert "NaN" not in over_hi
+
+    over_lo = rs.render_limit_gauge_svg(
+        lo=0.0, hi=100.0, val_a=None, val_b=-10.0, ext_lo=-20.0, ext_hi=120.0, symbol="P_MIN"
+    )
+    assert '<circle class="svg-dot-err"' in over_lo
+    assert "&lt;" in over_lo
+    assert "svg-rail-ext" in over_lo
+
+    in_range_single = rs.render_limit_gauge_svg(
+        lo=0.0, hi=100.0, val_a=None, val_b=50.0, symbol=""
+    )
+    assert 'aria-label="Limit gauge for parameter"' in in_range_single
+    assert "svg-dot-ok" in in_range_single
+    assert "svg-span" not in in_range_single
+
+    only_a = rs.render_limit_gauge_svg(lo=0.0, hi=100.0, val_a=25.0, val_b=None, symbol="ONLY_A")
+    assert "svg-dot-a" in only_a
+    assert "svg-dot-ok" not in only_a
+
+    # Huge finite span where hi - lo overflows float64, plus extreme overflow vs tiny span (F-16)
+    huge = rs.render_limit_gauge_svg(
+        lo=-1e308, hi=1e308, val_a=0.0, val_b=1e308, symbol="F64_SPAN"
+    )
+    assert "<svg " in huge
+    assert "NaN" not in huge
+    assert "inf" not in huge.lower()
+
+    extreme_hi = rs.render_limit_gauge_svg(
+        lo=0.0, hi=1e-100, val_a=0.0, val_b=1e300, symbol="EXTREME"
+    )
+    assert 'cx="168.9"' in extreme_hi
+    extreme_lo = rs.render_limit_gauge_svg(
+        lo=0.0, hi=1e-100, val_a=0.0, val_b=-1e300, symbol="EXTREME"
+    )
+    assert 'cx="11.1"' in extreme_lo
+
+    # Equal / inverted / non-finite limits or both values missing -> neutral span
+    for bad in (
+        rs.render_limit_gauge_svg(lo=10.0, hi=10.0, val_a=10.0, val_b=10.0),
+        rs.render_limit_gauge_svg(lo=20.0, hi=10.0, val_a=15.0, val_b=15.0),
+        rs.render_limit_gauge_svg(lo=float("nan"), hi=100.0, val_a=1.0, val_b=2.0),
+        rs.render_limit_gauge_svg(lo=0.0, hi=float("inf"), val_a=1.0, val_b=2.0),
+        rs.render_limit_gauge_svg(lo=0.0, hi=100.0, val_a=None, val_b=float("nan")),
+        rs.render_limit_gauge_svg(lo=None, hi=None, val_a=1.0, val_b=2.0),
+    ):
+        assert "<svg" not in bad
+        assert "NaN" not in bad
+
+
+def test_r_rpt_theme_8_diverging_heatmap_and_edge_cases() -> None:
+    """R-RPT-THEME.8: diverging heatmap classifies deltas symmetrically and preserves values."""
+    from s19_app.tui.services import report_style as rs
+
+    assert rs.render_diverging_heatmap(title="Empty", values=[], deltas=[]) == ""
+
+    hm = rs.render_diverging_heatmap(
+        title="Torque <Map>",
+        subtitle="Sub <1>",
+        x_headers=["1000", "<2000>"],
+        y_headers=["20%"],
+        values=[[10.0, 20.0, 30.0], [40.0, 50.0]],
+        deltas=[[-10.0, -2.0, 0.0], [3.0, 5.0]],
+        unit="Nm<u1>",
+    )
+    assert 'class="hm-card"' in hm
+    assert '<table class="hm-tbl">' in hm
+    assert "<th>Nm&lt;u1&gt;</th>" in hm
+    assert "Torque &lt;Map&gt;" in hm
+    assert "&lt;2000&gt;" in hm
+    # Short headers synthesized cleanly
+    assert "X2" in hm
+    assert "Y1" in hm
+    # F-15: bind exact cell value/delta pairs to exact classes (kills sign-flip mutant)
+    assert '<td class="hm-neg2"><span class="hm-val">10</span><span class="hm-delta">-10</span></td>' in hm
+    assert '<td class="hm-neg1"><span class="hm-val">20</span><span class="hm-delta">-2</span></td>' in hm
+    assert '<td class="hm-zero"><span class="hm-val">30</span><span class="hm-delta">0</span></td>' in hm
+    assert '<td class="hm-pos1"><span class="hm-val">40</span><span class="hm-delta">+3</span></td>' in hm
+    assert '<td class="hm-pos2"><span class="hm-val">50</span><span class="hm-delta">+5</span></td>' in hm
+
+    # All-zero / epsilon / Inf / CDFX no-baseline mode + default Y / X corner
+    no_base = rs.render_diverging_heatmap(
+        title="CDFX Map",
+        x_headers=["X0", "X1", "X2"],
+        y_headers=["Y0"],
+        values=[[42.5, float("nan"), 7.0]],
+        deltas=[[None, float("inf"), 1e-15]],
+    )
+    assert "<th>Y / X</th>" in no_base
+    assert '<td class="hm-zero"><span class="hm-val">42.5</span><span class="hm-delta">—</span></td>' in no_base
+    assert '<td class="hm-zero"><span class="hm-val">7</span><span class="hm-delta">0</span></td>' in no_base
+    assert "NaN" not in no_base
+
+
+def test_r_rpt_theme_9_details_and_css_status_filter() -> None:
+    """R-RPT-THEME.9: details cards and zero-JS CSS filters preserve underscores and print layout."""
+    from s19_app.tui.services import report_style as rs
+
+    open_card = rs.render_details_card(
+        summary_html="<span>Blocked item</span>",
+        body_html="<p>Reason.</p>",
+        tone="err",
+        open_by_default=True,
+        status_attr="parse_error",
+    )
+    closed_card = rs.render_details_card(
+        summary_html="<span>Ready item</span>",
+        body_html="<p>Ok.</p>",
+        tone="ok",
+        open_by_default=False,
+        status_attr="ready",
+    )
+    assert '<details class="item-card card-err" open data-status="parse_error">' in open_card
+    assert '<details class="item-card card-ok" data-status="ready">' in closed_card
+    assert " open" not in closed_card.split(">", 1)[0]
+
+    # Hostile status_attr is scrubbed; empty after scrub omits data-status
+    scrub_card = rs.render_details_card(
+        summary_html="<span>X</span>", body_html="<p>Y</p>", status_attr='!!!"'
+    )
+    assert "data-status" not in scrub_card
+
+    css_empty, html_empty = rs.render_status_filter(
+        group_id="mac", options=[], items_html="<p>Keep</p>"
+    )
+    assert css_empty == ""
+    assert html_empty == "<p>Keep</p>"
+
+    # F-14: first- and second-order ID collisions ("err", "err!", "err-2") stay unique
+    flt_css, flt_html = rs.render_status_filter(
+        group_id="mac_1",
+        options=[
+            rs.FilterOption("all", "All", 3, False, ()),
+            rs.FilterOption("err", "Parse <Err>", 1, False, ("parse_error",)),
+            rs.FilterOption("err!", "Alias Err", 1, False, ("alias_changed",)),
+            rs.FilterOption("err-2", "Other Err", 1, False, ("other_err",)),
+        ],
+        items_html=open_card + closed_card,
+    )
+    assert "<script" not in (flt_css + flt_html).lower()
+    assert 'class="filter-group"' in flt_html
+    assert 'class="filter-items"' in flt_html
+    assert '<span class="filter-label">Filter</span>' in flt_html
+    assert "Parse &lt;Err&gt;" in flt_html
+    # Single default fallback checks option 0 exactly once
+    assert flt_html.count(" checked>") == 1
+    assert 'id="flt-mac-1-all" checked>' in flt_html
+    # All 4 emitted radio IDs are distinct
+    import re
+    emitted_ids = re.findall(r'id="(flt-[^"]+)"', flt_html)
+    assert len(emitted_ids) == 4
+    assert len(set(emitted_ids)) == 4
+    # Underscore status tokens survive in CSS selectors
+    assert '[data-status="parse_error"]' in flt_css
+    assert '[data-status="alias_changed"]' in flt_css
+    # Print rules restore native table-row and details display types
+    assert "@media print" in flt_css
+    assert "tr[data-status] { display: table-row !important; }" in flt_css
+    assert "details[data-status] { display: block !important; }" in flt_css
+
+
+def test_r_rpt_theme_10_hue_census_excludes_new_browser_hexes() -> None:
+    """R-RPT-THEME.10: every hex literal in report_style.py passes the hue census."""
+    from tests import test_tui_patch_json as tpj
+    from s19_app.tui.services import report_style as rs
+
+    assert rs.REPORT_BASE_CSS
+    claimed = {c.lower() for c in tpj._CLAIMED_HUES.values()}
+    excluded = {c.lower() for c in tpj._EXCLUDED_LITERALS}
+    assert not (claimed & excluded), f"claimed and excluded overlap: {claimed & excluded}"
+    tpj.test_tc079_5c_hue_census_is_complete()
+
+
+def test_r_rpt_theme_11_css_byte_budgets_and_lf_only() -> None:
+    """R-RPT-THEME.11: CSS stylesheets stay under UTF-8 ceilings with LF-only newlines."""
+    from s19_app.tui.services import report_style as rs
+
+    min_bytes = len(rs.REPORT_MINIMAL_CSS.encode("utf-8"))
+    base_bytes = len(rs.REPORT_BASE_CSS.encode("utf-8"))
+    assert 0 < min_bytes <= 4096, f"REPORT_MINIMAL_CSS too large: {min_bytes} B"
+    assert 0 < base_bytes <= 14336, f"REPORT_BASE_CSS too large: {base_bytes} B"
+    assert "\r" not in rs.REPORT_MINIMAL_CSS
+    assert "\r" not in rs.REPORT_BASE_CSS
+    assert "\r" not in rs.REPORT_LIGHT_ROOT_CSS
+
+    compact_doc = rs.render_html_document(
+        title="Flow", body_html="<p>Line1\r\nLine2</p>", extra_css=".x{color:red}\r\n", compact_css=True
+    )
+    assert "\r" not in compact_doc
+    compact_style = compact_doc.split("<style>", 1)[1].split("</style>", 1)[0]
+    assert len(compact_style.encode("utf-8")) <= 4096
+    for required in (
+        "#0a0e1b", "@media print", "#ffffff", "#0f172a",
+        ".pill-ok", ".callout-err", ".report-header", ".kpi-grid", "table.data", ".trunc-banner", ".report-footer",
+    ):
+        assert required in compact_style, f"compact CSS missing {required}"
+        assert required in rs.REPORT_BASE_CSS, f"base CSS missing {required}"
+
+
+# ---------------------------------------------------------------------------
+# R-RPT-THEME.38 / .39 / .40 — Cross-cutting 11-report (+ flow-a2b) parity,
+# security, HTML5, canonical UTC, ASD-STE100 brevity, and batch invariants
+# ---------------------------------------------------------------------------
+
+
+def _render_all_12_html_reports(tmp_path: Path) -> dict[str, str]:
+    """Generate all 11 canonical report families plus flow-a2b HTML with hostile payloads."""
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from s19_app.compare import ComparisonResult, ImageRef, diff_mem_maps
+    from s19_app.tui.services.a2l_compare_service import compare_a2l_files
+    from s19_app.tui.services.mac_compare_service import compare_mac_files
+    from s19_app.tui.changes.model import ChangeSummaryEntry, CheckRunEntry, CheckRunResult
+    from s19_app.tui.models import ProjectVariantSet, VariantDescriptor
+    from s19_app.tui.services import artifact_diff_report_service as adrs
+    from s19_app.tui.services import before_after_service as bas
+    from s19_app.tui.services import check_report_service as crs
+    from s19_app.tui.services import diff_report_service as drs
+    from s19_app.tui.services import flow_execution_service as fes
+    from s19_app.tui.services import flow_fused_report_service as ffrs
+    from s19_app.tui.services import flow_report_service as frs
+    from s19_app.tui.services import report_service as rsvc
+    from s19_app.tui.services.cdfx_import_service import (
+        reconcile_cdfx_with_a2l,
+    )
+    from s19_app.tui.services.cdfx_reader import parse_cdfx_file
+    from s19_app.tui.services.flow_model import (
+        A2BBlock,
+        BLOCK_STATUS_OK,
+        BlockResult,
+        FLOW_STATUS_OK,
+        Flow,
+        FlowContext,
+        REPORT_FMT_BOTH,
+        ReportBlock,
+        SourceBlock,
+        parse_a2b_binding,
+    )
+    from s19_app.tui.services.full_calibration_compare_service import (
+        CalibrationSetSpec,
+        compare_full_calibration_sets,
+    )
+    from s19_app.tui.services.variant_execution_service import VariantExecutionResult
+
+    at = datetime(2026, 12, 15, 11, 42, 8, tzinfo=timezone.utc)
+    clock = lambda: at
+    hostile = "<script>alert(1)</script>\u202e"
+
+    # 1. Project Summary HTML
+    proj_dir = tmp_path / "p_proj"
+    proj_dir.mkdir()
+    p_vset = ProjectVariantSet(
+        project_name=f"proj_{hostile}",
+        variants=(VariantDescriptor("v1", proj_dir / "a.s19", "s19"),),
+        active_id="v1",
+    )
+    p_res = VariantExecutionResult(variant_id="v1", status="ok", mem_map={0x1000: 0x3C})
+    p_html = rsvc.generate_project_report_html(
+        proj_dir, [p_res], rsvc.ReportOptions(context_bytes=0), variant_set=p_vset, now_fn=clock
+    ).read_text(encoding="utf-8")
+
+    # 2. A2B Image Diff HTML & 3. Before-After HTML
+    map_a = {0x1000: 0x01, 0x1001: 0x02}
+    map_b = {0x1000: 0x01, 0x1001: 0xFF}
+    runs, stats = diff_mem_maps(map_a, map_b)
+    comp = ComparisonResult(
+        image_a=ImageRef(label=f"a_{hostile}.s19", path=str(tmp_path / "a.s19"), source_kind="file"),
+        image_b=ImageRef(label="b.s19", path=str(tmp_path / "b.s19"), source_kind="file"),
+        runs=runs,
+        stats=stats,
+    )
+    ab_dir = tmp_path / "p_ab"
+    ab_dir.mkdir()
+    ab_html = drs.generate_diff_report_html(
+        comp, mem_map_a=map_a, mem_map_b=map_b, dest_input=str(ab_dir), now_fn=clock
+    ).path.read_text(encoding="utf-8")
+
+    ba_dir = tmp_path / "p_ba"
+    ba_dir.mkdir()
+    prov = drs.BeforeAfterProvenance(
+        original_path=tmp_path / "orig.s19",
+        saved_path=tmp_path / "patched.s19",
+        applied_at_utc="2026-12-15 11:00:00 UTC",
+        change_doc_path=tmp_path / "chg.json",
+    )
+    ba_html = drs.generate_diff_report_html(
+        comp, mem_map_a=map_a, mem_map_b=map_b, dest_input=str(ba_dir),
+        provenance=prov, filename_stem=bas._BEFORE_AFTER_REPORT_STEM, now_fn=clock,
+    ).path.read_text(encoding="utf-8")
+
+    # 4. Check Report HTML (with real parsed A2L so <details> disclosure renders)
+    from s19_app.tui.a2l_parse import parse_a2l_file
+
+    examples_dir = Path(__file__).resolve().parent.parent / "examples" / "case_00_public"
+    real_a2l = parse_a2l_file(examples_dir / "ASAP2_Demo_V161.a2l")
+    chk_res = CheckRunResult(
+        source_path=tmp_path / "gate.chk.json",
+        timestamp_utc="2026-12-15 11:42:08 UTC",
+        variant_id="",
+        aggregates={"passed": 1, "failed": 1, "uncheckable": 0},
+        entries=[
+            CheckRunEntry("bytes", 0x1000, 0x1001, (0x01,), (0x01,), "pass", "symbol", "ASAM.C.SCALAR.UBYTE.IDENTICAL"),
+            CheckRunEntry("bytes", 0x013A00, 0x013A01, (0x02,), (0xFF,), "fail", "direct", None, "MISMATCH", hostile),
+        ],
+        issues=[],
+    )
+    chk_html = crs.generate_check_report_html(
+        chk_res, a2l_data=real_a2l, spec_name=f"gate_{hostile}.chk.json", image_name="ecu.s19", generated_at=at
+    )
+
+    # 5. MAC Diff HTML (hostile symbol injected — F-11 non-vacuous)
+    import dataclasses as _dc
+    mac_dir = tmp_path / "p_mac"
+    mac_dir.mkdir()
+    mac_a = mac_dir / "a.mac"
+    mac_b = mac_dir / "b.mac"
+    mac_a.write_text("SYM_MOVED = 00001000\nSYM_KEEP = 00003000\n", encoding="utf-8")
+    mac_b.write_text("SYM_MOVED = 00002000\nSYM_KEEP = 00003000\n", encoding="utf-8")
+    mac_res = compare_mac_files(mac_a, mac_b)
+    mac_res = _dc.replace(
+        mac_res,
+        rows=(_dc.replace(mac_res.rows[0], name=f"SYM_{hostile}"), *mac_res.rows[1:]),
+    )
+    mac_html = adrs.generate_mac_diff_report_html(mac_res, dest_input=str(mac_dir), clock=clock).path.read_text(encoding="utf-8")
+
+    # 6. A2L Diff HTML (hostile symbol injected — F-11 non-vacuous)
+    a2l_dir = tmp_path / "p_a2l"
+    a2l_dir.mkdir()
+    a2l_res = compare_a2l_files(
+        examples_dir / "ASAP2_Demo_V161.a2l",
+        examples_dir / "ASAP2_Demo_V171.a2l",
+    )
+    a2l_res = _dc.replace(
+        a2l_res,
+        rows=(_dc.replace(a2l_res.rows[0], name=f"SYM_{hostile}"), *a2l_res.rows[1:]),
+    )
+    a2l_html = adrs.generate_a2l_diff_report_html(a2l_res, dest_input=str(a2l_dir), clock=clock).path.read_text(encoding="utf-8")
+
+    # 7. CDFX Import HTML (hostile source_label injected — F-11 non-vacuous)
+    from tests.test_report_hub_service import _build_cdfx_plan
+    from s19_app.tui.a2l_parse import parse_a2l_file
+
+    cdfx_dir = tmp_path / "p_cdfx"
+    cdfx_dir.mkdir()
+    cdfx_plan = _dc.replace(_build_cdfx_plan(cdfx_dir), source_label=f"cal_{hostile}.cdfx")
+    cdfx_a2l = parse_a2l_file(examples_dir / "ASAP2_Demo_V161.a2l")
+    cdfx_html = adrs.generate_cdfx_import_report_html(
+        cdfx_plan, dest_input=str(cdfx_dir), clock=clock, a2l_data=cdfx_a2l
+    ).path.read_text(encoding="utf-8")
+
+    # 8. H2 Full Calibration Release Dossier HTML (Print-First Paper Light, hostile label — F-11)
+    h2_dir = tmp_path / "p_h2"
+    h2_dir.mkdir()
+    h2_s19_a = h2_dir / "base.s19"
+    h2_s19_b = h2_dir / "rel.s19"
+    h2_s19_a.write_text("S107100001020304DE\nS9030000FC\n", encoding="utf-8")
+    h2_s19_b.write_text("S107100001020305DD\nS9030000FC\n", encoding="utf-8")
+    h2_res = compare_full_calibration_sets(
+        CalibrationSetSpec(h2_s19_a, examples_dir / "ASAP2_Demo_V161.a2l", label=f"setA_{hostile}"),
+        CalibrationSetSpec(h2_s19_b, examples_dir / "ASAP2_Demo_V171.a2l", label="setB"),
+        base_dir=tmp_path,
+    )
+    h2_html = adrs.generate_full_cal_compare_report_html(h2_res, dest_input=str(h2_dir), clock=clock).path.read_text(encoding="utf-8")
+
+    # 9. Flow Execution HTML
+    flow_html = frs.compose_flow_report_html(
+        frs.FlowReportState(
+            flow_name=f"flow_{hostile}",
+            block_results=[BlockResult(0, "source", BLOCK_STATUS_OK, f"loaded {hostile}")],
+        ),
+        at,
+    )
+
+    # 10. Fused Flow HTML
+    fused_html = ffrs.compose_fused_flow_report_html(
+        ffrs.FusedFlowReportState(
+            flow_name=f"fused_{hostile}",
+            status=FLOW_STATUS_OK,
+            sections=[
+                ffrs.FusedVariantSection(
+                    variant_id=f"v_{hostile}",
+                    status=FLOW_STATUS_OK,
+                    block_results=[BlockResult(0, "source", BLOCK_STATUS_OK, "ok")],
+                    image_ranges=[(0x1000, 0x1002)],
+                    written_paths=(),
+                )
+            ],
+            n_ok=1,
+        ),
+        at,
+    )
+
+    # 11. Chain-Set HTML
+    cs_html = fes.compose_chain_set_report_html(
+        fes.ChainSetRunRecord(
+            mode="sequential",
+            outcomes=[
+                fes.ChainRunOutcome(
+                    chain=f"lane_{hostile}",
+                    template="tpl",
+                    status=FLOW_STATUS_OK,
+                    block_results=[BlockResult(0, "source", BLOCK_STATUS_OK, "ok")],
+                    written_paths=[],
+                    inputs=[],
+                    started_at=0.0,
+                    finished_at=0.1,
+                )
+            ],
+        ),
+        f"set_{hostile}",
+        at,
+    )
+
+    # 12. Flow A2B HTML (hostile filename with <script> + RLO — F-11 non-vacuous)
+    a2b_proj = tmp_path / "p_flow_a2b"
+    a2b_proj.mkdir()
+    hostile_b_name = "b_<script>x\u202e.s19"
+    (a2b_proj / "a.s19").write_text("S107100001020304DE\nS9030000FC\n", encoding="utf-8")
+    (a2b_proj / hostile_b_name).write_text("S107100001020305DD\nS9030000FC\n", encoding="utf-8")
+    ba_bind = parse_a2b_binding("#1")
+    bb_bind = parse_a2b_binding(hostile_b_name)
+    assert ba_bind is not None and bb_bind is not None
+    orig_now = drs._default_now
+    drs._default_now = clock
+    try:
+        fes.run_flow(
+            Flow(
+                name=f"a2b_{hostile}",
+                blocks=[SourceBlock("a.s19"), A2BBlock(ba_bind, bb_bind), ReportBlock(report_format=REPORT_FMT_BOTH)],
+            ),
+            FlowContext(project_dir=a2b_proj),
+        )
+    finally:
+        drs._default_now = orig_now
+    flow_a2b_html = next((a2b_proj / "reports").glob("*-flow-a2b.html")).read_text(encoding="utf-8")
+
+    return {
+        "project": p_html,
+        "ab_diff": ab_html,
+        "before_after": ba_html,
+        "check_report": chk_html,
+        "mac_diff": mac_html,
+        "a2l_diff": a2l_html,
+        "cdfx_import": cdfx_html,
+        "full_cal_compare": h2_html,
+        "flow_run": flow_html,
+        "fused_flow": fused_html,
+        "chain_set": cs_html,
+        "flow_a2b": flow_a2b_html,
+    }
+
+
+def test_r_rpt_theme_38_all_12_reports_theme_print_html5_security_and_widgets(
+    tmp_path: Path,
+) -> None:
+    """R-RPT-THEME.38/1: All 11 report families + flow-a2b satisfy Calm Dark /
+    H2 Print-First, @media print, version stamps, HTML5 nesting, zero scripts /
+    handlers / external URLs / bidi, CSS radio filters, and details cards."""
+    import re
+    from html.parser import HTMLParser
+    from s19_app.version import __version__
+
+    docs = _render_all_12_html_reports(tmp_path)
+    assert len(docs) == 12
+
+    class _NestingParser(HTMLParser):
+        VOID = frozenset({"meta", "br", "hr", "input", "img", "link", "area", "base", "col", "embed", "param", "source", "track", "wbr"})
+        def __init__(self) -> None:
+            super().__init__()
+            self.stack: list[str] = []
+            self.errors: list[str] = []
+        def handle_starttag(self, tag: str, attrs) -> None:
+            if tag not in self.VOID:
+                self.stack.append(tag)
+        def handle_endtag(self, tag: str) -> None:
+            if tag in self.VOID:
+                return
+            if not self.stack or self.stack[-1] != tag:
+                self.errors.append(f"mismatch </{tag}> vs {self.stack[-1:]}")
+            else:
+                self.stack.pop()
+
+    for name, html_doc in docs.items():
+        low = html_doc.lower()
+        assert "@media print" in html_doc, name
+        assert "<script" not in low, name
+        assert "javascript:" not in low, name
+        assert re.search(r"\bon[a-z]+\s*=", low) is None, name
+        assert "http://" not in low and "https://" not in low, name
+        assert "\u202e" not in html_doc, name
+        # Non-vacuous XSS + RLO reachability on ALL 12/12 rendered reports (F-11)
+        assert "&lt;script&gt;" in html_doc, f"hostile XSS payload never reached {name}"
+        assert "\ufffd" in html_doc, f"hostile RLO replacement marker never reached {name}"
+
+        style_part = html_doc.split("<style>", 1)[1].split("</style>", 1)[0]
+        screen_css, print_css = style_part.split("@media print", 1)
+        if name == "full_cal_compare":
+            assert "color-scheme: light" in screen_css and "#ffffff" in screen_css, name
+            assert f"Engine: s19_app {__version__}" in html_doc, name
+        else:
+            assert "#0a0e1b" in screen_css, name
+            assert "#ffffff" in print_css and "#0f172a" in print_css, name
+            assert f"Tool version: {__version__}" in html_doc, name
+
+        p = _NestingParser()
+        p.feed(html_doc)
+        assert not p.errors and not p.stack, (name, p.errors, p.stack)
+
+    for dense in ("cdfx_import", "check_report", "a2l_diff", "mac_diff"):
+        assert 'type="radio"' in docs[dense] and 'class="filter-group"' in docs[dense], dense
+    for det in ("cdfx_import", "check_report", "mac_diff", "full_cal_compare"):
+        assert "<details" in docs[det], det
+    # Progressive disclosure semantics: check_report opens failed entries & collapses passed entries
+    chk_details = re.findall(r"<details[^>]*>", docs["check_report"])
+    assert any('data-status="fail"' in d and " open" in d for d in chk_details), chk_details
+    assert any('data-status="pass"' in d and " open" not in d for d in chk_details), chk_details
+
+
+def test_r_rpt_theme_39_all_12_reports_canonical_utc_and_ste100_copy(
+    tmp_path: Path,
+) -> None:
+    """R-RPT-THEME.39/1: All 12 rendered HTML reports emit canonical UTC
+    generated timestamps, zero ISO T..Z generated stamps (while Before-After
+    preserves caller ISO applied_at_utc verbatim), and <= 20-word STE100 prose."""
+    import re
+    from datetime import datetime, timezone
+    from s19_app.tui.services import before_after_service as bas, diff_report_service as drs
+    from s19_app.tui.services.compare_service import ImageSource, SOURCE_EXTERNAL, compare_images
+
+    docs = _render_all_12_html_reports(tmp_path)
+    iso_re = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\b")
+    for name, html_doc in docs.items():
+        assert "2026-12-15 11:42:08 UTC" in html_doc, name
+        assert not iso_re.search(html_doc), f"ISO T..Z found in {name}"
+        for tag in ("h1", "h2", "h3", "h4", "p"):
+            for raw in re.findall(rf"<{tag}[^>]*>(.*?)</{tag}>", html_doc, flags=re.S):
+                clean = re.sub(r"<[^>]+>", " ", raw).strip()
+                if not clean:
+                    continue
+                for sentence in re.split(r"[.!?]+", clean):
+                    words = [w for w in sentence.strip().split() if w]
+                    assert len(words) <= 20, f"{name} <{tag}> > 20 words: {sentence!r}"
+
+    # Verify Before-After preserves caller-provided ISO T..Z applied_at_utc verbatim (F-11)
+    iso_dir = tmp_path / "ba_iso_check"
+    iso_dir.mkdir()
+    fa = iso_dir / "a.s19"
+    fb = iso_dir / "b.s19"
+    fa.write_text("S107100001020304DE\nS9030000FC\n", encoding="utf-8")
+    fb.write_text("S107100001020305DD\nS9030000FC\n", encoding="utf-8")
+    diff_res = compare_images(
+        ImageSource(SOURCE_EXTERNAL, "a.s19", fa),
+        ImageSource(SOURCE_EXTERNAL, "b.s19", fb),
+    )
+    iso_prov = bas.BeforeAfterProvenance(
+        original_path=fa,
+        saved_path=fb,
+        applied_at_utc="2026-12-15T11:00:00Z",
+        change_doc_path=iso_dir / "p.chg.json",
+    )
+    ba_iso_res = drs.generate_diff_report_html(
+        diff_res,
+        mem_map_a={0x1000: 1, 0x1001: 2, 0x1002: 3, 0x1003: 4},
+        mem_map_b={0x1000: 1, 0x1001: 2, 0x1002: 3, 0x1003: 5},
+        dest_input=str(iso_dir),
+        provenance=iso_prov,
+        now_fn=lambda: datetime(2026, 12, 15, 11, 42, 8, tzinfo=timezone.utc),
+    )
+    assert ba_iso_res.path is not None
+    ba_iso_html = ba_iso_res.path.read_text(encoding="utf-8")
+    assert "2026-12-15 11:42:08 UTC" in ba_iso_html
+    assert "2026-12-15T11:00:00Z" in ba_iso_html
+
+
+def test_r_rpt_theme_40_whole_batch_invariants_purity_and_allowlist() -> None:
+    """R-RPT-THEME.40/1: Staging allowlist, binary-only writes, hub/style AST
+    purity (stdlib-only report_style.py + zero UI/logging imports in hub), and
+    hue completeness census all hold cleanly."""
+    import ast
+    import sys
+    from pathlib import Path
+    from tests import test_b99_staging, test_report_document_bytes, test_tui_patch_json
+
+    assert "generate_project_report_html" in test_b99_staging._FINAL_NAME_ALLOWLIST[
+        "s19_app/tui/services/report_service.py"
+    ]
+    test_b99_staging.test_tc_b99_13_no_final_name_replace_outside_placement()
+    test_report_document_bytes.test_at193_no_accounting_module_writes_in_text_mode()
+    test_tui_patch_json.test_tc079_5c_hue_census_is_complete()
+
+    root = Path(__file__).resolve().parent.parent
+    forbidden = {"textual", "rich", "insight_style", "logging"}
+    for rel in (
+        "s19_app/tui/services/report_hub_service.py",
+        "s19_app/tui/services/report_style.py",
+    ):
+        src = (root / rel).read_text(encoding="utf-8")
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert forbidden.isdisjoint(alias.name.split(".")), (rel, alias.name)
+                    if rel.endswith("report_style.py"):
+                        assert alias.name.split(".")[0] in sys.stdlib_module_names, alias.name
+            elif isinstance(node, ast.ImportFrom):
+                if node.module:
+                    assert forbidden.isdisjoint(node.module.split(".")), (rel, node.module)
+                for alias in node.names:
+                    assert forbidden.isdisjoint(alias.name.split(".")), (rel, alias.name)
+                if rel.endswith("report_style.py"):
+                    assert node.level == 0 and node.module is not None, rel
+                    assert node.module.split(".")[0] in sys.stdlib_module_names, node.module
+
+

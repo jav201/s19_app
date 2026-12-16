@@ -841,18 +841,6 @@ _CLAIMED_HUES = {
 #: either claimed above or excluded HERE — an omission fails the guard rather
 #: than silently shrinking the census, which is precisely the Inc-5 defect.
 _EXCLUDED_LITERALS = {
-    # --- HTML diff-report export: rendered by a BROWSER, never by the TUI. It
-    # is a separate document with its own (solarized) palette and shares no
-    # container with the gauge, so hue collision there is not confusable.
-    "#b58900": "diff_report_service HTML export — browser surface, not the TUI",
-    "#dc322f": "diff_report_service HTML export — browser surface, not the TUI",
-    "#268bd2": "diff_report_service HTML export — browser surface, not the TUI",
-    "#ffd54d": "diff_report_service HTML changed-byte span — browser surface",
-    "#fdf6e3": "diff_report_service HTML body background — browser surface",
-    "#073642": "diff_report_service HTML body text — browser surface",
-    "#93a1a1": "diff_report_service HTML table borders — browser surface",
-    "#000000": "diff_report_service HTML kind fallback + changed-byte contrast",
-    "#98a9c8": "artifact_diff_report_service HTML export — browser surface, not the TUI",
     "#f8fafc": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
     "#0f172a": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
     "#475569": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
@@ -875,28 +863,32 @@ _EXCLUDED_LITERALS = {
     "#0284c7": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
     "#7c3aed": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
     "#d97706": "artifact_diff_report_service H2 HTML export — browser surface, not the TUI",
-    "#123829": "flow_report_service HTML export (.pill-ok background) — browser surface, not the TUI",
-    "#3b3012": "flow_report_service HTML export (.pill-warn / .trunc-banner background) — browser surface, not the TUI",
-    "#f2c94c": "flow_report_service HTML export (.pill-warn / .trunc-banner text) — browser surface, not the TUI",
-    "#3d1820": "flow_report_service HTML export (.pill-err background) — browser surface, not the TUI",
-    "#ff6b6b": "flow_report_service HTML export (.pill-err text) — browser surface, not the TUI",
-    "#1c2c48": "flow_report_service HTML export (.pill-info background) — browser surface, not the TUI",
-    "#72c7ff": "flow_report_service HTML export (.pill-info text) — browser surface, not the TUI",
-    "#111829": "flow_report_service HTML export (table row background) — browser surface, not the TUI",
-    # --- Check Report HTML style sheet (Batch E Inc 4, `293f52a6c`, R-BE.10):
-    # like the diff, artifact diff and flow reports, a document a BROWSER
-    # renders and the TUI never does (classified by CI-green inc-4, R-HYG.8).
-    "#0f131a": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#e6edf3": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#58d1eb": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#161b24": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#2b3445": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#1b2230": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#9ccfd8": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#141922": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#ff6b81": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#f5c542": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
-    "#2d2210": "check_report_service HTML export (R-BE.10) — browser surface, not the TUI",
+    # --- Shared HTML report style system (report_style.py, R-RPT-THEME.10):
+    # Calm Dark + Paper Light print/byte-diff/heatmap palette — browser surface only.
+    "#020617": "report_style.py HTML export — browser surface, not the TUI",
+    "#0c4a6e": "report_style.py HTML export — browser surface, not the TUI",
+    "#115e59": "report_style.py HTML export — browser surface, not the TUI",
+    "#122442": "report_style.py HTML export — browser surface, not the TUI",
+    "#16325b": "report_style.py HTML export — browser surface, not the TUI",
+    "#2a3759": "report_style.py HTML export — browser surface, not the TUI",
+    "#362914": "report_style.py HTML export — browser surface, not the TUI",
+    "#3a4a70": "report_style.py HTML export — browser surface, not the TUI",
+    "#4d2c14": "report_style.py HTML export — browser surface, not the TUI",
+    "#5eead4": "report_style.py HTML export — browser surface, not the TUI",
+    "#92400e": "report_style.py HTML export — browser surface, not the TUI",
+    "#93c5fd": "report_style.py HTML export — browser surface, not the TUI",
+    "#94a3b8": "report_style.py HTML export — browser surface, not the TUI",
+    "#991b1b": "report_style.py HTML export — browser surface, not the TUI",
+    "#9a3412": "report_style.py HTML export — browser surface, not the TUI",
+    "#bae6fd": "report_style.py HTML export — browser surface, not the TUI",
+    "#c4b5fd": "report_style.py HTML export — browser surface, not the TUI",
+    "#d6ffef": "report_style.py HTML export — browser surface, not the TUI",
+    "#dc2626": "report_style.py HTML export — browser surface, not the TUI",
+    "#fca5a5": "report_style.py HTML export — browser surface, not the TUI",
+    "#fcd34d": "report_style.py HTML export — browser surface, not the TUI",
+    "#fdba74": "report_style.py HTML export — browser surface, not the TUI",
+    "#fed7aa": "report_style.py HTML export — browser surface, not the TUI",
+    "#ffd6d6": "report_style.py HTML export — browser surface, not the TUI",
     # --- DEPTH_* navy stack: BACKGROUNDS at value <= 22.7%. A hue is only
     # confusable when it paints a foreground cue; these are near-black fills
     # behind every cue, including the gauge.
