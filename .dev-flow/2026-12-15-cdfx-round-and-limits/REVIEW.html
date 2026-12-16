@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CDFX round-to-nearest and limits — review</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 1080px; margin: 2rem auto; padding: 0 1rem; color: #1d2330; background: #fbfbfd; }
+  h1 { font-size: 1.55rem; margin-bottom: .2rem; } h2 { margin-top: 2rem; border-bottom: 1px solid #d8dbe4; padding-bottom: .3rem; }
+  .bluf { background: #eef6ee; border-left: 4px solid #3c8f4a; padding: .8rem 1rem; }
+  table { border-collapse: collapse; width: 100%; margin: .6rem 0; } th, td { border: 1px solid #d8dbe4; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #eef0f6; } code { background: #eef0f6; padding: 0 .25rem; border-radius: 3px; }
+  .ok { color: #2f7d3b; font-weight: 600; } .hold { color: #8a5600; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>CDFX round-to-nearest and limits (<code>2026-12-15-cdfx-round-and-limits</code>) — review</h1>
+<p>Branch <code>feat/cdfx-round-and-limits</code> off <code>main</code> (<code>98167f438</code>) · local only · not pushed · PR not created</p>
+
+<div class="bluf">
+<p><b>Batch ready for push and PR approval.</b> All stages passed (<code>E0</code>, <code>inc-1 E1–E5</code>, <code>inc-2 E1–E5</code>, <code>END</code>), <b>24/24</b> mutants killed across both increments (<code>10/10</code> in <code>inc-1</code>, <code>14/14</code> in <code>inc-2</code>), <b>10/10</b> test cases audited <code>full</code>, <b>438</b> law-guard &amp; regression tests passed, and independent E3 + E5 code/security reviews closed with <b>0 open findings</b>.</p>
+<p><b>Engine-frozen <code>s19_app/tui/a2l.py</code> and Q5=A export gate (<code>validate_patch_document_against_a2l</code> / <code>plan_cdfx_patch_export</code>) were not modified.</b></p>
+</div>
+
+<h2>Change map</h2>
+<table>
+<tr><th>File</th><th>What changed</th><th>Requirements</th></tr>
+<tr><td><code>s19_app/tui/a2l_definition.py</code></td><td>Added conversion-offset zero-bound <code>_limit_zero_abs_tol</code> + <code>float_tol=True</code> gated <code>rel_tol=1e-12</code> tolerance in <code>_limit_less</code>/<code>_limit_greater</code>; unconditional <code>extended_limits</code> and fail-closed non-finite guard in <code>_check_limits</code>; opt-in <code>round_to_nearest: bool = False</code> on <code>encode_definition</code> &amp; <code>encode_values</code> reusing frozen <code>a2l._invert_physical_to_raw</code> with bounded sanitized notices, 10+1 multi-element cap, and <code>A_UINT64</code>/<code>A_INT64 &gt; 2^53</code> precision guard; added <code>_axis_extended_limits</code> wired into <code>_read_axis</code> for end-to-end <code>AXIS_DESCR EXTENDED_LIMITS</code>.</td><td><code>R-A2L-DEF.175</code>–<code>.178</code>, <code>R-CDFX.26</code></td></tr>
+<tr><td><code>s19_app/tui/services/cdfx_import_service.py</code></td><td>Wired <code>round_to_nearest=True</code> for scalar and multi-element CDFX reconciliation; relaxed ONLY regular numeric limits in <code>_relax_definition_limits</code> while preserving <code>extended_limits</code> unconditionally and keeping <code>TAB_VERB</code> strict; aligned ULP tolerance via <code>_limit_tolerance_for</code>; added unconditional per-side post-encode physical-value declared-limit checks (<code>_check_post_encode_scalar_limits</code>, <code>_check_post_encode_multi_limits</code>) with coarse-format &amp; signed-zero fallback; preserved deduplicated <code>encoded.notices</code> in <code>O(N)</code>; added bounded sanitized warnings for ignored inline <code>COM_AXIS</code>/<code>FIX_AXIS</code> points while keeping partial-axis mismatches hard-blocked.</td><td><code>R-CDFX.25</code>–<code>.28</code></td></tr>
+<tr><td><code>tests/test_b103_a2l_definition.py</code></td><td>Added 5 comprehensive acceptance tests covering <code>R-A2L-DEF.175/1</code>, <code>.176/1</code>, <code>.176/2</code>, <code>.177/1</code>, <code>.178/1</code> (including <code>0..DBL_MAX</code>, <code>TAB_VERB</code>, <code>FLOAT32_IEEE</code>, 3-arg strictness, <code>.5</code> ties, <code>FORMAT %.0</code>, pure precision mismatch, <code>A_UINT64</code>/<code>A_INT64 &gt; 2^53</code>, <code>TAB_INTP</code> cap, and post-rounding monotony).</td><td><code>R-A2L-DEF.175</code>–<code>.178</code></td></tr>
+<tr><td><code>tests/test_cdfx_service.py</code></td><td>Added 5 comprehensive acceptance tests covering <code>R-CDFX.25/1</code>, <code>.25/2</code>, <code>.26/1</code>, <code>.27/1</code>, <code>.28/1</code> (scalar &amp; multi-element rounding, empty-notices &amp; mixed-side post-encode overruns, signed-zero fallback, end-to-end <code>AXIS_DESCR EXTENDED_LIMITS</code>, <code>VAL_BLK TAB_VERB</code> strictness, ULP zero-warning parity, 500 KB bounded warnings, partial-axis counts, and ignored <code>COM_AXIS</code>/<code>FIX_AXIS</code> warnings).</td><td><code>R-CDFX.25</code>–<code>.28</code></td></tr>
+<tr><td><code>REQUIREMENTS.md</code></td><td>Folded <code>R-A2L-DEF.175</code>..<code>.178</code> after <code>R-A2L-DEF.174</code> and <code>R-CDFX.25</code>..<code>.28</code> after <code>R-CDFX.24</code>.</td><td><code>R-A2L-DEF.175</code>–<code>.178</code>, <code>R-CDFX.25</code>–<code>.28</code></td></tr>
+</table>
+
+<h2>Verification summary</h2>
+<table>
+<tr><th>Check</th><th>Result</th><th>Evidence</th></tr>
+<tr><td><code>inc-1</code> Suite &amp; Mutants</td><td class="ok">465 passed (0 skipped); 10/10 mutants KILLED</td><td><code>inc-1/evidence/green-inc1.txt</code>, <code>inc-1/evidence/mutants.txt</code></td></tr>
+<tr><td><code>inc-2</code> Suite &amp; Mutants</td><td class="ok">400 passed (0 skipped); 14/14 mutants KILLED</td><td><code>inc-2/evidence/green-inc2.txt</code>, <code>inc-2/evidence/mutants.txt</code></td></tr>
+<tr><td><code>compileall</code> + repository law guards</td><td class="ok">compileall rc=0; 438 passed (engine unchanged, 0 private tokens, C-7 seam law, canon, ID registry, TUI CDFX import)</td><td><code>inc-2/evidence/e5-guards.txt</code></td></tr>
+<tr><td>Independent E3 &amp; E5 reviews</td><td class="ok">inc-1: 17 findings (F-1..F-17) fixed → PASS; inc-2: 13 findings (F-1..F-13) fixed → PASS; 10/10 cases audited full</td><td><code>inc-1/04-validation.md</code>, <code>inc-2/04-validation.md</code></td></tr>
+<tr><td>Code-Wire layered batch extraction</td><td class="ok">19 Python marks, 19 graph nodes, 30 calls, 0 parse failures (1 accepted legacy signature note)</td><td><code>extract/diff-report.md</code>, <code>05-corrections.md</code></td></tr>
+<tr><td>External actions (<code>git push</code> / PR)</td><td class="hold">Held pending explicit operator approval</td><td>Review packet in chat</td></tr>
+</table>
+</body>
+</html>

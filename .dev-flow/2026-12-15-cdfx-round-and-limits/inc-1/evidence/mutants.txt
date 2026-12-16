@@ -1,0 +1,31 @@
+mutant-run: 10 mutant(s)
+R-A2L-DEF.175/1: KILLED
+    1 failed, 4 passed, 310 deselected in 0.37s | E   AssertionError: Refusal(code='A2L-DEF-LIMITS', message='C_F64: 1000.0000 is outside the limits -1000.0..1000.0')
+
+R-A2L-DEF.175/2: KILLED
+    1 failed, 4 passed, 310 deselected in 0.41s | E   AssertionError: Refusal(code='A2L-DEF-LIMITS', message='C_Z_INT: -0.000 is outside the limits 0.0..0.3')
+
+R-A2L-DEF.175/3: KILLED
+    1 failed, 4 passed, 310 deselected in 0.38s | E   AssertionError: Encoded(address=4232, data=b'\x01\xa0rN\x18\t\x00\x00', notices=())
+
+R-A2L-DEF.176/1: KILLED
+    3 failed, 2 passed, 310 deselected in 0.38s | E   AssertionError: Refusal(code='A2L-DEF-ENCODE', message='C_U16_X3: the converted raw value 1666.6666666666667 is not integral')
+
+R-A2L-DEF.176/2: KILLED
+    1 failed, 4 passed, 310 deselected in 0.38s | E   AssertionError: ('C_BLK[0]: 5000 rounded to nearest stored value 5001', 'C_BLK[1]: 5000 rounded to nearest stored value 5001', 'C_BLK[...01', 'C_BLK[4]: 5000 rounded to nearest stored value 5001', 'C_BLK[5]: 5000 rounded to nearest stored value 5001', ...)
+
+R-A2L-DEF.176/3: KILLED
+    1 failed, 4 passed, 310 deselected in 0.39s | E   AssertionError: assert (False)
+
+R-A2L-DEF.177/1: KILLED
+    1 failed, 4 passed, 310 deselected in 0.39s | E   AssertionError: ()
+
+R-A2L-DEF.177/2: KILLED
+    1 failed, 4 passed, 310 deselected in 0.40s | E   AssertionError: ('9007199254740993', Encoded(address=16432, data=b'\x00\x00\x00\x00\x00\x00 \x00', notices=('C_U64: 9007199254740993 rounded to nearest stored value 9007199254740992',)))
+
+R-A2L-DEF.177/3: KILLED
+    1 failed, 4 passed, 310 deselected in 0.38s | E   AssertionError: ('C_EXT: 5000 rounded to nearest stored value 5001',)
+
+R-A2L-DEF.178/1: KILLED
+    1 failed, 4 passed, 310 deselected in 0.38s | E   AssertionError: assert Encoded(address=20480, data=b'3\x00', notices=()) == Refusal(code='A2L-DEF-EXTENDED', message='C_EXT_ONLY: 51 is outside the extended limits -10..50')
+
