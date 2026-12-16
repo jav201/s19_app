@@ -1748,9 +1748,9 @@ def _census_text_box_constructions() -> dict:
     return counts
 
 
-#: R-HYG.3 pass threshold (Track 3 inc-3): 71 single-line boxes, all OsClipboardInput kinds
-#: (69 + 2 in RawTargetPane: #patch_raw_addr_input, #patch_raw_value_input).
-OS_CLIPBOARD_BOXES = 71
+#: R-HYG.3 pass threshold (Track 3 inc-3 -> folio-s19-plugin inc-3): 72 single-line boxes, all OsClipboardInput kinds
+#: (69 + 2 in RawTargetPane: #patch_raw_addr_input, #patch_raw_value_input + 1 in A2LPickerModal: #s19-a2l-input, R-FPLG-059).
+OS_CLIPBOARD_BOXES = 72
 
 
 def test_r_tui_044_1_18_every_single_line_box_is_os_clipboard_input() -> None:

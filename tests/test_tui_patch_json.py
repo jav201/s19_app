@@ -920,6 +920,23 @@ _EXCLUDED_LITERALS = {
     "#c5c7d2": "near-achromatic (sat 6.2%) — insight_style.LABEL",
     "#969aad": "near-achromatic (sat 13.3%) — insight_style.DGRAY",
     "#6b7280": "near-achromatic (sat 16.4%) — .band-constant / truncation note",
+    # --- folio_plugin (batch 2026-12-15-folio-s19-plugin): fallback host palette
+    # tokens and docstring examples rendered inside the external ``folio`` host,
+    # never painted inside ``s19_app``'s own Patch Editor or TUI surfaces.
+    "#0d0d0d": "folio_plugin DEFAULT_PALETTE ground fallback — external folio host surface, not s19_app TUI",
+    "#1a1a1a": "folio_plugin DEFAULT_PALETTE panel fallback — external folio host surface, not s19_app TUI",
+    "#242424": "folio_plugin DEFAULT_PALETTE elevated fallback — external folio host surface, not s19_app TUI",
+    "#f2f2f2": "folio_plugin DEFAULT_PALETTE ink fallback — external folio host surface, not s19_app TUI",
+    "#a0a0a0": "folio_plugin DEFAULT_PALETTE dim fallback — external folio host surface, not s19_app TUI",
+    "#ff8a3d": "folio_plugin DEFAULT_PALETTE accent fallback — external folio host surface, not s19_app TUI",
+    "#5cb8e4": "folio_plugin DEFAULT_PALETTE source fallback — external folio host surface, not s19_app TUI",
+    "#7bc96f": "folio_plugin DEFAULT_PALETTE ready fallback — external folio host surface, not s19_app TUI",
+    "#ffb000": "folio_plugin DEFAULT_PALETTE warn fallback — external folio host surface, not s19_app TUI",
+    "#ff5c5c": "folio_plugin DEFAULT_PALETTE alert fallback — external folio host surface, not s19_app TUI",
+    "#3a3a3a": "folio_plugin DEFAULT_PALETTE track / layout border fallback — external folio host surface, not s19_app TUI",
+    "#2d2118": "folio_plugin DEFAULT_PALETTE selected fallback — external folio host surface, not s19_app TUI",
+    "#1122aa": "folio_plugin docstring example hex token — documentation only, not s19_app TUI",
+    "#112233": "folio_plugin docstring example hex token — documentation only, not s19_app TUI",
 }
 
 #: The floor, and it is NOT the constraint — see the test docstring. Anchored to

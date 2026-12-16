@@ -315,7 +315,13 @@ from tools.id_registry import (
 # batch-2026-12-12-ci-green Inc 2: +1 (tests/test_ci_green_inc2_g1.py); 435 -> 436.
 # batch-2026-12-12-ci-green Inc 4: +1 (tests/test_ci_green_inc4_records_privacy.py, the
 # records privacy law guard R-HYG.9/.10); 436 -> 437, measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 437
+# batch-2026-12-15-folio-s19-plugin inc-1: +2 (tests/test_folio_plugin_query.py,
+# tests/test_folio_plugin_engine.py); 437 -> 439, measured with scanned_test_files().
+# batch-2026-12-15-folio-s19-plugin inc-2: +1 (tests/test_folio_plugin_dossier.py);
+# 439 -> 440, measured with scanned_test_files().
+# batch-2026-12-15-folio-s19-plugin inc-3: +1 (tests/test_folio_plugin_screen.py);
+# 440 -> 441, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 441
 
 """Test modules scanned, including this one.
 

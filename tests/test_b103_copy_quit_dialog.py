@@ -1021,11 +1021,17 @@ def test_r_dlg_14_101_copy_quit_has_reachable_shared_opener(clipboard) -> None:
     # 25 since calibration-multibyte-ux inc-4 (R-PE-V2.40): the 2D bulk paste
     # modal ``BenchPasteModal``, opened by alt+b / multi-line paste on
     # ArrayBenchSheet.
-    assert len(census.dialogs) == 25, sorted(census.dialogs)
+    # 28 since batch 2026-12-15-folio-s19-plugin inc-3: ``S19InspectorScreen``
+    # (opened via ``S19FolioPlugin.open_screen`` entry point), ``NotationGuideModal``,
+    # and ``A2LPickerModal`` (R-FPLG-046, R-FPLG-057, R-FPLG-059).
+    assert len(census.dialogs) == 28, sorted(census.dialogs)
     assert "BenchPasteModal" in census.dialogs, sorted(census.dialogs)
     assert "CdfxExportPatchScreen" in census.dialogs, sorted(census.dialogs)
     assert "_CopyQuitScreen" in census.dialogs, sorted(census.dialogs)
     assert "LabelListPasteModal" in census.dialogs, sorted(census.dialogs)
+    assert "S19InspectorScreen" in census.dialogs, sorted(census.dialogs)
+    assert "NotationGuideModal" in census.dialogs, sorted(census.dialogs)
+    assert "A2LPickerModal" in census.dialogs, sorted(census.dialogs)
     assert census.dialogs_without_opener == [], census.dialogs_without_opener
     action = "S19TuiApp.action_help_quit"
     assert action in census.actions, action
