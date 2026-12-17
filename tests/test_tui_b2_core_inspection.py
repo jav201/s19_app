@@ -4,6 +4,8 @@ Covers requirements R-TB2.1 .. R-TB2.* across:
   - Inc 1: MAC View 80x24 rescue, adaptive 8/16-byte hex renderer & resize/switch refresh
   - Inc 2: Calm Dark WCAG AA severity/MAC glyph tokens, DataTable fixed-column surface,
            and honest floor=True MAC coverage strip
+  - Inc 3: Issues Report filtered-empty truth, Up/Down keyboard travel, compact narrow
+           stacked cards, scrollable 8-byte hex peek & floor=True severity microbars
 """
 from __future__ import annotations
 
@@ -545,3 +547,387 @@ def test_r_tb2_6_mac_coverage_strip_honest_nonzero_floor(tmp_path: Path) -> None
     plain, filled_st = asyncio.run(_probe_live())
     assert f"1 of 100 {MICROBAR_FILLED}{MICROBAR_EMPTY * 4}" in plain, plain
     assert GREEN in filled_st, filled_st
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.7 — Issues Report filtered-empty truth, Show All CTA & active filter bar
+# ---------------------------------------------------------------------------
+
+
+def _seed_issues_fixture(app: S19TuiApp, tmp_path: Path, issues: list) -> None:
+    """Load a tiny contiguous S19 image (0x0000..0x013F) and seed validation issues."""
+    from s19_app.core import S19File
+    from s19_app.tui.changes.io import emit_s19_from_mem_map
+    from s19_app.tui.services.load_service import build_loaded_s19
+
+    mem = {addr: (addr & 0xFF) for addr in range(0x0000, 0x0140)}
+    path = tmp_path / "issues_demo.s19"
+    path.write_text(emit_s19_from_mem_map(mem, [(0x0000, 0x0140)]), encoding="utf-8")
+    app.current_file = build_loaded_s19(path, S19File(str(path)), a2l_path=None, a2l_data=None)
+    app._apply_empty_state()
+    app._validation_issues = list(issues)
+    app.validation_issue_filter_mode = "all"
+    app._validation_issues_window_start = 0
+    app.update_validation_issues_view()
+
+
+def test_r_tb2_7_issues_filtered_empty_truth_and_filter_bar(tmp_path: Path) -> None:
+    """R-TB2.7: Active filter buttons display live unclipped counts + active styling
+    without losing focus ring; filtering out all present warnings renders a markup-safe
+    filtered-empty summary & panel with a focusable [ Show All ] CTA that restores all rows;
+    genuinely empty list preserves exact 'No validation issues.'."""
+    from rich.text import Text
+    from textual.widgets import Button, Label, Static
+
+    from s19_app.tui.issues_view import GroupedIssuesPanel, IssueRow
+    from s19_app.validation import ValidationIssue, ValidationSeverity
+
+    warnings = [
+        ValidationIssue(
+            code=f"WARN_{i}",
+            severity=ValidationSeverity.WARNING,
+            message=f"Warning detail {i}",
+            artifact="a2l",
+            address=0x0010 * i,
+        )
+        for i in range(3)
+    ]
+
+    async def _probe() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause(0.1)
+            app.action_show_screen("issues")
+            _seed_issues_fixture(app, tmp_path, warnings)
+            await pilot.pause(0.15)
+
+            b_all = app.query_one("#issues_filter_all", Button)
+            b_err = app.query_one("#issues_filter_error", Button)
+            b_wrn = app.query_one("#issues_filter_warning", Button)
+            b_leg = app.query_one("#issues_legend_button", Button)
+
+            init_labels = (str(b_all.label), str(b_err.label), str(b_wrn.label))
+            init_active = (
+                b_all.has_class("issues-filter-active"),
+                b_err.has_class("issues-filter-active"),
+                b_wrn.has_class("issues-filter-active"),
+            )
+            btn_right_edges = [b.region.x + b.region.width for b in (b_all, b_err, b_wrn, b_leg)]
+            btn_widths = (b_all.region.width, b_err.region.width, b_wrn.region.width)
+
+            # Focus active filter button -> must keep dual-channel focus bg != unfocused bg (F-2)
+            app.set_focus(None)
+            await pilot.pause(0.05)
+            unfoc_bg = b_all.styles.background.hex
+            b_all.focus()
+            await pilot.pause(0.05)
+            foc_bg = b_all.styles.background.hex
+
+            # Click Errors filter -> 0 matching out of 3 warnings
+            await pilot.click("#issues_filter_error")
+            await pilot.pause(0.15)
+            err_active = (
+                b_all.has_class("issues-filter-active"),
+                b_err.has_class("issues-filter-active"),
+            )
+            summary_lbl = app.query_one("#validation_issues_summary", Label)
+            filtered_summary_obj = summary_lbl.content
+            filtered_summary_plain = str(summary_lbl.render())
+            panel = app.query_one("#validation_issues_groups", GroupedIssuesPanel)
+            note_texts = [str(s.render()) for s in panel.query(".issues-empty-note")]
+            reset_btns = list(panel.query("#issues_empty_show_all"))
+            reset_focusable = bool(reset_btns and reset_btns[0].can_focus)
+
+            # Hostile filter mode -> must stay C-17 safe without MarkupError (F-5)
+            app.validation_issue_filter_mode = "[bold red]bad[/x]"
+            app.update_validation_issues_view()
+            await pilot.pause(0.05)
+            hostile_summary = str(summary_lbl.render())
+
+            # Restore to "error" and press Enter on [ Show All ] CTA
+            app.validation_issue_filter_mode = "error"
+            app.update_validation_issues_view()
+            await pilot.pause(0.1)
+            reset_btn = panel.query_one("#issues_empty_show_all", Button)
+            reset_btn.focus()
+            await pilot.pause(0.05)
+            await pilot.press("enter")
+            await pilot.pause(0.15)
+            after_reset_mode = app.validation_issue_filter_mode
+            after_reset_rows = len(list(panel.query(IssueRow)))
+            after_reset_focused = isinstance(app.focused, IssueRow)
+
+            # Truly empty list -> keeps exact str "No validation issues."
+            app._validation_issues = []
+            app.update_validation_issues_view()
+            await pilot.pause(0.05)
+            truly_empty_summary = str(summary_lbl.render())
+            truly_empty_btns = len(list(panel.query("#issues_empty_show_all")))
+
+            return {
+                "init_labels": init_labels,
+                "init_active": init_active,
+                "btn_right_edges": btn_right_edges,
+                "btn_widths": btn_widths,
+                "unfoc_bg": unfoc_bg,
+                "foc_bg": foc_bg,
+                "err_active": err_active,
+                "filtered_summary_is_text": isinstance(filtered_summary_obj, Text),
+                "filtered_summary_plain": filtered_summary_plain,
+                "note_texts": note_texts,
+                "reset_focusable": reset_focusable,
+                "hostile_summary": hostile_summary,
+                "after_reset_mode": after_reset_mode,
+                "after_reset_rows": after_reset_rows,
+                "after_reset_focused": after_reset_focused,
+                "truly_empty_summary": truly_empty_summary,
+                "truly_empty_btns": truly_empty_btns,
+            }
+
+    res = asyncio.run(_probe())
+    assert res["init_labels"] == ("All (3)", "Errors (0)", "Warnings (3)"), res
+    assert res["init_active"] == (True, False, False), res
+    assert all(edge <= 80 for edge in res["btn_right_edges"]), res
+    # Verify refresh(layout=True) gave each button enough width for its count label (F-3)
+    assert res["btn_widths"][0] >= len("All (3)") and res["btn_widths"][2] >= len("Warnings (3)"), res
+    assert res["unfoc_bg"] != res["foc_bg"], f"active filter button lost focus visual delta: {res}"
+    assert res["err_active"] == (False, True), res
+    assert res["filtered_summary_is_text"], f"filtered-empty summary must use safe_text Text: {res}"
+    assert res["filtered_summary_plain"] == "No issue matches filter 'error' (3 total).", res
+    assert "No validation issues." not in res["filtered_summary_plain"], res
+    assert any("No issue matches filter 'error' (3 total)." in t for t in res["note_texts"]), res
+    assert res["reset_focusable"], res
+    assert "[bold red]bad[/x]" in res["hostile_summary"], res
+    assert res["after_reset_mode"] == "all" and res["after_reset_rows"] == 3, res
+    assert res["after_reset_focused"], res
+    assert res["truly_empty_summary"] == "No validation issues." and res["truly_empty_btns"] == 0, res
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.8 — IssueRow Up/Down travel (LLR-115.4) & floor=True severity microbars
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_8_issues_keyboard_travel_and_microbar_floor(tmp_path: Path) -> None:
+    """R-TB2.8: Up/Down keys move focus cleanly across sibling IssueRows (crossing group
+    headers, clamping at ends) without obstructing global k Legend (LLR-115.4);
+    build_issues_severity_strip paints >=1 filled cell for tiny non-zero counts while
+    keeping zero counts strictly empty."""
+    from s19_app.render.format import MICROBAR_EMPTY, MICROBAR_FILLED
+    from s19_app.tui.insight_style import RED
+    from s19_app.tui.issues_view import IssueRow, build_issues_severity_strip
+    from s19_app.validation import ValidationIssue, ValidationSeverity
+
+    # 1) Microbar floor=True on tiny non-zero count (1 error among 501 total)
+    strip = build_issues_severity_strip(1, 500, 0)
+    assert f"Errors 1 {MICROBAR_FILLED}{MICROBAR_EMPTY * 4}" in strip.plain, strip.plain
+    assert f"Warnings 500 {MICROBAR_FILLED * 5}" in strip.plain, strip.plain
+    assert f"Info 0 {MICROBAR_EMPTY * 5}" in strip.plain, strip.plain
+    err_bar_spans = [
+        sp for sp in strip.spans
+        if strip.plain[sp.start:sp.end] == MICROBAR_FILLED and sp.start < strip.plain.index("Warnings")
+    ]
+    assert err_bar_spans and str(err_bar_spans[0].style) == RED, strip.spans
+    # Zero total stays completely empty
+    strip_zero = build_issues_severity_strip(0, 0, 0)
+    assert MICROBAR_FILLED not in strip_zero.plain, strip_zero.plain
+
+    # 2) Live Up/Down focus travel + unobstructed global 'k' Legend
+    mixed = [
+        ValidationIssue(code="E_0", severity=ValidationSeverity.ERROR, message="err 0", artifact="s19", address=0x0000),
+        ValidationIssue(code="W_0", severity=ValidationSeverity.WARNING, message="warn 0", artifact="a2l", address=0x0010),
+        ValidationIssue(code="I_0", severity=ValidationSeverity.INFO, message="info 0", artifact="mac", address=0x0020),
+    ]
+
+    async def _probe() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app.action_show_screen("issues")
+            _seed_issues_fixture(app, tmp_path, mixed)
+            await pilot.pause(0.15)
+
+            rows = list(app.query(IssueRow))
+            assert len(rows) == 3
+            rows[0].focus()
+            await pilot.pause(0.05)
+
+            seq: list[str] = [app.focused.issue.code]  # type: ignore[union-attr]
+            for key in ("down", "down", "down", "up", "up", "up"):
+                await pilot.press(key)
+                await pilot.pause(0.05)
+                assert isinstance(app.focused, IssueRow), (key, app.focused)
+                seq.append(app.focused.issue.code)
+
+            # Pressing 'k' while focused on IssueRow must open Legend (LLR-115.4, F-4)
+            stack_before = len(app.screen_stack)
+            await pilot.press("k")
+            await pilot.pause(0.1)
+            stack_after_k = len(app.screen_stack)
+            if stack_after_k > stack_before:
+                await pilot.press("escape")
+                await pilot.pause(0.05)
+            return {"seq": seq, "opened_legend": stack_after_k > stack_before}
+
+    res = asyncio.run(_probe())
+    assert res["seq"] == ["E_0", "W_0", "I_0", "I_0", "W_0", "E_0", "E_0"], res
+    assert res["opened_legend"], f"IssueRow shadowed global 'k' Legend binding: {res}"
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.9 — Narrow (< 104 col) stacked Issues layout & compact stacked cards
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_9_issues_narrow_stacked_layout_and_cards(tmp_path: Path) -> None:
+    """R-TB2.9: At 80x24 (width-compact), Issues stacks list above hex scroll with
+    #validation_issues_groups height >= 8 and vertical stacked IssueRow cards (<= 4 rows);
+    at 120x34, horizontal split stays intact."""
+    from s19_app.tui.issues_view import IssueRow
+    from s19_app.validation import ValidationIssue, ValidationSeverity
+
+    issues = [
+        ValidationIssue(
+            code="A2L_CHARACTERISTIC_OUT_OF_IMAGE",
+            severity=ValidationSeverity.WARNING,
+            message="Characteristic CAL_LONG_NAME_01 lies outside S19 memory ranges.",
+            artifact="a2l",
+            symbol="CAL_LONG_NAME_01",
+            address=0x0040,
+            related_artifacts=("a2l", "s19"),
+        ),
+        ValidationIssue(
+            code="MAC_OUT_OF_IMAGE",
+            severity=ValidationSeverity.ERROR,
+            message="MAC record SIG_B is outside S19 image.",
+            artifact="mac",
+            symbol="SIG_B",
+            address=0x0080,
+            related_artifacts=("mac",),
+        ),
+    ]
+
+    async def _probe(size: tuple[int, int]) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.1)
+            app.action_show_screen("issues")
+            _seed_issues_fixture(app, tmp_path, issues)
+            await pilot.pause(0.15)
+            lst = app.query_one("#issues_list_stack").region
+            grp = app.query_one("#validation_issues_groups").region
+            hx = app.query_one("#issues_hex_scroll").region
+            row_regs = [r.region for r in app.query(IssueRow)]
+            return {
+                "compact": app.query_one("#workspace_body").has_class("width-compact"),
+                "lst": lst,
+                "grp": grp,
+                "hx": hx,
+                "row_heights": [r.height for r in row_regs],
+                "row_widths": [r.width for r in row_regs],
+            }
+
+    r80 = asyncio.run(_probe((80, 24)))
+    assert r80["compact"] is True, r80
+    assert r80["hx"].y >= r80["lst"].y + r80["lst"].height, f"80x24 must stack vertically: {r80}"
+    assert r80["grp"].height >= 8, f"#validation_issues_groups collapsed at 80x24: {r80}"
+    assert r80["hx"].height >= 5, f"#issues_hex_scroll collapsed at 80x24: {r80}"
+    assert r80["row_heights"] and all(h <= 4 for h in r80["row_heights"]), (
+        f"narrow stacked IssueRow must be <= 4 rows tall (F-6), got {r80}"
+    )
+
+    r120 = asyncio.run(_probe((120, 34)))
+    assert r120["compact"] is False, r120
+    assert r120["hx"].x >= r120["lst"].x + r120["lst"].width, f"120x34 must stay horizontal: {r120}"
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.10 — Scrollable non-wrapping 8-byte hex peek with visible > marker
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_10_issues_scrollable_8byte_hex_peek(tmp_path: Path) -> None:
+    """R-TB2.10: Selecting an addressed IssueRow renders 49-cell 8-byte rows with `> `
+    focus marker scrolled into view inside ScrollableContainer#issues_hex_scroll (wrapping
+    Static#issues_hex_pane with border_title=='Hex Peek') without wrapping at 80x24 or
+    120x34, and clears + resets scroll cleanly on address-less selection."""
+    from textual.containers import ScrollableContainer
+    from textual.widgets import Static
+
+    from s19_app.tui.issues_view import IssueRow
+    from s19_app.validation import ValidationIssue, ValidationSeverity
+
+    issues = [
+        ValidationIssue(
+            code="ERR_ADDR",
+            severity=ValidationSeverity.ERROR,
+            message="Target at 0x0100",
+            artifact="s19",
+            address=0x0100,
+        ),
+        ValidationIssue(
+            code="WARN_NO_ADDR",
+            severity=ValidationSeverity.WARNING,
+            message="Cross-artifact note",
+            artifact="a2l",
+            address=None,
+        ),
+    ]
+
+    async def _probe(size: tuple[int, int]) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.1)
+            app.action_show_screen("issues")
+            _seed_issues_fixture(app, tmp_path, issues)
+            await pilot.pause(0.15)
+
+            scroll = app.query_one("#issues_hex_scroll", ScrollableContainer)
+            pane = app.query_one("#issues_hex_pane", Static)
+            assert pane in scroll.walk_children(), "#issues_hex_pane must sit inside #issues_hex_scroll"
+            assert str(pane.border_title) == "Hex Peek"
+
+            rows = list(app.query(IssueRow))
+            rows[0].focus()
+            await pilot.pause(0.05)
+            await pilot.press("enter")
+            await pilot.pause(0.1)
+
+            rendered = str(pane.render())
+            all_lines = rendered.splitlines()
+            data_lines = [ln for ln in all_lines if ln.startswith(("  0x", "> 0x"))]
+            max_w = max((cell_len(ln) for ln in data_lines), default=0)
+            marked_idx = [i for i, ln in enumerate(all_lines) if ln.startswith("> ")]
+            scroll_y = int(scroll.scroll_offset.y)
+            vis_h = scroll.content_region.height
+            pane_w = pane.region.width
+
+            # Select address-less row -> clears bytes and resets scroll to (0, 0)
+            rows[1].focus()
+            await pilot.pause(0.05)
+            await pilot.press("enter")
+            await pilot.pause(0.1)
+            cleared_text = str(pane.render())
+            cleared_scroll = (int(scroll.scroll_offset.x), int(scroll.scroll_offset.y))
+
+            return {
+                "max_w": max_w,
+                "pane_w": pane_w,
+                "marked_idx": marked_idx,
+                "marked_line": all_lines[marked_idx[0]] if marked_idx else "",
+                "scroll_y": scroll_y,
+                "vis_h": vis_h,
+                "cleared_text": cleared_text,
+                "cleared_scroll": cleared_scroll,
+            }
+
+    for sz in ((80, 24), (120, 34)):
+        res = asyncio.run(_probe(sz))
+        assert res["max_w"] == 49, f"{sz}: expected 49-cell 8B rows, got {res}"
+        assert res["pane_w"] >= 49, f"{sz}: #issues_hex_pane crushed below 49 cells (wrapped): {res}"
+        assert res["marked_idx"] and "0x00000100" in res["marked_line"], f"{sz}: missing > marker: {res}"
+        target_y = res["marked_idx"][0]
+        assert res["scroll_y"] <= target_y < res["scroll_y"] + max(1, res["vis_h"]), (
+            f"{sz}: target line {target_y} not visible in [{res['scroll_y']}, {res['scroll_y'] + res['vis_h']}): {res}"
+        )
+        assert "no address" in res["cleared_text"].lower() and res["cleared_scroll"] == (0, 0), res

@@ -194,9 +194,14 @@ class ComposeScreensMixin:
         _issues_list_stack.border_subtitle = "grouped"
         _issues_hex_pane = Static("", id="issues_hex_pane", markup=False)
         _issues_hex_pane.border_title = "Hex Peek"
+        _issues_hex_scroll = ScrollableContainer(
+            _issues_hex_pane,
+            id="issues_hex_scroll",
+        )
+        _issues_hex_scroll.border_title = "Hex Peek"
         _issues_content = Container(
             Container(
-                Button("Issues: All", id="issues_filter_all"),
+                Button("All", id="issues_filter_all"),
                 Button("Errors", id="issues_filter_error"),
                 Button("Warnings", id="issues_filter_warning"),
                 Button("Legend", id="issues_legend_button"),
@@ -205,7 +210,7 @@ class ComposeScreensMixin:
             Static("", id="issues_severity_strip", markup=False),
             Container(
                 _issues_list_stack,
-                _issues_hex_pane,
+                _issues_hex_scroll,
                 id="issues_columns",
             ),
             deps.Label("", id="validation_issues_summary"),

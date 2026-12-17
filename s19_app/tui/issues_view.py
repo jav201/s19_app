@@ -33,7 +33,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, ScrollableContainer
 from textual.message import Message
-from textual.widgets import Static
+from textual.widgets import Button, Static
 
 from .color_policy import css_class_for_severity
 from .insight_style import CYAN, RED, YELLOW, microbar
@@ -152,7 +152,9 @@ def build_issues_severity_strip(error: int, warning: int, info: int) -> Text:
             text.append("  ")
         text.append(f"{_STRIP_SEVERITY_LABEL[severity]} {count} ", style=style)
         frac = count / total if total else 0.0
-        text.append_text(microbar(frac, _ISSUES_STRIP_BAR_WIDTH, style=style))
+        text.append_text(
+            microbar(frac, _ISSUES_STRIP_BAR_WIDTH, style=style, floor=True)
+        )
     return text
 
 
@@ -298,10 +300,23 @@ class IssueRow(Horizontal):
         self.post_message(self.Selected(self.address))
 
     def on_key(self, event) -> None:  # type: ignore[no-untyped-def]
-        """Post :class:`Selected` on ``Enter`` (consumed); other keys pass."""
+        """Post :class:`Selected` on ``Enter``; move row focus on ``Up``/``Down`` (LLR-115.4)."""
         if event.key == "enter":
             event.stop()
             self.post_message(self.Selected(self.address))
+            return
+        if event.key in ("up", "down"):
+            if self.parent is None:
+                return
+            sibs = [c for c in self.parent.children if isinstance(c, IssueRow)]
+            if self not in sibs:
+                return
+            idx = sibs.index(self)
+            target_idx = max(0, idx - 1) if event.key == "up" else min(len(sibs) - 1, idx + 1)
+            target = sibs[target_idx]
+            target.focus()
+            target.scroll_visible()
+            event.stop()
 
 
 class GroupedIssuesPanel(ScrollableContainer):
@@ -350,6 +365,9 @@ class GroupedIssuesPanel(ScrollableContainer):
     EMPTY_TEXT = "No validation issues to group."
     TRUNCATION_NOTE = "More issues on other pages — use PgUp/PgDn to page."
 
+    class ResetFilterRequested(Message):
+        """User activated the filtered-empty ``Show All`` reset button."""
+
     # batch-31 AC-3 (B-04): when this ScrollableContainer holds focus its
     # inherited pageup/pagedown bindings would scroll (a no-op — the mounted
     # window is display-capped) and consume the keys before the app-level
@@ -361,11 +379,19 @@ class GroupedIssuesPanel(ScrollableContainer):
         Binding("pagedown", "app.validation_issues_page_next", "Page+", show=False),
     ]
 
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        """Emit :class:`ResetFilterRequested` when the filtered-empty reset CTA is pressed."""
+        if event.button.id == "issues_empty_show_all":
+            event.stop()
+            self.post_message(self.ResetFilterRequested())
+
     def render_groups(
         self,
         window_issues: Sequence[ValidationIssue],
         group_counts: Dict[ValidationSeverity, int],
         truncated: bool = False,
+        active_filter: str = "all",
+        hidden_total: int = 0,
     ) -> None:
         """Rebuild the grouped view from a windowed issue slice + group counts.
 
@@ -407,6 +433,22 @@ class GroupedIssuesPanel(ScrollableContainer):
         """
         self.remove_children()
         if not window_issues and not any(group_counts.values()):
+            if hidden_total > 0 and active_filter != "all":
+                self.mount(
+                    Static(
+                        safe_text(
+                            f"No issue matches filter '{active_filter}' ({hidden_total} total)."
+                        ),
+                        classes="issues-empty-note sev-warning",
+                    ),
+                    Button(
+                        "Show All",
+                        id="issues_empty_show_all",
+                        compact=True,
+                        classes="issues-empty-reset-btn",
+                    ),
+                )
+                return
             self.mount(Static(safe_text(self.EMPTY_TEXT), classes="issues-empty-note sev-neutral"))
             return
         widgets: List[Static] = []

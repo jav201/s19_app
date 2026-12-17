@@ -1,0 +1,510 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <HOME>/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: <HOME>/Github/_parallel/s19-tui-b2
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 11 items / 7 deselected / 4 selected
+
+tests/test_tui_b2_core_inspection.py::test_r_tb2_7_issues_filtered_empty_truth_and_filter_bar FAILED [ 25%]
+tests/test_tui_b2_core_inspection.py::test_r_tb2_8_issues_keyboard_travel_and_microbar_floor FAILED [ 50%]
+tests/test_tui_b2_core_inspection.py::test_r_tb2_9_issues_narrow_stacked_layout_and_cards FAILED [ 75%]
+tests/test_tui_b2_core_inspection.py::test_r_tb2_10_issues_scrollable_8byte_hex_peek FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_r_tb2_7_issues_filtered_empty_truth_and_filter_bar ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4405/test_r_tb2_7_issues_filtered_e0')
+
+    def test_r_tb2_7_issues_filtered_empty_truth_and_filter_bar(tmp_path: Path) -> None:
+        """R-TB2.7: Active filter buttons display live unclipped counts + active styling
+        without losing focus ring; filtering out all present warnings renders a markup-safe
+        filtered-empty summary & panel with a focusable [ Show All ] CTA that restores all rows;
+        genuinely empty list preserves exact 'No validation issues.'."""
+        from rich.text import Text
+        from textual.widgets import Button, Label, Static
+    
+        from s19_app.tui.issues_view import GroupedIssuesPanel, IssueRow
+        from s19_app.validation import ValidationIssue, ValidationSeverity
+    
+        warnings = [
+            ValidationIssue(
+                code=f"WARN_{i}",
+                severity=ValidationSeverity.WARNING,
+                message=f"Warning detail {i}",
+                artifact="a2l",
+                address=0x0010 * i,
+            )
+            for i in range(3)
+        ]
+    
+        async def _probe() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause(0.1)
+                app.action_show_screen("issues")
+                _seed_issues_fixture(app, tmp_path, warnings)
+                await pilot.pause(0.15)
+    
+                b_all = app.query_one("#issues_filter_all", Button)
+                b_err = app.query_one("#issues_filter_error", Button)
+                b_wrn = app.query_one("#issues_filter_warning", Button)
+                b_leg = app.query_one("#issues_legend_button", Button)
+    
+                init_labels = (str(b_all.label), str(b_err.label), str(b_wrn.label))
+                init_active = (
+                    b_all.has_class("issues-filter-active"),
+                    b_err.has_class("issues-filter-active"),
+                    b_wrn.has_class("issues-filter-active"),
+                )
+                btn_right_edges = [b.region.x + b.region.width for b in (b_all, b_err, b_wrn, b_leg)]
+                btn_widths = (b_all.region.width, b_err.region.width, b_wrn.region.width)
+    
+                # Focus active filter button -> must keep dual-channel focus bg != unfocused bg (F-2)
+                app.set_focus(None)
+                await pilot.pause(0.05)
+                unfoc_bg = b_all.styles.background.hex
+                b_all.focus()
+                await pilot.pause(0.05)
+                foc_bg = b_all.styles.background.hex
+    
+                # Click Errors filter -> 0 matching out of 3 warnings
+                await pilot.click("#issues_filter_error")
+                await pilot.pause(0.15)
+                err_active = (
+                    b_all.has_class("issues-filter-active"),
+                    b_err.has_class("issues-filter-active"),
+                )
+                summary_lbl = app.query_one("#validation_issues_summary", Label)
+                filtered_summary_obj = summary_lbl.content
+                filtered_summary_plain = str(summary_lbl.render())
+                panel = app.query_one("#validation_issues_groups", GroupedIssuesPanel)
+                note_texts = [str(s.render()) for s in panel.query(".issues-empty-note")]
+                reset_btns = list(panel.query("#issues_empty_show_all"))
+                reset_focusable = bool(reset_btns and reset_btns[0].can_focus)
+    
+                # Hostile filter mode -> must stay C-17 safe without MarkupError (F-5)
+                app.validation_issue_filter_mode = "[bold red]bad[/x]"
+                app.update_validation_issues_view()
+                await pilot.pause(0.05)
+                hostile_summary = str(summary_lbl.render())
+    
+                # Restore to "error" and press Enter on [ Show All ] CTA
+                app.validation_issue_filter_mode = "error"
+                app.update_validation_issues_view()
+                await pilot.pause(0.1)
+                reset_btn = panel.query_one("#issues_empty_show_all", Button)
+                reset_btn.focus()
+                await pilot.pause(0.05)
+                await pilot.press("enter")
+                await pilot.pause(0.15)
+                after_reset_mode = app.validation_issue_filter_mode
+                after_reset_rows = len(list(panel.query(IssueRow)))
+                after_reset_focused = isinstance(app.focused, IssueRow)
+    
+                # Truly empty list -> keeps exact str "No validation issues."
+                app._validation_issues = []
+                app.update_validation_issues_view()
+                await pilot.pause(0.05)
+                truly_empty_summary = str(summary_lbl.render())
+                truly_empty_btns = len(list(panel.query("#issues_empty_show_all")))
+    
+                return {
+                    "init_labels": init_labels,
+                    "init_active": init_active,
+                    "btn_right_edges": btn_right_edges,
+                    "btn_widths": btn_widths,
+                    "unfoc_bg": unfoc_bg,
+                    "foc_bg": foc_bg,
+                    "err_active": err_active,
+                    "filtered_summary_is_text": isinstance(filtered_summary_obj, Text),
+                    "filtered_summary_plain": filtered_summary_plain,
+                    "note_texts": note_texts,
+                    "reset_focusable": reset_focusable,
+                    "hostile_summary": hostile_summary,
+                    "after_reset_mode": after_reset_mode,
+                    "after_reset_rows": after_reset_rows,
+                    "after_reset_focused": after_reset_focused,
+                    "truly_empty_summary": truly_empty_summary,
+                    "truly_empty_btns": truly_empty_btns,
+                }
+    
+>       res = asyncio.run(_probe())
+              ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b2_core_inspection.py:687: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b2_core_inspection.py:651: in _probe
+    reset_btn = panel.query_one("#issues_empty_show_all", Button)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = GroupedIssuesPanel(id='validation_issues_groups')
+selector = '#issues_empty_show_all'
+expect_type = <class 'textual.widgets._button.Button'>
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#issues_empty_show_all' on GroupedIssuesPanel(id='validation_issues_groups')
+
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+____________ test_r_tb2_8_issues_keyboard_travel_and_microbar_floor ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4405/test_r_tb2_8_issues_keyboard_t0')
+
+    def test_r_tb2_8_issues_keyboard_travel_and_microbar_floor(tmp_path: Path) -> None:
+        """R-TB2.8: Up/Down keys move focus cleanly across sibling IssueRows (crossing group
+        headers, clamping at ends) without obstructing global k Legend (LLR-115.4);
+        build_issues_severity_strip paints >=1 filled cell for tiny non-zero counts while
+        keeping zero counts strictly empty."""
+        from s19_app.render.format import MICROBAR_EMPTY, MICROBAR_FILLED
+        from s19_app.tui.insight_style import RED
+        from s19_app.tui.issues_view import IssueRow, build_issues_severity_strip
+        from s19_app.validation import ValidationIssue, ValidationSeverity
+    
+        # 1) Microbar floor=True on tiny non-zero count (1 error among 501 total)
+        strip = build_issues_severity_strip(1, 500, 0)
+>       assert f"Errors 1 {MICROBAR_FILLED}{MICROBAR_EMPTY * 4}" in strip.plain, strip.plain
+E       AssertionError: Errors 1 ░░░░░  Warnings 500 █████  Info 0 ░░░░░
+E       assert 'Errors 1 █░░░░' in 'Errors 1 ░░░░░  Warnings 500 █████  Info 0 ░░░░░'
+E        +  where 'Errors 1 ░░░░░  Warnings 500 █████  Info 0 ░░░░░' = <text 'Errors 1 ░░░░░  Warnings 500 █████  Info 0 ░░░░░' [Span(0, 9, '#fd8383'), Span(16, 29, '#f6ff8f'), Span(29, 34, '#f6ff8f'), Span(36, 43, '#7dd3fc')] ''>.plain
+
+tests/test_tui_b2_core_inspection.py:723: AssertionError
+_____________ test_r_tb2_9_issues_narrow_stacked_layout_and_cards ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4405/test_r_tb2_9_issues_narrow_sta0')
+
+    def test_r_tb2_9_issues_narrow_stacked_layout_and_cards(tmp_path: Path) -> None:
+        """R-TB2.9: At 80x24 (width-compact), Issues stacks list above hex scroll with
+        #validation_issues_groups height >= 8 and vertical stacked IssueRow cards (<= 4 rows);
+        at 120x34, horizontal split stays intact."""
+        from s19_app.tui.issues_view import IssueRow
+        from s19_app.validation import ValidationIssue, ValidationSeverity
+    
+        issues = [
+            ValidationIssue(
+                code="A2L_CHARACTERISTIC_OUT_OF_IMAGE",
+                severity=ValidationSeverity.WARNING,
+                message="Characteristic CAL_LONG_NAME_01 lies outside S19 memory ranges.",
+                artifact="a2l",
+                symbol="CAL_LONG_NAME_01",
+                address=0x0040,
+                related_artifacts=("a2l", "s19"),
+            ),
+            ValidationIssue(
+                code="MAC_OUT_OF_IMAGE",
+                severity=ValidationSeverity.ERROR,
+                message="MAC record SIG_B is outside S19 image.",
+                artifact="mac",
+                symbol="SIG_B",
+                address=0x0080,
+                related_artifacts=("mac",),
+            ),
+        ]
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.action_show_screen("issues")
+                _seed_issues_fixture(app, tmp_path, issues)
+                await pilot.pause(0.15)
+                lst = app.query_one("#issues_list_stack").region
+                grp = app.query_one("#validation_issues_groups").region
+                hx = app.query_one("#issues_hex_scroll").region
+                row_regs = [r.region for r in app.query(IssueRow)]
+                return {
+                    "compact": app.query_one("#workspace_body").has_class("width-compact"),
+                    "lst": lst,
+                    "grp": grp,
+                    "hx": hx,
+                    "row_heights": [r.height for r in row_regs],
+                    "row_widths": [r.width for r in row_regs],
+                }
+    
+>       r80 = asyncio.run(_probe((80, 24)))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b2_core_inspection.py:830: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b2_core_inspection.py:819: in _probe
+    hx = app.query_one("#issues_hex_scroll").region
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = S19TuiApp(title='Hex Edit Tool', classes={'-theme-calm-dark', '-dark-mode'}, pseudo_classes={'dark', 'focus'})
+selector = '#issues_hex_scroll', expect_type = None
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#issues_hex_scroll' on Screen(id='_default')
+
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4405/test_r_tb2_9_issues_narrow_sta0 workarea=/tmp/pytest-of-<user>/pytest-4405/test_r_tb2_9_issues_narrow_sta0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=2 total=2 elapsed=0.005
+________________ test_r_tb2_10_issues_scrollable_8byte_hex_peek ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4405/test_r_tb2_10_issues_scrollabl0')
+
+    def test_r_tb2_10_issues_scrollable_8byte_hex_peek(tmp_path: Path) -> None:
+        """R-TB2.10: Selecting an addressed IssueRow renders 49-cell 8-byte rows with `> `
+        focus marker scrolled into view inside ScrollableContainer#issues_hex_scroll (wrapping
+        Static#issues_hex_pane with border_title=='Hex Peek') without wrapping at 80x24 or
+        120x34, and clears + resets scroll cleanly on address-less selection."""
+        from textual.containers import ScrollableContainer
+        from textual.widgets import Static
+    
+        from s19_app.tui.issues_view import IssueRow
+        from s19_app.validation import ValidationIssue, ValidationSeverity
+    
+        issues = [
+            ValidationIssue(
+                code="ERR_ADDR",
+                severity=ValidationSeverity.ERROR,
+                message="Target at 0x0100",
+                artifact="s19",
+                address=0x0100,
+            ),
+            ValidationIssue(
+                code="WARN_NO_ADDR",
+                severity=ValidationSeverity.WARNING,
+                message="Cross-artifact note",
+                artifact="a2l",
+                address=None,
+            ),
+        ]
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.action_show_screen("issues")
+                _seed_issues_fixture(app, tmp_path, issues)
+                await pilot.pause(0.15)
+    
+                scroll = app.query_one("#issues_hex_scroll", ScrollableContainer)
+                pane = app.query_one("#issues_hex_pane", Static)
+                assert pane in scroll.walk_children(), "#issues_hex_pane must sit inside #issues_hex_scroll"
+                assert str(pane.border_title) == "Hex Peek"
+    
+                rows = list(app.query(IssueRow))
+                rows[0].focus()
+                await pilot.pause(0.05)
+                await pilot.press("enter")
+                await pilot.pause(0.1)
+    
+                rendered = str(pane.render())
+                all_lines = rendered.splitlines()
+                data_lines = [ln for ln in all_lines if ln.startswith(("  0x", "> 0x"))]
+                max_w = max((cell_len(ln) for ln in data_lines), default=0)
+                marked_idx = [i for i, ln in enumerate(all_lines) if ln.startswith("> ")]
+                scroll_y = int(scroll.scroll_offset.y)
+                vis_h = scroll.content_region.height
+                pane_w = pane.region.width
+    
+                # Select address-less row -> clears bytes and resets scroll to (0, 0)
+                rows[1].focus()
+                await pilot.pause(0.05)
+                await pilot.press("enter")
+                await pilot.pause(0.1)
+                cleared_text = str(pane.render())
+                cleared_scroll = (int(scroll.scroll_offset.x), int(scroll.scroll_offset.y))
+    
+                return {
+                    "max_w": max_w,
+                    "pane_w": pane_w,
+                    "marked_idx": marked_idx,
+                    "marked_line": all_lines[marked_idx[0]] if marked_idx else "",
+                    "scroll_y": scroll_y,
+                    "vis_h": vis_h,
+                    "cleared_text": cleared_text,
+                    "cleared_scroll": cleared_scroll,
+                }
+    
+        for sz in ((80, 24), (120, 34)):
+>           res = asyncio.run(_probe(sz))
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b2_core_inspection.py:925: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b2_core_inspection.py:885: in _probe
+    scroll = app.query_one("#issues_hex_scroll", ScrollableContainer)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = S19TuiApp(title='Hex Edit Tool', classes={'-theme-calm-dark', '-dark-mode'}, pseudo_classes={'dark', 'focus'})
+selector = '#issues_hex_scroll'
+expect_type = <class 'textual.containers.ScrollableContainer'>
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#issues_hex_scroll' on Screen(id='_default')
+
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4405/test_r_tb2_10_issues_scrollabl0 workarea=/tmp/pytest-of-<user>/pytest-4405/test_r_tb2_10_issues_scrollabl0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=2 total=2 elapsed=0.005
+=========================== short test summary info ============================
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_7_issues_filtered_empty_truth_and_filter_bar
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_8_issues_keyboard_travel_and_microbar_floor
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_9_issues_narrow_stacked_layout_and_cards
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_10_issues_scrollable_8byte_hex_peek
+======================= 4 failed, 7 deselected in 5.92s ========================
