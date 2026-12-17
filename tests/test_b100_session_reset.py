@@ -137,6 +137,9 @@ SNAPSHOT_EXCLUSIONS: dict[str, str] = {
     # batch-2026-12-08-patch-v2-and-nav-n1 / Batch A (R-HYG.2): currently open N1 top menubar dropdown group;
     # transient UI chrome state like _diff_hub_mode, not project session data.
     "_n1_open_group": "currently open N1 top menubar dropdown group; transient UI navigation state, not project session state",
+    # TUI Design 0.8.0 Batch 1 Inc 1 (R-TB1.1, E3 F-5): Textual active theme reactive assigned in
+    # S19TuiApp._init_app_theme() right after super().__init__(); UI chrome state, not project session data.
+    "theme": "Textual active theme reactive assigned by _init_app_theme (B1 Inc 1 R-TB1.1); UI chrome state, not project session state",
 }
 
 # The K1/K2 allow-list (ARQ §2.2): names a load-over may differ in BY
@@ -1208,5 +1211,8 @@ def test_tc_b100_09_twelve_b_adds_exactly_the_quit_flag(tmp_path: Path) -> None:
     (``self._project_load_request = request``) → 2 new names → RED; base:
     0 new names → RED."""
     census = _source_census()
-    assert census - _CENSUS_AT_12B_BASE == {"_quit_pending"}, sorted(census - _CENSUS_AT_12B_BASE)
+    # B1 Inc 1 (R-TB1.1, E3 F-5): Textual active theme reactive (`self.theme`) is
+    # classified in SNAPSHOT_EXCLUSIONS alongside `_quit_pending`.
+    assert census - _CENSUS_AT_12B_BASE == {"_quit_pending", "theme"}, sorted(census - _CENSUS_AT_12B_BASE)
     assert SNAPSHOT_EXCLUSIONS.get("_quit_pending", "").strip(), "the quit flag needs its exclusion reason"
+    assert SNAPSHOT_EXCLUSIONS.get("theme", "").strip(), "the theme reactive needs its exclusion reason"

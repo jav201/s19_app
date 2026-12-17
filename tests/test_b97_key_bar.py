@@ -39,7 +39,7 @@ GLOBAL_TEXTS = (
 #: The `.db-screen-title` pair and the accent (styles.tcss token block).
 TAG_FG, TAG_BG, ACCENT = "#0a0e1b", "#91abec", "#91abec"
 #: Colours that must never paint in the key bar (waiting, CRC, Textual's warning).
-RESERVED = {"#e8ad3d", "#c9562b", "#f6ff8f"}
+RESERVED = {"#e8ad3d", "#e66332", "#f6ff8f"}
 #: The `main` container height at 118x54 (P-68) and at 220x60 (Inc-8's RED run
 #: on 9793fcd, `evidence/inc-8/red.txt`).
 MAIN_CONTAINER_ROWS = {(118, 54): 42, (220, 60): 48}

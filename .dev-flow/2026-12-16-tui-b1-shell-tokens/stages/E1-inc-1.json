@@ -5,10 +5,10 @@
  "unit": "inc-1",
  "title": "Requirements",
  "result": "PASS",
- "summary": "dev-flow E1 inc-1 Requirements \u00b7 checks 4 ran \u00b7 4 pass \u00b7 0 fail \u00b7 increments 3 \u00b7 stories 6 \u00b7 us 2 \u00b7 req 7 \u00b7 ears 7 \u00b7 slice 3 \u00b7 warnings 0 \u00b7 links 1 \u00b7 gaps 0 \u00b7 collisions 0 \u00b7 after E0 \u00b7 PASS",
- "time": "2026-12-17T02:18:12Z",
+ "summary": "dev-flow E1 inc-1 Requirements \u00b7 checks 4 ran \u00b7 4 pass \u00b7 0 fail \u00b7 increments 3 \u00b7 stories 6 \u00b7 us 2 \u00b7 req 7 \u00b7 ears 7 \u00b7 slice 4 \u00b7 warnings 0 \u00b7 links 1 \u00b7 gaps 0 \u00b7 collisions 0 \u00b7 after E0 \u00b7 PASS",
+ "time": "2026-12-17T03:02:08Z",
  "checks_sha256": "1493e0ea52e273b86aad291516e5bcfb6dedf395f48f0b01915ed951d7f844c4",
- "inputs_sha256": "96d3285c272d983187a4b9e117c7a1fe9881c70aa531bdfe11c6a2bc4322cb67",
+ "inputs_sha256": "f005496213e79cd2539f0e12a70a1b9b786a9f6048663b4a2112f9c66d3ae641",
  "requires": [
   "E0"
  ],
@@ -30,7 +30,7 @@
     "us": 2,
     "req": 7,
     "ears": 7,
-    "slice": 3,
+    "slice": 4,
     "warnings": 0
    }
   },
@@ -52,5 +52,5 @@
    }
   }
  ],
- "seal": "5cd2d024306960e35c1aa3b83e59d325c715797f2a041b4935265dd5325b9c4e"
+ "seal": "86016a298d6a02a62e339c95b055733f6bd9a7cb87524cc75a537773d507f6f7"
 }

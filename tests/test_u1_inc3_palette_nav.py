@@ -1002,7 +1002,8 @@ def test_r_u1_17_search_esc_returns_live_focus_and_law_guards(
     }
     assert "on_key" not in core_methods, "Inc 1 temporary S19TuiApp.on_key must be retired from core.py"
 
-    # 4) Zero new self.* attributes in core.py and navigation.py vs Inc 2 base (TC-B100-09)
+    # 4) Zero new self.* attributes in core.py and navigation.py vs Inc 2 base (TC-B100-09;
+    # B1 Inc 1 R-TB1.1 / E3 F-5 admits Textual's active `theme` reactive in core.py).
     for rel in ("s19_app/tui/app/core.py", "s19_app/tui/app/navigation.py"):
         base_src = subprocess.run(
             ["git", "show", f"{_BASE_COMMIT}:{rel}"],
@@ -1012,8 +1013,9 @@ def test_r_u1_17_search_esc_returns_live_focus_and_law_guards(
             check=True,
         ).stdout
         cur_src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        allowed = {"theme"} if rel == "s19_app/tui/app/core.py" else set()
         added = _self_attr_assignments(cur_src) - _self_attr_assignments(base_src)
-        assert added == set(), f"Inc 3 added forbidden self.* attributes in {rel}: {sorted(added)}"
+        assert added <= allowed, f"Inc 3 added forbidden self.* attributes in {rel}: {sorted(added - allowed)}"
 
     # 5) Frozen surfaces preserved
     base_core_src = subprocess.run(

@@ -1,0 +1,158 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <HOME>/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: <HOME>/Github/_parallel/s19-tui-b1
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 7 items
+
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_1_calm_dark_theme_registered_active_and_live_switchable FAILED [ 14%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_2_styles_tcss_zero_raw_hex_literals FAILED [ 28%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_3_crc_family_aa_contrast_and_waiting_hue_separation FAILED [ 42%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_4_muted_text_aa_contrast_across_former_6b7280_rules FAILED [ 57%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_5_cursor_placeholder_border_blurred_theme_variables_and_contrast FAILED [ 71%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks FAILED [ 85%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_7_in_repo_static_raw_hex_detector_and_invalid_theme_rejection FAILED [100%]
+
+=================================== FAILURES ===================================
+______ test_r_tb1_1_calm_dark_theme_registered_active_and_live_switchable ______
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4122/test_r_tb1_1_calm_dark_theme_r0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d784e204050>
+
+    def test_r_tb1_1_calm_dark_theme_registered_active_and_live_switchable(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """R-TB1.1: `calm-dark` is registered and active on `S19TuiApp.__init__` even when
+        `TEXTUAL_THEME=textual-light`, all 18 `calm_dark_tokens()` match `CALM_DARK_THEME.variables`
+        and live `app.current_theme.variables`, `styles.tcss` holds 0 shadowing top-level `$var:`
+        declarations, and switching `app.theme` live-updates `$bg-base`."""
+>       assert hasattr(insight_style, "CALM_DARK_THEME_NAME"), "CALM_DARK_THEME_NAME missing"
+E       AssertionError: CALM_DARK_THEME_NAME missing
+E       assert False
+E        +  where False = hasattr(insight_style, 'CALM_DARK_THEME_NAME')
+
+tests/test_tui_b1_shell_tokens.py:212: AssertionError
+________________ test_r_tb1_2_styles_tcss_zero_raw_hex_literals ________________
+
+    def test_r_tb1_2_styles_tcss_zero_raw_hex_literals() -> None:
+        """R-TB1.2: 83/83 selector raw hex literals in `styles.tcss` are tokenized (0 remaining
+        outside comments), 0 `'light'` substrings exist in stylesheet code, and
+        `build_calm_dark_theme()` builds `Theme(...)` with literal hex strings and a literal
+        `variables={...}` dict matching `calm_dark_tokens()`."""
+        css_text = STYLES_PATH.read_text(encoding="utf-8")
+        hits = find_raw_hex_literals_in_css(css_text)
+>       assert hits == [], f"Raw hex literals remain in styles.tcss outside comments ({len(hits)}): {hits[:10]}"
+E       AssertionError: Raw hex literals remain in styles.tcss outside comments (91): [(26, '#91abec', '$accent-calm: #91abec;          /* the one accent — navy/pastel hilite (insight_style.HILITE) */'), (27, '#0a0e1b', '$bg-base: #0a0e1b;              /* dark-only app background (insight_style.DEPTH_BG) */'), (28, '#0f1525', '$bg-panel: #0f1525;             /* dark-only panel surface (insight_style.DEPTH_PANEL) */'), (29, '#e9e9e9', '$fg-base: #e9e9e9;              /* dark-only primary foreground (insight_style.VALUE) */'), (30, '#1b233a', '$rule: #1b233a;                 /* dark-only border / divider tone (insight_style.DEPTH_BORDER) */'), (31, '#131a2c', '$odd-row: #131a2c;             /* zebra odd-row surface (insight_style.DEPTH_ODD_ROW) */'), (32, '#c9562b', '$crc-family: #c9562b;          /* the CRC block colour, flow screens (insight_style.CRC_FAMILY) */'), (33, '#e8ad3d', '$waiting-human: #e8ad3d;       /* the waiting-for-a-human role, flow screens (insight_style.WAITING_HUMAN) */'), (318, '#969aad', 'color: #969aad;'), (322, '#969aad', 'color: #969aad;')]
+E       assert [(26, '#91abe...OW) */'), ...] == []
+E         
+E         Left contains 91 more items, first extra item: (26, '#91abec', '$accent-calm: #91abec;          /* the one accent — navy/pastel hilite (insight_style.HILITE) */')
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E         - []
+E         + [
+E         +     (...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_tui_b1_shell_tokens.py:304: AssertionError
+________ test_r_tb1_3_crc_family_aa_contrast_and_waiting_hue_separation ________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4122/test_r_tb1_3_crc_family_aa_con0')
+
+    def test_r_tb1_3_crc_family_aa_contrast_and_waiting_hue_separation(tmp_path: Path) -> None:
+        """R-TB1.3: `CRC_FAMILY` is `#e66332`, achieves >= 4.5:1 on all 3 depth surfaces,
+        maintains >= 20.0 deg (`23.0 deg`) hue separation from `WAITING_HUMAN`, and resolves
+        live as `$crc-family == #e66332`."""
+>       assert insight_style.CRC_FAMILY == "#e66332"
+E       AssertionError: assert '#c9562b' == '#e66332'
+E         
+E         - #e66332
+E         + #c9562b
+
+tests/test_tui_b1_shell_tokens.py:350: AssertionError
+________ test_r_tb1_4_muted_text_aa_contrast_across_former_6b7280_rules ________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4122/test_r_tb1_4_muted_text_aa_con0')
+
+    def test_r_tb1_4_muted_text_aa_contrast_across_former_6b7280_rules(tmp_path: Path) -> None:
+        """R-TB1.4: `$text-muted` (`#969aad`) clears >= 4.5:1 on all 3 depth surfaces and
+        `.band-constant`, `.issue-related`, `.check-linkage` resolve live to `#969aad`."""
+>       muted = insight_style.calm_dark_tokens()["text-muted"]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 's19_app.tui.insight_style' has no attribute 'calm_dark_tokens'
+
+tests/test_tui_b1_shell_tokens.py:378: AttributeError
+_ test_r_tb1_5_cursor_placeholder_border_blurred_theme_variables_and_contrast __
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4122/test_r_tb1_5_cursor_placeholde0')
+
+    def test_r_tb1_5_cursor_placeholder_border_blurred_theme_variables_and_contrast(tmp_path: Path) -> None:
+        """R-TB1.5: `CALM_DARK_THEME` defines `block-cursor-*`, `text-disabled`, and
+        `border-blurred`, all 13 non-surface Calm Dark foreground cues clear >= 4.5:1 on
+        `#1b233a`, and live mounted `DataTable`, `ListView`, and `Input` paint Calm Dark
+        cursor/highlight/placeholder/unfocused-border styles."""
+>       theme = core_mod.build_calm_dark_theme()
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 's19_app.tui.app.core' has no attribute 'build_calm_dark_theme'
+
+tests/test_tui_b1_shell_tokens.py:415: AttributeError
+________ test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks ________
+
+    def test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks() -> None:
+        """R-TB1.6: Every pre-existing selector's resolved color under `CALM_DARK_THEME` matches
+        the pre-tokenization `4d9bef86e` Calm Dark baseline verbatim except the two approved
+        WCAG AA lifts (`#c9562b -> #e66332` and `#6b7280 -> #969aad`)."""
+>       theme_vars = core_mod.build_calm_dark_theme().to_color_system().generate()
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 's19_app.tui.app.core' has no attribute 'build_calm_dark_theme'
+
+tests/test_tui_b1_shell_tokens.py:489: AttributeError
+___ test_r_tb1_7_in_repo_static_raw_hex_detector_and_invalid_theme_rejection ___
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4122/test_r_tb1_7_in_repo_static_ra0')
+
+    def test_r_tb1_7_in_repo_static_raw_hex_detector_and_invalid_theme_rejection(tmp_path: Path) -> None:
+        """R-TB1.7: In-repo static CSS check detects raw hexes outside comments (including
+        border-title-color) while ignoring comments/IDs, and `_init_app_theme` rejects
+        unknown, empty, whitespace, non-string, and control-char theme names with bounded
+        escaped `ValueError`."""
+        # Probe 1: in-repo static raw-hex detector
+        clean_sample = """
+        /* historical comment: #123456 #abcdef */
+        #screen_workspace {
+            background: $bg-base;
+            color: $fg-base;
+        }
+        """
+        assert find_raw_hex_literals_in_css(clean_sample) == []
+    
+        dirty_sample = """
+        /* comment #000000 ignored */
+        #screen_workspace {
+            color: #abcdef;
+            border-title-color: #123456;
+        }
+        """
+        hits = find_raw_hex_literals_in_css(dirty_sample)
+        assert len(hits) == 2, hits
+        assert hits[0][0] == 4 and hits[0][1] == "#abcdef"
+        assert hits[1][0] == 5 and hits[1][1] == "#123456"
+    
+        # Probe 2: _init_app_theme failure probes (invalid/empty/whitespace/non-str/control chars)
+        app = S19TuiApp(base_dir=tmp_path)
+>       assert hasattr(app, "_init_app_theme"), "_init_app_theme missing on S19TuiApp"
+E       AssertionError: _init_app_theme missing on S19TuiApp
+E       assert False
+E        +  where False = hasattr(S19TuiApp(title='Hex Edit Tool', classes={'-dark-mode'}, pseudo_classes={'dark', 'focus'}), '_init_app_theme')
+
+tests/test_tui_b1_shell_tokens.py:610: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_1_calm_dark_theme_registered_active_and_live_switchable
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_2_styles_tcss_zero_raw_hex_literals
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_3_crc_family_aa_contrast_and_waiting_hue_separation
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_4_muted_text_aa_contrast_across_former_6b7280_rules
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_5_cursor_placeholder_border_blurred_theme_variables_and_contrast
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_7_in_repo_static_raw_hex_detector_and_invalid_theme_rejection
+============================== 7 failed in 0.14s ===============================

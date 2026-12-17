@@ -379,26 +379,19 @@ def test_r_bd_12_inc3_static_hygiene_and_py311_ast() -> None:
         raw = (REPO_ROOT / rel).read_bytes()
         assert _has_single_consistent_eol(raw), f"Mixed or invalid EOLs in {rel}"
 
-    # styles.tcss preserves merged main @ 81eb6c201 prefix + Inc 2 rule (R-E3-2).
-    proc = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "show", f"{BASE_STYLES_COMMIT}:s19_app/tui/styles.tcss"],
-        capture_output=True,
-        check=False,
+    # Option A supersession (B1 Inc 1 R-TB1.6): semantic rendered-color parity + 0 raw hexes
+    # replaces the legacy 81eb6c201 byte-prefix lock while preserving Inc 2 rule & zero-'light' checks.
+    from tests.test_tui_b1_shell_tokens import (
+        find_raw_hex_literals_in_css,
+        test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks,
     )
-    if proc.returncode != 0:
-        pytest.fail(
-            f"git show {BASE_STYLES_COMMIT}:s19_app/tui/styles.tcss failed: "
-            f"{proc.stderr.decode(errors='replace')}"
-        )
-    base_norm = proc.stdout.decode("utf-8").replace("\r\n", "\n")
+
     cur_norm = STYLES_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
-    assert cur_norm.startswith(base_norm), (
-        f"s19_app/tui/styles.tcss lines 1..5510 drifted from {BASE_STYLES_COMMIT}"
-    )
-    tail = cur_norm[len(base_norm) :]
-    assert "#patch_editor_panel #patch_inspector.-expanded" in tail
-    assert re.search(r"#[0-9a-fA-F]{6}\b", tail) is None, tail
-    assert re.search(r"\blight\b", tail, re.I) is None, tail
+    assert "#patch_editor_panel #patch_inspector.-expanded" in cur_norm
+    assert find_raw_hex_literals_in_css(cur_norm) == []
+    stripped_cur = re.sub(r"/\*.*?\*/", "", cur_norm, flags=re.S)
+    assert re.search(r"\blight\b", stripped_cur, re.I) is None
+    test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks()
 
     for lint_candidate in (
         REPO_ROOT / "tools" / "tui_lint.py",

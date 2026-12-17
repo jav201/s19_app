@@ -45,9 +45,14 @@ STANDIN_DOCK_ROWS = 4
 
 
 def tcss_colour(variable: str) -> str:
-    """The hex of a ``$variable`` declared in ``styles.tcss``, lower case."""
+    """The hex of a Calm Dark ``$variable`` (owned by ``CALM_DARK_THEME.variables``
+    since B1 Inc 1 R-TB1.1; falls back to ``styles.tcss`` declaration if present), lower case."""
+    from s19_app.tui.app.core import CALM_DARK_THEME
+
+    if variable in CALM_DARK_THEME.variables:
+        return CALM_DARK_THEME.variables[variable].lower()
     found = re.search(rf"^\${re.escape(variable)}:\s*(#[0-9a-fA-F]{{6}})", TCSS.read_text(encoding="utf-8"), re.M)
-    assert found, f"${variable} is not declared in styles.tcss"
+    assert found, f"${variable} is not declared in CALM_DARK_THEME.variables or styles.tcss"
     return found.group(1).lower()
 
 

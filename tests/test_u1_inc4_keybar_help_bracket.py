@@ -633,7 +633,7 @@ def test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity() -> N
     window_help.py C-7 & label purity (zero app/service imports, zero raw hex, only
     label='more', SUBVIEW_KEYS strings strictly valid); tui_lint 0 new errors/warnings
     across all 4 modified source files."""
-    # 1) Zero new self.* attributes (TC-B100-09)
+    # 1) Zero new self.* attributes (TC-B100-09; B1 Inc 1 R-TB1.1 / E3 F-5 admits `theme` in core.py)
     for rel in (
         "s19_app/tui/app/core.py",
         "s19_app/tui/app/navigation.py",
@@ -647,8 +647,9 @@ def test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity() -> N
             check=True,
         ).stdout
         cur_src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        allowed = {"theme"} if rel == "s19_app/tui/app/core.py" else set()
         added = _self_attr_assignments(cur_src) - _self_attr_assignments(base_src)
-        assert added == set(), f"Inc 4 added forbidden self.* attributes in {rel}: {sorted(added)}"
+        assert added <= allowed, f"Inc 4 added forbidden self.* attributes in {rel}: {sorted(added - allowed)}"
 
     # 2) Frozen surfaces in core.py
     base_core_src = subprocess.run(

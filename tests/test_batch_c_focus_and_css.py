@@ -309,24 +309,17 @@ def test_r_bc_4_flow_css_isolation_and_prefix_guards() -> None:
     appended tail; fail-loud, no skip) and ``_stray_flow_selectors`` admits only
     AST-verified ``FlowBlockEditScreen`` modal IDs while rejecting unscoped,
     invented, compound, and prefix-collision selectors (M4a/M4b/M4c)."""
-    base_bytes = subprocess.run(
-        ["git", "show", f"{BASE_STYLES_COMMIT}:s19_app/tui/styles.tcss"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        check=True,
-    ).stdout
-    cur_norm = STYLES_PATH.read_bytes().replace(b"\r\n", b"\n")
-    base_norm = base_bytes.replace(b"\r\n", b"\n")
-    assert cur_norm.startswith(base_norm), (
-        f"s19_app/tui/styles.tcss lines 1..5510 drifted from {BASE_STYLES_COMMIT}"
-    )
-    appended = cur_norm[len(base_norm) :].decode("utf-8")
-    assert re.search(r"#[0-9a-fA-F]{6}\b", appended) is None, (
-        f"Raw 6-hex literal in styles.tcss tail appended after {BASE_STYLES_COMMIT}: {appended!r}"
+    # Option A supersession (B1 Inc 1 R-TB1.6): semantic rendered-color parity + 0 raw hexes
+    # replaces the legacy ba22a9f6a byte-prefix lock while preserving all flow selector guards.
+    from tests.test_tui_b1_shell_tokens import (
+        find_raw_hex_literals_in_css,
+        test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks,
     )
 
     modal_ids = _extract_flow_edit_rpt_modal_ids()
     live_css = STYLES_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert find_raw_hex_literals_in_css(live_css) == [], "Raw hex literal in styles.tcss"
+    test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks()
     assert _stray_flow_selectors(live_css, modal_ids) == []
 
     # Negative controls (M4a, M4b, M4c-compound, M4c-prefix, M4c-hyphen, non-root, rooted-prefix)
@@ -444,8 +437,9 @@ def test_r_bc_5_static_hygiene_and_py311_ast() -> None:
             text=True,
             check=True,
         ).stdout
+        allowed = {"theme"} if rel == "s19_app/tui/app/core.py" else set()
         added_attrs = _self_attr_names(src) - _self_attr_names(base_src)
-        assert added_attrs == set(), f"New self.* attrs in {rel}: {sorted(added_attrs)}"
+        assert added_attrs <= allowed, f"New self.* attrs in {rel}: {sorted(added_attrs - allowed)}"
 
     base_core = subprocess.run(
         ["git", "show", f"{BASE_STYLES_COMMIT}:s19_app/tui/app/core.py"],
