@@ -1,0 +1,14 @@
+# Rulings, TUI Design 0.8.0 Batch 1, increment 2
+
+| Id | Stage | Severity | Ruling | Where |
+|---|---|---|---|---|
+| F-1 | E3 | BLOCKER | fixed | `s19_app/tui/top_menu.py`, `s19_app/tui/styles.tcss`, `inc-2/graph.md` (changed `.n1-drop-item` `padding: 0 1` -> `padding: 0` + `text-align: left; text-wrap: nowrap; text-overflow: clip;` so `content_w=40` minus Button `line-pad: 1` x 2 yields exact 38 usable cells without clipping `[8]`/`[]]`/`reports`) |
+| F-2 | E3 | BLOCKER | fixed | `inc-2/graph.md`, `s19_app/tui/styles.tcss` (scoped CSS changes strictly to non-color properties on existing rules `#command_bar_slot`, `#command_palette`, `#n1_dropdown .n1-drop-item` with 0 new rules/colors so `CANONICAL_COLOR_TABLE_SHA256` stays intact and `#command_bar_slot { width: 64; max-width: 100%; }` passes clicks outside the overlay through) |
+| F-3 | E3 | BLOCKER | fixed | `inc-2/graph.md` (pinned E4 contract-amendment plan for `test_tui_commandbar.py` `test_tc007`/`test_at_b78_03` and `test_u1_inc3_palette_nav.py` `test_r_u1_14` naming `focus_palette` live exclusion while keeping `tests/goldens/batch78/at-b78-03-palette-actions.json` byte-untouched) |
+| F-4 | E3 | MAJOR | fixed | `inc-2/graph.md`, `s19_app/tui/top_menu.py` (replaced hardcoded `DGRAY`/`CYAN` fg spans and sub-AA `dim` on `TopDropdown` buttons with weight hierarchy `bold` label + plain inherited right column so `:focus` hits CR 8.47:1; `compose()` also uses the row formatters to avoid `Content.__eq__` span trap) |
+| F-5 | E3 | MAJOR | fixed | `inc-2/graph.md`, `s19_app/tui/command_bar.py`, `s19_app/tui/top_menu.py` (specified `_scrub_plain` on every rendered field, `rich.cells.cell_len`-based truncation, empty-shortcut omission, tiny-width clamping, and `command_bar.py` AST purity) |
+| F-6 | E3 | MAJOR | fixed | `inc-2/graph.md`, `s19_app/tui/app/navigation.py` (corrected `_open_top_menu_group` -> `_toggle_top_menu_group` and extended mutual exclusion to `#settings_menu` and `#n1_help`/`#n1_folder` clicks with 0 new `self.*` attrs) |
+| F-7 | E3 | MAJOR | fixed | `inc-2/graph.md`, `s19_app/tui/command_bar.py` (specified `CommandBar.set_entries` mounted active-filter resync and unmounted `_visible_entries` update with zero `NoMatches`) |
+| F-8 | E3 | MINOR | fixed | `inc-2/extract/diff-report.md` (ruled on 1 false-drift finding: `inc-1/graph.md` named `_init_app_theme` bare instead of `S19TuiApp._init_app_theme`; method exists at `s19_app/tui/app/core.py:359` and is tested by `test_r_tb1_7`; `inc-2/graph.md` uses class-qualified names and note carried to Batch END `05-corrections.md`) |
+| F-9 | E3 | MINOR | fixed | `00-increments.md` (updated source-file cap prose to 4 and listed `command_bar.py` in `inc-2` Scope; re-sealed `E0`) |
+| F-10 | E3 | MINOR | fixed | `inc-2/01-requirements.md`, `inc-2/graph.md` (raised `R-TB1.9` pass threshold to `5/5`, specified 2 independent mutants for `R-TB1.12`, aligned `T-15` to `"[]]"`) |
