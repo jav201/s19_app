@@ -1,7 +1,7 @@
 # Code-Wire extractor report
 
-- Marks found: 14
-- Graph nodes parsed: 20
+- Marks found: 15
+- Graph nodes parsed: 21
 - Real calls between marked nodes: 5
 - Findings: 10 (10 drift, 0 info)
 - Ambiguous call resolutions (a name matched several defs): 65

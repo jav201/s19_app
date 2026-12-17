@@ -312,6 +312,20 @@
         ],
         "returns": "None"
       }
+    },
+    {
+      "name": "WindowSection.action_show_window_usage_help",
+      "reqs": [
+        "R-TB1.17"
+      ],
+      "file": "s19_app/tui/window_help.py",
+      "line": 920,
+      "def": {
+        "qualname": "WindowSection.action_show_window_usage_help",
+        "line": 921,
+        "params": [],
+        "returns": "None"
+      }
     }
   ],
   "graph_nodes": [
@@ -887,11 +901,11 @@
       },
       "module": "s19_app/tui/window_help.py",
       "examples": [
-        "(T-22) `format_help_markdown_text(\"Load (`^L`) and [bold red]PWN[/]\\x1b[31m\")` -> plain text `\"Load (^L) and [bold red]PWN[/]\"` with 0 backticks, 0 ANSI escapes/payloads, styled `\"^L\"` span, and 0 red spans"
+        "(T-22) `format_help_markdown_text(\"Load (`^L`) and [bold red]PWN[/]\\x1b[31m\\x9d0;t\\x07\\x1b]8;;u\\x9c\\x9b2J\\r\\n\")` -> plain text `\"Load (^L) and [bold red]PWN[/]\\n\"` with 0 backticks, 0 ANSI/8-bit-OSC/8-bit-ST/CSI leaks, styled `\"^L\"` span, and 0 red spans"
       ],
       "modify": [],
       "assign": [],
-      "func": "pure C-7/C-17 formatter (zero raw hexes, never calls `Text.from_markup`) that scrubs 7-bit/8-bit CSI, BEL/ST OSC, and C0/DEL/C1 controls (preserving `\\n` and `\\t`), splits around fenced code blocks (```` ```lang\\n...\\n``` ```` -> strips fence markers and styles body with `code_style` or default `Style(bold=False)`), and outside fenced blocks parses inline `` `([^`\\n]+)` `` spans via `Text.append(token, badge_style or Style(bold=True))` stripping only the literal inline backtick delimiters while appending surrounding text literally so Rich markup like `[bold red]PWN[/]` never executes as styles",
+      "func": "pure C-7/C-17 formatter (F-4; zero raw hexes, never calls `Text.from_markup`) that normalizes `\\r\\n` -> `\\n`, removes 7-bit/8-bit OSC (`(?:\\x1b\\]|\\x9d)[^\\x07\\x1b\\x9c]*(?:\\x07|\\x1b\\\\|\\x9c)`) and 7-bit/8-bit CSI (`(?:\\x1b\\[|\\x9b)[0-9;?]*[ -/]*[@-~]`), then filters all C0/DEL/C1 controls (`< 32`, `127`, `0x80..0x9f`) preserving only `\\n` and `\\t`; parses fenced blocks first via `re.compile(r\"(?m)^[ \\t]*```[^\\n]*\\n(.*?)\\n[ \\t]*```[ \\t]*$\", re.DOTALL)` stripping fence markers and styling body with `code_style or Style()` (leaving any backticks inside fences verbatim); outside fences parses inline `` `([^`\\n]+)` `` spans via `Text.append(token, badge_style or Style(bold=True))` stripping only the literal inline backtick delimiters while appending surrounding text (and unclosed backticks) literally so Rich markup like `[bold red]PWN[/]` never executes as styles",
       "volatile": [],
       "oracle": [],
       "key": "format_help_markdown_text"
@@ -971,7 +985,7 @@
       ],
       "modify": [],
       "assign": [],
-      "func": "pure C-7/C-17 formatter for `#window_help_keys` that scrubs control/ANSI sequences (preserving `\\n`) and on each `key — label` line styles the leading `key` token with `badge_style or Style(bold=True)` and appends `\" — \" + label` literally so `rendered.plain == raw` character-for-character for clean key lines while keys stand out visually",
+      "func": "pure C-7/C-17 formatter (F-4) for `#window_help_keys` that normalizes `\\r\\n` -> `\\n` and applies the same 7-bit/8-bit OSC + CSI + C0/DEL/C1 scrubber (preserving `\\n` only) and on each `key — label` line styles the leading `key` token with `badge_style or Style(bold=True)` and appends `\" — \" + label` literally so `rendered.plain == raw` character-for-character for clean key lines while keys stand out visually",
       "volatile": [],
       "oracle": [],
       "key": "format_window_keys_text"
@@ -999,11 +1013,11 @@
       },
       "module": "s19_app/tui/window_help.py",
       "examples": [
-        "(T-25) open `WindowHelpScreen` on `\"patch\"` and `\"workspace\"` at `80x24` and `120x34` -> `#window_help_body` paints zero raw backticks with `markup=False`, `#window_help_all_keys.region.height == 1`, `#window_help_close.region.height == 1`, `#window_help_close` holds initial focus and paints `[\"Close\", \"esc\"]`, and 0 widgets clip OOB"
+        "(T-25) open `WindowHelpScreen` on `\"patch\"` and `\"workspace\"` at `80x24` and `120x34` -> `#window_help_body` paints zero raw backticks with `markup=False`, `#window_help_all_keys.region.height == 1`, `#window_help_close.region.height == 1`, `#window_help_close` holds initial focus and paints `[\"Close\", \"esc\"]`, pressing `tab` wraps focus straight to `#window_help_scroll`, and 0 widgets clip OOB"
       ],
       "modify": [],
       "assign": [],
-      "func": "resolves live theme badge colors from `getattr(self.app, \"theme_variables\", {})` (`footer-key-foreground` / `accent` on `bg-base` for `badge_style`, `accent-calm` / `accent` for `code_style` — zero hardcoded hexes in `window_help.py`, achieving CR >= 4.5:1 on Calm Dark), renders `#window_help_body` via `Static(format_window_help_body(self.section_key, badge_style=..., code_style=...), id=\"window_help_body\", markup=False)` and `#window_help_keys` via `Static(format_window_keys_text(keys_text, badge_style=...), id=\"window_help_keys\", markup=False)`, and builds `#window_help_buttons` with two compact 1-row buttons: `Button(\"All keys  F1\", id=\"window_help_all_keys\", compact=True)` beside `Button(\"Close  esc\", id=\"window_help_close\", classes=\"modal-confirm\", compact=True)` (keeping `Close  esc` initial focus in `on_mount`)",
+      "func": "resolves live theme badge colors from `getattr(self.app, \"theme_variables\", None) or {}` (`color=fg or None, bgcolor=bg or None` guarding bare `App` where Calm Dark keys may be absent — F-5: `footer-key-foreground` / `accent` on `bg-base` for `badge_style` yielding CR 11.54:1 AAA, `accent-calm` / `accent` for `code_style` yielding CR 8.01:1 AAA, zero hardcoded hexes in `window_help.py`), renders `#window_help_body` via `Static(format_window_help_body(self.section_key, badge_style=..., code_style=...), id=\"window_help_body\", markup=False)` and `#window_help_keys` via `Static(format_window_keys_text(keys_text, badge_style=...), id=\"window_help_keys\", markup=False)`, and builds `#window_help_buttons` with positional string arguments (NEVER `label=` — AST-banned by `test_tc_b97_66_table_stores_no_labels`, F-5) and mount order `#window_help_all_keys` BEFORE `#window_help_close` (preserving 1-`tab` focus wrap from `#window_help_close` -> `#window_help_scroll`, F-5): `Button(\"All keys  F1\", id=\"window_help_all_keys\", compact=True)` followed by `Button(\"Close  esc\", id=\"window_help_close\", classes=\"modal-confirm\", compact=True)` (keeping `#window_help_close` initial focus in `on_mount`)",
       "volatile": [],
       "oracle": [],
       "key": "WindowHelpScreen.compose"
@@ -1028,11 +1042,11 @@
       },
       "module": "s19_app/tui/window_help.py",
       "examples": [
-        "(T-26) open `WindowHelpScreen(\"workspace\")`, press `f1` (or click `#window_help_all_keys`) -> `WindowHelpScreen` dismisses and `app.query(\"HelpPanel\")` is non-empty on the main screen"
+        "(T-26) open `WindowHelpScreen(\"workspace\")`, press `f1` (or click `#window_help_all_keys`) -> `WindowHelpScreen` dismisses and `app.screen.query(\"HelpPanel\")` is non-empty; also verify on `ReportViewerScreen` (`t` -> `?` -> `f1` opens `HelpPanel`, then `?` -> `f1` closes it cleanly)"
       ],
       "modify": [],
       "assign": [],
-      "func": "bound to `Binding(\"f1\", \"open_all_keys\", \"All keys\", show=False)` on `WindowHelpScreen`; captures `app = self.app`, dismisses the modal via `self.dismiss(None)`, and schedules `app.call_after_refresh` to call `app.action_show_help_panel()` when no `HelpPanel` is currently mounted, opening Textual's full live keymap panel on the main screen without altering `S19TuiApp.BINDINGS`",
+      "func": "bound to `Binding(\"f1\", \"open_all_keys\", \"All keys\", show=False)` on `WindowHelpScreen`; captures `app = self.app`, dismisses the modal via `self.dismiss(None)`, and schedules `app.call_after_refresh` to check `app.screen.query(\"HelpPanel\")` (NOT `app.query(\"HelpPanel\")`, which returns `[]` on `ModalScreen` like `ReportViewerScreen` — F-2): if `HelpPanel` is already mounted on `app.screen`, calls `app.action_hide_help_panel()`, else calls `app.action_show_help_panel()`, toggling Textual's full live keymap panel cleanly on both main screens and `ReportViewerScreen` with zero `S19TuiApp.BINDINGS` changes",
       "volatile": [],
       "oracle": [],
       "key": "WindowHelpScreen.action_open_all_keys"
@@ -1071,6 +1085,35 @@
       "volatile": [],
       "oracle": [],
       "key": "WindowHelpScreen.on_button_pressed"
+    },
+    {
+      "name": "WindowSection.action_show_window_usage_help",
+      "reqs": [
+        "R-TB1.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "WindowSection",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-28) after `?` -> `f1` mounts `HelpPanel` on workspace while focus sits inside `#screen_workspace`, pressing `?` calls `action_hide_help_panel()` and leaves `app.screen.query(\"HelpPanel\")` empty without pushing `WindowHelpScreen`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "prevents a keyboard dead-end after `F1` opens `HelpPanel` on any rail screen (F-2): if `self.app.screen.query(\"HelpPanel\")` is non-empty, calls `self.app.action_hide_help_panel()` and returns so `?` dismisses the full keymap panel in 1 key; otherwise calls `open_window_help(self.app, self._window_help_key)` as before",
+      "volatile": [],
+      "oracle": [],
+      "key": "WindowSection.action_show_window_usage_help"
     }
   ],
   "calls": [

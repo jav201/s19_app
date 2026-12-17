@@ -31,3 +31,4 @@
 | `WindowHelpScreen.compose` | `s19_app/tui/window_help.py` | R-TB1.16, R-TB1.17 |
 | `WindowHelpScreen.action_open_all_keys` | `s19_app/tui/window_help.py` | R-TB1.17 |
 | `WindowHelpScreen.on_button_pressed` | `s19_app/tui/window_help.py` | R-TB1.17 |
+| `WindowSection.action_show_window_usage_help` | `s19_app/tui/window_help.py` | R-TB1.17 |
