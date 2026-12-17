@@ -169,7 +169,7 @@ Per-case Pilot / GIF evidence lives under `tests/test_examples_*`.
 
 ## 9. The dev-flow process that built it
 
-Every feature batch follows GRNDIA's six-phase V-model dev-flow:
+Every feature batch follows a six-phase V-model dev-flow:
 
 1. **Requirements** — user stories, HLR, LLR, TC plan, constraints.
 2. **Cross-agent review** — architect / qa / security pass over the plan; findings closed before any code is written.
