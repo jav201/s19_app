@@ -5947,3 +5947,21 @@ DataTable > .datatable--fixed {
 #workspace_body.width-narrow #ws_right #ws_stats {
     padding-bottom: 0;
 }
+
+/* B2-Inc 4 (F-11): Isolate #a2l_detail_card drag-selection scope from #a2l_hexbox. */
+.a2l-detail-box {
+    width: 1fr;
+    height: 100%;
+}
+
+#a2l_panes.-wide .a2l-detail-box {
+    width: 100%;
+    height: auto;
+    max-height: 8;
+}
+
+#a2l_panes.-short .a2l-detail-box {
+    width: 100%;
+    height: auto;
+    max-height: 5;
+}

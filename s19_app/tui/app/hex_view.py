@@ -404,10 +404,11 @@ class HexViewMixin:
             try:
                 bar = self.query_one("#ws_decoder_bar")
                 cur = getattr(bar, "_current_address", None)
+                file_token = (getattr(self, "_image_generation", 0), id(self.current_file))
                 if (
                     isinstance(cur, int)
                     and not isinstance(cur, bool)
-                    and getattr(bar, "_decoded_file_id", None) == id(self.current_file)
+                    and getattr(bar, "_decoded_file_id", None) == file_token
                     and rows
                 ):
                     win_lo = rows[self._hex_window_start]

@@ -348,15 +348,15 @@ class AddressDecoderBar(Horizontal):
         super().__init__(id=id)
         self._origin_screen: Optional[str] = None
         self._current_address: Optional[int] = None
-        self._origin_file_id: Optional[int] = None
-        self._decoded_file_id: Optional[int] = None
+        self._origin_file_id: Optional[object] = None
+        self._decoded_file_id: Optional[object] = None
 
     def compose(self) -> ComposeResult:
         yield Button("← Back", id="ws_decoder_back_button", compact=True, classes="hidden")
         yield Static("", id="ws_decoder_text", markup=False)
 
     def set_origin(
-        self, screen_key: Optional[str], file_id: Optional[int] = None
+        self, screen_key: Optional[str], file_id: Optional[object] = None
     ) -> None:
         if not screen_key or screen_key == "workspace":
             self._origin_screen = None
@@ -381,7 +381,7 @@ class AddressDecoderBar(Horizontal):
         mem_map: Mapping[int, int],
         address: Optional[int],
         symbol: Optional[str] = None,
-        file_id: Optional[int] = None,
+        file_id: Optional[object] = None,
     ) -> None:
         if (
             self._origin_screen is not None
@@ -579,7 +579,11 @@ class WorkspaceViewMixin:
             return
         if bar is None:
             return
-        file_id = id(self.current_file) if self.current_file is not None else None
+        file_id = (
+            (getattr(self, "_image_generation", 0), id(self.current_file))
+            if self.current_file is not None
+            else None
+        )
         bar.set_origin(origin_screen, file_id=file_id)
 
     def _update_address_decoder(self, address: Optional[int]) -> None:
@@ -598,7 +602,8 @@ class WorkspaceViewMixin:
         if not a2l_tags and isinstance(getattr(self, "current_a2l_data", None), Mapping):
             a2l_tags = self.current_a2l_data.get("tags")
         symbol = resolve_symbol_at_address(a2l_tags, getattr(loaded, "mac_records", None), address)
-        bar.update_decode(loaded.mem_map, address, symbol, file_id=id(loaded))
+        file_token = (getattr(self, "_image_generation", 0), id(loaded))
+        bar.update_decode(loaded.mem_map, address, symbol, file_id=file_token)
 
     def update_workspace_stats(self) -> None:
         """

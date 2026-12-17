@@ -1012,6 +1012,7 @@ def test_r_tb2_11_compact_hex_and_mac_toolbars(tmp_path: Path) -> None:
     unclipped compact controls across 80x24, 104x24, and 120x34, compact hex inputs
     carry distinct $odd-row backgrounds, and inner hex titles remain DOM-queryable
     while hidden."""
+    from textual.geometry import Spacing
     from textual.widgets import Button, Input
 
     s19_path = tmp_path / "tb2_11.s19"
@@ -1035,6 +1036,8 @@ def test_r_tb2_11_compact_hex_and_mac_toolbars(tmp_path: Path) -> None:
             search_inp = app.query_one("#search_input", Input)
             ws_load_btn = app.query_one("#ws_load_project_button", Button)
             hex_title = app.query_one("#hex_title")
+            ws_stats = app.query_one("#ws_stats")
+            a2l_scroll = app.query_one("#a2l_scroll")
             ws_data = {
                 "ctrl_h": hex_ctrl.region.height,
                 "load_h": ws_load_btn.region.height,
@@ -1042,6 +1045,8 @@ def test_r_tb2_11_compact_hex_and_mac_toolbars(tmp_path: Path) -> None:
                 "goto_ok": goto_btn.region.right <= ws_center.content_region.right and goto_btn.region.width >= 6,
                 "inp_bg": search_inp.styles.background.hex.lower(),
                 "pane_bg": ws_center.styles.background.hex.lower(),
+                "stats_pad_b": ws_stats.styles.padding.bottom,
+                "a2l_scroll_h": a2l_scroll.region.height,
             }
 
             # 2) A2L Explorer
@@ -1073,6 +1078,7 @@ def test_r_tb2_11_compact_hex_and_mac_toolbars(tmp_path: Path) -> None:
                 "title_disp": bool(mac_title.display),
                 "leg_ok": mac_leg.region.right <= mac_rec.content_region.right and mac_leg.region.width >= 6,
                 "goto_ok": mac_goto.region.right <= mac_hex.content_region.right and mac_goto.region.width >= 6,
+                "rec_pad": mac_rec.styles.padding,
             }
             return {"size": size, "ws": ws_data, "a2l": a2l_data, "mac": mac_data}
 
@@ -1082,9 +1088,15 @@ def test_r_tb2_11_compact_hex_and_mac_toolbars(tmp_path: Path) -> None:
         assert res["ws"]["title_disp"] is False, res
         assert res["ws"]["goto_ok"] is True, res
         assert res["ws"]["inp_bg"] != res["ws"]["pane_bg"], f"compact input blends into pane bg: {res}"
+        if sz[0] < 120:
+            assert res["ws"]["stats_pad_b"] == 0 and res["ws"]["a2l_scroll_h"] >= 1, res
         assert res["a2l"]["ctrl_h"] == 1 and res["a2l"]["title_disp"] is False and res["a2l"]["goto_ok"], res
         assert res["mac"]["page_h"] == 1 and res["mac"]["ctrl_h"] == 1 and res["mac"]["title_disp"] is False, res
         assert res["mac"]["leg_ok"] is True and res["mac"]["goto_ok"] is True, res
+        if sz == (80, 24):
+            assert res["mac"]["rec_pad"] == Spacing(0, 1, 0, 1), res
+        elif sz == (104, 24):
+            assert res["mac"]["rec_pad"] == Spacing(0, 0, 0, 0), res
 
 
 # ---------------------------------------------------------------------------
@@ -1370,6 +1382,16 @@ def test_r_tb2_14_live_byte_decoder_and_origin_breadcrumb(tmp_path: Path) -> Non
             dec_txt = app.query_one("#ws_decoder_text", Static)
             init_back_hidden = back_btn.has_class("hidden")
 
+            # Self-loop ("workspace") and bogus origin guard checks (F-8, F-12)
+            bar.set_origin("workspace", file_id=(app._image_generation, id(app.current_file)))
+            await pilot.pause(0.05)
+            ws_self_hidden = back_btn.has_class("hidden")
+            app.on_address_decoder_bar_back_requested(
+                AddressDecoderBar.BackRequested("bogus_screen")
+            )
+            await pilot.pause(0.05)
+            after_bogus_screen = app._active_screen_key
+
             # Switch to Map, emit OpenInHexRequested(0x0010) (non-zero address, F-7)
             app.action_show_screen("map")
             await pilot.pause(0.15)
@@ -1384,9 +1406,20 @@ def test_r_tb2_14_live_byte_decoder_and_origin_breadcrumb(tmp_path: Path) -> Non
             back_label = str(back_btn.label)
             decoded_plain = str(dec_txt.render())
 
-            # Click Back -> returns to "map" and hides Back button
+            # Verify #ws_decoder_back_button dual-channel focus styling (F-12) then press Enter
+            app.set_focus(None)
+            await pilot.pause(0.05)
+            back_unfoc = (
+                back_btn.styles.background.hex.lower(),
+                back_btn.styles.color.hex.lower(),
+            )
             back_btn.focus()
             await pilot.pause(0.05)
+            back_foc = (
+                back_btn.styles.background.hex.lower(),
+                back_btn.styles.color.hex.lower(),
+                bool(back_btn.styles.text_style.underline),
+            )
             await pilot.press("enter")
             await pilot.pause(0.15)
             after_back_screen = app._active_screen_key
@@ -1404,21 +1437,28 @@ def test_r_tb2_14_live_byte_decoder_and_origin_breadcrumb(tmp_path: Path) -> Non
 
             return {
                 "init_back_hidden": init_back_hidden,
+                "ws_self_hidden": ws_self_hidden,
+                "after_bogus_screen": after_bogus_screen,
                 "after_jump_screen": after_jump_screen,
                 "bar_h": bar_h,
                 "back_visible": back_visible,
                 "back_label": back_label,
                 "decoded_plain": decoded_plain,
+                "back_unfoc": back_unfoc,
+                "back_foc": back_foc,
                 "after_back_screen": after_back_screen,
                 "after_back_hidden": after_back_hidden,
                 "after_reload_hidden": after_reload_hidden,
             }
 
     res = asyncio.run(_probe_live())
-    assert res["init_back_hidden"] is True, res
+    assert res["init_back_hidden"] is True and res["ws_self_hidden"] is True, res
+    assert res["after_bogus_screen"] == "workspace", res
     assert res["after_jump_screen"] == "workspace" and res["bar_h"] == 1, res
     assert res["back_visible"] is True and "Map" in str(res["back_label"]), res
     assert "0x00000010" in str(res["decoded_plain"]), f"jump addr clobbered by resize (F-7): {res}"
     assert "f32: 1" in str(res["decoded_plain"]) and "CAL_FLOAT_ONE" in str(res["decoded_plain"]), res
+    assert res["back_foc"][0] == "#91abec" and res["back_foc"][0] != res["back_unfoc"][0], res
+    assert res["back_foc"][1] != res["back_unfoc"][1] and res["back_foc"][2] is True, res
     assert res["after_back_screen"] == "map" and res["after_back_hidden"] is True, res
     assert res["after_reload_hidden"] is True, res

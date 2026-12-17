@@ -16,6 +16,7 @@ TESTS = [
     "tests/test_b101_hex_jump.py",
     "tests/test_b101_inplace_views.py",
     "tests/test_b100_focus.py",
+    "tests/test_b103_copy_views.py",
     "tests/test_u1_inc1_shell_chrome.py",
     "tests/test_u1_inc2_focus_chrome.py",
     "tests/test_tui_b1_shell_tokens.py",

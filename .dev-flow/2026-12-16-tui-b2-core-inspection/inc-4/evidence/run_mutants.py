@@ -1,4 +1,4 @@
-"""Mutant runner for TUI Design 0.8.0 Batch 2, increment 4 (E4-5; 6 negative controls)."""
+"""Mutant runner for TUI Design 0.8.0 Batch 2, increment 4 (E4-5; 7 negative controls)."""
 import os
 import shutil
 import subprocess
@@ -52,6 +52,12 @@ ANCHORS = [
         "tui/app/workspace_view.py",
         '        if origin != "workspace" and origin in getattr(self, "SCREEN_CONTAINER_IDS", ()):\n            self.action_show_screen(origin)',
         "        pass",
+    ),
+    (
+        "R-TB2.14/2",
+        "tui/app/workspace_view.py",
+        '        if not screen_key or screen_key == "workspace":',
+        "        if not screen_key:",
     ),
 ]
 

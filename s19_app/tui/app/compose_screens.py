@@ -766,12 +766,15 @@ class ComposeScreensMixin:
     def _compose_a2l_hex_pane(self) -> Container:
         """Build the A2L Explorer hex pane (``#a2l_hex_pane``)."""
         return Container(
-            ListAwareDetailCard(
-                id="a2l_detail_card",
-                markup=False,
-                wrap=True,
-                min_width=1,
-                auto_scroll=False,
+            Container(
+                ListAwareDetailCard(
+                    id="a2l_detail_card",
+                    markup=False,
+                    wrap=True,
+                    min_width=1,
+                    auto_scroll=False,
+                ),
+                classes="a2l-detail-box",
             ),
             Container(
                 deps.Label("Hex Viewer", id="alt_hex_title"),
