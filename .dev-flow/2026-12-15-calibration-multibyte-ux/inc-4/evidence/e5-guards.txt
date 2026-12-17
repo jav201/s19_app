@@ -1,0 +1,31 @@
+=== compileall ===
+compileall: PASS
+=== tui_lint --strict ===
+tui_lint: 0 error(s), 0 warning(s) · files 4 · rules 18: inspected 12 · none present 6 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-CSS-04, TUI-PY-01, TUI-PY-02, TUI-PY-03, TUI-PY-04, TUI-PY-08
+=== visual compositor audit (BenchPasteModal 80x24 & 118x34) ===
+size=(80, 24) dlg=Region(x=4, y=2, width=72, height=20) oob=0 overlaps=0
+size=(118, 34) dlg=Region(x=11, y=6, width=96, height=22) oob=0 overlaps=0
+visual_audit: PASS
+=== law & bench regression guards ===
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 20%]
+........................................................................ [ 41%]
+........................................................................ [ 61%]
+........................................................................ [ 82%]
+..............................................................           [100%]
+350 passed in 155.14s (0:02:35)
+=== post-E5-fix verification ===
+compileall: PASS
+tui_lint: 0 error(s), 0 warning(s) · files 4 · rules 18: inspected 12 · none present 6 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-CSS-04, TUI-PY-01, TUI-PY-02, TUI-PY-03, TUI-PY-04, TUI-PY-08
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+........................................................................ [ 99%]
+..                                                                       [100%]
+218 passed in 95.58s (0:01:35)

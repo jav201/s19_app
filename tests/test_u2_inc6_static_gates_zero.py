@@ -276,7 +276,7 @@ def test_r_u2_32_flow_report_error_glyph_is_single_cell_ballot_x() -> None:
     html_out = compose_flow_report_html(state, ts)
 
     assert "| 1 | SOURCE | ✗ error | missing image |" in md, md
-    assert "<td>✗ error</td>" in html_out, html_out
+    assert '<td><span class="pill pill-err">✗ error</span></td>' in html_out, html_out
     assert "\u2716" not in md and "\u2716" not in html_out
 
     rpt_src = INC6_LF_FILE.read_text(encoding="utf-8")

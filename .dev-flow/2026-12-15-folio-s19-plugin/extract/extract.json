@@ -1,0 +1,2905 @@
+{
+  "marks": [
+    {
+      "name": "S19FolioPlugin.matches",
+      "reqs": [
+        "R-FPLG-040",
+        "R-FPLG-041",
+        "R-FPLG-042",
+        "R-FPLG-045"
+      ],
+      "file": "s19_app/folio_plugin/__init__.py",
+      "line": 85,
+      "def": {
+        "qualname": "S19FolioPlugin.matches",
+        "line": 86,
+        "params": [
+          {
+            "name": "path",
+            "type": "Path",
+            "default": null
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "S19FolioPlugin.render_dossier",
+      "reqs": [
+        "R-FPLG-040",
+        "R-FPLG-043",
+        "R-FPLG-045"
+      ],
+      "file": "s19_app/folio_plugin/__init__.py",
+      "line": 120,
+      "def": {
+        "qualname": "S19FolioPlugin.render_dossier",
+        "line": 121,
+        "params": [
+          {
+            "name": "path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "pal",
+            "type": "Mapping[str, str]",
+            "default": null
+          }
+        ],
+        "returns": "Text | None"
+      }
+    },
+    {
+      "name": "S19FolioPlugin.open_screen",
+      "reqs": [
+        "R-FPLG-046",
+        "R-FPLG-047"
+      ],
+      "file": "s19_app/folio_plugin/__init__.py",
+      "line": 162,
+      "def": {
+        "qualname": "S19FolioPlugin.open_screen",
+        "line": 163,
+        "params": [
+          {
+            "name": "path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "pal",
+            "type": "Mapping[str, str]",
+            "default": null
+          }
+        ],
+        "returns": "Any"
+      }
+    },
+    {
+      "name": "create_plugin",
+      "reqs": [
+        "R-FPLG-044",
+        "R-FPLG-045"
+      ],
+      "file": "s19_app/folio_plugin/__init__.py",
+      "line": 213,
+      "def": {
+        "qualname": "create_plugin",
+        "line": 214,
+        "params": [],
+        "returns": "S19FolioPlugin"
+      }
+    },
+    {
+      "name": "is_supported_image_path",
+      "reqs": [
+        "R-FPLG-041",
+        "R-FPLG-042",
+        "R-FPLG-043"
+      ],
+      "file": "s19_app/folio_plugin/dossier.py",
+      "line": 635,
+      "def": {
+        "qualname": "is_supported_image_path",
+        "line": 636,
+        "params": [
+          {
+            "name": "path",
+            "type": "object",
+            "default": null
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "resolve_palette",
+      "reqs": [
+        "R-FPLG-032"
+      ],
+      "file": "s19_app/folio_plugin/dossier.py",
+      "line": 693,
+      "def": {
+        "qualname": "resolve_palette",
+        "line": 694,
+        "params": [
+          {
+            "name": "pal",
+            "type": "Mapping[str, str] | None",
+            "default": "None"
+          }
+        ],
+        "returns": "Mapping[str, str]"
+      }
+    },
+    {
+      "name": "render_compact_dossier",
+      "reqs": [
+        "R-FPLG-032",
+        "R-FPLG-033",
+        "R-FPLG-034",
+        "R-FPLG-035",
+        "R-FPLG-036",
+        "R-FPLG-037",
+        "R-FPLG-039"
+      ],
+      "file": "s19_app/folio_plugin/dossier.py",
+      "line": 749,
+      "def": {
+        "qualname": "render_compact_dossier",
+        "line": 750,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": "60"
+          },
+          {
+            "name": "pal",
+            "type": "Mapping[str, str] | None",
+            "default": "None"
+          },
+          {
+            "name": "max_segments",
+            "type": "int",
+            "default": "DEFAULT_DOSSIER_MAX_SEGMENTS"
+          },
+          {
+            "name": "max_ascii",
+            "type": "int",
+            "default": "DEFAULT_DOSSIER_MAX_ASCII"
+          },
+          {
+            "name": "max_head_bytes",
+            "type": "int",
+            "default": "DEFAULT_DOSSIER_HEAD_BYTES"
+          },
+          {
+            "name": "max_lines",
+            "type": "int",
+            "default": "MAX_DOSSIER_LINES"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "render_dossier_for_path",
+      "reqs": [
+        "R-FPLG-032",
+        "R-FPLG-036",
+        "R-FPLG-038",
+        "R-FPLG-039",
+        "R-FPLG-043"
+      ],
+      "file": "s19_app/folio_plugin/dossier.py",
+      "line": 963,
+      "def": {
+        "qualname": "render_dossier_for_path",
+        "line": 964,
+        "params": [
+          {
+            "name": "path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": "60"
+          },
+          {
+            "name": "pal",
+            "type": "Mapping[str, str] | None",
+            "default": "None"
+          },
+          {
+            "name": "max_file_bytes",
+            "type": "int",
+            "default": "MAX_DOSSIER_FILE_BYTES"
+          }
+        ],
+        "returns": "Text | None"
+      }
+    },
+    {
+      "name": "load_image_snapshot",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-016",
+        "R-FPLG-017",
+        "R-FPLG-018",
+        "R-FPLG-023"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 734,
+      "def": {
+        "qualname": "load_image_snapshot",
+        "line": 735,
+        "params": [
+          {
+            "name": "path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "max_bytes",
+            "type": "int",
+            "default": "MAX_IMAGE_FILE_BYTES"
+          }
+        ],
+        "returns": "ImageLoadResult"
+      }
+    },
+    {
+      "name": "load_a2l_index",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-027",
+        "R-FPLG-028"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 875,
+      "def": {
+        "qualname": "load_a2l_index",
+        "line": 876,
+        "params": [
+          {
+            "name": "a2l_path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "max_bytes",
+            "type": "int",
+            "default": "MAX_A2L_FILE_BYTES"
+          }
+        ],
+        "returns": "A2LLoadResult"
+      }
+    },
+    {
+      "name": "extract_top_ascii",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-024"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 1072,
+      "def": {
+        "qualname": "extract_top_ascii",
+        "line": 1073,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "min_len",
+            "type": "int",
+            "default": "4"
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "8"
+          }
+        ],
+        "returns": "tuple[TopAsciiString, ...]"
+      }
+    },
+    {
+      "name": "extract_nearby_region",
+      "reqs": [
+        "R-FPLG-025"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 1239,
+      "def": {
+        "qualname": "extract_nearby_region",
+        "line": 1240,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "target_addr",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "target_len",
+            "type": "int",
+            "default": "1"
+          },
+          {
+            "name": "radius",
+            "type": "int",
+            "default": "DEFAULT_NEARBY_RADIUS"
+          },
+          {
+            "name": "rule_line",
+            "type": "int",
+            "default": "0"
+          },
+          {
+            "name": "source_kind",
+            "type": "NearbySourceKind",
+            "default": "'addr'"
+          },
+          {
+            "name": "label",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "a2l_symbol",
+            "type": "A2LEnrichedTag | None",
+            "default": "None"
+          }
+        ],
+        "returns": "NearbyRegion"
+      }
+    },
+    {
+      "name": "build_heatmap_bins",
+      "reqs": [
+        "R-FPLG-022",
+        "R-FPLG-023"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 1318,
+      "def": {
+        "qualname": "build_heatmap_bins",
+        "line": 1319,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "hits",
+            "type": "Sequence[SearchHit]",
+            "default": "()"
+          },
+          {
+            "name": "pinned_addresses",
+            "type": "Sequence[int]",
+            "default": "()"
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": "64"
+          }
+        ],
+        "returns": "tuple[HeatmapBin, ...]"
+      }
+    },
+    {
+      "name": "run_query_list",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-019",
+        "R-FPLG-020",
+        "R-FPLG-021",
+        "R-FPLG-022",
+        "R-FPLG-023",
+        "R-FPLG-025",
+        "R-FPLG-026",
+        "R-FPLG-029",
+        "R-FPLG-030",
+        "R-FPLG-031"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 2135,
+      "def": {
+        "qualname": "run_query_list",
+        "line": 2136,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "query_spec",
+            "type": "QuerySpec",
+            "default": null
+          },
+          {
+            "name": "a2l_index",
+            "type": "A2LIndex | None",
+            "default": "None"
+          },
+          {
+            "name": "radius",
+            "type": "int",
+            "default": "DEFAULT_NEARBY_RADIUS"
+          },
+          {
+            "name": "heatmap_width",
+            "type": "int",
+            "default": "64"
+          },
+          {
+            "name": "max_hits_per_rule",
+            "type": "int",
+            "default": "MAX_HITS_PER_RULE"
+          },
+          {
+            "name": "max_total_hits",
+            "type": "int",
+            "default": "MAX_TOTAL_HITS"
+          },
+          {
+            "name": "max_total_regions",
+            "type": "int",
+            "default": "MAX_TOTAL_NEARBY_REGIONS"
+          }
+        ],
+        "returns": "QueryRunResult"
+      }
+    },
+    {
+      "name": "sanitize_query_label",
+      "reqs": [
+        "R-FPLG-014"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 246,
+      "def": {
+        "qualname": "sanitize_query_label",
+        "line": 247,
+        "params": [
+          {
+            "name": "raw",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "max_len",
+            "type": "int",
+            "default": "MAX_LABEL_LEN"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "check_regex_safety",
+      "reqs": [
+        "R-FPLG-006"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 511,
+      "def": {
+        "qualname": "check_regex_safety",
+        "line": 512,
+        "params": [
+          {
+            "name": "pattern",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "str | None"
+      }
+    },
+    {
+      "name": "parse_query_lines",
+      "reqs": [
+        "R-FPLG-001",
+        "R-FPLG-002",
+        "R-FPLG-003",
+        "R-FPLG-004",
+        "R-FPLG-005",
+        "R-FPLG-006",
+        "R-FPLG-007",
+        "R-FPLG-008",
+        "R-FPLG-009",
+        "R-FPLG-010",
+        "R-FPLG-011",
+        "R-FPLG-012",
+        "R-FPLG-013",
+        "R-FPLG-014"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 905,
+      "def": {
+        "qualname": "parse_query_lines",
+        "line": 906,
+        "params": [
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "QuerySpec"
+      }
+    },
+    {
+      "name": "build_notation_guide",
+      "reqs": [
+        "R-FPLG-015"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 968,
+      "def": {
+        "qualname": "build_notation_guide",
+        "line": 969,
+        "params": [],
+        "returns": "tuple[NotationHint, ...]"
+      }
+    },
+    {
+      "name": "inline_notation_strip",
+      "reqs": [
+        "R-FPLG-015"
+      ],
+      "file": "s19_app/folio_plugin/query.py",
+      "line": 997,
+      "def": {
+        "qualname": "inline_notation_strip",
+        "line": 998,
+        "params": [],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "S19InspectorScreen.on_mount",
+      "reqs": [
+        "R-FPLG-048",
+        "R-FPLG-049",
+        "R-FPLG-050",
+        "R-FPLG-056",
+        "R-FPLG-058",
+        "R-FPLG-060"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 638,
+      "def": {
+        "qualname": "S19InspectorScreen.on_mount",
+        "line": 639,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19InspectorScreen.action_run_query",
+      "reqs": [
+        "R-FPLG-051",
+        "R-FPLG-052",
+        "R-FPLG-053",
+        "R-FPLG-054"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 945,
+      "def": {
+        "qualname": "S19InspectorScreen.action_run_query",
+        "line": 946,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19InspectorScreen.action_cycle_radius",
+      "reqs": [
+        "R-FPLG-055"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 1016,
+      "def": {
+        "qualname": "S19InspectorScreen.action_cycle_radius",
+        "line": 1017,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19InspectorScreen.action_show_guide",
+      "reqs": [
+        "R-FPLG-057"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 1084,
+      "def": {
+        "qualname": "S19InspectorScreen.action_show_guide",
+        "line": 1085,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19InspectorScreen.action_open_a2l_picker",
+      "reqs": [
+        "R-FPLG-059",
+        "R-FPLG-060"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 1116,
+      "def": {
+        "qualname": "S19InspectorScreen.action_open_a2l_picker",
+        "line": 1117,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19InspectorScreen.action_close_inspector",
+      "reqs": [
+        "R-FPLG-061"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 1164,
+      "def": {
+        "qualname": "S19InspectorScreen.action_close_inspector",
+        "line": 1165,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "discover_sibling_a2l_files",
+      "reqs": [
+        "R-FPLG-058",
+        "R-FPLG-059"
+      ],
+      "file": "s19_app/folio_plugin/widgets.py",
+      "line": 574,
+      "def": {
+        "qualname": "discover_sibling_a2l_files",
+        "line": 575,
+        "params": [
+          {
+            "name": "image_path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "MAX_SIBLING_A2L_CANDIDATES"
+          }
+        ],
+        "returns": "tuple[Path, ...]"
+      }
+    },
+    {
+      "name": "render_heatmap_text",
+      "reqs": [
+        "R-FPLG-050"
+      ],
+      "file": "s19_app/folio_plugin/widgets.py",
+      "line": 656,
+      "def": {
+        "qualname": "render_heatmap_text",
+        "line": 657,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot | None",
+            "default": null
+          },
+          {
+            "name": "bins",
+            "type": "Sequence[HeatmapBin]",
+            "default": null
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "pal",
+            "type": "Mapping[str, str]",
+            "default": null
+          },
+          {
+            "name": "hit_count",
+            "type": "int",
+            "default": "0"
+          },
+          {
+            "name": "pin_count",
+            "type": "int",
+            "default": "0"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "render_nearby_card_text",
+      "reqs": [
+        "R-FPLG-053",
+        "R-FPLG-054"
+      ],
+      "file": "s19_app/folio_plugin/widgets.py",
+      "line": 763,
+      "def": {
+        "qualname": "render_nearby_card_text",
+        "line": 764,
+        "params": [
+          {
+            "name": "region",
+            "type": "NearbyRegion",
+            "default": null
+          },
+          {
+            "name": "pal",
+            "type": "Mapping[str, str]",
+            "default": null
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": "_DEFAULT_CARD_WIDTH"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "QueryEditor._on_key",
+      "reqs": [
+        "R-FPLG-051",
+        "R-FPLG-056"
+      ],
+      "file": "s19_app/folio_plugin/widgets.py",
+      "line": 939,
+      "def": {
+        "qualname": "QueryEditor._on_key",
+        "line": 940,
+        "params": [
+          {
+            "name": "event",
+            "type": "events.Key",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "FlashHeatmapBar.update_heatmap",
+      "reqs": [
+        "R-FPLG-050"
+      ],
+      "file": "s19_app/folio_plugin/widgets.py",
+      "line": 1057,
+      "def": {
+        "qualname": "FlashHeatmapBar.update_heatmap",
+        "line": 1058,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot | None",
+            "default": null
+          },
+          {
+            "name": "bins",
+            "type": "Sequence[HeatmapBin]",
+            "default": null
+          },
+          {
+            "name": "hit_count",
+            "type": "int",
+            "default": "0"
+          },
+          {
+            "name": "pin_count",
+            "type": "int",
+            "default": "0"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "NotationCheatStrip.compose_strip",
+      "reqs": [
+        "R-FPLG-056"
+      ],
+      "file": "s19_app/folio_plugin/widgets.py",
+      "line": 1242,
+      "def": {
+        "qualname": "NotationCheatStrip.compose_strip",
+        "line": 1243,
+        "params": [],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "NotationGuideModal.compose",
+      "reqs": [
+        "R-FPLG-057"
+      ],
+      "file": "s19_app/folio_plugin/widgets.py",
+      "line": 1442,
+      "def": {
+        "qualname": "NotationGuideModal.compose",
+        "line": 1443,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "A2LPickerModal.compose",
+      "reqs": [
+        "R-FPLG-059"
+      ],
+      "file": "s19_app/folio_plugin/widgets.py",
+      "line": 1791,
+      "def": {
+        "qualname": "A2LPickerModal.compose",
+        "line": 1792,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "sanitize_query_label",
+      "reqs": [
+        "R-FPLG-014"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "raw",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_len",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-1) `sanitize_query_label(\"SW\\x1b]52;c;YQ==\\x07\\x1b[31m\\u202e PN\", max_len=64)` -> `\"SW PN\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips CWE-150 ANSI/OSC/DCS/SOS/PM/APC/CSI/ESC sequences, C0/C1 controls, and Unicode bidirectional override/isolate marks, collapses line breaks to single spaces, strips outer whitespace, and truncates to max(0, max_len)",
+      "volatile": [],
+      "oracle": [],
+      "key": "sanitize_query_label"
+    },
+    {
+      "name": "check_regex_safety",
+      "reqs": [
+        "R-FPLG-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "pattern",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "str?"
+        ],
+        "raw": "str?"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-2) `check_regex_safety(\"(a+)+\")` -> non-None; `check_regex_safety(\"(a|)\"*10)` -> non-None; `check_regex_safety(\".*.{0,16}.{0,16}b\")` -> non-None; `check_regex_safety(\"PN[0-9]{4}\")` -> `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates printable-ASCII-only regex of length `<= MAX_REGEX_LEN` by parsing its AST via `re._parser.parse`; rejects invalid syntax, verbose `(?x)` flag, backreferences, lookarounds, conditional groups, nested quantifiers (including fixed nested multipliers), quantified alternations (`BRANCH` under repeat or parenthesized `|` followed by quantifier ignoring `(?#...)`), repeat counts `> MAX_REGEX_REPEAT` (64), branches with more than 1 wide variable quantifier (unbounded or span `> 16`), branches with more than 4 variable choices (counting both variable quantifiers and sequential `BRANCH` nodes), and branches whose multiplicative choice product exceeds `MAX_REGEX_CHOICE_PRODUCT` (512) or `MAX_REGEX_WIDE_CHOICE_PRODUCT` (4) when a wide quantifier is present; returns None when safe or a sanitized error reason",
+      "volatile": [],
+      "oracle": [],
+      "key": "check_regex_safety"
+    },
+    {
+      "name": "parse_query_lines",
+      "reqs": [
+        "R-FPLG-001",
+        "R-FPLG-002",
+        "R-FPLG-003",
+        "R-FPLG-004",
+        "R-FPLG-005",
+        "R-FPLG-006",
+        "R-FPLG-007",
+        "R-FPLG-008",
+        "R-FPLG-009",
+        "R-FPLG-010",
+        "R-FPLG-011",
+        "R-FPLG-012",
+        "R-FPLG-013",
+        "R-FPLG-014"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "text",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "QuerySpec"
+        ],
+        "raw": "QuerySpec"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-3) multi-line query with `# comment`, `part_number # PN`, `t:A #1`, `g:PN6??5**`, `r!:PL/s`, `h:1A ?? 20`, `0x8008_0000 # cal`, `a:Eng_*` -> `QuerySpec` with 7 valid rules preserving line numbers and 0 errors"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "splits raw query text strictly on `\\r\\n|\\r|\\n` under char/line caps, skips blank and `#` comment lines preserving 1-based line numbers, dispatches Design 1 prefixes (`txt:`/`t:`, `glob:`/`g:`, `re:`/`r:`, `re!:`/`r!:`, `hex:`/`h:`, `addr:`/`0x`/`0X`, `a2l:`/`a:`, default `txt`), splits inline `#` labels before leading-space strip outside explicit `txt:`/`t:`, rejects non-printable-ASCII in `txt`/`glob`/`re`, compiles `glob` into collapsed literal/`?` `glob_segments` capped at 128 chars and 8 stars rejecting `*`-only globs, compiles AST-checked ASCII `re`/`re!`, validates per-token even-length `hex` with `??` wildcards, validates strict unsigned 32-bit `addr`, and records per-line structured errors without aborting valid lines",
+      "volatile": [],
+      "oracle": [],
+      "key": "parse_query_lines"
+    },
+    {
+      "name": "build_notation_guide",
+      "reqs": [
+        "R-FPLG-015"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "tuple[NotationHint,...]"
+        ],
+        "raw": "tuple[NotationHint,...]"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-4) `build_notation_guide()` -> tuple containing entries for `txt`, `glob`, `re`, `re!`, `hex`, `addr`, `a2l`, `comment`, and `label`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns the canonical ordered tuple of NotationHint rows documenting all seven Design 1 query kinds (`txt`, `glob`, `re`, `re!`, `hex`, `addr`, `a2l`) plus comments and inline `# label` syntax with concrete firmware examples",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_notation_guide"
+    },
+    {
+      "name": "inline_notation_strip",
+      "reqs": [
+        "R-FPLG-015"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/folio_plugin/query.py",
+      "examples": [
+        "(T-5) `inline_notation_strip()` -> single-line string containing `t:`, `g:`, `r:`, `r!:`, `h:`, `0x`, `a:`, `#`, and `?`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds the compact single-row inline notation cheat strip summarizing all seven Design 1 query forms (`txt`, `g:`, `r:`/`r!:`, `h:`, `0x`, `a:`), inline `# label`, and `? Guide`",
+      "volatile": [],
+      "oracle": [],
+      "key": "inline_notation_strip"
+    },
+    {
+      "name": "load_image_snapshot",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-016",
+        "R-FPLG-017",
+        "R-FPLG-018",
+        "R-FPLG-023"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_bytes",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ImageLoadResult"
+        ],
+        "raw": "ImageLoadResult"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-6) valid `.s19` with overlap -> `ImageLoadResult(snapshot=ImageSnapshot(format_name=\"S19\", valid_record_count=..., overlap_addresses=...), error=None)`; symlink, FIFO, binary UTF-8 error, or `>32 MiB` file -> `ImageLoadResult(snapshot=None, error=...)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "opens path with `O_RDONLY | O_NONBLOCK | O_NOFOLLOW` to refuse symlinks and FIFO hangs, verifies regular file and `<= max_bytes` via `fstat` and post-parse identity check (reading `/proc/self/fd/{fd}` on Linux when available), verifies supported extension, parses read-only via `S19File` or `IntelHexFile` catching `(OSError, UnicodeDecodeError, ValueError)`, replays Intel HEX `0x02`/`0x04`/`0x00`/`0x01` records identically to `IntelHexFile` for overlap detection, counts valid records, checksum errors, and integrity notices, sanitizes error samples, builds read-only `MappingProxyType` mem_map, sorted contiguous `ContiguousRun` buffers, `SegmentInfo` share ratios (`byte_count / total_bytes`), and up to 16 head_sample pairs",
+      "volatile": [],
+      "oracle": [],
+      "key": "load_image_snapshot"
+    },
+    {
+      "name": "load_a2l_index",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-027",
+        "R-FPLG-028"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "a2l_path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_bytes",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "A2LLoadResult"
+        ],
+        "raw": "A2LLoadResult"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-7) valid `.a2l` + matching S19 snapshot -> `A2LLoadResult(index=A2LIndex(tags=...), error=None)`; missing or symlink `.a2l` -> `A2LLoadResult(index=None, error=...)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "refuses symlinks, non-regular files, and files `> max_bytes` via `O_NOFOLLOW`/`O_NONBLOCK` + `fstat` + post-parse identity check; lazily imports `s19_app.tui.a2l*` modules, performs read-only `a2l_cache.read_entry` lookup rebuilding `record_layouts_by_name`, `compu_methods_by_name`, and `compu_tabs_by_name` from `sections` on cache hit (degrading any cache `OSError` or miss to `parse_a2l_file` without writing to disk), enriches tags via `enrich_a2l_tags_with_values`, computes true `overlap_conflict` via binary search over `snapshot.overlap_addresses`, normalizes `unit` (`unit` or `compu_method_unit`) and `byte_size` (`None -> 0`), and sanitizes every text field into immutable sorted `A2LEnrichedTag` entries",
+      "volatile": [],
+      "oracle": [],
+      "key": "load_a2l_index"
+    },
+    {
+      "name": "extract_top_ascii",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-024"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "min_len",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "limit",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "tuple[TopAsciiString,...]"
+        ],
+        "raw": "tuple[TopAsciiString,...]"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-8) snapshot containing `b\"BOOT_VER_2026\"` at `0x1000` -> `(TopAsciiString(address=0x1000, text=\"BOOT_VER_2026\", length=13),)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clamps `min_len >= 1` and `limit >= 0`, scans contiguous decoded byte runs for printable ASCII sequences of length `>= min_len`, caps each text at `MAX_TOP_ASCII_LEN` with `length == len(text)`, selects top `limit` entries via `heapq.nlargest` keyed deterministically by `(alphanumeric_score, length, -address)`, and returns sanitized `TopAsciiString` entries",
+      "volatile": [],
+      "oracle": [],
+      "key": "extract_top_ascii"
+    },
+    {
+      "name": "extract_nearby_region",
+      "reqs": [
+        "R-FPLG-025"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "target_addr",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "target_len",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "radius",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "rule_line",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "NearbySourceKind",
+          "name": "source_kind",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[A2LEnrichedTag]",
+          "name": "a2l_symbol",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "NearbyRegion"
+        ],
+        "raw": "NearbyRegion"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-9) target `0x8008` in contiguous range with no overlap -> `NearbyRegion(status=\"OK\", window_start=0x7FE0, ...)`; target `0xFFFFFFFF` -> `window_end == 0x100000000`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clamps radius to `0..MAX_NEARBY_RADIUS` and `target_len >= 1`; classifies full-span `[target_addr, target_addr + target_len)` status (`OVERLAP` via sorted-overlap bisect, `GAP` via `range_in_sorted_ranges` or out-of-32-bit address, else `OK`); aligns `[target_addr - radius, target_addr + min(target_len, MAX_NEARBY_TARGET_DISPLAY_BYTES) + radius)` to 16-byte boundaries within `0..0x100000000` (empty cells when `target_addr` outside 32-bit space); attaches `NearbyByte` cells with safe `hexview._hex_byte_style` (never called on `None`) and theme-neutral `byte_class`",
+      "volatile": [],
+      "oracle": [],
+      "key": "extract_nearby_region"
+    },
+    {
+      "name": "build_heatmap_bins",
+      "reqs": [
+        "R-FPLG-022",
+        "R-FPLG-023"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[SearchHit]",
+          "name": "hits",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[int]",
+          "name": "pinned_addresses",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "tuple[HeatmapBin,...]"
+        ],
+        "raw": "tuple[HeatmapBin,...]"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-10) single-byte snapshot at `0x8000` with 1 hit and 1 pin at `width=16` -> 16 `HeatmapBin` entries with byte, hit, and pin in the exact same non-empty bin"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns empty tuple for zero-byte snapshots; partitions `[min_addr, max_addr]` into `width` clamped to `8..256` half-open proportional bins using `bisect_right` on bin end boundaries so bytes, hits, in-range pins, and overlaps always map to the exact containing bin even for single-byte images, ignoring out-of-range pins cleanly during binning",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_heatmap_bins"
+    },
+    {
+      "name": "run_query_list",
+      "reqs": [
+        "R-FPLG-014",
+        "R-FPLG-019",
+        "R-FPLG-020",
+        "R-FPLG-021",
+        "R-FPLG-022",
+        "R-FPLG-023",
+        "R-FPLG-025",
+        "R-FPLG-026",
+        "R-FPLG-029",
+        "R-FPLG-030",
+        "R-FPLG-031"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "QuerySpec",
+          "name": "query_spec",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[A2LIndex]",
+          "name": "a2l_index",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "radius",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "heatmap_width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_hits_per_rule",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_total_hits",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_total_regions",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "QueryRunResult"
+        ],
+        "raw": "QueryRunResult"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-11) mixed query with syntax error + `txt` hit + `hex` wildcard hit + `0x8000` pin + `a:Cal_*` without A2L -> valid hits and nearby card emitted alongside `SYNTAX_ERROR` and `NO_A2L` rule summaries"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "evaluates every line of `query_spec` in order without aborting on syntax errors or missing A2L; executes cross-record ASCII literal, linear non-backtracking glob, bounded-window printable-run regex (skipping zero-length matches, capping `matched_bytes` at 128), and `hex` wildcard searches setting `truncated` only when a hit beyond the cap is dropped; always continues evaluating `addr:` and `a2l:` rules even after hit saturation, capping A2L matches at 50 per rule and total nearby regions at `max_total_regions` (200), building Flash Heatmap bins, and sanitizing all hit previews",
+      "volatile": [],
+      "oracle": [],
+      "key": "run_query_list"
+    },
+    {
+      "name": "is_supported_image_path",
+      "reqs": [
+        "R-FPLG-041",
+        "R-FPLG-042",
+        "R-FPLG-043"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "path",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "matched"
+        ],
+        "raw": "bool matched"
+      },
+      "module": "s19_app/folio_plugin/dossier.py",
+      "examples": [
+        "(T-11b) `is_supported_image_path(Path(\"ecu.S19\"))` -> `True`; `is_supported_image_path(Path(\"bad\\x00.s19\"))` -> `False`; `is_supported_image_path(\"ecu.s19\")` -> `False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "performs pure lexical check with zero filesystem I/O, verifying `isinstance(path, Path)`, absence of NUL bytes in `os.fspath(path)`, and case-insensitive suffix membership in `SUPPORTED_IMAGE_EXTENSIONS`, catching any hostile Path subclass exception and returning strict bool",
+      "volatile": [],
+      "oracle": [],
+      "key": "is_supported_image_path"
+    },
+    {
+      "name": "resolve_palette",
+      "reqs": [
+        "R-FPLG-032"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[str,str]]",
+          "name": "pal",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "Mapping[str,str]",
+        "names": [
+          "resolved"
+        ],
+        "raw": "Mapping[str,str] resolved"
+      },
+      "module": "s19_app/folio_plugin/dossier.py",
+      "examples": [
+        "(T-12) `resolve_palette({\"accent\": \"#1122aa\", \"warn\": \"#112233\\n\"})` -> read-only mapping with `accent==\"#1122AA\"`, `warn==DEFAULT_PALETTE[\"warn\"]`, and all 12 keys present"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "accepts any Mapping or non-mapping input without mutation, iterates strictly over the 12 canonical `PALETTE_KEYS`, validates each override as exact `#RRGGBB` (no trailing newline) normalized uppercase or falls back to `DEFAULT_PALETTE`, and returns a read-only MappingProxyType",
+      "volatile": [],
+      "oracle": [],
+      "key": "resolve_palette"
+    },
+    {
+      "name": "render_compact_dossier",
+      "reqs": [
+        "R-FPLG-032",
+        "R-FPLG-033",
+        "R-FPLG-034",
+        "R-FPLG-035",
+        "R-FPLG-036",
+        "R-FPLG-037",
+        "R-FPLG-039"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": "60"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[str,str]]",
+          "name": "pal",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_segments",
+          "default": "DEFAULT_DOSSIER_MAX_SEGMENTS"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_ascii",
+          "default": "DEFAULT_DOSSIER_MAX_ASCII"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_head_bytes",
+          "default": "DEFAULT_DOSSIER_HEAD_BYTES"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_lines",
+          "default": "MAX_DOSSIER_LINES"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "renderable"
+        ],
+        "raw": "Text renderable"
+      },
+      "module": "s19_app/folio_plugin/dossier.py",
+      "examples": [
+        "(T-13) loaded S19 snapshot with overlap and ASCII string at `width=24` -> Rich `Text(no_wrap=True)` <= 40 lines, every line `cell_len <= 24`, preserving `!OVL`, top ASCII, and Head Sample hex + ASCII"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates exact-int knobs rejecting bools and negatives, renders Option A compact Rich `Text(no_wrap=True)` using resolved host palette `Style(color=...)` only (zero Style.link/Style.meta, <= 256 segments/line, every line clipped to display `cell_len <= effective_width`, <= 40 lines); displays format, record count, truthful CRC/parse/integrity/out-of-order counts (never false `CRC OK` on zero-record error files), up to 2 sanitized error samples, byte count and span (or empty-image notice), finite-guarded segment bars folding at narrow widths so `!OVL` is never clipped, sanitized top ASCII strings, and width-responsive Head Sample hex + ASCII rows",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_compact_dossier"
+    },
+    {
+      "name": "render_dossier_for_path",
+      "reqs": [
+        "R-FPLG-032",
+        "R-FPLG-036",
+        "R-FPLG-038",
+        "R-FPLG-039",
+        "R-FPLG-043"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": "60"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[str,str]]",
+          "name": "pal",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_file_bytes",
+          "default": "MAX_DOSSIER_FILE_BYTES"
+        }
+      ],
+      "out": {
+        "type": "Optional[Text]",
+        "names": [
+          "renderable"
+        ],
+        "raw": "Text? renderable"
+      },
+      "module": "s19_app/folio_plugin/dossier.py",
+      "examples": [
+        "(T-14) unsupported `foo.bin` or NUL path -> `None`; oversized `.s19` -> compact sanitized Rich `Text` showing active cap and `I`; valid `.s19` -> Option A compact Dossier `Text`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns None when `not is_supported_image_path(path)`; clamps exact-int `max_file_bytes >= 0` and delegates solely to a single `load_image_snapshot(path, max_bytes=effective_max_bytes)` call (zero pre-stat); detects oversize strictly via `\"File exceeds size limit (\"` prefix rendering a sanitized active-cap notice mentioning `I`, renders sanitized error notice on any load failure without raising, and delegates valid snapshots to `render_compact_dossier`",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_dossier_for_path"
+    },
+    {
+      "name": "S19FolioPlugin.matches",
+      "reqs": [
+        "R-FPLG-040",
+        "R-FPLG-041",
+        "R-FPLG-042",
+        "R-FPLG-045"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19FolioPlugin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "path",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "matched"
+        ],
+        "raw": "bool matched"
+      },
+      "module": "s19_app/folio_plugin/__init__.py",
+      "examples": [
+        "(T-15) `S19FolioPlugin().matches(Path(\"ecu.S19\"))` -> `True`; `matches(\"ecu.s19\")` or `matches(Path(\"bad\\x00.s19\"))` -> `False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates to pure lexical `is_supported_image_path(path)` with zero filesystem I/O, returning strict `bool` True or False without raising",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19FolioPlugin.matches"
+    },
+    {
+      "name": "S19FolioPlugin.render_dossier",
+      "reqs": [
+        "R-FPLG-040",
+        "R-FPLG-043",
+        "R-FPLG-045"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19FolioPlugin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[str,str]",
+          "name": "pal",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Optional[Text]",
+        "names": [
+          "renderable"
+        ],
+        "raw": "Text? renderable"
+      },
+      "module": "s19_app/folio_plugin/__init__.py",
+      "examples": [
+        "(T-16) `S19FolioPlugin().render_dossier(Path(\"fw.s19\"), 48, {\"accent\": \"#FF8A3D\"})` -> compact Rich `Text` leaving `pal` unchanged"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates Dossier preview rendering to `render_dossier_for_path(path, width, pal)` without mutating `pal` or importing `folio`, `textual`, or `s19_app.tui`",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19FolioPlugin.render_dossier"
+    },
+    {
+      "name": "S19FolioPlugin.open_screen",
+      "reqs": [
+        "R-FPLG-046",
+        "R-FPLG-047"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19FolioPlugin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[str,str]",
+          "name": "pal",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Optional[object]",
+        "names": [
+          "screen"
+        ],
+        "raw": "object? screen"
+      },
+      "module": "s19_app/folio_plugin/__init__.py",
+      "examples": [
+        "(T-33) `create_plugin().open_screen(Path(\"fw.s19\"), pal)` -> `S19InspectorScreen` instance; `open_screen(Path(\"fw.bin\"), pal)` -> `None` with zero `textual` import"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "checks `is_supported_image_path(path)` returning None without importing `textual`, `s19_app.tui`, or `folio` on non-Path, NUL, empty-suffix, or unsupported paths; for lexically supported paths lazily imports and returns `S19InspectorScreen(path=path, pal=pal)` without mutating `pal` or importing `folio`",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19FolioPlugin.open_screen"
+    },
+    {
+      "name": "create_plugin",
+      "reqs": [
+        "R-FPLG-044",
+        "R-FPLG-045"
+      ],
+      "in": [],
+      "out": {
+        "type": "S19FolioPlugin",
+        "names": [
+          "plugin"
+        ],
+        "raw": "S19FolioPlugin plugin"
+      },
+      "module": "s19_app/folio_plugin/__init__.py",
+      "examples": [
+        "(T-18) `create_plugin()` -> `S19FolioPlugin` with `api_version == 1`, `id == \"s19\"`, `label == \"S19 Inspector\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "entry-point factory registered under `[project.entry-points.\"folio.plugins\"]` as `s19 = \"s19_app.folio_plugin:create_plugin\"` returning a fresh `S19FolioPlugin` instance without importing `folio` or `textual`",
+      "volatile": [],
+      "oracle": [],
+      "key": "create_plugin"
+    },
+    {
+      "name": "discover_sibling_a2l_files",
+      "reqs": [
+        "R-FPLG-058",
+        "R-FPLG-059"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "image_path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "limit",
+          "default": "MAX_SIBLING_A2L_CANDIDATES"
+        }
+      ],
+      "out": {
+        "type": "tuple[Path,...]",
+        "names": [
+          "candidates"
+        ],
+        "raw": "tuple[Path,...] candidates"
+      },
+      "module": "s19_app/folio_plugin/widgets.py",
+      "examples": [
+        "(T-19) folder with 1 regular `ecu.a2l` and 1 symlink `link.a2l` -> `(Path(\".../ecu.a2l\"),)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates `Path` and strict `int` `limit`, rejects NUL paths, scans `image_path.parent` via `os.scandir` with `follow_symlinks=False` catching `(OSError, ValueError)`, and returns up to `max(0, limit)` regular non-symlink `.a2l` files sorted by lowercase filename before capping",
+      "volatile": [],
+      "oracle": [],
+      "key": "discover_sibling_a2l_files"
+    },
+    {
+      "name": "render_heatmap_text",
+      "reqs": [
+        "R-FPLG-050"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[ImageSnapshot]",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[HeatmapBin]",
+          "name": "bins",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[str,str]",
+          "name": "pal",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "hit_count",
+          "default": "0"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "pin_count",
+          "default": "0"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "renderable"
+        ],
+        "raw": "Text renderable"
+      },
+      "module": "s19_app/folio_plugin/widgets.py",
+      "examples": [
+        "(T-20) non-empty snapshot bins with 1 hit, 1 pin, and 1 overlap at `width=60` -> 2-line Rich `Text` with `◆` and `!` markers and `cell_len <= 60`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates strict `int` width, guards non-finite density, proportionally resamples `bins` to target columns (OR overlap, sum pins/hits, max density), and renders a 2-row width-bounded host-themed Rich `Text(no_wrap=True)` Flash Heatmap with `!` overlap and `◆` pin cues plus address span and cue counts",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_heatmap_text"
+    },
+    {
+      "name": "render_nearby_card_text",
+      "reqs": [
+        "R-FPLG-053",
+        "R-FPLG-054"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "NearbyRegion",
+          "name": "region",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[str,str]",
+          "name": "pal",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": "72"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "renderable"
+        ],
+        "raw": "Text renderable"
+      },
+      "module": "s19_app/folio_plugin/widgets.py",
+      "examples": [
+        "(T-21) A2L `NearbyRegion` with `status=\"OK\"` and `physical_value=\"50.0\"` -> Rich `Text` containing `[A2L]`, `OK`, `50.0`, and aligned hex + ASCII rows"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders a width-bounded host-themed Rich `Text(no_wrap=True)` memory card for a Hit Lens or Stacked Nearby Region showing source badge, sanitized label, target hex address (or `no addr` when negative), `OK`/`GAP`/`OVERLAP` cue, optional A2L decoded raw/physical/unit/out-of-limits line, and responsive 16/8/4-byte aligned hex + ASCII rows colored via theme-neutral `byte_class` tokens",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_nearby_card_text"
+    },
+    {
+      "name": "QueryEditor._on_key",
+      "reqs": [
+        "R-FPLG-051",
+        "R-FPLG-056"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "QueryEditor",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Key",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [
+          "result"
+        ],
+        "raw": "None result"
+      },
+      "module": "s19_app/folio_plugin/widgets.py",
+      "examples": [
+        "(T-22) typing `?`, `r`, `a` inside `QueryEditor` inserts literal characters; pressing `ctrl+enter` posts `RunRequested`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "keeps `tab_behavior=\"focus\"` and intercepts `ctrl+enter`, `ctrl+j`, `f5`, and `ctrl+r` without calling `super()._on_key` to emit `QueryEditor.RunRequested` while allowing `?`, `r`, `a`, and all Design 1 query text to type normally inside `CappedTextArea`",
+      "volatile": [],
+      "oracle": [],
+      "key": "QueryEditor._on_key"
+    },
+    {
+      "name": "FlashHeatmapBar.update_heatmap",
+      "reqs": [
+        "R-FPLG-050"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FlashHeatmapBar",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[ImageSnapshot]",
+          "name": "snapshot",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[HeatmapBin]",
+          "name": "bins",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "hit_count",
+          "default": "0"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "pin_count",
+          "default": "0"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [
+          "result"
+        ],
+        "raw": "None result"
+      },
+      "module": "s19_app/folio_plugin/widgets.py",
+      "examples": [
+        "(T-23) `bar.update_heatmap(snap, bins, hit_count=2, pin_count=1)` -> updates widget renderable cleanly"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "stores latest heatmap inputs and renders `render_heatmap_text` using current widget width and resolved host palette, re-rendering automatically on resize",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlashHeatmapBar.update_heatmap"
+    },
+    {
+      "name": "NotationCheatStrip.compose_strip",
+      "reqs": [
+        "R-FPLG-056"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "NotationCheatStrip",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "strip"
+        ],
+        "raw": "Text strip"
+      },
+      "module": "s19_app/folio_plugin/widgets.py",
+      "examples": [
+        "(T-24) `strip.compose_strip()` -> single-line Rich `Text` containing `t:`, `g:`, `r:`, `r!:`, `h:`, `0x`, `a:`, `#`, and `?`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds the always-visible single-row host-themed cheat strip from `inline_notation_strip()` directly beneath the Query List editor",
+      "volatile": [],
+      "oracle": [],
+      "key": "NotationCheatStrip.compose_strip"
+    },
+    {
+      "name": "NotationGuideModal.compose",
+      "reqs": [
+        "R-FPLG-057"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "NotationGuideModal",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/folio_plugin/widgets.py",
+      "examples": [
+        "(T-25) pushing `NotationGuideModal` displays all 9 guide entries (`txt`..`label`) and pressing `Esc` dismisses with `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders centered modal displaying every `NotationHint` row from `build_notation_guide()` plus active inspector shortcuts and dismisses cleanly on `Esc`, `?`, or `q`",
+      "volatile": [],
+      "oracle": [],
+      "key": "NotationGuideModal.compose"
+    },
+    {
+      "name": "A2LPickerModal.compose",
+      "reqs": [
+        "R-FPLG-059"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2LPickerModal",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/folio_plugin/widgets.py",
+      "examples": [
+        "(T-26) selecting a sibling `.a2l` option and pressing Attach dismisses with `(\"attach\", chosen_path)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders centered modal listing up to 50 safe sibling non-symlink `.a2l` candidates as Rich `Text` prompts mapped to original `Path` objects alongside manual path input joined without `.resolve()`, `[Attach]` (with input-over-list precedence and empty no-op), `[Detach]`, and `[Cancel]`, returning `(\"attach\", path)`, `(\"detach\", None)`, or `(\"cancel\", None)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2LPickerModal.compose"
+    },
+    {
+      "name": "S19InspectorScreen.on_mount",
+      "reqs": [
+        "R-FPLG-048",
+        "R-FPLG-049",
+        "R-FPLG-050",
+        "R-FPLG-056",
+        "R-FPLG-058",
+        "R-FPLG-060"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19InspectorScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [
+          "result"
+        ],
+        "raw": "None result"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-27) mounting `S19InspectorScreen` on a valid `.s19` with 1 sibling `.a2l` populates header, heatmap, cheat strip, and auto-loaded A2L index off the UI thread"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "captures host app reference for safe worker teardown, applies resolved host palette styling, initializes the inline NotationCheatStrip, and launches a generation-gated off-UI-thread worker loading `load_image_snapshot` and sibling `.a2l` discovery (auto-loading a single sibling `.a2l` or reporting multi-sibling count without guessing, auto-running pending `initial_query`, and displaying sanitized Rich-Text error banners on load failure)",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen.on_mount"
+    },
+    {
+      "name": "S19InspectorScreen.action_run_query",
+      "reqs": [
+        "R-FPLG-051",
+        "R-FPLG-052",
+        "R-FPLG-053",
+        "R-FPLG-054"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19InspectorScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [
+          "result"
+        ],
+        "raw": "None result"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-28) running a multi-line query with `txt`, `hex`, `0xADDR`, `a:Eng_*`, and a syntax error populates hit table, live hit lens, stacked nearby cards, and status diagnostics cleanly"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "increments `_query_gen` (or queues `_pending_query_run` while initial load is in flight), launches an off-UI-thread worker executing `parse_query_lines` + `run_query_list` + `extract_nearby_region` for the active hit lens, discards stale lower-generation results, populates Master Hit Table with Rich `Text` cells, updates Live Hit Lens on row selection, asynchronously refreshes all Stacked Nearby Region Cards simultaneously, updates Flash Heatmap, and updates the per-line status/diagnostic strip",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen.action_run_query"
+    },
+    {
+      "name": "S19InspectorScreen.action_cycle_radius",
+      "reqs": [
+        "R-FPLG-055"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19InspectorScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [
+          "result"
+        ],
+        "raw": "None result"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-29) cycling radius from 32 steps through 64 -> 128 -> 16 -> 32 updating nearby cards"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "advances `active_radius` cyclically through `(16, 32, 64, 128)`, updates the toolbar and footer radius label immediately, and when `snapshot` and `last_result` are present re-extracts existing `nearby_regions` and the active hit via `extract_nearby_region` off the UI thread under `_query_gen` gating to refresh both Live Hit Lens and Stacked Nearby Region Cards",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen.action_cycle_radius"
+    },
+    {
+      "name": "S19InspectorScreen.action_show_guide",
+      "reqs": [
+        "R-FPLG-057"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19InspectorScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [
+          "result"
+        ],
+        "raw": "None result"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-30) pressing `F1` or `?` (outside editor focus) opens `NotationGuideModal`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pushes `NotationGuideModal` themed with resolved host palette onto the active app screen stack",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen.action_show_guide"
+    },
+    {
+      "name": "S19InspectorScreen.action_open_a2l_picker",
+      "reqs": [
+        "R-FPLG-059",
+        "R-FPLG-060"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19InspectorScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [
+          "result"
+        ],
+        "raw": "None result"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-31) attaching a valid `.a2l` via picker resolves pending `a:` rules into Stacked Nearby Region Cards; attaching a missing `.a2l` shows error while preserving firmware snapshot"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pushes `A2LPickerModal` with safe sibling `.a2l` candidates; on attach loads `load_a2l_index` off the UI thread (showing sanitized error while keeping firmware snapshot on failure) and automatically re-runs the active query; on detach clears A2L and re-runs",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen.action_open_a2l_picker"
+    },
+    {
+      "name": "S19InspectorScreen.action_close_inspector",
+      "reqs": [
+        "R-FPLG-061"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19InspectorScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [
+          "result"
+        ],
+        "raw": "None result"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-32) pressing `Esc` dismisses `S19InspectorScreen` with result `False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "dismisses `S19InspectorScreen` returning strict `bool` `False` without mutating any file on disk",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen.action_close_inspector"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "A2LPickerModal.compose",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/widgets.py:1731",
+        "s19_app/folio_plugin/widgets.py:1826"
+      ]
+    },
+    {
+      "caller": "FlashHeatmapBar.update_heatmap",
+      "callee": "render_heatmap_text",
+      "sites": [
+        "s19_app/folio_plugin/widgets.py:1047"
+      ]
+    },
+    {
+      "caller": "NotationCheatStrip.compose_strip",
+      "callee": "inline_notation_strip",
+      "sites": [
+        "s19_app/folio_plugin/widgets.py:1276"
+      ]
+    },
+    {
+      "caller": "NotationGuideModal.compose",
+      "callee": "build_notation_guide",
+      "sites": [
+        "s19_app/folio_plugin/widgets.py:546"
+      ]
+    },
+    {
+      "caller": "S19FolioPlugin.matches",
+      "callee": "is_supported_image_path",
+      "sites": [
+        "s19_app/folio_plugin/__init__.py:118"
+      ]
+    },
+    {
+      "caller": "S19FolioPlugin.open_screen",
+      "callee": "is_supported_image_path",
+      "sites": [
+        "s19_app/folio_plugin/__init__.py:206"
+      ]
+    },
+    {
+      "caller": "S19FolioPlugin.open_screen",
+      "callee": "resolve_palette",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:397"
+      ]
+    },
+    {
+      "caller": "S19FolioPlugin.render_dossier",
+      "callee": "render_dossier_for_path",
+      "sites": [
+        "s19_app/folio_plugin/__init__.py:160"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_cycle_radius",
+      "callee": "extract_nearby_region",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1673",
+        "s19_app/folio_plugin/screen.py:1695"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_cycle_radius",
+      "callee": "render_nearby_card_text",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1796",
+        "s19_app/folio_plugin/screen.py:1848"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_cycle_radius",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:2055",
+        "s19_app/folio_plugin/screen.py:2068",
+        "s19_app/folio_plugin/screen.py:2093",
+        "s19_app/folio_plugin/screen.py:2106"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_open_a2l_picker",
+      "callee": "discover_sibling_a2l_files",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1146"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_open_a2l_picker",
+      "callee": "resolve_palette",
+      "sites": [
+        "s19_app/folio_plugin/widgets.py:1722"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_run_query",
+      "callee": "FlashHeatmapBar.update_heatmap",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1604"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_run_query",
+      "callee": "extract_nearby_region",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1573"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_run_query",
+      "callee": "parse_query_lines",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1557"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_run_query",
+      "callee": "render_nearby_card_text",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1796",
+        "s19_app/folio_plugin/screen.py:1848"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_run_query",
+      "callee": "run_query_list",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1561"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_run_query",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1627",
+        "s19_app/folio_plugin/screen.py:1637",
+        "s19_app/folio_plugin/screen.py:1642",
+        "s19_app/folio_plugin/screen.py:1647",
+        "s19_app/folio_plugin/screen.py:2055",
+        "s19_app/folio_plugin/screen.py:2068",
+        "s19_app/folio_plugin/screen.py:2093",
+        "s19_app/folio_plugin/screen.py:2106"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.action_show_guide",
+      "callee": "resolve_palette",
+      "sites": [
+        "s19_app/folio_plugin/widgets.py:1440"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.on_mount",
+      "callee": "FlashHeatmapBar.update_heatmap",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1291",
+        "s19_app/folio_plugin/screen.py:1337",
+        "s19_app/folio_plugin/screen.py:687"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.on_mount",
+      "callee": "NotationCheatStrip.compose_strip",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:683"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.on_mount",
+      "callee": "S19InspectorScreen.action_run_query",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1360",
+        "s19_app/folio_plugin/screen.py:1493"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.on_mount",
+      "callee": "build_heatmap_bins",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1246"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.on_mount",
+      "callee": "discover_sibling_a2l_files",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1243"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.on_mount",
+      "callee": "load_a2l_index",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1433"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.on_mount",
+      "callee": "load_image_snapshot",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1229"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen.on_mount",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1232",
+        "s19_app/folio_plugin/screen.py:1280",
+        "s19_app/folio_plugin/screen.py:1436",
+        "s19_app/folio_plugin/screen.py:1465",
+        "s19_app/folio_plugin/screen.py:1946",
+        "s19_app/folio_plugin/screen.py:92"
+      ]
+    },
+    {
+      "caller": "check_regex_safety",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/query.py:555",
+        "s19_app/folio_plugin/query.py:569"
+      ]
+    },
+    {
+      "caller": "extract_nearby_region",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1174"
+      ]
+    },
+    {
+      "caller": "extract_top_ascii",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1137"
+      ]
+    },
+    {
+      "caller": "load_a2l_index",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1007",
+        "s19_app/folio_plugin/engine.py:1013",
+        "s19_app/folio_plugin/engine.py:1027",
+        "s19_app/folio_plugin/engine.py:1030",
+        "s19_app/folio_plugin/engine.py:1035",
+        "s19_app/folio_plugin/engine.py:1041",
+        "s19_app/folio_plugin/engine.py:1042",
+        "s19_app/folio_plugin/engine.py:1052",
+        "s19_app/folio_plugin/engine.py:384",
+        "s19_app/folio_plugin/engine.py:398",
+        "s19_app/folio_plugin/engine.py:406",
+        "s19_app/folio_plugin/engine.py:414",
+        "s19_app/folio_plugin/engine.py:423",
+        "s19_app/folio_plugin/engine.py:431",
+        "s19_app/folio_plugin/engine.py:439",
+        "s19_app/folio_plugin/engine.py:459",
+        "s19_app/folio_plugin/engine.py:466",
+        "s19_app/folio_plugin/engine.py:478",
+        "s19_app/folio_plugin/engine.py:488",
+        "s19_app/folio_plugin/engine.py:500",
+        "s19_app/folio_plugin/engine.py:521",
+        "s19_app/folio_plugin/engine.py:975"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:384",
+        "s19_app/folio_plugin/engine.py:398",
+        "s19_app/folio_plugin/engine.py:406",
+        "s19_app/folio_plugin/engine.py:414",
+        "s19_app/folio_plugin/engine.py:423",
+        "s19_app/folio_plugin/engine.py:431",
+        "s19_app/folio_plugin/engine.py:439",
+        "s19_app/folio_plugin/engine.py:459",
+        "s19_app/folio_plugin/engine.py:466",
+        "s19_app/folio_plugin/engine.py:478",
+        "s19_app/folio_plugin/engine.py:488",
+        "s19_app/folio_plugin/engine.py:500",
+        "s19_app/folio_plugin/engine.py:521",
+        "s19_app/folio_plugin/engine.py:563",
+        "s19_app/folio_plugin/engine.py:797",
+        "s19_app/folio_plugin/engine.py:830"
+      ]
+    },
+    {
+      "caller": "parse_query_lines",
+      "callee": "check_regex_safety",
+      "sites": [
+        "s19_app/folio_plugin/query.py:713"
+      ]
+    },
+    {
+      "caller": "parse_query_lines",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/query.py:586",
+        "s19_app/folio_plugin/query.py:588",
+        "s19_app/folio_plugin/query.py:589",
+        "s19_app/folio_plugin/query.py:591",
+        "s19_app/folio_plugin/query.py:608",
+        "s19_app/folio_plugin/query.py:618",
+        "s19_app/folio_plugin/query.py:624",
+        "s19_app/folio_plugin/query.py:639",
+        "s19_app/folio_plugin/query.py:687",
+        "s19_app/folio_plugin/query.py:705",
+        "s19_app/folio_plugin/query.py:733",
+        "s19_app/folio_plugin/query.py:768",
+        "s19_app/folio_plugin/query.py:795",
+        "s19_app/folio_plugin/query.py:811",
+        "s19_app/folio_plugin/query.py:839",
+        "s19_app/folio_plugin/query.py:855",
+        "s19_app/folio_plugin/query.py:872"
+      ]
+    },
+    {
+      "caller": "render_compact_dossier",
+      "callee": "extract_top_ascii",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:937"
+      ]
+    },
+    {
+      "caller": "render_compact_dossier",
+      "callee": "resolve_palette",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:842"
+      ]
+    },
+    {
+      "caller": "render_compact_dossier",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:846",
+        "s19_app/folio_plugin/dossier.py:918",
+        "s19_app/folio_plugin/dossier.py:944"
+      ]
+    },
+    {
+      "caller": "render_dossier_for_path",
+      "callee": "is_supported_image_path",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:1021"
+      ]
+    },
+    {
+      "caller": "render_dossier_for_path",
+      "callee": "load_image_snapshot",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:1034"
+      ]
+    },
+    {
+      "caller": "render_dossier_for_path",
+      "callee": "render_compact_dossier",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:1045"
+      ]
+    },
+    {
+      "caller": "render_dossier_for_path",
+      "callee": "resolve_palette",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:1047"
+      ]
+    },
+    {
+      "caller": "render_dossier_for_path",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:1037",
+        "s19_app/folio_plugin/dossier.py:1062",
+        "s19_app/folio_plugin/dossier.py:1101"
+      ]
+    },
+    {
+      "caller": "render_heatmap_text",
+      "callee": "resolve_palette",
+      "sites": [
+        "s19_app/folio_plugin/widgets.py:721"
+      ]
+    },
+    {
+      "caller": "render_nearby_card_text",
+      "callee": "resolve_palette",
+      "sites": [
+        "s19_app/folio_plugin/widgets.py:821"
+      ]
+    },
+    {
+      "caller": "render_nearby_card_text",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/widgets.py:378",
+        "s19_app/folio_plugin/widgets.py:381",
+        "s19_app/folio_plugin/widgets.py:394",
+        "s19_app/folio_plugin/widgets.py:454",
+        "s19_app/folio_plugin/widgets.py:455",
+        "s19_app/folio_plugin/widgets.py:456",
+        "s19_app/folio_plugin/widgets.py:457",
+        "s19_app/folio_plugin/widgets.py:458"
+      ]
+    },
+    {
+      "caller": "run_query_list",
+      "callee": "build_heatmap_bins",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:2285"
+      ]
+    },
+    {
+      "caller": "run_query_list",
+      "callee": "sanitize_query_label",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1174",
+        "s19_app/folio_plugin/engine.py:1880",
+        "s19_app/folio_plugin/engine.py:1890",
+        "s19_app/folio_plugin/engine.py:1894",
+        "s19_app/folio_plugin/engine.py:2090",
+        "s19_app/folio_plugin/engine.py:2092",
+        "s19_app/folio_plugin/engine.py:2218",
+        "s19_app/folio_plugin/engine.py:2219",
+        "s19_app/folio_plugin/engine.py:2232"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "render_nearby_card_text": [
+      "s19_app/folio_plugin/screen.py:793"
+    ],
+    "S19InspectorScreen.action_close_inspector": [
+      "s19_app/folio_plugin/screen.py:842"
+    ],
+    "S19InspectorScreen.action_show_guide": [
+      "s19_app/folio_plugin/screen.py:839"
+    ],
+    "S19InspectorScreen.action_open_a2l_picker": [
+      "s19_app/folio_plugin/screen.py:836"
+    ],
+    "S19InspectorScreen.action_cycle_radius": [
+      "s19_app/folio_plugin/screen.py:833"
+    ],
+    "S19InspectorScreen.action_run_query": [
+      "s19_app/folio_plugin/screen.py:1531",
+      "s19_app/folio_plugin/screen.py:830",
+      "s19_app/folio_plugin/screen.py:873"
+    ],
+    "extract_nearby_region": [
+      "s19_app/folio_plugin/screen.py:1821"
+    ],
+    "render_heatmap_text": [
+      "s19_app/folio_plugin/widgets.py:1031"
+    ],
+    "resolve_palette": [
+      "s19_app/folio_plugin/widgets.py:1026",
+      "s19_app/folio_plugin/widgets.py:1239"
+    ],
+    "NotationCheatStrip.compose_strip": [
+      "s19_app/folio_plugin/widgets.py:1240",
+      "s19_app/folio_plugin/widgets.py:1331"
+    ],
+    "sanitize_query_label": [
+      "s19_app/folio_plugin/widgets.py:1751"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "info_nodes_replaced",
+      "where": "graphs",
+      "msg": "1 replaced by a later graph: `S19FolioPlugin.open_screen`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/query.py:246",
+      "msg": "`max_len`: graph no default vs code default `MAX_LABEL_LEN`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:246",
+      "msg": "graph `None` vs code `str`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:511",
+      "msg": "graph `None` vs code `str | None`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:905",
+      "msg": "graph `None` vs code `QuerySpec`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:968",
+      "msg": "graph `None` vs code `tuple[NotationHint, ...]`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/query.py:997",
+      "msg": "graph `None` vs code `str`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:734",
+      "msg": "`max_bytes`: graph no default vs code default `MAX_IMAGE_FILE_BYTES`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:734",
+      "msg": "graph `None` vs code `ImageLoadResult`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:875",
+      "msg": "`max_bytes`: graph no default vs code default `MAX_A2L_FILE_BYTES`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:875",
+      "msg": "graph `None` vs code `A2LLoadResult`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1072",
+      "msg": "`min_len`: graph no default vs code default `4`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1072",
+      "msg": "`limit`: graph no default vs code default `8`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1072",
+      "msg": "graph `None` vs code `tuple[TopAsciiString, ...]`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`target_len`: graph no default vs code default `1`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`radius`: graph no default vs code default `DEFAULT_NEARBY_RADIUS`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`rule_line`: graph no default vs code default `0`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`source_kind`: graph no default vs code default `'addr'`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`label`: graph no default vs code default `''`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "`a2l_symbol`: graph no default vs code default `None`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1239",
+      "msg": "graph `None` vs code `NearbyRegion`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1318",
+      "msg": "`hits`: graph no default vs code default `()`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1318",
+      "msg": "`pinned_addresses`: graph no default vs code default `()`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1318",
+      "msg": "`width`: graph no default vs code default `64`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:1318",
+      "msg": "graph `None` vs code `tuple[HeatmapBin, ...]`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`a2l_index`: graph no default vs code default `None`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`radius`: graph no default vs code default `DEFAULT_NEARBY_RADIUS`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`heatmap_width`: graph no default vs code default `64`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`max_hits_per_rule`: graph no default vs code default `MAX_HITS_PER_RULE`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`max_total_hits`: graph no default vs code default `MAX_TOTAL_HITS`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "`max_total_regions`: graph no default vs code default `MAX_TOTAL_NEARBY_REGIONS`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/engine.py:2135",
+      "msg": "graph `None` vs code `QueryRunResult`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/folio_plugin/__init__.py:162",
+      "msg": "graph `Optional[object]` vs code `Any`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/folio_plugin/widgets.py:763",
+      "msg": "`width`: graph default `72` vs code default `_DEFAULT_CARD_WIDTH`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/folio_plugin/widgets.py:939",
+      "msg": "`event`: graph `Key` vs code `events.Key`"
+    }
+  ],
+  "parse_failures": []
+}

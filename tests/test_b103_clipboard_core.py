@@ -1748,9 +1748,9 @@ def _census_text_box_constructions() -> dict:
     return counts
 
 
-#: R-HYG.3 pass threshold (ci-green inc-2): 69 single-line boxes, all OsClipboardInput kinds. Was 68; Batch E
-#: added the compliant ``#check_spec_path_input`` (R-BE.8c). The count is the requirement's, not a re-count.
-OS_CLIPBOARD_BOXES = 69
+#: R-HYG.3 pass threshold (Track 3 inc-3 -> folio-s19-plugin inc-3): 72 single-line boxes, all OsClipboardInput kinds
+#: (69 + 2 in RawTargetPane: #patch_raw_addr_input, #patch_raw_value_input + 1 in A2LPickerModal: #s19-a2l-input, R-FPLG-059).
+OS_CLIPBOARD_BOXES = 72
 
 
 def test_r_tui_044_1_18_every_single_line_box_is_os_clipboard_input() -> None:
@@ -1761,9 +1761,9 @@ def test_r_tui_044_1_18_every_single_line_box_is_os_clipboard_input() -> None:
 
 
 def test_r_paste_18_8_every_multi_line_box_is_capped_text_area() -> None:
-    """R-PASTE.18/8: 0 editable stock ``TextArea``; 7 multi-line boxes capped."""
+    """R-PASTE.18/8: 0 editable stock ``TextArea``; 9 multi-line boxes capped (incl. BenchPasteModal)."""
     counts = _census_text_box_constructions()
-    assert counts["CappedTextArea"] + counts["JsonHighlightTextArea"] == 8, counts
+    assert counts["CappedTextArea"] + counts["JsonHighlightTextArea"] == 9, counts
     assert counts["TextArea"] == 0, counts
 
 
@@ -1771,7 +1771,7 @@ def test_r_paste_19_1_and_33_1_every_text_box_is_the_two_classes() -> None:
     """R-PASTE.19/1 + .33/1, R-HYG.3: all text boxes are the two clipboard classes."""
     counts = _census_text_box_constructions()
     assert counts["OsClipboardInput"] == OS_CLIPBOARD_BOXES, counts
-    assert counts["CappedTextArea"] + counts["JsonHighlightTextArea"] == 8, counts
+    assert counts["CappedTextArea"] + counts["JsonHighlightTextArea"] == 9, counts
     assert counts["Input"] == 0, counts
     assert counts["TextArea"] == 0, counts
 

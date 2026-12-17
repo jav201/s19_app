@@ -2169,3 +2169,1190 @@ def test_r_cdfx_13_14_15_16_reports_safety_and_purity(
     assert secret_payload not in logged_text, (
         f"secret payload leaked to DEBUG logs: {logged_text!r}"
     )
+
+
+# ---------------------------------------------------------------------------
+# R-CDFX.25 .. R-CDFX.28 — Round-to-nearest CDFX encoding, hard EXTENDED_LIMITS,
+# float64/converted ULP parity, partial-axis refusal, and ignored-axis warnings
+# ---------------------------------------------------------------------------
+
+
+def _build_round_limits_a2l(tmp_path: Path) -> dict:
+    """Parse a focused A2L covering rounding, extended limits (including
+    AXIS_DESCR EXTENDED_LIMITS), float64/converted ULP boundaries, and axes."""
+    a2l_mod = _load_a2l()
+    a2l_path = tmp_path / "cdfx_round_limits.a2l"
+    a2l_path.write_text(
+        """ASAP2_VERSION 1 71
+/begin PROJECT P_RND "CDFX round-to-nearest and limits"
+  /begin MODULE M_RND "ECU"
+    /begin MOD_COMMON ""
+      BYTE_ORDER MSB_LAST
+      ALIGNMENT_BYTE 1
+      ALIGNMENT_WORD 2
+      ALIGNMENT_LONG 4
+      ALIGNMENT_INT64 8
+      ALIGNMENT_FLOAT64_IEEE 8
+    /end MOD_COMMON
+
+    /begin RECORD_LAYOUT RL_U16
+      FNC_VALUES 1 UWORD COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+
+    /begin RECORD_LAYOUT RL_S16
+      FNC_VALUES 1 SWORD COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+
+    /begin RECORD_LAYOUT RL_U64
+      FNC_VALUES 1 A_UINT64 COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+
+    /begin RECORD_LAYOUT RL_F64
+      FNC_VALUES 1 FLOAT64_IEEE COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+
+    /begin RECORD_LAYOUT RL_CURVE_STD_X3
+      AXIS_PTS_X 1 UWORD INDEX_INCR DIRECT
+      FNC_VALUES 2 UWORD COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+
+    /begin RECORD_LAYOUT RL_MAP_STD_2X3
+      AXIS_PTS_X 1 UWORD INDEX_INCR DIRECT
+      AXIS_PTS_Y 2 UWORD INDEX_INCR DIRECT
+      FNC_VALUES 3 UWORD ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+
+    /begin RECORD_LAYOUT RL_AXIS_ONLY
+      AXIS_PTS_X 1 UWORD INDEX_INCR DIRECT
+    /end RECORD_LAYOUT
+
+    /begin COMPU_METHOD CM_X3 "x3"
+      LINEAR "%.0" ""
+      COEFFS_LINEAR 3.0 0.0
+    /end COMPU_METHOD
+
+    /begin COMPU_METHOD CM_1E8 "1e8"
+      LINEAR "%10.0" ""
+      COEFFS_LINEAR 100000000.0 0.0
+    /end COMPU_METHOD
+
+    /begin COMPU_METHOD CM_F64 "f64"
+      LINEAR "%.4" ""
+      COEFFS_LINEAR 6.483416969014915 0.0
+    /end COMPU_METHOD
+
+    /begin COMPU_METHOD CM_P1 "p1"
+      LINEAR "%.3" ""
+      COEFFS_LINEAR 0.1 0.0
+    /end COMPU_METHOD
+
+    /begin COMPU_METHOD CM_Z_OFF "zoff"
+      LINEAR "%.3" ""
+      COEFFS_LINEAR -0.1 0.3
+    /end COMPU_METHOD
+
+    /begin COMPU_METHOD CM_NEGZ "negz"
+      LINEAR "%.2" ""
+      COEFFS_LINEAR 0.003 0.002
+    /end COMPU_METHOD
+
+    /begin COMPU_VTAB VT_SMALL "Small verb table"
+      TAB_VERB 3
+      0 "ZERO"
+      1 "ONE"
+      2 "ERR"
+    /end COMPU_VTAB
+
+    /begin COMPU_METHOD CM_VERB_SMALL "Small enum"
+      TAB_VERB "%s" ""
+      COMPU_TAB_REF VT_SMALL
+    /end COMPU_METHOD
+
+    /begin COMPU_TAB TB_INTP ""
+      TAB_INTP 3
+      10 1.0
+      20 3.0
+      30 6.0
+    /end COMPU_TAB
+
+    /begin COMPU_METHOD CM_TABI "tabi"
+      TAB_INTP "%.2" ""
+      COMPU_TAB_REF TB_INTP
+    /end COMPU_METHOD
+
+    /begin COMPU_TAB TB_BOUND ""
+      TAB_INTP 2
+      0 0.0
+      1 1.0000000005
+    /end COMPU_TAB
+
+    /begin COMPU_METHOD CM_TAB_BOUND "tab bound"
+      TAB_INTP "%.2" ""
+      COMPU_TAB_REF TB_BOUND
+    /end COMPU_METHOD
+
+    /begin CHARACTERISTIC C_X3_OPEN "Scalar LINEAR 3.0 open limits"
+      VALUE 0x810000 RL_U16 0 CM_X3 0 6000
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_X3_LIM5000 "Scalar LINEAR 3.0 post-encode declared overrun"
+      VALUE 0x810010 RL_U16 0 CM_X3 0 5000
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_X3_EXT5000 "Scalar LINEAR 3.0 post-encode EXTENDED block"
+      VALUE 0x810020 RL_U16 0 CM_X3 0 5000
+      EXTENDED_LIMITS 0 5000
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_X3_EXT5010 "Scalar LINEAR 3.0 declared 0..5000 ext 0..5010"
+      VALUE 0x810030 RL_U16 0 CM_X3 0 5000
+      EXTENDED_LIMITS 0 5010
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_EXT_BELOW "Scalar below EXTENDED_LIMITS"
+      VALUE 0x810034 RL_S16 0 NO_COMPU_METHOD 0 5000
+      EXTENDED_LIMITS -30 5010
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_LOWER_POST "Scalar post-encode lower limit overrun"
+      VALUE 0x810038 RL_U16 0 CM_X3 1 6000
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_NEGZ "Scalar signed-zero -0.00 post-encode lower limit"
+      VALUE 0x81003C RL_S16 0 CM_NEGZ 0.0 10.0
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_1E8 "Scalar empty-notices rounding overrun"
+      VALUE 0x810040 RL_U16 0 CM_1E8 0 99999999.9
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_TABI "Scalar TAB_INTP"
+      VALUE 0x810050 RL_U16 0 CM_TABI 0.0 10.0
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_TAB_BOUND "Scalar TAB_INTP near-table overrun"
+      VALUE 0x810060 RL_U16 0 CM_TAB_BOUND 0.0 1.0
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_U64 "Scalar A_UINT64 IDENTICAL"
+      VALUE 0x810080 RL_U64 0 NO_COMPU_METHOD 0 10000000000000
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_F64 "Scalar FLOAT64 ULP boundary"
+      VALUE 0x810090 RL_F64 0 CM_F64 -1000.0 1000.0
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_P1 "Scalar LINEAR 0.1 at 0.3"
+      VALUE 0x8100A0 RL_U16 0 CM_P1 0.0 0.3
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_Z_OFF "Scalar zero-bound offset"
+      VALUE 0x8100B0 RL_U16 0 CM_Z_OFF 0.0 0.3
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_DBLMAX "Scalar 0..DBL_MAX"
+      VALUE 0x8100C0 RL_F64 0 NO_COMPU_METHOD 0.0 1.7976931348623157e+308
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_25 "VAL_BLK 25 non-integral"
+      VAL_BLK 0x810100 RL_U16 0 CM_X3 0 6000
+      MATRIX_DIM 25
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_POST "VAL_BLK post-encode overrun"
+      VAL_BLK 0x810180 RL_U16 0 CM_X3 0 5000
+      MATRIX_DIM 2
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_MIXED "VAL_BLK mixed-side lower pre-warn upper post-encode"
+      VAL_BLK 0x810190 RL_S16 0 CM_X3 0 5000
+      MATRIX_DIM 2
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_EXT "VAL_BLK with EXTENDED_LIMITS"
+      VAL_BLK 0x8101A0 RL_U16 0 CM_X3 0 5000
+      MATRIX_DIM 2
+      EXTENDED_LIMITS 0 5010
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_F64 "VAL_BLK FLOAT64 ULP"
+      VAL_BLK 0x8101C0 RL_F64 0 CM_F64 -1000.0 1000.0
+      MATRIX_DIM 2
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_ZOFF "VAL_BLK zero-bound offset ULP"
+      VAL_BLK 0x8101D8 RL_U16 0 CM_Z_OFF 0.0 0.3
+      MATRIX_DIM 2
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_LOWER "VAL_BLK post-encode lower limit overrun"
+      VAL_BLK 0x8101E0 RL_U16 0 CM_X3 1 6000
+      MATRIX_DIM 2
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_BLK_VERB "VAL_BLK TAB_VERB strict limits"
+      VAL_BLK 0x8101E8 RL_U16 0 CM_VERB_SMALL 0 1
+      MATRIX_DIM 2
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_CRV_STD "CURVE STD_AXIS with AXIS_DESCR EXTENDED_LIMITS"
+      CURVE 0x810200 RL_CURVE_STD_X3 0 CM_X3 0 5000
+      /begin AXIS_DESCR
+        STD_AXIS NO_INPUT_QUANTITY CM_X3 4 0 5000
+        MONOTONY STRICT_INCREASE
+        EXTENDED_LIMITS 0 8000
+      /end AXIS_DESCR
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_CRV_STD_POST "CURVE STD_AXIS post-encode axis overrun (no ext)"
+      CURVE 0x810240 RL_CURVE_STD_X3 0 CM_X3 0 6000
+      /begin AXIS_DESCR
+        STD_AXIS NO_INPUT_QUANTITY CM_X3 3 0 5000
+        MONOTONY STRICT_INCREASE
+        EXTENDED_LIMITS a b
+      /end AXIS_DESCR
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_MAP_2X3 "MAP 2x3 with STD_AXIS X and Y"
+      MAP 0x810280 RL_MAP_STD_2X3 0 CM_X3 0 6000
+      /begin AXIS_DESCR
+        STD_AXIS NO_INPUT_QUANTITY CM_X3 2 0 6000
+        MONOTONY STRICT_INCREASE
+      /end AXIS_DESCR
+      /begin AXIS_DESCR
+        STD_AXIS NO_INPUT_QUANTITY CM_X3 3 0 6000
+        MONOTONY STRICT_INCREASE
+      /end AXIS_DESCR
+    /end CHARACTERISTIC
+
+    /begin AXIS_PTS AX_SHARED_RPM "Shared COM_AXIS"
+      0x810300 NO_INPUT_QUANTITY RL_AXIS_ONLY 0 NO_COMPU_METHOD 4 0 8000
+    /end AXIS_PTS
+
+    /begin CHARACTERISTIC C_CRV_COM "CURVE COM_AXIS"
+      CURVE 0x810320 RL_U16 0 NO_COMPU_METHOD 0 6000
+      /begin AXIS_DESCR
+        COM_AXIS NO_INPUT_QUANTITY NO_COMPU_METHOD 4 0 8000
+        AXIS_PTS_REF AX_SHARED_RPM
+      /end AXIS_DESCR
+    /end CHARACTERISTIC
+
+    /begin CHARACTERISTIC C_CRV_FIX "CURVE FIX_AXIS"
+      CURVE 0x810340 RL_U16 0 NO_COMPU_METHOD 0 6000
+      /begin AXIS_DESCR
+        FIX_AXIS NO_INPUT_QUANTITY NO_COMPU_METHOD 4 0 8000
+        FIX_AXIS_PAR 0 1 4
+      /end AXIS_DESCR
+    /end CHARACTERISTIC
+  /end MODULE
+/end PROJECT
+""",
+        encoding="utf-8",
+    )
+    parsed = a2l_mod.parse_a2l_file(a2l_path)
+    assert parsed["errors"] == [], parsed["errors"]
+    return parsed
+
+
+def _reconcile_xml(tmp_path: Path, name: str, body_xml: str, a2l_data: dict, *, mem_map=None) -> dict:
+    reader = _load_reader()
+    importer = _load_importer()
+    cdfx_path = tmp_path / name
+    cdfx_path.write_text(_wrap_cdfx(body_xml), encoding="utf-8")
+    doc = reader.parse_cdfx_file(cdfx_path)
+    assert doc.refused is False, doc.refusal_reason
+    plan = importer.reconcile_cdfx_with_a2l(doc, a2l_data, mem_map=mem_map)
+    assert plan.refused is False, plan.refusal_reason
+    return {it.short_name: it for it in plan.items}
+
+
+def test_r_cdfx_25_1_round_to_nearest_scalar_and_post_encode_overruns(tmp_path: Path) -> None:
+    """R-CDFX.25/1: scalar round-to-nearest, post-encode declared overruns
+    (including empty-notices LINEAR 1e8 and TAB_INTP FORMAT %.2), TAB_INTP
+    off-grid, mem_map warning precedence, and range/A_UINT64 > 2^53 blocks."""
+    a2l_data = _build_round_limits_a2l(tmp_path)
+    xml = """
+      <SW-INSTANCE>
+        <SHORT-NAME>C_X3_OPEN</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>5000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_X3_LIM5000</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>5000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_1E8</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>99999999.9</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_TABI</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>2.1</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_TAB_BOUND</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>1.0</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_U64</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>9007199254740993</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_LOWER_POST</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>1</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_NEGZ</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>0.0</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+    """
+    items = _reconcile_xml(tmp_path, "r25_1.cdfx", xml, a2l_data)
+
+    # 1. Scalar LINEAR 3.0 5000 (limits 0..6000) -> raw 1667, warning naming 5001
+    it_open = items["C_X3_OPEN"]
+    assert it_open.status == "warning", it_open
+    assert bytes(it_open.encoded_bytes) == struct.pack("<H", 1667)
+    assert any("5001" in w and "rounded" in w for w in it_open.warnings), it_open.warnings
+
+    # 2. Scalar LINEAR 3.0 5000 (limits 0..5000, no ext) -> raw 1667, BOTH rounding and post-encode limit warning
+    it_lim = items["C_X3_LIM5000"]
+    assert it_lim.status == "warning", it_lim
+    assert bytes(it_lim.encoded_bytes) == struct.pack("<H", 1667)
+    assert any("rounded" in w and "5001" in w for w in it_lim.warnings), it_lim.warnings
+    assert any("upper limit 5000" in w and "5001" in w for w in it_lim.warnings), it_lim.warnings
+
+    # 3. Empty-notices rounding overrun: UWORD LINEAR 1e8 99999999.9 -> 100000000 > 99999999.9 (E3 F-3)
+    it_1e8 = items["C_1E8"]
+    assert it_1e8.status == "warning", it_1e8
+    assert bytes(it_1e8.encoded_bytes) == struct.pack("<H", 1)
+    assert any("upper limit" in w and "100000000" in w for w in it_1e8.warnings), it_1e8.warnings
+
+    # 4. TAB_INTP off-grid 2.1 -> raw 16 (2.2) with notice
+    it_ti = items["C_TABI"]
+    assert it_ti.status == "warning", it_ti
+    assert bytes(it_ti.encoded_bytes) == struct.pack("<H", 16)
+    assert any("2.2" in w for w in it_ti.warnings), it_ti.warnings
+
+    # 5. TAB_INTP near-table overrun with coarse FORMAT %.2 -> warning names 1.0000000005, not '1.00' (E3 F-3, F-6)
+    it_tb = items["C_TAB_BOUND"]
+    assert it_tb.status == "warning", it_tb
+    assert bytes(it_tb.encoded_bytes) == struct.pack("<H", 1)
+    assert any("1.0000000005" in w and "upper limit" in w for w in it_tb.warnings), it_tb.warnings
+
+    # 6. Exact A_UINT64 > 2^53 stays blocked with 0 bytes
+    it_u64 = items["C_U64"]
+    assert it_u64.status == "blocked" and it_u64.encoded_bytes == (), it_u64
+
+    # 6b. Scalar post-encode LOWER limit overrun + signed-zero -0.00 fallback (E5 F-10, F-13)
+    it_lo = items["C_LOWER_POST"]
+    assert it_lo.status == "warning" and bytes(it_lo.encoded_bytes) == struct.pack("<H", 0)
+    assert any("below A2L lower limit 1" in w and "0" in w for w in it_lo.warnings), it_lo.warnings
+    it_nz = items["C_NEGZ"]
+    assert it_nz.status == "warning" and bytes(it_nz.encoded_bytes) == struct.pack("<h", -1)
+    assert any("-0.001" in w and "below A2L lower limit 0.0" in w for w in it_nz.warnings), it_nz.warnings
+
+    # 7. Rounded bytes matching mem_map stay 'warning' (never 'unchanged'), and out-of-datatype-range blocks
+    mem_match = {0x810000: 0x83, 0x810001: 0x06}  # raw 1667 LE
+    items_mm = _reconcile_xml(
+        tmp_path,
+        "r25_1_mm.cdfx",
+        """
+        <SW-INSTANCE>
+          <SHORT-NAME>C_X3_OPEN</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+          <SW-VALUE-CONT><SW-VALUES-PHYS><V>5000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        </SW-INSTANCE>
+        <SW-INSTANCE>
+          <SHORT-NAME>C_X3_LIM5000</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+          <SW-VALUE-CONT><SW-VALUES-PHYS><V>300000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        </SW-INSTANCE>
+        """,
+        a2l_data,
+        mem_map=mem_match,
+    )
+    assert items_mm["C_X3_OPEN"].status == "warning"
+    assert items_mm["C_X3_LIM5000"].status == "blocked" and items_mm["C_X3_LIM5000"].encoded_bytes == ()
+
+
+def test_r_cdfx_25_2_round_to_nearest_multi_element_axis_and_mixed_side(tmp_path: Path) -> None:
+    """R-CDFX.25/2: VAL_BLK 25-element notice cap, VAL_BLK post-encode overrun
+    and mixed-side lower+upper warnings, CURVE STD_AXIS rounding, post-encode
+    axis overrun, and post-rounding monotony block."""
+    a2l_data = _build_round_limits_a2l(tmp_path)
+    vals_25 = "".join("<V>5000</V>" for _ in range(25))
+    xml = f"""
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_25</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS>{vals_25}</SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_POST</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>5000</V><V>5000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_MIXED</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>-3</V><V>5000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_LOWER</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>1</V><V>30</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_CRV_STD_POST</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>10</V><V>20</V><V>31</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY>
+          <SW-VALUES-PHYS><V>31</V><V>62</V><V>5000</V></SW-VALUES-PHYS>
+        </SW-AXIS-CONT></SW-AXIS-CONTS>
+      </SW-INSTANCE>
+    """
+    items = _reconcile_xml(tmp_path, "r25_2.cdfx", xml, a2l_data)
+
+    # 1. VAL_BLK 25 rounded -> 25x raw 1667, 11 bounded rounding notices (10 + 1 summary)
+    it_25 = items["C_BLK_25"]
+    assert it_25.status == "warning"
+    assert bytes(it_25.encoded_bytes) == struct.pack("<25H", *([1667] * 25))
+    assert len(it_25.warnings) == 11, it_25.warnings
+    assert "25 value(s) rounded" in it_25.warnings[-1]
+
+    # 2. VAL_BLK post-encode overrun (5000 -> 5001 > 5000) -> rounding + upper limit warning
+    it_bp = items["C_BLK_POST"]
+    assert it_bp.status == "warning"
+    assert bytes(it_bp.encoded_bytes) == struct.pack("<2H", 1667, 1667)
+    assert any("upper limit 5000" in w and "5001" in w for w in it_bp.warnings), it_bp.warnings
+
+    # 3. Mixed-side VAL_BLK (lower pre-warned on -3, upper post-encode overrun on 5000 -> 5001) (E3 F-3)
+    it_mix = items["C_BLK_MIXED"]
+    assert it_mix.status == "warning"
+    assert bytes(it_mix.encoded_bytes) == struct.pack("<2h", -1, 1667)
+    assert any("lower limit 0" in w for w in it_mix.warnings), it_mix.warnings
+    assert any("upper limit 5000" in w and "5001" in w for w in it_mix.warnings), it_mix.warnings
+
+    # 3b. Multi-element post-encode LOWER limit overrun (E5 F-13)
+    it_blo = items["C_BLK_LOWER"]
+    assert it_blo.status == "warning" and bytes(it_blo.encoded_bytes) == struct.pack("<2H", 0, 10)
+    assert any("rounded element value(s) below A2L lower limit 1" in w for w in it_blo.warnings), it_blo.warnings
+
+    # 4. CURVE STD_AXIS rounds both axis & values AND emits post-encode axis upper limit warning
+    it_crv = items["C_CRV_STD_POST"]
+    assert it_crv.status == "warning"
+    assert bytes(it_crv.encoded_bytes) == struct.pack("<6H", 10, 21, 1667, 3, 7, 10)
+    assert any("axis X" in w and "upper limit 5000" in w and "5001" in w for w in it_crv.warnings), it_crv.warnings
+
+    # 5. Post-rounding monotony collision on CURVE STD_AXIS blocks with A2L-DEF-MONOTONY
+    items_mono = _reconcile_xml(
+        tmp_path,
+        "r25_2_mono.cdfx",
+        """
+        <SW-INSTANCE>
+          <SHORT-NAME>C_CRV_STD_POST</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+          <SW-VALUE-CONT><SW-VALUES-PHYS><V>10</V><V>20</V><V>30</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+          <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY>
+            <SW-VALUES-PHYS><V>29</V><V>31</V><V>60</V></SW-VALUES-PHYS>
+          </SW-AXIS-CONT></SW-AXIS-CONTS>
+        </SW-INSTANCE>
+        """,
+        a2l_data,
+    )
+    it_m = items_mono["C_CRV_STD_POST"]
+    assert it_m.status == "blocked" and it_m.encoded_bytes == ()
+    assert "A2L-DEF-MONOTONY" in it_m.block_reason
+
+
+def test_r_cdfx_26_1_extended_limits_hard_block_and_ulp_tolerance(tmp_path: Path) -> None:
+    """R-CDFX.26/1: hard EXTENDED_LIMITS blocks (scalar, post-rounding, VAL_BLK,
+    and end-to-end parsed AXIS_DESCR STD_AXIS), soft declared warnings inside
+    extended limits, float64/converted ULP ready parity, 0..DBL_MAX, A_UINT64,
+    bounded 500 KB numeric warning, and 1e400 fail-closed."""
+    importer = _load_importer()
+    a2l_data = _build_round_limits_a2l(tmp_path)
+
+    # Confirm malformed AXIS_DESCR EXTENDED_LIMITS a b is ignored (None) while valid parses;
+    # also confirm header[6:] slice & single-arg keyword skip (E5 F-11, F-13)
+    a2l_def_mod = importlib.import_module("s19_app.tui.a2l_definition")
+    assert a2l_def_mod._axis_extended_limits(("STD_AXIS", "EXTENDED_LIMITS", "0", "8000", "0", "5000")) is None
+    assert a2l_def_mod._axis_extended_limits(
+        ("STD_AXIS", "NO_INPUT_QUANTITY", "CM_X3", "4", "0", "5000", "FORMAT", "EXTENDED_LIMITS", "0", "8000")
+    ) is None
+    defs = _load_importer().describe_definitions(("C_CRV_STD", "C_CRV_STD_POST"), a2l_data)
+    assert defs["C_CRV_STD"].axes[0].points.extended_limits is not None
+    assert (defs["C_CRV_STD"].axes[0].points.extended_limits.lower, defs["C_CRV_STD"].axes[0].points.extended_limits.upper) == (0.0, 8000.0)
+    assert defs["C_CRV_STD_POST"].axes[0].points.extended_limits is None
+
+    huge_val = "0" * 500_000 + "5001"
+    xml = f"""
+      <SW-INSTANCE>
+        <SHORT-NAME>C_X3_EXT5000</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>5000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_X3_EXT5010</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>5020</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_EXT_BELOW</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>-31</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_EXT</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>100</V><V>5020</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_VERB</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><VT>ZERO</VT><VT>ERR</VT></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_CRV_STD</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>30</V><V>60</V><V>90</V><V>120</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY>
+          <SW-VALUES-PHYS><V>30</V><V>60</V><V>90</V><V>8001</V></SW-VALUES-PHYS>
+        </SW-AXIS-CONT></SW-AXIS-CONTS>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_F64</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>1000.0</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_P1</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>0.3</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_Z_OFF</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>0.0</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_F64</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>-1000.0</V><V>1000.0</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_ZOFF</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>0.0</V><V>0.3</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_DBLMAX</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>-1000000</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_U64</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>10000000000001</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_X3_LIM5000</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>{huge_val}</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_X3_OPEN</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>1e400</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+    """
+    items = _reconcile_xml(tmp_path, "r26_1.cdfx", xml, a2l_data)
+
+    # Hard EXTENDED_LIMITS blocks (above/below scalar, post-rounding scalar, VAL_BLK, and end-to-end AXIS_DESCR STD_AXIS)
+    for name in ("C_X3_EXT5000", "C_X3_EXT5010", "C_EXT_BELOW", "C_BLK_EXT", "C_CRV_STD"):
+        it = items[name]
+        assert it.status == "blocked" and it.encoded_bytes == (), (name, it)
+        assert "A2L-DEF-EXTENDED" in it.block_reason, (name, it.block_reason)
+
+    # Multi-element TAB_VERB keeps strict limits unrelaxed (E3 F-4, E5 F-9)
+    assert items["C_BLK_VERB"].status == "blocked" and items["C_BLK_VERB"].encoded_bytes == ()
+    assert "A2L-DEF-LIMITS" in items["C_BLK_VERB"].block_reason
+
+    # Float64 and converted ULP boundaries (scalar AND array zero-bound offset) -> ready with ZERO warnings
+    for name in ("C_F64", "C_P1", "C_Z_OFF", "C_BLK_F64", "C_BLK_ZOFF"):
+        it = items[name]
+        assert it.status == "ready" and it.warnings == (), (name, it.status, it.warnings)
+
+    # 0..DBL_MAX (-1000000) and IDENTICAL A_UINT64 (10^13+1) still warn
+    assert items["C_DBLMAX"].status == "warning" and items["C_DBLMAX"].warnings
+    assert items["C_U64"].status == "warning" and items["C_U64"].warnings
+
+    # 500 KB zero-padded value -> warning bounded <= 1024 chars (E3 F-5)
+    it_huge = items["C_X3_LIM5000"]
+    assert it_huge.status == "warning" and it_huge.warnings
+    assert all(len(w) <= 1024 for w in it_huge.warnings), [len(w) for w in it_huge.warnings]
+
+    # Overflowing 1e400 -> blocked cleanly, and direct _check_scalar_limits emits zero contradictory warnings (E3 F-7)
+    assert items["C_X3_OPEN"].status == "blocked" and items["C_X3_OPEN"].encoded_bytes == ()
+    direct_warns: list[str] = []
+    d_open = importer.describe_definitions(("C_X3_OPEN",), a2l_data)["C_X3_OPEN"]
+    assert importer._check_scalar_limits(d_open, "1e400", direct_warns) == (False, False)
+    assert direct_warns == []
+
+    # Soft declared-limit warning INSIDE EXTENDED_LIMITS (scalar, VAL_BLK, and AXIS_DESCR STD_AXIS)
+    items_soft = _reconcile_xml(
+        tmp_path,
+        "r26_1_soft.cdfx",
+        """
+        <SW-INSTANCE>
+          <SHORT-NAME>C_X3_EXT5010</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+          <SW-VALUE-CONT><SW-VALUES-PHYS><V>5004</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        </SW-INSTANCE>
+        <SW-INSTANCE>
+          <SHORT-NAME>C_BLK_EXT</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+          <SW-VALUE-CONT><SW-VALUES-PHYS><V>300</V><V>5004</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        </SW-INSTANCE>
+        <SW-INSTANCE>
+          <SHORT-NAME>C_CRV_STD</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+          <SW-VALUE-CONT><SW-VALUES-PHYS><V>30</V><V>60</V><V>90</V><V>120</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+          <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY>
+            <SW-VALUES-PHYS><V>30</V><V>60</V><V>90</V><V>6000</V></SW-VALUES-PHYS>
+          </SW-AXIS-CONT></SW-AXIS-CONTS>
+        </SW-INSTANCE>
+        """,
+        a2l_data,
+    )
+    assert items_soft["C_X3_EXT5010"].status == "warning" and bytes(items_soft["C_X3_EXT5010"].encoded_bytes) == struct.pack("<H", 1668)
+    assert items_soft["C_BLK_EXT"].status == "warning" and bytes(items_soft["C_BLK_EXT"].encoded_bytes) == struct.pack("<2H", 100, 1668)
+    assert items_soft["C_CRV_STD"].status == "warning" and bytes(items_soft["C_CRV_STD"].encoded_bytes) == struct.pack("<8H", 10, 20, 30, 2000, 10, 20, 30, 40)
+
+
+def test_r_cdfx_27_1_partial_axis_mismatch_blocked_with_counts(tmp_path: Path) -> None:
+    """R-CDFX.27/1: partial or oversized CDFX axes (CURVE STD_AXIS 2-of-4 with
+    and without mem_map, 5-of-4, MAP Y-axis 1-of-3, CURVE COM_AXIS 2-of-4) block
+    with zero bytes and report both CDFX and A2L point counts."""
+    a2l_data = _build_round_limits_a2l(tmp_path)
+    xml = """
+      <SW-INSTANCE>
+        <SHORT-NAME>C_CRV_STD</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>30</V><V>60</V><V>90</V><V>120</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY>
+          <SW-VALUES-PHYS><V>30</V><V>60</V></SW-VALUES-PHYS>
+        </SW-AXIS-CONT></SW-AXIS-CONTS>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_MAP_2X3</SHORT-NAME><CATEGORY>MAP</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS>
+          <VG><V>3</V><V>6</V></VG><VG><V>9</V><V>12</V></VG><VG><V>15</V><V>18</V></VG>
+        </SW-VALUES-PHYS></SW-VALUE-CONT>
+        <SW-AXIS-CONTS>
+          <SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY><SW-VALUES-PHYS><V>30</V><V>60</V></SW-VALUES-PHYS></SW-AXIS-CONT>
+          <SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY><SW-VALUES-PHYS><V>30</V></SW-VALUES-PHYS></SW-AXIS-CONT>
+        </SW-AXIS-CONTS>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_CRV_COM</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>1</V><V>2</V><V>3</V><V>4</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>COM_AXIS</CATEGORY>
+          <SW-VALUES-PHYS><V>100</V><V>200</V></SW-VALUES-PHYS>
+        </SW-AXIS-CONT></SW-AXIS-CONTS>
+      </SW-INSTANCE>
+    """
+    # Without mem_map
+    items = _reconcile_xml(tmp_path, "r27_no_mm.cdfx", xml, a2l_data, mem_map=None)
+    for name, got_n, exp_n in (("C_CRV_STD", "2", "4"), ("C_MAP_2X3", "1", "3"), ("C_CRV_COM", "2", "4")):
+        it = items[name]
+        assert it.status == "blocked" and it.encoded_bytes == (), (name, it)
+        assert got_n in it.block_reason and exp_n in it.block_reason, (name, it.block_reason)
+
+    # With full mem_map covering C_CRV_STD + oversized 5-of-4
+    full_mm = {0x810200 + i: 0 for i in range(16)}
+    items_mm = _reconcile_xml(tmp_path, "r27_mm.cdfx", xml, a2l_data, mem_map=full_mm)
+    assert items_mm["C_CRV_STD"].status == "blocked" and items_mm["C_CRV_STD"].encoded_bytes == ()
+    assert "2" in items_mm["C_CRV_STD"].block_reason and "4" in items_mm["C_CRV_STD"].block_reason
+
+    items_5 = _reconcile_xml(
+        tmp_path,
+        "r27_5of4.cdfx",
+        """
+        <SW-INSTANCE>
+          <SHORT-NAME>C_CRV_STD</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+          <SW-VALUE-CONT><SW-VALUES-PHYS><V>30</V><V>60</V><V>90</V><V>120</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+          <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>STD_AXIS</CATEGORY>
+            <SW-VALUES-PHYS><V>30</V><V>60</V><V>90</V><V>120</V><V>150</V></SW-VALUES-PHYS>
+          </SW-AXIS-CONT></SW-AXIS-CONTS>
+        </SW-INSTANCE>
+        """,
+        a2l_data,
+        mem_map=full_mm,
+    )
+    assert items_5["C_CRV_STD"].status == "blocked" and items_5["C_CRV_STD"].encoded_bytes == ()
+    assert "5" in items_5["C_CRV_STD"].block_reason and "4" in items_5["C_CRV_STD"].block_reason
+
+
+def test_r_cdfx_28_1_notice_preservation_and_ignored_com_fix_axis_warnings(tmp_path: Path) -> None:
+    """R-CDFX.28/1: rounding notices preserved and deduplicated alongside
+    declared-limit warnings (scalar & VAL_BLK), COM_AXIS & FIX_AXIS inline
+    points emit bounded sanitized warnings, and reference-only COM_AXIS stays
+    ready with zero warnings."""
+    importer = _load_importer()
+    a2l_data = _build_round_limits_a2l(tmp_path)
+    xml = """
+      <SW-INSTANCE>
+        <SHORT-NAME>C_X3_EXT5010</SHORT-NAME><CATEGORY>VALUE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>5005</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_BLK_EXT</SHORT-NAME><CATEGORY>VAL_BLK</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>5005</V><V>5008</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_CRV_COM</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>10</V><V>20</V><V>30</V><V>40</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>COM_AXIS</CATEGORY>
+          <SW-INSTANCE-REF>AX_SHARED_RPM</SW-INSTANCE-REF>
+          <SW-VALUES-PHYS><V>100</V><V>200</V><V>300</V><V>400</V></SW-VALUES-PHYS>
+        </SW-AXIS-CONT></SW-AXIS-CONTS>
+      </SW-INSTANCE>
+      <SW-INSTANCE>
+        <SHORT-NAME>C_CRV_FIX</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+        <SW-VALUE-CONT><SW-VALUES-PHYS><V>10</V><V>20</V><V>30</V><V>40</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+        <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>FIX_AXIS</CATEGORY>
+          <SW-VALUES-PHYS><V>0</V><V>2</V><V>4</V><V>6</V></SW-VALUES-PHYS>
+        </SW-AXIS-CONT></SW-AXIS-CONTS>
+      </SW-INSTANCE>
+    """
+    items = _reconcile_xml(tmp_path, "r28_1.cdfx", xml, a2l_data)
+
+    # 1. Scalar outside declared (0..5000) inside extended (0..5010) + non-integral 5005 -> BOTH limit & rounding
+    it_s = items["C_X3_EXT5010"]
+    assert it_s.status == "warning" and bytes(it_s.encoded_bytes) == struct.pack("<H", 1668)
+    assert any("upper limit 5000" in w for w in it_s.warnings), it_s.warnings
+    assert any("rounded" in w and "5004" in w for w in it_s.warnings), it_s.warnings
+
+    # 2. VAL_BLK outside declared + non-integral -> BOTH limit & rounding notices preserved
+    it_b = items["C_BLK_EXT"]
+    assert it_b.status == "warning" and bytes(it_b.encoded_bytes) == struct.pack("<2H", 1668, 1669)
+    assert any("upper limit 5000" in w for w in it_b.warnings), it_b.warnings
+    assert any("rounded" in w and "5004" in w for w in it_b.warnings), it_b.warnings
+
+    # 3. CURVE COM_AXIS with inline points -> warning naming COM_AXIS and AX_SHARED_RPM, values encoded
+    it_com = items["C_CRV_COM"]
+    assert it_com.status == "warning" and bytes(it_com.encoded_bytes) == struct.pack("<4H", 10, 20, 30, 40)
+    assert any("COM_AXIS" in w and "AX_SHARED_RPM" in w and "ignored" in w for w in it_com.warnings), it_com.warnings
+
+    # 4. CURVE FIX_AXIS with inline points -> warning naming FIX_AXIS, values encoded
+    it_fix = items["C_CRV_FIX"]
+    assert it_fix.status == "warning" and bytes(it_fix.encoded_bytes) == struct.pack("<4H", 10, 20, 30, 40)
+    assert any("FIX_AXIS" in w and "ignored" in w for w in it_fix.warnings), it_fix.warnings
+
+    # 5. Reference-only CURVE COM_AXIS (no inline points) -> ready with ZERO warnings
+    items_ref = _reconcile_xml(
+        tmp_path,
+        "r28_1_ref.cdfx",
+        """
+        <SW-INSTANCE>
+          <SHORT-NAME>C_CRV_COM</SHORT-NAME><CATEGORY>CURVE</CATEGORY>
+          <SW-VALUE-CONT><SW-VALUES-PHYS><V>10</V><V>20</V><V>30</V><V>40</V></SW-VALUES-PHYS></SW-VALUE-CONT>
+          <SW-AXIS-CONTS><SW-AXIS-CONT><CATEGORY>COM_AXIS</CATEGORY>
+            <SW-INSTANCE-REF>AX_SHARED_RPM</SW-INSTANCE-REF>
+          </SW-AXIS-CONT></SW-AXIS-CONTS>
+        </SW-INSTANCE>
+        """,
+        a2l_data,
+    )
+    assert items_ref["C_CRV_COM"].status == "ready" and items_ref["C_CRV_COM"].warnings == ()
+
+    # 6. Hostile control-char + long axis_object name sanitized and bounded <= 1024 chars (E3 F-5)
+    d_com = importer.describe_definitions(("C_CRV_COM",), a2l_data)["C_CRV_COM"]
+    bad_axis = dataclasses.replace(d_com.axes[0], axis_object="AX_\x1b[31m_" + "A" * 500)
+    d_bad = dataclasses.replace(d_com, axes=(bad_axis,))
+    inst_com = _load_reader().parse_cdfx_file(tmp_path / "r28_1.cdfx").instances[2]
+    hostile_warns: list[str] = []
+    importer._build_multi_element_edit(inst_com, d_bad, hostile_warns)
+    assert len(hostile_warns) == 1
+    assert "\x1b" not in hostile_warns[0] and len(hostile_warns[0]) <= 1024
+
+
+def test_r_rpt_theme_22_cdfx_html_calm_dark_7col_table_and_filter(tmp_path: Path) -> None:
+    """R-RPT-THEME.22: CDFX HTML uses Calm Dark + print CSS, 7-col table, KPIs, SVG bar, CSS filter, fail-closed blocked."""
+    from dataclasses import replace as dc_replace
+    from s19_app.tui.services import artifact_diff_report_service as reports
+    from s19_app.tui.services.cdfx_import_service import (
+        CDFX_STATUS_BLOCKED,
+        CDFX_STATUS_READY,
+        CDFX_STATUS_UNCHANGED,
+        CDFX_STATUS_WARNING,
+        CdfxImportItem,
+        CdfxImportPlan,
+        CdfxOrigin,
+    )
+    from s19_app.version import __version__
+
+    fixed_clock = lambda: datetime(2026, 12, 7, 19, 0, 0, tzinfo=timezone.utc)
+    origin = CdfxOrigin(
+        symbolic_file_raw="../cal/demo.a2l",
+        symbolic_file_name="demo.a2l",
+        symbolic_file_posix="cal/demo.a2l",
+        data_file_raw="../img/demo.s19",
+        data_file_name="demo.s19",
+        data_file_posix="img/demo.s19",
+        traversal_flagged=True,
+    )
+    items = (
+        CdfxImportItem(
+            short_name="P_READY", long_name="Ready scalar", category="VALUE",
+            feature_ref="F1", variant_id="V1", status=CDFX_STATUS_READY,
+            address=0x8000, byte_length=2, encoded_bytes=(0x0A, 0x00),
+            a2l_unit="rpm", cdfx_unit="rpm", values_preview="10", values_raw=("10",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=10,
+        ),
+        CdfxImportItem(
+            short_name="P_WARN", long_name="Warn scalar", category="VALUE",
+            feature_ref="F1", variant_id="V1", status=CDFX_STATUS_WARNING,
+            address=0x8004, byte_length=2, encoded_bytes=(0x96, 0x00),
+            a2l_unit="rpm", cdfx_unit="rpm", values_preview="150", values_raw=("150",),
+            axis_x=None, axis_y=None, flags=("LOCKED",), history=(),
+            warnings=("Value 150 exceeds A2L upper limit 100",),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=20,
+        ),
+        CdfxImportItem(
+            short_name="P_BLK", long_name="Blocked item", category="VALUE",
+            feature_ref="F2", variant_id="V1", status=CDFX_STATUS_BLOCKED,
+            address=None, byte_length=None, encoded_bytes=(),
+            a2l_unit="", cdfx_unit="Nm", values_preview="99", values_raw=("99",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="Missing A2L symbol <script>x</script>", a2l_present=False, can_stamp_symbol=False, line_no=30,
+        ),
+        CdfxImportItem(
+            short_name="P_UNCH", long_name="Unchanged scalar", category="VALUE",
+            feature_ref="F1", variant_id="V1", status=CDFX_STATUS_UNCHANGED,
+            address=0x8008, byte_length=1, encoded_bytes=(0x01,),
+            a2l_unit="-", cdfx_unit="-", values_preview="1", values_raw=("1",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=40,
+        ),
+    )
+    plan = CdfxImportPlan(
+        source_label="demo.cdfx",
+        source_path="/tmp/demo.cdfx",
+        origin=origin,
+        items=items,
+        counts={CDFX_STATUS_READY: 1, CDFX_STATUS_WARNING: 1, CDFX_STATUS_BLOCKED: 1, CDFX_STATUS_UNCHANGED: 1},
+        diagnostics=("<img src=x onerror=1>diag",),
+        refused=False,
+        a2l_tag_index={},
+    )
+    out = reports.generate_cdfx_import_report_html(plan, project_dir=tmp_path, clock=fixed_clock)
+    assert not out.refused and out.path is not None
+    html_text = out.path.read_text(encoding="utf-8")
+
+    assert "#0a0e1b" in html_text
+    assert "@media print" in html_text
+    assert "#ffffff" in html_text and "#0f172a" in html_text
+    assert "#98a9c8" not in html_text.lower()
+    assert '<header class="report-header">' in html_text
+    assert '<nav class="toc"' in html_text
+    assert 'class="prov-grid"' in html_text
+    assert html_text.count('class="kpi-card ') == 4
+    for kpi_lbl in ("Ready", "Warning", "Blocked", "Unchanged"):
+        assert f'<div class="kpi-label">{kpi_lbl}</div>' in html_text
+    assert '<svg role="img"' in html_text
+    for seg in ("svg-ok", "svg-warn", "svg-err", "svg-muted-bar"):
+        assert seg in html_text
+    # Compact 7-column summary table
+    items_sec = html_text.split('id="items"', 1)[1].split("</thead>", 1)[0]
+    assert items_sec.count("<th>") == 7
+    for col in ("Status", "Symbol", "Category", "Address / Len", "Values / Gauge", "Units", "Notes &amp; Flags"):
+        assert f"<th>{col}</th>" in items_sec
+    # CSS-only status filter
+    assert 'class="filter-group"' in html_text
+    for lbl in ("All", "Action Needed", "Blocked", "Warning", "Ready", "Unchanged"):
+        assert lbl in html_text
+    assert 'id="flt-cdfx-items-all" checked>' in html_text
+    assert f"Tool version: {__version__}" in html_text
+    assert '<div class="callout-title">Origin path safety</div>' in html_text
+    assert 'class="callout callout-warn"' in html_text
+    assert "<script" not in html_text.lower()
+    assert "<img src=x" not in html_text.lower()
+    assert "http://" not in html_text.lower() and "https://" not in html_text.lower()
+
+    # Unknown/hostile status fails closed to blocked with normalized filter counts recomputed from rows
+    hostile_item = dc_replace(items[0], status='ready" onclick="alert(1)')
+    hostile_plan = dc_replace(plan, items=(hostile_item,), counts={CDFX_STATUS_READY: 99})
+    hostile_html = reports._render_cdfx_html(hostile_plan, fixed_clock())
+    assert "onclick" not in hostile_html.lower()
+    assert '<tr data-status="blocked">' in hostile_html
+    assert '<details class="item-card card-err" open data-status="blocked">' in hostile_html
+    assert "All (1)" in hostile_html and "Action Needed (1)" in hostile_html and "Blocked (1)" in hostile_html and "Ready (0)" in hostile_html
+
+    # Empty plan omits filter bar
+    empty_plan = dc_replace(plan, items=(), counts={})
+    empty_html = reports._render_cdfx_html(empty_plan, fixed_clock())
+    assert 'class="filter-group"' not in empty_html
+
+
+def test_r_rpt_theme_23_cdfx_html_gauges_map_heatmap_and_details(tmp_path: Path) -> None:
+    """R-RPT-THEME.23: CDFX HTML renders gated SVG limit gauges, one-sided bound pill, 2D hm-tbl heatmap, <details> state."""
+    from s19_app.tui.a2l import parse_a2l_file
+    from s19_app.tui.services import artifact_diff_report_service as reports
+    from s19_app.tui.services.cdfx_import_service import (
+        CDFX_STATUS_BLOCKED,
+        CDFX_STATUS_READY,
+        CDFX_STATUS_UNCHANGED,
+        CDFX_STATUS_WARNING,
+        CdfxAxisData,
+        CdfxHistoryEntry,
+        CdfxImportItem,
+        CdfxImportPlan,
+        CdfxOrigin,
+    )
+
+    fixed_clock = lambda: datetime(2026, 12, 7, 19, 0, 0, tzinfo=timezone.utc)
+    a2l_path = tmp_path / "g.a2l"
+    a2l_path.write_text(
+        """ASAP2_VERSION 1 71
+/begin PROJECT P ""
+  /begin MODULE M ""
+    /begin MOD_COMMON ""
+      BYTE_ORDER MSB_LAST
+    /end MOD_COMMON
+    /begin RECORD_LAYOUT RL_U16
+      FNC_VALUES 1 UWORD ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT RL_U8
+      FNC_VALUES 1 UBYTE ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin COMPU_METHOD CM_ID "" IDENTICAL "%6.2" "rpm" /end COMPU_METHOD
+    /begin COMPU_VTAB VT_MODE "" TAB_VERB 2 0 "OFF" 1 "ON" /end COMPU_VTAB
+    /begin COMPU_METHOD CM_MODE "" TAB_VERB "%1.0" "" COMPU_TAB_REF VT_MODE /end COMPU_METHOD
+    /begin CHARACTERISTIC P_OVER "over" VALUE 0x8000 RL_U16 0 CM_ID 0.0 100.0 /end CHARACTERISTIC
+    /begin CHARACTERISTIC P_OK "ok" VALUE 0x8002 RL_U16 0 CM_ID 0.0 100.0 /end CHARACTERISTIC
+    /begin CHARACTERISTIC P_TEXT "ascii" ASCII 0x8010 RL_U8 0 NO_COMPU_METHOD 0 255 NUMBER 4 /end CHARACTERISTIC
+    /begin CHARACTERISTIC P_ENUM "enum" VALUE 0x8014 RL_U8 0 CM_MODE 0.0 1.0 /end CHARACTERISTIC
+    /begin CHARACTERISTIC P_BOOL "flag" VALUE 0x8015 RL_U8 0 CM_ID 0.0 1.0 /end CHARACTERISTIC
+  /end MODULE
+/end PROJECT
+""",
+        encoding="utf-8",
+    )
+    a2l_data = parse_a2l_file(a2l_path)
+    long_hex_bytes = tuple(i & 0xFF for i in range(40))
+    long_remark = "REMARK_" + ("X" * 300)
+    origin = CdfxOrigin("a.a2l", "a.a2l", "a.a2l", "b.s19", "b.s19", "b.s19", False)
+    items = (
+        CdfxImportItem(
+            short_name="P_OVER", long_name="Over-limit scalar", category="VALUE",
+            feature_ref="FEAT_A", variant_id="VAR_1", status=CDFX_STATUS_WARNING,
+            address=0x8000, byte_length=2, encoded_bytes=(0x96, 0x00),
+            a2l_unit="rpm", cdfx_unit="rpm", values_preview="150", values_raw=("150",),
+            axis_x=None, axis_y=None, flags=(), history=(),
+            warnings=("Value 150 exceeds A2L upper limit 100",),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=1,
+        ),
+        CdfxImportItem(
+            short_name="P_OK", long_name="In-limit scalar", category="VALUE",
+            feature_ref="FEAT_A", variant_id="VAR_1", status=CDFX_STATUS_READY,
+            address=0x8002, byte_length=2, encoded_bytes=(0x32, 0x00),
+            a2l_unit="rpm", cdfx_unit="rpm", values_preview="50", values_raw=("50",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=2,
+        ),
+        CdfxImportItem(
+            short_name="P_TEXT", long_name="ASCII version", category="ASCII",
+            feature_ref="FEAT_B", variant_id="VAR_1", status=CDFX_STATUS_READY,
+            address=0x8010, byte_length=4, encoded_bytes=(0x32, 0x30, 0x32, 0x36),
+            a2l_unit="", cdfx_unit="", values_preview="2026", values_raw=("2026",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=3,
+        ),
+        CdfxImportItem(
+            short_name="P_MAP2D", long_name="2D torque map", category="MAP",
+            feature_ref="FEAT_C", variant_id="VAR_2", status=CDFX_STATUS_READY,
+            address=0x8020, byte_length=40, encoded_bytes=long_hex_bytes,
+            a2l_unit="Nm", cdfx_unit="Nm", values_preview="10, 20, 30, 40",
+            values_raw=("10", "20", "30", "40"),
+            axis_x=CdfxAxisData(category="STD_AXIS", unit="rpm", points=("1000", "2000"), instance_ref=""),
+            axis_y=CdfxAxisData(category="STD_AXIS", unit="%", points=("20", "80"), instance_ref=""),
+            flags=("LOCKED",),
+            history=(CdfxHistoryEntry("2026-12-01", "eng", "REL", long_remark),),
+            warnings=(), block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=4,
+        ),
+        CdfxImportItem(
+            short_name="P_BLK", long_name="Blocked", category="VALUE",
+            feature_ref="FEAT_D", variant_id="VAR_2", status=CDFX_STATUS_BLOCKED,
+            address=None, byte_length=None, encoded_bytes=(),
+            a2l_unit="", cdfx_unit="", values_preview="1", values_raw=("1",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="Missing symbol", a2l_present=False, can_stamp_symbol=False, line_no=5,
+        ),
+        CdfxImportItem(
+            short_name="P_UNCH", long_name="Unchanged", category="VALUE",
+            feature_ref="FEAT_D", variant_id="VAR_2", status=CDFX_STATUS_UNCHANGED,
+            address=0x8050, byte_length=1, encoded_bytes=(0x05,),
+            a2l_unit="", cdfx_unit="", values_preview="5", values_raw=("5",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=6,
+        ),
+        CdfxImportItem(
+            short_name="P_ENUM", long_name="TAB_VERB enum", category="VALUE",
+            feature_ref="FEAT_E", variant_id="VAR_1", status=CDFX_STATUS_READY,
+            address=0x8014, byte_length=1, encoded_bytes=(0x05,),
+            a2l_unit="", cdfx_unit="", values_preview="5", values_raw=("5",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=7,
+        ),
+        CdfxImportItem(
+            short_name="P_BOOL", long_name="Boolean scalar", category="BOOLEAN",
+            feature_ref="FEAT_E", variant_id="VAR_1", status=CDFX_STATUS_READY,
+            address=0x8015, byte_length=1, encoded_bytes=(0x01,),
+            a2l_unit="", cdfx_unit="", values_preview="1", values_raw=("1",),
+            axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=8,
+        ),
+        CdfxImportItem(
+            short_name="P_LOW", long_name="Below min scalar", category="VALUE",
+            feature_ref="FEAT_E", variant_id="VAR_1", status=CDFX_STATUS_WARNING,
+            address=0x8016, byte_length=2, encoded_bytes=(0xFB, 0xFF),
+            a2l_unit="deg", cdfx_unit="deg", values_preview="-5", values_raw=("-5",),
+            axis_x=None, axis_y=None, flags=(), history=(),
+            warnings=("Value -5 is below A2L lower limit 0",),
+            block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=9,
+        ),
+    )
+    plan = CdfxImportPlan(
+        source_label="gauge.cdfx", source_path="", origin=origin, items=items,
+        counts={CDFX_STATUS_WARNING: 1, CDFX_STATUS_READY: 3, CDFX_STATUS_BLOCKED: 1, CDFX_STATUS_UNCHANGED: 1},
+        diagnostics=(), refused=False, a2l_tag_index={},
+    )
+    # 1. With a2l_data supplied: numeric scalars get inline SVG gauges (P_OVER has svg-dot-err; P_TEXT gets NO svg!)
+    out_with_a2l = reports.generate_cdfx_import_report_html(
+        plan, project_dir=tmp_path, clock=fixed_clock, a2l_data=a2l_data
+    )
+    assert not out_with_a2l.refused and out_with_a2l.path is not None
+    html_a2l = out_with_a2l.path.read_text(encoding="utf-8")
+    row_over = [ln for ln in html_a2l.splitlines() if "P_OVER" in ln and "<tr " in ln][0]
+    row_ok = [ln for ln in html_a2l.splitlines() if "P_OK" in ln and "<tr " in ln][0]
+    row_text = [ln for ln in html_a2l.splitlines() if "P_TEXT" in ln and "<tr " in ln][0]
+    row_enum = [ln for ln in html_a2l.splitlines() if "P_ENUM" in ln and "<tr " in ln][0]
+    row_bool = [ln for ln in html_a2l.splitlines() if "P_BOOL" in ln and "<tr " in ln][0]
+    assert "<code>150</code>" in row_over and 'class="svg-dot-err"' in row_over
+    assert "<code>50</code>" in row_ok and 'class="svg-dot-ok"' in row_ok
+    assert "<code>2026</code>" in row_text and "<svg" not in row_text
+    # TAB_VERB enum (defn.kind != "number") MUST NOT draw an SVG gauge or false red overflow
+    assert "<code>5</code>" in row_enum and "<svg" not in row_enum and "svg-dot-err" not in row_enum
+    # BOOLEAN numeric scalar draws an inline SVG gauge
+    assert "<code>1</code>" in row_bool and 'class="svg-dot-ok"' in row_bool
+    # Direct category gate + NaN/inverted bounds guards
+    ascii_cell = reports._render_cdfx_limit_gauge(items[2], a2l_limits=(0.0, 255.0))
+    assert "<svg" not in ascii_cell and "<code>2026</code>" in ascii_cell
+    inv_cell = reports._render_cdfx_limit_gauge(items[5], a2l_limits=(10.0, 0.0))
+    assert "<svg" not in inv_cell and "pill" not in inv_cell
+    nan_item = CdfxImportItem(
+        short_name="P_NAN", long_name="", category="VALUE", feature_ref="", variant_id="",
+        status=CDFX_STATUS_READY, address=0x10, byte_length=4, encoded_bytes=(),
+        a2l_unit="", cdfx_unit="", values_preview="nan", values_raw=("nan",),
+        axis_x=None, axis_y=None, flags=(), history=(), warnings=(),
+        block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=11,
+    )
+    nan_cell = reports._render_cdfx_limit_gauge(nan_item, a2l_limits=(0.0, 100.0))
+    assert "<svg" not in nan_cell and "pill" not in nan_cell
+
+    # 2. Without a2l_data: one-sided soft-limit warnings render escaped value + Above max / Below min pills
+    html_no_a2l = reports._render_cdfx_html(plan, fixed_clock(), a2l_data=None)
+    row_over_no_a2l = [ln for ln in html_no_a2l.splitlines() if "P_OVER" in ln and "<tr " in ln][0]
+    row_low_no_a2l = [ln for ln in html_no_a2l.splitlines() if "P_LOW" in ln and "<tr " in ln][0]
+    assert "<code>150</code>" in row_over_no_a2l and "Above max 100" in row_over_no_a2l
+    assert "<code>-5</code>" in row_low_no_a2l and "Below min 0" in row_low_no_a2l
+
+    # 3. 2D MAP renders diverging <table class="hm-tbl"> with explicit mean subtitle and untruncated hex/history
+    assert '<table class="hm-tbl">' in html_a2l
+    assert "hm-neg2" in html_a2l and "hm-pos2" in html_a2l
+    assert "Δ vs mean 25" in html_a2l
+    assert long_remark in html_a2l
+    assert "24 25 26 27" in html_a2l  # final 4 bytes of 40-byte encoded hex untruncated
+    # Extreme float64 MAP mean does not overflow to inf/nan
+    ext_map = CdfxImportItem(
+        short_name="EXT_MAP", long_name="", category="MAP", feature_ref="", variant_id="",
+        status=CDFX_STATUS_READY, address=0x2000, byte_length=16, encoded_bytes=(),
+        a2l_unit="", cdfx_unit="", values_preview="", values_raw=("1.5e308", "1.5e308"),
+        axis_x=CdfxAxisData(category="STD_AXIS", unit="", points=("0", "1"), instance_ref=""),
+        axis_y=CdfxAxisData(category="STD_AXIS", unit="", points=("0",), instance_ref=""),
+        flags=(), history=(), warnings=(), block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=12,
+    )
+    ext_hm = reports._render_cdfx_map_heatmap(ext_map)
+    assert '<table class="hm-tbl">' in ext_hm and "inf" not in ext_hm.lower() and "nan" not in ext_hm.lower()
+
+    # 4. Progressive disclosure open policy: blocked & warning open; ready & unchanged collapsed
+    assert '<details class="item-card card-err" open data-status="blocked">' in html_a2l
+    assert '<details class="item-card card-warn" open data-status="warning">' in html_a2l
+    assert '<details class="item-card card-ok" data-status="ready">' in html_a2l
+    assert '<details class="item-card card-neutral" data-status="unchanged">' in html_a2l
+    # Guard >64 axis map does not render heatmap
+    huge_axis = CdfxAxisData(category="STD_AXIS", unit="", points=tuple(str(i) for i in range(65)), instance_ref="")
+    huge_map = CdfxImportItem(
+        short_name="HUGE", long_name="", category="MAP", feature_ref="", variant_id="",
+        status=CDFX_STATUS_READY, address=0x1000, byte_length=65, encoded_bytes=(),
+        a2l_unit="", cdfx_unit="", values_preview="", values_raw=tuple("1" for _ in range(65)),
+        axis_x=huge_axis, axis_y=CdfxAxisData(category="STD_AXIS", unit="", points=("0",), instance_ref=""),
+        flags=(), history=(), warnings=(), block_reason="", a2l_present=True, can_stamp_symbol=True, line_no=9,
+    )
+    assert reports._render_cdfx_map_heatmap(huge_map) == ""
+
+
+def test_r_rpt_theme_25_artifact_canonical_utc_and_ste100_copy(tmp_path: Path) -> None:
+    """R-RPT-THEME.25: MAC, A2L, CDFX, and Full Cal MD & HTML bodies emit YYYY-MM-DD HH:MM:SS UTC and zero T..Z."""
+    from s19_app.tui.services import artifact_diff_report_service as reports
+    from s19_app.tui.services.a2l_compare_service import A2lCompareResult, A2lFileRef
+    from s19_app.tui.services.cdfx_import_service import CdfxImportPlan, CdfxOrigin
+    from s19_app.tui.services.mac_compare_service import MacCompareResult, MacFileRef
+    from tests.test_full_cal_compare_report import _sample_compare_result
+
+    ts = datetime(2026, 12, 7, 19, 0, 0, tzinfo=timezone.utc)
+    expected_utc = "2026-12-07 19:00:00 UTC"
+    forbidden_stamps = ("2026-12-07T19:00:00Z", "20261207T190000Z")
+
+    m_meta = MacFileRef("a.mac", None, 0, 0, 0)
+    mac_cmp = MacCompareResult(m_meta, m_meta, (), {}, (), (), (), False, False, False)
+    a_meta = A2lFileRef("a.a2l", None, 0, 0)
+    a2l_cmp = A2lCompareResult(
+        a2l_a=a_meta, a2l_b=a_meta, rows=(), block_diffs=(), counts={},
+        errors_a=(), errors_b=(), addr_min=None, addr_max=None, diagnostics=(), refused=False,
+    )
+    cdfx_plan = CdfxImportPlan(
+        "c.cdfx", "", CdfxOrigin("a.a2l", "a.a2l", "a.a2l", "b.s19", "b.s19", "b.s19", True),
+        (), {}, (), False, {},
+    )
+    h2_res = _sample_compare_result(tmp_path / "h2_utc")
+
+    docs = [
+        ("mac_md", reports._render_mac_markdown(mac_cmp, ts)),
+        ("mac_html", reports._render_mac_html(mac_cmp, ts)),
+        ("a2l_md", reports._render_a2l_markdown(a2l_cmp, ts)),
+        ("a2l_html", reports._render_a2l_html(a2l_cmp, ts)),
+        ("cdfx_md", reports._render_cdfx_markdown(cdfx_plan, ts)),
+        ("cdfx_html", reports._render_cdfx_html(cdfx_plan, ts)),
+        ("h2_md", reports._render_full_cal_markdown(h2_res, ts)),
+        ("h2_html", reports._render_full_cal_html(h2_res, ts)),
+    ]
+    for name, body in docs:
+        assert expected_utc in body, f"{name} missing canonical UTC timestamp"
+        for bad in forbidden_stamps:
+            assert bad not in body, f"{name} still emits legacy {bad}"
+
+    # Filenames retain compact YYYYMMDDTHHMMSSZ scheme
+    out_cdfx = reports.generate_cdfx_import_report_html(cdfx_plan, project_dir=tmp_path, clock=lambda: ts)
+    assert out_cdfx.path is not None and out_cdfx.path.name == "20261207T190000Z-cdfx-import-report.html"
+    # Active-voice ASD-STE100 copy check (<= 20 words per sentence) across artifact reports
+    ste_lines = [
+        "No MAC rows compared.",
+        "No A2L symbols compared.",
+        "No supporting block differences.",
+        "No calibration items found.",
+        "Tool neutralized parent-directory traversal segments in origin path.",
+    ]
+    for line in ste_lines:
+        assert len(line.split()) <= 20, f"exceeds STE100 20-word cap: {line}"
+    assert "No MAC rows compared." in docs[1][1]
+    assert "No A2L symbols compared." in docs[3][1]
+    assert "No supporting block differences." in docs[2][1]
+    assert "No supporting block differences." in docs[3][1]
+    assert "No calibration items found." in docs[5][1]
+    assert "Tool neutralized parent-directory traversal segments in origin path." in docs[4][1]
+    assert "Tool neutralized parent-directory traversal segments in origin path." in docs[5][1]
+
+
+def test_r_rpt_theme_26_retired_98a9c8_and_import_purity() -> None:
+    """R-RPT-THEME.26: Legacy _HTML_CSS, dead local helpers, and #98a9c8 are removed with hue & import purity."""
+    from s19_app.tui.services import artifact_diff_report_service as reports
+    from tests import test_import_census as tic
+    from tests import test_tui_patch_json as tpj
+
+    src = Path(reports.__file__).read_text(encoding="utf-8")
+    assert "_HTML_CSS" not in src
+    assert "def _esc(" not in src
+    assert "import html" not in src
+    assert "_normalise" not in src
+    assert "#98a9c8" not in src.lower()
+    assert "#98a9c8" not in tpj._EXCLUDED_LITERALS
+    tpj.test_tc079_5c_hue_census_is_complete()
+    tic.test_tc653_safe_text_import_census()
+    tic.test_tc654_format_census_and_shim_identity()
+

@@ -1,0 +1,1875 @@
+{
+  "marks": [
+    {
+      "name": "_axis_extended_limits",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 1630,
+      "def": {
+        "qualname": "_axis_extended_limits",
+        "line": 1631,
+        "params": [
+          {
+            "name": "header",
+            "type": "tuple[str, ...]",
+            "default": null
+          }
+        ],
+        "returns": "Optional[Limits]"
+      }
+    },
+    {
+      "name": "_read_axis",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 2328,
+      "def": {
+        "qualname": "_read_axis",
+        "line": 2329,
+        "params": [
+          {
+            "name": "name",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "name_echo",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "byte_order",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "letter",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "axis_section",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "layout",
+            "type": "Optional[Mapping]",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "maps",
+            "type": "dict",
+            "default": null
+          }
+        ],
+        "returns": "AxisDefinition | Refusal"
+      }
+    },
+    {
+      "name": "_limit_zero_abs_tol",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 3912,
+      "def": {
+        "qualname": "_limit_zero_abs_tol",
+        "line": 3913,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          }
+        ],
+        "returns": "float"
+      }
+    },
+    {
+      "name": "_limit_less",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 3942,
+      "def": {
+        "qualname": "_limit_less",
+        "line": 3943,
+        "params": [
+          {
+            "name": "value",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "limit",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "datatype",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "float_tol",
+            "type": "bool",
+            "default": "False"
+          },
+          {
+            "name": "abs_tol",
+            "type": "float",
+            "default": "0.0"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "_limit_greater",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 3965,
+      "def": {
+        "qualname": "_limit_greater",
+        "line": 3966,
+        "params": [
+          {
+            "name": "value",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "limit",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "datatype",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "float_tol",
+            "type": "bool",
+            "default": "False"
+          },
+          {
+            "name": "abs_tol",
+            "type": "float",
+            "default": "0.0"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "_check_limits",
+      "reqs": [
+        "R-A2L-DEF.175",
+        "R-A2L-DEF.178"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 4002,
+      "def": {
+        "qualname": "_check_limits",
+        "line": 4003,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "limit_value",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "Refusal | str | None"
+      }
+    },
+    {
+      "name": "_encode_number_with_meta",
+      "reqs": [
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 4216,
+      "def": {
+        "qualname": "_encode_number_with_meta",
+        "line": 4217,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "value",
+            "type": "float",
+            "default": null
+          },
+          {
+            "name": "round_to_nearest",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "tuple[bytes, bool, tuple[str, ...]] | Refusal"
+      }
+    },
+    {
+      "name": "_encode_number",
+      "reqs": [
+        "R-A2L-DEF.176"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 4329,
+      "def": {
+        "qualname": "_encode_number",
+        "line": 4330,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "value",
+            "type": "float",
+            "default": null
+          }
+        ],
+        "returns": "bytes | Refusal"
+      }
+    },
+    {
+      "name": "encode_definition",
+      "reqs": [
+        "R-A2L-DEF.175",
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177",
+        "R-A2L-DEF.178"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 5013,
+      "def": {
+        "qualname": "encode_definition",
+        "line": 5014,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "image",
+            "type": "Mapping[int, int]",
+            "default": null
+          },
+          {
+            "name": "round_to_nearest",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "Encoded | Refusal"
+      }
+    },
+    {
+      "name": "encode_values",
+      "reqs": [
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177"
+      ],
+      "file": "s19_app/tui/a2l_definition.py",
+      "line": 5342,
+      "def": {
+        "qualname": "encode_values",
+        "line": 5343,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "edit",
+            "type": "Mapping",
+            "default": null
+          },
+          {
+            "name": "image",
+            "type": "Mapping[int, int]",
+            "default": null
+          },
+          {
+            "name": "round_to_nearest",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "Encoded | Refusal"
+      }
+    },
+    {
+      "name": "_limit_tolerance_for",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "file": "s19_app/tui/services/cdfx_import_service.py",
+      "line": 500,
+      "def": {
+        "qualname": "_limit_tolerance_for",
+        "line": 501,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          }
+        ],
+        "returns": "Tuple[bool, float]"
+      }
+    },
+    {
+      "name": "_relax_definition_limits",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26"
+      ],
+      "file": "s19_app/tui/services/cdfx_import_service.py",
+      "line": 519,
+      "def": {
+        "qualname": "_relax_definition_limits",
+        "line": 520,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          }
+        ],
+        "returns": "Definition"
+      }
+    },
+    {
+      "name": "_check_scalar_limits",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "file": "s19_app/tui/services/cdfx_import_service.py",
+      "line": 548,
+      "def": {
+        "qualname": "_check_scalar_limits",
+        "line": 549,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "value_text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "warnings",
+            "type": "List[str]",
+            "default": null
+          }
+        ],
+        "returns": "Tuple[bool, bool]"
+      }
+    },
+    {
+      "name": "_check_series_limits",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "file": "s19_app/tui/services/cdfx_import_service.py",
+      "line": 595,
+      "def": {
+        "qualname": "_check_series_limits",
+        "line": 596,
+        "params": [
+          {
+            "name": "target_def",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "values",
+            "type": "Sequence[str]",
+            "default": null
+          },
+          {
+            "name": "label",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "warnings",
+            "type": "List[str]",
+            "default": null
+          }
+        ],
+        "returns": "Tuple[bool, bool]"
+      }
+    },
+    {
+      "name": "_check_post_encode_scalar_limits",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26"
+      ],
+      "file": "s19_app/tui/services/cdfx_import_service.py",
+      "line": 667,
+      "def": {
+        "qualname": "_check_post_encode_scalar_limits",
+        "line": 668,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "working_image",
+            "type": "Mapping[int, int]",
+            "default": null
+          },
+          {
+            "name": "encoded",
+            "type": "Encoded",
+            "default": null
+          },
+          {
+            "name": "warned_sides",
+            "type": "Tuple[bool, bool]",
+            "default": null
+          },
+          {
+            "name": "warnings",
+            "type": "List[str]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "_check_post_encode_multi_limits",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26"
+      ],
+      "file": "s19_app/tui/services/cdfx_import_service.py",
+      "line": 728,
+      "def": {
+        "qualname": "_check_post_encode_multi_limits",
+        "line": 729,
+        "params": [
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "working_image",
+            "type": "Mapping[int, int]",
+            "default": null
+          },
+          {
+            "name": "encoded",
+            "type": "Encoded",
+            "default": null
+          },
+          {
+            "name": "elem_warned",
+            "type": "Tuple[bool, bool]",
+            "default": null
+          },
+          {
+            "name": "axis_checks",
+            "type": "Sequence[Tuple[AxisDefinition, bool, bool]]",
+            "default": null
+          },
+          {
+            "name": "warnings",
+            "type": "List[str]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "_build_multi_element_edit",
+      "reqs": [
+        "R-CDFX.27",
+        "R-CDFX.28"
+      ],
+      "file": "s19_app/tui/services/cdfx_import_service.py",
+      "line": 854,
+      "def": {
+        "qualname": "_build_multi_element_edit",
+        "line": 855,
+        "params": [
+          {
+            "name": "inst",
+            "type": "CdfxInstance",
+            "default": null
+          },
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "warnings",
+            "type": "List[str]",
+            "default": null
+          }
+        ],
+        "returns": "Tuple[Optional[Dict[tuple, str]], List[str], List[Tuple[AxisDefinition, List[str]]], Optional[str]]"
+      }
+    },
+    {
+      "name": "_encode_scalar_instance",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26",
+        "R-CDFX.28"
+      ],
+      "file": "s19_app/tui/services/cdfx_import_service.py",
+      "line": 1019,
+      "def": {
+        "qualname": "_encode_scalar_instance",
+        "line": 1020,
+        "params": [
+          {
+            "name": "inst",
+            "type": "CdfxInstance",
+            "default": null
+          },
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "working_image",
+            "type": "Mapping[int, int]",
+            "default": null
+          },
+          {
+            "name": "warnings",
+            "type": "List[str]",
+            "default": null
+          }
+        ],
+        "returns": "Tuple[Optional[Encoded], Optional[str]]"
+      }
+    },
+    {
+      "name": "_encode_multi_element_instance",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26",
+        "R-CDFX.27",
+        "R-CDFX.28"
+      ],
+      "file": "s19_app/tui/services/cdfx_import_service.py",
+      "line": 1076,
+      "def": {
+        "qualname": "_encode_multi_element_instance",
+        "line": 1077,
+        "params": [
+          {
+            "name": "inst",
+            "type": "CdfxInstance",
+            "default": null
+          },
+          {
+            "name": "definition",
+            "type": "Definition",
+            "default": null
+          },
+          {
+            "name": "a2l_data",
+            "type": "dict",
+            "default": null
+          },
+          {
+            "name": "working_image",
+            "type": "Mapping[int, int]",
+            "default": null
+          },
+          {
+            "name": "warnings",
+            "type": "List[str]",
+            "default": null
+          }
+        ],
+        "returns": "Tuple[Optional[Encoded], Optional[str]]"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "_limit_zero_abs_tol",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "float",
+        "names": [
+          "abs_tol"
+        ],
+        "raw": "float abs_tol"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-0) `LINEAR (0.3, 100.0)` -> `1e-10`; `LINEAR (6.48, 0.0)` with `0..DBL_MAX` -> `0.0`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes the zero-bound float round-trip `abs_tol` strictly from the conversion's offset at physical `0.0` (`_LIMIT_REL_TOL * abs(b)` for `LINEAR` with finite non-zero `b`, or `_LIMIT_REL_TOL * scale` from `RAT_FUNC` constant term `c`; `0.0` for `NO_COMPU_METHOD`, `IDENTICAL`, `TAB_VERB`, `TAB_INTP`, or `LINEAR` with `b == 0.0`); never uses opposite-side `limits` or `extended_limits` bounds so `0..FLT_MAX` and `0..DBL_MAX` never blow up `abs_tol` (E5 F-11)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_limit_zero_abs_tol"
+    },
+    {
+      "name": "_limit_less",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "limit",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "datatype",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "float_tol",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "abs_tol",
+          "default": "0.0"
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "is_below"
+        ],
+        "raw": "bool is_below"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-1) `FLOAT64_IEEE` `float_tol=True` value `-1000.0000000000001`, limit `-1000.0` -> `False`; `UWORD` `float_tol=True`, `abs_tol=3e-13`, value `-5.55e-17`, limit `0.0` -> `False`; `NaN`/`-inf` -> `True`; `A_UINT64` `float_tol=False` `10**13 - 1` vs `10**13` -> `True`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `True` if `not math.isfinite(value)` (fail closed, E3 F-5); uses float32 packing for `FLOAT32_IEEE`; only when `float_tol` is True (keeping 3-arg external callers strictly unchanged per Q5=A, E5 F-16), returns `False` if `math.isclose(value, limit, rel_tol=1e-12, abs_tol=abs_tol if limit == 0.0 else 0.0)`; stays strict for `IDENTICAL` integer datatypes (E3 F-1, F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_limit_less"
+    },
+    {
+      "name": "_limit_greater",
+      "reqs": [
+        "R-A2L-DEF.175"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "limit",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "datatype",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "float_tol",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "abs_tol",
+          "default": "0.0"
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "is_above"
+        ],
+        "raw": "bool is_above"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-2) `FLOAT64_IEEE` `float_tol=True` value `1000.0000000000001`, limit `1000.0` -> `False`; `UWORD` `float_tol=True` value `0.30000000000000004`, limit `0.3` -> `False`; `NaN`/`inf` -> `True`; `A_UINT64` `float_tol=False` `10**13 + 1` vs `10**13` -> `True`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `True` if `not math.isfinite(value)` (fail closed, E3 F-5); uses float32 packing for `FLOAT32_IEEE`; only when `float_tol` is True (keeping 3-arg external callers strictly unchanged per Q5=A, E5 F-16), returns `False` if `math.isclose(value, limit, rel_tol=1e-12, abs_tol=abs_tol if limit == 0.0 else 0.0)`; stays strict for `IDENTICAL` integer datatypes (E3 F-1, F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_limit_greater"
+    },
+    {
+      "name": "_check_limits",
+      "reqs": [
+        "R-A2L-DEF.175",
+        "R-A2L-DEF.178"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "limit_value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "text",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Refusal | str | None",
+        "names": [
+          "outcome"
+        ],
+        "raw": "Refusal | str | None outcome"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-3) `FLOAT64_IEEE` `LINEAR 6.483416969014915`, limits `0..1000`, `1000.0000000000001` -> `None`; `0..DBL_MAX` `-1000000` -> `Refusal(\"A2L-DEF-LIMITS\", ...)`; `TAB_VERB` `0..1e308` `-1` -> `Refusal(\"A2L-DEF-LIMITS\", ...)`; `UWORD` `LINEAR -0.1 + 0.3`, limits `0..0.3`, `-5.55e-17` -> `None`; empty/one-sided/wider regular limits with `extended_limits=(-10, 50)` and `100.0` -> `Refusal(\"A2L-DEF-EXTENDED\", ...)`; empty regular limits with `extended_limits=(-10, 50)` and `25.0` -> `None`; `NaN` with empty `extended_limits` -> `Refusal(\"A2L-DEF-LIMITS\", ...)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes `float_tol = (definition.kind != \"enum\" and definition.conversion_type != \"TAB_VERB\" and definition.datatype != \"FLOAT32_IEEE\" and (definition.datatype == \"FLOAT64_IEEE\" or definition.conversion_type not in (None, \"IDENTICAL\")))` (E5 F-11) and `abs_tol = _limit_zero_abs_tol(definition)` when `float_tol`; fails closed immediately on `not math.isfinite(limit_value)` so empty hand-built `extended_limits` never emit an inside-extended notice (E5 F-13); unconditionally checks `definition.extended_limits` FIRST whenever declared (handling empty, one-sided, and narrower regular limits, E3 F-7), returning `Refusal(\"A2L-DEF-EXTENDED\", ...)` when outside extended bounds; then checks regular `definition.limits`, returning `None` when inside, `Refusal(\"A2L-DEF-LIMITS\", ...)` when outside without extended limits, or the `R-A2L-DEF.44` notice string when outside regular limits and inside extended limits",
+      "volatile": [],
+      "oracle": [],
+      "key": "_check_limits"
+    },
+    {
+      "name": "_encode_number_with_meta",
+      "reqs": [
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "round_to_nearest",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "tuple[bytes, bool, tuple[str, ...]] | Refusal",
+        "names": [
+          "encoded_raw"
+        ],
+        "raw": "tuple[bytes, bool, tuple[str, ...]] | Refusal encoded_raw"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-4) UWORD `LINEAR 3.0` `5000.0`, `round_to_nearest=True` -> `(b'\\x83\\x06', True, ())`; `round_to_nearest=False` -> `Refusal(\"A2L-DEF-ENCODE\", ...)`",
+        "(T-5) UWORD `LINEAR 3.0` `300000.0`, `round_to_nearest=True` -> `Refusal(\"A2L-DEF-ENCODE\", \"... outside the UWORD range\")`; `RAT_FUNC` `1e200` -> `Refusal(\"A2L-DEF-ENCODE\", \"... not finite\")`",
+        "(T-6) `TAB_INTP` off-grid `2.1` (both `_table_form` and `_table_form=None`), `round_to_nearest=True` -> `(raw_bytes_for_2_2, False, (\"C_TAB: the value 2.1 is not a table value - the write proceeds as 2.2\",))`; `enum` (`TAB_VERB`) with `round_to_nearest=True` -> unchanged enum encoding"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "encodes `value` via `_reverse_table_form` (capturing sanitized `_flag` when `round_to_nearest=True`) and frozen `s19_app/tui/a2l.py`; when `round_to_nearest and definition.kind == \"number\" and definition.datatype in _COUNT_DATATYPES` (strictly excluding `enum`/`TAB_VERB` and `None`/unknown datatypes, E3 F-3, F-8), looks up `method = method_table.get(method_name)` and calls frozen `_invert_physical_to_raw` wrapped in `except OverflowError:` (E3 F-8), returning `Refusal(\"A2L-DEF-ENCODE\", ...)` on conversion error or non-finite raw, rounding non-integral raw via `round()` (half-to-even) with `was_raw_rounded=True`, and packing via frozen `encode_physical_to_raw_bytes` with `IDENTICAL` (preserving `lo <= round(raw) <= hi` range and length gates); also wraps `encode_physical_to_raw_bytes` in `except OverflowError:` and collects any conversion flags returned when `round_to_nearest=True` (handling hand-built `_table_form=None` `TAB_INTP`, E3 F-8); returns `(bytes, was_raw_rounded, encode_notices)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_encode_number_with_meta"
+    },
+    {
+      "name": "_encode_number",
+      "reqs": [
+        "R-A2L-DEF.176"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "float",
+          "name": "value",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bytes | Refusal",
+        "names": [
+          "raw_bytes"
+        ],
+        "raw": "bytes | Refusal raw_bytes"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-7) UWORD `LINEAR 3.0` `5000.0` -> `Refusal(\"A2L-DEF-ENCODE\", ...)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "backward-compatible wrapper delegating to `_encode_number_with_meta(definition, a2l_data, value, round_to_nearest=False)` and returning bytes or `Refusal`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_encode_number"
+    },
+    {
+      "name": "encode_definition",
+      "reqs": [
+        "R-A2L-DEF.175",
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177",
+        "R-A2L-DEF.178"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "text",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "image",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "round_to_nearest",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "Encoded | Refusal",
+        "names": [
+          "encoded"
+        ],
+        "raw": "Encoded | Refusal encoded"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-8) UWORD `LINEAR 3.0` empty limits `\"5000\"`, `round_to_nearest=True` -> `Encoded` with raw `1667` and notice `\"C_U16_X3: 5000 rounded to nearest stored value 5001\"`; limits `0..5000` + `EXTENDED_LIMITS 0..5010` emits BOTH rounding notice and `R-A2L-DEF.44` notice",
+        "(T-9) `TAB_INTP` `\"2.1\"`, `round_to_nearest=True` -> `Encoded` with notice naming `2.2`; `A_UINT64` `\"9007199254740993\"` with `round_to_nearest=True` -> `Refusal(\"A2L-DEF-PRECISION\", ...)`; `UBYTE` `LINEAR 1e308` `\"1.6e308\"` (`p=inf`) -> `Refusal(\"A2L-DEF-PRECISION\", ...)`",
+        "(T-10) `FLOAT64_IEEE` `LINEAR 6.483416969014915` limits `0.0..1000.0` `\"1000.0\"`, `round_to_nearest=False` -> `Encoded` with zero notices"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds keyword-only `round_to_nearest: bool = False`; calls `_encode_number_with_meta`; tracks `limit_notices` separately from `round_notices` so post-rounding `R-A2L-DEF.44` extended-limit notices are never clobbered (E3 F-6); always refuses `A2L-DEF-PRECISION` when `not math.isfinite(p)` (E3 F-5) or when `definition.datatype in _COUNT_DATATYPES` with `conversion_type in (None, \"IDENTICAL\")` and `_exact_decimal(trimmed)` differs from `Decimal(int(p))` either as an exact integer or by `> 0.5` (protecting `A_UINT64`/`A_INT64 > 2^53` for both exact and fractional inputs, E3 F-2, E5 F-15); when `round_to_nearest=True`, converts display-precision mismatch and `was_raw_rounded` into a `_bounded_message` notice using `_operator_echo(trimmed)` and `stored_text` (or `f\"{p:.15g}\"` if `stored_text == trimmed` or `display_text(definition, limit_value) == stored_text` on coarse formats like `%.0`, E3 F-10, E5 F-14), deduplicated against any `TAB_INTP` notice; preserves all refusals unchanged when `round_to_nearest=False`",
+      "volatile": [],
+      "oracle": [],
+      "key": "encode_definition"
+    },
+    {
+      "name": "encode_values",
+      "reqs": [
+        "R-A2L-DEF.176",
+        "R-A2L-DEF.177"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[object, str]",
+          "name": "edit",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "image",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "round_to_nearest",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "Encoded | Refusal",
+        "names": [
+          "encoded"
+        ],
+        "raw": "Encoded | Refusal encoded"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-11) `VAL_BLK` UWORD `LINEAR 3.0` 25 non-integral elements, `round_to_nearest=True` -> `Encoded` writing all 25 nearest raws with 11 notices (first 10 individual + 1 summary naming 25)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds keyword-only `round_to_nearest: bool = False` and forwards it to `encode_definition` on both the scalar fast path and the multi-element / `STD_AXIS` loop; bounds rounding notices (`_MAX_ROUNDING_NOTICES = 10`) by retaining the first 10 individual rounding notices plus 1 folded summary notice `<name>: <total> value(s) rounded to nearest stored value (showing first 10)` when more than 10 elements round (E3 F-4), while preserving axis monotony and span checks unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "encode_values"
+    },
+    {
+      "name": "_axis_extended_limits",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "tuple[str, ...]",
+          "name": "header",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Optional[Limits]",
+        "names": [
+          "extended_limits"
+        ],
+        "raw": "Optional[Limits] extended_limits"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-0) `(\"STD_AXIS\", \"NO_INPUT_QUANTITY\", \"CM_X3\", \"4\", \"0\", \"5000\", \"EXTENDED_LIMITS\", \"0\", \"8000\")` -> `Limits(0.0, 8000.0, \"0\", \"8000\")`; `(\"STD_AXIS\", ..., \"FORMAT\", \"EXTENDED_LIMITS\", \"0\", \"8000\")` -> `None`; `(\"STD_AXIS\", ..., \"EXTENDED_LIMITS\", \"a\", \"b\")` -> `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "scans `header[6:]` (tokens after the 6-word `AXIS_DESCR` header) for the first `EXTENDED_LIMITS` keyword followed by two finite numbers parsed via `_read_limits`, mirroring `_object_record` and skipping single-argument `AXIS_DESCR` keyword operands (`FORMAT`, `PHYS_UNIT`, `UNIT`, `AXIS_PTS_REF`, `CURVE_AXIS_REF`, `MONOTONY`, `DEPOSIT`, `MAX_GRAD`, `BYTE_ORDER`, `STEP_SIZE`) so a quoted format operand like `FORMAT \"EXTENDED_LIMITS\" 0 8000` is never misread; returns `None` when absent or malformed (E3 F-2, E5 F-11)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_axis_extended_limits"
+    },
+    {
+      "name": "_read_axis",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "name",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "name_echo",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "byte_order",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "letter",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "axis_section",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping]",
+          "name": "layout",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "maps",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "AxisDefinition | Refusal",
+        "names": [
+          "axis_def"
+        ],
+        "raw": "AxisDefinition | Refusal axis_def"
+      },
+      "module": "s19_app/tui/a2l_definition.py",
+      "examples": [
+        "(T-0b) `CHARACTERISTIC CURVE` with `/begin AXIS_DESCR STD_AXIS ... 0 5000 EXTENDED_LIMITS 0 8000 /end AXIS_DESCR` -> `axis.points.extended_limits == Limits(0.0, 8000.0, \"0\", \"8000\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "populates `AxisDefinition.points.extended_limits=_axis_extended_limits(header)` instead of hardcoding `None`, enabling end-to-end A2L `AXIS_DESCR` `EXTENDED_LIMITS` enforcement during `encode_values` and CDFX reconciliation (E3 F-2, E5 F-12)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_read_axis"
+    },
+    {
+      "name": "_limit_tolerance_for",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Tuple[bool, float]",
+        "names": [
+          "tolerance"
+        ],
+        "raw": "Tuple[bool, float] tolerance"
+      },
+      "module": "s19_app/tui/services/cdfx_import_service.py",
+      "examples": [
+        "(T-1) `FLOAT64_IEEE` `LINEAR (6.48, 0.0)` -> `(True, 0.0)`; `UWORD` `LINEAR (-0.1, 0.3)` -> `(True, 3e-13)`; `A_UINT64` `IDENTICAL` -> `(False, 0.0)`; `TAB_VERB` -> `(False, 0.0)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `(float_tol, abs_tol)` matching `a2l_definition._check_limits` (`float_tol = definition.kind != \"enum\" and definition.conversion_type != \"TAB_VERB\" and definition.datatype != \"FLOAT32_IEEE\" and (definition.datatype == \"FLOAT64_IEEE\" or definition.conversion_type not in (None, \"IDENTICAL\"))`; `abs_tol = _limit_zero_abs_tol(definition) if float_tol else 0.0`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_limit_tolerance_for"
+    },
+    {
+      "name": "_relax_definition_limits",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Definition",
+        "names": [
+          "relaxed"
+        ],
+        "raw": "Definition relaxed"
+      },
+      "module": "s19_app/tui/services/cdfx_import_service.py",
+      "examples": [
+        "(T-2) `Definition(kind=\"number\"|\"array\"|\"curve\"|\"map\")` with `limits=(0, 5000)` and `extended_limits=(0, 5010)` -> `limits=(None, None)` and `extended_limits=(0, 5010)` preserved; `CURVE` `STD_AXIS` with `axis.points.extended_limits=(0, 8000)` -> `axis.points.limits=(None, None)` and `axis.points.extended_limits=(0, 8000)` preserved; `TAB_VERB` -> `limits` untouched"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns a copy of `definition` (and its axes) clearing ONLY regular declared `limits` when `definition.kind in (\"number\", \"array\", \"curve\", \"map\") and definition.conversion_type != \"TAB_VERB\"`, and clearing `axis.points.limits` when `axis.points.kind == \"number\" and axis.points.conversion_type != \"TAB_VERB\"` (E3 F-4), while preserving `extended_limits` unconditionally on both `definition` and every `axis.points` so `encode_definition` and `encode_values` always enforce `EXTENDED_LIMITS` as hard `A2L-DEF-EXTENDED` refusals",
+      "volatile": [],
+      "oracle": [],
+      "key": "_relax_definition_limits"
+    },
+    {
+      "name": "_check_scalar_limits",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "value_text",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "List[str]",
+          "name": "warnings",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Tuple[bool, bool]",
+        "names": [
+          "warned_sides"
+        ],
+        "raw": "Tuple[bool, bool] warned_sides"
+      },
+      "module": "s19_app/tui/services/cdfx_import_service.py",
+      "examples": [
+        "(T-3) `FLOAT64_IEEE` `LINEAR 6.483416969014915` `0..1000` with `\"1000.0\"` -> `(False, False)` (0 warnings); `UWORD` `0..5000` with `\"5005\"` -> `(False, True)` (bounded warning appended); `\"1e400\"` -> `(False, False)`; `\"0\"*500000 + \"5001\"` -> warning length `<= 1024`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "checks one finite numeric scalar against `definition.limits` using `_limit_tolerance_for(definition)` passed into `_limit_less` and `_limit_greater` (`float_tol`, `abs_tol`); skips non-finite parsed inputs (`not math.isfinite(parsed)`, letting the encoder fail closed cleanly, E3 F-7); sanitizes echoed value and limit text with `_operator_echo` and caps each appended warning via `_bounded_message` (E3 F-5); returns `(below_warned, above_warned)` (E3 F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_check_scalar_limits"
+    },
+    {
+      "name": "_check_series_limits",
+      "reqs": [
+        "R-CDFX.26"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "target_def",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[str]",
+          "name": "values",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "List[str]",
+          "name": "warnings",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Tuple[bool, bool]",
+        "names": [
+          "warned_sides"
+        ],
+        "raw": "Tuple[bool, bool] warned_sides"
+      },
+      "module": "s19_app/tui/services/cdfx_import_service.py",
+      "examples": [
+        "(T-4) `VAL_BLK` `FLOAT64_IEEE` `0..1000` with `[\"0.0\", \"1000.0\"]` -> `(False, False)`; `VAL_BLK` `UWORD` `0..5000` with `[\"5005\", \"5010\"]` -> `(False, True)` (`\"2 element value(s) exceed A2L upper limit 5000 (max 5010)\"`)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "checks a sequence of finite numeric value strings against `target_def.limits` using `_limit_tolerance_for(target_def)` passed into `_limit_less` and `_limit_greater` (`float_tol`, `abs_tol`); skips non-finite parsed inputs (`not math.isfinite(parsed)`, E3 F-7); sanitizes extreme value and limit text with `_operator_echo` and caps each summary warning via `_bounded_message` (E3 F-5); returns `(below_warned, above_warned)` (E3 F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_check_series_limits"
+    },
+    {
+      "name": "_check_post_encode_scalar_limits",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "working_image",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Encoded",
+          "name": "encoded",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Tuple[bool, bool]",
+          "name": "warned_sides",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "List[str]",
+          "name": "warnings",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/services/cdfx_import_service.py",
+      "examples": [
+        "(T-5) UWORD `LINEAR 3.0` limits `0..5000` no extended limits, `\"5000\"` -> `decoded.value == 5001.0` -> appends `\"Rounded stored value 5001 exceeds A2L upper limit 5000\"`; `UWORD LINEAR 1e8` `\"99999999.9\"` (`notices=()`) -> `decoded.value == 100000000.0` -> appends upper warning; `TAB_INTP` `FORMAT %.2` `1.0000000005` vs `1.0` -> appends `\"1.0000000005\"` rather than `\"1.00\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `definition.kind == \"number\"` and either unwarned side has a bound (`(not warned_sides[0] and limits.lower is not None) or (not warned_sides[1] and limits.upper is not None)`), overlays `encoded.data` onto a shallow copy `dict(working_image)` (E3 F-1), decodes via `decode_definition`, checks physical `decoded.value` (guarded against `Refusal`, `bool`, non-numeric, non-finite; never raw `decoded.stored`, E3 F-1) against unwarned bounds with `_limit_tolerance_for(definition)`, and appends a `_bounded_message` warning using `decoded.text` or `f\"{phys:.15g}\"` when `decoded.text == bound_text`, `display_text(definition, bound) == decoded.text`, or `_parse_number_text(decoded.text) == bound` (handling coarse `FORMAT` and signed-zero `-0.00` vs `0.0`, E3 F-6, E5 F-10)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_check_post_encode_scalar_limits"
+    },
+    {
+      "name": "_check_post_encode_multi_limits",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "working_image",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Encoded",
+          "name": "encoded",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Tuple[bool, bool]",
+          "name": "elem_warned",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Tuple[AxisDefinition, bool, bool]]",
+          "name": "axis_checks",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "List[str]",
+          "name": "warnings",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/services/cdfx_import_service.py",
+      "examples": [
+        "(T-6) `VAL_BLK` UWORD `LINEAR 3.0` limits `0..5000`, `[\"5000\", \"5000\"]` -> `\"2 rounded element value(s) exceed A2L upper limit 5000 (max 5001)\"`; mixed-side `[\"-3\", \"5000\"]` (lower pre-warned, upper unwarned) -> appends post-encode upper warning too"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "determines whether elements or any CDFX-supplied `STD_AXIS` in `axis_checks` still have an unwarned declared bound; if none, returns early; otherwise overlays `encoded.data` onto a shallow copy `dict(working_image)` (E3 F-1), decodes once via `decode_values`, checks physical `cell.value` (guarded against `Refusal`, `bool`, non-numeric, non-finite; never raw `cell.stored`, E3 F-1) against unwarned bounds using `_limit_tolerance_for(...)`, and appends `_bounded_message` summary warnings using `cell.text` or `f\"{phys:.15g}\"` when `cell.text == bound_text or display_text(target_def, bound) == cell.text` (E3 F-6)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_check_post_encode_multi_limits"
+    },
+    {
+      "name": "_build_multi_element_edit",
+      "reqs": [
+        "R-CDFX.27",
+        "R-CDFX.28"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CdfxInstance",
+          "name": "inst",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "List[str]",
+          "name": "warnings",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Tuple[Optional[Dict[tuple, str]], List[str], List[Tuple[AxisDefinition, List[str]]], Optional[str]]",
+        "names": [
+          "built"
+        ],
+        "raw": "Tuple[Optional[Dict[tuple, str]], List[str], List[Tuple[AxisDefinition, List[str]]], Optional[str]] built"
+      },
+      "module": "s19_app/tui/services/cdfx_import_service.py",
+      "examples": [
+        "(T-7) `CURVE` `STD_AXIS` expecting 4 points given 2 points -> `(None, [], [], \"Axis X point count mismatch: CDFX has 2, A2L expects 4\")`",
+        "(T-8) `CURVE` `COM_AXIS` (`AXIS_COMMON_RPM`, 4 pts) given 4 inline points -> valid `edit` for curve values + bounded sanitized warning naming `COM_AXIS` and `AXIS_COMMON_RPM`; given 0 inline points (`<SW-INSTANCE-REF>` only) -> valid `edit` + 0 warnings"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates element count, 2D `<VG>` shape, and every supplied axis point count (`len(cdfx_axis.points) != a2l_axis.point_count` returns a block reason naming both CDFX and A2L counts without truncating); writes edits for `STD_AXIS` with `has_points`; appends a `_bounded_message` warning with `_echo(a2l_axis.axis_object)` (E3 F-5) when inline CDFX points are supplied for a `COM_AXIS` or other non-stored axis (`FIX_AXIS` / `not has_points`), and emits zero warnings when `cdfx_axis.points` is empty (reference-only `COM_AXIS`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_build_multi_element_edit"
+    },
+    {
+      "name": "_encode_scalar_instance",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26",
+        "R-CDFX.28"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CdfxInstance",
+          "name": "inst",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "working_image",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "List[str]",
+          "name": "warnings",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Tuple[Optional[Encoded], Optional[str]]",
+        "names": [
+          "result"
+        ],
+        "raw": "Tuple[Optional[Encoded], Optional[str]] result"
+      },
+      "module": "s19_app/tui/services/cdfx_import_service.py",
+      "examples": [
+        "(T-9) UWORD `LINEAR 3.0` limits `0..5000`, `EXTENDED_LIMITS 0..5010`, `\"5005\"` -> `Encoded` raw `1668` with BOTH `\"Value 5005 exceeds A2L upper limit 5000\"` AND `\"C_EXT: 5005 rounded to nearest stored value 5004\"`; `\"5020\"` -> `(None, \"[A2L-DEF-EXTENDED] ...\")`",
+        "(T-10) UWORD `LINEAR 3.0` limits `0..5000`, `EXTENDED_LIMITS 0..5000`, `\"5000\"` -> `(None, \"[A2L-DEF-EXTENDED] ...\")` (post-rounding block); same without `EXTENDED_LIMITS` -> `Encoded` raw `1667` with BOTH rounding notice AND post-encode declared-limit warning"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "encodes `ASCII` unchanged; for `VALUE`/`BOOLEAN`, runs `warned_sides = _check_scalar_limits(...)`, relaxes ONLY regular numeric limits via `_relax_definition_limits` (keeping `extended_limits` enforced and `enum` limits intact), calls `encode_definition(encode_def, a2l_data, val_text, working_image, round_to_nearest=True)`, returns `(None, \"[code] msg\")` on any `Refusal` (including `A2L-DEF-EXTENDED`), always preserves `encoded.notices` into `warnings` with $O(N)$ `seen = set(warnings)` deduplication (E3 F-7), and calls `_check_post_encode_scalar_limits` unconditionally for any unwarned declared bound side (E3 F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_encode_scalar_instance"
+    },
+    {
+      "name": "_encode_multi_element_instance",
+      "reqs": [
+        "R-CDFX.25",
+        "R-CDFX.26",
+        "R-CDFX.27",
+        "R-CDFX.28"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CdfxInstance",
+          "name": "inst",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Definition",
+          "name": "definition",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "dict",
+          "name": "a2l_data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "working_image",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "List[str]",
+          "name": "warnings",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Tuple[Optional[Encoded], Optional[str]]",
+        "names": [
+          "result"
+        ],
+        "raw": "Tuple[Optional[Encoded], Optional[str]] result"
+      },
+      "module": "s19_app/tui/services/cdfx_import_service.py",
+      "examples": [
+        "(T-11) `VAL_BLK` 25 elements `LINEAR 3.0` `\"5000\"` with limits `0..6000` -> `Encoded` (25 raws of `1667`) + 11 bounded rounding notices; `VAL_BLK` with element outside `EXTENDED_LIMITS` -> `(None, \"[A2L-DEF-EXTENDED] ...\")`; end-to-end A2L `CURVE` `STD_AXIS` (`AXIS_DESCR EXTENDED_LIMITS`) outside `EXTENDED_LIMITS` -> `(None, \"[A2L-DEF-EXTENDED] ...\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `_build_multi_element_edit(inst, definition, warnings)` (failing closed on count/shape/axis mismatches and warning on ignored `COM_AXIS`/non-stored inline points), checks element and each `STD_AXIS` declared limits separately via `_check_series_limits` tracking `(below_warned, above_warned)` per series/axis (E3 F-3), relaxes ONLY regular numeric limits via `_relax_definition_limits` (keeping `extended_limits` enforced on elements and axes, E3 F-4), calls `encode_values(encode_def, a2l_data, edit, working_image, round_to_nearest=True)`, returns `(None, \"[code] msg\")` on any `Refusal` (including `A2L-DEF-EXTENDED` and `A2L-DEF-MONOTONY`), always preserves `encoded.notices` into `warnings` with $O(N)$ `seen = set(warnings)` deduplication (E3 F-7), and calls `_check_post_encode_multi_limits` unconditionally for any unwarned element or `STD_AXIS` declared bound side (E3 F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_encode_multi_element_instance"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "_check_limits",
+      "callee": "_limit_greater",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:4060",
+        "s19_app/tui/a2l_definition.py:4084"
+      ]
+    },
+    {
+      "caller": "_check_limits",
+      "callee": "_limit_less",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:4053",
+        "s19_app/tui/a2l_definition.py:4077"
+      ]
+    },
+    {
+      "caller": "_check_limits",
+      "callee": "_limit_zero_abs_tol",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:4025"
+      ]
+    },
+    {
+      "caller": "_check_post_encode_multi_limits",
+      "callee": "_limit_greater",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:795"
+      ]
+    },
+    {
+      "caller": "_check_post_encode_multi_limits",
+      "callee": "_limit_less",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:787"
+      ]
+    },
+    {
+      "caller": "_check_post_encode_multi_limits",
+      "callee": "_limit_tolerance_for",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:778"
+      ]
+    },
+    {
+      "caller": "_check_post_encode_scalar_limits",
+      "callee": "_limit_greater",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:710"
+      ]
+    },
+    {
+      "caller": "_check_post_encode_scalar_limits",
+      "callee": "_limit_less",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:694"
+      ]
+    },
+    {
+      "caller": "_check_post_encode_scalar_limits",
+      "callee": "_limit_tolerance_for",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:693"
+      ]
+    },
+    {
+      "caller": "_check_scalar_limits",
+      "callee": "_limit_greater",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:579"
+      ]
+    },
+    {
+      "caller": "_check_scalar_limits",
+      "callee": "_limit_less",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:566"
+      ]
+    },
+    {
+      "caller": "_check_scalar_limits",
+      "callee": "_limit_tolerance_for",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:561"
+      ]
+    },
+    {
+      "caller": "_check_series_limits",
+      "callee": "_limit_greater",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:620"
+      ]
+    },
+    {
+      "caller": "_check_series_limits",
+      "callee": "_limit_less",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:612"
+      ]
+    },
+    {
+      "caller": "_check_series_limits",
+      "callee": "_limit_tolerance_for",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:605"
+      ]
+    },
+    {
+      "caller": "_encode_multi_element_instance",
+      "callee": "_build_multi_element_edit",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:1085"
+      ]
+    },
+    {
+      "caller": "_encode_multi_element_instance",
+      "callee": "_check_post_encode_multi_limits",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:1121"
+      ]
+    },
+    {
+      "caller": "_encode_multi_element_instance",
+      "callee": "_check_series_limits",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:1093",
+        "s19_app/tui/services/cdfx_import_service.py:1097"
+      ]
+    },
+    {
+      "caller": "_encode_multi_element_instance",
+      "callee": "_relax_definition_limits",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:1105"
+      ]
+    },
+    {
+      "caller": "_encode_multi_element_instance",
+      "callee": "encode_values",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:1106"
+      ]
+    },
+    {
+      "caller": "_encode_number",
+      "callee": "_encode_number_with_meta",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:4334"
+      ]
+    },
+    {
+      "caller": "_encode_scalar_instance",
+      "callee": "_check_post_encode_scalar_limits",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:1070"
+      ]
+    },
+    {
+      "caller": "_encode_scalar_instance",
+      "callee": "_check_scalar_limits",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:1053"
+      ]
+    },
+    {
+      "caller": "_encode_scalar_instance",
+      "callee": "_relax_definition_limits",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:1054"
+      ]
+    },
+    {
+      "caller": "_encode_scalar_instance",
+      "callee": "encode_definition",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:1040",
+        "s19_app/tui/services/cdfx_import_service.py:1055"
+      ]
+    },
+    {
+      "caller": "_limit_tolerance_for",
+      "callee": "_limit_zero_abs_tol",
+      "sites": [
+        "s19_app/tui/services/cdfx_import_service.py:515"
+      ]
+    },
+    {
+      "caller": "_read_axis",
+      "callee": "_axis_extended_limits",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:2512"
+      ]
+    },
+    {
+      "caller": "encode_definition",
+      "callee": "_check_limits",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:5090",
+        "s19_app/tui/a2l_definition.py:5179"
+      ]
+    },
+    {
+      "caller": "encode_definition",
+      "callee": "_encode_number_with_meta",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:5094"
+      ]
+    },
+    {
+      "caller": "encode_values",
+      "callee": "encode_definition",
+      "sites": [
+        "s19_app/tui/a2l_definition.py:5371",
+        "s19_app/tui/a2l_definition.py:5462"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "_read_axis": [
+      "s19_app/tui/a2l_definition.py:2702"
+    ],
+    "encode_definition": [
+      "s19_app/tui/definition_sheet.py:452",
+      "s19_app/tui/services/change_service.py:1381",
+      "s19_app/tui/services/full_calibration_compare_service.py:1244"
+    ],
+    "encode_values": [
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:285",
+      "s19_app/tui/services/full_calibration_compare_service.py:1273"
+    ],
+    "_encode_multi_element_instance": [
+      "s19_app/tui/services/cdfx_import_service.py:1371"
+    ],
+    "_encode_scalar_instance": [
+      "s19_app/tui/services/cdfx_import_service.py:1367"
+    ],
+    "_limit_greater": [
+      "s19_app/tui/services/cdfx_import_service.py:1843"
+    ],
+    "_limit_less": [
+      "s19_app/tui/services/cdfx_import_service.py:1841"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/a2l_definition.py:5342",
+      "msg": "`edit`: graph `Mapping[object, str]` vs code `Mapping`"
+    }
+  ],
+  "parse_failures": []
+}

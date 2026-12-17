@@ -78,9 +78,11 @@ LOAD_WAIT_S = 60.0
 # The static census (I-5 of codewire/graph-inc12.md)
 # --------------------------------------------------------------------------- #
 
-#: Methods the toolkit runs by their name.
+#: Methods the toolkit (or registered external entry-point host) runs by name.
+#: ``open_screen`` is the ``folio.plugins`` v1 entry-point hook registered in
+#: ``pyproject.toml`` (``S19FolioPlugin.open_screen`` -> ``S19InspectorScreen``).
 _TOOLKIT_PREFIXES = ("on_", "_on_", "watch_", "validate_", "compute_", "key_")
-_TOOLKIT_NAMES = frozenset({"compose", "render", "check_action", "render_line"})
+_TOOLKIT_NAMES = frozenset({"compose", "render", "check_action", "render_line", "open_screen"})
 _TOOLKIT_MODULES = (
     "textual.widgets",
     "textual.app",

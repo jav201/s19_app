@@ -1,0 +1,94 @@
+mutant-run: 31 mutant(s)
+R-FPLG-001: KILLED
+    1 failed, 153 passed in 0.96s
+
+R-FPLG-002: KILLED
+    6 failed, 148 passed in 1.01s
+
+R-FPLG-003: KILLED
+    4 failed, 150 passed in 1.37s
+
+R-FPLG-004: KILLED
+    1 failed, 153 passed in 0.98s
+
+R-FPLG-005: KILLED
+    4 failed, 150 passed in 1.00s
+
+R-FPLG-006: KILLED
+    1 failed, 153 passed in 0.96s
+
+R-FPLG-007: KILLED
+    5 failed, 149 passed in 1.04s
+
+R-FPLG-008: KILLED
+    1 failed, 153 passed in 0.94s
+
+R-FPLG-009: KILLED
+    3 failed, 151 passed in 0.90s
+
+R-FPLG-010: KILLED
+    3 failed, 151 passed in 1.11s
+
+R-FPLG-011: KILLED
+    12 failed, 142 passed in 1.28s
+
+R-FPLG-012: KILLED
+    27 failed, 127 passed in 1.42s
+
+R-FPLG-013: KILLED
+    1 failed, 153 passed in 1.07s
+
+R-FPLG-014: KILLED
+    3 failed, 151 passed in 1.02s
+
+R-FPLG-015: KILLED
+    2 failed, 152 passed in 1.00s
+
+R-FPLG-016: KILLED
+    8 failed, 146 passed in 1.15s
+
+R-FPLG-017: KILLED
+    1 failed, 153 passed in 1.01s
+
+R-FPLG-018: KILLED
+    1 failed, 153 passed in 0.98s
+
+R-FPLG-019: KILLED
+    1 failed, 153 passed in 0.98s
+
+R-FPLG-020: KILLED
+    2 failed, 152 passed, 1 error in 0.98s
+
+R-FPLG-021: KILLED
+    2 failed, 152 passed in 1.00s
+
+R-FPLG-022: KILLED
+    1 failed, 153 passed in 1.02s
+
+R-FPLG-023: KILLED
+    2 failed, 152 passed in 1.00s
+
+R-FPLG-024: KILLED
+    2 failed, 152 passed in 0.99s
+
+R-FPLG-025: KILLED
+    1 failed, 153 passed in 0.98s
+
+R-FPLG-026: KILLED
+    4 failed, 150 passed in 0.92s
+
+R-FPLG-027: KILLED
+    2 failed, 152 passed in 0.89s
+
+R-FPLG-028: KILLED
+    5 failed, 149 passed in 1.00s
+
+R-FPLG-029: KILLED
+    2 failed, 152 passed in 0.86s
+
+R-FPLG-030: KILLED
+    4 failed, 150 passed in 0.93s
+
+R-FPLG-031: KILLED
+    1 failed, 153 passed in 0.79s
+

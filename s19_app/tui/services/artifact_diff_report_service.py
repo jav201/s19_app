@@ -22,7 +22,7 @@ Security, completeness, and confidentiality guarantees:
 
 from __future__ import annotations
 
-import html
+import math
 import os
 import re
 import secrets
@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from ...version import __version__
+from ..a2l_definition import describe_definitions
 from .a2l_compare_service import (
     A2L_RISK_ADDED,
     A2L_RISK_ADDRESS,
@@ -58,15 +59,12 @@ from .full_calibration_compare_service import (
     FULL_CMP_ADDED,
     FULL_CMP_DEF_CHANGED,
     FULL_CMP_MAC_DRIFT,
-    FULL_CMP_ORDER,
     FULL_CMP_RELOCATED_ONLY,
     FULL_CMP_REMOVED,
     FULL_CMP_UNCHANGED,
     FULL_CMP_VAL_CHANGED,
     FullCalCompareResult,
     FullCalCompareRow,
-    MacDriftRecord,
-    UnattributedSpan,
 )
 from .mac_compare_service import (
     MAC_STATUS_ADDED,
@@ -80,8 +78,27 @@ from .mac_compare_service import (
     MacDiffRow,
     format_signed_hex_offset,
 )
-from .markdown_safety import _normalise, md_code, md_safe
+from .markdown_safety import md_code, md_safe
 from .report_service import REPORTS_DIR_NAME, REPORT_TIMESTAMP_FORMAT
+from .report_style import (
+    BarSegment,
+    FilterOption,
+    KpiCard,
+    escape_html,
+    format_report_utc,
+    render_callout,
+    render_details_card,
+    render_diverging_heatmap,
+    render_footer,
+    render_html_document,
+    render_kpi_strip,
+    render_limit_gauge_svg,
+    render_pill,
+    render_report_header,
+    render_stacked_bar_svg,
+    render_status_filter,
+    render_toc,
+)
 
 #: Filenames stems per artifact report kind.
 MAC_DIFF_REPORT_STEM = "mac-diff-report"
@@ -139,14 +156,16 @@ _STATUS_LABEL: Dict[str, str] = {
     MAC_STATUS_UNCHANGED: "unchanged",
 }
 
-_STATUS_CSS: Dict[str, str] = {
-    MAC_STATUS_PARSE_ERROR: "st-err",
-    MAC_STATUS_MOVED: "st-shift",
-    MAC_STATUS_ALIAS_CHANGED: "st-warn",
-    MAC_STATUS_REMOVED: "st-err",
-    MAC_STATUS_ADDED: "st-ok",
-    MAC_STATUS_UNCHANGED: "st-same",
+_MAC_STATUS_TONE: Dict[str, str] = {
+    MAC_STATUS_PARSE_ERROR: "err",
+    MAC_STATUS_MOVED: "shift",
+    MAC_STATUS_ALIAS_CHANGED: "warn",
+    MAC_STATUS_REMOVED: "err",
+    MAC_STATUS_ADDED: "ok",
+    MAC_STATUS_UNCHANGED: "neutral",
 }
+
+_VALID_MAC_STATUSES = frozenset(MAC_STATUS_ORDER)
 
 _A2L_RISK_LABEL: Dict[str, str] = {
     A2L_RISK_BREAKING: "breaking",
@@ -158,20 +177,22 @@ _A2L_RISK_LABEL: Dict[str, str] = {
     A2L_RISK_UNCHANGED: "unchanged",
 }
 
-_A2L_RISK_CSS: Dict[str, str] = {
-    A2L_RISK_BREAKING: "st-err",
-    A2L_RISK_REMOVED: "st-err",
-    A2L_RISK_ADDRESS: "st-shift",
-    A2L_RISK_LIMITS: "st-warn",
-    A2L_RISK_META: "st-info",
-    A2L_RISK_ADDED: "st-ok",
-    A2L_RISK_UNCHANGED: "st-same",
+_A2L_RISK_TONE: Dict[str, str] = {
+    A2L_RISK_BREAKING: "err",
+    A2L_RISK_REMOVED: "err",
+    A2L_RISK_ADDRESS: "shift",
+    A2L_RISK_LIMITS: "warn",
+    A2L_RISK_META: "info",
+    A2L_RISK_ADDED: "ok",
+    A2L_RISK_UNCHANGED: "neutral",
 }
 
-_BLOCK_STATUS_CSS: Dict[str, str] = {
-    "removed": "st-err",
-    "changed": "st-warn",
-    "added": "st-ok",
+_VALID_A2L_RISKS = frozenset(A2L_RISK_ORDER)
+
+_BLOCK_STATUS_TONE: Dict[str, str] = {
+    "removed": "err",
+    "changed": "warn",
+    "added": "ok",
 }
 
 _CDFX_STATUS_LABEL: Dict[str, str] = {
@@ -181,97 +202,48 @@ _CDFX_STATUS_LABEL: Dict[str, str] = {
     CDFX_STATUS_UNCHANGED: "unchanged",
 }
 
-_CDFX_STATUS_CSS: Dict[str, str] = {
-    CDFX_STATUS_BLOCKED: "st-err",
-    CDFX_STATUS_WARNING: "st-warn",
-    CDFX_STATUS_READY: "st-ok",
-    CDFX_STATUS_UNCHANGED: "st-same",
+_CDFX_STATUS_TONE: Dict[str, str] = {
+    CDFX_STATUS_BLOCKED: "err",
+    CDFX_STATUS_WARNING: "warn",
+    CDFX_STATUS_READY: "ok",
+    CDFX_STATUS_UNCHANGED: "neutral",
 }
 
-#: Calm Dark self-contained CSS shared by all artifact diff/import HTML reports.
-_HTML_CSS = """
-:root {
-  --bg: #0a0e1b;
-  --panel: #0f1525;
-  --odd: #131a2c;
-  --rule: #1b233a;
-  --fg: #e9e9e9;
-  --muted: #98a9c8;
-  --accent: #91abec;
-  --ok: #54efae;
-  --warn: #f6ff8f;
-  --err: #fd8383;
-  --shift: #b565f3;
-  --cyan: #7dd3fc;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  padding: 24px;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.5;
-}
-h1, h2 { color: var(--accent); margin: 0 0 12px 0; }
-h1 { font-size: 20px; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
-h2 { font-size: 15px; margin-top: 24px; }
-.meta {
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-}
-.meta p { margin: 4px 0; }
-.label { color: var(--muted); }
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  margin-bottom: 16px;
-}
-th, td {
-  text-align: left;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--rule);
-  vertical-align: top;
-}
-th {
-  background: var(--odd);
-  color: var(--accent);
-  font-weight: 700;
-}
-tr:nth-child(even) td { background: var(--odd); }
-.badge {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-weight: 700;
-  font-size: 12px;
-}
-.st-err { color: var(--err); }
-.st-shift { color: var(--shift); }
-.st-warn { color: var(--warn); }
-.st-info { color: var(--cyan); }
-.st-ok { color: var(--ok); }
-.st-same { color: var(--muted); }
-.addr { color: var(--cyan); white-space: nowrap; }
-.diff-block {
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 10px 14px;
-  margin: 8px 0;
-  overflow-x: auto;
-  white-space: pre;
-}
-.diff-del { color: var(--err); }
-.diff-add { color: var(--ok); }
-.diag-list { color: var(--err); padding-left: 20px; }
-""".strip()
+_VALID_CDFX_STATUSES = frozenset(CDFX_STATUS_ORDER)
+
+_CDFX_MAX_HEATMAP_AXIS = 64
+_CDFX_SCALAR_CATEGORIES = frozenset({"VALUE", "BOOLEAN"})
+_CDFX_LOW_WARN_RE = re.compile(
+    r"below A2L lower limit\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
+)
+_CDFX_HIGH_WARN_RE = re.compile(
+    r"exceeds A2L upper limit\s+([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
+)
+
+
+def _norm_mac_status(raw: object) -> str:
+    s = str(raw or "").strip()
+    return s if s in _VALID_MAC_STATUSES else MAC_STATUS_PARSE_ERROR
+
+
+def _norm_a2l_risk(raw: object) -> str:
+    s = str(raw or "").strip()
+    return s if s in _VALID_A2L_RISKS else A2L_RISK_BREAKING
+
+
+def _norm_cdfx_status(raw: object) -> str:
+    s = str(raw or "").strip()
+    return s if s in _VALID_CDFX_STATUSES else CDFX_STATUS_BLOCKED
+
+
+def _parse_finite_float(raw: object) -> Optional[float]:
+    if isinstance(raw, bool):
+        return None
+    try:
+        val = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return None
+    return val if math.isfinite(val) else None
 
 
 @dataclass(frozen=True)
@@ -318,10 +290,6 @@ def _utc_now() -> datetime:
 
 def _fmt_hex(addr: Optional[int]) -> str:
     return f"0x{addr:08X}" if isinstance(addr, int) else "-"
-
-
-def _esc(value: object) -> str:
-    return html.escape(_normalise(str(value)), quote=True)
 
 
 def _resolve_report_destination(
@@ -521,11 +489,11 @@ def list_cdfx_import_reports(directory: Path) -> List[Path]:
 
 
 def _render_mac_markdown(comparison: MacCompareResult, timestamp: datetime) -> str:
-    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ts_utc = format_report_utc(timestamp)
     lines: List[str] = [
         "# MAC Address-Map Comparison Report",
         "",
-        f"- **Generated (UTC):** {ts_iso}",
+        f"- **Generated (UTC):** {ts_utc}",
         f"- **Tool version:** {__version__}",
         f"- **MAC A (Baseline):** `{md_code(comparison.mac_a.label)}` "
         f"({comparison.mac_a.total_records} records, {comparison.mac_a.valid_records} valid, "
@@ -638,16 +606,17 @@ def _render_mac_html_row(
     a2l_checked: bool,
     mem_checked: bool,
 ) -> str:
-    css = _STATUS_CSS.get(row.status, "st-same")
-    lbl = _STATUS_LABEL.get(row.status, row.status)
+    status = _norm_mac_status(row.status)
+    tone = _MAC_STATUS_TONE.get(status, "err")
+    lbl = _STATUS_LABEL.get(status, status)
     parts = [
-        f'<td><span class="badge {css}">{_esc(lbl)}</span></td>',
-        f"<td>{_esc(row.name)}</td>",
-        f"<td>{_esc(row.line_a if row.line_a is not None else '-')}</td>",
-        f'<td class="addr">{_esc(_fmt_hex(row.addr_a))}</td>',
-        f"<td>{_esc(row.line_b if row.line_b is not None else '-')}</td>",
-        f'<td class="addr">{_esc(_fmt_hex(row.addr_b))}</td>',
-        f'<td class="{css}">{_esc(format_signed_hex_offset(row.offset))}</td>',
+        f"<td>{render_pill(lbl, tone)}</td>",
+        f"<td><code>{escape_html(row.name)}</code></td>",
+        f"<td>{escape_html(row.line_a if row.line_a is not None else '-')}</td>",
+        f'<td class="mono">{escape_html(_fmt_hex(row.addr_a))}</td>',
+        f"<td>{escape_html(row.line_b if row.line_b is not None else '-')}</td>",
+        f'<td class="mono">{escape_html(_fmt_hex(row.addr_b))}</td>',
+        f'<td class="mono">{escape_html(format_signed_hex_offset(row.offset))}</td>',
     ]
     if a2l_checked:
         if row.in_a2l is None:
@@ -658,109 +627,239 @@ def _render_mac_html_row(
             a2l_txt = f"yes ({_fmt_hex(row.a2l_addr)})"
         else:
             a2l_txt = "yes"
-        parts.append(f"<td>{_esc(a2l_txt)}</td>")
+        parts.append(f"<td>{escape_html(a2l_txt)}</td>")
     if mem_checked:
         ma = "yes" if row.in_mem_a else ("no" if row.in_mem_a is False else "-")
         mb = "yes" if row.in_mem_b else ("no" if row.in_mem_b is False else "-")
-        parts.append(f"<td>{_esc(f'{ma} / {mb}')}</td>")
-    parts.append(f"<td>{_esc(row.note or '-')}</td>")
-    return "<tr>" + "".join(parts) + "</tr>"
+        parts.append(f"<td>{escape_html(f'{ma} / {mb}')}</td>")
+    parts.append(f"<td>{escape_html(row.note or '-')}</td>")
+    return f'<tr data-status="{status}">' + "".join(parts) + "</tr>"
 
 
 def _render_mac_html(comparison: MacCompareResult, timestamp: datetime) -> str:
-    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ts_utc = format_report_utc(timestamp)
+    norm_statuses = [_norm_mac_status(r.status) for r in comparison.rows]
+    norm_counts: Dict[str, int] = {s: 0 for s in MAC_STATUS_ORDER}
+    for st in norm_statuses:
+        norm_counts[st] = norm_counts.get(st, 0) + 1
+
+    n_total = len(comparison.rows)
+    n_err = norm_counts.get(MAC_STATUS_PARSE_ERROR, 0)
+    n_moved = norm_counts.get(MAC_STATUS_MOVED, 0)
+    n_alias = norm_counts.get(MAC_STATUS_ALIAS_CHANGED, 0)
+    n_rem = norm_counts.get(MAC_STATUS_REMOVED, 0)
+    n_add = norm_counts.get(MAC_STATUS_ADDED, 0)
+    n_unch = norm_counts.get(MAC_STATUS_UNCHANGED, 0)
+    n_changed = n_total - n_unch
+
+    if n_err > 0:
+        stamp_text, stamp_tone = f"{n_err} PARSE ERRORS", "err"
+    elif n_changed > 0:
+        stamp_text, stamp_tone = f"{n_changed} DELTA ROWS", "warn"
+    else:
+        stamp_text, stamp_tone = "IDENTICAL", "ok"
+
+    toc_items: List[Tuple[str, str]] = [("summary", "Summary"), ("deltas", "Symbol Deltas")]
+    has_diffs = any(st != MAC_STATUS_UNCHANGED for st in norm_statuses)
+    if has_diffs:
+        toc_items.append(("raw-diffs", "Raw Line Differences"))
+    has_diags = bool(comparison.diagnostics or comparison.diags_a or comparison.diags_b)
+    if has_diags:
+        toc_items.append(("diagnostics", "Diagnostics"))
+
+    def _mac_card(side: str, ref) -> str:
+        path_row = (
+            f'<div class="prov-row"><span class="prov-k">Path</span>'
+            f'<span class="prov-v"><code>{escape_html(ref.path)}</code></span></div>'
+            if ref.path
+            else ""
+        )
+        return (
+            '<div class="prov-card">'
+            f'<div class="prov-card-title"><span>MAC {side}: {escape_html(ref.label)}</span></div>'
+            f"{path_row}"
+            f'<div class="prov-row"><span class="prov-k">Records</span>'
+            f'<span class="prov-v">{ref.total_records} total, {ref.valid_records} valid, {ref.diagnostic_count} diagnostics</span></div>'
+            "</div>"
+        )
+
+    prov_grid = (
+        '<div class="prov-grid">'
+        + _mac_card("A (Baseline)", comparison.mac_a)
+        + _mac_card("B (Candidate)", comparison.mac_b)
+        + "</div>"
+    )
+
     stats_rows = "".join(
-        f'<tr><td><span class="badge {_STATUS_CSS[s]}">{_esc(_STATUS_LABEL[s])}</span></td>'
-        f"<td>{comparison.counts.get(s, 0)}</td></tr>"
+        f"<tr><td>{render_pill(_STATUS_LABEL[s], _MAC_STATUS_TONE[s])}</td>"
+        f"<td>{norm_counts.get(s, 0)}</td></tr>"
         for s in MAC_STATUS_ORDER
     )
+    summary_section = (
+        '<section id="summary">'
+        "<h2>Summary Statistics</h2>"
+        + render_kpi_strip(
+            [
+                KpiCard("Total rows", str(n_total), "All tags", "neutral"),
+                KpiCard("Changed / Shifted", str(n_moved + n_alias + n_err), f"{n_moved} moved, {n_err} errors", "err" if n_err else ("accent" if n_moved + n_alias else "neutral")),
+                KpiCard("Added / Removed", str(n_add + n_rem), f"+{n_add} / -{n_rem}", "warn" if n_add + n_rem else "neutral"),
+                KpiCard("Unchanged", str(n_unch), "Matching tags", "ok" if n_unch == n_total else "neutral"),
+            ]
+        )
+        + render_stacked_bar_svg(
+            [
+                BarSegment("Parse Error", n_err, "svg-err"),
+                BarSegment("Moved", n_moved, "svg-shift"),
+                BarSegment("Alias Changed", n_alias, "svg-warn"),
+                BarSegment("Removed", n_rem, "svg-err"),
+                BarSegment("Added", n_add, "svg-ok"),
+                BarSegment("Unchanged", n_unch, "svg-muted-bar"),
+            ],
+            total_label=f"{n_total} rows",
+            aria_label="MAC diff status breakdown",
+        )
+        + '<div class="table-wrap"><table class="data">'
+        "<thead><tr><th>Classification</th><th>Count</th></tr></thead>"
+        f"<tbody>{stats_rows}"
+        f"<tr><td><strong>Total rows</strong></td><td><strong>{n_total}</strong></td></tr>"
+        "</tbody></table></div>"
+        "</section>"
+    )
+
+    extra_css = ""
     extra_headers = ""
     if comparison.a2l_checked:
         extra_headers += "<th>A2L</th>"
     if comparison.mem_checked:
         extra_headers += "<th>InMem A/B</th>"
-    detail_rows = "\n".join(
-        _render_mac_html_row(
-            r,
-            a2l_checked=comparison.a2l_checked,
-            mem_checked=comparison.mem_checked,
-        )
-        for r in comparison.rows
-    )
 
-    diff_blocks: List[str] = []
-    for row in comparison.rows:
-        if row.status == MAC_STATUS_UNCHANGED:
+    if not comparison.rows:
+        deltas_body = "<p>No MAC rows compared.</p>"
+    else:
+        detail_rows = "\n".join(
+            _render_mac_html_row(
+                r,
+                a2l_checked=comparison.a2l_checked,
+                mem_checked=comparison.mem_checked,
+            )
+            for r in comparison.rows
+        )
+        table_html = (
+            '<div class="table-wrap"><table class="data">'
+            f"<thead><tr><th>Status</th><th>Tag</th><th>Line A</th><th>Addr A</th>"
+            f"<th>Line B</th><th>Addr B</th><th>Offset</th>{extra_headers}<th>Note</th></tr></thead>"
+            f"<tbody>\n{detail_rows}\n</tbody>"
+            "</table></div>"
+        )
+        extra_css, deltas_body = render_status_filter(
+            group_id="mac-rows",
+            options=[
+                FilterOption("all", "All", n_total, True, ()),
+                FilterOption(
+                    "changed",
+                    "Changed",
+                    n_changed,
+                    False,
+                    (
+                        MAC_STATUS_PARSE_ERROR,
+                        MAC_STATUS_MOVED,
+                        MAC_STATUS_ALIAS_CHANGED,
+                        MAC_STATUS_REMOVED,
+                        MAC_STATUS_ADDED,
+                    ),
+                ),
+                FilterOption("parse_error", "Parse Error", n_err, False, (MAC_STATUS_PARSE_ERROR,)),
+                FilterOption("moved", "Moved", n_moved, False, (MAC_STATUS_MOVED,)),
+                FilterOption("alias_changed", "Alias Changed", n_alias, False, (MAC_STATUS_ALIAS_CHANGED,)),
+                FilterOption("removed", "Removed", n_rem, False, (MAC_STATUS_REMOVED,)),
+                FilterOption("added", "Added", n_add, False, (MAC_STATUS_ADDED,)),
+                FilterOption("unchanged", "Unchanged", n_unch, False, (MAC_STATUS_UNCHANGED,)),
+            ],
+            items_html=table_html,
+            label="Filter",
+        )
+    deltas_section = f'<section id="deltas"><h2>Detailed Symbol Deltas</h2>{deltas_body}</section>'
+
+    diff_cards: List[str] = []
+    for row, st in zip(comparison.rows, norm_statuses):
+        if st == MAC_STATUS_UNCHANGED:
             continue
         body_lines: List[str] = []
         if row.raw_a:
+            la = row.line_a if row.line_a is not None else "?"
             body_lines.append(
-                f'<span class="diff-del">- L{_esc(row.line_a or "?")}: {_esc(row.raw_a)}</span>'
+                f'<span class="byte-del">- L{escape_html(la)}: {escape_html(row.raw_a)}</span>'
             )
         if row.raw_b:
+            lb = row.line_b if row.line_b is not None else "?"
             body_lines.append(
-                f'<span class="diff-add">+ L{_esc(row.line_b or "?")}: {_esc(row.raw_b)}</span>'
+                f'<span class="byte-add">+ L{escape_html(lb)}: {escape_html(row.raw_b)}</span>'
             )
-        diff_blocks.append(
-            f"<div><strong>{_esc(row.name)}</strong> "
-            f'<span class="label">({_esc(_STATUS_LABEL.get(row.status, row.status))})</span>'
-            f'<div class="diff-block">{"<br>".join(body_lines)}</div></div>'
+        card_body = (
+            "<pre>" + "\n".join(body_lines) + "</pre>"
+            if body_lines
+            else "<p>No raw source lines recorded.</p>"
+        )
+        summary_html = (
+            f"<span><code>{escape_html(row.name)}</code></span>"
+            + render_pill(_STATUS_LABEL.get(st, st), _MAC_STATUS_TONE.get(st, "err"))
+        )
+        diff_cards.append(
+            render_details_card(
+                summary_html=summary_html,
+                body_html=card_body,
+                tone=_MAC_STATUS_TONE.get(st, "err"),
+                open_by_default=True,
+                status_attr=st,
+            )
         )
     diff_section = (
-        f"<h2>Raw Source Line Differences</h2>\n{''.join(diff_blocks)}"
-        if diff_blocks
+        f'<section id="raw-diffs"><h2>Raw Source Line Differences</h2>{"".join(diff_cards)}</section>'
+        if diff_cards
         else ""
     )
 
     diag_items: List[str] = []
     for note in comparison.diagnostics:
-        diag_items.append(f"<li>{_esc(note)}</li>")
+        diag_items.append(f"<li>{escape_html(note)}</li>")
     for diag in comparison.diags_a:
-        diag_items.append(f"<li><strong>MAC A:</strong> {_esc(diag)}</li>")
+        diag_items.append(f"<li><strong>MAC A:</strong> {escape_html(diag)}</li>")
     for diag in comparison.diags_b:
-        diag_items.append(f"<li><strong>MAC B:</strong> {_esc(diag)}</li>")
+        diag_items.append(f"<li><strong>MAC B:</strong> {escape_html(diag)}</li>")
     diag_section = (
-        f'<h2>Diagnostics &amp; Notes</h2><ul class="diag-list">{"".join(diag_items)}</ul>'
+        '<section id="diagnostics"><h2>Diagnostics &amp; Notes</h2>'
+        + render_callout("Diagnostics", f"<ul>{''.join(diag_items)}</ul>", tone="warn")
+        + "</section>"
         if diag_items
         else ""
     )
 
-    return (
-        "<!DOCTYPE html>\n"
-        '<html lang="en">\n'
-        "<head>\n"
-        '  <meta charset="utf-8">\n'
-        "  <title>MAC Address-Map Comparison Report</title>\n"
-        f"  <style>\n{_HTML_CSS}\n  </style>\n"
-        "</head>\n"
-        "<body>\n"
-        "  <h1>MAC Address-Map Comparison Report</h1>\n"
-        '  <div class="meta">\n'
-        f'    <p><span class="label">Generated (UTC):</span> {_esc(ts_iso)} &nbsp;|&nbsp; '
-        f'<span class="label">Tool:</span> s19_app {_esc(__version__)}</p>\n'
-        f'    <p><span class="label">MAC A (Baseline):</span> <strong>{_esc(comparison.mac_a.label)}</strong> '
-        f"({comparison.mac_a.total_records} records, {comparison.mac_a.valid_records} valid, "
-        f"{comparison.mac_a.diagnostic_count} diagnostics)</p>\n"
-        f'    <p><span class="label">MAC B (Candidate):</span> <strong>{_esc(comparison.mac_b.label)}</strong> '
-        f"({comparison.mac_b.total_records} records, {comparison.mac_b.valid_records} valid, "
-        f"{comparison.mac_b.diagnostic_count} diagnostics)</p>\n"
-        f'    <p><span class="label">Cross-check:</span> A2L={"yes" if comparison.a2l_checked else "no"}, '
-        f'Memory ranges={"yes" if comparison.mem_checked else "no"}</p>\n'
-        "  </div>\n"
-        "  <h2>Summary Statistics</h2>\n"
-        "  <table>\n"
-        "    <thead><tr><th>Classification</th><th>Count</th></tr></thead>\n"
-        f"    <tbody>{stats_rows}<tr><td><strong>Total rows</strong></td><td><strong>{len(comparison.rows)}</strong></td></tr></tbody>\n"
-        "  </table>\n"
-        "  <h2>Detailed Symbol Deltas</h2>\n"
-        "  <table>\n"
-        f"    <thead><tr><th>Status</th><th>Tag</th><th>Line A</th><th>Addr A</th><th>Line B</th><th>Addr B</th><th>Offset</th>{extra_headers}<th>Note</th></tr></thead>\n"
-        f"    <tbody>\n{detail_rows}\n    </tbody>\n"
-        "  </table>\n"
-        f"  {diff_section}\n"
-        f"  {diag_section}\n"
-        "</body>\n"
-        "</html>\n"
+    body_parts = [
+        render_report_header(
+            eyebrow="MAC Address-Map Comparison",
+            title="MAC Address-Map Comparison Report",
+            meta_items=[
+                ("Generated (UTC)", ts_utc),
+                ("Cross-check", f"A2L={'yes' if comparison.a2l_checked else 'no'}, Memory={'yes' if comparison.mem_checked else 'no'}"),
+            ],
+            stamp_text=stamp_text,
+            stamp_tone=stamp_tone,
+        ),
+        render_toc(toc_items),
+        prov_grid,
+        summary_section,
+        deltas_section,
+    ]
+    if diff_section:
+        body_parts.append(diff_section)
+    if diag_section:
+        body_parts.append(diag_section)
+    body_parts.append(render_footer([f"Tool version: {__version__}", ts_utc]))
+
+    return render_html_document(
+        title="MAC Address-Map Comparison Report",
+        body_html="\n".join(body_parts),
+        extra_css=extra_css,
     )
 
 
@@ -905,7 +1004,7 @@ def _format_a2l_changed_fields_md(
 
 def _render_a2l_markdown(comparison: A2lCompareResult, timestamp: datetime) -> str:
     """Render a complete Mode-A escaped Markdown A2L comparison report."""
-    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ts_utc = format_report_utc(timestamp)
     addr_span = (
         f"{_fmt_hex(comparison.addr_min)} .. {_fmt_hex(comparison.addr_max)}"
         if comparison.addr_min is not None and comparison.addr_max is not None
@@ -914,7 +1013,7 @@ def _render_a2l_markdown(comparison: A2lCompareResult, timestamp: datetime) -> s
     lines: List[str] = [
         "# A2L Comparison Report",
         "",
-        f"- **Generated (UTC):** {ts_iso}",
+        f"- **Generated (UTC):** {ts_utc}",
         f"- **Tool version:** {__version__}",
         f"- **A2L A (Baseline):** {md_safe(comparison.a2l_a.label, limit=_MD_CELL_LIMIT)} "
         f"({comparison.a2l_a.total_symbols} symbols, {comparison.a2l_a.parse_errors} parse errors)",
@@ -978,7 +1077,7 @@ def _render_a2l_markdown(comparison: A2lCompareResult, timestamp: datetime) -> s
             ]
             lines.append("| " + " | ".join(blk_cells) + " |")
     else:
-        lines.append("No supporting block differences detected.")
+        lines.append("No supporting block differences.")
     lines.append("")
 
     if comparison.errors_a or comparison.errors_b:
@@ -995,137 +1094,238 @@ def _render_a2l_markdown(comparison: A2lCompareResult, timestamp: datetime) -> s
 
 def _render_a2l_html_row(row: A2lCompareRow) -> str:
     """Render one HTML ``<tr>`` for an :class:`A2lCompareRow` with full escaping."""
-    css = _A2L_RISK_CSS.get(row.risk_tier, "st-same")
-    lbl = _A2L_RISK_LABEL.get(row.risk_tier, row.risk_tier)
+    tier = _norm_a2l_risk(row.risk_tier)
+    tone = _A2L_RISK_TONE.get(tier, "err")
+    lbl = _A2L_RISK_LABEL.get(tier, tier)
     if row.changed_fields:
         changed_html = "<br>".join(
-            f"<strong>{_esc(field_name)}</strong>: "
-            f"{_esc(val_a or '(empty)')} &rarr; {_esc(val_b or '(empty)')}"
+            f"<strong>{escape_html(field_name)}</strong>: "
+            f"{escape_html(val_a or '(empty)')} &rarr; {escape_html(val_b or '(empty)')}"
             for field_name, val_a, val_b in row.changed_fields
         )
     else:
         changed_html = "-"
     parts = [
-        f'<td><span class="badge {css}">{_esc(lbl)}</span></td>',
-        f"<td>{_esc(row.kind)}</td>",
-        f"<td>{_esc(row.name)}</td>",
-        f'<td class="addr">{_esc(_fmt_hex(row.addr_a))}</td>',
-        f'<td class="addr">{_esc(_fmt_hex(row.addr_b))}</td>',
-        f'<td class="{css}">{_esc(format_signed_hex_offset(row.addr_offset))}</td>',
+        f"<td>{render_pill(lbl, tone)}</td>",
+        f"<td>{escape_html(row.kind)}</td>",
+        f"<td><code>{escape_html(row.name)}</code></td>",
+        f'<td class="mono">{escape_html(_fmt_hex(row.addr_a))}</td>',
+        f'<td class="mono">{escape_html(_fmt_hex(row.addr_b))}</td>',
+        f'<td class="mono">{escape_html(format_signed_hex_offset(row.addr_offset))}</td>',
         f"<td>{changed_html}</td>",
-        f"<td>{_esc(row.note or '-')}</td>",
+        f"<td>{escape_html(row.note or '-')}</td>",
     ]
-    return "<tr>" + "".join(parts) + "</tr>"
+    return f'<tr data-status="{tier}">' + "".join(parts) + "</tr>"
 
 
 def _render_a2l_html_block_row(blk: A2lBlockDiffRow) -> str:
     """Render one HTML ``<tr>`` for an :class:`A2lBlockDiffRow` with full escaping."""
-    css = _BLOCK_STATUS_CSS.get(blk.status, "st-same")
+    tone = _BLOCK_STATUS_TONE.get(blk.status, "neutral")
     return (
         "<tr>"
-        f"<td>{_esc(blk.block_type)}</td>"
-        f"<td>{_esc(blk.name)}</td>"
-        f'<td><span class="badge {css}">{_esc(blk.status)}</span></td>'
-        f"<td>{_esc(blk.summary_a or '-')}</td>"
-        f"<td>{_esc(blk.summary_b or '-')}</td>"
+        f"<td>{escape_html(blk.block_type)}</td>"
+        f"<td><code>{escape_html(blk.name)}</code></td>"
+        f"<td>{render_pill(blk.status, tone)}</td>"
+        f"<td>{escape_html(blk.summary_a or '-')}</td>"
+        f"<td>{escape_html(blk.summary_b or '-')}</td>"
         "</tr>"
     )
 
 
 def _render_a2l_html(comparison: A2lCompareResult, timestamp: datetime) -> str:
     """Render a complete self-contained Calm Dark HTML A2L comparison report."""
-    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ts_utc = format_report_utc(timestamp)
     addr_span = (
         f"{_fmt_hex(comparison.addr_min)} .. {_fmt_hex(comparison.addr_max)}"
         if comparison.addr_min is not None and comparison.addr_max is not None
         else "-"
     )
+    norm_tiers = [_norm_a2l_risk(r.risk_tier) for r in comparison.rows]
+    norm_counts: Dict[str, int] = {t: 0 for t in A2L_RISK_ORDER}
+    for t in norm_tiers:
+        norm_counts[t] = norm_counts.get(t, 0) + 1
+
+    n_total = len(comparison.rows)
+    n_brk = norm_counts.get(A2L_RISK_BREAKING, 0)
+    n_rem = norm_counts.get(A2L_RISK_REMOVED, 0)
+    n_addr = norm_counts.get(A2L_RISK_ADDRESS, 0)
+    n_lim = norm_counts.get(A2L_RISK_LIMITS, 0)
+    n_meta = norm_counts.get(A2L_RISK_META, 0)
+    n_add = norm_counts.get(A2L_RISK_ADDED, 0)
+    n_unch = norm_counts.get(A2L_RISK_UNCHANGED, 0)
+    n_action = n_brk + n_rem + n_addr + n_lim
+
+    if n_brk > 0:
+        stamp_text, stamp_tone = f"{n_brk} BREAKING", "err"
+    elif n_action > 0 or n_add + n_meta > 0:
+        stamp_text, stamp_tone = f"{n_total - n_unch} DELTA SYMBOLS", "warn"
+    else:
+        stamp_text, stamp_tone = "NO BREAKING CHANGES", "ok"
+
+    toc_items: List[Tuple[str, str]] = [
+        ("summary", "Summary"),
+        ("deltas", "Symbol Deltas"),
+        ("blocks", "Supporting Blocks"),
+    ]
+    has_diags = bool(comparison.diagnostics or comparison.errors_a or comparison.errors_b)
+    if has_diags:
+        toc_items.append(("diagnostics", "Diagnostics"))
+
+    def _a2l_card(side: str, ref) -> str:
+        path_row = (
+            f'<div class="prov-row"><span class="prov-k">Path</span>'
+            f'<span class="prov-v"><code>{escape_html(ref.path)}</code></span></div>'
+            if ref.path
+            else ""
+        )
+        return (
+            '<div class="prov-card">'
+            f'<div class="prov-card-title"><span>A2L {side}: {escape_html(ref.label)}</span></div>'
+            f"{path_row}"
+            f'<div class="prov-row"><span class="prov-k">Symbols</span>'
+            f'<span class="prov-v">{ref.total_symbols} symbols, {ref.parse_errors} parse errors</span></div>'
+            "</div>"
+        )
+
+    prov_grid = (
+        '<div class="prov-grid">'
+        + _a2l_card("A (Baseline)", comparison.a2l_a)
+        + _a2l_card("B (Candidate)", comparison.a2l_b)
+        + "</div>"
+    )
+
     stats_rows = "".join(
-        f'<tr><td><span class="badge {_A2L_RISK_CSS[t]}">{_esc(_A2L_RISK_LABEL[t])}</span></td>'
-        f"<td>{comparison.counts.get(t, 0)}</td></tr>"
+        f"<tr><td>{render_pill(_A2L_RISK_LABEL[t], _A2L_RISK_TONE[t])}</td>"
+        f"<td>{norm_counts.get(t, 0)}</td></tr>"
         for t in A2L_RISK_ORDER
     )
-    detail_rows = "\n".join(_render_a2l_html_row(row) for row in comparison.rows)
+    summary_section = (
+        '<section id="summary">'
+        "<h2>Summary Statistics</h2>"
+        + render_kpi_strip(
+            [
+                KpiCard("Breaking", str(n_brk), f"{n_rem} removed", "err" if (n_brk + n_rem) else "neutral"),
+                KpiCard("Address / Limits", str(n_addr + n_lim), f"{n_addr} addr, {n_lim} limits", "warn" if (n_addr + n_lim) else "neutral"),
+                KpiCard("Added / Meta", str(n_add + n_meta), f"+{n_add} added, {n_meta} meta", "info" if (n_add + n_meta) else "neutral"),
+                KpiCard("Total symbols", str(n_total), f"{len(comparison.block_diffs)} block diffs", "ok" if n_unch == n_total else "accent"),
+            ]
+        )
+        + render_stacked_bar_svg(
+            [
+                BarSegment("Breaking", n_brk, "svg-err"),
+                BarSegment("Removed", n_rem, "svg-err"),
+                BarSegment("Address", n_addr, "svg-shift"),
+                BarSegment("Limits", n_lim, "svg-warn"),
+                BarSegment("Meta", n_meta, "svg-info"),
+                BarSegment("Added", n_add, "svg-ok"),
+                BarSegment("Unchanged", n_unch, "svg-muted-bar"),
+            ],
+            total_label=f"{n_total} symbols",
+            aria_label="A2L risk tier breakdown",
+        )
+        + '<div class="table-wrap"><table class="data">'
+        "<thead><tr><th>Risk Tier</th><th>Count</th></tr></thead>"
+        f"<tbody>{stats_rows}"
+        f"<tr><td><strong>Total symbols</strong></td><td><strong>{n_total}</strong></td></tr>"
+        f"<tr><td><strong>Supporting block diffs</strong></td><td><strong>{len(comparison.block_diffs)}</strong></td></tr>"
+        "</tbody></table></div>"
+        "</section>"
+    )
+
+    extra_css = ""
+    if not comparison.rows:
+        deltas_body = "<p>No A2L symbols compared.</p>"
+    else:
+        detail_rows = "\n".join(_render_a2l_html_row(row) for row in comparison.rows)
+        table_html = (
+            '<div class="table-wrap"><table class="data">'
+            "<thead><tr><th>Risk</th><th>Kind</th><th>Symbol</th><th>Addr A</th>"
+            "<th>Addr B</th><th>Offset</th><th>Changed Fields</th><th>Note</th></tr></thead>"
+            f"<tbody>\n{detail_rows}\n</tbody>"
+            "</table></div>"
+        )
+        extra_css, deltas_body = render_status_filter(
+            group_id="a2l-rows",
+            options=[
+                FilterOption("all", "All", n_total, True, ()),
+                FilterOption(
+                    "action",
+                    "Action Needed",
+                    n_action,
+                    False,
+                    (A2L_RISK_BREAKING, A2L_RISK_REMOVED, A2L_RISK_ADDRESS, A2L_RISK_LIMITS),
+                ),
+                FilterOption("breaking", "Breaking", n_brk, False, (A2L_RISK_BREAKING,)),
+                FilterOption("removed", "Removed", n_rem, False, (A2L_RISK_REMOVED,)),
+                FilterOption("address", "Address", n_addr, False, (A2L_RISK_ADDRESS,)),
+                FilterOption("limits", "Limits", n_lim, False, (A2L_RISK_LIMITS,)),
+                FilterOption("meta", "Meta", n_meta, False, (A2L_RISK_META,)),
+                FilterOption("added", "Added", n_add, False, (A2L_RISK_ADDED,)),
+                FilterOption("unchanged", "Unchanged", n_unch, False, (A2L_RISK_UNCHANGED,)),
+            ],
+            items_html=table_html,
+            label="Filter",
+        )
+    deltas_section = f'<section id="deltas"><h2>Detailed Symbol Deltas</h2>{deltas_body}</section>'
 
     if comparison.block_diffs:
         block_rows = "\n".join(
             _render_a2l_html_block_row(blk) for blk in comparison.block_diffs
         )
         block_section = (
-            "  <h2>Supporting Block Differences</h2>\n"
-            "  <table>\n"
-            "    <thead><tr><th>Block Type</th><th>Name</th><th>Status</th>"
-            "<th>Side A</th><th>Side B</th></tr></thead>\n"
-            f"    <tbody>\n{block_rows}\n    </tbody>\n"
-            "  </table>\n"
+            '<section id="blocks"><h2>Supporting Block Differences</h2>'
+            '<div class="table-wrap"><table class="data">'
+            "<thead><tr><th>Block Type</th><th>Name</th><th>Status</th>"
+            "<th>Side A</th><th>Side B</th></tr></thead>"
+            f"<tbody>\n{block_rows}\n</tbody>"
+            "</table></div></section>"
         )
     else:
         block_section = (
-            "  <h2>Supporting Block Differences</h2>\n"
-            '  <p class="label">No supporting block differences detected.</p>\n'
+            '<section id="blocks"><h2>Supporting Block Differences</h2>'
+            "<p>No supporting block differences.</p></section>"
         )
 
     diag_items: List[str] = []
     for note in comparison.diagnostics:
-        diag_items.append(f"<li>{_esc(note)}</li>")
+        diag_items.append(f"<li>{escape_html(note)}</li>")
     for err in comparison.errors_a:
-        diag_items.append(f"<li><strong>A2L A:</strong> {_esc(err)}</li>")
+        diag_items.append(f"<li><strong>A2L A:</strong> {escape_html(err)}</li>")
     for err in comparison.errors_b:
-        diag_items.append(f"<li><strong>A2L B:</strong> {_esc(err)}</li>")
+        diag_items.append(f"<li><strong>A2L B:</strong> {escape_html(err)}</li>")
     diag_section = (
-        f'  <h2>Diagnostics &amp; Parser Errors</h2><ul class="diag-list">{"".join(diag_items)}</ul>\n'
+        '<section id="diagnostics"><h2>Diagnostics &amp; Parser Errors</h2>'
+        + render_callout("Diagnostics", f"<ul>{''.join(diag_items)}</ul>", tone="warn")
+        + "</section>"
         if diag_items
         else ""
     )
 
-    path_lines: List[str] = []
-    if comparison.a2l_a.path:
-        path_lines.append(
-            f'    <p><span class="label">Path A:</span> {_esc(comparison.a2l_a.path)}</p>\n'
-        )
-    if comparison.a2l_b.path:
-        path_lines.append(
-            f'    <p><span class="label">Path B:</span> {_esc(comparison.a2l_b.path)}</p>\n'
-        )
+    body_parts = [
+        render_report_header(
+            eyebrow="A2L Calibration Definition Diff",
+            title="A2L Comparison Report",
+            meta_items=[
+                ("Generated (UTC)", ts_utc),
+                ("Address range", addr_span),
+            ],
+            stamp_text=stamp_text,
+            stamp_tone=stamp_tone,
+        ),
+        render_toc(toc_items),
+        prov_grid,
+        summary_section,
+        deltas_section,
+        block_section,
+    ]
+    if diag_section:
+        body_parts.append(diag_section)
+    body_parts.append(render_footer([f"Tool version: {__version__}", ts_utc]))
 
-    return (
-        "<!DOCTYPE html>\n"
-        '<html lang="en">\n'
-        "<head>\n"
-        '  <meta charset="utf-8">\n'
-        "  <title>A2L Comparison Report</title>\n"
-        f"  <style>\n{_HTML_CSS}\n  </style>\n"
-        "</head>\n"
-        "<body>\n"
-        "  <h1>A2L Comparison Report</h1>\n"
-        '  <div class="meta">\n'
-        f'    <p><span class="label">Generated (UTC):</span> {_esc(ts_iso)} &nbsp;|&nbsp; '
-        f'<span class="label">Tool:</span> s19_app {_esc(__version__)}</p>\n'
-        f'    <p><span class="label">A2L A (Baseline):</span> <strong>{_esc(comparison.a2l_a.label)}</strong> '
-        f"({comparison.a2l_a.total_symbols} symbols, {comparison.a2l_a.parse_errors} parse errors)</p>\n"
-        f'    <p><span class="label">A2L B (Candidate):</span> <strong>{_esc(comparison.a2l_b.label)}</strong> '
-        f"({comparison.a2l_b.total_symbols} symbols, {comparison.a2l_b.parse_errors} parse errors)</p>\n"
-        f"{''.join(path_lines)}"
-        f'    <p><span class="label">Address range:</span> <span class="addr">{_esc(addr_span)}</span></p>\n'
-        "  </div>\n"
-        "  <h2>Summary Statistics</h2>\n"
-        "  <table>\n"
-        "    <thead><tr><th>Risk Tier</th><th>Count</th></tr></thead>\n"
-        f"    <tbody>{stats_rows}"
-        f"<tr><td><strong>Total symbols</strong></td><td><strong>{len(comparison.rows)}</strong></td></tr>"
-        f"<tr><td><strong>Supporting block diffs</strong></td><td><strong>{len(comparison.block_diffs)}</strong></td></tr>"
-        "</tbody>\n"
-        "  </table>\n"
-        "  <h2>Detailed Symbol Deltas</h2>\n"
-        "  <table>\n"
-        "    <thead><tr><th>Risk</th><th>Kind</th><th>Symbol</th><th>Addr A</th>"
-        "<th>Addr B</th><th>Offset</th><th>Changed Fields</th><th>Note</th></tr></thead>\n"
-        f"    <tbody>\n{detail_rows}\n    </tbody>\n"
-        "  </table>\n"
-        f"{block_section}"
-        f"{diag_section}"
-        "</body>\n"
-        "</html>\n"
+    return render_html_document(
+        title="A2L Comparison Report",
+        body_html="\n".join(body_parts),
+        extra_css=extra_css,
     )
 
 
@@ -1333,12 +1533,12 @@ def _render_cdfx_markdown(plan: CdfxImportPlan, timestamp: datetime) -> str:
         Used by:
             - generate_cdfx_import_report
     """
-    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ts_utc = format_report_utc(timestamp)
     origin = plan.origin
     lines: List[str] = [
         "# CDFX Calibration Import Report",
         "",
-        f"- **Generated (UTC):** {ts_iso}",
+        f"- **Generated (UTC):** {ts_utc}",
         f"- **Tool version:** {__version__}",
         f"- **CDFX Source:** {_md_safe_or_dash(plan.source_label)}",
     ]
@@ -1354,7 +1554,7 @@ def _render_cdfx_markdown(plan: CdfxImportPlan, timestamp: datetime) -> str:
     )
     if origin.traversal_flagged:
         lines.append(
-            "- **Origin Path Safety:** parent-directory traversal segments were neutralized"
+            "- **Origin Path Safety:** Tool neutralized parent-directory traversal segments in origin path."
         )
     lines.append("")
 
@@ -1461,186 +1661,420 @@ def _render_cdfx_markdown(plan: CdfxImportPlan, timestamp: datetime) -> str:
     return "\n".join(lines)
 
 
-def _render_cdfx_html_row(item: CdfxImportItem) -> str:
-    """Render one HTML ``<tr>`` for a :class:`CdfxImportItem` with full ``_esc`` escaping."""
-    css = _CDFX_STATUS_CSS.get(item.status, "st-same")
-    lbl = _CDFX_STATUS_LABEL.get(item.status, item.status)
-    units_html = f"{_esc(item.cdfx_unit or '-')} / {_esc(item.a2l_unit or '-')}"
-    flags_html = ", ".join(_esc(f) for f in item.flags) if item.flags else "-"
-    note_parts: List[str] = []
-    if item.block_reason:
-        note_parts.append(_esc(item.block_reason))
+def _render_cdfx_limit_gauge(
+    item: CdfxImportItem,
+    a2l_limits: Optional[Tuple[Optional[float], Optional[float]]] = None,
+) -> str:
+    """Render escaped value text plus gated SVG limit gauge or one-sided soft-limit pill."""
+    val_html = f"<code>{escape_html(item.values_preview or '-')}</code>"
+    if (item.category or "").strip().upper() not in _CDFX_SCALAR_CATEGORIES:
+        return val_html
+    if len(item.values_raw) != 1:
+        return val_html
+    val = _parse_finite_float(item.values_raw[0])
+    if val is None:
+        return val_html
+
+    lo: Optional[float] = None
+    hi: Optional[float] = None
+    if a2l_limits is not None:
+        cand_lo, cand_hi = a2l_limits
+        lo = _parse_finite_float(cand_lo) if cand_lo is not None else None
+        hi = _parse_finite_float(cand_hi) if cand_hi is not None else None
+        if lo is not None and hi is not None and hi > lo:
+            gauge = render_limit_gauge_svg(
+                lo=lo,
+                hi=hi,
+                val_a=None,
+                val_b=val,
+                unit=item.a2l_unit or item.cdfx_unit,
+                symbol=item.short_name,
+            )
+            return f"<div>{val_html}</div><div>{gauge}</div>"
+        return val_html
+
     for warning in item.warnings:
-        note_parts.append(_esc(warning))
+        if lo is None:
+            m_lo = _CDFX_LOW_WARN_RE.search(warning)
+            if m_lo:
+                lo = _parse_finite_float(m_lo.group(1))
+        if hi is None:
+            m_hi = _CDFX_HIGH_WARN_RE.search(warning)
+            if m_hi:
+                hi = _parse_finite_float(m_hi.group(1))
+
+    if lo is not None and hi is not None and hi > lo:
+        gauge = render_limit_gauge_svg(
+            lo=lo,
+            hi=hi,
+            val_a=None,
+            val_b=val,
+            unit=item.a2l_unit or item.cdfx_unit,
+            symbol=item.short_name,
+        )
+        return f"<div>{val_html}</div><div>{gauge}</div>"
+    if (lo is None) != (hi is None):
+        if lo is not None and val < lo:
+            return f"{val_html} {render_pill(f'Below min {lo:g}', 'warn')}"
+        if hi is not None and val > hi:
+            return f"{val_html} {render_pill(f'Above max {hi:g}', 'warn')}"
+    return val_html
+
+
+def _render_cdfx_map_heatmap(item: CdfxImportItem) -> str:
+    """Render a diverging 2D map heatmap for finite numeric MAP items (capped at 64x64)."""
+    if (item.category or "").strip().upper() != "MAP":
+        return ""
+    if item.axis_x is None or item.axis_y is None:
+        return ""
+    nx = len(item.axis_x.points)
+    ny = len(item.axis_y.points)
+    if not (1 <= nx <= _CDFX_MAX_HEATMAP_AXIS and 1 <= ny <= _CDFX_MAX_HEATMAP_AXIS):
+        return ""
+    if nx * ny != len(item.values_raw):
+        return ""
+    flat: List[float] = []
+    for raw in item.values_raw:
+        parsed = _parse_finite_float(raw)
+        if parsed is None:
+            return ""
+        flat.append(parsed)
+    n_cells = len(flat)
+    center = sum(v / n_cells for v in flat)
+    if not math.isfinite(center):
+        return ""
+    grid: List[List[Optional[float]]] = []
+    deltas: List[List[Optional[float]]] = []
+    for yi in range(ny):
+        row_vals = flat[yi * nx : (yi + 1) * nx]
+        grid.append([v for v in row_vals])
+        deltas.append([v - center for v in row_vals])
+    return render_diverging_heatmap(
+        title=item.short_name or "MAP",
+        subtitle=f"{ny}x{nx} map · Δ vs mean {center:.6g}",
+        x_headers=item.axis_x.points,
+        y_headers=item.axis_y.points,
+        values=grid,
+        deltas=deltas,
+        unit=item.a2l_unit or item.cdfx_unit,
+    )
+
+
+def _render_cdfx_html_row(
+    item: CdfxImportItem,
+    a2l_limits: Optional[Tuple[Optional[float], Optional[float]]] = None,
+) -> str:
+    """Render one compact 7-column HTML ``<tr>`` for a :class:`CdfxImportItem`."""
+    status = _norm_cdfx_status(item.status)
+    tone = _CDFX_STATUS_TONE.get(status, "err")
+    lbl = _CDFX_STATUS_LABEL.get(status, status)
+    addr_txt = _fmt_hex(item.address)
+    len_txt = f"{item.byte_length} B" if item.byte_length is not None else "-"
+    addr_len_html = f"<code>{escape_html(addr_txt)}</code><br><span class=\"muted\">{escape_html(len_txt)}</span>"
+    units_html = f"{escape_html(item.cdfx_unit or '-')} / {escape_html(item.a2l_unit or '-')}"
+    note_parts: List[str] = []
+    if item.flags:
+        note_parts.append(f"Flags: {escape_html(', '.join(item.flags))}")
+    if item.block_reason:
+        note_parts.append(escape_html(item.block_reason))
+    for warning in item.warnings:
+        note_parts.append(escape_html(warning))
     notes_html = "<br>".join(note_parts) if note_parts else "-"
-    length_txt = str(item.byte_length) if item.byte_length is not None else "-"
     parts = [
-        f'<td><span class="badge {css}">{_esc(lbl)}</span></td>',
-        f"<td>{_esc(item.category or '-')}</td>",
-        f"<td>{_esc(item.short_name or '-')}</td>",
-        f"<td>{_esc(item.long_name or '-')}</td>",
-        f"<td>{_esc(item.feature_ref or '-')}</td>",
-        f"<td>{_esc(item.variant_id or '-')}</td>",
-        f'<td class="addr">{_esc(_fmt_hex(item.address))}</td>',
-        f"<td>{_esc(length_txt)}</td>",
+        f"<td>{render_pill(lbl, tone)}</td>",
+        f"<td><code>{escape_html(item.short_name or '-')}</code></td>",
+        f"<td>{escape_html(item.category or '-')}</td>",
+        f'<td class="mono">{addr_len_html}</td>',
+        f"<td>{_render_cdfx_limit_gauge(item, a2l_limits)}</td>",
         f"<td>{units_html}</td>",
-        f"<td>{_esc(item.values_preview or '-')}</td>",
-        f"<td>{flags_html}</td>",
         f"<td>{notes_html}</td>",
     ]
-    return "<tr>" + "".join(parts) + "</tr>"
+    return f'<tr data-status="{status}">' + "".join(parts) + "</tr>"
 
 
 def _render_cdfx_html_detail(item: CdfxImportItem) -> str:
-    """Render one HTML detail card for an item's full encoded hex, axes, and history."""
-    css = _CDFX_STATUS_CSS.get(item.status, "st-same")
-    lbl = _CDFX_STATUS_LABEL.get(item.status, item.status)
-    body: List[str] = [
-        f'<div><strong>{_esc(item.short_name or "-")}</strong> '
-        f'<span class="badge {css}">{_esc(lbl)}</span> '
-        f'<span class="label">({_esc(item.category or "-")}, '
-        f'addr {_esc(_fmt_hex(item.address))}, line {_esc(item.line_no)})</span>'
-    ]
-    if item.encoded_bytes:
-        full_hex = _format_encoded_hex(item.encoded_bytes)
-        body.append(
-            f'<div class="diff-block">Encoded ({len(item.encoded_bytes)} B): {_esc(full_hex)}</div>'
-        )
+    """Render one native ``<details>`` card for full encoded hex, axes, heatmap, and history."""
+    status = _norm_cdfx_status(item.status)
+    tone = _CDFX_STATUS_TONE.get(status, "err")
+    lbl = _CDFX_STATUS_LABEL.get(status, status)
+    summary_html = (
+        f"<span><code>{escape_html(item.short_name or '-')}</code> "
+        f'<span class="muted">({escape_html(item.category or "-")}, '
+        f"addr {escape_html(_fmt_hex(item.address))}, line {escape_html(item.line_no)})</span></span>"
+        + render_pill(lbl, tone)
+    )
+    body_parts: List[str] = []
     meta_bits: List[str] = []
+    if item.long_name:
+        meta_bits.append(f"<li><strong>Long name:</strong> {escape_html(item.long_name)}</li>")
+    if item.feature_ref:
+        meta_bits.append(f"<li><strong>Feature:</strong> {escape_html(item.feature_ref)}</li>")
+    if item.variant_id:
+        meta_bits.append(f"<li><strong>Variant:</strong> {escape_html(item.variant_id)}</li>")
     if item.axis_x is not None:
         pts = ", ".join(item.axis_x.points) if item.axis_x.points else "-"
         meta_bits.append(
-            f"<li><strong>Axis X:</strong> {_esc(item.axis_x.category or '-')} "
-            f"(unit: {_esc(item.axis_x.unit or '-')}, ref: {_esc(item.axis_x.instance_ref or '-')}, "
-            f"points: {_esc(pts)})</li>"
+            f"<li><strong>Axis X:</strong> {escape_html(item.axis_x.category or '-')} "
+            f"(unit: {escape_html(item.axis_x.unit or '-')}, ref: {escape_html(item.axis_x.instance_ref or '-')}, "
+            f"points: {escape_html(pts)})</li>"
         )
     if item.axis_y is not None:
         pts = ", ".join(item.axis_y.points) if item.axis_y.points else "-"
         meta_bits.append(
-            f"<li><strong>Axis Y:</strong> {_esc(item.axis_y.category or '-')} "
-            f"(unit: {_esc(item.axis_y.unit or '-')}, ref: {_esc(item.axis_y.instance_ref or '-')}, "
-            f"points: {_esc(pts)})</li>"
+            f"<li><strong>Axis Y:</strong> {escape_html(item.axis_y.category or '-')} "
+            f"(unit: {escape_html(item.axis_y.unit or '-')}, ref: {escape_html(item.axis_y.instance_ref or '-')}, "
+            f"points: {escape_html(pts)})</li>"
         )
     if item.flags:
-        meta_bits.append(
-            f"<li><strong>Flags:</strong> {_esc(', '.join(item.flags))}</li>"
-        )
+        meta_bits.append(f"<li><strong>Flags:</strong> {escape_html(', '.join(item.flags))}</li>")
     if item.block_reason:
-        meta_bits.append(
-            f'<li class="st-err"><strong>Blocked:</strong> {_esc(item.block_reason)}</li>'
-        )
+        meta_bits.append(f"<li><strong>Blocked:</strong> {escape_html(item.block_reason)}</li>")
     for warning in item.warnings:
-        meta_bits.append(
-            f'<li class="st-warn"><strong>Warning:</strong> {_esc(warning)}</li>'
-        )
+        meta_bits.append(f"<li><strong>Warning:</strong> {escape_html(warning)}</li>")
     for entry in item.history:
         meta_bits.append(
-            f"<li><strong>History</strong> [{_esc(entry.date or '-')} | "
-            f"{_esc(entry.author or '-')} | {_esc(entry.state or '-')}]: "
-            f"{_esc(entry.remark or '-')}</li>"
+            f"<li><strong>History</strong> [{escape_html(entry.date or '-')} | "
+            f"{escape_html(entry.author or '-')} | {escape_html(entry.state or '-')}]: "
+            f"{escape_html(entry.remark or '-')}</li>"
         )
     if meta_bits:
-        body.append(f"<ul>{''.join(meta_bits)}</ul>")
-    body.append("</div>")
-    return "".join(body)
-
-
-def _render_cdfx_html(plan: CdfxImportPlan, timestamp: datetime) -> str:
-    """
-    Summary:
-        Render a complete, self-contained Calm Dark HTML CDFX calibration
-        import report with inline CSS only, zero ``<script>`` tags, zero
-        external URLs, and full ``_esc`` escaping on every field.
-
-    Args:
-        plan (CdfxImportPlan): Non-refused reconciled CDFX import plan.
-        timestamp (datetime): Report generation timestamp.
-
-    Returns:
-        str: Complete HTML document text.
-
-    Raises:
-        None.
-
-    Data Flow:
-        - Escape header, provenance, and diagnostics via :func:`_esc`.
-        - Render summary count table, complete per-item table, and full
-          encoded hex / axes / history detail blocks.
-
-    Dependencies:
-        Uses:
-            - _esc
-            - _render_cdfx_html_row
-            - _render_cdfx_html_detail
-        Used by:
-            - generate_cdfx_import_report_html
-    """
-    ts_iso = timestamp.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    origin = plan.origin
-    stats_rows = "".join(
-        f'<tr><td><span class="badge {_CDFX_STATUS_CSS[s]}">{_esc(_CDFX_STATUS_LABEL[s])}</span></td>'
-        f"<td>{plan.counts.get(s, 0)}</td></tr>"
-        for s in CDFX_STATUS_ORDER
-    )
-    detail_rows = "\n".join(_render_cdfx_html_row(item) for item in plan.items)
-    detail_cards = "\n".join(_render_cdfx_html_detail(item) for item in plan.items)
-
-    diag_section = ""
-    if plan.diagnostics:
-        diag_items = "".join(f"<li>{_esc(diag)}</li>" for diag in plan.diagnostics)
-        diag_section = (
-            f'  <h2>Import Diagnostics</h2><ul class="diag-list">{diag_items}</ul>\n'
+        body_parts.append(f"<ul>{''.join(meta_bits)}</ul>")
+    if item.encoded_bytes:
+        full_hex = _format_encoded_hex(item.encoded_bytes)
+        body_parts.append(
+            f"<pre>Encoded ({len(item.encoded_bytes)} B): {escape_html(full_hex)}</pre>"
         )
+    heatmap_html = _render_cdfx_map_heatmap(item)
+    if heatmap_html:
+        body_parts.append(heatmap_html)
+    if not body_parts:
+        body_parts.append("<p>No extra metadata.</p>")
+    return render_details_card(
+        summary_html=summary_html,
+        body_html="".join(body_parts),
+        tone=tone,
+        open_by_default=(status in (CDFX_STATUS_BLOCKED, CDFX_STATUS_WARNING)),
+        status_attr=status,
+    )
 
-    path_line = (
-        f'    <p><span class="label">CDFX Path:</span> {_esc(plan.source_path)}</p>\n'
+
+def _resolve_cdfx_a2l_limits(
+    plan: CdfxImportPlan,
+    a2l_data: Optional[dict],
+) -> Dict[str, Tuple[Optional[float], Optional[float]]]:
+    """Resolve finite A2L scalar limits strictly for ``definition.kind == 'number'`` symbols."""
+    if not isinstance(a2l_data, dict):
+        return {}
+    names = sorted(
+        {
+            item.short_name
+            for item in plan.items
+            if item.short_name
+            and (item.category or "").strip().upper() in _CDFX_SCALAR_CATEGORIES
+        }
+    )
+    if not names:
+        return {}
+    described = describe_definitions(names, a2l_data)
+    limits_map: Dict[str, Tuple[Optional[float], Optional[float]]] = {}
+    for name, defn in described.items():
+        if defn is None:
+            continue
+        if defn.kind != "number":
+            # Explicitly mark non-numeric A2L symbols (e.g. TAB_VERB enum, ASCII) with sentinel
+            # (None, None) so _render_cdfx_limit_gauge does not fall back to soft-limit pills.
+            limits_map[name] = (None, None)
+            continue
+        if defn.limits is None:
+            continue
+        lo = _parse_finite_float(defn.limits.lower) if defn.limits.lower is not None else None
+        hi = _parse_finite_float(defn.limits.upper) if defn.limits.upper is not None else None
+        if lo is not None and hi is not None and hi > lo:
+            limits_map[name] = (lo, hi)
+    return limits_map
+
+
+def _render_cdfx_html(
+    plan: CdfxImportPlan,
+    timestamp: datetime,
+    a2l_data: Optional[dict] = None,
+) -> str:
+    """Render a self-contained Calm Dark HTML CDFX calibration import report."""
+    ts_utc = format_report_utc(timestamp)
+    origin = plan.origin
+    norm_statuses = [_norm_cdfx_status(item.status) for item in plan.items]
+    norm_counts: Dict[str, int] = {s: 0 for s in CDFX_STATUS_ORDER}
+    for st in norm_statuses:
+        norm_counts[st] = norm_counts.get(st, 0) + 1
+
+    n_total = len(plan.items)
+    n_blk = norm_counts.get(CDFX_STATUS_BLOCKED, 0)
+    n_warn = norm_counts.get(CDFX_STATUS_WARNING, 0)
+    n_ready = norm_counts.get(CDFX_STATUS_READY, 0)
+    n_unch = norm_counts.get(CDFX_STATUS_UNCHANGED, 0)
+
+    if n_blk > 0:
+        stamp_text, stamp_tone = f"{n_blk} BLOCKED", "err"
+    elif n_warn > 0:
+        stamp_text, stamp_tone = f"{n_warn} WARNINGS", "warn"
+    else:
+        stamp_text, stamp_tone = "READY", "ok"
+
+    toc_items: List[Tuple[str, str]] = [
+        ("summary", "Summary"),
+        ("items", "Calibration Items"),
+        ("details", "Encoded Payloads & History"),
+    ]
+    if plan.diagnostics:
+        toc_items.append(("diagnostics", "Diagnostics"))
+
+    path_row = (
+        f'<div class="prov-row"><span class="prov-k">CDFX path</span>'
+        f'<span class="prov-v"><code>{escape_html(plan.source_path)}</code></span></div>'
         if plan.source_path
         else ""
     )
-    trav_line = (
-        '    <p><span class="badge st-warn">Origin traversal segments neutralized</span></p>\n'
+    prov_grid = (
+        '<div class="prov-grid">'
+        '<div class="prov-card">'
+        f'<div class="prov-card-title"><span>CDFX Source: {escape_html(plan.source_label or "-")}</span></div>'
+        f"{path_row}"
+        f'<div class="prov-row"><span class="prov-k">Total items</span>'
+        f'<span class="prov-v">{n_total}</span></div>'
+        "</div>"
+        '<div class="prov-card">'
+        '<div class="prov-card-title"><span>Origin Provenance</span></div>'
+        f'<div class="prov-row"><span class="prov-k">Symbolic file</span>'
+        f'<span class="prov-v">{escape_html(origin.symbolic_file_name or "-")} (POSIX: {escape_html(origin.symbolic_file_posix or "-")})</span></div>'
+        f'<div class="prov-row"><span class="prov-k">Data file</span>'
+        f'<span class="prov-v">{escape_html(origin.data_file_name or "-")} (POSIX: {escape_html(origin.data_file_posix or "-")})</span></div>'
+        "</div>"
+        "</div>"
+    )
+    trav_callout = (
+        render_callout(
+            "Origin path safety",
+            "<p>Tool neutralized parent-directory traversal segments in origin path.</p>",
+            tone="warn",
+        )
         if origin.traversal_flagged
         else ""
     )
 
-    return (
-        "<!DOCTYPE html>\n"
-        '<html lang="en">\n'
-        "<head>\n"
-        '  <meta charset="utf-8">\n'
-        "  <title>CDFX Calibration Import Report</title>\n"
-        f"  <style>\n{_HTML_CSS}\n  </style>\n"
-        "</head>\n"
-        "<body>\n"
-        "  <h1>CDFX Calibration Import Report</h1>\n"
-        '  <div class="meta">\n'
-        f'    <p><span class="label">Generated (UTC):</span> {_esc(ts_iso)} &nbsp;|&nbsp; '
-        f'<span class="label">Tool:</span> s19_app {_esc(__version__)}</p>\n'
-        f'    <p><span class="label">CDFX Source:</span> <strong>{_esc(plan.source_label or "-")}</strong></p>\n'
-        f"{path_line}"
-        f'    <p><span class="label">Origin Symbolic File:</span> {_esc(origin.symbolic_file_name or "-")} '
-        f'<span class="label">(POSIX: {_esc(origin.symbolic_file_posix or "-")})</span></p>\n'
-        f'    <p><span class="label">Origin Data File:</span> {_esc(origin.data_file_name or "-")} '
-        f'<span class="label">(POSIX: {_esc(origin.data_file_posix or "-")})</span></p>\n'
-        f"{trav_line}"
-        "  </div>\n"
-        "  <h2>Summary Statistics</h2>\n"
-        "  <table>\n"
-        "    <thead><tr><th>Classification</th><th>Count</th></tr></thead>\n"
-        f"    <tbody>{stats_rows}<tr><td><strong>Total items</strong></td><td><strong>{len(plan.items)}</strong></td></tr></tbody>\n"
-        "  </table>\n"
-        "  <h2>Reconciled Calibration Items</h2>\n"
-        "  <table>\n"
-        "    <thead><tr><th>Status</th><th>Category</th><th>Symbol</th><th>Long Name</th>"
-        "<th>Feature</th><th>Variant</th><th>Address</th><th>Length</th>"
-        "<th>Units (CDFX / A2L)</th><th>Values</th><th>Flags</th><th>Notes</th></tr></thead>\n"
-        f"    <tbody>\n{detail_rows}\n    </tbody>\n"
-        "  </table>\n"
-        "  <h2>Encoded Payloads &amp; Calibration History</h2>\n"
-        f"  {detail_cards}\n"
-        f"{diag_section}"
-        "</body>\n"
-        "</html>\n"
+    stats_rows = "".join(
+        f"<tr><td>{render_pill(_CDFX_STATUS_LABEL[s], _CDFX_STATUS_TONE[s])}</td>"
+        f"<td>{norm_counts.get(s, 0)}</td></tr>"
+        for s in CDFX_STATUS_ORDER
+    )
+    summary_section = (
+        '<section id="summary">'
+        "<h2>Summary Statistics</h2>"
+        + render_kpi_strip(
+            [
+                KpiCard("Ready", str(n_ready), "Apply ready", "ok"),
+                KpiCard("Warning", str(n_warn), "Review limits", "warn" if n_warn else "neutral"),
+                KpiCard("Blocked", str(n_blk), "Action required" if n_blk else "None", "err" if n_blk else "neutral"),
+                KpiCard("Unchanged", str(n_unch), "Already matches", "neutral"),
+            ]
+        )
+        + render_stacked_bar_svg(
+            [
+                BarSegment("Ready", n_ready, "svg-ok"),
+                BarSegment("Warning", n_warn, "svg-warn"),
+                BarSegment("Blocked", n_blk, "svg-err"),
+                BarSegment("Unchanged", n_unch, "svg-muted-bar"),
+            ],
+            total_label=f"{n_total} items",
+            aria_label="CDFX import status breakdown",
+        )
+        + '<div class="table-wrap"><table class="data">'
+        "<thead><tr><th>Classification</th><th>Count</th></tr></thead>"
+        f"<tbody>{stats_rows}"
+        f"<tr><td><strong>Total items</strong></td><td><strong>{n_total}</strong></td></tr>"
+        "</tbody></table></div>"
+        "</section>"
+    )
+
+    a2l_limits_map = _resolve_cdfx_a2l_limits(plan, a2l_data)
+    extra_css = ""
+    if not plan.items:
+        items_and_details_html = (
+            '<section id="items"><h2>Reconciled Calibration Items</h2>'
+            "<p>No calibration items found.</p></section>"
+            '<section id="details"><h2>Encoded Payloads &amp; Calibration History</h2>'
+            "<p>No calibration items found.</p></section>"
+        )
+    else:
+        detail_rows = "\n".join(
+            _render_cdfx_html_row(item, a2l_limits_map.get(item.short_name))
+            for item in plan.items
+        )
+        detail_cards = "\n".join(_render_cdfx_html_detail(item) for item in plan.items)
+        combined_items = (
+            '<section id="items"><h2>Reconciled Calibration Items</h2>'
+            '<div class="table-wrap"><table class="data">'
+            "<thead><tr><th>Status</th><th>Symbol</th><th>Category</th>"
+            "<th>Address / Len</th><th>Values / Gauge</th><th>Units</th>"
+            "<th>Notes &amp; Flags</th></tr></thead>"
+            f"<tbody>\n{detail_rows}\n</tbody>"
+            "</table></div></section>"
+            '<section id="details"><h2>Encoded Payloads &amp; Calibration History</h2>'
+            f"{detail_cards}</section>"
+        )
+        extra_css, items_and_details_html = render_status_filter(
+            group_id="cdfx-items",
+            options=[
+                FilterOption("all", "All", n_total, True, ()),
+                FilterOption(
+                    "action",
+                    "Action Needed",
+                    n_blk + n_warn,
+                    False,
+                    (CDFX_STATUS_BLOCKED, CDFX_STATUS_WARNING),
+                ),
+                FilterOption("blocked", "Blocked", n_blk, False, (CDFX_STATUS_BLOCKED,)),
+                FilterOption("warning", "Warning", n_warn, False, (CDFX_STATUS_WARNING,)),
+                FilterOption("ready", "Ready", n_ready, False, (CDFX_STATUS_READY,)),
+                FilterOption("unchanged", "Unchanged", n_unch, False, (CDFX_STATUS_UNCHANGED,)),
+            ],
+            items_html=combined_items,
+            label="Filter",
+        )
+
+    diag_section = ""
+    if plan.diagnostics:
+        diag_items = "".join(f"<li>{escape_html(diag)}</li>" for diag in plan.diagnostics)
+        diag_section = (
+            '<section id="diagnostics"><h2>Import Diagnostics</h2>'
+            + render_callout("Diagnostics", f"<ul>{diag_items}</ul>", tone="warn")
+            + "</section>"
+        )
+
+    body_parts = [
+        render_report_header(
+            eyebrow="CDFX Calibration Import",
+            title="CDFX Calibration Import Report",
+            meta_items=[
+                ("Generated (UTC)", ts_utc),
+                ("Source", plan.source_label or "-"),
+            ],
+            stamp_text=stamp_text,
+            stamp_tone=stamp_tone,
+        ),
+        render_toc(toc_items),
+        prov_grid,
+    ]
+    if trav_callout:
+        body_parts.append(trav_callout)
+    body_parts.extend([summary_section, items_and_details_html])
+    if diag_section:
+        body_parts.append(diag_section)
+    body_parts.append(render_footer([f"Tool version: {__version__}", ts_utc]))
+
+    return render_html_document(
+        title="CDFX Calibration Import Report",
+        body_html="\n".join(body_parts),
+        extra_css=extra_css,
     )
 
 
@@ -1716,6 +2150,7 @@ def generate_cdfx_import_report_html(
     project_dir: Optional[Path] = None,
     dest_input: Optional[str] = None,
     clock: Clock = _utc_now,
+    a2l_data: Optional[dict] = None,
 ) -> ArtifactReportOutcome:
     """
     Summary:
@@ -1772,7 +2207,7 @@ def generate_cdfx_import_report_html(
     timestamp = clock()
     filename = _next_report_filename(dest_dir, timestamp, ".html", CDFX_IMPORT_REPORT_STEM)
     target = dest_dir / filename
-    _write_report_atomic(target, _render_cdfx_html(plan, timestamp))
+    _write_report_atomic(target, _render_cdfx_html(plan, timestamp, a2l_data=a2l_data))
     return ArtifactReportOutcome(path=target, diagnostics=(), refused=False)
 
 
@@ -1780,45 +2215,17 @@ def generate_cdfx_import_report_html(
 # Full Calibration Set Compare — Option H2 Print-First Release Sign-Off Dossier
 # ---------------------------------------------------------------------------
 
-_H2_HTML_CSS = """
-:root {
-  --paper: #ffffff;
-  --tint: #f8fafc;
-  --ink: #0f172a;
-  --muted: #475569;
-  --line: #cbd5e1;
-  --blue: #1d4ed8;
-  --teal: #0f766e;
-  --amber: #b45309;
-  --red: #b91c1c;
-  --purple: #6d28d9;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  padding: 28px;
-  background: #e2e8f0;
-  color: var(--ink);
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
-  line-height: 1.45;
-}
-.sheet {
-  max-width: 1080px;
-  margin: 0 auto;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  padding: 30px 36px;
-}
+_H2_EXTRA_CSS = """
 .doc-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  border-bottom: 3px solid var(--ink);
+  border-bottom: 3px solid var(--text);
   padding-bottom: 14px;
   margin-bottom: 20px;
 }
-.doc-head h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.01em; color: var(--ink); border: none; padding: 0; }
+.doc-head h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.01em; color: var(--text); border: none; padding: 0; }
 .doc-id { font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
 .stamp {
   border: 2px solid var(--amber);
@@ -1830,54 +2237,34 @@ body {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.stamp-ok { border-color: var(--teal); color: var(--teal); }
+.stamp-ok { border-color: var(--ok); color: var(--ok); }
 .meta-tbl { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 0.83rem; }
-.meta-tbl th { width: 150px; background: var(--tint); color: var(--muted); text-align: left; padding: 6px 10px; border: 1px solid var(--line); font-weight: 600; }
-.meta-tbl td { padding: 6px 10px; border: 1px solid var(--line); font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; font-size: 0.79rem; word-break: break-word; }
-h2 {
-  font-size: 0.98rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--blue);
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 4px;
-  margin: 22px 0 10px;
-}
+.meta-tbl th { width: 150px; background: var(--surface-alt); color: var(--muted); text-align: left; padding: 6px 10px; border: 1px solid var(--border); font-weight: 600; }
+.meta-tbl td { padding: 6px 10px; border: 1px solid var(--border); font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; font-size: 0.79rem; word-break: break-word; }
 .stat-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 12px 0 18px; }
-.st { border: 1px solid var(--line); background: var(--tint); padding: 8px 10px; border-radius: 4px; }
+.st { border: 1px solid var(--border); background: var(--surface-alt); padding: 8px 10px; border-radius: 4px; }
 .st .n { font-size: 1.2rem; font-weight: 800; font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; }
 .st .k { font-size: 0.74rem; color: var(--muted); }
-table.data { width: 100%; border-collapse: collapse; font-size: 0.81rem; margin-bottom: 14px; }
-table.data th { background: #f1f5f9; color: var(--ink); border: 1px solid var(--line); padding: 6px 8px; text-align: left; font-size: 0.75rem; text-transform: uppercase; }
-table.data td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: middle; }
-code { font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; font-size: 0.78rem; }
 .tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-weight: 700; font-size: 0.71rem; font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; }
-.t-val { background: #dbeafe; color: var(--blue); }
+.t-val { background: #dbeafe; color: var(--accent); }
 .t-def { background: #fef3c7; color: var(--amber); }
-.t-mac { background: #ede9fe; color: var(--purple); }
-.t-raw { background: #fee2e2; color: var(--red); }
-.t-ok { background: #ccfbf1; color: var(--teal); }
+.t-mac { background: #ede9fe; color: var(--shift); }
+.t-raw { background: #fee2e2; color: var(--err); }
+.t-ok { background: #ccfbf1; color: var(--ok); }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
-.fig { border: 1px solid var(--line); padding: 10px 12px; border-radius: 4px; background: var(--tint); }
+.fig { border: 1px solid var(--border); padding: 10px 12px; border-radius: 4px; background: var(--surface-alt); }
 .fig-cap { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
-.hm-tbl { width: 100%; border-collapse: collapse; font-family: ui-monospace, "DejaVu Sans Mono", Consolas, monospace; font-size: 0.76rem; }
-.hm-tbl th { background: #e2e8f0; padding: 4px; text-align: center; border: 1px solid var(--line); color: var(--ink); }
-.hm-tbl td { padding: 4px 5px; text-align: center; border: 1px solid var(--line); }
+table.hm-tbl th { background: #e2e8f0; padding: 4px; text-align: center; border: 1px solid var(--border); color: var(--text); }
+table.hm-tbl td { padding: 4px 5px; text-align: center; border: 1px solid var(--border); }
 .hm-hi { background: #ccfbf1; color: #0f766e; }
 .hm-mid { background: #e0f2fe; color: #0369a1; }
 .hm-eq { background: #ffffff; color: #64748b; }
 .hm-d { font-size: 0.69rem; }
-.gate-ok { color: var(--teal); font-weight: 700; }
+.gate-ok { color: var(--ok); font-weight: 700; }
 .gate-warn { color: var(--amber); font-weight: 700; }
-.gate-err { color: var(--red); font-weight: 700; }
-.signoff { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 24px; padding-top: 14px; border-top: 2px solid var(--ink); font-size: 0.82rem; }
-.sig-box { border: 1px dashed var(--line); padding: 10px 12px; min-height: 58px; color: var(--muted); }
-details { border: 1px solid var(--line); padding: 8px 12px; background: var(--tint); border-radius: 4px; margin-top: 10px; }
-summary { cursor: pointer; font-weight: 700; font-size: 0.83rem; }
-@media print {
-  body { background: #ffffff; padding: 0; }
-  .sheet { border: none; padding: 0; max-width: none; }
-}
+.gate-err { color: var(--err); font-weight: 700; }
+.signoff { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 24px; padding-top: 14px; border-top: 2px solid var(--text); font-size: 0.82rem; }
+.sig-box { border: 1px dashed var(--border); padding: 10px 12px; min-height: 58px; color: var(--muted); }
 """.strip()
 
 _FULL_CMP_TAG_META: Dict[str, Tuple[str, str]] = {
@@ -1923,14 +2310,14 @@ def _render_h2_coverage_svg(result: FullCalCompareResult) -> str:
             segs.append(
                 f'<text x="12" y="20" fill="#0a0e1b" font-family="DejaVu Sans Mono,monospace" '
                 f'font-size="11" font-weight="700">'
-                f'{_esc(f"A2L Calibrations · {cov.a2l_pct:.1f}% ({cov.a2l_changed_bytes} B)")}</text>'
+                f'{escape_html(f"A2L Calibrations · {cov.a2l_pct:.1f}% ({cov.a2l_changed_bytes} B)")}</text>'
             )
     if w_mac > 0:
         segs.append(f'<rect x="{x_mac}" y="6" width="{w_mac}" height="20" fill="#7c3aed"/>')
         if w_mac >= 64:
             segs.append(
                 f'<text x="{x_mac + 6}" y="20" fill="#ffffff" font-family="DejaVu Sans Mono,monospace" '
-                f'font-size="10" font-weight="700">{_esc(f"MAC {cov.mac_pct:.0f}%")}</text>'
+                f'font-size="10" font-weight="700">{escape_html(f"MAC {cov.mac_pct:.0f}%")}</text>'
             )
     if w_raw > 0:
         segs.append(
@@ -1939,26 +2326,26 @@ def _render_h2_coverage_svg(result: FullCalCompareResult) -> str:
         if w_raw >= 64:
             segs.append(
                 f'<text x="{x_raw + 6}" y="20" fill="#0a0e1b" font-family="DejaVu Sans Mono,monospace" '
-                f'font-size="10" font-weight="700">{_esc(f"Raw {cov.unattributed_pct:.0f}%")}</text>'
+                f'font-size="10" font-weight="700">{escape_html(f"Raw {cov.unattributed_pct:.0f}%")}</text>'
             )
     segs.append(
         f'<circle cx="8" cy="43" r="4.5" fill="#0284c7"/>'
         f'<text x="18" y="47" fill="#0f172a" font-family="system-ui,sans-serif" font-size="11">'
-        f'{_esc(f"A2L Calibrated ({cov.a2l_changed_bytes} B · {val_cnt} val Δ, {def_cnt} def Δ)")}</text>'
+        f'{escape_html(f"A2L Calibrated ({cov.a2l_changed_bytes} B · {val_cnt} val Δ, {def_cnt} def Δ)")}</text>'
     )
     segs.append(
         f'<circle cx="290" cy="43" r="4.5" fill="#7c3aed"/>'
         f'<text x="300" y="47" fill="#0f172a" font-family="system-ui,sans-serif" font-size="11">'
-        f'{_esc(f"MAC Drift / Only ({cov.mac_only_changed_bytes} B · {mac_cnt} tag(s))")}</text>'
+        f'{escape_html(f"MAC Drift / Only ({cov.mac_only_changed_bytes} B · {mac_cnt} tag(s))")}</text>'
     )
     segs.append(
         f'<circle cx="495" cy="43" r="4.5" fill="#d97706"/>'
         f'<text x="505" y="47" fill="#0f172a" font-family="system-ui,sans-serif" font-size="11">'
-        f'{_esc(f"Unattributed Raw ({cov.unattributed_changed_bytes} B · {span_cnt} span(s))")}</text>'
+        f'{escape_html(f"Unattributed Raw ({cov.unattributed_changed_bytes} B · {span_cnt} span(s))")}</text>'
     )
     segs.append(
         f'<text x="756" y="47" text-anchor="end" fill="#475569" font-family="DejaVu Sans Mono,monospace" '
-        f'font-size="11">{_esc(accounted_lbl)}</text>'
+        f'font-size="11">{escape_html(accounted_lbl)}</text>'
     )
     return (
         '<svg viewBox="0 0 760 54" width="100%" height="54" role="img" '
@@ -1979,7 +2366,7 @@ def _render_h2_limit_gauge_svg(row: FullCalCompareRow) -> str:
         or hi is None
         or hi <= lo
     ):
-        return f"<code>{_esc(row.kind)}</code>"
+        return f"<code>{escape_html(row.kind)}</code>"
 
     def _pos(val: float) -> int:
         frac = max(0.0, min(1.0, (val - lo) / (hi - lo)))
@@ -1991,7 +2378,7 @@ def _render_h2_limit_gauge_svg(row: FullCalCompareRow) -> str:
     mid_lbl = f"{row.numeric_a:g}->{row.numeric_b:g}"
     if row.unit_b:
         mid_lbl = f"{mid_lbl} {row.unit_b}"
-    aria = _esc(f"Limit gauge for {row.symbol}")
+    aria = escape_html(f"Limit gauge for {row.symbol}")
     return (
         f'<svg viewBox="0 0 180 30" width="180" height="30" role="img" aria-label="{aria}">'
         '<line x1="12" y1="12" x2="168" y2="12" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>'
@@ -2000,9 +2387,9 @@ def _render_h2_limit_gauge_svg(row: FullCalCompareRow) -> str:
         f'<line x1="{min(xa, xb)}" y1="12" x2="{max(xa, xb)}" y2="12" stroke="#0284c7" stroke-width="4"/>'
         f'<circle cx="{xa}" cy="12" r="4" fill="#d97706"/>'
         f'<circle cx="{xb}" cy="12" r="4.5" fill="{b_color}"/>'
-        f'<text x="10" y="27" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{_esc(f"{lo:g}")}</text>'
-        f'<text x="90" y="27" text-anchor="middle" fill="#0284c7" font-family="DejaVu Sans Mono,monospace" font-size="9">{_esc(mid_lbl)}</text>'
-        f'<text x="170" y="27" text-anchor="end" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{_esc(f"{hi:g}")}</text>'
+        f'<text x="10" y="27" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{escape_html(f"{lo:g}")}</text>'
+        f'<text x="90" y="27" text-anchor="middle" fill="#0284c7" font-family="DejaVu Sans Mono,monospace" font-size="9">{escape_html(mid_lbl)}</text>'
+        f'<text x="170" y="27" text-anchor="end" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{escape_html(f"{hi:g}")}</text>'
         "</svg>"
     )
 
@@ -2015,10 +2402,10 @@ def _render_h2_map_heatmap(row: FullCalCompareRow, fig_num: int) -> str:
     x_hdrs = [f"{v:g}" for v in multi.x_axis_b[:nx]] if len(multi.x_axis_b) >= nx else [f"X{i}" for i in range(nx)]
     y_hdrs = [f"{v:g}" for v in multi.y_axis_b[:ny]] if len(multi.y_axis_b) >= ny else [f"Y{i}" for i in range(ny)]
     max_d = multi.max_abs_delta or 1.0
-    head_cells = "".join(f"<th>{_esc(h)}</th>" for h in x_hdrs)
+    head_cells = "".join(f"<th>{escape_html(h)}</th>" for h in x_hdrs)
     body_rows: List[str] = []
     for yi in range(ny):
-        tds: List[str] = [f"<th>{_esc(y_hdrs[yi])}</th>"]
+        tds: List[str] = [f"<th>{escape_html(y_hdrs[yi])}</th>"]
         for xi in range(nx):
             flat_idx = yi * nx + xi
             vb = multi.values_b[flat_idx] if flat_idx < len(multi.values_b) else None
@@ -2027,11 +2414,11 @@ def _render_h2_map_heatmap(row: FullCalCompareRow, fig_num: int) -> str:
             if dv is not None and abs(dv) > 1e-12:
                 cls = "hm-hi" if abs(dv) >= 0.7 * max_d else "hm-mid"
                 tds.append(
-                    f'<td class="{cls}"><strong>{_esc(val_txt)}</strong> '
-                    f'<span class="hm-d">{_esc(f"{dv:+g}")}</span></td>'
+                    f'<td class="{cls}"><strong>{escape_html(val_txt)}</strong> '
+                    f'<span class="hm-d">{escape_html(f"{dv:+g}")}</span></td>'
                 )
             else:
-                tds.append(f'<td class="hm-eq">{_esc(val_txt)} <span class="hm-d">·</span></td>')
+                tds.append(f'<td class="hm-eq">{escape_html(val_txt)} <span class="hm-d">·</span></td>')
         body_rows.append(f"<tr>{''.join(tds)}</tr>")
     cap = (
         f"Figure 2.{fig_num} — 2D Map Cell Deltas: {row.symbol} "
@@ -2039,7 +2426,7 @@ def _render_h2_map_heatmap(row: FullCalCompareRow, fig_num: int) -> str:
     )
     return (
         '<div class="fig">'
-        f'<div class="fig-cap">{_esc(cap)}</div>'
+        f'<div class="fig-cap">{escape_html(cap)}</div>'
         '<table class="hm-tbl">'
         f'<thead><tr><th>Y \\ X</th>{head_cells}</tr></thead>'
         f'<tbody>{"".join(body_rows)}</tbody>'
@@ -2084,17 +2471,17 @@ def _render_h2_curve_svg(row: FullCalCompareRow, fig_num: int) -> str:
     for i in range(0, n, step):
         x_labels.append(
             f'<text x="{xs[i]:.1f}" y="119" text-anchor="middle" fill="#475569" '
-            f'font-family="DejaVu Sans Mono,monospace" font-size="9">{_esc(f"{x_src[i]:g}")}</text>'
+            f'font-family="DejaVu Sans Mono,monospace" font-size="9">{escape_html(f"{x_src[i]:g}")}</text>'
         )
     vmid = 0.5 * (vmin + vmax)
     cap = (
         f"Figure 2.{fig_num} — 1D Curve Overlay: {row.symbol} "
         f"({n} pts · max Δ {multi.max_abs_delta:g} · {format_signed_hex_offset(row.addr_offset)})"
     )
-    aria = _esc(f"1D Curve overlay for {row.symbol}")
+    aria = escape_html(f"1D Curve overlay for {row.symbol}")
     return (
         '<div class="fig">'
-        f'<div class="fig-cap">{_esc(cap)}</div>'
+        f'<div class="fig-cap">{escape_html(cap)}</div>'
         f'<svg viewBox="0 0 400 132" width="100%" height="132" role="img" aria-label="{aria}">'
         '<line x1="42" y1="20" x2="376" y2="20" stroke="#e2e8f0" stroke-width="1"/>'
         '<line x1="42" y1="62" x2="376" y2="62" stroke="#e2e8f0" stroke-width="1"/>'
@@ -2105,13 +2492,13 @@ def _render_h2_curve_svg(row: FullCalCompareRow, fig_num: int) -> str:
         f'<polyline points="{poly_b}" fill="none" stroke="#0f766e" stroke-width="2.5"/>'
         + "".join(dots)
         + "".join(x_labels)
-        + f'<text x="36" y="24" text-anchor="end" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{_esc(f"{vmax:g}")}</text>'
-        + f'<text x="36" y="65" text-anchor="end" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{_esc(f"{vmid:g}")}</text>'
-        + f'<text x="36" y="106" text-anchor="end" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{_esc(f"{vmin:g}")}</text>'
+        + f'<text x="36" y="24" text-anchor="end" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{escape_html(f"{vmax:g}")}</text>'
+        + f'<text x="36" y="65" text-anchor="end" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{escape_html(f"{vmid:g}")}</text>'
+        + f'<text x="36" y="106" text-anchor="end" fill="#475569" font-family="DejaVu Sans Mono,monospace" font-size="9">{escape_html(f"{vmin:g}")}</text>'
         + '<line x1="215" y1="10" x2="233" y2="10" stroke="#d97706" stroke-width="2" stroke-dasharray="4,3"/>'
         + '<text x="237" y="13" fill="#475569" font-family="system-ui,sans-serif" font-size="10">Set A</text>'
         + '<line x1="292" y1="10" x2="310" y2="10" stroke="#0f766e" stroke-width="2.5"/>'
-        + f'<text x="314" y="13" fill="#475569" font-family="system-ui,sans-serif" font-size="10">{_esc(f"Set B (max Δ {multi.max_abs_delta:g})")}</text>'
+        + f'<text x="314" y="13" fill="#475569" font-family="system-ui,sans-serif" font-size="10">{escape_html(f"Set B (max Δ {multi.max_abs_delta:g})")}</text>'
         + "</svg></div>"
     )
 
@@ -2128,16 +2515,16 @@ def _render_h2_val_blk_figure(row: FullCalCompareRow, fig_num: int) -> str:
         dv = multi.deltas[i] if i < len(multi.deltas) else None
         val_txt = f"{vb:g}" if vb is not None else "-"
         if dv is not None and abs(dv) > 1e-12:
-            cells.append(f'<td class="hm-mid"><strong>{_esc(val_txt)}</strong> <span class="hm-d">{_esc(f"{dv:+g}")}</span></td>')
+            cells.append(f'<td class="hm-mid"><strong>{escape_html(val_txt)}</strong> <span class="hm-d">{escape_html(f"{dv:+g}")}</span></td>')
         else:
-            cells.append(f'<td class="hm-eq">{_esc(val_txt)} <span class="hm-d">·</span></td>')
+            cells.append(f'<td class="hm-eq">{escape_html(val_txt)} <span class="hm-d">·</span></td>')
     cap = (
         f"Figure 2.{fig_num} — Value Block Deltas: {row.symbol} "
         f"({multi.changed_cells}/{multi.total_cells} elems · {format_signed_hex_offset(row.addr_offset)})"
     )
     return (
         '<div class="fig">'
-        f'<div class="fig-cap">{_esc(cap)}</div>'
+        f'<div class="fig-cap">{escape_html(cap)}</div>'
         '<table class="hm-tbl">'
         f"<thead><tr>{hdrs}</tr></thead>"
         f"<tbody><tr>{''.join(cells)}</tr></tbody>"
@@ -2146,7 +2533,7 @@ def _render_h2_val_blk_figure(row: FullCalCompareRow, fig_num: int) -> str:
 
 
 def _render_full_cal_html(result: FullCalCompareResult, timestamp: datetime) -> str:
-    ts_str = timestamp.astimezone(timezone.utc).strftime(REPORT_TIMESTAMP_FORMAT)
+    ts_utc = format_report_utc(timestamp)
     val_n = result.counts.get(FULL_CMP_VAL_CHANGED, 0)
     def_n = result.counts.get(FULL_CMP_DEF_CHANGED, 0)
     reloc_n = result.counts.get(FULL_CMP_RELOCATED_ONLY, 0)
@@ -2211,13 +2598,13 @@ def _render_full_cal_html(result: FullCalCompareResult, timestamp: datetime) -> 
             gate_cell = '<td class="gate-ok">PASS</td>'
         cal_trs.append(
             "<tr>"
-            f'<td><span class="tag {tag_cls}">{_esc(tag_lbl)}</span></td>'
-            f"<td><code>{_esc(row.symbol)}</code></td>"
+            f'<td><span class="tag {tag_cls}">{escape_html(tag_lbl)}</span></td>'
+            f"<td><code>{escape_html(row.symbol)}</code></td>"
             f"<td>{_render_h2_limit_gauge_svg(row)}</td>"
-            f"<td><code>{_esc(phys_txt)}</code></td>"
-            f"<td><code>{_esc(dec_txt)}</code></td>"
-            f"<td><code>{_esc(hex_txt)}</code></td>"
-            f"<td><code>{_esc(off_txt)}</code></td>"
+            f"<td><code>{escape_html(phys_txt)}</code></td>"
+            f"<td><code>{escape_html(dec_txt)}</code></td>"
+            f"<td><code>{escape_html(hex_txt)}</code></td>"
+            f"<td><code>{escape_html(off_txt)}</code></td>"
             f"{gate_cell}"
             "</tr>"
         )
@@ -2246,37 +2633,37 @@ def _render_full_cal_html(result: FullCalCompareResult, timestamp: datetime) -> 
             )
             sec3_trs.append(
                 "<tr>"
-                f'<td><span class="tag t-def">A2L {_esc(row.a2l_risk.upper())}</span></td>'
-                f"<td><code>{_esc(row.symbol)}</code></td>"
-                f"<td>{_esc(fields_desc or row.note)}</td>"
-                f"<td><code>{_esc(format_signed_hex_offset(row.addr_offset))}</code></td>"
+                f'<td><span class="tag t-def">A2L {escape_html(row.a2l_risk.upper())}</span></td>'
+                f"<td><code>{escape_html(row.symbol)}</code></td>"
+                f"<td>{escape_html(fields_desc or row.note)}</td>"
+                f"<td><code>{escape_html(format_signed_hex_offset(row.addr_offset))}</code></td>"
                 "</tr>"
             )
     for dr in result.mac_drifts:
         sec3_trs.append(
             "<tr>"
             '<td><span class="tag t-mac">MAC DRIFT</span></td>'
-            f"<td><code>{_esc(dr.symbol)}</code></td>"
-            f"<td>{_esc(dr.note)}</td>"
-            f"<td><code>{_esc(f'drift {format_signed_hex_offset(dr.drift_bytes)}')}</code></td>"
+            f"<td><code>{escape_html(dr.symbol)}</code></td>"
+            f"<td>{escape_html(dr.note)}</td>"
+            f"<td><code>{escape_html(f'drift {format_signed_hex_offset(dr.drift_bytes)}')}</code></td>"
             "</tr>"
         )
     for mr in result.mac_only_rows:
         sec3_trs.append(
             "<tr>"
             '<td><span class="tag t-mac">MAC ONLY</span></td>'
-            f"<td><code>{_esc(mr.name)}</code></td>"
-            f"<td>{_esc(f'{mr.status}: {_fmt_hex(mr.addr_a)} -> {_fmt_hex(mr.addr_b)}')}</td>"
-            f"<td><code>{_esc(format_signed_hex_offset(mr.offset))}</code></td>"
+            f"<td><code>{escape_html(mr.name)}</code></td>"
+            f"<td>{escape_html(f'{mr.status}: {_fmt_hex(mr.addr_a)} -> {_fmt_hex(mr.addr_b)}')}</td>"
+            f"<td><code>{escape_html(format_signed_hex_offset(mr.offset))}</code></td>"
             "</tr>"
         )
     for sp in result.unattributed_spans:
         sec3_trs.append(
             "<tr>"
             '<td><span class="tag t-raw">UNATTRIB</span></td>'
-            f"<td><code>{_esc(f'{_fmt_hex(sp.start)} ({sp.length} B)')}</code></td>"
+            f"<td><code>{escape_html(f'{_fmt_hex(sp.start)} ({sp.length} B)')}</code></td>"
             "<td>Changed firmware bytes outside all A2L &amp; MAC spans</td>"
-            f"<td><code>{_esc(f'{_fmt_bytes_hex(sp.bytes_a)} -> {_fmt_bytes_hex(sp.bytes_b)}')}</code></td>"
+            f"<td><code>{escape_html(f'{_fmt_bytes_hex(sp.bytes_a)} -> {_fmt_bytes_hex(sp.bytes_b)}')}</code></td>"
             "</tr>"
         )
     if not sec3_trs:
@@ -2284,19 +2671,19 @@ def _render_full_cal_html(result: FullCalCompareResult, timestamp: datetime) -> 
 
     reloc_trs = [
         "<tr>"
-        f"<td><code>{_esc(r.symbol)}</code></td>"
-        f"<td><code>{_esc(r.kind)}</code></td>"
-        f"<td><code>{_esc(_fmt_hex(r.addr_a))}</code></td>"
-        f"<td><code>{_esc(_fmt_hex(r.addr_b))}</code></td>"
-        f"<td><code>{_esc(format_signed_hex_offset(r.addr_offset))}</code></td>"
-        f"<td><code>{_esc(r.phys_b or r.hex_b)}</code></td>"
+        f"<td><code>{escape_html(r.symbol)}</code></td>"
+        f"<td><code>{escape_html(r.kind)}</code></td>"
+        f"<td><code>{escape_html(_fmt_hex(r.addr_a))}</code></td>"
+        f"<td><code>{escape_html(_fmt_hex(r.addr_b))}</code></td>"
+        f"<td><code>{escape_html(format_signed_hex_offset(r.addr_offset))}</code></td>"
+        f"<td><code>{escape_html(r.phys_b or r.hex_b)}</code></td>"
         "</tr>"
         for r in reloc_rows
     ]
     reloc_empty_row = '<tr><td colspan="6">None</td></tr>'
     reloc_appendix = (
         "<details>"
-        f"<summary>{_esc(f'Appendix A — Relocated-Only Symbols ({reloc_n} symbol(s) moved with 100% identical calibrated values)')}</summary>"
+        f"<summary>{escape_html(f'Appendix A — Relocated-Only Symbols ({reloc_n} symbol(s) moved with 100% identical calibrated values)')}</summary>"
         '<table class="data" style="margin-top:8px;">'
         "<thead><tr><th>Symbol</th><th>Kind</th><th>Addr A</th><th>Addr B</th><th>Offset</th><th>Calibrated Value</th></tr></thead>"
         f"<tbody>{''.join(reloc_trs) if reloc_trs else reloc_empty_row}</tbody>"
@@ -2306,77 +2693,71 @@ def _render_full_cal_html(result: FullCalCompareResult, timestamp: datetime) -> 
     unch_appendix = ""
     if unch_rows:
         unch_trs = [
-            f"<tr><td><code>{_esc(r.symbol)}</code></td><td><code>{_esc(_fmt_hex(r.addr_b))}</code></td><td><code>{_esc(r.phys_b or r.hex_b)}</code></td></tr>"
+            f"<tr><td><code>{escape_html(r.symbol)}</code></td><td><code>{escape_html(_fmt_hex(r.addr_b))}</code></td><td><code>{escape_html(r.phys_b or r.hex_b)}</code></td></tr>"
             for r in unch_rows
         ]
         unch_appendix = (
             "<details>"
-            f"<summary>{_esc(f'Appendix B — Unchanged Symbols ({len(unch_rows)} symbol(s))')}</summary>"
+            f"<summary>{escape_html(f'Appendix B — Unchanged Symbols ({len(unch_rows)} symbol(s))')}</summary>"
             '<table class="data" style="margin-top:8px;">'
             "<thead><tr><th>Symbol</th><th>Address</th><th>Calibrated Value</th></tr></thead>"
             f"<tbody>{''.join(unch_trs)}</tbody></table></details>"
         )
 
     mode_str = "Relocation-Aware S19/HEX+A2L+MAC" if result.mac_result is not None else "Relocation-Aware S19/HEX+A2L"
-    doc_id = f"DOC: {ts_str}-{FULL_CAL_COMPARE_REPORT_STEM} · Engine: s19_app {__version__} · Mode: {mode_str}"
+    doc_id = f"DOC: {FULL_CAL_COMPARE_REPORT_STEM} · Generated: {ts_utc} · Engine: s19_app {__version__} · Mode: {mode_str}"
 
-    return (
-        "<!DOCTYPE html>\n"
-        '<html lang="en">\n'
-        "<head>\n"
-        '<meta charset="utf-8" />\n'
-        f"<title>ECU Calibration Release Dossier — {_esc(sa.label)} vs {_esc(sb.label)}</title>\n"
-        f"<style>\n{_H2_HTML_CSS}\n</style>\n"
-        "</head>\n"
-        "<body>\n"
-        '<div class="sheet">\n'
-        '  <div class="doc-head">\n'
-        "    <div>\n"
-        "      <h1>ECU Calibration Comparison &amp; Release Dossier</h1>\n"
-        f'      <div class="doc-id">{_esc(doc_id)}</div>\n'
-        "    </div>\n"
-        f'    <div class="{stamp_cls}">{_esc(stamp_txt)}</div>\n'
+    body_html = (
+        '<div class="doc-head">\n'
+        "  <div>\n"
+        "    <h1>ECU Calibration Comparison &amp; Release Dossier</h1>\n"
+        f'    <div class="doc-id">{escape_html(doc_id)}</div>\n'
         "  </div>\n"
-        '  <table class="meta-tbl">\n'
-        f"    <tr><th>Set A (Baseline)</th><td>{_esc(set_a_line)}</td></tr>\n"
-        f"    <tr><th>Set B (Target)</th><td>{_esc(set_b_line)}</td></tr>\n"
-        f"    <tr><th>Validation Gate</th><td>{_esc(gate_line)}</td></tr>\n"
-        "  </table>\n"
-        "  <h2>1. Binary Coverage &amp; Attribution Summary</h2>\n"
-        f"  {_render_h2_coverage_svg(result)}\n"
-        '  <div class="stat-strip">\n'
-        f'    <div class="st"><div class="n" style="color:var(--blue)">{val_n}</div><div class="k">Calibrated Value Δ</div></div>\n'
-        f'    <div class="st"><div class="n" style="color:var(--muted)">{reloc_n}</div><div class="k">Relocated Only (Identical)</div></div>\n'
-        f'    <div class="st"><div class="n" style="color:var(--amber)">{def_n}</div><div class="k">A2L Definition Δ</div></div>\n'
-        f'    <div class="st"><div class="n" style="color:var(--purple)">{drift_n}</div><div class="k">MAC ↔ A2L Drift</div></div>\n'
-        f'    <div class="st"><div class="n" style="color:var(--red)">{unattr_n} ({result.coverage.unattributed_changed_bytes} B)</div><div class="k">Unattributed Raw Spans</div></div>\n'
-        "  </div>\n"
-        "  <h2>2. Calibrated Value Changes (Set A → Set B)</h2>\n"
-        '  <table class="data">\n'
-        "    <thead><tr><th>Tag</th><th>Symbol</th><th>Limits Gauge</th><th>Physical A → B</th><th>Raw Dec</th><th>Raw Hex</th><th>Address Δ</th><th>A2L B Gate</th></tr></thead>\n"
-        f"    <tbody>{''.join(cal_trs)}</tbody>\n"
-        "  </table>\n"
-        f"  {figs_html}\n"
-        "  <h2>3. A2L Schema, MAC Drift &amp; Unattributed Binary Spans</h2>\n"
-        '  <table class="data">\n'
-        "    <thead><tr><th>Layer</th><th>Identifier</th><th>Finding</th><th>Raw Bytes / Offset</th></tr></thead>\n"
-        f"    <tbody>{''.join(sec3_trs)}</tbody>\n"
-        "  </table>\n"
-        f"  {reloc_appendix}\n"
-        f"  {unch_appendix}\n"
-        '  <div class="signoff">\n'
-        '    <div class="sig-box"><strong>Calibration Engineer</strong><br/>Name / Date / Signature</div>\n'
-        '    <div class="sig-box"><strong>SW Integration</strong><br/>Name / Date / Signature</div>\n'
-        '    <div class="sig-box"><strong>Release Disposition</strong><br/>[ ] Approved &nbsp; [ ] Hold</div>\n'
-        "  </div>\n"
+        f'  <div class="{stamp_cls}">{escape_html(stamp_txt)}</div>\n'
         "</div>\n"
-        "</body>\n"
-        "</html>\n"
+        '<table class="meta-tbl">\n'
+        f"  <tr><th>Set A (Baseline)</th><td>{escape_html(set_a_line)}</td></tr>\n"
+        f"  <tr><th>Set B (Target)</th><td>{escape_html(set_b_line)}</td></tr>\n"
+        f"  <tr><th>Validation Gate</th><td>{escape_html(gate_line)}</td></tr>\n"
+        "</table>\n"
+        "<h2>1. Binary Coverage &amp; Attribution Summary</h2>\n"
+        f"{_render_h2_coverage_svg(result)}\n"
+        '<div class="stat-strip">\n'
+        f'  <div class="st"><div class="n" style="color:var(--accent)">{val_n}</div><div class="k">Calibrated Value Δ</div></div>\n'
+        f'  <div class="st"><div class="n" style="color:var(--muted)">{reloc_n}</div><div class="k">Relocated Only (Identical)</div></div>\n'
+        f'  <div class="st"><div class="n" style="color:var(--amber)">{def_n}</div><div class="k">A2L Definition Δ</div></div>\n'
+        f'  <div class="st"><div class="n" style="color:var(--shift)">{drift_n}</div><div class="k">MAC ↔ A2L Drift</div></div>\n'
+        f'  <div class="st"><div class="n" style="color:var(--err)">{unattr_n} ({result.coverage.unattributed_changed_bytes} B)</div><div class="k">Unattributed Raw Spans</div></div>\n'
+        "</div>\n"
+        "<h2>2. Calibrated Value Changes (Set A → Set B)</h2>\n"
+        '<table class="data">\n'
+        "  <thead><tr><th>Tag</th><th>Symbol</th><th>Limits Gauge</th><th>Physical A → B</th><th>Raw Dec</th><th>Raw Hex</th><th>Address Δ</th><th>A2L B Gate</th></tr></thead>\n"
+        f"  <tbody>{''.join(cal_trs)}</tbody>\n"
+        "</table>\n"
+        f"{figs_html}\n"
+        "<h2>3. A2L Schema, MAC Drift &amp; Unattributed Binary Spans</h2>\n"
+        '<table class="data">\n'
+        "  <thead><tr><th>Layer</th><th>Identifier</th><th>Finding</th><th>Raw Bytes / Offset</th></tr></thead>\n"
+        f"  <tbody>{''.join(sec3_trs)}</tbody>\n"
+        "</table>\n"
+        f"{reloc_appendix}\n"
+        f"{unch_appendix}\n"
+        '<div class="signoff">\n'
+        '  <div class="sig-box"><strong>Calibration Engineer</strong><br/>Name / Date / Signature</div>\n'
+        '  <div class="sig-box"><strong>SW Integration</strong><br/>Name / Date / Signature</div>\n'
+        '  <div class="sig-box"><strong>Release Disposition</strong><br/>[ ] Approved &nbsp; [ ] Hold</div>\n'
+        "</div>"
+    )
+    return render_html_document(
+        title=f"ECU Calibration Release Dossier — {sa.label} vs {sb.label}",
+        body_html=body_html,
+        extra_css=_H2_EXTRA_CSS,
+        light_default=True,
     )
 
 
 def _render_full_cal_markdown(result: FullCalCompareResult, timestamp: datetime) -> str:
-    ts_str = timestamp.astimezone(timezone.utc).strftime(REPORT_TIMESTAMP_FORMAT)
+    ts_str = format_report_utc(timestamp)
     sa, sb, cov = result.set_a, result.set_b, result.coverage
     lines: List[str] = [
         f"# ECU Calibration Set Comparison Report — {md_safe(sa.label, limit=_MD_CELL_LIMIT)} vs {md_safe(sb.label, limit=_MD_CELL_LIMIT)}",

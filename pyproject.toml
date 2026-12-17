@@ -102,6 +102,9 @@ evidence = [
 [project.scripts]
 s19tui = "s19_app.tui:main"
 
+[project.entry-points."folio.plugins"]
+s19 = "s19_app.folio_plugin:create_plugin"
+
 [tool.setuptools.packages.find]
 include = ["s19_app*"]
 

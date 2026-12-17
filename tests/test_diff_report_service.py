@@ -591,11 +591,11 @@ def test_html_export_complete_and_safe(tmp_path: Path) -> None:
     # self-contained / no injection surface
     assert text.count("<script") == 0
     assert _EXTERNAL_RESOURCE_RE.search(text) is None
-    # colour cues for the three run kinds (inline CSS)
-    assert "#b58900" in text   # changed
-    assert "#dc322f" in text   # only-A
-    assert "#268bd2" in text   # only-B
-    assert "style=" in text
+    # semantic colour cues for the three run kinds (Calm Dark stylesheet + pills)
+    assert "pill-warn" in text   # changed
+    assert "pill-err" in text    # only-A
+    assert "pill-info" in text   # only-B
+    assert "<style>" in text
     # the file actually ends in </html> (self-contained document)
     assert text.rstrip().endswith("</html>")
     assert DIFF_REPORT_HTML_FILENAME_REGEX.match(result.path.name)
@@ -670,7 +670,80 @@ def test_html_filename_scheme_and_collision(tmp_path: Path) -> None:
 # the test's INTENT (omitted kwargs add nothing) is unchanged.
 _PRE_CHANGE_MD_TEMPLATE = '# Diff report\n\n- Generated (UTC): 2026-06-11T12:00:00+00:00\n- Tool version: @@VERSION@@\n- Image A: A\\.s19 [external] path=`/tmp/a.s19` parse-errors=0\n- Image B: B\\.s19 [external] path=`/tmp/b.s19` parse-errors=0\n- Image A artifacts: summary=both; a2l=used (1/2); mac=used (1/1)\n- Image B artifacts: summary=both; a2l=used (1/2); mac=used (1/1)\n\n## Statistics\n\n| Classification | Runs | Bytes |\n|---|---|---|\n| changed | 1 | 4 |\n| only in A | 0 | 0 |\n| only in B | 0 | 0 |\n\n## Runs\n\n| Start | End | Length | Classification | Symbols |\n|---|---|---|---|---|\n| 0x00000100 | 0x00000104 | 4 | changed | - |\n\n## Hex windows\n\n### Run 0x00000100-0x00000104 (changed)\n\n```diff\n-0x000000C0                                                   |................|\n-0x000000D0                                                   |................|\n-0x000000E0                                                   |................|\n-0x000000F0                                                   |................|\n-0x00000100  AA AA AA AA                                      |................|\n+0x000000C0                                                   |................|\n+0x000000D0                                                   |................|\n+0x000000E0                                                   |................|\n+0x000000F0                                                   |................|\n+0x00000100  BB BB BB BB                                      |................|\n```\n\nImage A window 0x000000C0-0x00000110:\n\n```text\n0x000000C0                                                   |................|\n0x000000D0                                                   |................|\n0x000000E0                                                   |................|\n0x000000F0                                                   |................|\n0x00000100  AA AA AA AA                                      |................|\n```\n\nImage B window 0x000000C0-0x00000110:\n\n```text\n0x000000C0                                                   |................|\n0x000000D0                                                   |................|\n0x000000E0                                                   |................|\n0x000000F0                                                   |................|\n0x00000100  BB BB BB BB                                      |................|\n```\n'
 
-_PRE_CHANGE_HTML_TEMPLATE = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Diff report</title>\n<style>body{font-family:monospace;background:#fdf6e3;color:#073642;}table{border-collapse:collapse;}th,td{border:1px solid #93a1a1;padding:2px 6px;text-align:left;}pre{border:1px solid #93a1a1;padding:6px;overflow:auto;}</style>\n</head>\n<body>\n<h1>Diff report</h1>\n<ul>\n<li>Generated (UTC): 2026-06-11T12:00:00+00:00</li>\n<li>Tool version: @@VERSION@@</li>\n<li>Image A: A.s19 [external] path=<code>/tmp/a.s19</code> parse-errors=0</li>\n<li>Image B: B.s19 [external] path=<code>/tmp/b.s19</code> parse-errors=0</li>\n<li>Image A artifacts: summary=both; a2l=used (1/2); mac=used (1/1)</li>\n<li>Image B artifacts: summary=both; a2l=used (1/2); mac=used (1/1)</li>\n</ul>\n<h2>Statistics</h2>\n<table>\n<tr><th>Classification</th><th>Runs</th><th>Bytes</th></tr>\n<tr><td style="color:#b58900">changed</td><td>1</td><td>4</td></tr>\n<tr><td style="color:#dc322f">only in A</td><td>0</td><td>0</td></tr>\n<tr><td style="color:#268bd2">only in B</td><td>0</td><td>0</td></tr>\n</table>\n<h2>Runs</h2>\n<table>\n<tr><th>Start</th><th>End</th><th>Length</th><th>Classification</th><th>Symbols</th></tr>\n<tr><td>0x00000100</td><td>0x00000104</td><td>4</td><td style="color:#b58900">changed</td><td>-</td></tr>\n</table>\n<h2>Hex windows</h2>\n<h3 style="color:#b58900">Run 0x00000100-0x00000104 (changed)</h3>\n<p>Window 0x000000C0-0x00000110 (changed bytes highlighted):</p>\n<table style="width:100%;border-collapse:collapse"><tr>\n<td style="vertical-align:top;width:50%;padding-right:8px"><strong>Before (A)</strong><pre>0x000000C0                                                   |                |\n0x000000D0                                                   |                |\n0x000000E0                                                   |                |\n0x000000F0                                                   |                |\n0x00000100  <span style="background:#ffd54d;color:#000;font-weight:bold">AA</span> <span style="background:#ffd54d;color:#000;font-weight:bold">AA</span> <span style="background:#ffd54d;color:#000;font-weight:bold">AA</span> <span style="background:#ffd54d;color:#000;font-weight:bold">AA</span>                                      |<span style="background:#ffd54d;color:#000;font-weight:bold">.</span><span style="background:#ffd54d;color:#000;font-weight:bold">.</span><span style="background:#ffd54d;color:#000;font-weight:bold">.</span><span style="background:#ffd54d;color:#000;font-weight:bold">.</span>            |</pre></td>\n<td style="vertical-align:top;width:50%"><strong>After (B)</strong><pre>0x000000C0                                                   |                |\n0x000000D0                                                   |                |\n0x000000E0                                                   |                |\n0x000000F0                                                   |                |\n0x00000100  <span style="background:#ffd54d;color:#000;font-weight:bold">BB</span> <span style="background:#ffd54d;color:#000;font-weight:bold">BB</span> <span style="background:#ffd54d;color:#000;font-weight:bold">BB</span> <span style="background:#ffd54d;color:#000;font-weight:bold">BB</span>                                      |<span style="background:#ffd54d;color:#000;font-weight:bold">.</span><span style="background:#ffd54d;color:#000;font-weight:bold">.</span><span style="background:#ffd54d;color:#000;font-weight:bold">.</span><span style="background:#ffd54d;color:#000;font-weight:bold">.</span>            |</pre></td>\n</tr></table>\n</body>\n</html>'
+# Calm Dark HTML note: HTML golden re-captured for R-RPT-THEME.12/.13 (Calm Dark
+# stylesheet + rose/teal byte panes); _PRE_CHANGE_MD_TEMPLATE stays byte-exact.
+from s19_app.tui.services.report_style import REPORT_BASE_CSS as _REPORT_BASE_CSS
+
+_PRE_CHANGE_HTML_TEMPLATE = (
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+    '<title>Diff report</title>\n<style>\n@@BASE_CSS@@</style>\n</head>\n<body>\n'
+    '<main class="report-sheet">\n'
+    '<header class="report-header"><div><div class="eyebrow">A2B Image Diff Report</div>'
+    '<h1>Diff report</h1><div class="header-meta">'
+    '<span><strong>Generated (UTC):</strong> 2026-06-11 12:00:00 UTC</span>'
+    '<span><strong>Runs:</strong> 1</span><span><strong>Delta bytes:</strong> 4 B</span>'
+    '</div></div><div class="status-stamp stamp-warn">1 RUNS · 4 B DELTA</div></header>\n'
+    '<nav class="toc" aria-label="Report sections"><span class="toc-label">Sections</span>'
+    '<a href="#statistics">Statistics</a><a href="#runs">Runs</a>'
+    '<a href="#hex-windows">Hex Windows</a></nav>\n'
+    '<div class="prov-grid">'
+    '<div class="prov-card"><div class="prov-card-title"><span>Image A: A.s19 [external]</span></div>'
+    '<div class="prov-row"><span class="prov-k">Path</span><span class="prov-v"><code>/tmp/a.s19</code></span></div>'
+    '<div class="prov-row"><span class="prov-k">Parse errors</span><span class="prov-v">parse-errors=0</span></div>'
+    '<div class="prov-row"><span class="prov-k">Artifacts</span><span class="prov-v">Image A artifacts: summary=both; a2l=used (1/2); mac=used (1/1)</span></div></div>'
+    '<div class="prov-card"><div class="prov-card-title"><span>Image B: B.s19 [external]</span></div>'
+    '<div class="prov-row"><span class="prov-k">Path</span><span class="prov-v"><code>/tmp/b.s19</code></span></div>'
+    '<div class="prov-row"><span class="prov-k">Parse errors</span><span class="prov-v">parse-errors=0</span></div>'
+    '<div class="prov-row"><span class="prov-k">Artifacts</span><span class="prov-v">Image B artifacts: summary=both; a2l=used (1/2); mac=used (1/1)</span></div></div>'
+    '</div>\n'
+    '<section id="statistics">\n<h2>Statistics</h2>\n'
+    '<div class="kpi-grid">'
+    '<div class="kpi-card kpi-warn"><div class="kpi-label">Changed bytes</div><div class="kpi-val">4 B</div><div class="kpi-sub">1 runs</div></div>'
+    '<div class="kpi-card kpi-neutral"><div class="kpi-label">Only in A</div><div class="kpi-val">0 B</div><div class="kpi-sub">0 runs</div></div>'
+    '<div class="kpi-card kpi-neutral"><div class="kpi-label">Only in B</div><div class="kpi-val">0 B</div><div class="kpi-sub">0 runs</div></div>'
+    '<div class="kpi-card kpi-accent"><div class="kpi-label">Total runs</div><div class="kpi-val">1</div><div class="kpi-sub">4 B total</div></div>'
+    '</div>\n'
+    '<div class="viz-panel"><div class="viz-title"><span>Diff byte breakdown</span><span class="mono">4 B across 1 runs</span></div>'
+    '<svg role="img" aria-label="Diff byte breakdown" viewBox="0 0 600 22" width="100%" height="22" preserveAspectRatio="none">'
+    '<rect class="svg-track" x="0" y="0" width="600" height="22" rx="4"/>'
+    '<rect class="svg-warn" x="0.00" y="0" width="600.00" height="22"/></svg>'
+    '<div class="viz-legend">'
+    '<span><svg class="viz-dot" viewBox="0 0 10 10" aria-hidden="true"><rect class="svg-warn" width="10" height="10" rx="2"/></svg>Changed: 4 (100.0%)</span>'
+    '<span><svg class="viz-dot" viewBox="0 0 10 10" aria-hidden="true"><rect class="svg-err" width="10" height="10" rx="2"/></svg>Only in A: 0 (0.0%)</span>'
+    '<span><svg class="viz-dot" viewBox="0 0 10 10" aria-hidden="true"><rect class="svg-info" width="10" height="10" rx="2"/></svg>Only in B: 0 (0.0%)</span>'
+    '</div></div>\n'
+    '<div class="table-wrap">\n<table class="data">\n'
+    '<thead><tr><th>Classification</th><th>Runs</th><th>Bytes</th></tr></thead>\n<tbody>\n'
+    '<tr><td><span class="pill pill-warn">changed</span></td><td>1</td><td>4</td></tr>\n'
+    '<tr><td><span class="pill pill-err">only in A</span></td><td>0</td><td>0</td></tr>\n'
+    '<tr><td><span class="pill pill-info">only in B</span></td><td>0</td><td>0</td></tr>\n'
+    '</tbody>\n</table>\n</div>\n</section>\n'
+    '<section id="runs">\n<h2>Runs</h2>\n'
+    '<div class="table-wrap">\n<table class="data">\n'
+    '<thead><tr><th>Start</th><th>End</th><th>Length</th><th>Classification</th><th>Symbols</th></tr></thead>\n<tbody>\n'
+    '<tr><td>0x00000100</td><td>0x00000104</td><td>4</td><td><span class="pill pill-warn">changed</span></td><td>-</td></tr>\n'
+    '</tbody>\n</table>\n</div>\n</section>\n'
+    '<section id="hex-windows">\n<h2>Hex windows</h2>\n'
+    '<h3><span class="pill pill-warn">changed</span> Run 0x00000100-0x00000104 (changed)</h3>\n'
+    '<p class="muted mono">Window 0x000000C0-0x00000110 (differing bytes highlighted)</p>\n'
+    '<div class="diff-panes">\n'
+    '<div class="hex-pane pane-del"><div class="hex-pane-bar"><span>Before (A)</span><span>Removed / Prior</span></div>'
+    '<pre>0x000000C0                                                   |                |\n'
+    '0x000000D0                                                   |                |\n'
+    '0x000000E0                                                   |                |\n'
+    '0x000000F0                                                   |                |\n'
+    '0x00000100  <span class="byte-del">AA</span> <span class="byte-del">AA</span> <span class="byte-del">AA</span> <span class="byte-del">AA</span>                                      |<span class="byte-del">.</span><span class="byte-del">.</span><span class="byte-del">.</span><span class="byte-del">.</span>            |</pre></div>\n'
+    '<div class="hex-pane pane-add"><div class="hex-pane-bar"><span>After (B)</span><span>Added / New</span></div>'
+    '<pre>0x000000C0                                                   |                |\n'
+    '0x000000D0                                                   |                |\n'
+    '0x000000E0                                                   |                |\n'
+    '0x000000F0                                                   |                |\n'
+    '0x00000100  <span class="byte-add">BB</span> <span class="byte-add">BB</span> <span class="byte-add">BB</span> <span class="byte-add">BB</span>                                      |<span class="byte-add">.</span><span class="byte-add">.</span><span class="byte-add">.</span><span class="byte-add">.</span>            |</pre></div>\n'
+    '</div>\n</section>\n'
+    '<footer class="report-footer"><span>Tool version: @@VERSION@@</span><span>2026-06-11 12:00:00 UTC</span></footer>\n'
+    '</main>\n</body>\n</html>\n'
+).replace("@@BASE_CSS@@", _REPORT_BASE_CSS)
 
 
 def _entry(
@@ -1018,14 +1091,16 @@ def test_ac3_html_side_by_side_highlights_changed_bytes(tmp_path: Path) -> None:
     text = result.path.read_text(encoding="utf-8")
 
     assert "Before (A)" in text and "After (B)" in text
-    assert "(changed bytes highlighted)" in text
-    span = '<span style="background:#ffd54d;color:#000;font-weight:bold">'
-    assert f"{span}AA</span>" in text
-    assert f"{span}BB</span>" in text
-    assert f"{span}AB</span>" in text
-    assert f"{span}BC</span>" in text
+    assert "(differing bytes highlighted)" in text
+    del_span = '<span class="byte-del">'
+    add_span = '<span class="byte-add">'
+    assert f"{del_span}AA</span>" in text
+    assert f"{add_span}BB</span>" in text
+    assert f"{del_span}AB</span>" in text
+    assert f"{add_span}BC</span>" in text
     # The unchanged 0x55 byte is NOT highlighted on either pane.
-    assert f"{span}55</span>" not in text
+    assert f"{del_span}55</span>" not in text
+    assert f"{add_span}55</span>" not in text
     assert "55" in text  # ...but it renders
 
 
@@ -1052,8 +1127,7 @@ def test_ac3_hostile_gutter_bytes_escaped_in_html(tmp_path: Path) -> None:
     assert "&amp;amp;" not in text, "no double-escaped entity"
     assert "&amp;" in text
     # The escaped gutter chars themselves carry the highlight (escape-then-wrap).
-    span = '<span style="background:#ffd54d;color:#000;font-weight:bold">'
-    assert f"{span}&lt;</span>" in text
+    assert '<span class="byte-del">&lt;</span>' in text
 
 
 def test_ac4_markdown_diff_block_format_unchanged(tmp_path: Path) -> None:
@@ -1467,8 +1541,8 @@ def test_tc312_audit_header_first_block_fixed_format(tmp_path: Path) -> None:
     assert md_lines[9].startswith("- Generated (UTC): ")
 
     html_lines = html_text.splitlines()
-    title_index = html_lines.index("<h1>Diff report</h1>")
-    assert html_lines[title_index + 1] == "<h2>Report filter applied</h2>"
+    title_index = next(i for i, ln in enumerate(html_lines) if "<h1>Diff report</h1>" in ln)
+    assert '<div class="callout-title">Report filter applied</div>' in html_lines[title_index + 1]
     assert "<li>Filter file: cal-filter.json</li>" in html_text
     assert "<li>Linkage entries: shown 1 of 2 (hidden 1)</li>" in html_text
     assert "<li>Runs: shown 1 of 2 (hidden 1)</li>" in html_text
@@ -2702,3 +2776,302 @@ def test_r_before_after_report_001_21_2_provenance_path_visible(
     assert f"pa{_FFFD}th.json" in html_text
     assert "\x01" not in md_text and "\x01" not in html_text
     assert "path.json" not in md_text and "path.json" not in html_text
+
+
+# --------------------------------------------------------------------------- #
+# Calm Dark + Print Light + Rose/Teal + A2L Delta + UTC — R-RPT-THEME.12..19
+# --------------------------------------------------------------------------- #
+
+
+def test_r_rpt_theme_12_diff_html_calm_dark_toc_kpi_svg_and_sf6(tmp_path: Path) -> None:
+    """R-RPT-THEME.12: Diff HTML uses Calm Dark + print CSS, KPIs, SVG bar, TOC, S-F6 order, full sections."""
+    from s19_app.range_index import build_sorted_range_index
+    from s19_app.tui.changes.model import ChangeDocument, ChangeEntry
+    from s19_app.tui.services import diff_report_service as drs
+    from s19_app.tui.services.flow_execution_service import (
+        DISPOSITION_APPLIED,
+        FlowChangeRecord,
+        FlowRefusal,
+    )
+    from s19_app.tui.services.report_filter import ReportFilterMatcher
+
+    # Source-level check (code + comments) for retired Solarized hexes
+    src_text = Path(drs.__file__).read_text(encoding="utf-8").lower()
+    for retired in ("#fdf6e3", "#073642", "#93a1a1", "#b58900", "#dc322f", "#268bd2", "#ffd54d", "#000000"):
+        assert retired not in src_text, f"retired Solarized hex {retired} still in source/comments"
+
+    proj = tmp_path / ".s19tool" / "workarea" / "proj"
+    proj.mkdir(parents=True)
+    runs = (
+        DiffRun(start=0x100, end=0x104, kind=KIND_CHANGED),
+        DiffRun(start=0x200, end=0x204, kind=KIND_ONLY_A),
+        DiffRun(start=0x300, end=0x304, kind=KIND_ONLY_B),
+    )
+    stats = DiffStats(
+        run_counts={KIND_CHANGED: 1, KIND_ONLY_A: 1, KIND_ONLY_B: 1},
+        byte_counts={KIND_CHANGED: 4, KIND_ONLY_A: 4, KIND_ONLY_B: 4},
+    )
+    hostile_img = ImageRef(label='<img src=x onerror=1>A', path="/tmp/<b>a.s19", source_kind="external")
+    comparison = _comparison(runs=runs, stats=stats, image_a=hostile_img)
+    flow_attr = drs.FlowChangeAttribution(
+        records=(
+            FlowChangeRecord(
+                block_index=1,
+                change_doc_ref="<b>patch.json</b>",
+                a2l_ref="cal.a2l",
+                entry_type="bytes",
+                symbol="SYM_<x>",
+                address_start=0x100,
+                address_end=0x104,
+                disposition=DISPOSITION_APPLIED,
+                before_bytes=(0xAA, 0xAA, 0xAA, 0xAA),
+                after_bytes=(0xBB, 0xBB, 0xBB, 0xBB),
+            ),
+        ),
+        refusals=(
+            FlowRefusal(
+                block_index=2,
+                change_doc_ref="<b>bad.json</b>",
+                a2l_ref="cal.a2l",
+                code="ERR_1",
+                symbol="REF_<y>",
+                address=0x200,
+                message="<script>boom</script>",
+            ),
+        ),
+    )
+    chk_doc = ChangeDocument(
+        format="s19app-changeset",
+        version="2.0",
+        kind="check",
+        encoding="utf-8",
+        value_mode="text",
+        entries=[ChangeEntry("bytes", 0x100, (0xBB,), value=None, symbol="CHK_<z>")],
+    )
+    flt = ReportFilterMatcher(
+        patterns=(),
+        matched_index=build_sorted_range_index([(0x100, 0x104), (0x200, 0x204), (0x300, 0x304)]),
+        source_name="<b>cal_filter</b>",
+    )
+    res = generate_diff_report_html(
+        comparison,
+        mem_map_a={**_mem(0x100, 0xAA, 4), **_mem(0x200, 0x11, 4)},
+        mem_map_b={**_mem(0x100, 0xBB, 4), **_mem(0x300, 0x22, 4)},
+        project_dir=proj,
+        provenance=_provenance(),
+        linkage_entries=[_entry(linkage_symbol="LINK_<w>")],
+        report_filter=flt,
+        flow_changes=flow_attr,
+        check_spec=chk_doc,
+        check_spec_name="<i>spec.chk.json</i>",
+        now_fn=_fixed_clock,
+    )
+    assert res.written and res.path is not None
+    html_text = res.path.read_text(encoding="utf-8")
+    assert "#0a0e1b" in html_text
+    assert "@media print" in html_text
+    assert "#ffffff" in html_text
+    assert "#0f172a" in html_text
+    for retired in ("#fdf6e3", "#073642", "#93a1a1", "#b58900", "#dc322f", "#268bd2", "#ffd54d", "#000000"):
+        assert retired not in html_text.lower()
+    assert '<header class="report-header">' in html_text
+    assert '<nav class="toc"' in html_text
+    assert html_text.count('class="kpi-card ') == 4
+    assert '<svg role="img"' in html_text
+    for seg_cls in ("svg-warn", "svg-err", "svg-info"):
+        assert seg_cls in html_text
+    for lbl in ("Changed:", "Only in A:", "Only in B:"):
+        assert lbl in html_text
+    # Section ordering (S-F6 audit callout after header and before TOC, then all sections + footer)
+    order = [
+        "</header>",
+        "Report filter applied",
+        '<nav class="toc"',
+        "<h2>Before/after provenance</h2>",
+        "<h2>Change-entry linkage</h2>",
+        "<h2>Statistics</h2>",
+        "<h2>Runs</h2>",
+        "<h2>Hex windows</h2>",
+        "<h2>Flow change attribution</h2>",
+        "<h2>Checks</h2>",
+        f"Tool version: {__version__}",
+    ]
+    positions = [html_text.index(tok) for tok in order]
+    assert positions == sorted(positions), f"out-of-order sections: {positions}"
+    assert html_text.count("Report filter applied") == 1
+    assert "<tr><td>0x00000100</td><td>0x00000104</td>" in html_text
+    # Pre-escaping across every file-derived sink
+    assert "<script" not in html_text.lower()
+    assert "<img src=x" not in html_text.lower()
+    assert "&lt;b&gt;cal_filter&lt;/b&gt;" in html_text
+    assert "&lt;script&gt;boom&lt;/script&gt;" in html_text
+    assert "LINK_&lt;w&gt;" in html_text
+    assert "CHK_&lt;z&gt;" in html_text
+    assert "http://" not in html_text.lower()
+    assert "https://" not in html_text.lower()
+
+
+def test_r_rpt_theme_13_rose_teal_hex_panes_and_multiline_pre(tmp_path: Path) -> None:
+    """R-RPT-THEME.13: Changed panes nest byte-del in pane-del vs byte-add in pane-add; single-side pre keeps newlines."""
+    from s19_app.tui.services import diff_report_service as drs
+
+    # Direct _html_hex_row check: invalid diff_class falls back fail-closed to byte-del; ASCII '<' escaped
+    row_a = drs._html_hex_row({0x100: ord("<")}, {0x100: ord(">")}, 0x100, diff_class="bogus")
+    assert '<span class="byte-del">3C</span>' in row_a
+    assert '<span class="byte-del">&lt;</span>' in row_a
+    row_b = drs._html_hex_row({0x100: ord(">")}, {0x100: ord("<")}, 0x100, diff_class="byte-add")
+    assert '<span class="byte-add">3E</span>' in row_b
+    assert '<span class="byte-add">&gt;</span>' in row_b
+
+    proj = tmp_path / ".s19tool" / "workarea" / "proj13"
+    proj.mkdir(parents=True)
+    # 1 changed run + 1 only-in-A run (32 B, hostile ASCII) + 1 only-in-B run (32 B, hostile ASCII)
+    runs = (
+        DiffRun(start=0x100, end=0x104, kind=KIND_CHANGED),
+        DiffRun(start=0x200, end=0x220, kind=KIND_ONLY_A),
+        DiffRun(start=0x300, end=0x320, kind=KIND_ONLY_B),
+    )
+    stats = DiffStats(
+        run_counts={KIND_CHANGED: 1, KIND_ONLY_A: 1, KIND_ONLY_B: 1},
+        byte_counts={KIND_CHANGED: 4, KIND_ONLY_A: 32, KIND_ONLY_B: 32},
+    )
+    comp = _comparison(runs=runs, stats=stats)
+    map_a = {**_mem(0x100, 0xAA, 4), **{0x200 + i: (ord("<") if i == 0 else 0x41) for i in range(32)}}
+    map_b = {**_mem(0x100, 0xBB, 4), **{0x300 + i: (ord("&") if i == 0 else 0x42) for i in range(32)}}
+    res = generate_diff_report_html(
+        comp, mem_map_a=map_a, mem_map_b=map_b, project_dir=proj, now_fn=_fixed_clock
+    )
+    assert res.written and res.path is not None
+    html_text = res.path.read_text(encoding="utf-8")
+    assert "#ffd54d" not in html_text.lower()
+    # Structural containment: .byte-del inside .pane-del only; .byte-add inside .pane-add only
+    diff_panes = html_text.split('<div class="diff-panes">', 1)[1].split("</div>\n</section>", 1)[0]
+    pane_del_block, pane_add_block = diff_panes.split('<div class="hex-pane pane-add">', 1)
+    assert '<span class="byte-del">AA</span>' in pane_del_block
+    assert "byte-add" not in pane_del_block
+    assert '<span class="byte-add">BB</span>' in pane_add_block
+    assert "byte-del" not in pane_add_block
+    # Single-side only-in-A (.pane-del) and only-in-B (.pane-add) preserve newlines and escape gutter chars
+    assert "0x00000200  3C 41" in html_text and "\n0x00000210  41 41" in html_text
+    assert "|&lt;AAA" in html_text
+    assert "0x00000300  26 42" in html_text and "\n0x00000310  42 42" in html_text
+    assert "|&amp;BBB" in html_text
+
+
+def test_r_rpt_theme_14_a2l_breakdown_same_base_signed_delta() -> None:
+    """R-RPT-THEME.14: A2L breakdown computes same-base signed delta, guards Text:/TAB_VERB, and pill tones."""
+    from s19_app.tui.services import diff_report_service as drs
+
+    rows = [
+        drs._RunBreakdownRow(1, 0x100, 0x102, 2, "changed", "P_POS", "LINEAR", "", "Hex: 28; Dec: 40; Phys: 40 rpm", "Hex: 32; Dec: 50; Phys: 50 rpm"),
+        drs._RunBreakdownRow(2, 0x104, 0x106, 2, "changed", "P_NEG_BASE", "LINEAR", "", "Hex: F6; Dec: -10; Phys: -10 deg", "Hex: FB; Dec: -5; Phys: -5 deg"),
+        drs._RunBreakdownRow(3, 0x108, 0x10A, 2, "changed", "P_ZERO_BASE", "LINEAR", "", "Hex: 00; Dec: 0; Phys: 0 Nm", "Hex: 05; Dec: 5; Phys: 5 Nm"),
+        drs._RunBreakdownRow(4, 0x10C, 0x10E, 2, "changed", "P_UNCH", "LINEAR", "", "Hex: 0A; Dec: 10; Phys: 10 V", "Hex: 0A; Dec: 10; Phys: 10 V"),
+        drs._RunBreakdownRow(5, 0x110, 0x111, 1, "changed", "P_ENUM", "TAB_VERB", "", "Hex: 00; Dec: 0; Phys: OFF", "Hex: 01; Dec: 1; Phys: ON"),
+        drs._RunBreakdownRow(6, 0x112, 0x113, 1, "changed", "P_ENUM_NUM", "TAB_VERB", "", "Hex: 00; Dec: 0; Phys: 0 OFF", "Hex: 01; Dec: 1; Phys: 1 ON"),
+        drs._RunBreakdownRow(7, 0x114, 0x118, 4, "changed", "P_NAN", "FLOAT32", "", "Hex: 00 00 C0 7F; Dec: 2143289344 (u32); Phys: nan", "Hex: 00 00 80 3F; Dec: 1065353216 (u32); Phys: 1.0"),
+        drs._RunBreakdownRow(8, 0x118, 0x11C, 4, "changed", "P_INF", "FLOAT32", "", "Hex: 00 00 80 7F; Dec: 2139095040 (u32); Phys: inf", "Hex: 00 00 80 3F; Dec: 1065353216 (u32); Phys: 1.0"),
+        drs._RunBreakdownRow(9, 0x11C, 0x11D, 1, "changed", "P_RAW1", "-", "", "Hex: 0A; Dec: 10", "Hex: 04; Dec: 4"),
+        drs._RunBreakdownRow(10, 0x120, 0x124, 4, "changed", "P_STR", "ASCII", "", 'Hex: 41 42; Dec: 65 66; Phys: "AB"', 'Hex: 43 44; Dec: 67 68; Phys: "CD"'),
+        drs._RunBreakdownRow(11, 0x124, 0x128, 4, "changed", "P_ARR", "VAL_BLK", "", "Hex: 01 02; Dec: 1 2; Phys: [1, 2]", "Hex: 03 04; Dec: 3 4; Phys: [3, 4]"),
+        drs._RunBreakdownRow(12, 0x128, 0x12A, 2, "only in A", "P_MISSING", "LINEAR", "", "Hex: 0A; Dec: 10; Phys: 10 V", "-"),
+        drs._RunBreakdownRow(13, 0x12A, 0x12C, 2, "only in B", "P_MIXED", "LINEAR", "", "Hex: 0A; Dec: 10; Phys: 10 V", "Hex: 0B; Dec: 11"),
+        drs._RunBreakdownRow(14, 0x12C, 0x12E, 2, "changed", "P_MULTI_DEC", "-", "", "Hex: 01 02; Dec: 1 2", "Hex: 03 04; Dec: 3 4"),
+        drs._RunBreakdownRow(15, 0x130, 0x13E, 14, "changed", "P_SPOOF", "-", "", 'Hex: 61; Dec: 97 59; Text: "a; Phys: 10; b"', 'Hex: 61; Dec: 97 59; Text: "a; Phys: 20; b"'),
+    ]
+    out = "\n".join(drs._html_a2l_run_breakdown(rows))
+    assert "<th>Delta</th>" in out
+    assert '<span class="delta-pos">+10 (+25.0%)</span>' in out
+    assert '<span class="delta-pos">+5 (+50.0%)</span>' in out
+    assert '<span class="delta-pos">+5</span>' in out
+    assert '<span class="delta-mod">0</span>' in out
+    assert '<span class="delta-neg">-6 (-60.0%)</span>' in out
+    # Single-side pills in breakdown use semantic err/info tones (not neutral)
+    row_a = [ln for ln in out.splitlines() if "P_MISSING" in ln][0]
+    row_b = [ln for ln in out.splitlines() if "P_MIXED" in ln][0]
+    assert 'class="pill pill-err"' in row_a
+    assert 'class="pill pill-info"' in row_b
+    # Every non-scalar / enum / spoofed / missing / mixed edge emits neutral dash
+    for sym in ("P_ENUM", "P_ENUM_NUM", "P_NAN", "P_INF", "P_STR", "P_ARR", "P_MISSING", "P_MIXED", "P_MULTI_DEC", "P_SPOOF"):
+        row_ln = [ln for ln in out.splitlines() if sym in ln][0]
+        assert "<td>—</td>" in row_ln, f"expected neutral dash for {sym}, got: {row_ln}"
+    assert "NaN" not in out
+
+
+def test_r_rpt_theme_18_canonical_utc_and_ste100_copy(tmp_path: Path) -> None:
+    """R-RPT-THEME.18: Diff, Before-After, Check HTML/MD emit canonical UTC, verbatim applied_at, STE100 copy."""
+    from s19_app.tui.changes.check import run_check_document
+    from s19_app.tui.changes.model import ChangeDocument, ChangeEntry
+    from s19_app.tui.services import check_report_service as crs
+
+    proj = tmp_path / ".s19tool" / "workarea" / "proj18"
+    proj.mkdir(parents=True)
+    chk_doc = ChangeDocument(
+        format="s19app-changeset",
+        version="2.0",
+        kind="check",
+        encoding="utf-8",
+        value_mode="text",
+        entries=[ChangeEntry("bytes", 0x100, (0xAA,), value=None)],
+    )
+    res = generate_diff_report_html(
+        _comparison(),
+        mem_map_a=_mem(0x100, 0xAA, 4),
+        mem_map_b=_mem(0x100, 0xBB, 4),
+        project_dir=proj,
+        provenance=_provenance(),
+        check_spec=chk_doc,
+        check_spec_name="chk.json",
+        now_fn=_fixed_clock,
+    )
+    assert res.written and res.path is not None
+    diff_html = res.path.read_text(encoding="utf-8")
+    # Generated timestamp is canonical UTC; caller-supplied applied_at_utc stays verbatim
+    assert "2026-06-11 12:00:00 UTC" in diff_html
+    assert "2026-06-11T12:00:00+00:00" not in diff_html
+    assert "2026-07-02T09:00:00+00:00" in diff_html
+    assert "0 byte changes. Image unchanged." in diff_html
+
+    chk_res = run_check_document(chk_doc, {0x100: 0xAA}, [(0x100, 0x101)], None, None)
+    chk_md = crs.generate_check_report_md(chk_res, document=chk_doc, generated_at=FIXED_NOW)
+    chk_html = crs.generate_check_report_html(chk_res, document=chk_doc, generated_at=FIXED_NOW)
+    assert "2026-06-11 12:00:00 UTC" in chk_md
+    assert "2026-06-11T12:00:00+00:00" not in chk_md
+    assert "2026-06-11 12:00:00 UTC" in chk_html
+    assert "2026-06-11T12:00:00+00:00" not in chk_html
+    # STE100 brevity check: every updated prose sentence <= 20 words
+    ste_sentences = [
+        "0 byte changes.",
+        "Image unchanged.",
+        "No differing runs.",
+        "Images are identical.",
+        "No entries.",
+        "No declared fields.",
+        "No check entries declared.",
+        "No flow changes recorded.",
+        "Memory maps unavailable.",
+        "Hex windows omitted.",
+        "Context note: matched windows may include adjacent context addresses.",
+    ]
+    for sent in ste_sentences:
+        assert len(sent.split()) <= 20, f"exceeds STE100 20-word cap: {sent}"
+    assert "0 byte changes. Image unchanged." in chk_md
+    assert "0 byte changes. Image unchanged." in chk_html
+    # Batch-35 HTML golden preserves version token while MD golden remains byte-pinned
+    golden_html = (Path(__file__).parent / "goldens" / "batch35" / "at054b-before-after-report.html").read_bytes()
+    assert b"Tool version: <TOOL-VERSION>" in golden_html
+
+
+def test_r_rpt_theme_19_retired_solarized_and_github_dark_hexes() -> None:
+    """R-RPT-THEME.19: All 19 retired Solarized and GitHub-Dark literals are absent from source and exclusions."""
+    from tests import test_tui_patch_json as tpj
+
+    retired = (
+        "#b58900", "#dc322f", "#268bd2", "#ffd54d", "#fdf6e3", "#073642", "#93a1a1", "#000000",
+        "#0f131a", "#e6edf3", "#58d1eb", "#161b24", "#2b3445", "#1b2230", "#9ccfd8", "#141922",
+        "#ff6b81", "#f5c542", "#2d2210",
+    )
+    for lit in retired:
+        assert lit not in tpj._EXCLUDED_LITERALS, f"retired hex {lit} still in _EXCLUDED_LITERALS"
+    tpj.test_tc079_5c_hue_census_is_complete()
+

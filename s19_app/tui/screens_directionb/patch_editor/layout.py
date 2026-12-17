@@ -1,14 +1,272 @@
 """s19_app.tui.screens_directionb.patch_editor.layout - LayoutMixin (methods moved verbatim from patch_editor.py at 2dbd7d5a)."""
 from __future__ import annotations
 
+from typing import Mapping, Optional, Sequence
 from rich.cells import cell_len
+from rich.text import Text
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.containers import Container, Horizontal, Vertical, VerticalScroll
-from textual.widgets import ContentSwitcher, DataTable, Static
-from ...insight_style import CYAN, VALUE
+from textual.message import Message
+from textual.widgets import ContentSwitcher, DataTable, Input, Label, Static
+from ...insight_style import CYAN, DGRAY, GREEN, PURPLE, RED, VALUE, YELLOW
+from ...os_clipboard_input import OsClipboardInput
+from ...patch_raw_packer import (
+    RAW_ENDIANS,
+    RAW_KINDS,
+    RawPackResult,
+    format_raw_entry_reload,
+    pack_raw_target,
+    placeholder_for_kind,
+)
 from ....utils import safe_text
 from ..shared import _clip_to_cells, TabChip
 from .shared import PATCH_GLYPHS, PatchLayout, patch_layout
+
+
+class RawTargetPane(Container):
+    """Adaptive Top Target multi-byte LE/BE Raw Packer (Track 3 inc-3, D1-A).
+
+    Uses zero Button widgets and exact ``Address`` / ``Bytes`` row labels so
+    ``_BUTTON_HOMES``, ``AT-076a``, and ``TC-B97-32`` remain green at every
+    viewport size. Theme tokens stay strictly Textual built-ins for standalone
+    safety and ``tui_lint --strict`` compliance.
+    """
+
+    DEFAULT_CSS = """
+    RawTargetPane {
+        width: 100%;
+        height: 1fr;
+        layout: vertical;
+        padding: 0 1;
+        background: $surface;
+        overflow-y: auto;
+    }
+    RawTargetPane #patch_raw_mode_bar,
+    RawTargetPane #patch_raw_verdict {
+        height: 1;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+    }
+    RawTargetPane .raw-row {
+        layout: horizontal;
+        height: 1;
+        width: 100%;
+        padding: 0;
+    }
+    RawTargetPane .raw-row Label {
+        width: 8;
+        height: 1;
+        color: $text-muted;
+    }
+    RawTargetPane Input {
+        width: 1fr;
+        height: 1;
+        border: none;
+        padding: 0 1;
+        background: $panel;
+        color: $text;
+    }
+    RawTargetPane Input:focus {
+        border: none;
+        background: $boost;
+        color: $text;
+        text-style: bold;
+    }
+    RawTargetPane #patch_raw_mem_preview {
+        height: auto;
+        max-height: 5;
+        margin-top: 1;
+        padding: 0;
+        color: $text;
+    }
+    """
+
+    BINDINGS = [
+        Binding("alt+t", "cycle_raw_kind", "Type", show=False),
+        Binding("alt+e", "cycle_raw_endian", "Endian", show=False),
+    ]
+
+    class RawTargetSubmitted(Message):
+        """Posted when the operator submits a valid packed raw target via Enter."""
+
+        def __init__(
+            self,
+            *,
+            address: int,
+            address_text: str,
+            bytes_text: str,
+            value_text: str = "",
+        ) -> None:
+            super().__init__()
+            self.address = address
+            self.address_text = address_text
+            self.bytes_text = bytes_text
+            self.value_text = value_text
+
+    def __init__(self, *, id: Optional[str] = None) -> None:
+        super().__init__(id=id)
+        self._kind: str = RAW_KINDS[0]
+        self._byte_order: str = RAW_ENDIANS[0]
+        self._mem_map: Optional[Mapping[int, int]] = None
+
+    def compose(self) -> ComposeResult:
+        yield Static("", id="patch_raw_mode_bar", markup=False)
+        with Horizontal(classes="raw-row"):
+            yield Label("Address", classes="pe-label")
+            yield OsClipboardInput(
+                placeholder="0x1000",
+                id="patch_raw_addr_input",
+                compact=True,
+                max_length=32,
+            )
+        with Horizontal(classes="raw-row"):
+            yield Label("Bytes", classes="pe-label")
+            yield OsClipboardInput(
+                placeholder=placeholder_for_kind(self._kind),
+                id="patch_raw_value_input",
+                compact=True,
+                max_length=1024,
+            )
+        yield Static("", id="patch_raw_verdict", markup=False)
+        yield Static("", id="patch_raw_mem_preview", markup=False)
+
+    def on_mount(self) -> None:
+        self._refresh_preview()
+
+    def set_mem_map(self, mem_map: Optional[Mapping[int, int]]) -> None:
+        """Update the retained image memory map and repaint the live 16-byte slice."""
+        self._mem_map = mem_map
+        if self.is_mounted:
+            self._refresh_preview()
+
+    def action_cycle_raw_kind(self) -> None:
+        """Pane-local Alt+T: cycle raw -> u8 -> u16 -> u32 -> f32 -> utf8."""
+        idx = RAW_KINDS.index(self._kind)
+        self._kind = RAW_KINDS[(idx + 1) % len(RAW_KINDS)]
+        if self.is_mounted:
+            self.query_one("#patch_raw_value_input", Input).placeholder = placeholder_for_kind(
+                self._kind
+            )
+            self._refresh_preview()
+
+    def action_cycle_raw_endian(self) -> None:
+        """Pane-local Alt+E: toggle LE <-> BE byte order."""
+        self._byte_order = "big" if self._byte_order == "little" else "little"
+        if self.is_mounted:
+            self._refresh_preview()
+
+    def load_entry(
+        self,
+        address: int,
+        encoded_bytes: Sequence[int],
+        *,
+        focus: bool = True,
+    ) -> None:
+        """Reload a ledger row into the raw packer inputs for editing."""
+        self._kind = "raw"
+        addr_text, bytes_hex = format_raw_entry_reload(address, encoded_bytes)
+        if not self.is_mounted:
+            return
+        addr_inp = self.query_one("#patch_raw_addr_input", Input)
+        val_inp = self.query_one("#patch_raw_value_input", Input)
+        val_inp.placeholder = placeholder_for_kind("raw")
+        with addr_inp.prevent(Input.Changed):
+            addr_inp.value = addr_text
+        with val_inp.prevent(Input.Changed):
+            val_inp.value = bytes_hex
+        self._refresh_preview()
+        if focus:
+            val_inp.focus()
+            val_inp.action_select_all()
+
+    def _refresh_preview(self) -> RawPackResult:
+        """Pack current inputs and repaint mode bar, verdict, and live 16-byte WAS/NOW slice."""
+        addr_val = self.query_one("#patch_raw_addr_input", Input).value
+        val_text = self.query_one("#patch_raw_value_input", Input).value
+        result = pack_raw_target(
+            addr_val,
+            val_text,
+            kind=self._kind,
+            byte_order=self._byte_order,
+            mem_map=self._mem_map,
+        )
+        endian_tok = "LE" if self._byte_order == "little" else "BE"
+        width = self.content_region.width
+        mode = Text()
+        mode.append("Type ", style=DGRAY)
+        mode.append(self._kind, style=f"bold {PURPLE}")
+        mode.append(" [Alt+T] · ", style=DGRAY)
+        mode.append("Endian ", style=DGRAY)
+        mode.append(endian_tok, style=f"bold {CYAN}")
+        mode.append(" [Alt+E]", style=DGRAY)
+        if result.word_hex:
+            mode.append(" · Word ", style=DGRAY)
+            mode.append(result.word_hex, style=VALUE)
+        if width == 0 or width >= 78:
+            mode.append(" · Enter stage · Alt+R sheet", style=DGRAY)
+        self.query_one("#patch_raw_mode_bar", Static).update(mode)
+
+        verdict = Text()
+        if result.ok:
+            if result.out_of_range:
+                verdict.append(
+                    f"Out of image ({result.in_image_count}/{len(result.packed)} B in image) · ",
+                    style=f"bold {YELLOW}",
+                )
+            else:
+                verdict.append(f"Ready · {len(result.packed)} B -> ", style=f"bold {GREEN}")
+            preview_hex = (
+                result.bytes_hex
+                if len(result.bytes_hex) <= 44
+                else result.bytes_hex[:43] + "…"
+            )
+            verdict.append(preview_hex, style=VALUE)
+        elif not addr_val.strip() and not val_text.strip():
+            verdict.append(
+                "Type target address (0x...) and payload, then press Enter to stage.",
+                style=DGRAY,
+            )
+        else:
+            verdict.append(safe_text(result.error or "Invalid raw target").plain, style=RED)
+        self.query_one("#patch_raw_verdict", Static).update(verdict)
+
+        mem_box = Text()
+        if result.was_slice.plain:
+            mem_box.append_text(result.was_slice)
+            mem_box.append("\n")
+            mem_box.append_text(result.now_slice)
+        elif self._mem_map is None:
+            mem_box.append("No image loaded — memory context unavailable.", style=DGRAY)
+        else:
+            mem_box.append("Enter an address to inspect 16-byte S19 context.", style=DGRAY)
+        self.query_one("#patch_raw_mem_preview", Static).update(mem_box)
+        return result
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.input.id in ("patch_raw_addr_input", "patch_raw_value_input"):
+            event.stop()
+            self._refresh_preview()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        iid = event.input.id or ""
+        if iid == "patch_raw_addr_input":
+            event.stop()
+            self.query_one("#patch_raw_value_input", Input).focus()
+            return
+        if iid == "patch_raw_value_input":
+            event.stop()
+            result = self._refresh_preview()
+            if result.ok and result.address is not None:
+                self.post_message(
+                    self.RawTargetSubmitted(
+                        address=result.address,
+                        address_text=result.address_text,
+                        bytes_text=result.bytes_hex,
+                        value_text="",
+                    )
+                )
+            return
 
 
 class LayoutMixin:
@@ -45,7 +303,11 @@ class LayoutMixin:
         with Container(id="patch_sheet_win") as sheet_win:
             sheet_win.border_title = "STAGING SHEET"
             sheet_win.border_subtitle = "enter edit · ↑↓ row · arrays open the bench"
-            yield self._sheet
+            switcher = ContentSwitcher(initial="patch_sheet", id="patch_sheet_switcher")
+            switcher.styles.height = "1fr"
+            with switcher:
+                yield self._sheet
+                yield RawTargetPane(id="patch_raw_target_pane")
         with Vertical(id="patch_inspector") as inspector:
             inspector.border_title = self._TABS[0][3]
             with Horizontal(id="patch_tabs"):

@@ -273,8 +273,8 @@ def test_tc562_no_inline_length_arithmetic_survives_in_an_fstring() -> None:
         "an inline `address_end - address_start` f-string survives; it will "
         "raise on a constructor-domain value"
     )
-    # ...and the formatter really is called at BOTH sites, not just once.
-    assert source.count("_format_length(entry.address_end - entry.address_start)") == 2
+    # ...and the formatter really is called at ALL THREE sites (MD modifications, MD checklists, HTML modifications).
+    assert source.count("_format_length(entry.address_end - entry.address_start)") == 3
 
 
 def test_tc563_the_inline_census_walk_finds_a_planted_fstring() -> None:

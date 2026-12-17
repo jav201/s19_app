@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "python",
+    "-m",
+    "pytest",
+    "tests/test_folio_plugin_screen.py",
+    "-q"
+  ],
+  "form": "pytest",
+  "stream": "stdout"
+}
