@@ -51,7 +51,7 @@ def main() -> int:
             "pytest",
             "-q",
             "-n",
-            "4",
+            "8",
             "-p",
             "no:cacheprovider",
             "-rf",

@@ -54,6 +54,12 @@ ANCHORS = [
         "#a2l_list_apply:focus,\n#a2l_curve_desc_close:focus {\n    background: $accent-calm;",
     ),
     (
+        "R-TB2.21/4",
+        "tui/styles.tcss",
+        "#a2l_list_dialog #a2l_list_similar {\n    max-height: 4;\n    overflow-y: auto;\n}",
+        "#a2l_list_dialog #a2l_list_similar {\n    height: auto;\n}",
+    ),
+    (
         "R-TB2.22",
         "tui/a2l_describe.py",
         '        title = display_text(str(self.description.get("name") or "A2L tag"))',
@@ -64,6 +70,12 @@ ANCHORS = [
         "tui/a2l_describe.py",
         '        Binding("down", "scroll_down", "Scroll Down", show=False),',
         '        # Binding("down", "scroll_down", "Scroll Down", show=False),',
+    ),
+    (
+        "R-TB2.22/3",
+        "tui/a2l_describe.py",
+        '        body_text = "\\n".join(\n            display_text(line)\n            for line in render_curve_description(self.description).splitlines()\n        )',
+        "        body_text = render_curve_description(self.description)",
     ),
 ]
 

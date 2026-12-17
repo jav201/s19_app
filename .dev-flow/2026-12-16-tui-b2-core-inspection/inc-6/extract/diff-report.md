@@ -4,7 +4,7 @@
 - Graph nodes parsed: 70
 - Real calls between marked nodes: 0
 - Findings: 70 (70 drift, 0 info)
-- Ambiguous call resolutions (a name matched several defs): 64
+- Ambiguous call resolutions (a name matched several defs): 66
 - Files that failed to parse: 0
 
 Type normalisation: spaces and quotes dropped; `List/Dict/Tuple/Set` -> builtins; `X | None` and graph `X?` -> `Optional[X]`; graph `(Callable) A->B` -> `Callable[[A], B]`; graph `tuple(A a, B b)` -> `tuple[A, B]`. A bare graph container (`dict`) against a parameterised code type (`dict[str, Any]`) is info (loose match), not drift.

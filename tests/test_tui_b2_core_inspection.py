@@ -2115,6 +2115,7 @@ def test_r_tb2_19_a2l_compact_filter_bar_unclipped(tmp_path: Path) -> None:
 
             return {
                 "bar_h": bar.region.height,
+                "pane_w": pane.content_region.width,
                 "pane_right": pane.content_region.right,
                 "row2_scroll_x": row2.scroll_x,
                 "row2_max_sx": row2.max_scroll_x,
@@ -2129,6 +2130,7 @@ def test_r_tb2_19_a2l_compact_filter_bar_unclipped(tmp_path: Path) -> None:
 
     r120 = asyncio.run(_probe((120, 34)))
     assert r120["bar_h"] <= 2, r120
+    assert r120["pane_w"] == 66 and dict(r120["regions"])["a2l_tag_find_input"].width >= 8, r120  # type: ignore[arg-type,index]
     assert r120["row2_max_sx"] == 0 and r120["row2_scroll_x"] == 0, f"120x34 secondary row clipped: {r120}"
     for wid, reg in dict(r120["regions"]).items():  # type: ignore[arg-type]
         assert reg.area > 0 and reg.right <= int(r120["pane_right"]), (wid, reg, r120["pane_right"])
@@ -2236,6 +2238,32 @@ def test_r_tb2_20_a2l_quiet_idle_ribbon_and_resize_hex(tmp_path: Path) -> None:
     assert len(list(res["back_idle_lines"])) == 1, res  # type: ignore[arg-type]
     assert res["hex_widths"] == (49, 81, 49), res
 
+    # Isolated unit guard for A2LExplorerBody.on_resize scheduling hex refresh (F-8)
+    from types import SimpleNamespace
+    from textual import events as _t_events
+    from textual.geometry import Size as _TSize
+    from s19_app.tui.a2l_label_list import A2LExplorerBody
+
+    scheduled: list[object] = []
+
+    class _StubBody(A2LExplorerBody):
+        @property
+        def size(self) -> _TSize:  # type: ignore[override]
+            return _TSize(120, 30)
+
+        @property
+        def app(self):  # type: ignore[override]
+            return SimpleNamespace(
+                current_file=object(),
+                _refresh_alt_hex_for_viewport=lambda: None,
+                call_after_refresh=lambda fn: scheduled.append(fn),
+                update_styles=lambda *_a, **_kw: None,
+            )
+
+    body = _StubBody(Static(), Static(), id="a2l_panes")
+    body.on_resize(_t_events.Resize(_TSize(120, 30), _TSize(120, 30)))
+    assert len(scheduled) == 1, f"A2LExplorerBody.on_resize did not schedule hex refresh: {scheduled}"
+
 
 # ---------------------------------------------------------------------------
 # R-TB2.21 — LabelListPasteModal responsive columns, zero border collision,
@@ -2267,16 +2295,19 @@ def test_r_tb2_21_label_list_paste_modal_responsive_and_keybar(tmp_path: Path) -
             await pilot.pause(0.2)
             assert isinstance(app.screen, LabelListPasteModal)
             modal = app.screen
-            # Seed several found + missing names to exercise preview & similar box
+            # Seed several found + missing names to exercise preview & similar box (F-7)
             modal.query_one("#a2l_list_text", TextArea).text = (
                 "CAL_ALPHA\nCAL_BETA\nMISS_1\nMISS_2\nMISS_3\nMISS_4\nMISS_5\nMISS_6\n"
             )
-            await pilot.pause(0.3)
+            await pilot.pause(0.35)
+            await pilot.wait_for_scheduled_animations()
+            await pilot.pause(0.2)
 
             dlg = modal.query_one("#a2l_list_dialog")
             left = modal.query_one(".a2l-list-left")
             right = modal.query_one(".a2l-list-right")
             add_inp = modal.query_one("#a2l_list_add", Input)
+            similar = modal.query_one("#a2l_list_similar", Static)
             btns = modal.query_one("#a2l_list_buttons")
             kb = modal.query_one("#a2l_list_keybar", Static)
             apply_btn = modal.query_one("#a2l_list_apply", Button)
@@ -2305,6 +2336,9 @@ def test_r_tb2_21_label_list_paste_modal_responsive_and_keybar(tmp_path: Path) -
                 "dlg_in_screen": dlg.region.bottom <= 34 and dlg.region.right <= 120,
                 "side_by_side": right.region.x >= left.region.right,
                 "right_in_dlg": right.region.right <= dlg.content_region.right,
+                "similar_h": similar.region.height,
+                "similar_lines": len(str(similar.render()).splitlines()),
+                "similar_overflow_y": similar.styles.overflow_y,
                 "btns_above_kb": btns.region.bottom <= kb.region.y and not btns.region.overlaps(kb.region),
                 "btns_h": btns.region.height,
                 "kb_h": kb.region.height,
@@ -2339,11 +2373,29 @@ def test_r_tb2_21_label_list_paste_modal_responsive_and_keybar(tmp_path: Path) -
                 "cancel_foc": cancel_foc,
             }
 
+    async def _probe_frame0_80x24() -> tuple[bool, bool]:
+        app = S19TuiApp(base_dir=tmp_path)
+        app.current_a2l_path = a2l_path
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause(0.1)
+            app.load_selected_file(s19_path)
+            await pilot.pause(0.25)
+            app.action_show_screen("a2l")
+            await pilot.pause(0.2)
+            app.a2l_open_label_list()
+            await pilot.pause(0.2)
+            assert isinstance(app.screen, LabelListPasteModal)
+            dlg = app.screen.query_one("#a2l_list_dialog")
+            left = app.screen.query_one(".a2l-list-left")
+            right = app.screen.query_one(".a2l-list-right")
+            return dlg.has_class("-stacked"), right.region.y >= left.region.bottom
+
     res = asyncio.run(_probe())
     w = dict(res["wide"])  # type: ignore[arg-type]
     n = dict(res["narrow"])  # type: ignore[arg-type]
     assert w["stacked"] is False and w["dlg_in_screen"] is True, w
     assert w["side_by_side"] is True and w["right_in_dlg"] is True, w
+    assert int(w["similar_lines"]) >= 5 and int(w["similar_h"]) <= 4 and w["similar_overflow_y"] == "auto", w
     assert w["btns_above_kb"] is True and w["btns_h"] == 1 and w["kb_h"] == 1, w
     assert "Alt+F" in str(w["kb_text"]) and "Esc" in str(w["kb_text"]), w
     assert w["add_h"] == (1, 1) and w["apply_h"] == 1 and w["cancel_h"] == 1, w
@@ -2352,6 +2404,8 @@ def test_r_tb2_21_label_list_paste_modal_responsive_and_keybar(tmp_path: Path) -
     assert res["restored_stacked"] is False, res
     assert res["apply_foc"][0] == "#e9e9e9" and res["apply_foc"][0] != res["apply_unfoc"] and res["apply_foc"][1] is True, res
     assert res["cancel_foc"][0] == "#91abec" and res["cancel_foc"][0] != res["cancel_unfoc"] and res["cancel_foc"][1] is True, res
+    f0_stacked, f0_vert = asyncio.run(_probe_frame0_80x24())
+    assert f0_stacked is True and f0_vert is True, (f0_stacked, f0_vert)
 
 
 # ---------------------------------------------------------------------------
@@ -2380,7 +2434,7 @@ def test_r_tb2_22_curve_description_modal_scrollable_and_keybar(tmp_path: Path) 
         "limits": (0.0, 1000.0),
         "conversion_type": "LINEAR",
         "compu_method_name": "CM_rpm",
-        "compu_description": "engine speed curve",
+        "compu_description": "engine speed \x1b[31m\u202eBIDI curve",
         "axes": [{"kind": "STD_AXIS", "max_axis_points": 40, "external": False}],
         "points": [
             {"x": i * 10, "y": float(i * 25), "x_raw": i, "y_raw": i, "x_note": None, "outside_limits": False}
@@ -2407,6 +2461,7 @@ def test_r_tb2_22_curve_description_modal_scrollable_and_keybar(tmp_path: Path) 
             kb = modal.query_one("#a2l_curve_desc_keybar", Static)
 
             title_plain = str(title_lbl.render())
+            body_plain = str(body.render())
             # Keyboard scroll while #a2l_curve_desc_close holds initial focus (no double-scroll)
             y0 = scroll.scroll_y
             await pilot.press("down")
@@ -2434,15 +2489,31 @@ def test_r_tb2_22_curve_description_modal_scrollable_and_keybar(tmp_path: Path) 
             await pilot.pause(0.05)
             scroll_foc = (scroll.styles.border_left[1].hex.lower(), scroll.styles.background.hex.lower())
 
+            # Scroll-focused single-step down/down/up (F-7: verify zero double-scroll)
+            scroll.scroll_home(animate=False)
+            await pilot.pause(0.05)
+            sf0 = scroll.scroll_y
+            await pilot.press("down")
+            await pilot.pause(0.05)
+            sf1 = scroll.scroll_y
+            await pilot.press("down")
+            await pilot.pause(0.05)
+            sf2 = scroll.scroll_y
+            await pilot.press("up")
+            await pilot.pause(0.05)
+            sf3 = scroll.scroll_y
+
             snap = {
                 "dlg_in_screen": dlg.region.bottom <= size[1] and dlg.region.right <= size[0],
                 "title_plain": title_plain,
+                "body_plain": body_plain,
                 "title_w": title_lbl.region.width,
                 "dlg_inner_w": dlg.content_region.width,
                 "title_h": title_lbl.region.height,
                 "body_in_scroll": scroll in body.ancestors,
                 "max_scroll_y": scroll.max_scroll_y,
                 "scroll_trace": (y0, y_down, y_pgdn, y_pgup, y_up),
+                "scroll_focused_trace": (sf0, sf1, sf2, sf3),
                 "btns_above_kb": btns.region.bottom <= kb.region.y and not btns.region.overlaps(kb.region),
                 "scroll_above_btns": not scroll.region.overlaps(btns.region),
                 "close_h": close_btn.region.height,
@@ -2457,20 +2528,30 @@ def test_r_tb2_22_curve_description_modal_scrollable_and_keybar(tmp_path: Path) 
             # Esc dismisses modal cleanly
             await pilot.press("escape")
             await pilot.pause(0.1)
-            snap["dismissed"] = not isinstance(app.screen, CurveDescriptionScreen)
+            snap["dismissed_esc"] = not isinstance(app.screen, CurveDescriptionScreen)
+
+            # Re-open and verify Close button press dismissal (F-7)
+            app.push_screen(CurveDescriptionScreen(desc))
+            await pilot.pause(0.15)
+            assert isinstance(app.screen, CurveDescriptionScreen)
+            app.screen.query_one("#a2l_curve_desc_close", Button).press()
+            await pilot.pause(0.1)
+            snap["dismissed_close"] = not isinstance(app.screen, CurveDescriptionScreen)
             return snap
 
     for sz in ((80, 24), (120, 34)):
         res = asyncio.run(_probe(sz))
         assert res["dlg_in_screen"] is True, (sz, res)
         assert "\x1b" not in str(res["title_plain"]) and "\u202e" not in str(res["title_plain"]), (sz, res)
+        assert "\x1b" not in str(res["body_plain"]) and "\u202e" not in str(res["body_plain"]), (sz, res)
         assert "[bold red]" in str(res["title_plain"]), (sz, res)
         assert int(res["title_w"]) <= int(res["dlg_inner_w"]) and res["title_h"] == 1, (sz, res)
         assert res["body_in_scroll"] is True and float(res["max_scroll_y"]) > 0, (sz, res)
         y0, y_down, y_pgdn, y_pgup, y_up = res["scroll_trace"]  # type: ignore[misc]
         assert y0 == 0 and y_down == 1 and y_pgdn > y_down and y_pgup < y_pgdn and y_up < y_down, (sz, res)
+        assert res["scroll_focused_trace"] == (0.0, 1.0, 2.0, 1.0), (sz, res)
         assert res["btns_above_kb"] is True and res["scroll_above_btns"] is True, (sz, res)
         assert res["close_h"] == 1 and res["kb_h"] == 1 and "Esc" in str(res["kb_text"]), (sz, res)
         assert res["close_foc"][0] == "#e9e9e9" and res["close_foc"][0] != res["close_unfoc"] and res["close_foc"][1] is True, (sz, res)
         assert res["scroll_foc"] != res["scroll_unfoc"] and res["scroll_foc"][0] == "#91abec", (sz, res)
-        assert res["dismissed"] is True, (sz, res)
+        assert res["dismissed_esc"] is True and res["dismissed_close"] is True, (sz, res)

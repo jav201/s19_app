@@ -72,11 +72,15 @@ class CurveDescriptionScreen(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         title = display_text(str(self.description.get("name") or "A2L tag"))
+        body_text = "\n".join(
+            display_text(line)
+            for line in render_curve_description(self.description).splitlines()
+        )
         yield Container(
             Label(f"Parameter: {title}", classes="modal-title", markup=False),
             VerticalScroll(
                 Static(
-                    render_curve_description(self.description),
+                    body_text,
                     id="a2l_curve_desc_body",
                     markup=False,
                 ),

@@ -2508,7 +2508,7 @@
       ],
       "modify": [],
       "assign": [],
-      "func": "sanitizes `title` via `display_text(title)` (imported from `.a2l_label_list`, F-4, C-17 safe against ANSI/C0/C1/bidi/Rich-markup injection without adding `safe_text` to census), wraps `#a2l_curve_desc_body` inside `#a2l_curve_desc_scroll` (`VerticalScroll`), uses `compact=True` on `#a2l_curve_desc_close`, yields `Static(\"Esc Close  ·  ↑↓ / PgUp PgDn Scroll\", id=\"a2l_curve_desc_keybar\", classes=\"modal-keybar\", markup=False)`, and declares non-priority (`priority=False`, `show=False`, F-5) `BINDINGS` for `up`/`down`/`pageup`/`pagedown`",
+      "func": "sanitizes `title` via `display_text(title)` and sanitizes `#a2l_curve_desc_body` line-by-line via `\"\\n\".join(display_text(line) for line in render_curve_description(self.description).splitlines())` (imported from `.a2l_label_list`, F-4 & F-6, C-17 safe against ANSI/C0/C1/bidi/Rich-markup injection across both title and body without adding `safe_text` to census), wraps `#a2l_curve_desc_body` inside `#a2l_curve_desc_scroll` (`VerticalScroll`), uses `compact=True` on `#a2l_curve_desc_close`, yields `Static(\"Esc Close  ·  ↑↓ / PgUp PgDn Scroll\", id=\"a2l_curve_desc_keybar\", classes=\"modal-keybar\", markup=False)`, and declares non-priority (`priority=False`, `show=False`, F-5) `BINDINGS` for `up`/`down`/`pageup`/`pagedown`",
       "volatile": [],
       "oracle": [],
       "key": "CurveDescriptionScreen.compose"
