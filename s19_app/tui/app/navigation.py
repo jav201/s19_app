@@ -2110,11 +2110,22 @@ class NavigationMixin:
         if changed:
             self.update_styles(shell)
 
-    def _refresh_mac_hex_for_viewport(self) -> None:
+    def _refresh_mac_hex_for_viewport(self, _retries: int = 5) -> None:
         """Re-render MAC hex view in place when viewport stride changes (R-TB2.4)."""
         if self._load_tree_gone():
             return
         if self.current_file is None or getattr(self, "_active_screen_key", None) != "mac":
+            return
+        try:
+            scr_w = int(self.screen.region.width)
+            app_w = int(self.size.width)
+        except Exception:
+            scr_w = app_w = 0
+        if app_w > 0 and scr_w != app_w and _retries > 0:
+            self.set_timer(
+                0.02,
+                lambda: self.call_after_refresh(self._refresh_mac_hex_for_viewport, _retries - 1),
+            )
             return
         target_stride = self._mac_hex_target_stride()
         try:

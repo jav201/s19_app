@@ -1,4 +1,4 @@
-"""Mutant runner for TUI Design 0.8.0 Batch 2, increment 1 (E4-5; 4 negative controls)."""
+"""Mutant runner for TUI Design 0.8.0 Batch 2, increment 1 (E4-5; 5 negative controls)."""
 import os
 import shutil
 import subprocess
@@ -40,6 +40,12 @@ ANCHORS = [
         "tui/app/mac_view.py",
         "                bytes_per_row=stride,",
         "                bytes_per_row=16,",
+    ),
+    (
+        "R-TB2.4/2",
+        "tui/app/navigation.py",
+        '        if getattr(self, "_active_screen_key", None) == "mac" and self.current_file is not None:\n            self.call_after_refresh(self._refresh_mac_hex_for_viewport)',
+        "        pass",
     ),
 ]
 

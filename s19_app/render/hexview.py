@@ -356,11 +356,13 @@ def render_hex_view_text(
         max_rows (Optional[int]): Upper bound on rendered rows.
         start_row_index (Optional[int]): Explicit start index into the resolved bases list.
         row_bases_set (Optional[set[int]]): Precomputed ``set(row_bases)`` membership set.
-        focus_row_marker_address (Optional[int]): When set, the row whose half-open
-            ``[row_addr, row_addr + HEX_WIDTH)`` window contains this address is prefixed
-            with ``"> "``; every other row is prefixed with ``"  "`` (two spaces) so the
-            address column stays aligned. ``None`` (the default) prepends ``"  "`` to every
-            row, preserving the pre-marker layout for all existing callers.
+        focus_row_marker_address (Optional[int]): When set, the rendered row whose
+            half-open ``[half_addr, half_addr + row_span)`` window contains this address
+            is prefixed with ``"> "``; every other row is prefixed with ``"  "`` so the
+            address column stays aligned. ``None`` prepends ``"  "`` to every row.
+        bytes_per_row (int): Row stride in bytes (``HEX_WIDTH`` = 16 by default, or
+            ``HEX_WIDTH_COMPACT`` = 8 for 49-cell compact rows without rebuilding
+            ``row_bases``).
 
     Returns:
         Text: Rich ``Text`` with header lines plus one line per rendered hex row.

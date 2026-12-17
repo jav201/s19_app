@@ -720,7 +720,7 @@ class MacViewMixin:
             cw = int(scroll.content_region.width)
         except Exception:
             cw = 0
-        avail = max(0, cw - 2) if cw > 0 else 0
+        avail = max(1, cw - 2) if cw > 0 else 0
         return adaptive_hex_bytes_per_row(avail)
 
     def update_mac_hex_view(
