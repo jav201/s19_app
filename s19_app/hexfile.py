@@ -230,11 +230,19 @@ class IntelHexFile:
         non_empty_lines = 0
         valid_spans: List[tuple[int, int, int, str, List[int]]] = []
 
+        safe_path = sanitize_diagnostic_text(str(self.path))
         try:
             with open(self.path, "rb") as handle:
                 raw_bytes = handle.read()
         except FileNotFoundError:
-            logger.error("HEX file not found: path=%s", self.path)
+            logger.error("HEX file not found: path=%s", safe_path)
+            raise
+        except OSError as exc:
+            logger.error(
+                "Could not read HEX file: path=%s error=%s",
+                safe_path,
+                sanitize_diagnostic_text(str(exc)),
+            )
             raise
 
         if raw_bytes.startswith(_UTF8_BOM_BYTES):
@@ -611,7 +619,7 @@ class IntelHexFile:
                 use_segment = True
                 logger.debug(
                     "HEX segment base update: path=%s line=%d segment_base=0x%08X",
-                    self.path,
+                    safe_path,
                     line_number,
                     segment_base,
                 )
@@ -632,7 +640,7 @@ class IntelHexFile:
                 use_segment = False
                 logger.debug(
                     "HEX upper linear update: path=%s line=%d upper_address=0x%04X",
-                    self.path,
+                    safe_path,
                     line_number,
                     upper_address,
                 )
@@ -744,7 +752,7 @@ class IntelHexFile:
 
         logger.info(
             "HEX load summary: path=%s records=%d addresses=%d errors=%d",
-            self.path,
+            safe_path,
             len(self.records),
             len(self.memory),
             len(self.load_errors),
@@ -790,7 +798,7 @@ class IntelHexFile:
         safe_error = sanitize_diagnostic_text(error)
         logger.debug(
             "HEX parse issue: path=%s line=%d segment=%s error=%s",
-            self.path,
+            sanitize_diagnostic_text(str(self.path)),
             line_number,
             segment,
             safe_error,

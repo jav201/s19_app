@@ -71,5 +71,5 @@
 | R-VH-009/5 | T-60 CLI verify on identical-byte overlap with `--strict` exits 3 and error+warning exits 1 | test_r_vh_009_identical_overlap_strict_exit_3 | full |
 | R-VH-009/6 | T-55 and T-56 `.hex`, `.ihex`, BOM extensionless HEX, and corrupt colon `.s19` routing | test_r_vh_009_hex_routing_and_verify_parity | full |
 | R-VH-009/7 | CLI verify on empty and missing-terminator S19 and Intel HEX files exits 1 | test_r_vh_009_missing_terminator_or_empty_exit_1 | full |
-| R-VH-009/8 | 15 hostile ANSI, C1, OSC, bidi, and Rich markup lines sanitized and capped at 10 per category | test_r_vh_009_hostile_sanitized_and_capped_stdout | full |
-| R-VH-009/9 | T-59 CLI verify on missing file, directory, and hostile non-existent path exits 1 cleanly | test_r_vh_009_unreadable_file_oserror_exit_1 | full |
+| R-VH-009/8 | 15 hostile ANSI, C1, OSC, bidi, Rich markup lines, 256-value conflict, and subprocess S0 escape sanitized on stdout and stderr | test_r_vh_009_hostile_sanitized_and_capped_stdout | full |
+| R-VH-009/9 | T-59 and T-61 CLI verify subprocess on missing file, directory, POSIX FIFOs (.s19/.hex), and hostile path exits 1 cleanly | test_r_vh_009_unreadable_file_oserror_exit_1 | full |

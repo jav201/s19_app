@@ -39,7 +39,7 @@ This file pins all shared constants, data structures, signatures, and invariants
       "values": list[int],         # distinct valid byte values in first-seen source order (always tracked up to 256 even when writer_count > 16)
       "line_numbers": list[int],   # up to 16 1-based file line numbers in source order
       "record_types": list[str],   # matching record types ("S1"/"S2"/"S3" or "00") up to 16
-      "message": str,              # concise ASD-STE100 single-line detail citing 0xADDR, bytes, lines
+      "message": str,              # concise ASD-STE100 single-line detail citing 0xADDR, up to 16 byte values (+N more), and lines
   }
   ```
 - **Structured validation finding dict shape (`get_validation_findings()` on both `S19File` and `IntelHexFile`):**
@@ -123,7 +123,7 @@ This file pins all shared constants, data structures, signatures, and invariants
   - `S5` check: if `valid_s5_count is not None`: if `data_record_count <= 0xFFFF` and `valid_s5_count != data_record_count` -> `S19-COUNT-MISMATCH`; elif `data_record_count > 0xFFFF` -> `INFO` `S19_S5_OVERFLOW_UNVERIFIABLE` in `self.info_notices`.
   - `S6` check: if `valid_s6_count is not None` and `data_record_count <= 0xFFFFFF` and `valid_s6_count != data_record_count` -> `S19-COUNT-MISMATCH`.
   - `trailing_records > 0`: appends `S19-AFTER-TERMINATOR` (`segment="integrity"`, exact HLR-154 text `"S19-AFTER-TERMINATOR: <n> record(s) after the terminator were ignored"`, `severity="error" if trailing_has_srec_prefix else "warning"`, `policy_code="S19_TRAILING_RECORDS" if trailing_has_srec_prefix else "S19_TRAILING_DATA"`, `trailing_kind="records" if trailing_has_srec_prefix else "padding"`). When `not trailing_has_srec_prefix`, also records a `WARNING` entry in `self.warnings`.
-  - Logs bounded overlap summaries (at most `MAX_OVERLAP_LOG_SAMPLES = 10` per tier via `logger.error` / `logger.warning`) and existing `S19 load summary: ...` INFO line (`R-LOG-001.1`).
+  - Logs bounded overlap summaries (at most `MAX_OVERLAP_LOG_SAMPLES = 10` per tier via `logger.error` / `logger.warning`) and existing `S19 load summary: ...` INFO line (`R-LOG-001.1`), sanitizing `self.path` and `S0` header text (`print_header`) via `sanitize_diagnostic_text` so stderr logging never leaks terminal escapes (`F-12`). `S19_MULTIPLE_COUNT_RECORDS` records `address=None` and `details={"record_type": ..., "count": ...}` (`F-14`). `set_bytes_at` rejects `bool` values (`F-14`).
 
 ### `S19File` Query, Mutation & Validation Methods
 - `invalid_addresses: set[int]` (public attribute for `inc-2` parity with `IntelHexFile`).
@@ -234,11 +234,12 @@ This file pins all shared constants, data structures, signatures, and invariants
 - `_S19_SUFFIXES: frozenset[str] = frozenset({".s19", ".s28", ".s37", ".srec", ".mot"})`
 - `_HEX_SUFFIXES: frozenset[str] = frozenset({".hex", ".ihex"})`
 
-### `_load_firmware_for_verify(file_path: str) -> Union[S19File, IntelHexFile]` (`F-8`)
-- Explicit extension routing first (never misroutes a corrupt `.s19` starting with `:`):
+### `_load_firmware_for_verify(file_path: str) -> Union[S19File, IntelHexFile]` (`F-8`, `F-11`)
+- Unconditional non-blocking regular-file guard FIRST across ALL extensions: open with `os.open(file_path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))`, verify regular file (`stat.S_ISREG(st.st_mode)` — raise `OSError("Not a regular file")` for FIFO/device/dir even on `.s19`/`.hex` paths), reading at most `4096` bytes only when the extension is unknown/missing.
+- Explicit extension routing next (never misroutes a corrupt `.s19` starting with `:`):
   - `suffix in _HEX_SUFFIXES` -> `IntelHexFile(file_path)`
   - `suffix in _S19_SUFFIXES` -> `_load_s19(file_path)`
-- Unknown or missing extension: open with `os.open(file_path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))`, verify regular file (`stat.S_ISREG(st.st_mode)` — raise `OSError("Not a regular file")` for FIFO/device/dir), read at most `4096` bytes, strip leading UTF-8 BOM (`b"\xef\xbb\xbf"`), iterate lines stripping ASCII `b" \t\r\n"`, find first non-empty line: if it starts with `b":"`, load `IntelHexFile(file_path)`, else `_load_s19(file_path)`.
+- Unknown or missing extension: strip leading UTF-8 BOM (`b"\xef\xbb\xbf"`), iterate lines stripping ASCII `b" \t\r\n"`, find first non-empty line: if it starts with `b":"`, load `IntelHexFile(file_path)`, else `_load_s19(file_path)`.
 
 ### `build_parser() -> argparse.ArgumentParser`
 - Adds `--strict` (`action="store_true"`, default `False`) to the `verify` subparser.

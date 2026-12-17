@@ -172,15 +172,19 @@ def _load_firmware_for_verify(file_path: str) -> Union[S19File, IntelHexFile]:
             ``get_validation_findings()``.
 
     Raises:
-        OSError: If the file cannot be opened, is not a regular file when
-            sniffing an unknown extension, or fails to read.
+        OSError: If the file cannot be opened, is not a regular file (including
+            POSIX FIFOs, directories, or devices regardless of extension), or
+            fails to read.
 
     Data Flow:
-        - Check explicit ``_HEX_SUFFIXES`` and ``_S19_SUFFIXES`` first so corrupt
+        - Open non-blocking and verify a regular file via ``stat.S_ISREG``
+          unconditionally before suffix dispatch so FIFOs and directories never
+          hang or dump tracebacks regardless of extension.
+        - Check explicit ``_HEX_SUFFIXES`` and ``_S19_SUFFIXES`` next so corrupt
           ``.s19`` files starting with ``:`` are never misrouted to Intel HEX.
-        - For unknown or missing extensions, open non-blocking, verify a regular
-          file via ``stat.S_ISREG``, read at most 4096 bytes, strip a leading
-          UTF-8 BOM, and inspect the first ASCII-trimmed non-empty line.
+        - For unknown or missing extensions, read at most 4096 bytes from the
+          opened descriptor, strip a leading UTF-8 BOM, and inspect the first
+          ASCII-trimmed non-empty line.
         - Route to ``IntelHexFile`` if that line starts with ``b":"``, else
           route to ``_load_s19``.
 
@@ -195,20 +199,24 @@ def _load_firmware_for_verify(file_path: str) -> Union[S19File, IntelHexFile]:
             - ``dispatch``
     """
     suffix = Path(file_path).suffix.lower()
-    if suffix in _HEX_SUFFIXES:
-        return IntelHexFile(file_path)
-    if suffix in _S19_SUFFIXES:
-        return _load_s19(file_path)
+    needs_sniff = suffix not in _HEX_SUFFIXES and suffix not in _S19_SUFFIXES
 
     flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
     fd = os.open(file_path, flags)
+    prefix = b""
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
             raise OSError(f"Not a regular file: {file_path}")
-        prefix = os.read(fd, _VERIFY_SNIFF_BYTES)
+        if needs_sniff:
+            prefix = os.read(fd, _VERIFY_SNIFF_BYTES)
     finally:
         os.close(fd)
+
+    if suffix in _HEX_SUFFIXES:
+        return IntelHexFile(file_path)
+    if suffix in _S19_SUFFIXES:
+        return _load_s19(file_path)
 
     if prefix.startswith(b"\xef\xbb\xbf"):
         prefix = prefix[3:]

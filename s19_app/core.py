@@ -342,7 +342,11 @@ def _format_single_overlap_detail(
         writer_refs = f"{writer_refs}, +{extra} more"
 
     if is_conflict:
-        bytes_str = ", ".join(f"0x{v:02X}" for v in values)
+        val_samples = values[:MAX_OVERLAP_WRITER_SAMPLES]
+        bytes_str = ", ".join(f"0x{v:02X}" for v in val_samples)
+        extra_vals = len(values) - len(val_samples)
+        if extra_vals > 0:
+            bytes_str = f"{bytes_str}, +{extra_vals} more"
         message = (
             f"Conflicting byte overwrite at 0x{addr:08X}: values {bytes_str} "
             f"from {writer_count} writers (lines {writer_refs})."
@@ -834,7 +838,8 @@ class S19File:
             self.endian = self._autodetect_endian()
             logger.info(f"Endian auto-detected as: {self.endian}")
 
-        logger.info(f"File loaded: {self.path}")
+        safe_path = sanitize_diagnostic_text(str(self.path))
+        logger.info(f"File loaded: {safe_path}")
         logger.info(f"{len(self.records)} records parsed.")
         valid_count = sum(1 for r in self.records if r.valid)
         logger.info(f"{valid_count} valid out of {len(self.records)} total records.")
@@ -902,16 +907,28 @@ class S19File:
         s6_seen_count = 0
         valid_spans: List[tuple[int, int, int, str, List[int]]] = []
 
+        safe_path = sanitize_diagnostic_text(str(self.path))
         try:
             with open(self.path, "rb") as f:
                 # Single read avoids yielding the GIL per buffer refill while UI waits
                 # (R-A2L-REFRESH.050, FA-TICK2); also supports text-mode test doubles.
                 raw_data = f.read()
         except FileNotFoundError:
-            logger.error(f"File not found: {self.path}")
+            logger.error("File not found: %s", safe_path)
+            raise
+        except OSError as e:
+            logger.error(
+                "Could not read S19 file %s: %s",
+                safe_path,
+                sanitize_diagnostic_text(str(e)),
+            )
             raise
         except Exception as e:
-            logger.exception(f"Unexpected error while loading file: {e}")
+            logger.error(
+                "Unexpected error while loading file %s: %s",
+                safe_path,
+                sanitize_diagnostic_text(str(e)),
+            )
             raise
 
         raw_bytes = raw_data.encode("utf-8") if isinstance(raw_data, str) else raw_data
@@ -958,7 +975,7 @@ class S19File:
                 )
                 logger.debug(
                     "S19 parse failure: path=%s line=%d segment=%s error=%s",
-                    self.path,
+                    safe_path,
                     line_number,
                     "format",
                     "Invalid UTF-8: not valid UTF-8 text",
@@ -991,7 +1008,7 @@ class S19File:
                 )
                 logger.debug(
                     "S19 parse failure: path=%s line=%d segment=%s error=%s",
-                    self.path,
+                    safe_path,
                     line_number,
                     "SRecord constructor",
                     err_text,
@@ -1040,12 +1057,15 @@ class S19File:
                             "severity": "warning",
                             "code": "S19_MULTIPLE_COUNT_RECORDS",
                             "line_number": line_number,
-                            "address": record.address,
+                            "address": None,
                             "message": (
                                 f"Multiple S5 count records detected at line {line_number}; "
                                 "using latest valid count."
                             ),
-                            "details": {"record_type": "S5"},
+                            "details": {
+                                "record_type": "S5",
+                                "count": str(record.address),
+                            },
                         }
                     )
             elif record.type == "S6":
@@ -1057,12 +1077,15 @@ class S19File:
                             "severity": "warning",
                             "code": "S19_MULTIPLE_COUNT_RECORDS",
                             "line_number": line_number,
-                            "address": record.address,
+                            "address": None,
                             "message": (
                                 f"Multiple S6 count records detected at line {line_number}; "
                                 "using latest valid count."
                             ),
-                            "details": {"record_type": "S6"},
+                            "details": {
+                                "record_type": "S6",
+                                "count": str(record.address),
+                            },
                         }
                     )
             elif record.type in {"S7", "S8", "S9"}:
@@ -1202,7 +1225,7 @@ class S19File:
         )
         logger.info(
             "S19 load summary: path=%s records=%d errors=%d validation_errors=%d parse_errors=%d",
-            self.path,
+            safe_path,
             len(self.records),
             len(self.load_errors),
             validation_errors,
@@ -1359,10 +1382,15 @@ class S19File:
         for record in self.records:
             if record.type == 'S0':
                 try:
-                    text = bytes(record.data).decode('ascii', errors='replace')
+                    text = sanitize_diagnostic_text(
+                        bytes(record.data).decode('ascii', errors='replace')
+                    )
                     logger.info(f"Header text: {text}")
                 except Exception as e:
-                    logger.warning(f"Could not decode S0 data: {e}")
+                    logger.warning(
+                        "Could not decode S0 data: %s",
+                        sanitize_diagnostic_text(str(e)),
+                    )
                 return
         logger.info("No S0 header record found.")
 
@@ -1447,7 +1475,11 @@ class S19File:
                 - CLI ``patch-hex`` command
         """
         for byte_val in byte_list:
-            if not isinstance(byte_val, int) or not (0 <= byte_val <= 255):
+            if (
+                isinstance(byte_val, bool)
+                or not isinstance(byte_val, int)
+                or not (0 <= byte_val <= 255)
+            ):
                 raise ValueError(f"Invalid byte value: {byte_val!r}")
 
         overlap_state = self._ensure_overlap_state()

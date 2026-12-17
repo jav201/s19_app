@@ -48,7 +48,7 @@ _SREC_ADDR_LEN = {
 }
 
 _FORBIDDEN_TERMINAL_CONTROL_RE = re.compile(
-    r"[\x1b\x7f\x80-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]"
+    r"[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f\x80-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]"
 )
 
 
@@ -462,10 +462,12 @@ def test_r_vh_002_bad_checksum_never_overwrites_valid_byte(tmp_path: Path) -> No
 
 def test_r_vh_002_bad_checksum_terminator_and_count_ignored(tmp_path: Path) -> None:
     """R-VH-002/6: Corrupt-checksum S7/S8/S9/S5/S6 never terminate load or update count state."""
-    # Corrupt S9 followed by valid S1 and no valid terminator:
+    # Corrupt S7, S8, and S9 followed by valid S1 and no valid terminator:
     # S1 must still load and S19-NO-TERMINATOR must fire.
     lines_bad_term = [
         make_srec("S1", 0x1000, [0x11]),
+        make_srec("S7", 0x00000000, corrupt_checksum=True),
+        make_srec("S8", 0x000000, corrupt_checksum=True),
         make_srec("S9", 0x0000, corrupt_checksum=True),
         make_srec("S1", 0x1001, [0x22]),
     ]
@@ -547,6 +549,10 @@ def test_r_vh_002_last_writer_wins_and_safe_mutation(tmp_path: Path) -> None:
     assert patched_rec.checksum == patched_rec._calculate_checksum()
     assert patched_rec.valid is True
     assert s19_clean.validate_all() is True
+
+    # F-14: bool must be rejected by set_bytes_at even though isinstance(True, int) is True
+    with pytest.raises(ValueError):
+        s19_clean.set_bytes_at(0x1000, [True])
 
 
 # ===========================================================================
@@ -650,10 +656,14 @@ def test_r_vh_003_multiple_s5_or_s6_warning(tmp_path: Path) -> None:
             ],
         )
     )
-    assert any(
-        w.get("code") == "S19_MULTIPLE_COUNT_RECORDS" and w.get("severity") == "warning"
+    s5_multi = [
+        w
         for w in s19_s5.get_warnings()
-    )
+        if w.get("code") == "S19_MULTIPLE_COUNT_RECORDS" and w.get("severity") == "warning"
+    ]
+    assert len(s5_multi) == 1
+    assert s5_multi[0].get("address") is None
+    assert s5_multi[0].get("details", {}).get("count") == "1"
     assert s19_s5.validate_all(strict=False) is True
     assert s19_s5.validate_all(strict=True) is False
 
@@ -1931,7 +1941,7 @@ def test_r_vh_009_conflict_overlap_exit_1(
         assert re.search(r"0x0*1000\b", out, re.I)
         assert re.search(r"0xaa\b", out, re.I)
         assert re.search(r"0xbb\b", out, re.I)
-        assert "1" in out and "2" in out
+        assert re.search(r"lines\s+1\b.*\b2\b", out, re.I)
         assert re.search(r"1\s+ERROR", out, re.I)
 
 
@@ -1954,7 +1964,7 @@ def test_r_vh_009_identical_overlap_default_exit_0_ste100(
         assert code == 0
         assert re.search(r"0x0*1000\b", out, re.I)
         assert re.search(r"0xaa\b", out, re.I)
-        assert "1" in out and "2" in out
+        assert re.search(r"lines\s+1\b.*\b2\b", out, re.I)
         assert re.search(r"Summary:\s*0\s+ERROR,\s*1\s+WARNING,\s*0\s+INFO", out, re.I)
 
 
@@ -2076,25 +2086,117 @@ def test_r_vh_009_hostile_sanitized_and_capped_stdout(
     # Uncapped exact error count reported in summary
     assert re.search(r"Summary:\s*15\s+ERROR,\s*0\s+WARNING,\s*0\s+INFO", out, re.I)
 
+    # F-14: 256 distinct byte values in a single conflict still preserve writer count & line refs in CLI
+    lines_256 = [make_srec("S1", 0x1000, [v]) for v in range(256)]
+    lines_256.append(make_srec("S9", 0x0000))
+    path_256 = write_lines(tmp_path / "conflict_256.s19", lines_256)
+    s19_256 = S19File(path_256)
+    detail_256 = s19_256.get_overlap_details()[0]
+    assert len(detail_256["values"]) == 256
+    assert "+240 more" in detail_256["message"]
+    code_256, out_256 = run_cli_verify(monkeypatch, capsys, ["verify", path_256])
+    assert code_256 == 1
+    assert "lines" in out_256
+
+    # F-12: Full subprocess python -m s19_app.cli verify on valid S19 with hostile S0 escape payload
+    # must sanitize stderr logging too (no CSI/OSC/BEL/bidi leaked to terminal).
+    import os
+    import subprocess
+    import sys
+
+    s0_payload = list(b"\x1b[31m\x1b]0;pwned\x07HEADER")
+    hostile_s0_path = write_lines(
+        tmp_path / "hostile_s0.s19",
+        [make_srec("S0", 0x0000, s0_payload), make_srec("S1", 0x1000, [0xAA]), make_srec("S9", 0x0000)],
+    )
+    proc_env = dict(os.environ)
+    proc_env["PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
+    proc = subprocess.run(
+        [sys.executable, "-m", "s19_app.cli", "verify", hostile_s0_path],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=proc_env,
+        timeout=15,
+    )
+    assert proc.returncode == 0
+    assert_no_hostile_controls(proc.stdout)
+    assert_no_hostile_controls(proc.stderr)
+    assert "HEADER" in proc.stderr
+
 
 def test_r_vh_009_unreadable_file_oserror_exit_1(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """R-VH-009/9: Missing file, directory path, and hostile non-existent path return exit 1 cleanly (T-59)."""
+    """R-VH-009/9: Missing file, directory, FIFO (.s19/.hex), and hostile path return exit 1 cleanly (T-59)."""
+    import os
+    import subprocess
+    import sys
+
     missing = str(tmp_path / "missing_fw.s19")
     code_miss, out_miss = run_cli_verify(monkeypatch, capsys, ["verify", missing])
     assert code_miss == 1
     assert out_miss.strip() != ""
 
-    # Directory path (not a regular file / OSError)
-    code_dir, out_dir = run_cli_verify(monkeypatch, capsys, ["verify", str(tmp_path)])
-    assert code_dir == 1
-    assert out_dir.strip() != ""
+    # Directory path (extensionless AND .s19-suffixed directory)
+    dir_s19 = tmp_path / "dir.s19"
+    dir_s19.mkdir()
+    for dpath in (str(tmp_path), str(dir_s19)):
+        code_dir, out_dir = run_cli_verify(monkeypatch, capsys, ["verify", dpath])
+        assert code_dir == 1
+        assert out_dir.strip() != ""
 
-    # Hostile non-existent filename containing ANSI and Rich markup
-    hostile_path = str(tmp_path / "bad[bold red]x\x1b[31m.s19")
-    code_hostile, out_hostile = run_cli_verify(monkeypatch, capsys, ["verify", hostile_path])
-    assert code_hostile == 1
-    assert_no_hostile_controls(out_hostile)
+    # Full subprocess checks: dir.s19 has no traceback on stderr; hostile filenames sanitize stderr
+    proc_env = dict(os.environ)
+    proc_env["PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
+    proc_dir = subprocess.run(
+        [sys.executable, "-m", "s19_app.cli", "verify", str(dir_s19)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=proc_env,
+        timeout=15,
+    )
+    assert proc_dir.returncode == 1
+    assert "Traceback" not in proc_dir.stderr
+    assert_no_hostile_controls(proc_dir.stdout)
+    assert_no_hostile_controls(proc_dir.stderr)
+
+    # F-12: Hostile non-existent filenames (.s19 and .hex) must sanitize both stdout and stderr
+    for ext in (".s19", ".hex"):
+        hostile_path = str(tmp_path / f"bad[bold red]x\x1b[31m\x1b]0;pwn\x07\u202e{ext}")
+        proc_hostile = subprocess.run(
+            [sys.executable, "-m", "s19_app.cli", "verify", hostile_path],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=proc_env,
+            timeout=15,
+        )
+        assert proc_hostile.returncode == 1
+        assert_no_hostile_controls(proc_hostile.stdout)
+        assert_no_hostile_controls(proc_hostile.stderr)
+
+    # F-11: POSIX FIFOs with explicit .s19 and .hex extensions must fail fast without hanging
+    if hasattr(os, "mkfifo"):
+        for fifo_name in ("pipe.s19", "pipe.hex", "pipe_noext"):
+            fifo_path = tmp_path / fifo_name
+            os.mkfifo(fifo_path)
+            proc_fifo = subprocess.run(
+                [sys.executable, "-m", "s19_app.cli", "verify", str(fifo_path)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=proc_env,
+                timeout=5,
+            )
+            assert proc_fifo.returncode == 1
+            assert "Not a regular file" in proc_fifo.stdout
+            assert_no_hostile_controls(proc_fifo.stdout)
+            assert_no_hostile_controls(proc_fifo.stderr)

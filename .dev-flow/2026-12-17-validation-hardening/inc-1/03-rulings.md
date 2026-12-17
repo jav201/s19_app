@@ -29,3 +29,7 @@ E3 ruling notes:
 | F-8 | E3 | MAJOR | fixed | `inc-1/01-requirements.md` `R-VH-009`, `inc-1/interfaces.md` §3, `inc-1/graph.md` `_load_firmware_for_verify`/`dispatch` |
 | F-9 | E3 | MAJOR | fixed | `inc-1/interfaces.md` `_compute_overlap_state` & §1/§2, `inc-1/graph.md` |
 | F-10 | E3 | MINOR | fixed | `inc-1/01-requirements.md` `R-VH-003`/`R-VH-006`, `inc-1/interfaces.md`, `inc-1/03-rulings.md` |
+| F-11 | E5 | MAJOR | fixed | `s19_app/cli.py` `_load_firmware_for_verify`, `inc-1/01-requirements.md` `R-VH-009`, `inc-1/interfaces.md` §3, `inc-1/graph.md` |
+| F-12 | E5 | MAJOR | fixed | `s19_app/core.py` `S19File`/`print_header`, `s19_app/hexfile.py` `IntelHexFile` |
+| F-13 | E5 | MINOR | fixed | `tests/test_vh_inc1_s19_hex_cli.py`, `inc-1/02-test-cases-core.md` |
+| F-14 | E5 | MINOR | fixed | `s19_app/core.py` `_format_single_overlap_detail`/`_load`/`set_bytes_at` |

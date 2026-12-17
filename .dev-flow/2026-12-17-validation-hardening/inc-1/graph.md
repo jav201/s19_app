@@ -246,8 +246,8 @@ _load_firmware_for_verify
 req: R-VH-009
 in: str file_path
 out: Union[S19File, IntelHexFile] firmware
-func: routes explicit S19 and HEX extensions directly and sniffs unknown extensions via bounded non-blocking regular-file prefix read stripping BOM and blank lines
-examples: (T-55) corrupt `bad.s19` starting with `':'` -> routed to S19File; (T-56) BOM-prefixed extensionless HEX file -> routed to IntelHexFile
+func: verifies regular-file status non-blockingly across all extensions, routes explicit S19 and HEX extensions directly, and sniffs unknown extensions via bounded BOM-aware prefix read
+examples: (T-55) corrupt `bad.s19` starting with `':'` -> routed to S19File; (T-56) BOM-prefixed extensionless HEX file -> routed to IntelHexFile; (T-61) POSIX FIFO `pipe.s19` or `pipe.hex` -> raises OSError immediately without hanging
 module: s19_app/cli.py
 
 build_parser
