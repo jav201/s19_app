@@ -1,0 +1,3021 @@
+{
+  "marks": [],
+  "graph_nodes": [
+    {
+      "name": "adaptive_hex_bytes_per_row",
+      "reqs": [
+        "R-TB2.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "interior_width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "stride"
+        ],
+        "raw": "int stride"
+      },
+      "module": "s19_app/render/hexview.py",
+      "examples": [
+        "(T-1) `adaptive_hex_bytes_per_row(74) == 8`, `adaptive_hex_bytes_per_row(81) == 8`, `adaptive_hex_bytes_per_row(82) == 16`, `adaptive_hex_bytes_per_row(0) == 16`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure helper returning `HEX_WIDTH` (`16`) when `interior_width <= 0` (unmounted/unmeasured fallback) or `interior_width >= HEX_16_MIN_INTERIOR_COLS` (`82`, matching 81-cell 16-byte line + 1-cell margin), and returning `HEX_WIDTH_COMPACT` (`8`, 49-cell line) when `0 < interior_width < 82`",
+      "volatile": [],
+      "oracle": [],
+      "key": "adaptive_hex_bytes_per_row"
+    },
+    {
+      "name": "render_hex_view_text",
+      "reqs": [
+        "R-TB2.1"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "focus_address",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[List[int]]",
+          "name": "row_bases",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Tuple[int, int]]",
+          "name": "highlight",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[set[int]]",
+          "name": "mac_highlight_addresses",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "max_rows",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "start_row_index",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[set[int]]",
+          "name": "row_bases_set",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "focus_row_marker_address",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "bytes_per_row",
+          "default": "HEX_WIDTH"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "rendered"
+        ],
+        "raw": "Text rendered"
+      },
+      "module": "s19_app/render/hexview.py",
+      "examples": [
+        "(T-2) `render_hex_view_text({0x1000 + i: 0x41 + i for i in range(16)}, 0x1008, [0x1000], (0x1007, 2), {0x100A}, focus_row_marker_address=0x1008, bytes_per_row=8)` -> emits two 49-cell lines (`0x00001000` prefixed `\"  \"` and `0x00001008` prefixed `\"> \"`) with cross-boundary search highlight on `0x1007..0x1008` and MAC highlight on `0x100A`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "accepts `bytes_per_row` keyword-only after `*` alongside `focus_row_marker_address` (F-6); preserves exact existing 16-byte fast path when `bytes_per_row != HEX_WIDTH_COMPACT`; when `bytes_per_row == 8` and `len(row_bytes) > HEX_WIDTH_COMPACT` (guarding `test_tc_023` monkeypatching `HEX_WIDTH = 8`), splits each collected 16-byte `(row_addr, row_bytes)` into up to two 8-byte half-rows `(row_addr, row_bytes[:8])` and `(row_addr + 8, row_bytes[8:])`, emitting a half-row whenever it holds a present byte, `focus_row_marker_address`, or any `mac_highlight_addresses` (or emitting the first half if both are empty), checking `half_addr <= focus_row_marker_address < half_addr + len(half_bytes)` so `\"> \"` lands on the exact 8-byte half containing `focus_row_marker_address`, preserving cross-boundary search/MAC highlight priority, `_hex_byte_style` byte classing, and `32 <= value <= 126` ASCII sanitization, and producing exact 49-cell lines without rebuilding `row_bases`",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_hex_view_text"
+    },
+    {
+      "name": "NavigationMixin._apply_width_regime",
+      "reqs": [
+        "R-TB2.3"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-3) at `(80, 24)` `#workspace_body.has_class(\"width-compact\")` is `True`, `#mac_records_pane.region.width >= 76`, `#mac_hex_pane.region.y > #mac_records_pane.region.y`, and `#mac_coverage_strip.region.width > 0`; at `(119, 30)`, `(120, 30)`, and `(250, 40)` `width-compact` is `False` and `test_tui_mac_layout.py` passes unchanged"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "keeps existing `narrow = width < 120` toggle for `width-narrow` on `#workspace_shell` and `#workspace_body`, and adds `compact = width < 104` toggle for `width-compact` on `#workspace_body` (calling `self.update_styles(shell)` whenever either class changes); paired with appended Batch 2 rules `#workspace_body.width-compact #mac_panes { layout: vertical; }`, `#workspace_body.width-compact #mac_records_pane { width: 100%; height: 1fr; padding: 0 1; }`, `#workspace_body.width-compact #mac_hex_pane { width: 100%; min-width: 0; height: 1fr; padding: 0 1; }` in `styles.tcss` (F-7 reclaims +4 interior rows at `80x24`) so `80x24` stacks cleanly while `119/120/121/250` stay horizontal with `min-width: 82` untouched",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._apply_width_regime"
+    },
+    {
+      "name": "NavigationMixin._refresh_mac_hex_for_viewport",
+      "reqs": [
+        "R-TB2.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-4) load an S19+MAC file while on `\"workspace\"` at `(120, 34)` or `(80, 24)`, then call `action_show_screen(\"mac\")` -> `#mac_hex_view` updates cleanly to 49-cell 8-byte lines; switching MAC -> Patch -> MAC leaves scroll and `_mac_first_visible_address` untouched"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "safe post-refresh helper (F-1, F-5; 0 new `self.*` attrs) returning early if `self._load_tree_gone()`, `self.current_file is None`, or `getattr(self, \"_active_screen_key\", None) != \"mac\"`; computes live target stride from `#mac_hex_scroll.content_region.width`, inspects the first rendered hex data line (`0x...`) in `#mac_hex_view.content` (`49` cells -> `8`, `81` cells -> `16`) and returns early as a zero-cost no-op when stride already matches (never disturbing scroll on round-trip switches or non-threshold resizes); otherwise preserves the active visible window via `bisect_left(self._hex_view_rows(), self._mac_first_visible_address)` when `_mac_first_visible_address is not None` and calls `self.update_mac_hex_view(start_row=start)` (or `self.update_mac_hex_view()` when None)",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._refresh_mac_hex_for_viewport"
+    },
+    {
+      "name": "NavigationMixin.action_show_screen",
+      "reqs": [
+        "R-TB2.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "screen_key",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-5) loading on Workspace then switching to `\"mac\"` at `(80, 24)` or `(120, 34)` renders non-wrapping 49-cell 8-byte rows automatically without needing a manual resize"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds an `elif screen_key == \"mac\":` branch scheduling `self.call_after_refresh(self._refresh_mac_hex_for_viewport)` when `self.current_file is not None` (F-1) so files loaded while `#screen_mac` was hidden re-render at the true measured MAC viewport stride after layout settles",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin.action_show_screen"
+    },
+    {
+      "name": "NavigationMixin.on_resize",
+      "reqs": [
+        "R-TB2.3",
+        "R-TB2.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-6) resizing active MAC View from `(120, 34)` to `(250, 40)` or `(80, 24)` refreshes `#mac_hex_view` line stride cleanly while preserving `_mac_first_visible_address`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `_apply_width_regime(event.size.width)`, `_apply_diff_regime(event.size.width, event.size.height)`, schedules `update_project_labels`, and when `getattr(self, \"_active_screen_key\", None) == \"mac\"` and `self.current_file is not None` schedules `self.call_after_refresh(self._refresh_mac_hex_for_viewport)` (F-5) so resizing across the 82-col hex interior threshold refreshes 8/16-byte MAC hex lines in place without losing the visible window",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin.on_resize"
+    },
+    {
+      "name": "MacViewMixin.update_mac_hex_view",
+      "reqs": [
+        "R-TB2.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "focus_address",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "near_top",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "reset_scroll",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "start_row",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/mac_view.py",
+      "examples": [
+        "(T-7) with a loaded S19+MAC image on MAC View, rendered `#mac_hex_view` data lines are 49 cells (<= scroll interior width, 0 wrap) at `80x24` and `120x34`, and 81 cells (16 bytes) at `250x40`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "measures `#mac_hex_scroll` interior width (`max(0, scroll.content_region.width - 2)` when mounted and `content_region.width > 0` accounting for vertical scrollbar gutter; else `0`), selects `stride = adaptive_hex_bytes_per_row(avail_w)` (importing `adaptive_hex_bytes_per_row` from `...render.hexview`, adding `\"s19_app.tui.app.mac_view\"` to `test_render_hexview.py::MEASURED_CONSUMERS` per F-2), and forwards `bytes_per_row=stride` to `deps.render_hex_view_text(...)` so MAC hex lines render 8 bytes (49 cells, zero wrapping) at `80x24` and `120x34` and 16 bytes (81 cells) at wide viewports (`250x40`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MacViewMixin.update_mac_hex_view"
+    },
+    {
+      "name": "_severity_style",
+      "reqs": [
+        "R-TB2.5"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ValidationSeverity",
+          "name": "severity",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "rich_style"
+        ],
+        "raw": "str rich_style"
+      },
+      "module": "s19_app/tui/app/shared.py",
+      "examples": [
+        "(T-1) `_severity_style(ValidationSeverity.ERROR) == \"#fd8383\"`, `_severity_style(ValidationSeverity.OK) == \"#54efae\"`, `_severity_style(ValidationSeverity.WARNING) == \"orange3\"`, `_severity_style(ValidationSeverity.INFO) == \"#e9e9e9\"`, `_severity_style(ValidationSeverity.NEUTRAL) == \"#969aad\"`, `_severity_style(None) == \"\"`, `_mac_status_glyph(\"ERR_PARSE\", \"no\") == (\"✗\", \"#fd8383\")`, `_mac_status_glyph(\"OK\", \"yes\") == (\"✓\", \"#54efae\")`, `_mac_status_glyph(\"OK\", \"no\") == (\"!\", \"orange3\")`, `_mac_status_glyph(\"OK\", \"n/a\") == (\"·\", \"#969aad\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "looks up `severity` in module-level `_SEVERITY_TO_RICH_STYLE` (default `\"\"` for unknown/None inputs) updated to Calm Dark WCAG AA tokens imported from `..insight_style` (`from ..insight_style import CYAN, DGRAY, GREEN, LABEL, RED, VALUE`): `OK -> GREEN \"#54efae\"` (10.63-13.13:1), `ERROR -> RED \"#fd8383\"` (6.49-8.02:1), `WARNING -> \"orange3\"` (5.46-6.74:1 preserving `AT-N8-07`/`R-U2.25` continuity), `INFO -> VALUE \"#e9e9e9\"` (12.83-15.85:1 preserving the A2L/MAC Legend `\"White\"` contract and keeping the `CYAN` Address column distinct on `OUT_OF_IMAGE` MAC rows per F-2), `NEUTRAL -> DGRAY \"#969aad\"` (5.58-6.89:1); alongside module constants `_MAC_GLYPH_PARSE_ERROR = (\"✗\", RED)`, `_MAC_GLYPH_OUT_OF_IMAGE = (\"!\", \"orange3\")`, `_MAC_GLYPH_IN_IMAGE = (\"✓\", GREEN)`, `_MAC_GLYPH_UNCHECKED = (\"·\", DGRAY)` consumed by `s19_app/tui/app/mac_view.py:92::_mac_status_glyph` and `s19_app/tui/app/shell.py:79::_MAC_COPY_GLYPHS` so every validation severity and MAC glyph clears WCAG AA (`>= 4.5:1`) across all four Calm Dark surfaces (`#0a0e1b`, `#0f1525`, `#131a2c`, `#1b233a`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_severity_style"
+    },
+    {
+      "name": "datatable_fixed_surface_css",
+      "reqs": [
+        "R-TB2.5"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "DataTable fixed columns (`.datatable--fixed`) under",
+          "name": "`CALM_DARK_THEME`",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "CSS rule setting `background:",
+        "names": [
+          "$odd-row;`"
+        ],
+        "raw": "CSS rule setting `background: $odd-row;`"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-2) live `#a2l_tags_list` (`fixed_columns=2`) with ERROR/WARNING/INFO/NEUTRAL/OK rows renders fixed `Address`/`Length` cells over `#131a2c` (unfocused) / `#1e2436` (focused) with CR >= 4.5:1 on every severity"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends `DataTable > .datatable--fixed { background: $odd-row; }` under the Batch 2 section tail of `s19_app/tui/styles.tcss` (preserving all 794 baseline rules in `test_r_tb1_6` and using zero raw hex literals per `test_r_tb1_2`), replacing Textual 8's default `$secondary-muted` (`#2c495e`, where `ERROR`/`NEUTRAL`/`WARNING` failed WCAG AA at 2.93-3.94:1 on `#a2l_tags_list` `fixed_columns=2`) with `$odd-row` (`#131a2c`, lifting every severity to 6.07-15.85:1 unfocused and 5.42-14.24:1 focused)",
+      "volatile": [],
+      "oracle": [],
+      "key": "datatable_fixed_surface_css"
+    },
+    {
+      "name": "build_mac_coverage_strip",
+      "reqs": [
+        "R-TB2.6"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[CoverageMetrics]",
+          "name": "coverage",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "bar_width",
+          "default": "_MAC_STRIP_BAR_WIDTH"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "strip"
+        ],
+        "raw": "Text strip"
+      },
+      "module": "s19_app/tui/services/validation_service.py",
+      "examples": [
+        "(T-3) `build_mac_coverage_strip(None).plain` has `\"0 of 0 ░░░░░\"`, `CoverageMetrics(mac_total=100, mac_in_s19=1)` has `\"1 of 100 █░░░░\"` with `GREEN` span on `█`, `CoverageMetrics(mac_total=100, mac_in_s19=0)` has `\"0 of 100 ░░░░░\"`, `CoverageMetrics(mac_total=10, mac_in_s19=15)` has `\"15 of 10 █████\"`, and `bar_width=0` emits no `█`/`░` cells"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "passes `floor=True` into `microbar(cov.mac_in_s19_pct() / 100.0, bar_width, style=GREEN, floor=True)` so non-zero in-image coverage below half a bar cell (e.g. `1 of 100`, `frac = 0.01`) paints at least one filled `█` cell in `GREEN` while `coverage=None`, `0 of 0`, `0 of 100`, and `mac_total == 0` with `mac_in_s19 > 0` (`frac == 0.0`) remain strictly empty `░░░░░`, `bar_width=0` emits 0 bar cells, and `mac_in_s19 > mac_total` clamps cleanly to `bar_width` filled cells (C-17 markup-safe via `Text.append` / `append_text`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_mac_coverage_strip"
+    },
+    {
+      "name": "build_issues_severity_strip",
+      "reqs": [
+        "R-TB2.8"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "error",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "warning",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "info",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "strip"
+        ],
+        "raw": "Text strip"
+      },
+      "module": "s19_app/tui/issues_view.py",
+      "examples": [
+        "(T-1) `build_issues_severity_strip(1, 500, 0).plain == \"Errors 1 █░░░░  Warnings 500 █████  Info 0 ░░░░░\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "passes `floor=True` into `microbar(frac, _ISSUES_STRIP_BAR_WIDTH, style=style, floor=True)` so any non-zero severity count (e.g. `1` error out of `501` issues) paints at least one filled `█` cell in its severity accent (`RED`/`YELLOW`/`CYAN`) while zero counts stay strictly empty `░░░░░` (C-17 markup-safe via `Text.append` / `append_text`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_issues_severity_strip"
+    },
+    {
+      "name": "IssueRow.on_key",
+      "reqs": [
+        "R-TB2.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "IssueRow",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Key",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/issues_view.py",
+      "examples": [
+        "(T-2) on a 3-row panel `[E0, W0, I0]`, pressing `down` from `E0` focuses `W0`, `down` focuses `I0`, `down` at `I0` stays on `I0`, `up` retreats cleanly to `W0` -> `E0`, and pressing `k` opens Legend cleanly"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "keeps `enter` -> `event.stop(); self.post_message(self.Selected(self.address))`; adds `up` and `down` keyboard travel across sibling `IssueRow` widgets (`sibs = [c for c in self.parent.children if isinstance(c, IssueRow)]` with `if self not in sibs: return`, matching `RegionRow` / `LLR-115.4` per F-4 so global `j`/`k` bindings stay unobstructed), clamping cleanly at ends, moving focus with `target.focus(); target.scroll_visible()`, and calling `event.stop()`",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssueRow.on_key"
+    },
+    {
+      "name": "GroupedIssuesPanel.render_groups",
+      "reqs": [
+        "R-TB2.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "GroupedIssuesPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[ValidationIssue]",
+          "name": "window_issues",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Dict[ValidationSeverity, int]",
+          "name": "group_counts",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "truncated",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "active_filter",
+          "default": "\"all\""
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "hidden_total",
+          "default": "0"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/issues_view.py",
+      "examples": [
+        "(T-3) `panel.render_groups([], {}, active_filter=\"error\", hidden_total=3)` mounts `\"No issue matches filter 'error' (3 total).\"` and focusable `.issues-empty-reset-btn` button; `panel.render_groups([], {})` mounts `EMPTY_TEXT` with 0 buttons"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `not window_issues and not any(group_counts.values())`: if `hidden_total > 0 and active_filter != \"all\"`, mounts a warning `Static(safe_text(f\"No issue matches filter '{active_filter}' ({hidden_total} total).\"), classes=\"issues-empty-note sev-warning\")` and a compact focusable `Button(\"Show All\", compact=True, classes=\"issues-empty-reset-btn\")` (class-identified, no static ID, so rapid synchronous re-renders never hit Textual `DuplicateIds`); otherwise keeps mounting `Static(safe_text(self.EMPTY_TEXT), classes=\"issues-empty-note sev-neutral\")`; preserves existing non-empty grouping and `_GROUP_DISPLAY_MAX` cap untouched",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedIssuesPanel.render_groups"
+    },
+    {
+      "name": "GroupedIssuesPanel.on_button_pressed",
+      "reqs": [
+        "R-TB2.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "GroupedIssuesPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/issues_view.py",
+      "examples": [
+        "(T-4) pressing Enter or clicking `.issues-empty-reset-btn` emits `GroupedIssuesPanel.ResetFilterRequested`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "intercepts presses from `Button.issues-empty-reset-btn`, calls `event.stop()`, and posts `self.ResetFilterRequested()` so `IssuesChecksMixin` resets the active filter without touching `core.py`",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedIssuesPanel.on_button_pressed"
+    },
+    {
+      "name": "IssuesChecksMixin._update_issues_filter_buttons",
+      "reqs": [
+        "R-TB2.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "total",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "errors",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "warnings",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-5) with 1 error + 2 warnings and `validation_issue_filter_mode == \"error\"`, `#issues_filter_all` reads `\"All (3)\"`, `#issues_filter_error` reads `\"Errors (1)\"` with `issues-filter-active` and unclipped layout width, and `#issues_filter_warning` reads `\"Warnings (2)\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "updates `#issues_filter_all` (`f\"All ({total})\"`), `#issues_filter_error` (`f\"Errors ({errors})\"`), and `#issues_filter_warning` (`f\"Warnings ({warnings})\"`) labels, calls `btn.refresh(layout=True)` on each button so Textual 8 recomputes auto-width without truncating counts (F-3), and toggles `.issues-filter-active` on the button matching `self.validation_issue_filter_mode` (`\"all\"`/`\"error\"`/`\"warning\"`), guarded against absent/mocked widgets (`query_one` returning `None` or raising in headless unit tests)",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin._update_issues_filter_buttons"
+    },
+    {
+      "name": "IssuesChecksMixin.update_validation_issues_view",
+      "reqs": [
+        "R-TB2.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-6) with 3 warnings and `validation_issue_filter_mode == \"error\"`, `#validation_issues_summary` renders `safe_text(\"No issue matches filter 'error' (3 total).\")`; with 0 total issues it updates `\"No validation issues.\"`; hostile filter string `[bold]x[/bad]` renders literal without `MarkupError`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `_update_issues_filter_buttons(len(self._validation_issues), error_count, warning_count)` on every update; when `not filtered`: if `self._validation_issues` is non-empty, updates `#validation_issues_summary` with `safe_text(f\"No issue matches filter '{self.validation_issue_filter_mode}' ({len(self._validation_issues)} total).\")` (C-17 markup-safe per F-5) instead of `\"No validation issues.\"` (which remains plain `str` when `len(self._validation_issues) == 0` for `test_tui_app.py:911`), then calls `_render_validation_issues_groups()`",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin.update_validation_issues_view"
+    },
+    {
+      "name": "IssuesChecksMixin._render_validation_issues_groups",
+      "reqs": [
+        "R-TB2.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-7) filtering 3 warnings by `\"error\"` mounts `.issues-empty-reset-btn` inside `#validation_issues_groups`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `not filtered`, passes `active_filter=self.validation_issue_filter_mode` and `hidden_total=len(self._validation_issues)` to `panel.render_groups([], {}, truncated=False, active_filter=..., hidden_total=...)` so the filtered-empty panel shows the hidden count and `[ Show All ]` reset button",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin._render_validation_issues_groups"
+    },
+    {
+      "name": "IssuesChecksMixin.on_grouped_issues_panel_reset_filter_requested",
+      "reqs": [
+        "R-TB2.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "GroupedIssuesPanel.ResetFilterRequested",
+          "name": "_event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-8) activating `.issues-empty-reset-btn` restores `validation_issue_filter_mode == \"all\"`, remounts all 3 warnings, and focuses the first `IssueRow`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "resets `self.validation_issue_filter_mode = \"all\"` and `self._validation_issues_window_start = 0`, calls `self.update_validation_issues_view()`, and focuses the first mounted `IssueRow` (if any) so keyboard triage resumes seamlessly",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin.on_grouped_issues_panel_reset_filter_requested"
+    },
+    {
+      "name": "IssuesChecksMixin._update_issues_hex_pane",
+      "reqs": [
+        "R-TB2.10"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "address",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-9) selecting an issue at `0x00000100` at `80x24` renders 49-cell 8-byte lines with `\"> 0x00000100  ...\"` scrolled into the visible rows of `#issues_hex_scroll`; selecting an address-less issue clears to the placeholder at `(0, 0)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders the ±6-row window via `rendered = deps.render_hex_view_text(self.current_file.mem_map, address, row_bases, None, focus_row_marker_address=address, bytes_per_row=8)` (49-cell 8-byte compact rows with `> ` focus marker on the exact 8-byte half containing `address`, zero new `render.hexview` import), finds the line index `target_line` starting with `\"> \"` in `rendered.plain.splitlines()` and calls `scroll.scroll_to(x=0, y=max(0, target_line - 1), animate=False)` on `#issues_hex_scroll` (F-7) so `> 0x...` is immediately visible even inside the 3-row interior at `80x24`; on placeholder (`address` not an int or no `current_file`), updates `\"(issue has no address — nothing to show)\"` and scrolls `#issues_hex_scroll` to `(0, 0)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin._update_issues_hex_pane"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_issues",
+      "reqs": [
+        "R-TB2.10"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen_issues"
+        ],
+        "raw": "Container screen_issues"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-10) `#issues_hex_pane` is a `Static` descendant of `ScrollableContainer#issues_hex_scroll` with `border_title == \"Hex Peek\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "wraps `_issues_hex_pane` (`Static(\"\", id=\"issues_hex_pane\", markup=False)` with `border_title = \"Hex Peek\"` preserved for `test_tui_issues_view.py:440`) inside `_issues_hex_scroll = ScrollableContainer(_issues_hex_pane, id=\"issues_hex_scroll\")` with `_issues_hex_scroll.border_title = \"Hex Peek\"`, and sets compact initial filter button labels `\"All\"`, `\"Errors\"`, `\"Warnings\"`, `\"Legend\"` on `#validation_issues_filters`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_issues"
+    },
+    {
+      "name": "issues_narrow_and_scroll_css",
+      "reqs": [
+        "R-TB2.7",
+        "R-TB2.9",
+        "R-TB2.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Issues Report widgets in `s19_app/tui/styles.tcss` (Batch 2 tail only, zero baseline edits, zero raw",
+          "name": "hexes)",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Calm Dark token CSS",
+        "names": [
+          "rules"
+        ],
+        "raw": "Calm Dark token CSS rules"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-11) at `80x24`, `#issues_hex_scroll.region.y > #issues_list_stack.region.y`, `#validation_issues_groups.region.height >= 8`, `.issue-row` height is <= 4 rows, `#validation_issues_filters Button.issues-filter-active:focus` keeps dual-channel `$accent-calm`/`$bg-base` focus styling, and at `120x34` `#issues_hex_scroll.region.x > #issues_list_stack.region.x`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends rules under the Batch 2 tail using strictly defined `CALM_DARK_THEME` variables (F-1/F-2/F-6): (1) `#validation_issues_filters Button.issues-filter-active` (`background: $btn-surface; color: $accent-calm; text-style: bold;`), `#validation_issues_filters Button.issues-filter-active:focus` (`background: $accent-calm; color: $bg-base; text-style: bold underline;`), `.issues-empty-reset-btn` (`margin: 0 1; background: $btn-surface; color: $accent-calm;`), and `.issues-empty-reset-btn:focus` (`background: $accent-calm; color: $bg-base; text-style: bold underline;`); (2) `#issues_hex_scroll` (`width: 1fr; height: 100%; border: round $rule; border-title-color: $accent-calm; border-title-background: $bg-panel; overflow-x: auto; overflow-y: auto;`), `#issues_hex_scroll:focus, #issues_hex_scroll:focus-within` (`border: heavy $accent-calm; border-title-color: $accent-calm;`), and `#issues_hex_scroll > #issues_hex_pane` (`width: auto; min-width: 100%; height: auto; border: none; padding: 0 1;`); (3) `#workspace_body.width-compact` overrides stacking `#issues_columns` vertically (`#issues_list_stack { width: 100%; height: 2fr; min-height: 10; }`, `#issues_hex_scroll { width: 100%; height: 1fr; min-height: 5; }`) and stacking `.issue-row` vertically (`layout: vertical; padding: 0 1;` without `border-bottom` so cards stay `<= 4` rows tall per F-6, full-width `.issue-code-chip` with `min-width: 0; margin-right: 0;`, full-width `.issue-detail` and `.issue-related`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "issues_narrow_and_scroll_css"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_workspace",
+      "reqs": [
+        "R-TB2.11",
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen_workspace"
+        ],
+        "raw": "Container screen_workspace"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-1) `#hex_controls.region.height == 1`, `#ws_load_project_button.region.height == 1`, `#ws_decoder_bar.region.height == 1`, `#goto_button.region.right <= #ws_center.content_region.right` at `80x24`, and `#hex_title.display is False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "passes `compact=True` to `#ws_load_project_button` and all four `#hex_controls` children (`#search_input`, `#search_button`, `#goto_input`, `#goto_button`), and mounts `AddressDecoderBar(id=\"ws_decoder_bar\")` inside `#ws_center` between `#hex_controls` and `#hex_scroll` (keeping `#hex_title` in DOM while Batch 2 CSS hides it)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_workspace"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_a2l_hex_pane",
+      "reqs": [
+        "R-TB2.11",
+        "R-TB2.13"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container",
+        "names": [
+          "a2l_hex_pane"
+        ],
+        "raw": "Container a2l_hex_pane"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-2) `#alt_hex_controls.region.height == 1`, `#alt_goto_button.region.right <= #a2l_hexbox.content_region.right` at `80x24`, and `#alt_hex_scroll` is a `ScrollableContainer` that triggers adaptive stride refresh on unhide/resize"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "passes `compact=True` to all four `#alt_hex_controls` children (`#alt_search_input`, `#alt_search_button`, `#alt_goto_input`, `#alt_goto_button`), mounts `_AdaptiveHexScroll(Static(\"\", id=\"alt_hex_view\", markup=False), id=\"alt_hex_scroll\")` (F-5 so `on_resize` refreshes `#alt_hex_view` on both live resize and `display: none -> block` unhide while remaining a `ScrollableContainer` subclass), and keeps `#alt_hex_title` in DOM (hidden by Batch 2 CSS)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_a2l_hex_pane"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_mac",
+      "reqs": [
+        "R-TB2.11"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container",
+        "names": [
+          "screen_mac"
+        ],
+        "raw": "Container screen_mac"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-3) `#mac_page_controls.region.height == 1`, `#mac_hex_controls.region.height == 1`, and `#mac_legend_button` fits cleanly unclipped at `80x24`, `104x24`, and `120x34`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "passes `compact=True` and concise labels `\"Prev\"` / `\"Next\"` / `\"Legend\"` (F-2: `6 + 6 + 8 = 20 <= 20` inside `#mac_records_pane` at `104x24` and `<= 34` at `120x34`, preserving `\"Legend\"` for `test_tui_legend.py` and leaving A2L's `\"Page Prev\"`/`\"Page Next\"` untouched) on `#mac_page_controls`, and `compact=True` on all four `#mac_hex_controls` children (`#mac_search_input`, `#mac_search_button`, `#mac_goto_input`, `#mac_goto_button`), keeping `#mac_hex_title` in DOM (`test_tui_mac_layout.py:80`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_mac"
+    },
+    {
+      "name": "build_workspace_stats_text",
+      "reqs": [
+        "R-TB2.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CoverageStats",
+          "name": "stats",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "error_count",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "warning_count",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "stats_block"
+        ],
+        "raw": "Text stats_block"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-4) `build_workspace_stats_text(CoverageStats(100, 1, 1.0, 1, 0, 0, 0, 0), 2, 1).plain` contains `\"Coverage: 1.00%  █░░░░░░░\"`, `\"Errors: 2\"` in `RED`, and `\"Warnings: 1\"` in `YELLOW`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "preserves exact plain substrings (`Coverage: <pct>%` or `Coverage: —`, `Ranges: <n>`, `Errors: <n>`, `Warnings: <n>`, no `\"entropy\"`) for `test_tui_directionb.py:8560`, appends a `floor=True` 8-cell `microbar(stats.coverage_pct / 100.0, 8, style=GREEN, floor=True)` beside `Coverage: <pct>%  `, and styles counts via Calm Dark tokens (`VALUE` for Ranges, `RED` if `error_count` else `GREEN` for Errors, `YELLOW` if `warning_count` else `VALUE` for Warnings) using `Text.append` / `append_text` (C-17 safe)",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_workspace_stats_text"
+    },
+    {
+      "name": "format_byte_decoder_ribbon",
+      "reqs": [
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "mem_map",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "address",
+          "default": null
+        },
+        {
+          "kind": "untyped",
+          "type": null,
+          "name": "Optional[str]",
+          "default": "None symbol"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "ribbon"
+        ],
+        "raw": "Text ribbon"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-5) `format_byte_decoder_ribbon({0: 0x00, 1: 0x00, 2: 0x80, 3: 0x3F}, 0, \"CAL[red]X\")` emits `0x00000000`, `u8: 0x00 (0)`, `u16LE: 0x0000`, `u32LE: 0x3F800000`, `f32: 1`, `'.'`, and literal `CAL[red]X`; sparse `{0: 0x41, 2: 0x43}` emits `u16LE: —` and `u32LE: —`; `0x7FC00000` emits `f32: NaN`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure C-17-safe formatter building a 1-line Rich `Text` via `append`/`safe_text`: returns muted `\"No address focused\"` when `address` is `None`, `bool`, or `< 0` (F-8); extracts contiguous bytes `[address + i]` requiring each to be a valid non-bool `int` in `0..255` (so sparse gaps emit `—` for `u16LE`/`u32LE`/`f32`, never zero-fill); formats `0x{address:08X}` (`CYAN`), `u8`, `u16LE`, `u32LE`, IEEE-754 `f32` (`\"NaN\"` for `math.isnan`, `\"+Inf\"`/`\"-Inf\"` for `math.isinf`, else `f\"{fval:.4g}\"`), printable `ASCII` (`'c'` for `32 <= b0 <= 126`, `'.'` for non-printable present byte, `—` when unmapped), and appends `\" · \"` + `safe_text(symbol)` only when `safe_text(symbol).plain.strip()` is non-empty",
+      "volatile": [],
+      "oracle": [],
+      "key": "format_byte_decoder_ribbon"
+    },
+    {
+      "name": "resolve_symbol_at_address",
+      "reqs": [
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[Mapping[str, object]]]",
+          "name": "a2l_tags",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[Mapping[str, object]]]",
+          "name": "mac_records",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "address",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Optional[str]",
+        "names": [
+          "symbol"
+        ],
+        "raw": "Optional[str] symbol"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-6) `resolve_symbol_at_address([{\"name\": \"CAL_A\", \"address\": 0x10, \"byte_size\": 4}], [{\"name\": \"BAD\", \"address\": 0x10, \"parse_ok\": False}], 0x12) == \"CAL_A\"`; broken MAC record with `parse_ok=False` returns `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "read-only C-7-pure lookup over already-loaded A2L tags (`addr <= address < addr + extent` where `extent = size if isinstance(size, int) and not isinstance(size, bool) and size > 0 else 1`) and MAC records (requiring `bool(rec.get(\"parse_ok\"))` and exact `rec.get(\"address\") == address` per F-8), rejecting `bool` for `address`/`byte_size` and skipping non-dict or blank/whitespace names; returns first match (A2L first, then MAC) or `None`",
+      "volatile": [],
+      "oracle": [],
+      "key": "resolve_symbol_at_address"
+    },
+    {
+      "name": "AddressDecoderBar",
+      "reqs": [
+        "R-TB2.13",
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "id",
+          "default": "\"ws_decoder_bar\""
+        }
+      ],
+      "out": {
+        "type": "Horizontal widget holding Back button + decoder",
+        "names": [
+          "Static"
+        ],
+        "raw": "Horizontal widget holding Back button + decoder Static"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-7) `bar.set_origin(\"map\", file_id=1)` shows `\"← Map\"`, `bar.set_origin(\"workspace\")` stays hidden, and reloading with `file_id=2` auto-clears stale `\"← Map\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "1-row `Horizontal` widget owning `_origin_screen: Optional[str]`, `_current_address: Optional[int]`, and `_origin_file_id: Optional[int]` (0 new `S19TuiApp` attributes); composes `Button(\"← Back\", id=\"ws_decoder_back_button\", compact=True, classes=\"hidden\")` and `Static(\"\", id=\"ws_decoder_text\", markup=False)`; `set_origin(screen_key, file_id=None)` ignores `\"workspace\"` self-loops (F-8), updates label (`\"← Map\"`, `\"← A2L\"`, `\"← MAC\"`, `\"← Issues\"`, etc.) with `btn.refresh(layout=True)`, and toggles `.hidden`; `update_decode(mem_map, address, symbol=None, file_id=None)` clears stale origin when `file_id` changes (F-8), updates `_current_address`, and repaints `#ws_decoder_text` via `format_byte_decoder_ribbon`; `on_button_pressed` stops `#ws_decoder_back_button` and posts `BackRequested(origin_screen)`; `on_resize` triggers `self.app.call_after_refresh(self.app._refresh_workspace_hex_for_viewport)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "AddressDecoderBar"
+    },
+    {
+      "name": "WorkspaceViewMixin.update_sections",
+      "reqs": [
+        "R-TB2.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[list[int]]",
+          "name": "precomputed_out_of_range",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-8) range with `is_valid=False` renders `\"✗ \"` in `RED` (`#fd8383`) beside its address; valid range keeps `\"✓ \"` in `GREEN` (`#54efae`)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "fixes line 286 to paint `content.append(\"✓ \", style=GREEN)` when `is_valid` is truthy and `content.append(\"✗ \", style=RED)` when `is_valid` is falsy (honoring `R-TUI-066.3`), and calls `self._ensure_workspace_focus()` after populating ranges",
+      "volatile": [],
+      "oracle": [],
+      "key": "WorkspaceViewMixin.update_sections"
+    },
+    {
+      "name": "WorkspaceViewMixin._ensure_workspace_focus",
+      "reqs": [
+        "R-TB2.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-9) after loading an S19 on Workspace with `focus=None`, `app.focused` lands on `#files_list` (non-None, non-Input, visible); hidden `#workspace_panes.hidden` is never focused"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "defensive focus landing (F-4) checking `not self._load_tree_gone()`, `len(getattr(self, \"screen_stack\", ())) == 1`, `getattr(self, \"_active_screen_key\", None) == \"workspace\"`, `self.current_file is not None`, and `self.focused is None`; prefers `#files_list` first (matching `_FOCUS_TARGETS[\"workspace\"]` / `test_b100_focus.py` / `test_u1_inc2_focus_chrome.py:582`), falling back to `#sections_list` then `#hex_scroll`, focusing the first candidate with `target.can_focus and all(a.display for a in target.ancestors_with_self)` via synchronous `self.screen.set_focus(target)` wrapped in `try/except Exception`",
+      "volatile": [],
+      "oracle": [],
+      "key": "WorkspaceViewMixin._ensure_workspace_focus"
+    },
+    {
+      "name": "WorkspaceViewMixin._record_nav_origin",
+      "reqs": [
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "origin_screen",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-10) `_record_nav_origin(\"map\")` enables the `\"← Map\"` Back CTA bound to the current file; `_record_nav_origin(None)` hides it"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "safely queries `AddressDecoderBar` (`#ws_decoder_bar`) and calls `bar.set_origin(origin_screen, file_id=id(self.current_file) if self.current_file is not None else None)` (guarded no-op when unmounted or mocked)",
+      "volatile": [],
+      "oracle": [],
+      "key": "WorkspaceViewMixin._record_nav_origin"
+    },
+    {
+      "name": "WorkspaceViewMixin._update_address_decoder",
+      "reqs": [
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "address",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-11) focusing `0x00000010` with A2L tag `CAL_A` at `0x10` updates `#ws_decoder_text` with decoded bytes and `CAL_A`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "safely queries `#ws_decoder_bar`; when `self.current_file is None` or `not isinstance(address, int) or isinstance(address, bool)`, calls `bar.update_decode({}, None, None, file_id=None)`; otherwise resolves the matching symbol via `resolve_symbol_at_address(a2l_tags, self.current_file.mac_records, address)` (reading `self._a2l_enriched_tags` or `(self.current_a2l_data or {}).get(\"tags\")`) and calls `bar.update_decode(self.current_file.mem_map, address, symbol, file_id=id(self.current_file))`",
+      "volatile": [],
+      "oracle": [],
+      "key": "WorkspaceViewMixin._update_address_decoder"
+    },
+    {
+      "name": "WorkspaceViewMixin.on_memory_map_panel_open_in_hex_requested",
+      "reqs": [
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "MemoryMapPanel.OpenInHexRequested",
+          "name": "message",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-12) emitting `MemoryMapPanel.OpenInHexRequested(0x0010)` switches to Workspace with `#ws_decoder_back_button` visible (`\"← Map\"`) and `#ws_decoder_text` staying decoded at `0x00000010` after layout settles"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `self._record_nav_origin(\"map\")` before `self.action_show_screen(\"workspace\")` and `self.update_hex_view(focus_address=message.focus_address)` so jumping from Memory Map lights up the `[ ← Map ]` Back breadcrumb on Workspace and preserves `message.focus_address` across post-unhide resize (F-7)",
+      "volatile": [],
+      "oracle": [],
+      "key": "WorkspaceViewMixin.on_memory_map_panel_open_in_hex_requested"
+    },
+    {
+      "name": "WorkspaceViewMixin.on_address_decoder_bar_back_requested",
+      "reqs": [
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "AddressDecoderBar.BackRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/workspace_view.py",
+      "examples": [
+        "(T-13) pressing `[ ← Map ]` returns `app._active_screen_key` to `\"map\"` and hides `#ws_decoder_back_button`; invalid origin keys are ignored safely"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates `event.origin_screen in self.SCREEN_CONTAINER_IDS and event.origin_screen != \"workspace\"` (F-8), clears the recorded origin via `self._record_nav_origin(None)`, and navigates back via `self.action_show_screen(event.origin_screen)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "WorkspaceViewMixin.on_address_decoder_bar_back_requested"
+    },
+    {
+      "name": "_AdaptiveHexScroll",
+      "reqs": [
+        "R-TB2.13"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ScrollableContainer subclass mounted as",
+          "name": "`#alt_hex_scroll`",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ScrollableContainer triggering A2L hex refresh on",
+        "names": [
+          "resize/unhide"
+        ],
+        "raw": "ScrollableContainer triggering A2L hex refresh on resize/unhide"
+      },
+      "module": "s19_app/tui/app/hex_view.py",
+      "examples": [
+        "(T-14) switching from Workspace or Patch to A2L at `120x34` fires `_AdaptiveHexScroll.on_resize` and refreshes `#alt_hex_view` to 49-cell 8-byte lines"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "thin `ScrollableContainer` subclass (F-5) whose `on_resize` schedules `self.app.call_after_refresh(self.app._refresh_alt_hex_for_viewport)` whenever mounted and `self.app.current_file is not None`, ensuring `#alt_hex_view` adapts stride cleanly on both live resize AND `display: none -> block` unhide (including after Patch Apply) without editing `navigation.py`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_AdaptiveHexScroll"
+    },
+    {
+      "name": "HexViewMixin._hex_target_stride",
+      "reqs": [
+        "R-TB2.13"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "scroll_id",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "stride"
+        ],
+        "raw": "int stride"
+      },
+      "module": "s19_app/tui/app/hex_view.py",
+      "examples": [
+        "(T-15) returns `8` at `120x34` (`#hex_scroll` / `#alt_hex_scroll` interior < 82) and `16` at `250x40` (`>= 82`) or unmounted (`cw == 0`)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "queries `scroll_id` (`#hex_scroll` or `#alt_hex_scroll`), computes `avail = max(1, cw - 2) if cw > 0 else 0` from `content_region.width`, and returns `adaptive_hex_bytes_per_row(avail)` (importing `adaptive_hex_bytes_per_row` from `...render.hexview`, already in `MEASURED_CONSUMERS`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "HexViewMixin._hex_target_stride"
+    },
+    {
+      "name": "HexViewMixin._refresh_workspace_hex_for_viewport",
+      "reqs": [
+        "R-TB2.13"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "_retries",
+          "default": "5"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/hex_view.py",
+      "examples": [
+        "(T-16) live terminal resize `120x34 -> 250x40 -> 120x34` on Workspace transitions `#hex_view` cleanly `49 -> 81 -> 49` cells without losing `_hex_window_start` or `#ws_decoder_bar` address"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "mirrors Inc-1's debounce-safe `_refresh_mac_hex_for_viewport` guard for `\"workspace\"`: checks `scr_w != app_w` and reschedules bounded `set_timer(0.02, ...)` while Textual's resize debounce settles, inspects rendered line width in `#hex_view.content` to no-op cleanly when stride already matches, and calls `self.update_hex_view()` only when stride changed (preserving `_hex_window_start`, `_goto_focus_address`, and `#ws_decoder_bar._current_address` per F-7)",
+      "volatile": [],
+      "oracle": [],
+      "key": "HexViewMixin._refresh_workspace_hex_for_viewport"
+    },
+    {
+      "name": "HexViewMixin._refresh_alt_hex_for_viewport",
+      "reqs": [
+        "R-TB2.13"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "_retries",
+          "default": "5"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/hex_view.py",
+      "examples": [
+        "(T-17) loading on Workspace then switching to A2L at `120x34` or resizing `120x34 -> 250x40 -> 120x34` refreshes `#alt_hex_view` cleanly `49 -> 81 -> 49` while preserving `_alt_first_visible_address`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "mirrors Inc-1's debounce-safe `_refresh_mac_hex_for_viewport` guard for `\"a2l\"` (F-5): returns early when tree gone, no file, or `_active_screen_key != \"a2l\"`; retries via bounded `set_timer(0.02, ...)` while `scr_w != app_w`; no-ops when `#alt_hex_view` stride already matches `_hex_target_stride(\"#alt_hex_scroll\")`; otherwise preserves `_alt_first_visible_address` via `bisect_left(self._hex_view_rows(), first_addr)` and calls `self.update_alt_hex_view(start_row=start, reset_scroll=False)` (or `self.update_alt_hex_view(reset_scroll=False)`) so `_alt_goto_focus_address` and scroll stay intact",
+      "volatile": [],
+      "oracle": [],
+      "key": "HexViewMixin._refresh_alt_hex_for_viewport"
+    },
+    {
+      "name": "HexViewMixin.update_hex_view",
+      "reqs": [
+        "R-TB2.13",
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "focus_address",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/hex_view.py",
+      "examples": [
+        "(T-18) `update_hex_view(0x0010)` at `120x34` renders 49-cell 8-byte lines and decodes `0x00000010` in `#ws_decoder_bar`, surviving subsequent `update_hex_view()` viewport refreshes"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clears decoder & origin when `not self.current_file`; otherwise computes `stride = self._hex_target_stride(\"#hex_scroll\")`, forwards `bytes_per_row=stride` into `deps.render_hex_view_text(...)`, and updates `#ws_decoder_bar` via `self._update_address_decoder(decoder_addr)` choosing: `focus_address` if `isinstance(focus_address, int)`, else `_goto_focus_address` if `isinstance(..., int)`, else existing `#ws_decoder_bar._current_address` if bound to `id(self.current_file)` and present in the current window (F-7), else `rows[self._hex_window_start]` if `rows` non-empty",
+      "volatile": [],
+      "oracle": [],
+      "key": "HexViewMixin.update_hex_view"
+    },
+    {
+      "name": "HexViewMixin.update_alt_hex_view",
+      "reqs": [
+        "R-TB2.13"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "focus_address",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "near_top",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "reset_scroll",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "start_row",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/hex_view.py",
+      "examples": [
+        "(T-19) A2L hex pane at `120x34` renders 49-cell 8-byte rows with zero wrapping and 81-cell 16-byte rows at `250x40`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes `stride = self._hex_target_stride(\"#alt_hex_scroll\")` and forwards `bytes_per_row=stride` into `deps.render_hex_view_text(...)` so A2L Explorer hex renders wrap-free 49-cell 8-byte lines below 82 interior cols and 81-cell 16-byte lines on wide desktops",
+      "volatile": [],
+      "oracle": [],
+      "key": "HexViewMixin.update_alt_hex_view"
+    },
+    {
+      "name": "workspace_compact_and_decoder_css",
+      "reqs": [
+        "R-TB2.11",
+        "R-TB2.12",
+        "R-TB2.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Workspace, A2L hex, and MAC toolbar/decoder/focus widgets in `s19_app/tui/styles.tcss` (Batch 2 tail only, zero baseline edits, zero raw",
+          "name": "hexes)",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Calm Dark token CSS",
+        "names": [
+          "rules"
+        ],
+        "raw": "Calm Dark token CSS rules"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-20) zero clipped toolbar buttons across `80x24`/`104x24`/`120x34`, `#ws_decoder_bar.region.height == 1`, compact inputs show `$odd-row` background distinct from `.db-pane`, and `#a2l_scroll:focus` causes zero horizontal shift"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends rules under the Batch 2 tail using strictly valid `CALM_DARK_THEME` `$` tokens (F-1, F-2, F-9, F-10): (1) `#hex_controls, #alt_hex_controls, #mac_hex_controls { height: 1; padding-bottom: 0; }`, `#hex_controls Button, #alt_hex_controls Button, #mac_hex_controls Button { min-width: 0; padding: 0; margin-left: 1; }`, `#hex_controls Input, #alt_hex_controls Input, #mac_hex_controls Input { min-width: 6; background: $odd-row; color: $fg-base; }`, `#hex_controls Input:focus, #alt_hex_controls Input:focus, #mac_hex_controls Input:focus { background: $rule; color: $fg-base; }`, `#mac_page_controls Button { padding: 0; margin-right: 0; }`, `#workspace_body.width-narrow #mac_records_pane { padding: 0; }`, and `#hex_title, #alt_hex_title, #mac_hex_title { display: none; }`; (2) `#ws_decoder_bar { layout: horizontal; width: 100%; height: 1; background: $odd-row; padding: 0 1; }`, `#ws_decoder_back_button { min-width: 0; padding: 0 1; margin-right: 1; background: $btn-surface; color: $accent-calm; }`, `#ws_decoder_back_button:focus { background: $accent-calm; color: $bg-base; text-style: bold underline; }`, `#ws_decoder_text { width: 1fr; height: 1; overflow: hidden; text-wrap: nowrap; text-overflow: ellipsis; }`; (3) zero-shift focus cue `#a2l_scroll { border-left: thick $rule; }` and `#a2l_scroll:focus { border-left: thick $accent-calm; background: $odd-row; }` (F-9), plus `#workspace_body.width-narrow #ws_right #ws_stats { padding-bottom: 0; }` (F-10)",
+      "volatile": [],
+      "oracle": [],
+      "key": "workspace_compact_and_decoder_css"
+    },
+    {
+      "name": "MemoryMapPanel.compose",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult yielding `#map_header`, `#map_body` (`#map_grid` + `#map_detail` holding `#map_detail_body` and `#map_open_hex_button`), and",
+        "names": [
+          "`#map_stats`"
+        ],
+        "raw": "ComposeResult yielding `#map_header`, `#map_body` (`#map_grid` + `#map_detail` holding `#map_detail_body` and `#map_open_hex_button`), and `#map_stats`"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-1) `#map_open_hex_button` mounts inside `#map_detail` hidden initially (`\"hidden\" in btn.classes`) and becomes visible (`height == 1`, `margin.top == 0`) once `_select_region` runs"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "imports `Button` from `textual.widgets` (F-8) and appends `Button(\"Open in Hex\", id=\"map_open_hex_button\", compact=True, classes=\"hidden\")` inside `#map_detail` right after `#map_detail_body` so a keyboard-only operator can Tab from the region list to open the inspected region in Workspace Hex View",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel.compose"
+    },
+    {
+      "name": "MemoryMapPanel.render_ranges",
+      "reqs": [
+        "R-TB2.15"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Tuple[int, int]]",
+          "name": "ranges",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[bool]",
+          "name": "range_validity",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[ValidationIssue]",
+          "name": "issues",
+          "default": "()"
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Mapping[str, Any]]",
+          "name": "a2l_tags",
+          "default": "()"
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[EntropyWindow]",
+          "name": "entropy_windows",
+          "default": "()"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[int, int]]",
+          "name": "mem_map",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-2) on the 5376-byte demo image, `#map_header` renders `\"Entropy bands - 9 region(s), 5.2 KiB mapped\"` (not `\"5376 B\"`)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "formats `#map_header` summary using `human_bytes(total_bytes)` (`f\"Entropy bands - {len(runs)} region(s), {human_bytes(total_bytes)} mapped\"`) instead of raw integer bytes (`5376 B`), keeping the summary strictly single-line and markup-safe via `safe_text`",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel.render_ranges"
+    },
+    {
+      "name": "MemoryMapPanel._build_band_widgets",
+      "reqs": [
+        "R-TB2.16"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Tuple[str, int, int]]",
+          "name": "runs",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "span_start",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "span_end",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "bar_width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "List[Container] `[band_bar, ruler, glance_chips,",
+        "names": [
+          "region_scroll]`"
+        ],
+        "raw": "List[Container] `[band_bar, ruler, glance_chips, region_scroll]`"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-3) `#map_grid` child order remains `[\"BandBar\", \"MapRuler\", \"Horizontal\", \"ScrollableContainer\"]` while `MapRuler` carries the exact run byte sizes and gap flags"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "passes `run_bytes=[run_bytes for _band, run_bytes, _start in runs]` and `gap_before=gap_before` into `MapRuler([start for _band, _run_bytes, start in runs], span_end - 1, run_bytes=..., gap_before=...)` so the ruler shares the exact run-size and gap geometry used by `_allocate_band_widths` on `BandBar`",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._build_band_widgets"
+    },
+    {
+      "name": "MemoryMapPanel._build_region_row",
+      "reqs": [
+        "R-TB2.15"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "band",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "glyph",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "token",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "run_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "start",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "largest_region",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Mapping[int, int]",
+          "name": "sym_counts",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "show_microbar",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "RegionRow",
+        "names": [
+          "row"
+        ],
+        "raw": "RegionRow row"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-4) a 64B region beside a 64KiB region emits `█░░░` (not `░░░░`), and a `high/random` row ends with `\"high/rnd ↵\"` (40 cells full, 35 cells compact)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "passes `floor=True` to `microbar(frac, _REGION_MICROBAR_WIDTH, floor=True)` so any positive non-zero region paints at least 1 filled cell (`█`), and formats the band label in `:<8` plus an explicit space before `_OPEN_IN_HEX_GLYPH` (`f\"{_BAND_SHORT_LABELS.get(band, band):<8} \"` + `↵`, with `_BAND_SHORT_LABELS[\"high/random\"] = \"high/rnd\"`) so every band label has a structural space before `↵` while preserving exact `40`-cell full and `35`-cell compact fixed row widths",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._build_region_row"
+    },
+    {
+      "name": "MemoryMapPanel._reset_detail",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "explicit",
+          "default": "True"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-5) after explicit `_reset_detail()`, `#map_open_hex_button` is hidden, `#map_detail.border_title == \"\"`, and 0 rows hold `.map-region-selected`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "records `self._detail_cleared = explicit`, clears `_selected_cell_start`, resets `#map_detail_body` to `_DETAIL_HINT`, hides `#map_open_hex_button` (`add_class(\"hidden\")`), and when `explicit` is True clears `#map_detail.border_title` and `.map-region-selected` on live rows (F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._reset_detail"
+    },
+    {
+      "name": "MemoryMapPanel._reapportion_width_surfaces",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "retry",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-5b) resizing `80x24 -> 78x24` after `_reset_detail()` keeps `_selected_cell_start is None` and `#map_open_hex_button` hidden"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "skips auto-selection recovery when `self._detail_cleared` is True so explicit detail resets survive post-hide layout settles and terminal resizes (F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._reapportion_width_surfaces"
+    },
+    {
+      "name": "MemoryMapPanel._rebuild_rows_for_width",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-5c) resizing `120x34 -> 96x34` after `_reset_detail()` keeps `_selected_cell_start is None` and `#map_open_hex_button` hidden"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "preserves `was_cleared = self._detail_cleared` across `render_ranges(...)` rebuilds when crossing the microbar threshold so explicit detail resets are never overwritten by a width-driven row rebuild (F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._rebuild_rows_for_width"
+    },
+    {
+      "name": "MemoryMapPanel._apply_auto_selection",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "previous_start",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "retry",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "generation",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-5d) calling `render_ranges(...)` followed immediately by `_reset_detail()` leaves selection cleared after refresh drains"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns early if `self._detail_cleared` is True so a deferred `call_after_refresh` auto-selection never stomps an intervening explicit `_reset_detail()` (F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._apply_auto_selection"
+    },
+    {
+      "name": "MemoryMapPanel._select_region",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "start",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "end",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-6) selecting region `0x08000000` removes `\"hidden\"` from `#map_open_hex_button` and sets `self._selected_cell_start = 0x08000000`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "populates `#map_detail_body`, updates `#map_detail.border_title`, marks the selected `RegionRow`, and reveals `#map_open_hex_button` (`remove_class(\"hidden\")`) so the keyboard operator can Tab to it and press Enter to open `start` in Workspace Hex View",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._select_region"
+    },
+    {
+      "name": "MemoryMapPanel._inspector_peek_rows",
+      "reqs": [
+        "R-TB2.15",
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "reserved",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "peek_row_count"
+        ],
+        "raw": "int peek_row_count"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-7) at `(100, 30)`, `(120, 36)`, and `(160, 48)` peek rows stay strictly monotone (`1 <= small < medium < large`), and at narrow `80x24` / `90x30` `_recut_peek_for_height()` reaches an exact fixed point without runaway growth"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes available vertical content rows from `#map_detail.content_region.height` when `> 0` (handling both `padding: 1` wide and `padding: 0 1` narrow automatically per F-2), falling back to `detail.region.height - 4` if `detail.region.height > 0` else `_PEEK_ROWS_FALLBACK`, then subtracts `_INSPECTOR_FIELD_ROWS`, `reserved`, and `1` row for the compact zero-top-margin `#map_open_hex_button`, floored at `1`, guaranteeing an exact fixed point (`want == have`) under `height: auto` narrow regimes and strict height monotonicity (`100x30 < 120x36 < 160x48`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._inspector_peek_rows"
+    },
+    {
+      "name": "MemoryMapPanel.on_button_pressed",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-8) focusing `#map_open_hex_button` and pressing Enter posts `OpenInHexRequested(self._selected_cell_start)` and navigates to Workspace with `[ ← Map ]` active"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "intercepts `#map_open_hex_button` presses, stops the event, and when `self._selected_cell_start is not None` posts `self.OpenInHexRequested(self._selected_cell_start)` — reusing the single existing navigation message without touching `RegionRow.BINDINGS` or click-chain semantics",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel.on_button_pressed"
+    },
+    {
+      "name": "_compute_proportional_tick_layout",
+      "reqs": [
+        "R-TB2.16"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[int]",
+          "name": "retained_addrs",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[int]",
+          "name": "run_starts",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[int]",
+          "name": "run_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[bool]",
+          "name": "gap_before",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "ruler_width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "label_width",
+          "default": "_RULER_LABEL_WIDTH"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "pitch",
+          "default": "_RULER_TICK_PITCH"
+        }
+      ],
+      "out": {
+        "type": "Optional[List[Tuple[int, bool]]] `(width, right_align)` per retained tick, or `None` when fallback `1fr` layout",
+        "names": [
+          "applies"
+        ],
+        "raw": "Optional[List[Tuple[int, bool]]] `(width, right_align)` per retained tick, or `None` when fallback `1fr` layout applies"
+      },
+      "module": "s19_app/tui/screens_directionb/map_parts.py",
+      "examples": [
+        "(T-9) for `[1024, 512, 512]` at `ruler_width=65`, `widths=[33, 16, 16]` yields tick starts `[0, 33, 48, 57]` (tick 1 exact at 33 vs `1fr` col 16, tick 2 within 1 of 49, tick 3 flush at 57); for `[2048, 256, 256]` at `ruler_width=65`, backward clamp yields `[0, 39, 48, 57]` with zero overlap; for `k=2, ruler_width=16`, returns `None`; for `k=1, ruler_width=20`, returns `[(20, False)]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure helper (F-3, F-4, F-8 importing `_RULER_LABEL_WIDTH` from `.shared`): returns `None` when `not retained_addrs`, `not run_starts`, `len(run_starts) != len(run_bytes)`, `len(gap_before) != len(run_starts)`, or `ruler_width <= 0`; for `k == 1` returns `[(ruler_width, False)]` if `ruler_width >= label_width` else `None`; for `k >= 2` enforces exact domain guard `ruler_width >= (k - 1) * pitch + label_width` (else returns `None`); computes `widths = _allocate_band_widths(run_bytes, sum(gap_before), ruler_width)` and walks runs (advancing `col += _BAND_GAP_FOLD` for each gap) to map `run_offsets[run_starts[i]] = col`; anchors `pos[0] = 0` and `pos[k - 1] = ruler_width - label_width`, seeds interior `pos[i] = run_offsets.get(addr)` (returning `None` if missing), clamps forward `pos[i] = max(pos[i], pos[i - 1] + pitch)` for `i = 1..k-2` and backward `pos[i] = min(pos[i], pos[i + 1] - pitch)` for `i = k-2..1`, and emits `(pos[i + 1] - pos[i], False)` for `i < k - 1` and `(ruler_width - pos[-1], True)` for `i == k - 1` (guaranteeing `w[i] >= pitch` for `i < k - 1`, `w[-1] == label_width`, and `sum(w) == ruler_width`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_compute_proportional_tick_layout"
+    },
+    {
+      "name": "MapRuler.__init__",
+      "reqs": [
+        "R-TB2.16"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MapRuler",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[int]",
+          "name": "run_starts",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "last_mapped_byte",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[int]]",
+          "name": "run_bytes",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[bool]]",
+          "name": "gap_before",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/map_parts.py",
+      "examples": [
+        "(T-10) `MapRuler([0x8000], 0x80FF)._tick_addrs == [0x8000, 0x80FF]` and `MapRuler([0x8000], 0x8000)._tick_addrs == [0x8000]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "preserves `self._tick_addrs = sorted({*run_starts, last_mapped_byte})` unchanged, stores optional `self._run_starts`, `self._run_bytes`, `self._gap_before` (default `None`, C-26 safe for direct callers like `MapRuler([0x8000], 0x80FF)`), and tracks `self._mounted_layout` idempotence cache",
+      "volatile": [],
+      "oracle": [],
+      "key": "MapRuler.__init__"
+    },
+    {
+      "name": "MapRuler._apply_tick_layout",
+      "reqs": [
+        "R-TB2.16"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MapRuler",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Static]",
+          "name": "ticks",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[Tuple[int, bool]]]",
+          "name": "layout",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/map_parts.py",
+      "examples": [
+        "(T-10b) transitioning `20 -> 16` cols on a 2-tick ruler resets both ticks to fractional `1fr` width and clears `.map-ruler-tick-end`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "applies integer `tick.styles.width` and `.map-ruler-tick-end` right-alignment when proportional `layout` is active, or resets `tick.styles.width = None` and removes `.map-ruler-tick-end` on `layout is None` fallback so `DEFAULT_CSS` `width: 1fr` resumes cleanly (F-6)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MapRuler._apply_tick_layout"
+    },
+    {
+      "name": "MapRuler._reflow_ticks",
+      "reqs": [
+        "R-TB2.16"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MapRuler",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "ruler_width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/map_parts.py",
+      "examples": [
+        "(T-11) on `[1024, 512, 512]` at `120x34`, tick 1's `region.x` aligns within `<= 2` cols of segment 1's `region.x`, every tick has `region.width >= 8`, and resizing without elision change performs zero child remounts"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns early if `ruler_width <= 0` (F-6); computes `retained = _retained_tick_addresses(self._tick_addrs, ruler_width)` and proportional `layout = _compute_proportional_tick_layout(...)` (when `run_bytes`/`gap_before` are present); short-circuits when `(labels, layout) == self._mounted_layout`; when `[str(t.render()) for t in mounted] == labels` (F-6), mutates `tick.styles.width` (`width` or `None` on fallback) and `tick.set_class(right_align, \"map-ruler-tick-end\")` IN PLACE with zero `remove_children()`/`mount()` churn; only remounts when `labels` actually changed",
+      "volatile": [],
+      "oracle": [],
+      "key": "MapRuler._reflow_ticks"
+    },
+    {
+      "name": "EmptyStatePanel",
+      "reqs": [
+        "R-TB2.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Container subclass with `id=\"empty_state_panel\"`,",
+          "name": "`can_focus",
+          "default": "True`, class constant `PROMPT_TEXT`"
+        }
+      ],
+      "out": {
+        "type": "Framed 3-part empty-state card composing title, guidance body, and compact class-keyed Load Firmware + Open Project CTA",
+        "names": [
+          "buttons"
+        ],
+        "raw": "Framed 3-part empty-state card composing title, guidance body, and compact class-keyed Load Firmware + Open Project CTA buttons"
+      },
+      "module": "s19_app/tui/screens_directionb/shared.py",
+      "examples": [
+        "(T-12) mounting 5+ `EmptyStatePanel`s across screens raises zero `DuplicateIds`, startup focus lands on `#empty_state_panel` with visible `:focus` delta, Tab reaches `.empty-cta-load` and `.empty-cta-project` which invoke load/project dialogs without bubbling, and loading a file hides `#empty_state_panel`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "upgrades `EmptyStatePanel` from bare `Static` to `Container` keeping `id=\"empty_state_panel\"`, `can_focus = True` by default (so `navigation.py`'s DFS focus finder lands on `EmptyStatePanel` first across all standing focus tests), and `PROMPT_TEXT` unchanged (no `safe_text` import per F-8); composes `Static(\"No Firmware Image Loaded\", classes=\"empty-state-title\", markup=False)`, `Static(self.PROMPT_TEXT, classes=\"empty-state-body\", markup=False)`, and `Horizontal(Button(\"Load Firmware (^L)\", compact=True, classes=\"empty-cta-load\"), Button(\"Open Project (p)\", compact=True, classes=\"empty-cta-project\"), classes=\"empty-state-actions\")` with ZERO static child IDs; handles `on_button_pressed` calling `event.stop()` (F-7) before defensively invoking `getattr(self.app, \"action_load_file\", None)` / `getattr(self.app, \"action_load_project\", None)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "EmptyStatePanel"
+    },
+    {
+      "name": "memory_map_and_empty_state_css",
+      "reqs": [
+        "R-TB2.15",
+        "R-TB2.16",
+        "R-TB2.17",
+        "R-TB2.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Stylesheet rules appended strictly below the Batch 2 marker in `s19_app/tui/styles.tcss` (using `CALM_DARK_THEME` `$` tokens only, 0 raw hexes, 0 edits to the 794 baseline",
+          "name": "rules)",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Single-border `#map_content` (`border: none; padding: 0 1;`), narrow-scoped vertical map compaction (`#memory_map_panel.width-narrow` per F-1 keeping wide `120x24` `max_scroll_y >= 1` and `#map_detail` `margin-top: 1` for `test_b77_gapless_golden`), muted `#map_header`, `.map-ruler-tick-end`, compact zero-margin `#map_open_hex_button` + `:focus` + `.hidden` (F-2), and framed `#empty_state_panel` + `#empty_state_panel.hidden` + `:focus` + `.empty-cta-*` + `:focus` rules",
+        "names": [
+          "(F-7)"
+        ],
+        "raw": "Single-border `#map_content` (`border: none; padding: 0 1;`), narrow-scoped vertical map compaction (`#memory_map_panel.width-narrow` per F-1 keeping wide `120x24` `max_scroll_y >= 1` and `#map_detail` `margin-top: 1` for `test_b77_gapless_golden`), muted `#map_header`, `.map-ruler-tick-end`, compact zero-margin `#map_open_hex_button` + `:focus` + `.hidden` (F-2), and framed `#empty_state_panel` + `#empty_state_panel.hidden` + `:focus` + `.empty-cta-*` + `:focus` rules (F-7)"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-13) `#map_content` has no outer border, `#map_detail` has `visible_h >= 5` at `80x24`, `120x24` keeps `max_scroll_y >= 1`, `#map_open_hex_button:focus` and `#empty_state_panel:focus` / `.empty-cta-*:focus` show high-contrast `$accent-calm` focus cues, `#empty_state_panel.hidden` hides cleanly on load, and `test_r_tb1_6` + `tui_lint --strict` pass with 0 errors/0 warnings"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends Batch 2 Inc-5 CSS rules: `#map_content { border: none; padding: 0 1; }`, `#map_header { color: $text-muted; }`, `#memory_map_panel.width-narrow { padding: 0 2; }`, `#memory_map_panel.width-narrow #map_stats { margin-top: 0; }`, `#memory_map_panel.width-narrow .db-pane { padding: 0 1; }`, `#memory_map_panel.width-narrow #map_grid { max-height: 9; }`, `.map-ruler-tick-end { text-align: right; }`, `#map_open_hex_button { margin-top: 0; height: 1; min-width: 0; width: auto; padding: 0 1; background: $btn-surface; color: $accent-calm; }`, `#map_open_hex_button:focus { background: $accent-calm; color: $bg-base; text-style: bold underline; }`, `#map_open_hex_button.hidden { display: none; }`, `#empty_state_panel { width: 100%; height: auto; border: round $rule; background: $bg-panel; padding: 1 2; margin: 1 2; }`, `#empty_state_panel.hidden { display: none; }`, `#empty_state_panel:focus, EmptyStatePanel:focus { border: tall $accent-calm; background: $odd-row; color: $fg-base; }`, `.empty-state-title { color: $accent-calm; text-style: bold; margin-bottom: 1; }`, `.empty-state-body { color: $text-muted; margin-bottom: 1; }`, `.empty-state-actions { height: 1; width: 100%; layout: horizontal; }`, `.empty-cta-load, .empty-cta-project { height: 1; min-width: 0; padding: 0 1; margin-right: 2; background: $btn-surface; color: $accent-calm; }`, `.empty-cta-load:focus, .empty-cta-project:focus { background: $accent-calm; color: $bg-base; text-style: bold underline; }`",
+      "volatile": [],
+      "oracle": [],
+      "key": "memory_map_and_empty_state_css"
+    },
+    {
+      "name": "A2lViewMixin._a2l_text_chips",
+      "reqs": [
+        "R-TB2.20"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "chips"
+        ],
+        "raw": "Text chips"
+      },
+      "module": "s19_app/tui/app/a2l_view.py",
+      "examples": [
+        "(T-1) with empty filter and mode `\"all\"`, `_a2l_text_chips().plain.splitlines()` has length 1 matching `test_r_a2l_list_019_2`; with filter `\"VALUE\"` or mode `\"invalid\"`, it has length 2 including `mode ...`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds the existing line 0 (`\" TEXT   \"` + active filter or `\"no text filter\"` + `\"  ·  showing N of M   paste several names, or alt+p, to filter by a LIST\"`), and appends `\"\\n\"` + `self._a2l_mode_line()` strictly when `bool(text)` or `self.a2l_tags_filter_mode != \"all\"`, folding idle unfiltered All-mode text state to a single quiet 1-row ribbon while preserving full 2-row status whenever any text filter or non-All mode is active",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2lViewMixin._a2l_text_chips"
+    },
+    {
+      "name": "A2LExplorerBody.on_resize",
+      "reqs": [
+        "R-TB2.20"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2LExplorerBody",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/a2l_label_list.py",
+      "examples": [
+        "(T-2) resizing A2L Explorer `120x34 -> 250x40 -> 120x34` transitions `#alt_hex_view` cleanly `49 -> 81 -> 49` cells with exactly 1 refresh per regime flip"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "toggles `-wide`, `-short`, `-tight`, `-tiny` from `self.size` and schedules `self.app.call_after_refresh(refresh)` when `getattr(self.app, \"_refresh_alt_hex_for_viewport\", None)` is callable and `getattr(self.app, \"current_file\", None)` is loaded so regime flips across `-wide` / stacked / `-short` always synchronize `#alt_hex_view` 8/16-byte stride with zero recursion (short-circuiting on matching stride)",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2LExplorerBody.on_resize"
+    },
+    {
+      "name": "LabelListPasteModal.compose",
+      "reqs": [
+        "R-TB2.21"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LabelListPasteModal",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult yielding `#a2l_list_dialog` holding title, classed `.a2l-list-columns` (`.a2l-list-left` with `.a2l-list-add-row` + `#a2l_list_add` `compact=True` + suggest + `#a2l_list_text`; `.a2l-list-right` with counts/ribbon/preview/more), missing/similar/note, compact `#a2l_list_buttons` (`#a2l_list_apply` + `#a2l_list_cancel` `compact=True`), and 1-row",
+        "names": [
+          "`#a2l_list_keybar`"
+        ],
+        "raw": "ComposeResult yielding `#a2l_list_dialog` holding title, classed `.a2l-list-columns` (`.a2l-list-left` with `.a2l-list-add-row` + `#a2l_list_add` `compact=True` + suggest + `#a2l_list_text`; `.a2l-list-right` with counts/ribbon/preview/more), missing/similar/note, compact `#a2l_list_buttons` (`#a2l_list_apply` + `#a2l_list_cancel` `compact=True`), and 1-row `#a2l_list_keybar`"
+      },
+      "module": "s19_app/tui/a2l_label_list.py",
+      "examples": [
+        "(T-3) `#a2l_list_dialog` mounts `.a2l-list-left`, `.a2l-list-right`, compact 1-row action buttons on row `y-1`, and `#a2l_list_keybar` on row `y` with zero overlap (F-1) and zero duplicate IDs"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "attaches semantic layout classes (`a2l-list-columns`, `a2l-list-left`, `a2l-list-right`, `a2l-list-add-row`) to the modal's column containers, passes `compact=True` on `#a2l_list_add`, `#a2l_list_apply`, and `#a2l_list_cancel`, and appends `Static(\"Alt+F Apply  ·  Esc Cancel  ·  Tab Next\", id=\"a2l_list_keybar\", classes=\"modal-keybar\", markup=False)` while preserving every existing widget ID and button label",
+      "volatile": [],
+      "oracle": [],
+      "key": "LabelListPasteModal.compose"
+    },
+    {
+      "name": "LabelListPasteModal.on_mount",
+      "reqs": [
+        "R-TB2.21"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LabelListPasteModal",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/a2l_label_list.py",
+      "examples": [
+        "(T-4) opening `LabelListPasteModal` at `80x24` immediately carries `\"-stacked\"` on `#a2l_list_dialog`; at `120x34` it does not"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `self._apply_modal_width_regime(self.app.size.width)` alongside `_set_columns()`, text seeding, `ta.focus()`, and `_preview()` so the modal opens in the right stacked or side-by-side regime on frame 0",
+      "volatile": [],
+      "oracle": [],
+      "key": "LabelListPasteModal.on_mount"
+    },
+    {
+      "name": "LabelListPasteModal.on_resize",
+      "reqs": [
+        "R-TB2.21"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LabelListPasteModal",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/a2l_label_list.py",
+      "examples": [
+        "(T-5) resizing an open `LabelListPasteModal` `120x34 -> 80x24 -> 120x34` toggles `\"-stacked\"` off -> on -> off cleanly"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `self._apply_modal_width_regime(event.size.width)` so live terminal resizes across the 100-column threshold switch smoothly between side-by-side and stacked layouts",
+      "volatile": [],
+      "oracle": [],
+      "key": "LabelListPasteModal.on_resize"
+    },
+    {
+      "name": "LabelListPasteModal._apply_modal_width_regime",
+      "reqs": [
+        "R-TB2.21"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LabelListPasteModal",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/a2l_label_list.py",
+      "examples": [
+        "(T-6) `_apply_modal_width_regime(99)` sets `\"-stacked\"` True; `_apply_modal_width_regime(100)` sets it False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "toggles `\"-stacked\"` on `#a2l_list_dialog` when `width < 100` (guarded against unmounted state)",
+      "volatile": [],
+      "oracle": [],
+      "key": "LabelListPasteModal._apply_modal_width_regime"
+    },
+    {
+      "name": "CurveDescriptionScreen.compose",
+      "reqs": [
+        "R-TB2.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CurveDescriptionScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult yielding `#a2l_curve_desc_dialog` holding sanitized title (`display_text(title)`, `markup=False` per F-4), `VerticalScroll(Static(..., id=\"a2l_curve_desc_body\", markup=False), id=\"a2l_curve_desc_scroll\")`, compact `#a2l_curve_desc_buttons` (`Button(\"Close\", id=\"a2l_curve_desc_close\", compact=True, classes=\"modal-confirm\")`), and 1-row",
+        "names": [
+          "`#a2l_curve_desc_keybar`"
+        ],
+        "raw": "ComposeResult yielding `#a2l_curve_desc_dialog` holding sanitized title (`display_text(title)`, `markup=False` per F-4), `VerticalScroll(Static(..., id=\"a2l_curve_desc_body\", markup=False), id=\"a2l_curve_desc_scroll\")`, compact `#a2l_curve_desc_buttons` (`Button(\"Close\", id=\"a2l_curve_desc_close\", compact=True, classes=\"modal-confirm\")`), and 1-row `#a2l_curve_desc_keybar`"
+      },
+      "module": "s19_app/tui/a2l_describe.py",
+      "examples": [
+        "(T-7) a 40-point curve modal with a hostile 200-char control-char tag name at `80x24` stays inside 24 rows, clips and sanitizes its title inside dialog width, has `#a2l_curve_desc_scroll.max_scroll_y > 0`, and places `#a2l_curve_desc_buttons` on row `y-1` above `#a2l_curve_desc_keybar` on row `y` with zero overlap"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "sanitizes `title` via `display_text(title)` and sanitizes `#a2l_curve_desc_body` line-by-line via `\"\\n\".join(display_text(line) for line in render_curve_description(self.description).splitlines())` (imported from `.a2l_label_list`, F-4 & F-6, C-17 safe against ANSI/C0/C1/bidi/Rich-markup injection across both title and body without adding `safe_text` to census), wraps `#a2l_curve_desc_body` inside `#a2l_curve_desc_scroll` (`VerticalScroll`), uses `compact=True` on `#a2l_curve_desc_close`, yields `Static(\"Esc Close  ·  ↑↓ / PgUp PgDn Scroll\", id=\"a2l_curve_desc_keybar\", classes=\"modal-keybar\", markup=False)`, and declares non-priority (`priority=False`, `show=False`, F-5) `BINDINGS` for `up`/`down`/`pageup`/`pagedown`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CurveDescriptionScreen.compose"
+    },
+    {
+      "name": "CurveDescriptionScreen.action_scroll_up",
+      "reqs": [
+        "R-TB2.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CurveDescriptionScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/a2l_describe.py",
+      "examples": [
+        "(T-8) pressing `down` then `up` moves `#a2l_curve_desc_scroll.scroll_y` cleanly without double-scrolling"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "defensively queries `#a2l_curve_desc_scroll` (`try/except Exception`, F-5) and calls `scroll_up(animate=False)` so keyboard Up scrolls by 1 line immediately even while `#a2l_curve_desc_close` holds initial focus",
+      "volatile": [],
+      "oracle": [],
+      "key": "CurveDescriptionScreen.action_scroll_up"
+    },
+    {
+      "name": "CurveDescriptionScreen.action_scroll_down",
+      "reqs": [
+        "R-TB2.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CurveDescriptionScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/a2l_describe.py",
+      "examples": [
+        "(T-9) pressing `down` on a 40-point curve modal increments `#a2l_curve_desc_scroll.scroll_y > 0`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "defensively queries `#a2l_curve_desc_scroll` (`try/except Exception`, F-5) and calls `scroll_down(animate=False)` so keyboard Down scrolls by 1 line immediately from initial modal focus",
+      "volatile": [],
+      "oracle": [],
+      "key": "CurveDescriptionScreen.action_scroll_down"
+    },
+    {
+      "name": "CurveDescriptionScreen.action_scroll_page_up",
+      "reqs": [
+        "R-TB2.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CurveDescriptionScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/a2l_describe.py",
+      "examples": [
+        "(T-10) pressing `pagedown` then `pageup` returns `#a2l_curve_desc_scroll.scroll_y` toward 0"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "defensively queries `#a2l_curve_desc_scroll` (`try/except Exception`, F-5) and calls `scroll_page_up(animate=False)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CurveDescriptionScreen.action_scroll_page_up"
+    },
+    {
+      "name": "CurveDescriptionScreen.action_scroll_page_down",
+      "reqs": [
+        "R-TB2.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CurveDescriptionScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/a2l_describe.py",
+      "examples": [
+        "(T-11) pressing `pagedown` on a 40-point curve modal advances `#a2l_curve_desc_scroll.scroll_y` by more than 1 line"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "defensively queries `#a2l_curve_desc_scroll` (`try/except Exception`, F-5) and calls `scroll_page_down(animate=False)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CurveDescriptionScreen.action_scroll_page_down"
+    },
+    {
+      "name": "a2l_filter_and_modals_css",
+      "reqs": [
+        "R-TB2.19",
+        "R-TB2.21",
+        "R-TB2.22"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Stylesheet rules appended strictly below the Batch 2 Inc-5 rules in `s19_app/tui/styles.tcss` (valid `CALM_DARK_THEME` `$` tokens only, 0 raw hexes, 0 edits to the 794 baseline",
+          "name": "rules)",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Compact A2L filter controls (`padding: 0; margin-right: 0;` + `.-on` & `.-on:focus` specificity `(1,2,1)` + `-short` `#a2l_tags_pane `), non-overlapping bottom-docked modal footer rules (F-1: buttons `dock: bottom; margin-bottom: 1;` above `.modal-keybar` `dock: bottom; height: 1;`), explicit `:focus` cues for `.modal-confirm` confirm buttons, cancel button, and `#a2l_curve_desc_scroll` (F-2), full `#a2l_list_dialog` input/column/similar/stacked rules (F-3), and horizontally clipped `#a2l_curve_desc_dialog .modal-title`",
+        "names": [
+          "(F-4)"
+        ],
+        "raw": "Compact A2L filter controls (`padding: 0; margin-right: 0;` + `.-on` & `.-on:focus` specificity `(1,2,1)` + `-short` `#a2l_tags_pane `), non-overlapping bottom-docked modal footer rules (F-1: buttons `dock: bottom; margin-bottom: 1;` above `.modal-keybar` `dock: bottom; height: 1;`), explicit `:focus` cues for `.modal-confirm` confirm buttons, cancel button, and `#a2l_curve_desc_scroll` (F-2), full `#a2l_list_dialog` input/column/similar/stacked rules (F-3), and horizontally clipped `#a2l_curve_desc_dialog .modal-title` (F-4)"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-12) all 7 secondary-row A2L controls fit unclipped at `120x34` with `bar_h == 2`, both modals pass live `tui_audit` with 0 `FOC-02`/`GEO-01`/`GEO-02`/`NAV-01` errors at `80x24` and `120x34`, buttons sit cleanly above keybar with zero overlap, and `test_r_tb1_6` + `tui_lint --strict` pass with 0 errors/0 warnings"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends Batch 2 Inc-6 CSS rules: `#a2l_tags_filters Button { padding: 0; margin-right: 0; background: $btn-surface; color: $fg-base; }`, `#a2l_tags_filters Button.-on { background: $rule; color: $accent-calm; text-style: bold; }`, `#a2l_tags_filters Button:focus, #a2l_tags_filters Button.-on:focus { background: $accent-calm; color: $bg-base; text-style: bold underline; }`, `#a2l_tags_filters Input { padding: 0; margin-right: 0; }`, `#a2l_panes.-short #a2l_tags_pane { padding: 0; }`, `.modal-keybar { dock: bottom; height: 1; width: 100%; color: $text-muted; background: $odd-row; padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; overflow-x: hidden; }`, `#a2l_list_buttons, #a2l_curve_desc_buttons { dock: bottom; height: 1; padding-top: 0; margin-bottom: 1; }`, `#a2l_list_dialog { width: 94%; max-width: 140; height: 92%; max-height: 94%; padding: 0 1; }`, `#a2l_list_dialog .modal-title { margin-bottom: 0; }`, `#a2l_list_dialog .a2l-list-columns { width: 100%; height: 1fr; layout: horizontal; }`, `#a2l_list_dialog .a2l-list-left { width: 2fr; height: 100%; margin-right: 1; overflow-y: auto; }`, `#a2l_list_dialog .a2l-list-right { width: 3fr; height: 100%; overflow-y: auto; }`, `#a2l_list_dialog .a2l-list-add-row { height: 1; width: 100%; }`, `#a2l_list_dialog #a2l_list_add { width: 1fr; height: 1; min-height: 1; border: none; padding: 0 1; background: $odd-row; color: $fg-base; }`, `#a2l_list_dialog #a2l_list_add:focus { border: none; background: $rule; color: $fg-base; }`, `#a2l_list_dialog #a2l_list_text, #a2l_list_dialog #a2l_list_preview { height: 1fr; min-height: 4; }`, `#a2l_list_dialog #a2l_list_counts, #a2l_list_dialog #a2l_list_ribbon, #a2l_list_dialog #a2l_list_missing, #a2l_list_dialog #a2l_list_note { height: auto; text-wrap: nowrap; text-overflow: ellipsis; overflow-x: hidden; }`, `#a2l_list_dialog #a2l_list_similar { max-height: 4; overflow-y: auto; }`, `#a2l_list_dialog.-stacked { width: 98%; height: 96%; padding: 0 1; overflow-y: auto; }`, `#a2l_list_dialog.-stacked .a2l-list-columns { layout: vertical; height: auto; }`, `#a2l_list_dialog.-stacked .a2l-list-left { width: 100%; height: auto; margin-right: 0; }`, `#a2l_list_dialog.-stacked .a2l-list-right { width: 100%; height: auto; margin-top: 1; }`, `#a2l_list_dialog.-stacked #a2l_list_text { height: 5; min-height: 4; }`, `#a2l_list_dialog.-stacked #a2l_list_preview { height: 6; min-height: 4; }`, `#a2l_list_apply, #a2l_list_cancel, #a2l_curve_desc_close { height: 1; min-width: 0; padding: 0 1; }`, `#a2l_list_cancel { background: $btn-surface; color: $fg-base; }`, `#a2l_list_cancel:focus { background: $accent-calm; color: $bg-base; text-style: bold underline; }`, `#a2l_list_apply:focus, #a2l_curve_desc_close:focus { background: $fg-base; color: $bg-base; text-style: bold underline; }`, `#a2l_curve_desc_dialog { width: 90%; max-width: 112; height: 88%; max-height: 92%; padding: 1 2; }`, `#a2l_curve_desc_dialog .modal-title { width: 100%; margin-bottom: 0; text-wrap: nowrap; text-overflow: ellipsis; overflow-x: hidden; }`, `#a2l_curve_desc_scroll { height: 1fr; width: 100%; overflow-y: auto; border-left: thick $rule; background: $bg-base; padding: 0 1; }`, `#a2l_curve_desc_scroll:focus { border-left: thick $accent-calm; background: $odd-row; }`, `#a2l_curve_desc_body { width: auto; height: auto; color: $fg-base; }`",
+      "volatile": [],
+      "oracle": [],
+      "key": "a2l_filter_and_modals_css"
+    }
+  ],
+  "calls": [],
+  "top_level_sites": {},
+  "findings": [
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/render/hexview.py",
+      "msg": "`adaptive_hex_bytes_per_row`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/render/hexview.py",
+      "msg": "`render_hex_view_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin._apply_width_regime`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin._refresh_mac_hex_for_viewport`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin.action_show_screen`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/mac_view.py",
+      "msg": "`MacViewMixin.update_mac_hex_view`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/shared.py",
+      "msg": "`_severity_style`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`datatable_fixed_surface_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/validation_service.py",
+      "msg": "`build_mac_coverage_strip`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/issues_view.py",
+      "msg": "`build_issues_severity_strip`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/issues_view.py",
+      "msg": "`IssueRow.on_key`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/issues_view.py",
+      "msg": "`GroupedIssuesPanel.render_groups`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/issues_view.py",
+      "msg": "`GroupedIssuesPanel.on_button_pressed`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin._update_issues_filter_buttons`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin.update_validation_issues_view`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin._render_validation_issues_groups`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin.on_grouped_issues_panel_reset_filter_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin._update_issues_hex_pane`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/compose_screens.py",
+      "msg": "`ComposeScreensMixin._compose_screen_issues`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`issues_narrow_and_scroll_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/compose_screens.py",
+      "msg": "`ComposeScreensMixin._compose_screen_workspace`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/compose_screens.py",
+      "msg": "`ComposeScreensMixin._compose_a2l_hex_pane`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/compose_screens.py",
+      "msg": "`ComposeScreensMixin._compose_screen_mac`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`build_workspace_stats_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`format_byte_decoder_ribbon`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`resolve_symbol_at_address`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`AddressDecoderBar`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`WorkspaceViewMixin.update_sections`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`WorkspaceViewMixin._ensure_workspace_focus`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`WorkspaceViewMixin._record_nav_origin`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`WorkspaceViewMixin._update_address_decoder`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`WorkspaceViewMixin.on_memory_map_panel_open_in_hex_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/workspace_view.py",
+      "msg": "`WorkspaceViewMixin.on_address_decoder_bar_back_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/hex_view.py",
+      "msg": "`_AdaptiveHexScroll`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/hex_view.py",
+      "msg": "`HexViewMixin._hex_target_stride`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/hex_view.py",
+      "msg": "`HexViewMixin._refresh_workspace_hex_for_viewport`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/hex_view.py",
+      "msg": "`HexViewMixin._refresh_alt_hex_for_viewport`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/hex_view.py",
+      "msg": "`HexViewMixin.update_hex_view`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/hex_view.py",
+      "msg": "`HexViewMixin.update_alt_hex_view`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`workspace_compact_and_decoder_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel.render_ranges`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._build_band_widgets`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._build_region_row`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._reset_detail`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._reapportion_width_surfaces`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._rebuild_rows_for_width`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._apply_auto_selection`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._select_region`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._inspector_peek_rows`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel.on_button_pressed`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/map_parts.py",
+      "msg": "`_compute_proportional_tick_layout`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/map_parts.py",
+      "msg": "`MapRuler.__init__`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/map_parts.py",
+      "msg": "`MapRuler._apply_tick_layout`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/map_parts.py",
+      "msg": "`MapRuler._reflow_ticks`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/shared.py",
+      "msg": "`EmptyStatePanel`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`memory_map_and_empty_state_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/a2l_view.py",
+      "msg": "`A2lViewMixin._a2l_text_chips`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_label_list.py",
+      "msg": "`A2LExplorerBody.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_label_list.py",
+      "msg": "`LabelListPasteModal.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_label_list.py",
+      "msg": "`LabelListPasteModal.on_mount`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_label_list.py",
+      "msg": "`LabelListPasteModal.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_label_list.py",
+      "msg": "`LabelListPasteModal._apply_modal_width_regime`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_describe.py",
+      "msg": "`CurveDescriptionScreen.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_describe.py",
+      "msg": "`CurveDescriptionScreen.action_scroll_up`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_describe.py",
+      "msg": "`CurveDescriptionScreen.action_scroll_down`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_describe.py",
+      "msg": "`CurveDescriptionScreen.action_scroll_page_up`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/a2l_describe.py",
+      "msg": "`CurveDescriptionScreen.action_scroll_page_down`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`a2l_filter_and_modals_css`"
+    }
+  ],
+  "parse_failures": []
+}

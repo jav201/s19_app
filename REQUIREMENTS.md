@@ -2426,6 +2426,26 @@ Replaces: R-TUI-039, R-TUI-070, R-TUI-071; MAC behaviour no row stated.
 | R-A2L-CACHE.061 | Where | Where the system runs on Windows, the system shall check the app cache folders and the file for a link or a junction immediately before each open, rename, delete and time update of a file of the cache folder. |
 | R-A2L-CACHE.062 | When | When the system stores an entry, the system shall marshal each branch section without its child sections. |
 
+#### S2.11 · MAC View adaptive layout, contrast tokens and coverage strip
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-TB2.1 | When | When the hex renderer formats a memory window with compact 8-byte stride, the system shall emit aligned 8-byte hex and ASCII rows of 49 display cells with accurate focus markers, search highlights, MAC overlays, and byte-kind styles without rebuilding precomputed row bases. |
+| R-TB2.2 | When | When selecting adaptive hex row stride for a viewport width, the system shall return 8 bytes per row for interior widths below 82 columns and 16 bytes per row for interior widths of at least 82 columns or unmeasured widths. |
+| R-TB2.3 | While | While the terminal width is below 104 columns on the MAC View, the system shall apply the compact width regime stacking the MAC records pane above the MAC hex pane so both panes receive full width with zero zero-area widgets and zero horizontal crushing, preserving the horizontal side-by-side floor at 119 columns and above. |
+| R-TB2.4 | When | When the MAC hex pane renders or resizes across 80x24, 120x34, and wide desktop terminals, the system shall pass the live adaptive byte stride to the hex renderer so rendered hex rows never wrap inside the scroll viewport at 80x24 or 120x34 and expand to 16-byte rows at 82 or more interior columns. |
+| R-TB2.5 | When | When rendering validation severities and MAC status glyphs in dark workbench tables, the system shall map OK, error, info, neutral, parse-error, in-image, and unchecked states to Calm Dark palette tokens and paint fixed table columns on the dark surface token so every state achieves at least 4.5 to 1 WCAG AA contrast across all live table surfaces, preserving the orange warning cue on warning rows and out-of-image MAC records and the white info cue matching the legend. |
+| R-TB2.6 | When | When rendering the MAC coverage strip for non-zero in-image coverage below one half cell, the system shall paint at least one filled microbar cell and keep zero coverage strictly empty. |
+
+#### S2.12 · A2L Explorer compact filter bar, idle ribbon and responsive modals
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-TB2.19 | When | When A2L Explorer renders its two-row filter bar across 80x24, 120x34, and 136x48 viewports, the system shall compact filter button and input spacing so the filter bar stays at most two rows high, all seven secondary-row controls fit unclipped at 120x34 and 136x48 with distinct active and focus styling, and narrow 80x24 sub-rows keep horizontal scrollability with full documented labels intact. |
+| R-TB2.20 | When | When A2L Explorer updates its filter ribbon or resizes its body, the system shall fold the unfiltered All-mode text summary to a single quiet line, retain the mode status line under active text filters, non-All filter modes, or LIST mode, and synchronize adaptive 8-byte or 16-byte A2L hex stride across body regime transitions. |
+| R-TB2.21 | When | When the operator opens the Label List Paste modal at 80x24 or 120x34, the system shall size the dialog within the viewport with non-colliding preview columns above 100 columns, stack the paste and preview columns vertically below 100 columns, render compact focusable action buttons, and display a one-row keyboard hint bar. |
+| R-TB2.22 | When | When the operator opens the Curve Description modal at 80x24 or 120x34, the system shall cap the dialog height inside the viewport, render the parameter description inside a vertically scrollable container reachable by Up, Down, PageUp, and PageDown keys, provide a compact focusable Close button, and display a one-row keyboard hint bar. |
+
 <a id="s3"></a>
 
 ## S3 · Validation, issues & classification legend
@@ -2703,6 +2723,15 @@ Focus on `Close` and closing with Esc: R-LEGEND-MODAL-001.11, .12 (tested on the
 | R-LEGEND-MAP.3 | When | When the system shows a band row of the map sheet, the system shall show it in its band's colour. |
 | R-LEGEND-MAP.4 | While | While the terminal is at least 80 columns by 24 rows, the system shall show each line of the map sheet on one row of its box. |
 | R-LEGEND-MAP.5 | U | The system shall show the lines of the map sheet as plain text, never as markup. |
+
+#### S3.5 · Issues Report filtered-empty state, live counts, severity strip and compact hex peek
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-TB2.7 | When | When a severity filter hides every issue on the Issues Report, the system shall show live counts with active-filter styling on the filter bar and render a markup-safe filtered-empty message naming the active filter and total hidden count beside a focusable Show All reset button that restores all issues. |
+| R-TB2.8 | When | When navigating grouped validation rows by keyboard or inspecting the severity distribution strip, the system shall move focus between sibling issue rows on Up and Down keys leaving global j and k bindings unobstructed and paint at least one filled microbar cell for every non-zero severity count with zero counts remaining strictly empty. |
+| R-TB2.9 | While | While the terminal width is below 104 columns on the Issues Report, the system shall stack the issue list above the hex peek pane and stack each issue card vertically so code chips and details read cleanly without nine-line wrapping and the grouped list retains at least 8 interior rows at 80x24. |
+| R-TB2.10 | When | When an addressed issue row is selected on the Issues Report, the system shall render its hex peek inside a scrollable container using compact 8-byte 49-cell rows with an active focus marker scrolled into view and zero line wrapping across both 80x24 and 120x34 viewports. |
 
 
 
@@ -2999,6 +3028,15 @@ Selecting an A2L tag or a MAC record is in S2 (R-A2L.100 … R-A2L.104, R-MAC.54
 | R-TUI-067.2 | When | When the image has entropy windows, the system shall show each strip cell with the glyph and colour of the band that covers most of its bytes. |
 | R-TUI-067.3 | If | If a strip cell holds no image byte, then the system shall show it as `╱` in grey. |
 | R-TUI-067.4 | If | If the image has no entropy windows, then the system shall show each strip cell as `█` in the colour of its range validity (valid green, invalid red, gap grey). |
+
+#### S4.9 · Memory Map visual hierarchy, proportional ruler, compact jump CTA and framed empty state
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-TB2.15 | When | When Memory Map displays a loaded image at 80x24 or 120x34, the system shall render single-border cockpit panes without a double outer host border, format the header mapped byte total with human-readable units, keep the region inspector pane visible in the initial 80x24 viewport, floor positive region microbars to at least one filled cell, and separate the region band label from the open-in-hex glyph with a space. |
+| R-TB2.16 | When | When Memory Map renders the address ruler beneath an unequal-width entropy band bar, the system shall position retained tick columns proportionally to the band allocator segment offsets without label overlap and preserve the address bounds and elision ceiling. |
+| R-TB2.17 | When | When a region is selected in Memory Map, the system shall show a compact keyboard-focusable Open in Hex button inside the inspector pane that opens the selected address in Workspace Hex View and preserve empty region-row bindings, arrow focus-only traversal, and single-click inspect versus double-click navigate semantics. |
+| R-TB2.18 | When | When any file-dependent screen renders without a loaded firmware image, the system shall display a framed three-part empty-state card with a title, guidance prompt, and class-keyed compact Load Firmware and Open Project buttons that remain focusable with visible focus cues and trigger the load and project dialogs without duplicate widget identifiers. |
 
 
 
@@ -3444,6 +3482,15 @@ CTX-LOADQ  The load question
 | R-LOADQ-006.2 | U | The system shall show the buttons of the load question on one right-aligned row, `Replace (y)` first. |
 | R-LOADQ-006.3 | While | While the load question is shown at 99 columns or more, the system shall keep its body and both buttons fully on screen. |
 | R-LOADQ-006.4 | U | The system shall give the confirm accent of the load question to `Cancel (n)`. |
+
+#### S5.11 · Workspace compact chrome, contrast cues, adaptive hex and live address decoder bar
+
+| Id | Form | Requirement |
+|---|---|---|
+| R-TB2.11 | When | When the Workspace, A2L Explorer, or MAC View displays hex or page control bars, the system shall render every control input and button on a single compact row with distinct input backgrounds and hide redundant inner hex title labels so each hex viewport gains vertical room without clipping controls across 80x24, 104x24, and 120x34 terminals. |
+| R-TB2.12 | When | When Workspace displays loaded sections, coverage telemetry, or context panels, the system shall paint a red cross glyph for invalid ranges and a green check for valid ranges, render a non-zero-floored coverage microbar with severity-colored counts in the stats block, land initial loaded focus deterministically on a visible non-input widget, and show a zero-shift high-contrast focus cue on the context scroll container. |
+| R-TB2.13 | When | When the Workspace or A2L hex pane renders, unhides, or resizes across the 82-column interior threshold, the system shall select the adaptive 8-byte or 16-byte stride for each scroll container so hex rows render wrap-free 49-cell lines at narrow widths and 81-cell lines on wide desktops. |
+| R-TB2.14 | When | When a memory address is focused in Workspace Hex View or opened from another inspection screen, the system shall display a single-row live byte decoder showing u8, u16LE, u32LE, f32, ASCII, and any markup-safe matching A2L or MAC symbol alongside a compact Back button that returns to the recorded origin screen and clears across file reloads. |
 
 
 
@@ -10437,3 +10484,9 @@ The palette entry and closing by a rail key are S6's (R-TUI-021.10, R-TUI-021.11
 | US-TB1-4 | As an operator navigating 14 workbench views, I want `TopMenuDropdown` rows aligned cleanly with left-justified labels, right-aligned shortcut hints (including `]` on Flow Execution), and the true live Reports Hub count (`9 reports`), so that menu navigation is accurate and scannable at a glance. | 2026-12-16-tui-b1-shell-tokens | active |
 | US-TB1-5 | As an operator launching the app at `80x24` or `120x34`, I want `LoadedArtifactsPanel` to render immediately with zero `0x0` layout flashes (verified by an in-repo runtime zero-area guard), label Intel HEX files as `HEX` instead of `S19`, and keep all four artifact slots (`PROJ`, `S19`/`HEX`, `MAC`, `A2L`) visible at `80x24`, so that loaded context is never hidden or misleading. | 2026-12-16-tui-b1-shell-tokens | active |
 | US-TB1-6 | As an operator pressing `?` on any screen, I want the help modal to render clean styled key badges instead of raw backticks, fit comfortably inside `80x24`, and provide a 1-key path to the full live keymap, so that every screen action and global shortcut is discoverable without cluttering the footer. | 2026-12-16-tui-b1-shell-tokens | active |
+| US-TB2-1 | As an automotive calibration engineer inspecting MAC files over `80x24` SSH splits and `120x34` desktops, I want the MAC View to stack cleanly at narrow widths without crushing the records table, adapt hex lines cleanly between 8 and 16 bytes with zero wrapping, and render WCAG AA Calm Dark status styles and honest non-zero coverage bars, so that every MAC record and memory byte is readable at any terminal width. | 2026-12-16-tui-b2-core-inspection | active |
+| US-TB2-2 | As an engineer triaging validation findings in the Issues Report, I want filtered-empty views to explain hidden findings with a 1-click reset, keyboard Up/Down/j/k travel across issue rows, compact narrow cards, non-wrapping 8-byte hex peeks, and honest non-zero microbars, so that no warning is ever mistaken for a clean image. | 2026-12-16-tui-b2-core-inspection | active |
+| US-TB2-3 | As an operator inspecting firmware images in Workspace, I want 1-row compact hex toolbars across every hex pane, honest valid/invalid range markers (`✓`/`✗`), glanceable coverage bars and loader metrics, and deterministic keyboard focus, so that maximum screen height goes to live memory bytes without misreporting corrupt ranges. | 2026-12-16-tui-b2-core-inspection | active |
+| US-TB2-4 | As an engineer jumping between Memory Map, A2L Explorer, MAC View, Issues Report, and Hex View, I want a synchronized 1-row live Byte Decoder & Address Breadcrumb ribbon showing `u8 / u16LE / u32LE / f32 / ASCII`, the matching A2L/MAC symbol, and a 1-key Back jump to the origin screen, so that cross-surface inspection feels like one linked debugger. | 2026-12-16-tui-b2-core-inspection | active |
+| US-TB2-5 | As an engineer reading Memory Map and empty workbench states, I want single-border framing that keeps the region inspector visible at `80x24`, proportionally aligned `MapRuler` address ticks, live keyboard-driven region inspection with a keyboard-focusable Open-in-Hex action, and guided 3-part empty state cards with focusable actions, so that every map region and empty screen is actionable by keyboard. | 2026-12-16-tui-b2-core-inspection | active |
+| US-TB2-6 | As a calibration engineer browsing large A2L files, I want unclipped compact A2L filter controls, a quiet single-row idle filter summary, an uncollided responsive Label List Paste modal, and a scrollable Curve Description modal with clear keyboard hints, so that A2L filtering and inspection work cleanly at both `80x24` and `120x34`. | 2026-12-16-tui-b2-core-inspection | active |
