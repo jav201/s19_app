@@ -114,12 +114,28 @@ func: decodes scalar bytes strictly for big or little endian and returns None fo
 examples: (T-22) `_decode_scalar(b'\x01\x02\x03\x04', 'ULONG', 'msb_first_msw_last')` -> `None`
 module: s19_app/tui/a2l.py
 
+_decode_raw_value
+req: R-A2L-READ.68
+in: bytes raw, str decode_type, str decode_endian, int element_count=1
+out: tuple value_or_err
+func: decodes scalar or array bytes returning an explicit error tuple when decode_endian is word-swapped
+examples: (T-44) `_decode_raw_value(b'\x01\x02\x03\x04', 'ULONG', 'msb_first_msw_last', 1)` -> `(None, 'Unsupported byte order: msb_first_msw_last')`
+module: s19_app/tui/a2l.py
+
+_encode_curve_record_bytes
+req: R-A2L-READ.68
+in: dict tag, Sequence physical_values, dict compu_methods_by_name, dict compu_tabs_by_name, dict record_layouts_by_name
+out: tuple encoded_or_err
+func: packs curve or map component bytes returning a 3-tuple refusal when effective_byte_order is word-swapped
+examples: (T-45) curve tag with `effective_byte_order='msb_first_msw_last'` -> `(None, 'Unsupported byte order: msb_first_msw_last', [])`
+module: s19_app/tui/a2l.py
+
 encode_physical_to_raw_bytes
 req: R-A2L-READ.68
 in: dict tag, Any physical_value, dict compu_methods_by_name, dict compu_tabs_by_name, dict record_layouts_by_name
 out: tuple encoded_or_err
-func: encodes physical value to raw bytes refusing word-swapped byte orders instead of silently packing little-endian
-examples: (T-23) tag with `effective_byte_order='msb_first_msw_last'` -> `(None, 'Unsupported byte order: msb_first_msw_last')`
+func: encodes physical value to raw bytes returning a 3-tuple refusal on word-swapped byte orders instead of silently packing little-endian
+examples: (T-23) tag with `effective_byte_order='msb_first_msw_last'` -> `(None, 'Unsupported byte order: msb_first_msw_last', [])`
 module: s19_app/tui/a2l.py
 
 extract_a2l_tags
@@ -132,10 +148,10 @@ module: s19_app/tui/a2l.py
 
 extract_declared_spans
 req: R-VH-017
-in: list sections, Optional[dict] record_layouts_by_name=None
+in: list sections, Optional[dict] record_layouts_by_name=None, bool include_metadata=False
 out: list spans
-func: extracts BLOB and INSTANCE declared spans attaching enclosing module, module_index, address_extension, and start_line
-examples: (T-27) `BLOB B1` inside second `MODULE M2` with `ECU_ADDRESS_EXTENSION 2` -> span carries `module='M2'`, `module_index=1`, `address_extension=2`
+func: extracts BLOB and INSTANCE declared spans preserving 4-key dicts by default and attaching module, module_index, address_extension, and start_line when include_metadata is True
+examples: (T-27) `BLOB B1` inside second `MODULE M2` with `ECU_ADDRESS_EXTENSION 2` and `include_metadata=True` -> span carries `module='M2'`, `module_index=1`, `address_extension=2`
 module: s19_app/tui/a2l.py
 
 parse_a2l_file
@@ -164,9 +180,9 @@ module: s19_app/tui/a2l_definition.py
 
 _walk_declared_span
 req: R-VH-015
-in: str node_name, int position, _DescribeMaps walked, dict a2l_data, int module_index=0
+in: dict node, str node_name, int position, _DescribeMaps walked, dict a2l_data, int module_index=0
 out: None
-func: registers BLOB or INSTANCE occupancy span entry and records non-default `(module_index, address_extension)` scope
+func: registers BLOB or INSTANCE occupancy span entry and records non-default `(module_index, address_extension)` scope read directly from node
 examples: (T-32) `BLOB` in module 1 -> `walked.entry_scopes[position] == (1, 0)`
 module: s19_app/tui/a2l_definition.py
 
@@ -206,7 +222,7 @@ _shared_with
 req: R-VH-015
 in: Definition definition, _OccupancyIndex index, Optional[int] own_position, Callable mask_of, Callable materialize, Optional[Mapping] entry_scopes=None, Optional[tuple] own_scope=None
 out: Optional[str] other_name
-func: finds first overlapping non-exempt candidate within matching `(module_index, address_extension)` scope preserving 5-arg callers and same-scope 0x0 write interlocks
+func: finds first overlapping non-exempt candidate within matching `(module_index, address_extension)` scope via keyword-only scope args checked before materialization preserving 5-arg callers and same-scope 0x0 write interlocks
 examples: (T-39) two UWORD symbols at 0x1000 in modules 0 and 1 -> `None`; (T-40) two UWORD symbols at 0x0 in same module 0 ext 0 -> returns peer name (R-A2L-DEF.138)
 module: s19_app/tui/a2l_definition.py
 

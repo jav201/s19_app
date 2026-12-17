@@ -30,7 +30,7 @@
 ### R-VH-017 Per-module scoping, address extensions, calibration offsets, unresolved includes, and VARIABLES region classification
 
 - **Story:** US-VH4
-- **Statement:** When parsing an A2L file into the marshal-safe payload, the system shall record enclosing `module` and `module_index`, `ECU_ADDRESS_EXTENSION` (`address_extension`), per-module `ECU_CALIBRATION_OFFSET` (`calibration_offset` and `effective_address` on `CHARACTERISTIC` and `AXIS_PTS`), `start_line`, `address_type`, `axis_pts_refs`, per-module `modules` metadata, per-module `mod_common_alignments` keyed by stringified module index, and sanitized `unresolved_includes` entries for every `/include` directive, classifying `VARIABLES`, `VARIABLE`, `SERAM`, and `PRG_RESERVED` segments as `"ram"` and `FLASH`, `ROM`, `EEPROM`, `EPROM`, `CODE`, `CALIBRATION_VARIABLES`, `PRG_CODE`, and `PRG_DATA` segments as `"flash"` scoped by module and address extension.
+- **Statement:** When parsing an A2L file into the marshal-safe tree payload with derived maps kept last, the system shall record enclosing `module` and `module_index`, `ECU_ADDRESS_EXTENSION` (`address_extension`), per-module signed `ECU_CALIBRATION_OFFSET` (`calibration_offset` and bounded `effective_address` on `CHARACTERISTIC` and `AXIS_PTS`), `start_line`, `address_type`, `axis_pts_refs`, per-module `modules` metadata, per-module `mod_common_alignments` keyed by stringified module index, and sanitized `unresolved_includes` entries for every `/include` directive, classifying `VARIABLES`, `VARIABLE`, `SERAM`, and `PRG_RESERVED` segments as `"ram"` and `FLASH`, `ROM`, `EEPROM`, `EPROM`, `CODE`, `CALIBRATION_VARIABLES`, `PRG_CODE`, and `PRG_DATA` segments as `"flash"` scoped by module and address extension.
 - **Pass threshold:** 7/7 multi-module-tags-and-segments-scoped-separately, ecu-address-extension-parsed-and-isolated, ecu-calibration-offset-shifts-characteristic-and-axis-pts-not-measurement, unresolved-includes-captured-with-line-target-and-module, variables-usage-classified-as-ram, eeprom-and-prg-data-classified-as-flash, and parse-payload-round-trips-through-a2l-cache-codec cases
 - **Negative control:** a mutant that checks only `"VARIABLE"` instead of `"VARIABLES"` in `classify_address`, shifts `MEASUREMENT` addresses by `ECU_CALIBRATION_OFFSET`, or omits `/include` targets from `unresolved_includes`
 
@@ -66,6 +66,8 @@
 | compute_asam_layout_span | s19_app/tui/a2l.py | R-VH-016 |
 | extract_axis_pts | s19_app/tui/a2l.py | R-VH-014, R-VH-016, R-VH-017 |
 | _decode_scalar | s19_app/tui/a2l.py | R-A2L-READ.68 |
+| _decode_raw_value | s19_app/tui/a2l.py | R-A2L-READ.68 |
+| _encode_curve_record_bytes | s19_app/tui/a2l.py | R-A2L-READ.68 |
 | encode_physical_to_raw_bytes | s19_app/tui/a2l.py | R-A2L-READ.68 |
 | extract_a2l_tags | s19_app/tui/a2l.py | R-VH-014, R-VH-015, R-VH-016, R-VH-017, R-A2L-READ.68 |
 | extract_declared_spans | s19_app/tui/a2l.py | R-VH-017 |
