@@ -457,8 +457,13 @@ async def goto(pilot, app, log, view, text: str, address: int) -> None:
 
 
 def _want_960_window(app, view) -> list[int]:
-    """Expected prefix rows around 0x960 (8-byte stride on narrow MAC, R-TB2.4)."""
-    if view == MAC and getattr(app, "_mac_hex_target_stride", lambda: 16)() == 8:
+    """Expected prefix rows around 0x960 (8-byte stride on narrow hex panes, R-TB2.4/R-TB2.13)."""
+    _key, _screen, _hex_id, scroll_id, _goto = view
+    if view == MAC:
+        stride = getattr(app, "_mac_hex_target_stride", lambda: 16)()
+    else:
+        stride = getattr(app, "_hex_target_stride", lambda _s: 16)(scroll_id)
+    if stride == 8:
         return [0x950, 0x958, 0x960]
     return [0x950, 0x960]
 
@@ -1274,8 +1279,10 @@ def test_r_tui_004_8_shown_window_is_kept(tmp_path: Path, case08: Path, view_nam
     async def scenario(app, pilot, log):
         await load_case(pilot, app, case08, **loads_for(view_name))
         await goto_960(pilot, app, log, view)
-        scroll = await scroll_away(pilot, app, scroll_id, need_x=(view_name == "main"))
-        assert scroll == ((10, 40) if view_name == "main" else (0, 40)), (
+        sc_box = app.query_one(scroll_id, ScrollableContainer)
+        want_x = view_name == "main" and sc_box.max_scroll_x > 0
+        scroll = await scroll_away(pilot, app, scroll_id, need_x=want_x)
+        assert scroll == ((10, 40) if want_x else (0, 40)), (
             f"{scroll_id} reached {scroll} before the write"
         )
         old_row = row_bytes(app, hex_id, 0x960)

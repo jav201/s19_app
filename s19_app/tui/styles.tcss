@@ -5852,3 +5852,98 @@ DataTable > .datatable--fixed {
     width: 100%;
     margin-left: 0;
 }
+
+/* B2-Inc 4 (R-TB2.11, R-TB2.12, R-TB2.14): Compact 1-row hex/MAC toolbars,
+   suppressed inner hex titles, zero-shift #a2l_scroll focus ring, and
+   Upgrade U2 1-row live Byte Decoder & Origin Breadcrumb ribbon. */
+#hex_controls,
+#alt_hex_controls,
+#mac_hex_controls {
+    height: 1;
+    padding-bottom: 0;
+}
+
+#hex_controls Button,
+#alt_hex_controls Button,
+#mac_hex_controls Button {
+    min-width: 0;
+    padding: 0;
+    margin-left: 1;
+}
+
+#hex_controls Input,
+#alt_hex_controls Input,
+#mac_hex_controls Input {
+    min-width: 6;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#hex_controls Input:focus,
+#alt_hex_controls Input:focus,
+#mac_hex_controls Input:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+#mac_page_controls Button {
+    padding: 0;
+    margin-right: 0;
+}
+
+#workspace_body.width-narrow #mac_records_pane {
+    padding: 0;
+}
+
+#workspace_body.width-narrow.width-compact #mac_records_pane {
+    padding: 0 1;
+}
+
+#hex_title,
+#alt_hex_title,
+#mac_hex_title {
+    display: none;
+}
+
+#ws_decoder_bar {
+    layout: horizontal;
+    width: 100%;
+    height: 1;
+    background: $odd-row;
+    padding: 0 1;
+}
+
+#ws_decoder_back_button {
+    min-width: 0;
+    padding: 0 1;
+    margin-right: 1;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+#ws_decoder_back_button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#ws_decoder_text {
+    width: 1fr;
+    height: 1;
+    overflow: hidden;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#a2l_scroll {
+    border-left: thick $rule;
+}
+
+#a2l_scroll:focus {
+    border-left: thick $accent-calm;
+    background: $odd-row;
+}
+
+#workspace_body.width-narrow #ws_right #ws_stats {
+    padding-bottom: 0;
+}

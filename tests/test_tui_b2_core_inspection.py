@@ -6,6 +6,9 @@ Covers requirements R-TB2.1 .. R-TB2.* across:
            and honest floor=True MAC coverage strip
   - Inc 3: Issues Report filtered-empty truth, Up/Down keyboard travel, compact narrow
            stacked cards, scrollable 8-byte hex peek & floor=True severity microbars
+  - Inc 4: Workspace compact 1-row hex/MAC toolbars, is_valid=False ✗ fix, #ws_stats
+           microbar/telemetry, deterministic focus, responsive Workspace/A2L hex &
+           Upgrade U2 live Byte Decoder / Address Breadcrumb
 """
 from __future__ import annotations
 
@@ -997,3 +1000,425 @@ def test_r_tb2_10_issues_scrollable_8byte_hex_peek(tmp_path: Path) -> None:
             f"{sz}: target line {target_y} not visible in [{res['scroll_y']}, {res['scroll_y'] + res['vis_h']}): {res}"
         )
         assert "no address" in res["cleared_text"].lower() and res["cleared_scroll"] == (0, 0), res
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.11 — Compact 1-row hex & MAC toolbars + suppressed inner hex titles
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_11_compact_hex_and_mac_toolbars(tmp_path: Path) -> None:
+    """R-TB2.11: Workspace, A2L, and MAC hex/page control bars are 1 row tall with
+    unclipped compact controls across 80x24, 104x24, and 120x34, compact hex inputs
+    carry distinct $odd-row backgrounds, and inner hex titles remain DOM-queryable
+    while hidden."""
+    from textual.widgets import Button, Input
+
+    s19_path = tmp_path / "tb2_11.s19"
+    s19_path.write_text(
+        "S1130000000102030405060708090A0B0C0D0E0F74\n"
+        "S9030000FC\n",
+        encoding="utf-8",
+    )
+
+    async def _probe(size: tuple[int, int]) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.1)
+            app.load_selected_file(s19_path)
+            await pilot.pause(0.2)
+
+            # 1) Workspace
+            ws_center = app.query_one("#ws_center")
+            hex_ctrl = app.query_one("#hex_controls")
+            goto_btn = app.query_one("#goto_button", Button)
+            search_inp = app.query_one("#search_input", Input)
+            ws_load_btn = app.query_one("#ws_load_project_button", Button)
+            hex_title = app.query_one("#hex_title")
+            ws_data = {
+                "ctrl_h": hex_ctrl.region.height,
+                "load_h": ws_load_btn.region.height,
+                "title_disp": bool(hex_title.display),
+                "goto_ok": goto_btn.region.right <= ws_center.content_region.right and goto_btn.region.width >= 6,
+                "inp_bg": search_inp.styles.background.hex.lower(),
+                "pane_bg": ws_center.styles.background.hex.lower(),
+            }
+
+            # 2) A2L Explorer
+            app.action_show_screen("a2l")
+            await pilot.pause(0.15)
+            a2l_box = app.query_one("#a2l_hexbox")
+            alt_ctrl = app.query_one("#alt_hex_controls")
+            alt_goto = app.query_one("#alt_goto_button", Button)
+            alt_title = app.query_one("#alt_hex_title")
+            a2l_data = {
+                "ctrl_h": alt_ctrl.region.height,
+                "title_disp": bool(alt_title.display),
+                "goto_ok": alt_goto.region.right <= a2l_box.content_region.right and alt_goto.region.width >= 6,
+            }
+
+            # 3) MAC View
+            app.action_show_screen("mac")
+            await pilot.pause(0.15)
+            mac_rec = app.query_one("#mac_records_pane")
+            mac_hex = app.query_one("#mac_hex_pane")
+            mac_page = app.query_one("#mac_page_controls")
+            mac_leg = app.query_one("#mac_legend_button", Button)
+            mac_ctrl = app.query_one("#mac_hex_controls")
+            mac_goto = app.query_one("#mac_goto_button", Button)
+            mac_title = app.query_one("#mac_hex_title")
+            mac_data = {
+                "page_h": mac_page.region.height,
+                "ctrl_h": mac_ctrl.region.height,
+                "title_disp": bool(mac_title.display),
+                "leg_ok": mac_leg.region.right <= mac_rec.content_region.right and mac_leg.region.width >= 6,
+                "goto_ok": mac_goto.region.right <= mac_hex.content_region.right and mac_goto.region.width >= 6,
+            }
+            return {"size": size, "ws": ws_data, "a2l": a2l_data, "mac": mac_data}
+
+    for sz in ((80, 24), (104, 24), (120, 34)):
+        res = asyncio.run(_probe(sz))
+        assert res["ws"]["ctrl_h"] == 1 and res["ws"]["load_h"] == 1, res
+        assert res["ws"]["title_disp"] is False, res
+        assert res["ws"]["goto_ok"] is True, res
+        assert res["ws"]["inp_bg"] != res["ws"]["pane_bg"], f"compact input blends into pane bg: {res}"
+        assert res["a2l"]["ctrl_h"] == 1 and res["a2l"]["title_disp"] is False and res["a2l"]["goto_ok"], res
+        assert res["mac"]["page_h"] == 1 and res["mac"]["ctrl_h"] == 1 and res["mac"]["title_disp"] is False, res
+        assert res["mac"]["leg_ok"] is True and res["mac"]["goto_ok"] is True, res
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.12 — Workspace valid/invalid glyph, #ws_stats microbar & focus hygiene
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_12_workspace_validity_glyph_stats_and_focus(tmp_path: Path) -> None:
+    """R-TB2.12: Invalid ranges render red ✗ (valid ranges keep green ✓), #ws_stats
+    renders floor=True coverage microbar + severity-colored counts, loaded Workspace
+    lands deterministic non-None non-input focus on #files_list, and #a2l_scroll:focus
+    recolors its pre-reserved left border with zero horizontal layout shift."""
+    from rich.text import Text
+    from textual.containers import ScrollableContainer
+    from textual.widgets import Input, ListView, Static
+
+    from s19_app.render.format import MICROBAR_EMPTY, MICROBAR_FILLED
+    from s19_app.tui.app.workspace_view import build_workspace_stats_text
+    from s19_app.tui.insight_style import GREEN, RED, YELLOW
+    from s19_app.tui.models import LoadedFile
+    from s19_app.tui.screens_directionb import CoverageStats
+
+    # 1) Pure #ws_stats microbar floor=True + severity colors
+    tiny_stats = CoverageStats(
+        image_span=100, covered_bytes=1, coverage_pct=1.0,
+        valid_count=1, invalid_count=0, gap_count=1, largest_gap=99, total_issues=3,
+    )
+    st_text = build_workspace_stats_text(tiny_stats, error_count=2, warning_count=1)
+    assert isinstance(st_text, Text)
+    assert f"Coverage: 1.00%  {MICROBAR_FILLED}{MICROBAR_EMPTY * 7}" in st_text.plain, st_text.plain
+    assert "Ranges: 1" in st_text.plain and "Errors: 2" in st_text.plain and "Warnings: 1" in st_text.plain
+    assert "entropy" not in st_text.plain.lower()
+    err_spans = [str(sp.style) for sp in st_text.spans if "Errors: 2" in st_text.plain[sp.start:sp.end]]
+    wrn_spans = [str(sp.style) for sp in st_text.spans if "Warnings: 1" in st_text.plain[sp.start:sp.end]]
+    assert RED in err_spans, st_text.spans
+    assert YELLOW in wrn_spans, st_text.spans
+
+    # 2) Live valid ✓ vs invalid ✗, deterministic focus, zero-shift #a2l_scroll:focus
+    async def _probe() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            loaded = LoadedFile(
+                path=tmp_path / "mixed.s19",
+                file_type="s19",
+                mem_map={0x1000: 0xAA, 0x2000: 0xBB},
+                row_bases=[0x1000, 0x2000],
+                ranges=[(0x1000, 0x1001), (0x2000, 0x2001)],
+                range_validity=[True, False],
+                errors=["bad checksum at 0x2000"],
+                a2l_path=None,
+                a2l_data=None,
+            )
+            app.current_file = loaded
+            app._apply_empty_state()
+            app.set_focus(None)
+            app.update_sections()
+            await pilot.pause(0.15)
+
+            focused_id = app.focused.id if app.focused is not None else None
+            focused_is_input = isinstance(app.focused, Input)
+
+            sec_list = app.query_one("#sections_list", ListView)
+            row_glyphs: list[tuple[str, str]] = []
+            for item in sec_list.children:
+                lbl = item.query_one("Label")
+                c = lbl.content
+                assert isinstance(c, Text)
+                first_span = str(c.spans[0].style) if c.spans else ""
+                row_glyphs.append((c.plain[:2], first_span))
+
+            a2l_scroll = app.query_one("#a2l_scroll", ScrollableContainer)
+            a2l_view = app.query_one("#a2l_view", Static)
+            app.set_focus(None)
+            await pilot.pause(0.05)
+            unfoc_x = a2l_view.region.x
+            unfoc_border = a2l_scroll.styles.border_left
+            a2l_scroll.focus()
+            await pilot.pause(0.05)
+            foc_x = a2l_view.region.x
+            foc_border = a2l_scroll.styles.border_left
+            return {
+                "focused_id": focused_id,
+                "focused_is_input": focused_is_input,
+                "row_glyphs": row_glyphs,
+                "unfoc_x": unfoc_x,
+                "foc_x": foc_x,
+                "unfoc_border": unfoc_border,
+                "foc_border": foc_border,
+            }
+
+    res = asyncio.run(_probe())
+    assert res["row_glyphs"][0] == ("✓ ", GREEN), res
+    assert res["row_glyphs"][1] == ("✗ ", RED), res
+    assert res["focused_id"] == "files_list" and not res["focused_is_input"], res
+    assert res["unfoc_x"] == res["foc_x"], f"#a2l_scroll:focus shifted content horizontally: {res}"
+    assert res["unfoc_border"] != res["foc_border"], f"#a2l_scroll:focus border unchanged: {res}"
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.13 — Responsive adaptive 8/16-byte hex in Workspace and A2L Explorer
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_13_workspace_and_a2l_adaptive_hex_stride(tmp_path: Path) -> None:
+    """R-TB2.13: Workspace #hex_view and A2L #alt_hex_view adapt cleanly between
+    49-cell 8-byte rows (< 82 interior cols) and 81-cell 16-byte rows (>= 82 cols)
+    across initial load, hidden->visible screen switch, and live terminal resizes."""
+    s19_path = tmp_path / "adapt.s19"
+    s19_path.write_text(
+        "S1130000000102030405060708090A0B0C0D0E0F74\n"
+        "S1130010101112131415161718191A1B1C1D1E1F64\n"
+        "S1130020202122232425262728292A2B2C2D2E2F54\n"
+        "S9030000FC\n",
+        encoding="utf-8",
+    )
+    a2l_path = tmp_path / "adapt.a2l"
+    a2l_path.write_text(
+        "/begin PROJECT Demo\n"
+        "  /begin MODULE M\n"
+        "    /begin CHARACTERISTIC CAL_A\n"
+        "      ECU_ADDRESS 0x0010\n"
+        "      LENGTH 4\n"
+        "    /end CHARACTERISTIC\n"
+        "  /end MODULE\n"
+        "/end PROJECT\n",
+        encoding="utf-8",
+    )
+
+    def _max_data_w(app: S19TuiApp, view_id: str) -> int:
+        txt = str(app.query_one(view_id).render())
+        rows = [ln for ln in txt.splitlines() if ln.startswith(("  0x", "> 0x"))]
+        return max((cell_len(ln) for ln in rows), default=0)
+
+    async def _probe() -> dict[str, int]:
+        app = S19TuiApp(base_dir=tmp_path)
+        app.current_a2l_path = a2l_path
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app.load_selected_file(s19_path)
+            await pilot.pause(0.25)
+
+            # Workspace 120 -> 250 -> 120
+            ws_120 = _max_data_w(app, "#hex_view")
+            await pilot.resize_terminal(250, 40)
+            await pilot.pause(0.25)
+            ws_250 = _max_data_w(app, "#hex_view")
+            await pilot.resize_terminal(120, 34)
+            await pilot.pause(0.25)
+            ws_back_120 = _max_data_w(app, "#hex_view")
+
+            # Switch to A2L (was hidden during load!) at 120 -> 250 -> 120
+            app.action_show_screen("a2l")
+            await pilot.pause(0.25)
+            a2l_120 = _max_data_w(app, "#alt_hex_view")
+            await pilot.resize_terminal(250, 40)
+            await pilot.pause(0.25)
+            a2l_250 = _max_data_w(app, "#alt_hex_view")
+            await pilot.resize_terminal(120, 34)
+            await pilot.pause(0.25)
+            a2l_back_120 = _max_data_w(app, "#alt_hex_view")
+            return {
+                "ws_120": ws_120,
+                "ws_250": ws_250,
+                "ws_back_120": ws_back_120,
+                "a2l_120": a2l_120,
+                "a2l_250": a2l_250,
+                "a2l_back_120": a2l_back_120,
+            }
+
+    res = asyncio.run(_probe())
+    assert res == {
+        "ws_120": 49,
+        "ws_250": 81,
+        "ws_back_120": 49,
+        "a2l_120": 49,
+        "a2l_250": 81,
+        "a2l_back_120": 49,
+    }, res
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.14 — Upgrade U2 Live Byte Decoder & Synchronized Origin Breadcrumb
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_14_live_byte_decoder_and_origin_breadcrumb(tmp_path: Path) -> None:
+    """R-TB2.14: format_byte_decoder_ribbon decodes u8/u16LE/u32LE/f32/ASCII +
+    markup-safe symbol cleanly across full, sparse, NaN/Inf, negative/bool, and None
+    inputs; resolve_symbol_at_address filters out parse_ok=False MAC records; live
+    Memory Map OpenInHexRequested(0x0010) lights up [ ← Map ] on Workspace, preserves
+    0x00000010 across post-unhide resize, returns to Map on Back, and clears on reload."""
+    from rich.text import Text
+    from textual.widgets import Button, Static
+
+    from s19_app.tui.app.workspace_view import (
+        AddressDecoderBar,
+        format_byte_decoder_ribbon,
+        resolve_symbol_at_address,
+    )
+    from s19_app.tui.screens_directionb import MemoryMapPanel
+
+    # 1) Pure formatter & symbol resolver unit checks
+    f1_mem = {0x10: 0x00, 0x11: 0x00, 0x12: 0x80, 0x13: 0x3F}  # IEEE-754 float 1.0
+    rib = format_byte_decoder_ribbon(f1_mem, 0x10, "CAL[bold red]x[/bad]")
+    assert isinstance(rib, Text)
+    assert "0x00000010" in rib.plain and "0x00 (0)" in rib.plain
+    assert "0x0000" in rib.plain and "0x3F800000" in rib.plain and "f32: 1" in rib.plain
+    assert "CAL[bold red]x[/bad]" in rib.plain
+
+    # NaN / +Inf / -Inf
+    nan_rib = format_byte_decoder_ribbon({0: 0x00, 1: 0x00, 2: 0xC0, 3: 0x7F}, 0)
+    assert "f32: NaN" in nan_rib.plain, nan_rib.plain
+    pinf_rib = format_byte_decoder_ribbon({0: 0x00, 1: 0x00, 2: 0x80, 3: 0x7F}, 0)
+    assert "f32: +Inf" in pinf_rib.plain, pinf_rib.plain
+    ninf_rib = format_byte_decoder_ribbon({0: 0x00, 1: 0x00, 2: 0x80, 3: 0xFF}, 0)
+    assert "f32: -Inf" in ninf_rib.plain, ninf_rib.plain
+
+    # Sparse byte gap (b0='A', b1 missing, b2='C') -> u16LE/u32LE/f32 must be '—'
+    sparse_rib = format_byte_decoder_ribbon({0: 0x41, 2: 0x43}, 0, "\x1b\x9b")
+    assert "'A'" in sparse_rib.plain and "u16LE: —" in sparse_rib.plain and "u32LE: —" in sparse_rib.plain
+    assert " · " not in sparse_rib.plain, sparse_rib.plain  # blank-after-scrub symbol suppressed
+
+    # None / negative / bool address
+    for bad_addr in (None, -1, True):
+        empty_rib = format_byte_decoder_ribbon(f1_mem, bad_addr)  # type: ignore[arg-type]
+        assert "No address focused" in empty_rib.plain
+
+    # Symbol lookup ignores parse_ok=False MAC records & bool addresses
+    assert resolve_symbol_at_address(
+        [{"name": "CAL_A", "address": 0x10, "byte_size": 4}],
+        [{"name": "BROKEN", "address": 0x10, "parse_ok": False}],
+        0x12,
+    ) == "CAL_A"
+    assert resolve_symbol_at_address(
+        [],
+        [{"name": "BROKEN", "address": 0x10, "parse_ok": False}],
+        0x10,
+    ) is None
+    assert resolve_symbol_at_address(
+        [],
+        [{"name": "SIG_OK", "address": 0x10, "parse_ok": True}],
+        0x10,
+    ) == "SIG_OK"
+
+    # 2) Live cross-surface Map -> OpenInHexRequested(0x0010) -> Workspace -> Back -> Map & reload clear
+    s19_a = tmp_path / "u2_a.s19"
+    s19_a.write_text(
+        "S1130000000102030405060708090A0B0C0D0E0F74\n"
+        "S11300100000803F4142434408090A0B0C0D0E0FA1\n"
+        "S9030000FC\n",
+        encoding="utf-8",
+    )
+    s19_b = tmp_path / "u2_b.s19"
+    s19_b.write_text(
+        "S1130000112233445566778899AABBCCDDEEFF007C\n"
+        "S9030000FC\n",
+        encoding="utf-8",
+    )
+    a2l_a = tmp_path / "u2_a.a2l"
+    a2l_a.write_text(
+        "/begin PROJECT Demo\n"
+        "  /begin MODULE M\n"
+        "    /begin CHARACTERISTIC CAL_FLOAT_ONE\n"
+        "      ECU_ADDRESS 0x0010\n"
+        "      LENGTH 4\n"
+        "    /end CHARACTERISTIC\n"
+        "  /end MODULE\n"
+        "/end PROJECT\n",
+        encoding="utf-8",
+    )
+
+    async def _probe_live() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        app.current_a2l_path = a2l_a
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app.load_selected_file(s19_a)
+            await pilot.pause(0.25)
+
+            bar = app.query_one("#ws_decoder_bar", AddressDecoderBar)
+            back_btn = app.query_one("#ws_decoder_back_button", Button)
+            dec_txt = app.query_one("#ws_decoder_text", Static)
+            init_back_hidden = back_btn.has_class("hidden")
+
+            # Switch to Map, emit OpenInHexRequested(0x0010) (non-zero address, F-7)
+            app.action_show_screen("map")
+            await pilot.pause(0.15)
+            app.on_memory_map_panel_open_in_hex_requested(
+                MemoryMapPanel.OpenInHexRequested(0x0010)
+            )
+            await pilot.pause(0.25)  # allow post-unhide resize to settle
+
+            after_jump_screen = app._active_screen_key
+            bar_h = bar.region.height
+            back_visible = not back_btn.has_class("hidden")
+            back_label = str(back_btn.label)
+            decoded_plain = str(dec_txt.render())
+
+            # Click Back -> returns to "map" and hides Back button
+            back_btn.focus()
+            await pilot.pause(0.05)
+            await pilot.press("enter")
+            await pilot.pause(0.15)
+            after_back_screen = app._active_screen_key
+            after_back_hidden = back_btn.has_class("hidden")
+
+            # Jump again, then reload another file -> stale origin must auto-clear (F-8)
+            app.on_memory_map_panel_open_in_hex_requested(
+                MemoryMapPanel.OpenInHexRequested(0x0010)
+            )
+            await pilot.pause(0.15)
+            assert not back_btn.has_class("hidden")
+            app.load_selected_file(s19_b)
+            await pilot.pause(0.25)
+            after_reload_hidden = back_btn.has_class("hidden")
+
+            return {
+                "init_back_hidden": init_back_hidden,
+                "after_jump_screen": after_jump_screen,
+                "bar_h": bar_h,
+                "back_visible": back_visible,
+                "back_label": back_label,
+                "decoded_plain": decoded_plain,
+                "after_back_screen": after_back_screen,
+                "after_back_hidden": after_back_hidden,
+                "after_reload_hidden": after_reload_hidden,
+            }
+
+    res = asyncio.run(_probe_live())
+    assert res["init_back_hidden"] is True, res
+    assert res["after_jump_screen"] == "workspace" and res["bar_h"] == 1, res
+    assert res["back_visible"] is True and "Map" in str(res["back_label"]), res
+    assert "0x00000010" in str(res["decoded_plain"]), f"jump addr clobbered by resize (F-7): {res}"
+    assert "f32: 1" in str(res["decoded_plain"]) and "CAL_FLOAT_ONE" in str(res["decoded_plain"]), res
+    assert res["after_back_screen"] == "map" and res["after_back_hidden"] is True, res
+    assert res["after_reload_hidden"] is True, res

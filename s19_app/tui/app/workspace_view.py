@@ -1,9 +1,14 @@
 """s19_app.tui.app.workspace_view — S19TuiApp mixin: workspace_view (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
-from typing import Optional, Sequence
-from textual.containers import Container
-from textual.widgets import ListItem, ListView, Static
+import math
+import struct
+from typing import Mapping, Optional, Sequence
+from textual import events
+from textual.app import ComposeResult
+from textual.containers import Container, Horizontal
+from textual.message import Message
+from textual.widgets import Button, ListItem, ListView, Static
 from rich.cells import cell_len, set_cell_size
 from rich.text import Text
 from ...utils import safe_text
@@ -19,7 +24,7 @@ from ..screens_directionb import (
 )
 from ..color_policy import css_class_for_severity
 from ..entropy_style import band_style
-from ..insight_style import CYAN, GREEN, RED, VALUE, YELLOW, human_bytes, microbar
+from ..insight_style import CYAN, DGRAY, GREEN, LABEL, RED, VALUE, YELLOW, human_bytes, microbar
 from ..services.entropy_service import EntropyWindow
 from ...validation import ValidationSeverity
 from ..open_folder_chip import OpenFolderChip
@@ -204,13 +209,211 @@ def build_workspace_stats_text(
     range_count = stats.valid_count + stats.invalid_count
     text = Text()
     if range_count == 0:
-        text.append("Coverage: —\n")
+        text.append("Coverage: ", style=LABEL)
+        text.append("—\n", style=VALUE)
     else:
-        text.append(f"Coverage: {stats.coverage_pct:.2f}%\n")
-    text.append(f"Ranges: {range_count}\n")
-    text.append(f"Errors: {error_count}\n")
-    text.append(f"Warnings: {warning_count}")
+        text.append("Coverage: ", style=LABEL)
+        text.append(f"{stats.coverage_pct:.2f}%  ", style=VALUE)
+        text.append_text(
+            microbar(stats.coverage_pct / 100.0, SECTIONS_COVERAGE_BAR_WIDTH, style=GREEN, floor=True)
+        )
+        text.append("\n")
+    text.append("Ranges: ", style=LABEL)
+    text.append(f"{range_count}\n", style=VALUE)
+    text.append(f"Errors: {error_count}\n", style=RED if error_count else GREEN)
+    text.append(f"Warnings: {warning_count}", style=YELLOW if warning_count else VALUE)
     return text
+
+
+_ORIGIN_SCREEN_LABELS: dict[str, str] = {
+    "map": "Map",
+    "a2l": "A2L",
+    "mac": "MAC",
+    "issues": "Issues",
+    "checks": "Checks",
+    "patch": "Patch",
+    "check_editor": "Check",
+    "diff": "Diff",
+    "reports": "Reports",
+}
+
+
+def _valid_byte(val: object) -> Optional[int]:
+    if isinstance(val, int) and not isinstance(val, bool) and 0 <= val <= 0xFF:
+        return val
+    return None
+
+
+def format_byte_decoder_ribbon(
+    mem_map: Mapping[int, int],
+    address: Optional[int],
+    symbol: Optional[str] = None,
+) -> Text:
+    """Format a C-17-safe 1-row live byte decoder ribbon for ``address`` (R-TB2.14)."""
+    text = Text()
+    if not isinstance(address, int) or isinstance(address, bool) or address < 0:
+        text.append("No address focused", style=DGRAY)
+        return text
+    b0 = _valid_byte(mem_map.get(address))
+    b1 = _valid_byte(mem_map.get(address + 1)) if b0 is not None else None
+    b2 = _valid_byte(mem_map.get(address + 2)) if b1 is not None else None
+    b3 = _valid_byte(mem_map.get(address + 3)) if b2 is not None else None
+
+    u8_s = f"0x{b0:02X} ({b0})" if b0 is not None else "—"
+    u16_s = f"0x{(b0 | (b1 << 8)):04X}" if (b0 is not None and b1 is not None) else "—"
+    if b0 is not None and b1 is not None and b2 is not None and b3 is not None:
+        u32_val = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
+        u32_s = f"0x{u32_val:08X}"
+        fval = struct.unpack("<f", bytes((b0, b1, b2, b3)))[0]
+        if math.isnan(fval):
+            f32_s = "NaN"
+        elif math.isinf(fval):
+            f32_s = "+Inf" if fval > 0 else "-Inf"
+        else:
+            f32_s = f"{fval:.4g}"
+    else:
+        u32_s = "—"
+        f32_s = "—"
+    if b0 is None:
+        ascii_s = "—"
+    elif 32 <= b0 <= 126:
+        ascii_s = f"'{chr(b0)}'"
+    else:
+        ascii_s = "'.'"
+
+    text.append(f"0x{address:08X}", style=CYAN)
+    text.append("  u8: ", style=LABEL)
+    text.append(u8_s, style=VALUE)
+    text.append("  u16LE: ", style=LABEL)
+    text.append(u16_s, style=VALUE)
+    text.append("  u32LE: ", style=LABEL)
+    text.append(u32_s, style=VALUE)
+    text.append("  f32: ", style=LABEL)
+    text.append(f32_s, style=VALUE)
+    text.append("  ", style=LABEL)
+    text.append(ascii_s, style=CYAN if b0 is not None and 32 <= b0 <= 126 else DGRAY)
+
+    if isinstance(symbol, str) and symbol:
+        safe_sym = safe_text(symbol)
+        if safe_sym.plain.strip():
+            text.append("  ·  ", style=DGRAY)
+            text.append_text(safe_sym)
+    return text
+
+
+def resolve_symbol_at_address(
+    a2l_tags: Optional[Sequence[Mapping[str, object]]],
+    mac_records: Optional[Sequence[Mapping[str, object]]],
+    address: int,
+) -> Optional[str]:
+    """Read-only lookup of the first matching A2L or MAC symbol covering ``address`` (C-7)."""
+    if not isinstance(address, int) or isinstance(address, bool) or address < 0:
+        return None
+    if a2l_tags:
+        for tag in a2l_tags:
+            if not isinstance(tag, Mapping):
+                continue
+            addr = tag.get("address")
+            if not isinstance(addr, int) or isinstance(addr, bool):
+                continue
+            size = tag.get("byte_size")
+            extent = size if isinstance(size, int) and not isinstance(size, bool) and size > 0 else 1
+            if addr <= address < addr + extent:
+                name = tag.get("name")
+                if isinstance(name, str) and name.strip():
+                    return name
+    if mac_records:
+        for rec in mac_records:
+            if not isinstance(rec, Mapping) or not bool(rec.get("parse_ok")):
+                continue
+            addr = rec.get("address")
+            if isinstance(addr, int) and not isinstance(addr, bool) and addr == address:
+                name = rec.get("name")
+                if isinstance(name, str) and name.strip():
+                    return name
+    return None
+
+
+class AddressDecoderBar(Horizontal):
+    """Synchronized 1-row Address Breadcrumb & Live Byte Decoder Ribbon (Upgrade U2, R-TB2.14)."""
+
+    class BackRequested(Message):
+        """User activated the origin Back breadcrumb button."""
+
+        def __init__(self, origin_screen: str) -> None:
+            super().__init__()
+            self.origin_screen = origin_screen
+
+    def __init__(self, id: Optional[str] = "ws_decoder_bar") -> None:
+        super().__init__(id=id)
+        self._origin_screen: Optional[str] = None
+        self._current_address: Optional[int] = None
+        self._origin_file_id: Optional[int] = None
+        self._decoded_file_id: Optional[int] = None
+
+    def compose(self) -> ComposeResult:
+        yield Button("← Back", id="ws_decoder_back_button", compact=True, classes="hidden")
+        yield Static("", id="ws_decoder_text", markup=False)
+
+    def set_origin(
+        self, screen_key: Optional[str], file_id: Optional[int] = None
+    ) -> None:
+        if not screen_key or screen_key == "workspace":
+            self._origin_screen = None
+            self._origin_file_id = None
+        else:
+            self._origin_screen = screen_key
+            self._origin_file_id = file_id
+        try:
+            btn = self.query_one("#ws_decoder_back_button", Button)
+        except Exception:
+            return
+        if self._origin_screen is None:
+            btn.add_class("hidden")
+        else:
+            label = _ORIGIN_SCREEN_LABELS.get(self._origin_screen, self._origin_screen.title())
+            btn.label = f"← {label}"
+            btn.refresh(layout=True)
+            btn.remove_class("hidden")
+
+    def update_decode(
+        self,
+        mem_map: Mapping[int, int],
+        address: Optional[int],
+        symbol: Optional[str] = None,
+        file_id: Optional[int] = None,
+    ) -> None:
+        if (
+            self._origin_screen is not None
+            and self._origin_file_id is not None
+            and file_id is not None
+            and file_id != self._origin_file_id
+        ):
+            self.set_origin(None)
+        elif file_id is None and self._origin_screen is not None:
+            self.set_origin(None)
+        self._decoded_file_id = file_id
+        self._current_address = (
+            address
+            if isinstance(address, int) and not isinstance(address, bool) and address >= 0
+            else None
+        )
+        try:
+            txt = self.query_one("#ws_decoder_text", Static)
+        except Exception:
+            return
+        txt.update(format_byte_decoder_ribbon(mem_map, self._current_address, symbol))
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "ws_decoder_back_button" and self._origin_screen:
+            event.stop()
+            self.post_message(self.BackRequested(self._origin_screen))
+
+    def on_resize(self, _event: events.Resize) -> None:
+        app = getattr(self, "app", None)
+        refresh = getattr(app, "_refresh_workspace_hex_for_viewport", None)
+        if callable(refresh) and getattr(app, "current_file", None) is not None:
+            app.call_after_refresh(refresh)
 
 
 class WorkspaceViewMixin:
@@ -283,7 +486,10 @@ class WorkspaceViewMixin:
                 if band_label is not None:
                     band_glyph = band_style(band_label)[1]
             content = Text()
-            content.append("✓ ", style=GREEN)
+            if is_valid:
+                content.append("✓ ", style=GREEN)
+            else:
+                content.append("✗ ", style=RED)
             content.append(f"0x{start:08X}\n", style=CYAN)
             content.append(f"– 0x{end - 1:08X}  ")
             content.append(human_bytes(size).rjust(9), style=VALUE)
@@ -338,6 +544,61 @@ class WorkspaceViewMixin:
             total_oor,
             min(total_oor, oor_cap),
         )
+        self._ensure_workspace_focus()
+
+    def _ensure_workspace_focus(self) -> None:
+        """Deterministically land focus on a visible non-input Workspace widget when None (R-TB2.12)."""
+        try:
+            if self._load_tree_gone():
+                return
+            if len(getattr(self, "screen_stack", ())) != 1:
+                return
+            if getattr(self, "_active_screen_key", None) != "workspace":
+                return
+            if self.current_file is None or self.focused is not None:
+                return
+            for selector in ("#files_list", "#sections_list", "#hex_scroll"):
+                try:
+                    target = self.query_one(selector)
+                except Exception:
+                    continue
+                if target is None or not getattr(target, "can_focus", False):
+                    continue
+                if not all(getattr(anc, "display", True) for anc in target.ancestors_with_self):
+                    continue
+                self.screen.set_focus(target)
+                return
+        except Exception:
+            return
+
+    def _record_nav_origin(self, origin_screen: Optional[str]) -> None:
+        """Record or clear the origin screen for Workspace's Back breadcrumb (R-TB2.14)."""
+        try:
+            bar = self.query_one("#ws_decoder_bar", AddressDecoderBar)
+        except Exception:
+            return
+        if bar is None:
+            return
+        file_id = id(self.current_file) if self.current_file is not None else None
+        bar.set_origin(origin_screen, file_id=file_id)
+
+    def _update_address_decoder(self, address: Optional[int]) -> None:
+        """Synchronize Workspace's 1-row byte decoder bar with ``address`` (R-TB2.14)."""
+        try:
+            bar = self.query_one("#ws_decoder_bar", AddressDecoderBar)
+        except Exception:
+            return
+        if bar is None:
+            return
+        loaded = self.current_file
+        if loaded is None or not isinstance(address, int) or isinstance(address, bool):
+            bar.update_decode({}, None, None, file_id=None)
+            return
+        a2l_tags = getattr(self, "_a2l_enriched_tags", None)
+        if not a2l_tags and isinstance(getattr(self, "current_a2l_data", None), Mapping):
+            a2l_tags = self.current_a2l_data.get("tags")
+        symbol = resolve_symbol_at_address(a2l_tags, getattr(loaded, "mac_records", None), address)
+        bar.update_decode(loaded.mem_map, address, symbol, file_id=id(loaded))
 
     def update_workspace_stats(self) -> None:
         """
@@ -588,8 +849,18 @@ class WorkspaceViewMixin:
                 - Textual message dispatch (from ``MemoryMapPanel``)
         """
         message.stop()
+        self._record_nav_origin("map")
         self.action_show_screen("workspace")
         self.update_hex_view(focus_address=message.focus_address)
+
+    def on_address_decoder_bar_back_requested(
+        self, event: AddressDecoderBar.BackRequested
+    ) -> None:
+        """Return to the recorded origin screen from Workspace's Back breadcrumb (R-TB2.14)."""
+        origin = event.origin_screen
+        self._record_nav_origin(None)
+        if origin != "workspace" and origin in getattr(self, "SCREEN_CONTAINER_IDS", ()):
+            self.action_show_screen(origin)
 
     def update_project_labels(self) -> None:
         """

@@ -1,12 +1,24 @@
 """s19_app.tui.app.hex_view — S19TuiApp mixin: hex_view (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
+from bisect import bisect_left
 from typing import Optional
+from textual import events
 from textual.containers import ScrollableContainer
 from textual.widgets import Input, Static
 from ...range_index import address_in_sorted_ranges
-from ...render.hexview import hex_row_bases
+from ...render.hexview import adaptive_hex_bytes_per_row, hex_row_bases
 from . import deps
+
+
+class _AdaptiveHexScroll(ScrollableContainer):
+    """ScrollableContainer triggering A2L hex adaptive-stride refresh on resize or unhide (R-TB2.13)."""
+
+    def on_resize(self, _event: events.Resize) -> None:
+        app = getattr(self, "app", None)
+        refresh = getattr(app, "_refresh_alt_hex_for_viewport", None)
+        if callable(refresh) and getattr(app, "current_file", None) is not None:
+            app.call_after_refresh(refresh)
 
 
 class HexViewMixin:
@@ -257,12 +269,101 @@ class HexViewMixin:
         self._hex_view_rows_cache = (key, rows)
         return rows
 
+    def _hex_target_stride(self, scroll_id: str) -> int:
+        """Select adaptive 8/16-byte stride from ``scroll_id`` interior width (R-TB2.13)."""
+        avail = 0
+        try:
+            scroll = self.query_one(scroll_id)
+            cw = int(scroll.content_region.width)
+            if cw > 0:
+                avail = max(1, cw - 2)
+        except Exception:
+            avail = 0
+        return adaptive_hex_bytes_per_row(avail)
+
+    def _refresh_workspace_hex_for_viewport(self, _retries: int = 5) -> None:
+        """Re-render Workspace hex view in place when viewport stride changes (R-TB2.13)."""
+        if self._load_tree_gone():
+            return
+        if self.current_file is None or getattr(self, "_active_screen_key", None) != "workspace":
+            return
+        try:
+            scr_w = int(self.screen.region.width)
+            app_w = int(self.size.width)
+        except Exception:
+            scr_w = app_w = 0
+        if app_w > 0 and scr_w != app_w and _retries > 0:
+            self.set_timer(
+                0.02,
+                lambda: self.call_after_refresh(
+                    self._refresh_workspace_hex_for_viewport, _retries - 1
+                ),
+            )
+            return
+        target_stride = self._hex_target_stride("#hex_scroll")
+        try:
+            view = self.query_one("#hex_view")
+            content = str(view.content)
+        except Exception:
+            return
+        for ln in content.splitlines():
+            stripped = ln.lstrip("> ")
+            if stripped.startswith("0x") and "|" in ln:
+                current_stride = 8 if len(ln) <= 52 else 16
+                if current_stride == target_stride:
+                    return
+                break
+        self.update_hex_view()
+
+    def _refresh_alt_hex_for_viewport(self, _retries: int = 5) -> None:
+        """Re-render A2L hex view in place when viewport stride changes (R-TB2.13)."""
+        if self._load_tree_gone():
+            return
+        if self.current_file is None or getattr(self, "_active_screen_key", None) != "a2l":
+            return
+        try:
+            scr_w = int(self.screen.region.width)
+            app_w = int(self.size.width)
+        except Exception:
+            scr_w = app_w = 0
+        if app_w > 0 and scr_w != app_w and _retries > 0:
+            self.set_timer(
+                0.02,
+                lambda: self.call_after_refresh(
+                    self._refresh_alt_hex_for_viewport, _retries - 1
+                ),
+            )
+            return
+        target_stride = self._hex_target_stride("#alt_hex_scroll")
+        try:
+            view = self.query_one("#alt_hex_view")
+            content = str(view.content)
+        except Exception:
+            return
+        for ln in content.splitlines():
+            stripped = ln.lstrip("> ")
+            if stripped.startswith("0x") and "|" in ln:
+                current_stride = 8 if len(ln) <= 52 else 16
+                if current_stride == target_stride:
+                    return
+                break
+        first_addr = getattr(self, "_alt_first_visible_address", None)
+        if isinstance(first_addr, int):
+            rows = self._hex_view_rows()
+            if rows:
+                start = min(bisect_left(rows, first_addr), len(rows) - 1)
+                self.update_alt_hex_view(start_row=start, reset_scroll=False)
+                return
+        self.update_alt_hex_view(reset_scroll=False)
+
     def update_hex_view(self, focus_address: Optional[int] = None) -> None:
         """Render hex view around a focus address if provided."""
         hex_view = self.query_one("#hex_view", Static)
         if not self.current_file:
             hex_view.update("No file loaded.")
             self._goto_focus_address = None
+            self._record_nav_origin(None)
+            self._update_address_decoder(None)
             return
         row_bases = self.current_file.row_bases or []
         rows = self._hex_view_rows()
@@ -278,6 +379,7 @@ class HexViewMixin:
         if self.last_search_address is not None and self.last_search_text:
             highlight = (self.last_search_address, len(self.last_search_text))
         mac_highlights = self._collect_mac_highlight_addresses(self.current_file)
+        stride = self._hex_target_stride("#hex_scroll")
         hex_view.update(
             deps.render_hex_view_text(
                 self.current_file.mem_map,
@@ -289,8 +391,36 @@ class HexViewMixin:
                 start_row_index=self._hex_window_start,
                 row_bases_set=getattr(self.current_file, "bases_set", None),
                 focus_row_marker_address=self._goto_focus_address,
+                bytes_per_row=stride,
             )
         )
+        decoder_addr: Optional[int] = None
+        if isinstance(focus_address, int):
+            decoder_addr = focus_address
+        elif isinstance(self._goto_focus_address, int):
+            decoder_addr = self._goto_focus_address
+        else:
+            preserved: Optional[int] = None
+            try:
+                bar = self.query_one("#ws_decoder_bar")
+                cur = getattr(bar, "_current_address", None)
+                if (
+                    isinstance(cur, int)
+                    and not isinstance(cur, bool)
+                    and getattr(bar, "_decoded_file_id", None) == id(self.current_file)
+                    and rows
+                ):
+                    win_lo = rows[self._hex_window_start]
+                    win_hi = rows[min(len(rows) - 1, self._hex_window_start + page_size - 1)] + 16
+                    if win_lo <= cur < win_hi:
+                        preserved = cur
+            except Exception:
+                preserved = None
+            if preserved is not None:
+                decoder_addr = preserved
+            elif rows:
+                decoder_addr = rows[self._hex_window_start]
+        self._update_address_decoder(decoder_addr)
         if focus_address is not None:
             self._reset_scroll_to_top("#hex_scroll")
             self.logger.info("Hex view focused at 0x%08X", focus_address)
@@ -396,6 +526,7 @@ class HexViewMixin:
             self._alt_first_visible_address = rows[effective_start]
         else:
             self._alt_first_visible_address = None
+        stride = self._hex_target_stride("#alt_hex_scroll")
         alt_hex_view.update(
             deps.render_hex_view_text(
                 self.current_file.mem_map,
@@ -407,6 +538,7 @@ class HexViewMixin:
                 start_row_index=start_row_index,
                 row_bases_set=getattr(self.current_file, "bases_set", None),
                 focus_row_marker_address=self._alt_goto_focus_address,
+                bytes_per_row=stride,
             )
         )
         if reset_scroll:

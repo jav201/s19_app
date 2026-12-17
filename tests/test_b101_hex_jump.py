@@ -202,8 +202,13 @@ def fmt(values) -> str:
 
 
 def _stride_expected(app, view, expected_16: list) -> list:
-    """Adapt 16-byte expected row bases for non-wrapping 8-byte MAC rows (R-TB2.4)."""
-    if view != MAC or getattr(app, "_mac_hex_target_stride", lambda: 16)() != 8:
+    """Adapt 16-byte expected row bases for non-wrapping 8-byte views (R-TB2.4, R-TB2.13)."""
+    _key, _hex_id, scroll_id, _goto, _search, _field = view
+    if view == MAC:
+        stride = getattr(app, "_mac_hex_target_stride", lambda: 16)()
+    else:
+        stride = getattr(app, "_hex_target_stride", lambda _s: 16)(scroll_id)
+    if stride != 8:
         return expected_16
     mem = getattr(getattr(app, "current_file", None), "mem_map", {}) or {}
     out: list = []
@@ -582,7 +587,9 @@ def test_r_tui_018_1_11_jump_to_last_present_row_still_second(tmp_path, case08):
         assert bases[-1] == LAST_ROW and bases[-2] == LAST_ROW - 0x10
         await goto(pilot, app, log, view, f"0x{LAST_ROW:08X}", hit(LAST_ROW))
         await wait_rows(pilot, app, view, [LAST_ROW - 0x10, LAST_ROW], "jump to the last present row")
-        assert len(hex_rows(app, "#hex_view")) == 2, hex_rows(app, "#hex_view")
+        stride = getattr(app, "_hex_target_stride", lambda _s: 16)("#hex_scroll")
+        want_count = 4 if stride == 8 else 2
+        assert len(hex_rows(app, "#hex_view")) == want_count, hex_rows(app, "#hex_view")
         assert not any("window limited" in n for n in notices(app, "#hex_view")), notices(app, "#hex_view")
 
     drive(tmp_path, scenario)
@@ -665,7 +672,7 @@ async def _scroll_reset_case(pilot, app, log, case08, view_name) -> None:
     view = await start(pilot, app, case08, view_name)
     _key, _hex, scroll_id, _goto, _search, _field = view
     sc = app.query_one(scroll_id, ScrollableContainer)
-    away = await scroll_away(pilot, app, scroll_id, need_x=(view_name == "main"))
+    away = await scroll_away(pilot, app, scroll_id, need_x=(view_name == "main" and sc.max_scroll_x > 0))
     await goto(pilot, app, log, view, "0x00000140", hit(0x140))
     await wait_until(
         pilot,
