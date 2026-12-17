@@ -1037,7 +1037,7 @@ def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -
         tm.NAV_GROUP_ACTIONS[-1], hint_override=dd_hostile, inner_width=38
     )
     act_row_lbl = tm.format_dropdown_action_row(
-        tm.NavAction("x", "act", dd_hostile, "flows", "h"),
+        tm.NavAction(action_id="x", group="flows", glyph="•", label=dd_hostile, hint="h"),
         hint_override="",
         inner_width=38,
     )
