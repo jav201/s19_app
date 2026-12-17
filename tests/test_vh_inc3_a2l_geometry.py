@@ -2523,3 +2523,152 @@ def test_r_a2l_read_68_6_standard_big_and_little_decode_and_encode_unchanged(
     dec_lit = a2ldef.decode_definition(defs["C_LIT"], data, image)
     assert isinstance(dec_big, a2ldef.Decoded) and dec_big.stored == 0x01020304
     assert isinstance(dec_lit, a2ldef.Decoded) and dec_lit.stored == 0x01020304
+
+
+def test_r_vh_014_7_compu_vtab_hex_pair_count(tmp_path: Path) -> None:
+    """R-VH-014/7 (E5 F-16): hexadecimal NumberValuePairs count in COMPU_VTAB does not drop entries."""
+    text = _wrap_project(
+        _module(
+            "M0",
+            '/begin COMPU_VTAB VT_HEX "" TAB_VERB 0x2 0 "OFF" 1 "ON" /end COMPU_VTAB',
+        )
+    )
+    data = _write_and_parse(tmp_path, text, "vtab_hex_count.a2l")
+    vt = data["compu_tabs_by_name"]["VT_HEX"]
+    assert vt["kind"] == "TAB_VERB"
+    assert vt["entries"] == [(0.0, "OFF"), (1.0, "ON")]
+
+
+def test_r_vh_015_9_quoted_address_extension_cannot_bypass_overlap_interlock(
+    tmp_path: Path,
+) -> None:
+    """R-VH-015/9 (E5 F-11): quoted LongIdentifier or operand never spoofs ECU_ADDRESS_EXTENSION."""
+    text = _wrap_project(
+        _module(
+            "M0",
+            _cm_ident(),
+            _rl_block("RL_U16", "FNC_VALUES 1 UWORD ROW_DIR DIRECT"),
+            '/begin BLOB B_DESC "ECU_ADDRESS_EXTENSION" 0x3000 4 /end BLOB',
+            '/begin MEASUREMENT M_AT_B "" UWORD CM_IDENT 0 0 0 65535 ECU_ADDRESS 0x3000 /end MEASUREMENT',
+            '/begin MEASUREMENT M_QEXT "" UWORD CM_IDENT 0 0 0 65535 ECU_ADDRESS 0x4000 ECU_ADDRESS_EXTENSION "2" /end MEASUREMENT',
+            '/begin AXIS_PTS AX_QEXT "ECU_ADDRESS_EXTENSION" 0x5000 NO_INPUT_QUANTITY RL_U16 0 CM_IDENT 2 0 100 /end AXIS_PTS',
+            '/begin MEASUREMENT M_AT_AX "" UWORD CM_IDENT 0 0 0 65535 ECU_ADDRESS 0x5000 /end MEASUREMENT',
+        )
+    )
+    data = _write_and_parse(tmp_path, text, "quoted_ext_interlock.a2l")
+    m_qext = _tag_by_name(data, "M_QEXT")
+    assert m_qext["address_extension"] == 0
+    defs = a2ldef.describe_definitions(["M_AT_B", "M_AT_AX"], data)
+    assert defs["M_AT_B"].shared_with == "B_DESC"
+    assert defs["M_AT_AX"].shared_with == "AX_QEXT"
+
+
+def test_r_vh_016_10_unknown_directive_and_quoted_tokens_fail_closed_in_record_layout() -> None:
+    """R-VH-016/10 (E5 F-13): unknown directive after 2-arg FNC_VALUES or quoted layout tokens set has_unmodeled."""
+    for lines in (
+        ["FNC_VALUES 1 UWORD", "UNKNOWN_DIRECTIVE"],
+        ["FNC_VALUES 1 UWORD", "UNKNOWN_DIRECTIVE DIRECT"],
+        ["AXIS_RESCALE_X 1 UWORD 4", "UNKNOWN_DIRECTIVE"],
+        ['FNC_VALUES "1" UWORD ROW_DIR DIRECT'],
+        ['ALIGNMENT_WORD "2"', "FNC_VALUES 1 UWORD ROW_DIR DIRECT"],
+    ):
+        parsed = a2l._parse_record_layout_items(lines)
+        assert parsed["has_unmodeled"] or parsed["invalid_alignment"], lines
+        span, unknown, reason = a2l.compute_asam_layout_span(
+            "CHARACTERISTIC", "VALUE", parsed, record_layout_name="RL_BAD"
+        )
+        assert span is None and unknown is True and reason, lines
+
+
+def test_r_vh_016_11_unknown_address_type_and_malformed_or_conflicting_size_keywords_fail_closed(
+    tmp_path: Path,
+) -> None:
+    """R-VH-016/11 (E5 F-14): unknown symbol ADDRESS_TYPE, 0-arg ARRAY_SIZE/NUMBER, and conflicting duplicate NUMBER fail closed."""
+    text = _wrap_project(
+        _module(
+            "M0",
+            _cm_ident(),
+            _rl_block("RL_U32", "FNC_VALUES 1 ULONG ROW_DIR DIRECT"),
+            '/begin MEASUREMENT M_BOGUS_PTR "" UWORD CM_IDENT 0 0 0 65535 ECU_ADDRESS 0x1000 ADDRESS_TYPE BOGUS_PTR /end MEASUREMENT',
+            '/begin MEASUREMENT M_ZERO_ARR "" UWORD CM_IDENT 0 0 0 65535 ECU_ADDRESS 0x1010 ARRAY_SIZE /end MEASUREMENT',
+            '/begin CHARACTERISTIC C_ZERO_NUM "" VAL_BLK 0x1020 RL_U32 0 CM_IDENT 0 100 NUMBER MATRIX_DIM 4 /end CHARACTERISTIC',
+            '/begin CHARACTERISTIC C_DUP_NUM "" VAL_BLK 0x1040 RL_U32 0 CM_IDENT 0 100 NUMBER 2 NUMBER 8 /end CHARACTERISTIC',
+        )
+    )
+    data = _write_and_parse(tmp_path, text, "fail_closed_size_kw.a2l")
+    for name in ("M_BOGUS_PTR", "M_ZERO_ARR", "C_ZERO_NUM", "C_DUP_NUM"):
+        t = _tag_by_name(data, name)
+        assert t["asam_length"] is None, (name, t)
+        assert t["size_unknown"] is True, (name, t)
+        assert t["size_reason"], (name, t)
+
+
+def test_r_a2l_read_68_7_word_swapped_com_axis_body_and_single_line_mod_common_refused(
+    tmp_path: Path,
+) -> None:
+    """R-A2L-READ.68/7 (E5 F-12): COM_AXIS referencing word-swapped AXIS_PTS via body keyword or single-line MOD_COMMON refuses."""
+    text_body = _wrap_project(
+        _module(
+            "M0",
+            _cm_ident(),
+            _rl_block("RL_U32", "FNC_VALUES 1 ULONG ROW_DIR DIRECT"),
+            _rl_block("RL_AX", "AXIS_PTS_X 1 ULONG INDEX_INCR DIRECT"),
+            "\n".join(
+                [
+                    '/begin AXIS_PTS AX_BODY2 "" 0x1040 NO_INPUT_QUANTITY RL_AX 0 CM_IDENT 2 0 100',
+                    "  DISPLAY_IDENTIFIER D2 BYTE_ORDER MSB_FIRST_MSW_LAST",
+                    "/end AXIS_PTS",
+                ]
+            ),
+            "\n".join(
+                [
+                    '/begin CHARACTERISTIC CRV_BODY2 "" CURVE 0x1060 RL_U32 0 CM_IDENT 0 100',
+                    "  BYTE_ORDER MSB_LAST",
+                    "  /begin AXIS_DESCR COM_AXIS NO_INPUT_QUANTITY CM_IDENT 2 0 100 AXIS_PTS_REF AX_BODY2 /end AXIS_DESCR",
+                    "/end CHARACTERISTIC",
+                ]
+            ),
+        )
+    )
+    d_body = a2ldef.describe_definition("CRV_BODY2", _write_and_parse(tmp_path, text_body, "ax_body2.a2l"))
+    assert d_body.refusal is not None and d_body.refusal.code == "A2L-DEF-BYTEORDER", d_body.refusal
+
+    text_mc = _wrap_project(
+        _module(
+            "M0",
+            '/begin MOD_COMMON "" BYTE_ORDER MSB_FIRST_MSW_LAST /end MOD_COMMON',
+            _cm_ident(),
+            _rl_block("RL_U32", "FNC_VALUES 1 ULONG ROW_DIR DIRECT"),
+            _rl_block("RL_AX", "AXIS_PTS_X 1 ULONG INDEX_INCR DIRECT"),
+            '/begin AXIS_PTS AX_MC_WS "" 0x1040 NO_INPUT_QUANTITY RL_AX 0 CM_IDENT 2 0 100 /end AXIS_PTS',
+            "\n".join(
+                [
+                    '/begin CHARACTERISTIC CRV_MC_WS "" CURVE 0x1060 RL_U32 0 CM_IDENT 0 100',
+                    "  BYTE_ORDER MSB_LAST",
+                    "  /begin AXIS_DESCR COM_AXIS NO_INPUT_QUANTITY CM_IDENT 2 0 100 AXIS_PTS_REF AX_MC_WS /end AXIS_DESCR",
+                    "/end CHARACTERISTIC",
+                ]
+            ),
+        )
+    )
+    d_mc = a2ldef.describe_definition("CRV_MC_WS", _write_and_parse(tmp_path, text_mc, "ax_mc_ws.a2l"))
+    assert d_mc.refusal is not None and d_mc.refusal.code == "A2L-DEF-BYTEORDER", d_mc.refusal
+
+
+def test_r_a2l_read_68_8_quoted_byte_order_rejected_in_layout_and_axis_pts(
+    tmp_path: Path,
+) -> None:
+    """R-A2L-READ.68/8 (E5 F-15): quoted BYTE_ORDER operands in RECORD_LAYOUT and AXIS_PTS are ignored as invalid."""
+    text = _wrap_project(
+        _module(
+            "M0",
+            _cm_ident(),
+            '/begin RECORD_LAYOUT RL_QBO FNC_VALUES 1 UWORD ROW_DIR DIRECT BYTE_ORDER "MSB_FIRST" /end RECORD_LAYOUT',
+            '/begin AXIS_PTS AX_QBO "" 0x1000 NO_INPUT_QUANTITY RL_QBO 0 CM_IDENT 2 0 100 BYTE_ORDER "MSB_FIRST" ADDRESS_TYPE "PWORD" /end AXIS_PTS',
+        )
+    )
+    data = _write_and_parse(tmp_path, text, "quoted_bo.a2l")
+    assert data["record_layouts_by_name"]["RL_QBO"]["byte_order"] is None
+    ax = data["axis_pts_by_name"]["AX_QBO"]
+    assert ax["asam_byte_order"] == ""
+    assert ax["address_type"] == "DIRECT"

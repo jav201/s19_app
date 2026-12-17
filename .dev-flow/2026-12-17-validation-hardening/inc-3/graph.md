@@ -116,10 +116,10 @@ module: s19_app/tui/a2l.py
 
 _decode_raw_value
 req: R-A2L-READ.68
-in: bytes raw, str decode_type, str decode_endian, int element_count=1
+in: bytes raw_bytes, str decode_type, int element_count=1, str decode_endian='little'
 out: tuple value_or_err
 func: decodes scalar or array bytes returning an explicit error tuple when decode_endian is word-swapped
-examples: (T-44) `_decode_raw_value(b'\x01\x02\x03\x04', 'ULONG', 'msb_first_msw_last', 1)` -> `(None, 'Unsupported byte order: msb_first_msw_last')`
+examples: (T-44) `_decode_raw_value(b'\x01\x02\x03\x04', 'ULONG', 1, 'msb_first_msw_last')` -> `(None, 'Unsupported byte order: msb_first_msw_last')`
 module: s19_app/tui/a2l.py
 
 _encode_curve_record_bytes

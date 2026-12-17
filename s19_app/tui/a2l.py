@@ -1369,9 +1369,9 @@ def _normalize_byte_order(token: Optional[str]) -> Optional[str]:
 
 def _byte_order_from_section_lines(lines: list[str]) -> Optional[str]:
     for line in lines:
-        parts = _split_line_respecting_quotes(line.strip())
-        if len(parts) >= 2 and parts[0] == "BYTE_ORDER":
-            return _normalize_byte_order(parts[1])
+        words = _line_words(line.strip())
+        if len(words) >= 2 and words[0] == "BYTE_ORDER" and not words[1].startswith('"'):
+            return _normalize_byte_order(words[1])
     return None
 
 
@@ -1805,11 +1805,25 @@ def _tokenize_quoted_lines(lines: list[str]) -> list[tuple[str, bool]]:
     return tokens
 
 
+_RL_FNC_MODES = frozenset(
+    {
+        "ROW_DIR",
+        "COLUMN_DIR",
+        "COL_DIR",
+        "ALTERNATE_CURVES",
+        "ALTERNATE_WITH_X",
+        "ALTERNATE_WITH_Y",
+        "INDEX_INCR",
+        "INDEX_DECR",
+    }
+)
+_RL_INDEX_INCR_MODES = frozenset({"INDEX_INCR", "INDEX_DECR"})
+
+
 # code-wire: _parse_record_layout_items
 def _parse_record_layout_items(lines: list[str]) -> dict:
     """Parse ASAM RECORD_LAYOUT lines into Position-sorted items, alignments, and FIX_NO_AXIS_PTS."""
     raw_tokens = _tokenize_quoted_lines(lines)
-    tokens = [tok for tok, _q in raw_tokens]
     raw_items: list[tuple[int, int, dict]] = []
     seen_positions: set[int] = set()
     alignments: dict[str, int] = {}
@@ -1818,25 +1832,29 @@ def _parse_record_layout_items(lines: list[str]) -> dict:
     has_unmodeled = False
 
     i = 0
-    n = len(tokens)
+    n = len(raw_tokens)
     orig_idx = 0
     while i < n:
-        tok = tokens[i]
+        tok, tok_q = raw_tokens[i]
+        if tok_q:
+            has_unmodeled = True
+            i += 1
+            continue
         if tok in _RL_ZERO_BYTE_FLAGS:
             i += 1
             continue
         if tok == "BYTE_ORDER":
-            if i + 1 < n and tokens[i + 1] not in _RL_KNOWN_KEYWORDS:
+            if i + 1 < n and not raw_tokens[i + 1][1] and raw_tokens[i + 1][0] not in _RL_KNOWN_KEYWORDS:
                 i += 2
             else:
                 i += 1
             continue
         if tok in _ALIGNMENT_DIRECTIVES:
-            if i + 1 >= n or tokens[i + 1] in _RL_KNOWN_KEYWORDS:
+            if i + 1 >= n or raw_tokens[i + 1][1] or raw_tokens[i + 1][0] in _RL_KNOWN_KEYWORDS:
                 invalid_alignment = True
-                i += 1
+                i += 2 if (i + 1 < n and raw_tokens[i + 1][1]) else 1
                 continue
-            val = _a2l_number(tokens[i + 1])
+            val = _a2l_number(raw_tokens[i + 1][0])
             if val is not None and 1 <= val <= _MAX_ALIGNMENT_VALUE:
                 alignments[tok] = val
             else:
@@ -1845,11 +1863,11 @@ def _parse_record_layout_items(lines: list[str]) -> dict:
             continue
         if tok in _RL_FIX_NO_AXIS_PTS_KEYWORDS:
             suffix = tok[len("FIX_NO_AXIS_PTS_") :]
-            if i + 1 >= n or tokens[i + 1] in _RL_KNOWN_KEYWORDS:
+            if i + 1 >= n or raw_tokens[i + 1][1] or raw_tokens[i + 1][0] in _RL_KNOWN_KEYWORDS:
                 has_unmodeled = True
-                i += 1
+                i += 2 if (i + 1 < n and raw_tokens[i + 1][1]) else 1
                 continue
-            val = _a2l_number(tokens[i + 1])
+            val = _a2l_number(raw_tokens[i + 1][0])
             if val is not None and 1 <= val <= _MAX_ASAM_SPAN:
                 fix_no_axis_pts[suffix] = val
             else:
@@ -1857,27 +1875,39 @@ def _parse_record_layout_items(lines: list[str]) -> dict:
             i += 2
             continue
         if tok == "FNC_VALUES" or tok in _RL_AXIS_PTS_KEYWORDS:
-            args: list[str] = []
             j = i + 1
-            while j < n and len(args) < 4 and tokens[j] not in _RL_STOP_KEYWORDS:
-                args.append(tokens[j])
-                j += 1
+            if (
+                j + 1 >= n
+                or raw_tokens[j][1]
+                or raw_tokens[j + 1][1]
+                or raw_tokens[j][0] in _RL_STOP_KEYWORDS
+                or raw_tokens[j + 1][0] in _RL_STOP_KEYWORDS
+            ):
+                has_unmodeled = True
+                i = j
+                continue
+            pos_tok = raw_tokens[j][0]
+            dt = raw_tokens[j + 1][0]
+            j += 2
+            addr_type = "DIRECT"
+            valid_modes = _RL_FNC_MODES if tok == "FNC_VALUES" else _RL_INDEX_INCR_MODES
+            if j < n and not raw_tokens[j][1] and raw_tokens[j][0] not in _RL_STOP_KEYWORDS:
+                cand_u = raw_tokens[j][0].upper()
+                if cand_u in valid_modes:
+                    j += 1
+                    if (
+                        j < n
+                        and not raw_tokens[j][1]
+                        and raw_tokens[j][0].upper() in _VALID_ADDR_TYPES
+                    ):
+                        addr_type = raw_tokens[j][0].upper()
+                        j += 1
+                elif cand_u in _VALID_ADDR_TYPES:
+                    addr_type = cand_u
+                    j += 1
             i = j
-            if len(args) < 2:
-                has_unmodeled = True
-                continue
-            pos = _a2l_number(args[0])
+            pos = _a2l_number(pos_tok)
             if pos is None or pos <= 0 or pos in seen_positions:
-                has_unmodeled = True
-                continue
-            dt = args[1]
-            if len(args) >= 4:
-                addr_type = args[3].upper()
-            elif len(args) == 3 and args[2].upper() in _VALID_ADDR_TYPES:
-                addr_type = args[2].upper()
-            else:
-                addr_type = "DIRECT"
-            if addr_type not in _VALID_ADDR_TYPES:
                 has_unmodeled = True
                 continue
             seen_positions.add(pos)
@@ -1898,17 +1928,41 @@ def _parse_record_layout_items(lines: list[str]) -> dict:
             orig_idx += 1
             continue
         if tok in _RL_AXIS_RESCALE_KEYWORDS:
-            args = []
             j = i + 1
-            while j < n and len(args) < 5 and tokens[j] not in _RL_STOP_KEYWORDS:
-                args.append(tokens[j])
-                j += 1
-            i = j
-            if len(args) < 3:
+            if (
+                j + 2 >= n
+                or raw_tokens[j][1]
+                or raw_tokens[j + 1][1]
+                or raw_tokens[j + 2][1]
+                or raw_tokens[j][0] in _RL_STOP_KEYWORDS
+                or raw_tokens[j + 1][0] in _RL_STOP_KEYWORDS
+                or raw_tokens[j + 2][0] in _RL_STOP_KEYWORDS
+            ):
                 has_unmodeled = True
+                i = j
                 continue
-            pos = _a2l_number(args[0])
-            max_pairs = _a2l_number(args[2])
+            pos_tok = raw_tokens[j][0]
+            dt = raw_tokens[j + 1][0]
+            pairs_tok = raw_tokens[j + 2][0]
+            j += 3
+            addr_type = "DIRECT"
+            if j < n and not raw_tokens[j][1] and raw_tokens[j][0] not in _RL_STOP_KEYWORDS:
+                cand_u = raw_tokens[j][0].upper()
+                if cand_u in _RL_INDEX_INCR_MODES:
+                    j += 1
+                    if (
+                        j < n
+                        and not raw_tokens[j][1]
+                        and raw_tokens[j][0].upper() in _VALID_ADDR_TYPES
+                    ):
+                        addr_type = raw_tokens[j][0].upper()
+                        j += 1
+                elif cand_u in _VALID_ADDR_TYPES:
+                    addr_type = cand_u
+                    j += 1
+            i = j
+            pos = _a2l_number(pos_tok)
+            max_pairs = _a2l_number(pairs_tok)
             if (
                 pos is None
                 or pos <= 0
@@ -1917,16 +1971,6 @@ def _parse_record_layout_items(lines: list[str]) -> dict:
                 or max_pairs <= 0
                 or max_pairs > _MAX_ASAM_SPAN
             ):
-                has_unmodeled = True
-                continue
-            dt = args[1]
-            if len(args) >= 5:
-                addr_type = args[4].upper()
-            elif len(args) == 4 and args[3].upper() in _VALID_ADDR_TYPES:
-                addr_type = args[3].upper()
-            else:
-                addr_type = "DIRECT"
-            if addr_type not in _VALID_ADDR_TYPES:
                 has_unmodeled = True
                 continue
             seen_positions.add(pos)
@@ -1947,16 +1991,21 @@ def _parse_record_layout_items(lines: list[str]) -> dict:
             orig_idx += 1
             continue
         if tok in _RL_SCALAR_HEADER_KEYWORDS:
-            args = []
             j = i + 1
-            while j < n and len(args) < 2 and tokens[j] not in _RL_STOP_KEYWORDS:
-                args.append(tokens[j])
-                j += 1
-            i = j
-            if len(args) < 2:
+            if (
+                j + 1 >= n
+                or raw_tokens[j][1]
+                or raw_tokens[j + 1][1]
+                or raw_tokens[j][0] in _RL_STOP_KEYWORDS
+                or raw_tokens[j + 1][0] in _RL_STOP_KEYWORDS
+            ):
                 has_unmodeled = True
+                i = j
                 continue
-            pos = _a2l_number(args[0])
+            pos_tok = raw_tokens[j][0]
+            dt = raw_tokens[j + 1][0]
+            i = j + 2
+            pos = _a2l_number(pos_tok)
             if pos is None or pos <= 0 or pos in seen_positions:
                 has_unmodeled = True
                 continue
@@ -1968,7 +2017,7 @@ def _parse_record_layout_items(lines: list[str]) -> dict:
                     {
                         "position": pos,
                         "keyword": tok,
-                        "datatype": args[1],
+                        "datatype": dt,
                         "addr_type": "DIRECT",
                         "count": 1,
                         "max_pairs": None,
@@ -1978,17 +2027,17 @@ def _parse_record_layout_items(lines: list[str]) -> dict:
             orig_idx += 1
             continue
         if tok == "RESERVED":
-            args = []
+            args_q: list[tuple[str, bool]] = []
             j = i + 1
-            while j < n and len(args) < 3 and tokens[j] not in _RL_KNOWN_KEYWORDS:
-                args.append(tokens[j])
+            while j < n and len(args_q) < 3 and (raw_tokens[j][1] or raw_tokens[j][0] not in _RL_KNOWN_KEYWORDS):
+                args_q.append(raw_tokens[j])
                 j += 1
             i = j
-            if len(args) < 2:
+            if len(args_q) < 2 or any(aq for _, aq in args_q):
                 has_unmodeled = True
                 continue
-            pos = _a2l_number(args[0])
-            dt = args[1]
+            pos = _a2l_number(args_q[0][0])
+            dt = args_q[1][0]
             if (
                 pos is None
                 or pos <= 0
@@ -1998,8 +2047,8 @@ def _parse_record_layout_items(lines: list[str]) -> dict:
                 has_unmodeled = True
                 continue
             count = 1
-            if len(args) == 3:
-                parsed_cnt = _a2l_number(args[2])
+            if len(args_q) == 3:
+                parsed_cnt = _a2l_number(args_q[2][0])
                 if (
                     parsed_cnt is None
                     or parsed_cnt < 1
@@ -2073,7 +2122,12 @@ def _extract_record_layouts_scoped(
                 if byte_order is None and effective_lines:
                     stream_toks = _tokenize_quoted_lines(effective_lines)
                     for idx_tok, (tok_v, tok_q) in enumerate(stream_toks):
-                        if not tok_q and tok_v == "BYTE_ORDER" and idx_tok + 1 < len(stream_toks):
+                        if (
+                            not tok_q
+                            and tok_v == "BYTE_ORDER"
+                            and idx_tok + 1 < len(stream_toks)
+                            and not stream_toks[idx_tok + 1][1]
+                        ):
                             byte_order = _normalize_byte_order(stream_toks[idx_tok + 1][0])
                             break
                 parsed = _parse_record_layout_items(effective_lines)
@@ -2330,12 +2384,15 @@ def extract_compu_tables(sections: list[dict]) -> dict[str, dict]:
             stride = 3 if section_name == "COMPU_VTAB_RANGE" else 2
             m = len(entry_tokens)
             pos = 0
+            first_cnt: Optional[int] = None
             if (
                 m >= 1
                 and not entry_tokens[0][1]
-                and entry_tokens[0][0].isascii()
-                and entry_tokens[0][0].isdigit()
+                and entry_tokens[0][0]
+                and entry_tokens[0][0][0] not in "+-"
             ):
+                first_cnt = _a2l_number(entry_tokens[0][0])
+            if first_cnt is not None and first_cnt >= 0:
                 if m % stride == 1:
                     pos = 1
                 elif (
@@ -2906,6 +2963,12 @@ def compute_asam_layout_span(
     norm_addr_type = address_type.strip().upper() if address_type else "DIRECT"
     if norm_addr_type in _PTR_ADDR_TYPE_BYTES:
         return (_PTR_ADDR_TYPE_BYTES[norm_addr_type], False, "")
+    if norm_addr_type != "DIRECT":
+        return (
+            None,
+            True,
+            f"{_echo_word(section)} uses unknown ADDRESS_TYPE '{_echo_word(norm_addr_type)}'; byte length cannot be computed.",
+        )
 
     if section == "MEASUREMENT":
         elem_size = DATATYPE_SIZES.get(datatype) if datatype else None
@@ -3754,12 +3817,14 @@ def extract_axis_pts(
                         i += 2
                         continue
                     if not tq and tw == "BYTE_ORDER" and i + 1 < nt:
-                        own_bo_word = toks[i + 1][0]
-                        own_bo_order = _normalize_byte_order(own_bo_word)
+                        if not toks[i + 1][1]:
+                            own_bo_word = toks[i + 1][0]
+                            own_bo_order = _normalize_byte_order(own_bo_word)
                         i += 2
                         continue
                     if not tq and tw == "ADDRESS_TYPE" and i + 1 < nt:
-                        address_type = toks[i + 1][0].strip().upper() or "DIRECT"
+                        if not toks[i + 1][1]:
+                            address_type = toks[i + 1][0].strip().upper() or "DIRECT"
                         i += 2
                         continue
                     i += 1
@@ -5678,13 +5743,13 @@ def extract_a2l_tags(
                 else:
                     address_invalid = True
             elif kw == "ECU_ADDRESS_EXTENSION":
-                if len(args) == 1:
-                    ext_val = _a2l_number(_unquote(args[0]))
+                if len(args) == 1 and not args[0].startswith('"'):
+                    ext_val = _a2l_number(args[0])
                     if ext_val is not None:
                         address_extension = ext_val
             elif kw == "ADDRESS_TYPE":
-                if len(args) == 1:
-                    address_type = _unquote(args[0]).strip().upper() or "DIRECT"
+                if len(args) == 1 and not args[0].startswith('"'):
+                    address_type = args[0].strip().upper() or "DIRECT"
             elif kw in ("DATA_SIZE", "LENGTH", "NUMBER", "ARRAY_SIZE"):
                 if kw in ("DATA_SIZE", "LENGTH"):
                     has_standing_size = True
@@ -5695,9 +5760,20 @@ def extract_a2l_tags(
                             f"Line {arg_words[0][1]}: {kw} {_echo_word(args[0])} is not a number"
                         )
                     if kw == "NUMBER":
-                        number_val = parsed_sz if parsed_sz is not None else 0
+                        if parsed_sz is None or (number_val is not None and number_val != parsed_sz):
+                            number_val = 0
+                        else:
+                            number_val = parsed_sz
                     elif kw == "ARRAY_SIZE":
-                        array_size_val = parsed_sz if parsed_sz is not None else 0
+                        if parsed_sz is None or (array_size_val is not None and array_size_val != parsed_sz):
+                            array_size_val = 0
+                        else:
+                            array_size_val = parsed_sz
+                else:
+                    if kw == "NUMBER":
+                        number_val = 0
+                    elif kw == "ARRAY_SIZE":
+                        array_size_val = 0
             elif kw == "MATRIX_DIM":
                 prod = 1
                 ok = _MATRIX_DIM_MIN <= len(args) <= _MATRIX_DIM_MAX

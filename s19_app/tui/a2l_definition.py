@@ -41,6 +41,7 @@ from .a2l import (
     _split_line_respecting_quotes,
     _strip_a2l_comments,
     _to_float,
+    _tokenize_quoted_lines,
     _walk_record_layout_components,
     encode_physical_to_raw_bytes,
     parse_begin_meta,
@@ -412,7 +413,7 @@ def _has_bit_operation(tag: Optional[dict], section: Optional[dict]) -> bool:
 
 
 def _read_address_extension_from_node(node: Optional[dict]) -> int:
-    """Read ``ECU_ADDRESS_EXTENSION`` / ``ADDRESS_EXTENSION`` directly from a section node."""
+    """Read unquoted ``ECU_ADDRESS_EXTENSION`` / ``ADDRESS_EXTENSION`` directly from a section node."""
     if node is None:
         return 0
     meta = node.get("meta") or ""
@@ -421,13 +422,38 @@ def _read_address_extension_from_node(node: Optional[dict]) -> int:
         "ADDRESS_EXTENSION" in line for line in lines
     ):
         return 0
-    tokens = _flatten_body_tokens(([meta] if meta else []) + list(lines))
-    for i, tok in enumerate(tokens):
-        if tok in ("ECU_ADDRESS_EXTENSION", "ADDRESS_EXTENSION") and i + 1 < len(tokens):
-            val = _a2l_number(tokens[i + 1])
+    toks = _tokenize_quoted_lines(([meta] if meta else []) + list(lines))
+    for i, (tok, tok_q) in enumerate(toks):
+        if (
+            not tok_q
+            and tok in ("ECU_ADDRESS_EXTENSION", "ADDRESS_EXTENSION")
+            and i + 1 < len(toks)
+            and not toks[i + 1][1]
+        ):
+            val = _a2l_number(toks[i + 1][0])
             if val is not None:
                 return val
     return 0
+
+
+def _read_byte_order_from_section(section: Optional[dict]) -> Optional[str]:
+    """Read unquoted ``BYTE_ORDER`` across ``meta`` and ``lines`` of a section node."""
+    if section is None:
+        return None
+    meta = section.get("meta") or ""
+    lines = section.get("lines") or ()
+    if "BYTE_ORDER" not in meta and not any("BYTE_ORDER" in line for line in lines):
+        return None
+    toks = _tokenize_quoted_lines(([meta] if meta else []) + list(lines))
+    for i, (tok, tok_q) in enumerate(toks):
+        if (
+            not tok_q
+            and tok == "BYTE_ORDER"
+            and i + 1 < len(toks)
+            and not toks[i + 1][1]
+        ):
+            return _normalize_byte_order(toks[i + 1][0])
+    return None
 
 
 def _clean(text: Optional[str]) -> Optional[str]:
@@ -1039,13 +1065,7 @@ def _walk_axis_pts_node(
             walked.span_entries.append(
                 (position, ref, "AXIS_PTS", address, None, "little", node, header, layout_section)
             )
-            addr_ext = 0
-            for i in range(2, len(tokens) - 1):
-                if tokens[i] in ("ECU_ADDRESS_EXTENSION", "ADDRESS_EXTENSION"):
-                    val = _a2l_number(tokens[i + 1])
-                    if val is not None:
-                        addr_ext = val
-                        break
+            addr_ext = _read_address_extension_from_node(node)
             eff_mod = module_index if module_index >= 0 else 0
             if eff_mod != 0 or addr_ext != 0:
                 walked.entry_scopes[position] = (eff_mod, addr_ext)
@@ -1816,15 +1836,7 @@ def _axis_byte_order(
     reads = maps["reads"]
     if key in reads:
         return reads[key]
-    order = _byte_order_from_section_lines(axis_object_section.get("lines") or [])
-    if order is None:
-        meta = axis_object_section.get("meta") or ""
-        if "BYTE_ORDER" in meta:
-            toks = _flatten_body_tokens([meta])
-            for idx, tok in enumerate(toks):
-                if tok == "BYTE_ORDER" and idx + 1 < len(toks):
-                    order = _normalize_byte_order(toks[idx + 1])
-                    break
+    order = _read_byte_order_from_section(axis_object_section)
     if order is None and axis_object_layout_section is not None:
         order = _byte_order_from_section_lines(
             axis_object_layout_section.get("lines") or []
@@ -2309,7 +2321,7 @@ def _build_mod_common_form(mc_section: dict) -> Mapping:
             "alignment": MappingProxyType(
                 {cls: tuple(entry) for cls, entry in alignment.items()}
             ),
-            "byte_order": _byte_order_from_section_lines(lines),
+            "byte_order": _read_byte_order_from_section(mc_section),
         }
     )
 

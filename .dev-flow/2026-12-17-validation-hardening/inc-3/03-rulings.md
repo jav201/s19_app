@@ -42,3 +42,10 @@ E3 ruling notes (all 10 findings fixed before E4):
 | F-8 | E3 | MAJOR | fixed | `inc-3/interfaces.md` §1 `_build_section_tree_into`, `_parse_bit_operation_block` |
 | F-9 | E3 | MAJOR | fixed | `inc-3/interfaces.md` §1 `_parse_record_layout_items`, `compute_asam_layout_span` |
 | F-10 | E3 | MINOR | fixed | `inc-3/interfaces.md` §1/§2 `_describe_one`, perf & ambiguities |
+| F-11 | E5 | MAJOR | fixed | `s19_app/tui/a2l_definition.py` `_read_address_extension_from_node`/`_walk_axis_pts_node`, `s19_app/tui/a2l.py` `extract_a2l_tags` |
+| F-12 | E5 | MAJOR | fixed | `s19_app/tui/a2l_definition.py` `_axis_byte_order`/`_build_mod_common_form` |
+| F-13 | E5 | MAJOR | fixed | `s19_app/tui/a2l.py` `_parse_record_layout_items` |
+| F-14 | E5 | MAJOR | fixed | `s19_app/tui/a2l.py` `compute_asam_layout_span`/`extract_a2l_tags` |
+| F-15 | E5 | MINOR | fixed | `s19_app/tui/a2l.py` `_byte_order_from_section_lines`/`_extract_record_layouts_scoped`/`extract_axis_pts` |
+| F-16 | E5 | MINOR | fixed | `s19_app/tui/a2l.py` `extract_compu_tables` |
+| F-17 | E5 | MINOR | fixed | `inc-3/interfaces.md`, `inc-3/graph.md` (`_decode_raw_value` signature alignment) |

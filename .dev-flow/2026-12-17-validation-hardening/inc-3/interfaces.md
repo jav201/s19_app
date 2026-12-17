@@ -22,7 +22,7 @@ All newly introduced stored keys in the `parse_a2l_file(...)` payload MUST satis
   - `"big"` -> `"MSB_FIRST"`, `"little"` -> `"MSB_LAST"`, `"msb_first_msw_last"` -> `"MSB_FIRST_MSW_LAST"`, `"msb_last_msw_first"` -> `"MSB_LAST_MSW_FIRST"`, undeclared (`None`) -> `""`.
 - `_decode_scalar(raw: bytes, decode_type: str, decode_endian: str) -> Any`:
   - Rejects any `decode_endian not in ("big", "little")` by returning `None`.
-- `_decode_raw_value(raw: bytes, decode_type: str, decode_endian: str, element_count: int = 1) -> tuple[Any, Optional[str]]`:
+- `_decode_raw_value(raw_bytes: bytes, decode_type: str, element_count: int = 1, decode_endian: str = "little") -> tuple[Any, Optional[str]]`:
   - When `decode_endian not in ("big", "little")`, returns `(None, f"Unsupported byte order: {_echo_word(str(decode_endian))}")`.
 - `_encode_curve_record_bytes(tag, physical_values, compu_methods_by_name, compu_tabs_by_name, record_layouts_by_name) -> tuple[Optional[bytes], Optional[str], list[str]]`:
   - Checks `endian = str(tag.get("effective_byte_order") or "little")`; when `endian not in ("big", "little")`, returns `(None, f"Unsupported byte order: {_echo_word(endian)}", [])`.
