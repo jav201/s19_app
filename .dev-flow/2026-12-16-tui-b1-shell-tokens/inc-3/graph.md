@@ -32,7 +32,7 @@ LoadedArtifactsPanel.render_slots
 req: R-TB1.13, R-TB1.14
 in: LoadedArtifactsPanel self; Optional[LoadedFile] loaded; str project = _PROJECT_ABSENT
 out: None
-func: rebuilds the 5 direct `Horizontal` children of `#loaded_slots` (project row + 3 artifact slots + unload-all footer) using `self._slot_kind(loaded, artifact, kind)` for each slot's `.loaded-kind` cell, keeping exact 3 positional `.loaded-detail` cells (`[primary, mac, a2l]`) and `.loaded-project-detail` separate
+func: computes an equality snapshot key `(project, ((artifact, display_kind, present, name, summary), ...), loaded is not None)` and skips redundant teardown/remount when `#loaded_slots` already holds the identical 5 rows (preventing `S19TuiApp.on_mount -> update_project_labels -> _refresh_loaded_panel` from re-introducing async `0x0` churn on empty startup); otherwise rebuilds the 5 direct `Horizontal` children of `#loaded_slots` (project row + 3 artifact slots + unload-all footer) using `self._slot_kind(loaded, artifact, kind)` for each slot's `.loaded-kind` cell, keeping exact 3 positional `.loaded-detail` cells (`[primary, mac, a2l]`) and `.loaded-project-detail` separate
 examples: (T-21) loading an Intel `.hex` file updates `#loaded_slots` primary `.loaded-kind` to `"HEX"` while `panel.query(".loaded-detail")` returns exactly 3 cells and `app.query("#loaded_slots > Horizontal")` returns 5 direct rows; loading `.s19` or unloading restores `"S19"`
 module: s19_app/tui/screens_directionb/loaded_artifacts.py
 

@@ -1150,3 +1150,435 @@ def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -
     assert states["after_help_sm"] == (False, False, False), states
     assert states["after_folder_pal"] == (False, False, False), states
 
+
+# ---------------------------------------------------------------------------
+# R-TB1.13 — Synchronous LoadedArtifactsPanel compose & startup zero-area guard
+# ---------------------------------------------------------------------------
+
+
+def _startup_zero_area_widgets(app: S19TuiApp) -> list[str]:
+    """Self-contained in-repo startup geometry guard mirroring TUI-RUN-GEO-01 (U1)."""
+    from textual.widget import Widget
+    from textual.widgets import Button, Checkbox, DataTable, Input, Label, ListView, OptionList, RadioSet, Select, Static, Switch, TextArea, Tree
+
+    skip_types = {"ScrollBar", "ScrollBarCorner", "Tooltip", "Toast", "ToastRack", "FooterKey", "FooterLabel"}
+    interactive = (Button, Input, TextArea, Select, Switch, Checkbox, RadioSet, DataTable, ListView, OptionList, Tree)
+    leaf_data = (DataTable, ListView, OptionList, Tree, Static, Label)
+
+    def _displayed_chain(w: Widget) -> bool:
+        cur: object = w
+        while isinstance(cur, Widget):
+            if not cur.display or cur.has_class("hidden"):
+                return False
+            cur = cur.parent
+        return True
+
+    bad: list[str] = []
+    scr = app.screen
+    for w in scr.walk_children():
+        if not isinstance(w, Widget) or w is scr:
+            continue
+        if not _displayed_chain(w):
+            continue
+        cname = type(w).__name__
+        if cname in skip_types:
+            continue
+        is_interactive = isinstance(w, interactive) or bool(w.can_focus)
+        must_have_area = is_interactive or isinstance(w, leaf_data)
+        if not must_have_area:
+            continue
+        reg = w.region
+        if reg.width <= 0 or reg.height <= 0:
+            bad.append(f"{cname}#{w.id or '-'}.{','.join(sorted(w.classes))} ({reg.width}x{reg.height})")
+    return bad
+
+
+def test_r_tb1_13_loaded_panel_synchronous_compose_and_zero_area_startup_guard(tmp_path: Path) -> None:
+    """R-TB1.13: `LoadedArtifactsPanel` composes its 5 initial absent rows synchronously inside
+    `#loaded_slots` and keeps `render_slots` idempotent on unchanged state so every displayed
+    startup widget has positive area immediately and at `settle=0.05s` across 80x24 and 120x34
+    (self-contained U1 runtime zero-area guard, 0 `TUI-RUN-GEO-01` defects)."""
+    from s19_app.tui.screens_directionb.loaded_artifacts import LoadedArtifactsPanel
+
+    # 1) Direct synchronous compose check: `#loaded_slots` already holds 5 initial Horizontal rows before on_mount
+    composed = list(LoadedArtifactsPanel().compose())
+    slots_widget = next((w for w in composed if getattr(w, "id", None) == "loaded_slots"), None)
+    assert slots_widget is not None, "LoadedArtifactsPanel.compose() did not yield #loaded_slots"
+    composed_children = list(getattr(slots_widget, "_pending_children", ()))
+    assert len(composed_children) == 5, (
+        f"LoadedArtifactsPanel.compose() must populate 5 rows synchronously; got {len(composed_children)}"
+    )
+
+    async def _probe(size: tuple[int, int]) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            # Check both immediate post-mount frame and tui_audit default settle=0.05s
+            await pilot.pause(0.05)
+            zero_area = _startup_zero_area_widgets(app)
+            rows = list(app.query("#loaded_slots > Horizontal"))
+            row_regions = [r.region for r in rows]
+            statics_zero = [
+                (s.classes, s.region)
+                for s in app.query("#loaded_slots Static")
+                if s.region.width <= 0 or s.region.height <= 0
+            ]
+            return {
+                "zero_area": zero_area,
+                "row_count": len(rows),
+                "row_regions": row_regions,
+                "statics_zero": statics_zero,
+            }
+
+    for sz in ((80, 24), (120, 34)):
+        res = asyncio.run(_probe(sz))
+        assert res["zero_area"] == [], f"{sz}: zero-area startup widgets (TUI-RUN-GEO-01): {res['zero_area']}"
+        assert res["row_count"] == 5, f"{sz}: expected 5 direct #loaded_slots rows at startup, got {res['row_count']}"
+        assert res["statics_zero"] == [], f"{sz}: #loaded_slots Statics collapsed to 0x0: {res['statics_zero']}"
+
+
+# ---------------------------------------------------------------------------
+# R-TB1.14 — Real HEX vs S19 primary kind label & slot structure invariants
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb1_14_loaded_panel_real_hex_vs_s19_kind_label_and_structure(tmp_path: Path) -> None:
+    """R-TB1.14: Loading an Intel HEX image sets the primary slot kind label to `HEX` (not `S19`),
+    loading an S19 image or unloading restores `S19`, and `.loaded-detail` keeps exactly 3
+    positional artifact cells with 5 direct `#loaded_slots > Horizontal` rows."""
+    from s19_app.tui.screens_directionb.loaded_artifacts import LoadedArtifactsPanel
+
+    hex_path = tmp_path / "calib.hex"
+    hex_path.write_text(":0400000001020304F2\n:00000001FF\n", encoding="utf-8")
+    s19_path = tmp_path / "calib.s19"
+    s19_path.write_text("S107000001020304EE\nS9030000FC\n", encoding="utf-8")
+
+    async def _drive() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            panel = app.query_one("#loaded_panel", LoadedArtifactsPanel)
+
+            def _snapshot() -> dict[str, object]:
+                rows = list(app.query("#loaded_slots > Horizontal"))
+                kinds = [str(k.render()).strip() for k in panel.query(".loaded-kind")]
+                details = [str(d.render()).strip() for d in panel.query(".loaded-detail")]
+                return {"row_count": len(rows), "kinds": kinds, "details": details}
+
+            empty_snap = _snapshot()
+
+            app.load_selected_file(hex_path)
+            await pilot.pause(0.15)
+            hex_snap = _snapshot()
+
+            app.load_selected_file(s19_path)
+            await pilot.pause(0.15)
+            s19_snap = _snapshot()
+
+            app._apply_unload("all")
+            await pilot.pause(0.1)
+            unloaded_snap = _snapshot()
+
+            return {
+                "empty": empty_snap,
+                "hex": hex_snap,
+                "s19": s19_snap,
+                "unloaded": unloaded_snap,
+            }
+
+    res = asyncio.run(_drive())
+    assert res["empty"]["kinds"] == ["PROJ", "S19", "MAC", "A2L"], res["empty"]
+    assert res["hex"]["kinds"] == ["PROJ", "HEX", "MAC", "A2L"], res["hex"]
+    assert res["hex"]["row_count"] == 5 and len(res["hex"]["details"]) == 3, res["hex"]
+    assert "calib.hex" in res["hex"]["details"][0], res["hex"]
+    assert res["s19"]["kinds"] == ["PROJ", "S19", "MAC", "A2L"], res["s19"]
+    assert res["s19"]["row_count"] == 5 and len(res["s19"]["details"]) == 3, res["s19"]
+    assert "calib.s19" in res["s19"]["details"][0], res["s19"]
+    assert res["unloaded"]["kinds"] == ["PROJ", "S19", "MAC", "A2L"], res["unloaded"]
+    assert res["unloaded"]["details"][0] == "(none)", res["unloaded"]
+
+
+# ---------------------------------------------------------------------------
+# R-TB1.15 — Narrow 80x24 2x2 grid keeps all 4 slots visible without clipping
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb1_15_loaded_panel_narrow_2x2_grid_keeps_all_four_slots_visible(tmp_path: Path) -> None:
+    """R-TB1.15: At 80x24 (`#workspace_body.width-narrow`), `#loaded_slots` lays out as a 2-column
+    grid inside the 2-row height budget so all 4 slots (`PROJ`, `S19`/`HEX`, `MAC`, `A2L`) paint
+    simultaneously with positive pane height below, while 120x34 stays vertical."""
+    from tests.b97_probes import painted_rows
+
+    hex_path = tmp_path / "narrow.hex"
+    hex_path.write_text(":0400000001020304F2\n:00000001FF\n", encoding="utf-8")
+
+    async def _probe(size: tuple[int, int], load_hex: bool = False) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.1)
+            if load_hex:
+                app.load_selected_file(hex_path)
+                await pilot.pause(0.15)
+            slots = app.query_one("#loaded_slots")
+            body_child = app.query_one("#workspace_panes" if load_hex else "#empty_state_panel")
+            rows = list(app.query("#loaded_slots > Horizontal"))
+            painted = "\n".join(painted_rows(app, slots))
+            return {
+                "narrow": app.query_one("#workspace_body").has_class("width-narrow"),
+                "layout": slots.styles.layout.name if slots.styles.layout else "",
+                "slots_reg": slots.region,
+                "child_reg": body_child.region,
+                "row_regs": [r.region for r in rows],
+                "painted": painted,
+            }
+
+    narrow = asyncio.run(_probe((80, 24), load_hex=False))
+    assert narrow["narrow"] is True
+    assert narrow["layout"] == "grid", f"80x24 #loaded_slots layout={narrow['layout']!r} != 'grid'"
+    slots_reg = narrow["slots_reg"]
+    assert slots_reg.height == 2, f"80x24 #loaded_slots height={slots_reg.height} != 2"
+    r0, r1, r2, r3 = narrow["row_regs"][:4]
+    assert r0.y == r1.y == slots_reg.y, (r0, r1, slots_reg)
+    assert r2.y == r3.y == slots_reg.y + 1, (r2, r3, slots_reg)
+    assert r0.x < r1.x and r2.x < r3.x, (r0, r1, r2, r3)
+    for tok in ("PROJ", "S19", "MAC", "A2L"):
+        assert tok in str(narrow["painted"]), f"80x24 narrow #loaded_slots missing {tok!r}: {narrow['painted']!r}"
+    assert narrow["child_reg"].height >= 5, f"80x24 #empty_state_panel clipped: {narrow['child_reg']}"
+
+    narrow_loaded = asyncio.run(_probe((80, 24), load_hex=True))
+    assert narrow_loaded["slots_reg"].height == 2
+    assert narrow_loaded["child_reg"].height >= 8, f"80x24 #workspace_panes clipped: {narrow_loaded['child_reg']}"
+    for tok in ("PROJ", "HEX", "MAC", "A2L"):
+        assert tok in str(narrow_loaded["painted"]), f"80x24 loaded #loaded_slots missing {tok!r}: {narrow_loaded['painted']!r}"
+
+    wide = asyncio.run(_probe((120, 34), load_hex=False))
+    assert wide["narrow"] is False
+    assert wide["layout"] == "vertical", f"120x34 #loaded_slots layout={wide['layout']!r} != 'vertical'"
+
+
+# ---------------------------------------------------------------------------
+# R-TB1.16 — WindowHelpScreen styled key badges, zero raw backticks, C-17 safety
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb1_16_window_help_styled_key_badges_and_c17_safety(tmp_path: Path) -> None:
+    """R-TB1.16: All 15 authored sections render inline backtick tokens as theme-aware styled Rich
+    badges with zero raw inline backticks, `markup=False`, verbatim `section_body_text()`, C-7
+    purity (zero raw hex/app/services imports), and C-17 safety against 7-bit/8-bit ANSI/OSC/ST/
+    CRLF/Rich-markup payloads."""
+    from textual.widgets import Static
+    from s19_app.tui import window_help as wh
+
+    assert hasattr(wh, "format_help_markdown_text"), "format_help_markdown_text missing"
+    assert hasattr(wh, "format_window_help_body"), "format_window_help_body missing"
+    assert hasattr(wh, "format_window_keys_text"), "format_window_keys_text missing"
+
+    # 1) C-7 purity on window_help.py and loaded_artifacts.py
+    for rel in ("s19_app/tui/window_help.py", "s19_app/tui/screens_directionb/loaded_artifacts.py"):
+        src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert not re.search(r"#[0-9a-fA-F]{6}\b", src), f"raw hex literal in {rel}"
+        for node in ast.walk(ast.parse(src)):
+            if isinstance(node, ast.ImportFrom) and (node.level > 0 or (node.module or "").startswith("s19_app")):
+                mod = node.module or ""
+                assert "services" not in mod and "app" not in mod.split("."), (rel, mod)
+
+    # 2) All 15 sections: zero raw backticks in formatted plain text, styled spans where backticks existed
+    assert len(wh.WINDOW_HELP_SECTIONS) == 15
+    assert "`^L`" in wh.section_body_text("patch")
+    assert "```json\n" in wh.section_body_text("changes_file_notation")
+    for key in wh.WINDOW_HELP_SECTIONS:
+        raw = wh.section_body_text(key)
+        fmt = wh.format_window_help_body(key)
+        assert "`" not in fmt.plain, f"{key}: raw backtick leaked into formatted help body"
+        if "`" in raw:
+            assert len(fmt.spans) > 0, f"{key}: inline backtick tokens were not styled"
+    notation_plain = wh.format_window_help_body("changes_file_notation").plain
+    assert '"format": "s19app-changeset"' in notation_plain and "DE AD BE EF" in notation_plain
+    assert "```" not in notation_plain
+
+    # 3) C-17 hostile payload scrubbing (7-bit/8-bit CSI & OSC, 8-bit ST, CRLF, CR, Rich markup)
+    hostile = "Load (`^L`) [bold red]PWN[/]\x1b[31m\x9b2J\x1b]0;title\x07\x9d0;c1title\x07\x1b]8;;http://x\x9c\r\nend\r!"
+    clean = wh.format_help_markdown_text(hostile)
+    for bad in ("\x1b", "\x9b", "\x9d", "\x9c", "\x07", "\r", "[31m", "2J", "0;title", "0;c1title", "8;;http://x"):
+        assert bad not in clean.plain, f"C-17 leak {bad!r} in {clean.plain!r}"
+    assert "[bold red]PWN[/]" in clean.plain
+    assert "^L" in clean.plain and "`" not in clean.plain
+    assert "\nend!" in clean.plain
+    assert len(clean.spans) >= 1 and all("red" not in str(sp.style) for sp in clean.spans)
+
+    # Fenced block preserves inner backticks verbatim; unclosed inline backtick stays literal
+    fenced_with_bt = "Intro:\n```text\nkeep `inside` fence\n```\nand `unclosed"
+    fenced_out = wh.format_help_markdown_text(fenced_with_bt)
+    assert "keep `inside` fence" in fenced_out.plain and "and `unclosed" in fenced_out.plain
+
+    # format_window_keys_text preserves clean lines verbatim and scrubs hostile controls
+    keys_clean = wh.format_window_keys_text("k — Legend\n/ — Find")
+    assert keys_clean.plain == "k — Legend\n/ — Find" and len(keys_clean.spans) == 2
+    keys_hostile = wh.format_window_keys_text("k\x1b[31m\x9d0;t\x07 — [red]X[/]\x9b2J\r\n")
+    for bad in ("\x1b", "\x9b", "\x9d", "\x07", "\r", "[31m", "0;t", "2J"):
+        assert bad not in keys_hostile.plain
+    assert "[red]X[/]" in keys_hostile.plain and all("red" not in str(sp.style) for sp in keys_hostile.spans)
+
+    # 4) Live mounted WindowHelpScreen check
+    async def _drive() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            assert wh.open_window_help(app, "patch")
+            await pilot.pause(0.1)
+            scr = app.screen
+            body = scr.query_one("#window_help_body", Static)
+            keys = scr.query_one("#window_help_keys", Static)
+            return {
+                "markup_off": body._render_markup is False,
+                "body_plain": str(body.render()),
+                "body_spans": list(body.content.spans) if hasattr(body.content, "spans") else [],
+                "keys_plain": str(keys.render()),
+                "keys_expected": wh.window_keys_text(app, "patch"),
+                "keys_spans": list(keys.content.spans) if hasattr(keys.content, "spans") else [],
+            }
+
+    live = asyncio.run(_drive())
+    assert live["markup_off"] is True
+    assert "`" not in str(live["body_plain"]), "live painted #window_help_body leaked raw backtick"
+    assert len(live["body_spans"]) > 0, "live #window_help_body has no styled key badges"
+    assert live["keys_plain"] == live["keys_expected"]
+    assert len(live["keys_spans"]) > 0, "live #window_help_keys has no styled key spans"
+
+
+# ---------------------------------------------------------------------------
+# R-TB1.17 — Compact 1-row help action bar & 1-key F1 full keymap toggle
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb1_17_window_help_compact_action_bar_and_f1_all_keys_toggle(tmp_path: Path) -> None:
+    """R-TB1.17: `WindowHelpScreen` renders compact 1-row `All keys  F1` and `Close  esc` buttons
+    (preserving `Close  esc` initial focus, 1-`tab` wrap to `#window_help_scroll`, and 0 OOB at
+    80x24 and 120x34), `F1` / button click dismisses into `HelpPanel`, `?` on a rail screen closes
+    `HelpPanel` cleanly (no keyboard dead-end), and `ReportViewerScreen` toggles cleanly too."""
+    from textual.widgets import Button
+    from tests.b97_probes import painted_rows
+    from s19_app.tui import window_help as wh
+
+    assert len(S19TuiApp.BINDINGS) == 42
+
+    async def _probe(size: tuple[int, int]) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.1)
+            assert wh.open_window_help(app, "workspace")
+            await pilot.pause(0.1)
+            scr = app.screen
+            dlg = scr.query_one("#window_help_dialog")
+            btn_all = scr.query_one("#window_help_all_keys", Button)
+            btn_close = scr.query_one("#window_help_close", Button)
+            scroll = scr.query_one("#window_help_scroll")
+            init_focused = app.focused is btn_close
+            close_tokens = [t for t in " ".join(painted_rows(app, btn_close)).split() if t.isalnum()]
+            all_painted = " ".join(painted_rows(app, btn_all))
+            all_h = btn_all.region.height
+            close_h = btn_close.region.height
+            oob = []
+            for qid in ("#window_help_scroll", "#window_help_all_keys", "#window_help_close"):
+                w = dlg.query_one(qid)
+                wr = w.region
+                if (
+                    not w.display
+                    or wr.width <= 0
+                    or wr.height <= 0
+                    or wr.x < dlg.region.x
+                    or wr.y < dlg.region.y
+                    or wr.right > dlg.region.right
+                    or wr.bottom > dlg.region.bottom
+                ):
+                    oob.append((qid, wr, dlg.region))
+            for w in dlg.query("*"):
+                if w.display and w.region.width > 0 and (
+                    w.region.x < dlg.region.x or w.region.right > dlg.region.right
+                ):
+                    oob.append((w.id or type(w).__name__, w.region, dlg.region))
+
+            # 1-tab from Close wraps directly to scroll (F-5 button order invariant)
+            await pilot.press("tab")
+            await pilot.pause(0.05)
+            tab_to_scroll = app.focused is scroll
+
+            # F1 dismisses WindowHelpScreen and mounts HelpPanel on main screen
+            await pilot.press("f1")
+            await pilot.pause(0.15)
+            help_after_f1 = len(app.screen.query("HelpPanel"))
+            modal_after_f1 = isinstance(app.screen, wh.WindowHelpScreen)
+
+            # Focus inside WindowSection -> `?` dismisses HelpPanel cleanly (F-2 no dead-end)
+            app.set_focus(app.query_one("#screen_workspace").query("Button").first())
+            await pilot.pause(0.05)
+            await pilot.press("question_mark")
+            await pilot.pause(0.1)
+            help_after_q = len(app.screen.query("HelpPanel"))
+            modal_after_q = isinstance(app.screen, wh.WindowHelpScreen)
+
+            # Button click path: `?` opens WindowHelpScreen again, clicking #window_help_all_keys mounts HelpPanel
+            await pilot.press("question_mark")
+            await pilot.pause(0.1)
+            await pilot.click("#window_help_all_keys")
+            await pilot.pause(0.15)
+            help_after_click = len(app.screen.query("HelpPanel"))
+            app.action_hide_help_panel()
+            await pilot.pause(0.05)
+
+            return {
+                "init_focused": init_focused,
+                "close_tokens": close_tokens,
+                "all_painted": all_painted,
+                "all_h": all_h,
+                "close_h": close_h,
+                "oob": oob,
+                "tab_to_scroll": tab_to_scroll,
+                "help_after_f1": help_after_f1,
+                "modal_after_f1": modal_after_f1,
+                "help_after_q": help_after_q,
+                "modal_after_q": modal_after_q,
+                "help_after_click": help_after_click,
+            }
+
+    for sz in ((80, 24), (120, 34)):
+        res = asyncio.run(_probe(sz))
+        assert res["init_focused"] is True, (sz, res)
+        assert res["close_tokens"] == ["Close", "esc"], (sz, res)
+        assert "All keys" in str(res["all_painted"]) and "F1" in str(res["all_painted"]), (sz, res)
+        assert res["all_h"] == 1 and res["close_h"] == 1, (sz, res)
+        assert res["oob"] == [], (sz, res["oob"])
+        assert res["tab_to_scroll"] is True, (sz, res)
+        assert res["modal_after_f1"] is False and res["help_after_f1"] == 1, (sz, res)
+        assert res["modal_after_q"] is False and res["help_after_q"] == 0, (sz, res)
+        assert res["help_after_click"] == 1, (sz, res)
+
+    # ModalScreen (ReportViewerScreen) toggle test (F-2)
+    async def _probe_reports_modal() -> tuple[int, int]:
+        from tests.test_tui_report_seam import _flush, _make_report_project
+
+        app = S19TuiApp(base_dir=tmp_path / "rep_proj")
+        _make_report_project(app, "proj")
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app._handle_load_project("proj")
+            await _flush(pilot)
+            await app.workers.wait_for_complete()
+            await _flush(pilot)
+            await pilot.press("t")
+            await _flush(pilot)
+            assert wh.open_window_help(app, "reports")
+            await pilot.pause(0.1)
+            await pilot.press("f1")
+            await pilot.pause(0.15)
+            on_count = len(app.screen.query("HelpPanel"))
+            assert wh.open_window_help(app, "reports")
+            await pilot.pause(0.1)
+            await pilot.press("f1")
+            await pilot.pause(0.15)
+            off_count = len(app.screen.query("HelpPanel"))
+            return on_count, off_count
+
+    on_count, off_count = asyncio.run(_probe_reports_modal())
+    assert (on_count, off_count) == (1, 0), (on_count, off_count)
+
+

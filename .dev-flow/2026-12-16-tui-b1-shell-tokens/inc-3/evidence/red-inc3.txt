@@ -1,0 +1,362 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+__ test_r_tb1_13_loaded_panel_synchronous_compose_and_zero_area_startup_guard __
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_13_loaded_panel_syn0')
+
+    def test_r_tb1_13_loaded_panel_synchronous_compose_and_zero_area_startup_guard(tmp_path: Path) -> None:
+        """R-TB1.13: `LoadedArtifactsPanel` composes its 5 initial absent rows synchronously so
+        every displayed startup widget has positive area at `settle=0.05s` across 80x24 and 120x34
+        (self-contained U1 runtime zero-area guard, 0 `TUI-RUN-GEO-01` defects)."""
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.05)
+                zero_area = _startup_zero_area_widgets(app)
+                rows = list(app.query("#loaded_slots > Horizontal"))
+                row_regions = [r.region for r in rows]
+                statics_zero = [
+                    (s.classes, s.region)
+                    for s in app.query("#loaded_slots Static")
+                    if s.region.width <= 0 or s.region.height <= 0
+                ]
+                return {
+                    "zero_area": zero_area,
+                    "row_count": len(rows),
+                    "row_regions": row_regions,
+                    "statics_zero": statics_zero,
+                }
+    
+        for sz in ((80, 24), (120, 34)):
+            res = asyncio.run(_probe(sz))
+>           assert res["zero_area"] == [], f"{sz}: zero-area startup widgets (TUI-RUN-GEO-01): {res['zero_area']}"
+E           AssertionError: (80, 24): zero-area startup widgets (TUI-RUN-GEO-01): ['Static#-.loaded-kind (0x0)', 'Static#-.loaded-absent,loaded-project-detail (0x0)', 'Static#-.loaded-kind (0x0)', 'Static#-.loaded-absent,loaded-detail (0x0)', 'Static#-.loaded-kind (0x0)', 'Static#-.loaded-absent,loaded-detail (0x0)', 'Static#-.loaded-kind (0x0)', 'Static#-.loaded-absent,loaded-detail (0x0)', 'Static#-.loaded-absent,loaded-alllabel (0x0)']
+E           assert ['Static#-.lo...l (0x0)', ...] == []
+E             
+E             Left contains 9 more items, first extra item: 'Static#-.loaded-kind (0x0)'
+E             Use -v to get more diff
+
+tests/test_tui_b1_shell_tokens.py:1222: AssertionError
+_____ test_r_tb1_14_loaded_panel_real_hex_vs_s19_kind_label_and_structure ______
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_14_loaded_panel_rea0')
+
+    def test_r_tb1_14_loaded_panel_real_hex_vs_s19_kind_label_and_structure(tmp_path: Path) -> None:
+        """R-TB1.14: Loading an Intel HEX image sets the primary slot kind label to `HEX` (not `S19`),
+        loading an S19 image or unloading restores `S19`, and `.loaded-detail` keeps exactly 3
+        positional artifact cells with 5 direct `#loaded_slots > Horizontal` rows."""
+        from s19_app.tui.screens_directionb.loaded_artifacts import LoadedArtifactsPanel
+    
+        hex_path = tmp_path / "calib.hex"
+        hex_path.write_text(":0400000001020304F2\n:00000001FF\n", encoding="utf-8")
+        s19_path = tmp_path / "calib.s19"
+        s19_path.write_text("S107000001020304EE\nS9030000FC\n", encoding="utf-8")
+    
+        async def _drive() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause(0.1)
+                panel = app.query_one("#loaded_panel", LoadedArtifactsPanel)
+    
+                def _snapshot() -> dict[str, object]:
+                    rows = list(app.query("#loaded_slots > Horizontal"))
+                    kinds = [str(k.render()).strip() for k in panel.query(".loaded-kind")]
+                    details = [str(d.render()).strip() for d in panel.query(".loaded-detail")]
+                    return {"row_count": len(rows), "kinds": kinds, "details": details}
+    
+                empty_snap = _snapshot()
+    
+                app.load_selected_file(hex_path)
+                await pilot.pause(0.15)
+                hex_snap = _snapshot()
+    
+                app.load_selected_file(s19_path)
+                await pilot.pause(0.15)
+                s19_snap = _snapshot()
+    
+                app._apply_unload("all")
+                await pilot.pause(0.1)
+                unloaded_snap = _snapshot()
+    
+                return {
+                    "empty": empty_snap,
+                    "hex": hex_snap,
+                    "s19": s19_snap,
+                    "unloaded": unloaded_snap,
+                }
+    
+        res = asyncio.run(_drive())
+        assert res["empty"]["kinds"] == ["PROJ", "S19", "MAC", "A2L"], res["empty"]
+>       assert res["hex"]["kinds"] == ["PROJ", "HEX", "MAC", "A2L"], res["hex"]
+E       AssertionError: {'row_count': 5, 'kinds': ['PROJ', 'S19', 'MAC', 'A2L'], 'details': ['calib.hex  4 B · 1 rng', '(none)', '(none)']}
+E       assert ['PROJ', 'S19', 'MAC', 'A2L'] == ['PROJ', 'HEX', 'MAC', 'A2L']
+E         
+E         At index 1 diff: 'S19' != 'HEX'
+E         Use -v to get more diff
+
+tests/test_tui_b1_shell_tokens.py:1278: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_14_loaded_panel_rea0 workarea=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_14_loaded_panel_rea0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:1689 Loading file: path=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_14_loaded_panel_rea0/calib.hex suffix=.hex project=None
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=calib.hex suffix=.hex
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=hex path=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_14_loaded_panel_rea0/calib.hex addresses=4 range_count=1 range_bytes=4 errors=0
+INFO     s19tui:projects.py:388 Load phase boundary: parse_branch_done path=calib.hex branch=hex
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=calib.hex precomputed=False
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=calib.hex
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=calib.hex
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_14_loaded_panel_rea0/calib.hex file_type=hex elapsed_seconds=0.259 has_mac=False precomputed=False
+INFO     s19tui:file_load.py:1689 Loading file: path=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_14_loaded_panel_rea0/calib.s19 suffix=.s19 project=None
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=calib.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_14_loaded_panel_rea0/calib.s19 addresses=4 range_count=1 range_bytes=4 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=calib.s19 branch=s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=calib.s19 precomputed=False
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=calib.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=calib.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_14_loaded_panel_rea0/calib.s19 file_type=s19 elapsed_seconds=0.134 has_mac=False precomputed=False
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+___ test_r_tb1_15_loaded_panel_narrow_2x2_grid_keeps_all_four_slots_visible ____
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_15_loaded_panel_nar0')
+
+    def test_r_tb1_15_loaded_panel_narrow_2x2_grid_keeps_all_four_slots_visible(tmp_path: Path) -> None:
+        """R-TB1.15: At 80x24 (`#workspace_body.width-narrow`), `#loaded_slots` lays out as a 2-column
+        grid inside the 2-row height budget so all 4 slots (`PROJ`, `S19`/`HEX`, `MAC`, `A2L`) paint
+        simultaneously with positive pane height below, while 120x34 stays vertical."""
+        from tests.b97_probes import painted_rows
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                slots = app.query_one("#loaded_slots")
+                panes = app.query_one("#workspace_panes")
+                rows = list(app.query("#loaded_slots > Horizontal"))
+                painted = "\n".join(painted_rows(app, slots))
+                return {
+                    "narrow": app.query_one("#workspace_body").has_class("width-narrow"),
+                    "layout": slots.styles.layout.name if slots.styles.layout else "",
+                    "slots_reg": slots.region,
+                    "panes_reg": panes.region,
+                    "row_regs": [r.region for r in rows],
+                    "painted": painted,
+                }
+    
+        narrow = asyncio.run(_probe((80, 24)))
+        assert narrow["narrow"] is True
+>       assert narrow["layout"] == "grid", f"80x24 #loaded_slots layout={narrow['layout']!r} != 'grid'"
+E       AssertionError: 80x24 #loaded_slots layout='vertical' != 'grid'
+E       assert 'vertical' == 'grid'
+E         
+E         - grid
+E         + vertical
+
+tests/test_tui_b1_shell_tokens.py:1318: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_15_loaded_panel_nar0 workarea=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_15_loaded_panel_nar0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+__________ test_r_tb1_16_window_help_styled_key_badges_and_c17_safety __________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_16_window_help_styl0')
+
+    def test_r_tb1_16_window_help_styled_key_badges_and_c17_safety(tmp_path: Path) -> None:
+        """R-TB1.16: All 15 authored sections render inline backtick tokens as theme-aware styled Rich
+        badges with zero raw inline backticks, `markup=False`, verbatim `section_body_text()`, C-7
+        purity (zero raw hex/app/services imports), and C-17 safety against 7-bit/8-bit ANSI/OSC/ST/
+        CRLF/Rich-markup payloads."""
+        from textual.widgets import Static
+        from s19_app.tui import window_help as wh
+    
+>       assert hasattr(wh, "format_help_markdown_text"), "format_help_markdown_text missing"
+E       AssertionError: format_help_markdown_text missing
+E       assert False
+E        +  where False = hasattr(<module 's19_app.tui.window_help' from '<HOME>/Github/_parallel/s19-tui-b1/s19_app/tui/window_help.py'>, 'format_help_markdown_text')
+
+tests/test_tui_b1_shell_tokens.py:1347: AssertionError
+_____ test_r_tb1_17_window_help_compact_action_bar_and_f1_all_keys_toggle ______
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_17_window_help_comp0')
+
+    def test_r_tb1_17_window_help_compact_action_bar_and_f1_all_keys_toggle(tmp_path: Path) -> None:
+        """R-TB1.17: `WindowHelpScreen` renders compact 1-row `All keys  F1` and `Close  esc` buttons
+        (preserving `Close  esc` initial focus, 1-`tab` wrap to `#window_help_scroll`, and 0 OOB at
+        80x24 and 120x34), `F1` / button click dismisses into `HelpPanel`, `?` on a rail screen closes
+        `HelpPanel` cleanly (no keyboard dead-end), and `ReportViewerScreen` toggles cleanly too."""
+        from textual.widgets import Button
+        from tests.b97_probes import painted_rows
+        from s19_app.tui import window_help as wh
+    
+        assert len(S19TuiApp.BINDINGS) == 42
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                assert wh.open_window_help(app, "workspace")
+                await pilot.pause(0.1)
+                scr = app.screen
+                dlg = scr.query_one("#window_help_dialog")
+                btn_all = scr.query_one("#window_help_all_keys", Button)
+                btn_close = scr.query_one("#window_help_close", Button)
+                scroll = scr.query_one("#window_help_scroll")
+                init_focused = app.focused is btn_close
+                close_tokens = [t for t in " ".join(painted_rows(app, btn_close)).split() if t.isalnum()]
+                all_painted = " ".join(painted_rows(app, btn_all))
+                all_h = btn_all.region.height
+                close_h = btn_close.region.height
+                oob = [
+                    (w.id or type(w).__name__, w.region, dlg.region)
+                    for w in dlg.query("*")
+                    if w.display and w.region.width > 0 and (
+                        w.region.x < dlg.region.x
+                        or w.region.right > dlg.region.right
+                        or w.region.y < dlg.region.y
+                        or w.region.bottom > dlg.region.bottom
+                    )
+                ]
+    
+                # 1-tab from Close wraps directly to scroll (F-5 button order invariant)
+                await pilot.press("tab")
+                await pilot.pause(0.05)
+                tab_to_scroll = app.focused is scroll
+    
+                # F1 dismisses WindowHelpScreen and mounts HelpPanel on main screen
+                await pilot.press("f1")
+                await pilot.pause(0.15)
+                help_after_f1 = len(app.screen.query("HelpPanel"))
+                modal_after_f1 = isinstance(app.screen, wh.WindowHelpScreen)
+    
+                # Focus inside WindowSection -> `?` dismisses HelpPanel cleanly (F-2 no dead-end)
+                app.set_focus(app.query_one("#screen_workspace").query("Button").first())
+                await pilot.pause(0.05)
+                await pilot.press("question_mark")
+                await pilot.pause(0.1)
+                help_after_q = len(app.screen.query("HelpPanel"))
+                modal_after_q = isinstance(app.screen, wh.WindowHelpScreen)
+    
+                # Button click path: `?` opens WindowHelpScreen again, clicking #window_help_all_keys mounts HelpPanel
+                await pilot.press("question_mark")
+                await pilot.pause(0.1)
+                await pilot.click("#window_help_all_keys")
+                await pilot.pause(0.15)
+                help_after_click = len(app.screen.query("HelpPanel"))
+                app.action_hide_help_panel()
+                await pilot.pause(0.05)
+    
+                return {
+                    "init_focused": init_focused,
+                    "close_tokens": close_tokens,
+                    "all_painted": all_painted,
+                    "all_h": all_h,
+                    "close_h": close_h,
+                    "oob": oob,
+                    "tab_to_scroll": tab_to_scroll,
+                    "help_after_f1": help_after_f1,
+                    "modal_after_f1": modal_after_f1,
+                    "help_after_q": help_after_q,
+                    "modal_after_q": modal_after_q,
+                    "help_after_click": help_after_click,
+                }
+    
+        for sz in ((80, 24), (120, 34)):
+>           res = asyncio.run(_probe(sz))
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b1_shell_tokens.py:1511: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b1_shell_tokens.py:1448: in _probe
+    btn_all = scr.query_one("#window_help_all_keys", Button)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = WindowHelpScreen(), selector = '#window_help_all_keys'
+expect_type = <class 'textual.widgets._button.Button'>
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#window_help_all_keys' on WindowHelpScreen()
+
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_17_window_help_comp0 workarea=/tmp/pytest-of-<user>/pytest-4246/test_r_tb1_17_window_help_comp0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+=========================== short test summary info ============================
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_13_loaded_panel_synchronous_compose_and_zero_area_startup_guard
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_14_loaded_panel_real_hex_vs_s19_kind_label_and_structure
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_15_loaded_panel_narrow_2x2_grid_keeps_all_four_slots_visible
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_16_window_help_styled_key_badges_and_c17_safety
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_17_window_help_compact_action_bar_and_f1_all_keys_toggle
+5 failed, 12 deselected in 6.53s
+EXIT=1
