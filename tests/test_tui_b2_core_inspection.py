@@ -410,23 +410,22 @@ def test_r_tb2_5_live_tables_and_fixed_columns_wcag_aa(tmp_path: Path) -> None:
                 row = a2l_tbl.get_row(row_key)
                 if row and isinstance(row[0], Text):
                     a2l_cell_styles.append(str(row[0].style))
-            # Inspect rendered bg of fixed column 0 (row 1 = first data row, below header)
-            # Capture unfocused & focused fixed-column rendered bg hex
-            fixed_bgs: list[str] = []
+            # Capture unfocused & focused non-cursor (.datatable--fixed) AND cursor fixed-col bg hex
+            fixed_bgs: dict[str, str] = {}
             app.set_focus(None)
             await pilot.pause(0.05)
-            strip_unfoc = a2l_tbl.render_line(1)
-            for seg in strip_unfoc:
-                if seg.style and seg.style.bgcolor:
-                    fixed_bgs.append(seg.style.bgcolor.get_truecolor().hex)
-                    break
+            for label, line_idx in (("cursor_unfocused", 1), ("fixed_unfocused", 2)):
+                for seg in a2l_tbl.render_line(line_idx):
+                    if seg.style and seg.style.bgcolor:
+                        fixed_bgs[label] = seg.style.bgcolor.get_truecolor().hex
+                        break
             a2l_tbl.focus()
             await pilot.pause(0.05)
-            strip_foc = a2l_tbl.render_line(2)  # non-cursor data row while table focused
-            for seg in strip_foc:
-                if seg.style and seg.style.bgcolor:
-                    fixed_bgs.append(seg.style.bgcolor.get_truecolor().hex)
-                    break
+            for label, line_idx in (("cursor_focused", 1), ("fixed_focused", 2)):
+                for seg in a2l_tbl.render_line(line_idx):
+                    if seg.style and seg.style.bgcolor:
+                        fixed_bgs[label] = seg.style.bgcolor.get_truecolor().hex
+                        break
 
             return {
                 "mac_row_styles": mac_row_styles,
@@ -436,18 +435,21 @@ def test_r_tb2_5_live_tables_and_fixed_columns_wcag_aa(tmp_path: Path) -> None:
             }
 
     res = asyncio.run(_probe())
-    assert GREEN in res["mac_glyph_styles"] or "orange3" in res["mac_glyph_styles"], res
+    assert GREEN in res["mac_glyph_styles"], f"in-image MAC glyph must use GREEN {GREEN}: {res}"
+    assert "orange3" in res["mac_glyph_styles"], f"out-of-image MAC glyph must keep 'orange3': {res}"
     assert RED in res["mac_glyph_styles"], f"parse-error MAC glyph must use RED {RED}: {res}"
     assert RED in res["mac_row_styles"], f"parse-error MAC row must use RED {RED}: {res}"
     assert VALUE in res["mac_row_styles"], f"OUT_OF_IMAGE MAC row must use VALUE {VALUE}: {res}"
+    assert GREEN in res["a2l_cell_styles"], f"in-image A2L tag must use GREEN {GREEN}: {res}"
     assert RED in res["a2l_cell_styles"], f"duplicate A2L tag must use RED {RED}: {res}"
     assert VALUE in res["a2l_cell_styles"], f"out-of-image A2L tag must use VALUE {VALUE}: {res}"
-    assert res["fixed_bgs"], f"expected rendered fixed-column bg colors: {res}"
-    for bg in res["fixed_bgs"]:
-        assert bg.lower() != "#2c495e", f"fixed column fell back to Textual default #2c495e: {res}"
+    expected_states = {"cursor_unfocused", "fixed_unfocused", "cursor_focused", "fixed_focused"}
+    assert set(res["fixed_bgs"]) == expected_states, f"missing rendered fixed-column states: {res}"
+    for state, bg in res["fixed_bgs"].items():
+        assert bg.lower() != "#2c495e", f"{state} fell back to Textual default #2c495e: {res}"
         for sev, fg in _SEVERITY_TO_RICH_STYLE.items():
             ratio = _wcag_contrast_ratio(fg, bg)
-            assert ratio >= 4.5, f"Live fixed column {sev.name} ({fg}) on {bg} CR={ratio:.2f} < 4.5"
+            assert ratio >= 4.5, f"Live fixed column {state} {sev.name} ({fg}) on {bg} CR={ratio:.2f} < 4.5"
 
 
 # ---------------------------------------------------------------------------

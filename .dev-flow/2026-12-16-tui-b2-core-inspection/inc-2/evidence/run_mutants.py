@@ -1,4 +1,4 @@
-"""Mutant runner for TUI Design 0.8.0 Batch 2, increment 2 (E4-5; 4 negative controls)."""
+"""Mutant runner for TUI Design 0.8.0 Batch 2, increment 2 (E4-5; 5 negative controls)."""
 import os
 import shutil
 import subprocess
@@ -34,6 +34,12 @@ ANCHORS = [
         "tui/app/shared.py",
         '_MAC_GLYPH_UNCHECKED: tuple[str, str] = ("·", DGRAY)',
         '_MAC_GLYPH_UNCHECKED: tuple[str, str] = ("·", "grey50")',
+    ),
+    (
+        "R-TB2.5/4",
+        "tui/styles.tcss",
+        "DataTable > .datatable--fixed {\n    background: $odd-row;\n}",
+        "DataTable:focus > .datatable--fixed {\n    background: $odd-row;\n}",
     ),
     (
         "R-TB2.6",
