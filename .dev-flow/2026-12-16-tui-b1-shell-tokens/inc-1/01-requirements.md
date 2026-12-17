@@ -10,7 +10,7 @@
 
 | Id | Requirement | Pass threshold | Negative control |
 |---|---|---|---|
-| R-TB1.1 | When the TUI application initializes, the system shall register and activate the dark theme `calm-dark` before stylesheet parsing with all Calm Dark structural and semantic variables resolved. [US-TB1-1] | 10/10 theme variables resolved on startup | a mutant that omits theme registration or activation during initialization |
+| R-TB1.1 | When the TUI application initializes, the system shall register and activate the dark theme `calm-dark` before stylesheet parsing with all Calm Dark structural and semantic variables resolved. [US-TB1-1] | 18/18 theme variables resolved on startup | a mutant that omits theme registration or activation during initialization |
 | R-TB1.2 | The system shall declare every selector color value in the application stylesheet through named variables with zero raw hexadecimal color literals outside top-level variable declarations. [US-TB1-1] | 61/61 selector raw hexes tokenized | a mutant that reintroduces a raw hex literal inside a stylesheet selector rule |
 | R-TB1.3 | The system shall assign the CRC-family accent a luminance contrast ratio of at least 4.5:1 against all three Calm Dark surface steps with at least 20.0 degrees of hue separation from the waiting-human accent. [US-TB1-1] | 3/3 surfaces >= 4.5:1 | a mutant that reverts the CRC-family accent to the sub-AA hex value |
 | R-TB1.4 | The system shall assign secondary muted stylesheet text a luminance contrast ratio of at least 4.5:1 against all three Calm Dark surface steps. [US-TB1-1] | 3/3 surfaces >= 4.5:1 | a mutant that reverts muted stylesheet selectors to the sub-AA `#6b7280` literal |
@@ -22,8 +22,6 @@
 
 | Function | File | Requirements |
 |---|---|---|
-| `CALM_DARK_TOKENS` | `s19_app/tui/insight_style.py` | R-TB1.1, R-TB1.3, R-TB1.4 |
-| `CRC_FAMILY` | `s19_app/tui/insight_style.py` | R-TB1.3 |
-| `CALM_DARK_THEME` | `s19_app/tui/app/core.py` | R-TB1.1, R-TB1.5 |
+| `calm_dark_tokens` | `s19_app/tui/insight_style.py` | R-TB1.1, R-TB1.2, R-TB1.3, R-TB1.4, R-TB1.6 |
+| `build_calm_dark_theme` | `s19_app/tui/app/core.py` | R-TB1.1, R-TB1.5 |
 | `_init_app_theme` | `s19_app/tui/app/core.py` | R-TB1.1, R-TB1.7 |
-| `styles.tcss` token declarations and selector rules | `s19_app/tui/styles.tcss` | R-TB1.2, R-TB1.3, R-TB1.4, R-TB1.5, R-TB1.6, R-TB1.7 |
