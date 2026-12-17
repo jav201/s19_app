@@ -20,6 +20,8 @@
 | `adaptive_hex_bytes_per_row` | `s19_app/render/hexview.py` | R-TB2.2 |
 | `render_hex_view_text` | `s19_app/render/hexview.py` | R-TB2.1 |
 | `NavigationMixin._apply_width_regime` | `s19_app/tui/app/navigation.py` | R-TB2.3 |
+| `NavigationMixin.action_show_screen` | `s19_app/tui/app/navigation.py` | R-TB2.4 |
+| `NavigationMixin._refresh_mac_hex_for_viewport` | `s19_app/tui/app/navigation.py` | R-TB2.4 |
 | `NavigationMixin.on_resize` | `s19_app/tui/app/navigation.py` | R-TB2.3, R-TB2.4 |
 | `MacViewMixin.update_mac_hex_view` | `s19_app/tui/app/mac_view.py` | R-TB2.4 |
 | `mac_narrow_stack_css` | `s19_app/tui/styles.tcss` | R-TB2.3 |
