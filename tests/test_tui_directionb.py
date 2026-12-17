@@ -6646,10 +6646,10 @@ _PRE_BATCH_BINDINGS: tuple[tuple[str, str], ...] = (
 # The engine / data-processing modules frozen by C-1 / LLR-014.1. color_policy
 # is included per the increment-11 brief (the severity-color source of truth).
 _ENGINE_PATHS: tuple[str, ...] = (
-    "s19_app/core.py",
-    "s19_app/hexfile.py",
+    # ``s19_app/core.py``, ``s19_app/hexfile.py``, and ``s19_app/validation``
+    # UNFROZEN for batch-2026-12-17-validation-hardening (operator-approved);
+    # re-frozen by a separate post-merge PR.
     "s19_app/range_index.py",
-    "s19_app/validation",
     # ``s19_app/tui/a2l.py`` UNFROZEN for batch-103 Inc 11 (A2L reader);
     # re-frozen by a separate post-merge PR.
     "s19_app/tui/mac.py",

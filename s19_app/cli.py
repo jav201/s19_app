@@ -1,13 +1,35 @@
 import argparse
 import logging
+import os
 from pathlib import Path
-from .core import S19File
+import stat
+from typing import Union
+
 from rich.console import Console
+from rich.text import Text
+
+from .core import S19File, sanitize_diagnostic_text
+from .hexfile import IntelHexFile
 from .version import __version__
 
 
 console = Console()
 logger = logging.getLogger(__name__)
+
+#: Exit code returned by ``verify --strict`` when warnings exist with zero errors.
+STRICT_VERIFY_EXIT_CODE: int = 3
+
+#: Maximum findings printed per severity category in ``verify`` output.
+MAX_VERIFY_DISPLAY_ITEMS: int = 10
+
+#: Maximum bytes inspected when sniffing an unknown extension for ``verify``.
+_VERIFY_SNIFF_BYTES: int = 4096
+
+#: Explicit S-record extensions routed directly to ``S19File``.
+_S19_SUFFIXES: frozenset[str] = frozenset({".s19", ".s28", ".s37", ".srec", ".mot"})
+
+#: Explicit Intel HEX extensions routed directly to ``IntelHexFile``.
+_HEX_SUFFIXES: frozenset[str] = frozenset({".hex", ".ihex"})
 
 
 def _configure_logging() -> None:
@@ -19,6 +41,33 @@ def _add_file_argument(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """
+    Summary:
+        Construct the CLI argument parser for S19 and Intel HEX operations.
+
+    Args:
+        None
+
+    Returns:
+        argparse.ArgumentParser: Configured top-level parser with subcommands
+            including ``verify`` (with ``--strict`` flag for S19 and Intel HEX).
+
+    Data Flow:
+        - Register existing S19 inspection and patching subcommands unchanged.
+        - Configure ``verify`` to accept S19/Intel HEX firmware paths and
+          optional ``--strict`` warning-gating flag.
+
+    Dependencies:
+        Uses:
+            - ``_add_file_argument``
+        Used by:
+            - ``main``
+
+    Example:
+        >>> args = build_parser().parse_args(["verify", "fw.hex", "--strict"])
+        >>> (args.command, args.file, args.strict)
+        ('verify', 'fw.hex', True)
+    """
     parser = argparse.ArgumentParser(description="S19 Patcher and Viewer Tool")
     subparsers = parser.add_subparsers(dest="command")
 
@@ -41,9 +90,20 @@ def build_parser() -> argparse.ArgumentParser:
     # version
     subparsers.add_parser("version", help="Show tool version")
 
-    #verify
-    verify_parser = subparsers.add_parser("verify", help="Verify checksums of all records")
-    _add_file_argument(verify_parser)
+    # verify
+    verify_parser = subparsers.add_parser(
+        "verify", help="Verify an S19 or Intel HEX firmware file"
+    )
+    verify_parser.add_argument(
+        "file",
+        help="Path to firmware file (.s19, .s28, .s37, .srec, .mot, .hex, .ihex)",
+    )
+    verify_parser.add_argument(
+        "--strict",
+        action="store_true",
+        default=False,
+        help="Exit with code 3 when warnings are present with zero errors",
+    )
 
     #update-checksums (Not expected to be used but rather haveit as a safety net)
     update_checksums_parser = subparsers.add_parser("update-checksums", help="Force re-calculation of checksums for all records")
@@ -98,13 +158,250 @@ def _load_s19(path: str) -> S19File:
     return S19File(path)
 
 
+def _load_firmware_for_verify(file_path: str) -> Union[S19File, IntelHexFile]:
+    """
+    Summary:
+        Load a firmware image as ``S19File`` or ``IntelHexFile`` for CLI verify,
+        routing explicit extensions directly and sniffing unknown extensions safely.
+
+    Args:
+        file_path (str): Path to the candidate S19 or Intel HEX file.
+
+    Returns:
+        Union[S19File, IntelHexFile]: Loaded firmware object exposing
+            ``get_validation_findings()``.
+
+    Raises:
+        OSError: If the file cannot be opened, is not a regular file when
+            sniffing an unknown extension, or fails to read.
+
+    Data Flow:
+        - Check explicit ``_HEX_SUFFIXES`` and ``_S19_SUFFIXES`` first so corrupt
+          ``.s19`` files starting with ``:`` are never misrouted to Intel HEX.
+        - For unknown or missing extensions, open non-blocking, verify a regular
+          file via ``stat.S_ISREG``, read at most 4096 bytes, strip a leading
+          UTF-8 BOM, and inspect the first ASCII-trimmed non-empty line.
+        - Route to ``IntelHexFile`` if that line starts with ``b":"``, else
+          route to ``_load_s19``.
+
+    Dependencies:
+        Uses:
+            - ``_HEX_SUFFIXES``
+            - ``_S19_SUFFIXES``
+            - ``_VERIFY_SNIFF_BYTES``
+            - ``IntelHexFile``
+            - ``_load_s19``
+        Used by:
+            - ``dispatch``
+    """
+    suffix = Path(file_path).suffix.lower()
+    if suffix in _HEX_SUFFIXES:
+        return IntelHexFile(file_path)
+    if suffix in _S19_SUFFIXES:
+        return _load_s19(file_path)
+
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(file_path, flags)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise OSError(f"Not a regular file: {file_path}")
+        prefix = os.read(fd, _VERIFY_SNIFF_BYTES)
+    finally:
+        os.close(fd)
+
+    if prefix.startswith(b"\xef\xbb\xbf"):
+        prefix = prefix[3:]
+    for raw_line in prefix.splitlines():
+        stripped = raw_line.strip(b" \t\r\n")
+        if not stripped:
+            continue
+        if stripped.startswith(b":"):
+            return IntelHexFile(file_path)
+        break
+    return _load_s19(file_path)
+
+
+def _format_verify_finding_line(finding: dict) -> str:
+    """Format one validation finding into a sanitized ASD-STE100 single-line row."""
+    code = sanitize_diagnostic_text(str(finding.get("code", "UNKNOWN")))
+    message = sanitize_diagnostic_text(str(finding.get("message", "")))
+    line_number = finding.get("line_number")
+    address = finding.get("address")
+    parts = [f"[{code}]"]
+    if line_number is not None:
+        parts.append(f"line {line_number}")
+    if address is not None:
+        parts.append(f"0x{address:08X}")
+    prefix = " ".join(parts)
+    return f"  - {prefix}: {message}" if message else f"  - {prefix}"
+
+
+def _print_verify_section(
+    label: str,
+    plural_label: str,
+    items: list[dict],
+    *,
+    header_style: str,
+    item_style: str,
+) -> None:
+    """Render one capped verify severity section safely via ``rich.text.Text``."""
+    if not items:
+        return
+    console.print(Text(f"{label} ({len(items)}):", style=header_style))
+    for item in items[:MAX_VERIFY_DISPLAY_ITEMS]:
+        console.print(Text(_format_verify_finding_line(item), style=item_style))
+    omitted = len(items) - MAX_VERIFY_DISPLAY_ITEMS
+    if omitted > 0:
+        console.print(
+            Text(
+                f"  ... {omitted} more {plural_label} omitted",
+                style="yellow",
+            )
+        )
+
+
+def _run_verify_command(args: argparse.Namespace) -> int:
+    """
+    Summary:
+        Execute the CLI ``verify`` subcommand with unified 4-tier findings,
+        capped markup-safe output, and strict warning exit-code gating.
+
+    Args:
+        args (argparse.Namespace): Parsed arguments with ``file`` and optional
+            ``strict`` attributes.
+
+    Returns:
+        int: ``1`` on any error or file read failure, ``3``
+            (``STRICT_VERIFY_EXIT_CODE``) under ``--strict`` when warnings exist
+            with zero errors, or ``0`` otherwise.
+
+    Data Flow:
+        - Load the firmware image via ``_load_firmware_for_verify``, catching
+          ``OSError`` cleanly and printing a sanitized error summary.
+        - Retrieve unified findings from ``firmware.get_validation_findings()``
+          and partition into ERROR, WARNING, and INFO lists without duplication.
+        - Render each non-empty category capped at ``MAX_VERIFY_DISPLAY_ITEMS``
+          using ``rich.text.Text`` and print exact uncapped summary totals.
+
+    Dependencies:
+        Uses:
+            - ``_load_firmware_for_verify``
+            - ``_print_verify_section``
+            - ``sanitize_diagnostic_text``
+            - ``STRICT_VERIFY_EXIT_CODE``
+        Used by:
+            - ``dispatch``
+    """
+    try:
+        firmware = _load_firmware_for_verify(args.file)
+    except OSError as exc:
+        safe_path = sanitize_diagnostic_text(str(args.file))
+        safe_err = sanitize_diagnostic_text(str(exc))
+        console.print(
+            Text(
+                f"ERROR: Could not read file '{safe_path}': {safe_err}",
+                style="red",
+            )
+        )
+        console.print(Text("Summary: 1 ERROR, 0 WARNING, 0 INFO", style="bold red"))
+        return 1
+
+    findings = firmware.get_validation_findings()
+    error_findings = [f for f in findings if f.get("severity") == "error"]
+    warning_findings = [f for f in findings if f.get("severity") == "warning"]
+    info_findings = [f for f in findings if f.get("severity") == "info"]
+
+    _print_verify_section(
+        "ERROR",
+        "errors",
+        error_findings,
+        header_style="bold red",
+        item_style="red",
+    )
+    _print_verify_section(
+        "WARNING",
+        "warnings",
+        warning_findings,
+        header_style="bold yellow",
+        item_style="yellow",
+    )
+    _print_verify_section(
+        "INFO",
+        "info notices",
+        info_findings,
+        header_style="bold cyan",
+        item_style="cyan",
+    )
+
+    if not error_findings and not warning_findings and not info_findings:
+        console.print(
+            Text(
+                "Validation passed: no errors, warnings, or info notices found.",
+                style="green",
+            )
+        )
+
+    strict = bool(getattr(args, "strict", False))
+    if error_findings:
+        summary_style = "bold red"
+        exit_code = 1
+    elif strict and warning_findings:
+        summary_style = "bold yellow"
+        exit_code = STRICT_VERIFY_EXIT_CODE
+    else:
+        summary_style = "bold green" if not warning_findings else "bold yellow"
+        exit_code = 0
+
+    console.print(
+        Text(
+            f"Summary: {len(error_findings)} ERROR, "
+            f"{len(warning_findings)} WARNING, "
+            f"{len(info_findings)} INFO",
+            style=summary_style,
+        )
+    )
+    return exit_code
+
+
 def dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    """
+    Summary:
+        Dispatch parsed CLI arguments to the corresponding subcommand handler.
+
+    Args:
+        args (argparse.Namespace): Parsed CLI namespace containing ``command``
+            and command-specific arguments.
+        parser (argparse.ArgumentParser): Top-level parser used to print help
+            when no command is selected.
+
+    Returns:
+        int: Process exit code (``0`` on success, ``1`` on error/read failure,
+            ``3`` on ``verify --strict`` warning-only failure).
+
+    Data Flow:
+        - Handle ``version``, missing command, and ``verify`` before loading an
+          S19 file eagerly so ``verify`` supports Intel HEX and handles ``OSError``.
+        - Delegate ``verify`` to ``_run_verify_command``.
+        - Preserve existing S19 inspection, dump, patch, checksum-update, and
+          save subcommands unchanged.
+
+    Dependencies:
+        Uses:
+            - ``_run_verify_command``
+            - ``_load_s19``
+            - ``_write_s19``
+        Used by:
+            - ``main``
+    """
     if args.command == "version":
         console.print(f"[bold cyan]S19Tool version:[/bold cyan] {__version__}")
         return 0
     if not args.command:
         parser.print_help()
         return 0
+    if args.command == "verify":
+        return _run_verify_command(args)
 
     s19 = _load_s19(args.file)
 
@@ -146,40 +443,6 @@ def dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     elif args.command == "save":
         _write_s19(args.output, s19)
         console.print(f"[bold green]Saved modified file to:[/bold green] {args.output}")
-
-    elif args.command == "verify":
-        failed = []
-        for i, record in enumerate(s19.records):
-            if not record._validate():
-                failed.append((i, record))
-        overlaps = s19.get_overlap_addresses()
-        out_of_order = s19.get_out_of_order_records()
-        if failed:
-            console.print(f"[red]❌ {len(failed)} record(s) have invalid checksums:[/red]")
-            for i, record in failed:
-                console.print(f"  [yellow]Line {i + 1}[/yellow] at 0x{record.address:08X} — Type: {record.type}")
-                for err in record.validation_errors:
-                    console.print(f"    [red]- {err}[/red]")
-        else:
-            console.print("[green]All record checksums are valid.[/green]")
-        if overlaps:
-            console.print(f"[red]Overlap addresses detected:[/red] {len(overlaps)}")
-            for address in overlaps[:10]:
-                console.print(f"  [red]- 0x{address:08X}[/red]")
-            if len(overlaps) > 10:
-                console.print(f"  [yellow]... {len(overlaps) - 10} more[/yellow]")
-        if out_of_order:
-            console.print(f"[yellow]Out-of-order records detected:[/yellow] {len(out_of_order)}")
-            for item in out_of_order[:10]:
-                console.print(
-                    "  [yellow]- "
-                    f"Line {item['line_number']} at 0x{item['address']:08X} follows 0x{item['prev_address']:08X}"
-                    "[/yellow]"
-                )
-            if len(out_of_order) > 10:
-                console.print(f"  [yellow]... {len(out_of_order) - 10} more[/yellow]")
-        if not failed and not overlaps and not out_of_order:
-            console.print("[green]Validation summary: no checksum, overlap, or ordering issues found.[/green]")
 
     elif args.command == "update-checksums":
         for record in s19.records:
