@@ -5760,3 +5760,9 @@ BenchPasteModal {
     height: 1fr;
     padding: 0 1;
 }
+
+/* B2-Inc 2 (R-TB2.5): Keep DataTable fixed columns on dark Calm Dark surface
+   so ERROR/WARNING/NEUTRAL cells clear WCAG AA >= 4.5:1. */
+DataTable > .datatable--fixed {
+    background: $odd-row;
+}

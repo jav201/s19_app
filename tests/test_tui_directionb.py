@@ -7738,10 +7738,14 @@ def test_at_038c_a2l_error_row_keeps_severity_style(tmp_path: Path) -> None:
                 "styles": [str(c.style) for c in cells],
             }
 
+    from s19_app.tui.app import _severity_style
+    from s19_app.validation import ValidationSeverity
+
     r = asyncio.run(_drive())
+    expected_error_style = _severity_style(ValidationSeverity.ERROR)
     assert r["all_text"], "every A2L cell must stay a rich.text.Text instance"
-    assert all("red" in style for style in r["styles"]), (
-        "the ERROR-severity CAL_BLOCK_A row must keep its red severity style; "
+    assert all(style == expected_error_style for style in r["styles"]), (
+        f"the ERROR-severity CAL_BLOCK_A row must keep its error severity style {expected_error_style!r}; "
         f"got {r['styles']!r}"
     )
 

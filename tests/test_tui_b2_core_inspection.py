@@ -2,6 +2,8 @@
 
 Covers requirements R-TB2.1 .. R-TB2.* across:
   - Inc 1: MAC View 80x24 rescue, adaptive 8/16-byte hex renderer & resize/switch refresh
+  - Inc 2: Calm Dark WCAG AA severity/MAC glyph tokens, DataTable fixed-column surface,
+           and honest floor=True MAC coverage strip
 """
 from __future__ import annotations
 
@@ -251,3 +253,293 @@ def test_r_tb2_4_mac_hex_view_zero_wrap_across_viewports_and_screen_switch(tmp_p
         assert snap["max_w"] <= snap["interior_w"], f"{lbl} wrapped: {snap}"
         assert snap["first_addr"] == expected_first, f"{lbl} lost window: {snap}"
         assert snap["marked"] and "0x00000020" in snap["marked"][0], f"{lbl} lost marker: {snap}"
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.5 — Calm Dark WCAG AA severity tokens, MAC glyphs & fixed table cols
+# ---------------------------------------------------------------------------
+
+
+def _wcag_contrast_ratio(fg_spec: str, bg_spec: str) -> float:
+    """Compute WCAG 2.1 contrast ratio between two Rich/CSS color specs."""
+    from rich.color import Color
+
+    def _rel_lum(rgb: tuple[int, int, int]) -> float:
+        def _chan(c: int) -> float:
+            s = c / 255.0
+            return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+
+        return 0.2126 * _chan(rgb[0]) + 0.7152 * _chan(rgb[1]) + 0.0722 * _chan(rgb[2])
+
+    c1 = Color.parse(fg_spec).get_truecolor()
+    c2 = Color.parse(bg_spec).get_truecolor()
+    l1, l2 = _rel_lum((c1.red, c1.green, c1.blue)), _rel_lum((c2.red, c2.green, c2.blue))
+    return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+
+
+def test_r_tb2_5_severity_and_mac_glyph_wcag_aa_contrast() -> None:
+    """R-TB2.5: All 5 validation severities and all 4 MAC status glyphs map to Calm Dark
+    tokens achieving >= 4.5:1 WCAG AA contrast across all 4 dark workbench surfaces,
+    while preserving orange3 warning continuity and legend-matching white INFO."""
+    from s19_app.tui.app.mac_view import _mac_status_glyph
+    from s19_app.tui.app.shared import (
+        _MAC_GLYPH_IN_IMAGE,
+        _MAC_GLYPH_OUT_OF_IMAGE,
+        _MAC_GLYPH_PARSE_ERROR,
+        _MAC_GLYPH_UNCHECKED,
+        _SEVERITY_TO_RICH_STYLE,
+        _severity_style,
+    )
+    from s19_app.tui.insight_style import DGRAY, GREEN, RED, VALUE
+    from s19_app.validation import ValidationSeverity
+
+    # Exact Calm Dark token mapping + orange3 / white legend continuity
+    assert _SEVERITY_TO_RICH_STYLE[ValidationSeverity.OK] == GREEN
+    assert _SEVERITY_TO_RICH_STYLE[ValidationSeverity.ERROR] == RED
+    assert _SEVERITY_TO_RICH_STYLE[ValidationSeverity.WARNING] == "orange3"
+    assert _SEVERITY_TO_RICH_STYLE[ValidationSeverity.INFO] == VALUE
+    assert _SEVERITY_TO_RICH_STYLE[ValidationSeverity.NEUTRAL] == DGRAY
+    assert _severity_style(ValidationSeverity.ERROR) == RED
+    assert _severity_style(None) == ""  # type: ignore[arg-type]
+    assert _severity_style("unknown") == ""  # type: ignore[arg-type]
+
+    assert _MAC_GLYPH_PARSE_ERROR == ("✗", RED)
+    assert _MAC_GLYPH_OUT_OF_IMAGE == ("!", "orange3")
+    assert _MAC_GLYPH_IN_IMAGE == ("✓", GREEN)
+    assert _MAC_GLYPH_UNCHECKED == ("·", DGRAY)
+    assert _mac_status_glyph("ERR_PARSE", "no") == ("✗", RED)
+    assert _mac_status_glyph("OK", "no") == ("!", "orange3")
+    assert _mac_status_glyph("OK", "yes") == ("✓", GREEN)
+    assert _mac_status_glyph("OK", "n/a") == ("·", DGRAY)
+
+    calm_dark_surfaces = ("#0a0e1b", "#0f1525", "#131a2c", "#1b233a")
+    styles_to_check = {
+        "OK": _severity_style(ValidationSeverity.OK),
+        "ERROR": _severity_style(ValidationSeverity.ERROR),
+        "WARNING": _severity_style(ValidationSeverity.WARNING),
+        "INFO": _severity_style(ValidationSeverity.INFO),
+        "NEUTRAL": _severity_style(ValidationSeverity.NEUTRAL),
+        "MAC_PARSE_ERROR": _MAC_GLYPH_PARSE_ERROR[1],
+        "MAC_OUT_OF_IMAGE": _MAC_GLYPH_OUT_OF_IMAGE[1],
+        "MAC_IN_IMAGE": _MAC_GLYPH_IN_IMAGE[1],
+        "MAC_UNCHECKED": _MAC_GLYPH_UNCHECKED[1],
+    }
+    for name, fg in styles_to_check.items():
+        for bg in calm_dark_surfaces:
+            ratio = _wcag_contrast_ratio(fg, bg)
+            assert ratio >= 4.5, f"{name} ({fg}) on {bg} failed WCAG AA: {ratio:.2f}:1"
+
+
+def test_r_tb2_5_live_tables_and_fixed_columns_wcag_aa(tmp_path: Path) -> None:
+    """R-TB2.5: Live #mac_records_list and #a2l_tags_list (including fixed_columns=2)
+    propagate Calm Dark severity tokens and render fixed columns on dark surface
+    backgrounds so every severity clears WCAG AA >= 4.5:1 on live cells."""
+    from rich.text import Text
+    from textual.widgets import DataTable
+
+    from s19_app.tui.app.shared import _SEVERITY_TO_RICH_STYLE
+    from s19_app.tui.insight_style import GREEN, RED, VALUE
+    from s19_app.validation import ValidationSeverity
+
+    s19_path = tmp_path / "demo.s19"
+    s19_path.write_text(
+        "S1130000000102030405060708090A0B0C0D0E0F74\n"
+        "S9030000FC\n",
+        encoding="utf-8",
+    )
+    mac_path = tmp_path / "demo.mac"
+    mac_path.write_text(
+        "IN_IMG = 0x0000\nOUT_IMG = 0x9999\nBAD_LINE_NO_EQUALS\n",
+        encoding="utf-8",
+    )
+    a2l_path = tmp_path / "demo.a2l"
+    a2l_path.write_text(
+        "/begin PROJECT Demo\n"
+        "  /begin MODULE Engine\n"
+        "    /begin CHARACTERISTIC CAL_OK\n"
+        "      ECU_ADDRESS 0x0000\n"
+        "      LENGTH 2\n"
+        "    /end CHARACTERISTIC\n"
+        "    /begin CHARACTERISTIC CAL_OUT\n"
+        "      ECU_ADDRESS 0x9999\n"
+        "      LENGTH 2\n"
+        "    /end CHARACTERISTIC\n"
+        "    /begin CHARACTERISTIC CAL_DUP\n"
+        "      ECU_ADDRESS 0x0004\n"
+        "      LENGTH 2\n"
+        "    /end CHARACTERISTIC\n"
+        "    /begin CHARACTERISTIC cal_dup\n"
+        "      ECU_ADDRESS 0x0008\n"
+        "      LENGTH 2\n"
+        "    /end CHARACTERISTIC\n"
+        "  /end MODULE\n"
+        "/end PROJECT\n",
+        encoding="utf-8",
+    )
+
+    async def _probe() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        app.current_a2l_path = a2l_path
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app.load_selected_file(s19_path)
+            await pilot.pause(0.2)
+            app.load_selected_file(mac_path)
+            await pilot.pause(0.25)
+
+            # 1) Live MAC table propagation
+            app.action_show_screen("mac")
+            await pilot.pause(0.2)
+            mac_tbl = app.query_one("#mac_records_list", DataTable)
+            mac_row_styles: list[str] = []
+            mac_glyph_styles: list[str] = []
+            for row_key in mac_tbl.rows:
+                row = mac_tbl.get_row(row_key)
+                if isinstance(row[0], Text) and row[0].spans:
+                    mac_glyph_styles.append(str(row[0].spans[0].style))
+                if len(row) > 4 and isinstance(row[4], Text):
+                    mac_row_styles.append(str(row[4].style))
+
+            # 2) Live A2L table fixed_columns=2 surface + severity propagation
+            app.action_show_screen("a2l")
+            await pilot.pause(0.2)
+            a2l_tbl = app.query_one("#a2l_tags_list", DataTable)
+            assert a2l_tbl.row_count >= 4, f"expected >= 4 A2L rows, got {a2l_tbl.row_count}"
+            a2l_cell_styles: list[str] = []
+            for row_key in a2l_tbl.rows:
+                row = a2l_tbl.get_row(row_key)
+                if row and isinstance(row[0], Text):
+                    a2l_cell_styles.append(str(row[0].style))
+            # Inspect rendered bg of fixed column 0 (row 1 = first data row, below header)
+            # Capture unfocused & focused fixed-column rendered bg hex
+            fixed_bgs: list[str] = []
+            app.set_focus(None)
+            await pilot.pause(0.05)
+            strip_unfoc = a2l_tbl.render_line(1)
+            for seg in strip_unfoc:
+                if seg.style and seg.style.bgcolor:
+                    fixed_bgs.append(seg.style.bgcolor.get_truecolor().hex)
+                    break
+            a2l_tbl.focus()
+            await pilot.pause(0.05)
+            strip_foc = a2l_tbl.render_line(2)  # non-cursor data row while table focused
+            for seg in strip_foc:
+                if seg.style and seg.style.bgcolor:
+                    fixed_bgs.append(seg.style.bgcolor.get_truecolor().hex)
+                    break
+
+            return {
+                "mac_row_styles": mac_row_styles,
+                "mac_glyph_styles": mac_glyph_styles,
+                "a2l_cell_styles": a2l_cell_styles,
+                "fixed_bgs": fixed_bgs,
+            }
+
+    res = asyncio.run(_probe())
+    assert GREEN in res["mac_glyph_styles"] or "orange3" in res["mac_glyph_styles"], res
+    assert RED in res["mac_glyph_styles"], f"parse-error MAC glyph must use RED {RED}: {res}"
+    assert RED in res["mac_row_styles"], f"parse-error MAC row must use RED {RED}: {res}"
+    assert VALUE in res["mac_row_styles"], f"OUT_OF_IMAGE MAC row must use VALUE {VALUE}: {res}"
+    assert RED in res["a2l_cell_styles"], f"duplicate A2L tag must use RED {RED}: {res}"
+    assert VALUE in res["a2l_cell_styles"], f"out-of-image A2L tag must use VALUE {VALUE}: {res}"
+    assert res["fixed_bgs"], f"expected rendered fixed-column bg colors: {res}"
+    for bg in res["fixed_bgs"]:
+        assert bg.lower() != "#2c495e", f"fixed column fell back to Textual default #2c495e: {res}"
+        for sev, fg in _SEVERITY_TO_RICH_STYLE.items():
+            ratio = _wcag_contrast_ratio(fg, bg)
+            assert ratio >= 4.5, f"Live fixed column {sev.name} ({fg}) on {bg} CR={ratio:.2f} < 4.5"
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.6 — Honest floor=True MAC coverage strip microbar
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_6_mac_coverage_strip_honest_nonzero_floor(tmp_path: Path) -> None:
+    """R-TB2.6: `build_mac_coverage_strip` paints >= 1 filled GREEN microbar cell for tiny
+    non-zero coverage (`1 of 100`), keeps zero coverage strictly empty (`0 of 0`, `0 of 100`,
+    `None`, `mac_total == 0`), clamps over-100%, respects `bar_width=0`, and renders live."""
+    from rich.text import Text
+    from textual.widgets import Static
+
+    from s19_app.render.format import GREEN, MICROBAR_EMPTY, MICROBAR_FILLED
+    from s19_app.tui.services.validation_service import build_mac_coverage_strip
+    from s19_app.validation.model import CoverageMetrics
+
+    # 1) None -> 0 of 0 empty
+    s_none = build_mac_coverage_strip(None)
+    assert isinstance(s_none, Text)
+    assert f"0 of 0 {MICROBAR_EMPTY * 5}" in s_none.plain
+
+    # 2) 0 of 0 -> empty
+    s_zero = build_mac_coverage_strip(CoverageMetrics(mac_total=0, mac_in_s19=0))
+    assert f"0 of 0 {MICROBAR_EMPTY * 5}" in s_zero.plain
+
+    # 3) 0 of 100 -> strictly empty (no false floor on zero)
+    s_zero_of_100 = build_mac_coverage_strip(CoverageMetrics(mac_total=100, mac_in_s19=0))
+    assert f"0 of 100 {MICROBAR_EMPTY * 5}" in s_zero_of_100.plain
+
+    # 4) 1 of 100 (1%, < half cell) -> >= 1 filled cell in GREEN!
+    s_one_of_100 = build_mac_coverage_strip(CoverageMetrics(mac_total=100, mac_in_s19=1))
+    assert f"1 of 100 {MICROBAR_FILLED}{MICROBAR_EMPTY * 4}" in s_one_of_100.plain, s_one_of_100.plain
+    filled_spans = [
+        sp for sp in s_one_of_100.spans
+        if MICROBAR_FILLED in s_one_of_100.plain[sp.start:sp.end]
+    ]
+    assert filled_spans and str(filled_spans[0].style) == GREEN, s_one_of_100.spans
+
+    # 5) 1 of 2 (50%) -> 2 filled cells (banker's rounding 2.5 -> 2)
+    s_half = build_mac_coverage_strip(
+        CoverageMetrics(mac_total=2, mac_in_s19=1, a2l_mac_address_matches=3)
+    )
+    assert f"1 of 2 {MICROBAR_FILLED * 2}{MICROBAR_EMPTY * 3}" in s_half.plain
+    assert "3 matches" in s_half.plain
+
+    # 6) 100 of 100 -> 5 filled cells
+    s_full = build_mac_coverage_strip(CoverageMetrics(mac_total=100, mac_in_s19=100))
+    assert f"100 of 100 {MICROBAR_FILLED * 5}" in s_full.plain
+
+    # 7) bar_width=0 -> zero bar glyphs even when non-zero
+    s_w0 = build_mac_coverage_strip(CoverageMetrics(mac_total=100, mac_in_s19=1), bar_width=0)
+    assert MICROBAR_FILLED not in s_w0.plain and MICROBAR_EMPTY not in s_w0.plain
+
+    # 8) Over-100% clamps to bar_width; mac_total == 0 with mac_in_s19 > 0 stays empty
+    s_over = build_mac_coverage_strip(CoverageMetrics(mac_total=10, mac_in_s19=15))
+    assert f"15 of 10 {MICROBAR_FILLED * 5}" in s_over.plain
+    assert s_over.plain.count(MICROBAR_FILLED) == 5
+    s_div0 = build_mac_coverage_strip(CoverageMetrics(mac_total=0, mac_in_s19=5))
+    assert f"5 of 0 {MICROBAR_EMPTY * 5}" in s_div0.plain
+
+    # Live Pilot #mac_coverage_strip with 1 of 100 in-image MAC records
+    s19_path = tmp_path / "tiny.s19"
+    s19_path.write_text(
+        "S1130000000102030405060708090A0B0C0D0E0F74\n"
+        "S9030000FC\n",
+        encoding="utf-8",
+    )
+    mac_lines = ["SIG_IN = 0x0000"] + [f"SIG_OUT_{i:02d} = 0x{0x9000 + i:04X}" for i in range(99)]
+    mac_path = tmp_path / "hundred.mac"
+    mac_path.write_text("\n".join(mac_lines) + "\n", encoding="utf-8")
+
+    async def _probe_live() -> tuple[str, list[str]]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app.load_selected_file(s19_path)
+            app.load_selected_file(mac_path)
+            await pilot.pause(0.25)
+            app.action_show_screen("mac")
+            await pilot.pause(0.15)
+            strip = app.query_one("#mac_coverage_strip", Static)
+            rendered = strip.content
+            assert isinstance(rendered, Text)
+            filled_st = [
+                str(sp.style)
+                for sp in rendered.spans
+                if MICROBAR_FILLED in rendered.plain[sp.start:sp.end]
+            ]
+            return rendered.plain, filled_st
+
+    plain, filled_st = asyncio.run(_probe_live())
+    assert f"1 of 100 {MICROBAR_FILLED}{MICROBAR_EMPTY * 4}" in plain, plain
+    assert GREEN in filled_st, filled_st
