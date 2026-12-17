@@ -201,15 +201,29 @@ def fmt(values) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _stride_expected(app, view, expected_16: list) -> list:
+    """Adapt 16-byte expected row bases for non-wrapping 8-byte MAC rows (R-TB2.4)."""
+    if view != MAC or getattr(app, "_mac_hex_target_stride", lambda: 16)() != 8:
+        return expected_16
+    mem = getattr(getattr(app, "current_file", None), "mem_map", {}) or {}
+    out: list = []
+    for idx, base in enumerate(expected_16):
+        out.append(base)
+        if idx < len(expected_16) - 1 and any((base + 8 + off) in mem for off in range(8)):
+            out.append(base + 8)
+    return out
+
+
 async def wait_rows(pilot, app, view, expected: list, what: str, *, timeout: float = FIX_WAIT) -> None:
     """Wait until the first ``len(expected)`` painted rows of ``view`` have
     exactly these addresses; the failure shows what was painted."""
     _key, hex_id, _scroll, _goto, _search, _field = view
-    count = len(expected)
+    want = _stride_expected(app, view, expected)
+    count = len(want)
     await wait_until(
         pilot,
-        lambda: addrs(app, hex_id, count) == expected,
-        lambda: f"{what}: first rows {fmt(addrs(app, hex_id, count))}, expected {fmt(expected)}",
+        lambda: addrs(app, hex_id, count) == want,
+        lambda: f"{what}: first rows {fmt(addrs(app, hex_id, count))}, expected {fmt(want)}",
         timeout=timeout,
     )
 
@@ -784,8 +798,10 @@ async def _goto_inside_row(pilot, app, log, case08, view_name) -> None:
     view = await start(pilot, app, case08, view_name)
     _key, hex_id, _scroll, _goto, _search, _field = view
     await goto(pilot, app, log, view, "0x00000965", hit(0x965))
+    want = _stride_expected(app, view, [0x950, 0x960])
     await wait_rows(pilot, app, view, [0x950, 0x960], f"{view_name} go-to 0x00000965")
-    assert hex_rows(app, hex_id)[1].startswith("> "), hex_rows(app, hex_id)[1]
+    target_idx = want.index(0x960)
+    assert hex_rows(app, hex_id)[target_idx].startswith("> "), hex_rows(app, hex_id)[target_idx]
 
 
 def test_r_tui_040_4_1_main_goto_target_row_second_and_marked(tmp_path, case08):

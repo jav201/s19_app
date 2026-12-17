@@ -321,7 +321,9 @@ from tools.id_registry import (
 # 439 -> 440, measured with scanned_test_files().
 # batch-2026-12-15-folio-s19-plugin inc-3: +1 (tests/test_folio_plugin_screen.py);
 # 440 -> 441, measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 442
+# batch-2026-12-16-tui-b2-core-inspection inc-1: +1 (tests/test_tui_b2_core_inspection.py);
+# 442 -> 443, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 443
 
 """Test modules scanned, including this one.
 

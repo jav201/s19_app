@@ -53,6 +53,7 @@ MEASURED_CONSUMERS = {
     "s19_app.tui.app.deps",
     "s19_app.tui.app.file_load",
     "s19_app.tui.app.hex_view",
+    "s19_app.tui.app.mac_view",
     "s19_app.tui.screens",
     "s19_app.tui.screens_directionb.ab_diff",
     "s19_app.tui.services.load_service",
