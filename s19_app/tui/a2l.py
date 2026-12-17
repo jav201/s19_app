@@ -58,6 +58,160 @@ _DATATYPE_ALIGNMENT_DIRECTIVE: dict[str, str] = {
 # skipped by the span walk (it induces padding, it is not a summable component).
 _ALIGNMENT_DIRECTIVES = frozenset(_DATATYPE_ALIGNMENT_DIRECTIVE.values())
 
+# Maximum addressable span (2**64) and alignment cap for ASAM MCD-2 MC v1.7 sizing.
+_MAX_ASAM_SPAN = 1 << 64
+_MAX_ALIGNMENT_VALUE = 65536
+_MAX_UNRESOLVED_INCLUDES = 1000
+_MAX_BIT_OPS = 32
+
+# Separate RESERVED datasize tables keeping DATATYPE_SIZES / _DATATYPE_ALIGNMENT_DIRECTIVE
+# exact key-set parity (TC-143).
+_RESERVED_DATASIZE_SIZES: dict[str, int] = {
+    **DATATYPE_SIZES,
+    "LONGLONG": 8,
+    "INT64": 8,
+    "UINT64": 8,
+}
+_RESERVED_ALIGNMENT_DIRECTIVE: dict[str, str] = {
+    **_DATATYPE_ALIGNMENT_DIRECTIVE,
+    "LONGLONG": "ALIGNMENT_INT64",
+    "INT64": "ALIGNMENT_INT64",
+    "UINT64": "ALIGNMENT_INT64",
+}
+
+_PTR_ADDR_TYPE_BYTES: dict[str, int] = {
+    "PBYTE": 1,
+    "PWORD": 2,
+    "PLONG": 4,
+    "PLONGLONG": 8,
+}
+_PTR_ADDR_TYPE_ALIGNMENT: dict[str, str] = {
+    "PBYTE": "ALIGNMENT_BYTE",
+    "PWORD": "ALIGNMENT_WORD",
+    "PLONG": "ALIGNMENT_LONG",
+    "PLONGLONG": "ALIGNMENT_INT64",
+}
+_VALID_ADDR_TYPES = frozenset({"DIRECT", "PBYTE", "PWORD", "PLONG", "PLONGLONG"})
+
+_CANONICAL_ASAM_BYTE_ORDER: dict[str, str] = {
+    "big": "MSB_FIRST",
+    "little": "MSB_LAST",
+    "msb_first_msw_last": "MSB_FIRST_MSW_LAST",
+    "msb_last_msw_first": "MSB_LAST_MSW_FIRST",
+}
+
+_AXIS_SUFFIXES: tuple[str, ...] = ("X", "Y", "Z", "4", "5")
+_ASAM_CHAR_KINDS = frozenset(
+    {"VALUE", "VAL_BLK", "CURVE", "MAP", "CUBOID", "CUBE_4", "CUBE_5", "ASCII"}
+)
+
+_RL_SCALAR_HEADER_KEYWORDS = frozenset(
+    {
+        "IDENTIFICATION",
+        "NO_AXIS_PTS_X",
+        "NO_AXIS_PTS_Y",
+        "NO_AXIS_PTS_Z",
+        "NO_AXIS_PTS_4",
+        "NO_AXIS_PTS_5",
+        "NO_RESCALE_X",
+        "NO_RESCALE_Y",
+        "NO_RESCALE_Z",
+        "NO_RESCALE_4",
+        "NO_RESCALE_5",
+        "SRC_ADDR_X",
+        "SRC_ADDR_Y",
+        "SRC_ADDR_Z",
+        "SRC_ADDR_4",
+        "SRC_ADDR_5",
+        "OFFSET_X",
+        "OFFSET_Y",
+        "OFFSET_Z",
+        "OFFSET_4",
+        "OFFSET_5",
+        "SHIFT_OP_X",
+        "SHIFT_OP_Y",
+        "SHIFT_OP_Z",
+        "SHIFT_OP_4",
+        "SHIFT_OP_5",
+        "DIST_OP_X",
+        "DIST_OP_Y",
+        "DIST_OP_Z",
+        "DIST_OP_4",
+        "DIST_OP_5",
+        "RIP_ADDR_W",
+        "RIP_ADDR_X",
+        "RIP_ADDR_Y",
+        "RIP_ADDR_Z",
+        "RIP_ADDR_4",
+        "RIP_ADDR_5",
+    }
+)
+_RL_AXIS_PTS_KEYWORDS = frozenset(
+    {"AXIS_PTS_X", "AXIS_PTS_Y", "AXIS_PTS_Z", "AXIS_PTS_4", "AXIS_PTS_5"}
+)
+_RL_AXIS_RESCALE_KEYWORDS = frozenset(
+    {
+        "AXIS_RESCALE_X",
+        "AXIS_RESCALE_Y",
+        "AXIS_RESCALE_Z",
+        "AXIS_RESCALE_4",
+        "AXIS_RESCALE_5",
+    }
+)
+_RL_FIX_NO_AXIS_PTS_KEYWORDS = frozenset(
+    {
+        "FIX_NO_AXIS_PTS_X",
+        "FIX_NO_AXIS_PTS_Y",
+        "FIX_NO_AXIS_PTS_Z",
+        "FIX_NO_AXIS_PTS_4",
+        "FIX_NO_AXIS_PTS_5",
+    }
+)
+_RL_ZERO_BYTE_FLAGS = frozenset(
+    {"STATIC_RECORD_LAYOUT", "STATIC_ADDRESS_OFFSETS", "DIRECT"}
+)
+_RL_KNOWN_KEYWORDS = (
+    frozenset({"FNC_VALUES", "RESERVED", "BYTE_ORDER"})
+    | _ALIGNMENT_DIRECTIVES
+    | _RL_SCALAR_HEADER_KEYWORDS
+    | _RL_AXIS_PTS_KEYWORDS
+    | _RL_AXIS_RESCALE_KEYWORDS
+    | _RL_FIX_NO_AXIS_PTS_KEYWORDS
+    | _RL_ZERO_BYTE_FLAGS
+)
+_RL_STOP_KEYWORDS = _RL_KNOWN_KEYWORDS - {"DIRECT"}
+
+_NON_MODULE_LEAF_SECTIONS = frozenset(
+    {
+        "MEASUREMENT",
+        "CHARACTERISTIC",
+        "AXIS_PTS",
+        "COMPU_METHOD",
+        "COMPU_TAB",
+        "COMPU_VTAB",
+        "COMPU_VTAB_RANGE",
+        "RECORD_LAYOUT",
+        "IF_DATA",
+        "FUNCTION",
+        "GROUP",
+        "BLOB",
+        "INSTANCE",
+        "UNIT",
+        "FRAME",
+        "A2ML",
+        "MOD_COMMON",
+        "MOD_PAR",
+        "MEMORY_SEGMENT",
+        "MEMORY_LAYOUT",
+        "TRANSFORMER",
+        "TYPEDEF_AXIS",
+        "TYPEDEF_BLOB",
+        "TYPEDEF_CHARACTERISTIC",
+        "TYPEDEF_MEASUREMENT",
+        "TYPEDEF_STRUCTURE",
+    }
+)
+
 # DoS bound: the maximum on-disk byte span the A2L decoder will materialize or
 # derive for a single record. Caps both the CURVE/MAP length summer and the
 # per-byte ``_extract_raw_bytes`` loop against a hostile/oversized layout (1 MiB;
@@ -80,7 +234,16 @@ DATATYPE_STRUCT_CODES: dict[str, str] = {
     "FLOAT64_IEEE": "d",
 }
 
-BYTE_ORDER_TOKENS = frozenset({"MSB_FIRST", "MSB_LAST", "BIG_ENDIAN", "LITTLE_ENDIAN"})
+BYTE_ORDER_TOKENS = frozenset(
+    {
+        "MSB_FIRST",
+        "MSB_LAST",
+        "BIG_ENDIAN",
+        "LITTLE_ENDIAN",
+        "MSB_FIRST_MSW_LAST",
+        "MSB_LAST_MSW_FIRST",
+    }
+)
 
 COMPU_CONVERSION_KEYWORDS = frozenset(
     {
@@ -895,13 +1058,18 @@ def build_section_tree(path: Path, progress: Optional[A2LProgress] = None) -> tu
     return sections, errors.as_list()
 
 
+# code-wire: _build_section_tree_into
 def _build_section_tree_into(
-    path: Path, progress: Optional[A2LProgress], errors: _CappedErrors
+    path: Path,
+    progress: Optional[A2LProgress],
+    errors: _CappedErrors,
+    unresolved_includes: Optional[list[dict]] = None,
 ) -> list[dict]:
     """The section-tree builder of ``build_section_tree``, writing its errors
     into the ``_CappedErrors`` it is given."""
     sections: list[dict] = []
     stack: list[dict] = []
+    raw_includes: list[tuple[int, str, Optional[dict]]] = []
     pending_begin_line: Optional[int] = None
     pending_end_line: Optional[int] = None
     pending_include_line: Optional[int] = None
@@ -920,6 +1088,8 @@ def _build_section_tree_into(
 
     if head[:2] in (b"\xff\xfe", b"\xfe\xff"):
         errors.reset("File is UTF-16 encoded; save it as UTF-8 and load it again.")
+        if unresolved_includes is not None:
+            unresolved_includes.clear()
         logger.info("A2L section tree refused: path=%s reason=utf_16_bom", path)
         return sections
 
@@ -997,9 +1167,22 @@ def _build_section_tree_into(
                 pending_end_line = None
                 continue
             if pending_include_line is not None:
+                target_echo = _echo_word(_unquote(word))
                 errors.append(
-                    f"Line {pending_include_line}: /include {_echo_word(_unquote(word))} is not read"
+                    f"Line {pending_include_line}: /include {target_echo} is not read"
                 )
+                if (
+                    unresolved_includes is not None
+                    and len(raw_includes) < _MAX_UNRESOLVED_INCLUDES
+                ):
+                    enclosing_module: Optional[dict] = None
+                    for ancestor in reversed(stack):
+                        if ancestor.get("name") == "MODULE":
+                            enclosing_module = ancestor
+                            break
+                    raw_includes.append(
+                        (pending_include_line, target_echo, enclosing_module)
+                    )
                 pending_include_line = None
                 continue
             low = word.lower()
@@ -1039,6 +1222,8 @@ def _build_section_tree_into(
 
             for lnum, text in _lex_a2l_lines(_elements(), errors):
                 if not _process_text(lnum, text):
+                    if unresolved_includes is not None:
+                        unresolved_includes.clear()
                     return []
             if progress is not None:
                 progress(total, total)
@@ -1048,6 +1233,8 @@ def _build_section_tree_into(
 
     # A NUL refusal resets the errors to this one text and gives no section.
     if errors.as_list() == [_UTF8_NUL_REFUSAL]:
+        if unresolved_includes is not None:
+            unresolved_includes.clear()
         return []
 
     # A trailing /begin, /end or /include with no following word is ordinary.
@@ -1061,6 +1248,19 @@ def _build_section_tree_into(
         errors.append("Unclosed /begin sections detected.")
 
     _apply_named_kind_meta(sections)
+    if unresolved_includes is not None and raw_includes:
+        for inc_line, target_echo, mod_node in raw_includes:
+            mod_name = ""
+            if mod_node is not None:
+                raw_mod, _ = _parse_first_field(mod_node.get("meta") or "")
+                mod_name = _echo_word(raw_mod) if raw_mod else ""
+            unresolved_includes.append(
+                {
+                    "line": inc_line,
+                    "target": target_echo,
+                    "module": mod_name,
+                }
+            )
     logger.info(
         "A2L section tree built: path=%s lines=%d root_sections=%d errors=%d",
         path,
@@ -1153,12 +1353,17 @@ def _to_float(value: Any) -> Optional[float]:
         return None
 
 
+# code-wire: _normalize_byte_order
 def _normalize_byte_order(token: Optional[str]) -> Optional[str]:
     raw = (token or "").strip().upper()
     if raw in {"MSB_FIRST", "BIG_ENDIAN"}:
         return "big"
     if raw in {"MSB_LAST", "LITTLE_ENDIAN"}:
         return "little"
+    if raw == "MSB_FIRST_MSW_LAST":
+        return "msb_first_msw_last"
+    if raw == "MSB_LAST_MSW_FIRST":
+        return "msb_last_msw_first"
     return None
 
 
@@ -1567,22 +1772,338 @@ def _collect_sections_by_name(sections: list[dict], target_name: str) -> list[di
     return found
 
 
+def _tokenize_quoted_lines(lines: list[str]) -> list[tuple[str, bool]]:
+    """Tokenize A2L lines into ``(unquoted_value, is_quoted)`` tuples, comment-safe."""
+    has_comment = False
+    for line in lines:
+        if "/*" in line or "//" in line or "*/" in line:
+            has_comment = True
+            break
+    tokens: list[tuple[str, bool]] = []
+    if has_comment:
+        throwaway = _CappedErrors()
+        for _lnum, text in _lex_a2l_lines(lines, throwaway):
+            for word in _line_words(text):
+                if word.startswith('"'):
+                    tokens.append((_unquote(word), True))
+                else:
+                    tokens.append((word, False))
+        return tokens
+    for line in lines:
+        stripped = line.strip(" \t\x0b\x0c\r\n")
+        if not stripped:
+            continue
+        if '"' not in stripped:
+            for word in stripped.split():
+                tokens.append((word, False))
+        else:
+            for word in _line_words(stripped):
+                if word.startswith('"'):
+                    tokens.append((_unquote(word), True))
+                else:
+                    tokens.append((word, False))
+    return tokens
+
+
+# code-wire: _parse_record_layout_items
+def _parse_record_layout_items(lines: list[str]) -> dict:
+    """Parse ASAM RECORD_LAYOUT lines into Position-sorted items, alignments, and FIX_NO_AXIS_PTS."""
+    raw_tokens = _tokenize_quoted_lines(lines)
+    tokens = [tok for tok, _q in raw_tokens]
+    raw_items: list[tuple[int, int, dict]] = []
+    seen_positions: set[int] = set()
+    alignments: dict[str, int] = {}
+    fix_no_axis_pts: dict[str, int] = {}
+    invalid_alignment = False
+    has_unmodeled = False
+
+    i = 0
+    n = len(tokens)
+    orig_idx = 0
+    while i < n:
+        tok = tokens[i]
+        if tok in _RL_ZERO_BYTE_FLAGS:
+            i += 1
+            continue
+        if tok == "BYTE_ORDER":
+            if i + 1 < n and tokens[i + 1] not in _RL_KNOWN_KEYWORDS:
+                i += 2
+            else:
+                i += 1
+            continue
+        if tok in _ALIGNMENT_DIRECTIVES:
+            if i + 1 >= n or tokens[i + 1] in _RL_KNOWN_KEYWORDS:
+                invalid_alignment = True
+                i += 1
+                continue
+            val = _a2l_number(tokens[i + 1])
+            if val is not None and 1 <= val <= _MAX_ALIGNMENT_VALUE:
+                alignments[tok] = val
+            else:
+                invalid_alignment = True
+            i += 2
+            continue
+        if tok in _RL_FIX_NO_AXIS_PTS_KEYWORDS:
+            suffix = tok[len("FIX_NO_AXIS_PTS_") :]
+            if i + 1 >= n or tokens[i + 1] in _RL_KNOWN_KEYWORDS:
+                has_unmodeled = True
+                i += 1
+                continue
+            val = _a2l_number(tokens[i + 1])
+            if val is not None and 1 <= val <= _MAX_ASAM_SPAN:
+                fix_no_axis_pts[suffix] = val
+            else:
+                has_unmodeled = True
+            i += 2
+            continue
+        if tok == "FNC_VALUES" or tok in _RL_AXIS_PTS_KEYWORDS:
+            args: list[str] = []
+            j = i + 1
+            while j < n and len(args) < 4 and tokens[j] not in _RL_STOP_KEYWORDS:
+                args.append(tokens[j])
+                j += 1
+            i = j
+            if len(args) < 2:
+                has_unmodeled = True
+                continue
+            pos = _a2l_number(args[0])
+            if pos is None or pos <= 0 or pos in seen_positions:
+                has_unmodeled = True
+                continue
+            dt = args[1]
+            if len(args) >= 4:
+                addr_type = args[3].upper()
+            elif len(args) == 3 and args[2].upper() in _VALID_ADDR_TYPES:
+                addr_type = args[2].upper()
+            else:
+                addr_type = "DIRECT"
+            if addr_type not in _VALID_ADDR_TYPES:
+                has_unmodeled = True
+                continue
+            seen_positions.add(pos)
+            raw_items.append(
+                (
+                    pos,
+                    orig_idx,
+                    {
+                        "position": pos,
+                        "keyword": tok,
+                        "datatype": dt,
+                        "addr_type": addr_type,
+                        "count": 1,
+                        "max_pairs": None,
+                    },
+                )
+            )
+            orig_idx += 1
+            continue
+        if tok in _RL_AXIS_RESCALE_KEYWORDS:
+            args = []
+            j = i + 1
+            while j < n and len(args) < 5 and tokens[j] not in _RL_STOP_KEYWORDS:
+                args.append(tokens[j])
+                j += 1
+            i = j
+            if len(args) < 3:
+                has_unmodeled = True
+                continue
+            pos = _a2l_number(args[0])
+            max_pairs = _a2l_number(args[2])
+            if (
+                pos is None
+                or pos <= 0
+                or pos in seen_positions
+                or max_pairs is None
+                or max_pairs <= 0
+                or max_pairs > _MAX_ASAM_SPAN
+            ):
+                has_unmodeled = True
+                continue
+            dt = args[1]
+            if len(args) >= 5:
+                addr_type = args[4].upper()
+            elif len(args) == 4 and args[3].upper() in _VALID_ADDR_TYPES:
+                addr_type = args[3].upper()
+            else:
+                addr_type = "DIRECT"
+            if addr_type not in _VALID_ADDR_TYPES:
+                has_unmodeled = True
+                continue
+            seen_positions.add(pos)
+            raw_items.append(
+                (
+                    pos,
+                    orig_idx,
+                    {
+                        "position": pos,
+                        "keyword": tok,
+                        "datatype": dt,
+                        "addr_type": addr_type,
+                        "count": 1,
+                        "max_pairs": max_pairs,
+                    },
+                )
+            )
+            orig_idx += 1
+            continue
+        if tok in _RL_SCALAR_HEADER_KEYWORDS:
+            args = []
+            j = i + 1
+            while j < n and len(args) < 2 and tokens[j] not in _RL_STOP_KEYWORDS:
+                args.append(tokens[j])
+                j += 1
+            i = j
+            if len(args) < 2:
+                has_unmodeled = True
+                continue
+            pos = _a2l_number(args[0])
+            if pos is None or pos <= 0 or pos in seen_positions:
+                has_unmodeled = True
+                continue
+            seen_positions.add(pos)
+            raw_items.append(
+                (
+                    pos,
+                    orig_idx,
+                    {
+                        "position": pos,
+                        "keyword": tok,
+                        "datatype": args[1],
+                        "addr_type": "DIRECT",
+                        "count": 1,
+                        "max_pairs": None,
+                    },
+                )
+            )
+            orig_idx += 1
+            continue
+        if tok == "RESERVED":
+            args = []
+            j = i + 1
+            while j < n and len(args) < 3 and tokens[j] not in _RL_KNOWN_KEYWORDS:
+                args.append(tokens[j])
+                j += 1
+            i = j
+            if len(args) < 2:
+                has_unmodeled = True
+                continue
+            pos = _a2l_number(args[0])
+            dt = args[1]
+            if (
+                pos is None
+                or pos <= 0
+                or pos in seen_positions
+                or dt not in _RESERVED_DATASIZE_SIZES
+            ):
+                has_unmodeled = True
+                continue
+            count = 1
+            if len(args) == 3:
+                parsed_cnt = _a2l_number(args[2])
+                if (
+                    parsed_cnt is None
+                    or parsed_cnt < 1
+                    or parsed_cnt > _MAX_ASAM_SPAN
+                ):
+                    has_unmodeled = True
+                    continue
+                count = parsed_cnt
+            seen_positions.add(pos)
+            raw_items.append(
+                (
+                    pos,
+                    orig_idx,
+                    {
+                        "position": pos,
+                        "keyword": "RESERVED",
+                        "datatype": dt,
+                        "addr_type": "DIRECT",
+                        "count": count,
+                        "max_pairs": None,
+                    },
+                )
+            )
+            orig_idx += 1
+            continue
+        has_unmodeled = True
+        i += 1
+
+    raw_items.sort(key=lambda pair: (pair[0], pair[1]))
+    return {
+        "layout_items": [item for _, _, item in raw_items],
+        "alignments": alignments,
+        "fix_no_axis_pts": fix_no_axis_pts,
+        "invalid_alignment": invalid_alignment,
+        "has_unmodeled": has_unmodeled,
+    }
+
+
+def _extract_record_layouts_scoped(
+    sections: list[dict],
+) -> tuple[dict[str, dict], dict[tuple[int, str], dict]]:
+    """Extract RECORD_LAYOUT sections into global and per-module ``(module_index, name)`` maps."""
+    out: dict[str, dict] = {}
+    scoped: dict[tuple[int, str], dict] = {}
+    module_counter = 0
+
+    def walk(nodes: list[dict], mod_name: str, mod_idx: int) -> None:
+        nonlocal module_counter
+        for section in nodes:
+            sname = section.get("name")
+            cur_mod_name = mod_name
+            cur_mod_idx = mod_idx
+            if sname == "MODULE":
+                cur_mod_idx = module_counter
+                module_counter += 1
+                raw_mod, _ = _parse_first_field(section.get("meta") or "")
+                cur_mod_name = _echo_word(raw_mod) if raw_mod else ""
+            elif sname == "RECORD_LAYOUT":
+                meta = section.get("meta", "") or ""
+                layout_name, rest = _parse_first_field(meta)
+                if not layout_name:
+                    layout_name = "UNKNOWN"
+                raw_lines = section.get("lines")
+                lines = raw_lines if isinstance(raw_lines, list) else []
+                effective_lines = (
+                    ([rest] if rest.strip() else []) + list(lines)
+                )
+                first_line = _find_first_non_empty_line(effective_lines)
+                tokens = _split_line_respecting_quotes(first_line or "")
+                byte_order = _byte_order_from_section_lines(effective_lines)
+                if byte_order is None and effective_lines:
+                    stream_toks = _tokenize_quoted_lines(effective_lines)
+                    for idx_tok, (tok_v, tok_q) in enumerate(stream_toks):
+                        if not tok_q and tok_v == "BYTE_ORDER" and idx_tok + 1 < len(stream_toks):
+                            byte_order = _normalize_byte_order(stream_toks[idx_tok + 1][0])
+                            break
+                parsed = _parse_record_layout_items(effective_lines)
+                item = {
+                    "name": layout_name,
+                    "tokens": tokens,
+                    "lines": lines,
+                    "byte_order": byte_order,
+                    "layout_items": parsed["layout_items"],
+                    "alignments": parsed["alignments"],
+                    "fix_no_axis_pts": parsed["fix_no_axis_pts"],
+                    "invalid_alignment": parsed["invalid_alignment"],
+                    "has_unmodeled": parsed["has_unmodeled"],
+                    "module": cur_mod_name,
+                    "module_index": cur_mod_idx,
+                }
+                out[layout_name] = item
+                scoped[(cur_mod_idx, layout_name)] = item
+            children = section.get("children")
+            if children:
+                walk(children, cur_mod_name, cur_mod_idx)
+
+    walk(sections, "", -1)
+    return out, scoped
+
+
+# code-wire: extract_record_layouts
 def extract_record_layouts(sections: list[dict]) -> dict[str, dict]:
     """Extract RECORD_LAYOUT sections keyed by layout name."""
-    out: dict[str, dict] = {}
-    for section in _collect_sections_by_name(sections, "RECORD_LAYOUT"):
-        layout_name, _ = parse_begin_meta(section.get("meta", "") or "")
-        lines = section.get("lines") or []
-        first_line = _find_first_non_empty_line(lines)
-        tokens = _split_line_respecting_quotes(first_line or "")
-        item = {
-            "name": layout_name,
-            "tokens": tokens,
-            "lines": lines,
-            "byte_order": _byte_order_from_section_lines(lines),
-        }
-        out[layout_name] = item
-    return out
+    return _extract_record_layouts_scoped(sections)[0]
 
 
 def _parse_compu_conversion_tokens(tokens: list[str]) -> tuple[Optional[str], Optional[str], Optional[str]]:
@@ -1754,36 +2275,128 @@ def extract_compu_methods(sections: list[dict]) -> dict[str, dict]:
     return out
 
 
+# code-wire: extract_compu_tables
 def extract_compu_tables(sections: list[dict]) -> dict[str, dict]:
-    """Extract COMPU_TAB/COMPU_VTAB sections keyed by table name."""
+    """Extract COMPU_TAB, COMPU_VTAB, and COMPU_VTAB_RANGE sections keyed by table name."""
     out: dict[str, dict] = {}
-    for section_name in ("COMPU_TAB", "COMPU_VTAB"):
+    for section_name in ("COMPU_TAB", "COMPU_VTAB", "COMPU_VTAB_RANGE"):
         for section in _collect_sections_by_name(sections, section_name):
-            table_name, _ = parse_begin_meta(section.get("meta", "") or "")
-            lines = section.get("lines") or []
+            meta = section.get("meta", "") or ""
+            table_name, rest = _parse_first_field(meta)
+            if not table_name:
+                table_name = "UNKNOWN"
+            raw_lines = section.get("lines")
+            lines = raw_lines if isinstance(raw_lines, list) else []
+            rest_stripped = rest.lstrip(" \t\x0b\x0c\r\n")
+            if rest_stripped.startswith('"'):
+                _long_id, rest_after = _parse_first_field(rest_stripped)
+                effective_lines = (
+                    ([rest_after] if rest_after.strip() else []) + list(lines)
+                )
+                stripped_long_id = True
+            else:
+                effective_lines = (
+                    ([rest_stripped] if rest_stripped else []) + list(lines)
+                )
+                stripped_long_id = False
+
+            toks = _tokenize_quoted_lines(effective_lines)
+            idx = 0
+            if not stripped_long_id and idx < len(toks) and toks[idx][1]:
+                idx += 1
+
+            table_kind: Optional[str] = (
+                "TAB_VERB" if section_name == "COMPU_VTAB_RANGE" else None
+            )
+            if (
+                idx < len(toks)
+                and not toks[idx][1]
+                and toks[idx][0] in COMPU_CONVERSION_KEYWORDS
+            ):
+                table_kind = toks[idx][0]
+                idx += 1
+
+            entry_tokens: list[tuple[str, bool]] = []
+            j = idx
+            n_toks = len(toks)
+            while j < n_toks:
+                t_val, t_q = toks[j]
+                if not t_q and t_val in ("DEFAULT_VALUE", "DEFAULT_VALUE_NUMERIC"):
+                    j += 2
+                    continue
+                entry_tokens.append((t_val, t_q))
+                j += 1
+
+            stride = 3 if section_name == "COMPU_VTAB_RANGE" else 2
+            m = len(entry_tokens)
+            pos = 0
+            if (
+                m >= 1
+                and not entry_tokens[0][1]
+                and entry_tokens[0][0].isascii()
+                and entry_tokens[0][0].isdigit()
+            ):
+                if m % stride == 1:
+                    pos = 1
+                elif (
+                    section_name == "COMPU_VTAB"
+                    and m >= 3
+                    and not entry_tokens[1][1]
+                    and _to_float(entry_tokens[1][0]) is not None
+                    and entry_tokens[2][1]
+                ):
+                    pos = 1
+                elif (
+                    section_name == "COMPU_VTAB_RANGE"
+                    and m >= 4
+                    and not entry_tokens[1][1]
+                    and not entry_tokens[2][1]
+                    and entry_tokens[3][1]
+                ):
+                    pos = 1
+
             entries: list[tuple[float, Any]] = []
-            first_line = _find_first_non_empty_line(lines)
-            table_kind = None
-            if first_line:
-                first_tokens = _split_line_respecting_quotes(first_line)
-                if first_tokens:
-                    table_kind = first_tokens[0]
-            for line in lines:
-                parts = _split_line_respecting_quotes(line.strip())
-                if len(parts) < 2:
-                    continue
-                x = _to_float(parts[0])
-                if x is None:
-                    continue
-                y_num = _to_float(parts[1])
-                entries.append((x, y_num if y_num is not None else parts[1]))
-            out[table_name] = {
-                "name": table_name,
-                "section": section_name,
-                "kind": table_kind,
-                "entries": sorted(entries, key=lambda item: item[0]),
-                "lines": lines,
-            }
+            if section_name == "COMPU_VTAB_RANGE":
+                range_entries: list[tuple[float, float, str]] = []
+                while pos + 2 < m:
+                    lo = _to_float(entry_tokens[pos][0])
+                    hi = _to_float(entry_tokens[pos + 1][0])
+                    label = entry_tokens[pos + 2][0]
+                    pos += 3
+                    if lo is not None and hi is not None:
+                        range_entries.append((lo, hi, label))
+                        entries.append((lo, label))
+                out[table_name] = {
+                    "name": table_name,
+                    "section": section_name,
+                    "kind": table_kind,
+                    "entries": sorted(entries, key=lambda item: item[0]),
+                    "range_entries": sorted(
+                        range_entries, key=lambda item: (item[0], item[1])
+                    ),
+                    "lines": lines,
+                }
+            else:
+                while pos + 1 < m:
+                    x = _to_float(entry_tokens[pos][0])
+                    y_tok, y_q = entry_tokens[pos + 1]
+                    pos += 2
+                    if x is None:
+                        continue
+                    if section_name == "COMPU_VTAB":
+                        y_num = None if y_q else _to_float(y_tok)
+                        y_val: Any = y_num if y_num is not None else y_tok
+                    else:
+                        y_num = _to_float(y_tok)
+                        y_val = y_num if y_num is not None else y_tok
+                    entries.append((x, y_val))
+                out[table_name] = {
+                    "name": table_name,
+                    "section": section_name,
+                    "kind": table_kind,
+                    "entries": sorted(entries, key=lambda item: item[0]),
+                    "lines": lines,
+                }
     return out
 
 
@@ -1805,11 +2418,12 @@ MEMORY_TYPE_WORDS = frozenset(
 )
 
 
+# code-wire: _a2l_number
 def _a2l_number(word: str) -> Optional[int]:
     """Parse an ASCII Number word, or ``None`` when the word is not one.
 
     The value when ``word`` fully matches the ASCII pattern
-    ``[+-]?(0[xX][0-9A-Fa-f]{1,8}|[0-9]{1,10})``: decimal digits read in base
+    ``[+-]?(0[xX][0-9A-Fa-f]{1,16}|[0-9]{1,20})``: decimal digits read in base
     10 (so ``0400`` is 400) and hex digits in base 16, with the sign. No other
     word is a Number: not ``0o``/``0b``, not a word with ``_``, not a
     non-ASCII digit, not a longer digit run. Never called for a quoted word.
@@ -1826,12 +2440,12 @@ def _a2l_number(word: str) -> Optional[int]:
         return None
     if text[:2] in ("0x", "0X"):
         digits = text[2:]
-        if not 1 <= len(digits) <= 8:
+        if not 1 <= len(digits) <= 16:
             return None
         if any(ch not in "0123456789abcdefABCDEF" for ch in digits):
             return None
         return sign * int(digits, 16)
-    if not 1 <= len(text) <= 10:
+    if not 1 <= len(text) <= 20:
         return None
     if not all("0" <= ch <= "9" for ch in text):
         return None
@@ -1841,9 +2455,9 @@ def _a2l_number(word: str) -> Optional[int]:
 def _memory_segment_record_words(
     sec: dict,
 ) -> tuple[list[tuple[str, int, bool]], list[str]]:
-    """Collect the record words of a MEMORY_SEGMENT block from its canonical
-    texts (``meta`` then each own ``line``), quoted words without their quotes
-    and flagged."""
+    """Collect the record words of a MEMORY_SEGMENT/MEMORY_LAYOUT block from its
+    canonical texts (``meta`` then each own ``line``), quoted words without their
+    quotes and flagged."""
     texts: list[str] = [sec.get("meta") or "", *(sec.get("lines") or [])]
     words: list[tuple[str, int, bool]] = []
     for text_index, text in enumerate(texts):
@@ -1855,100 +2469,1412 @@ def _memory_segment_record_words(
     return words, list(texts)
 
 
+def _scan_segment_offset_and_extension(
+    words: list[tuple[str, int, bool]], start_idx: int
+) -> tuple[Optional[int], int]:
+    """Scan up to 5 offset numbers after size, stopping at the first keyword, then
+    extract optional ``ECU_ADDRESS_EXTENSION`` / ``ADDRESS_EXTENSION``."""
+    offset: Optional[int] = None
+    idx = start_idx
+    off_count = 0
+    n = len(words)
+    while idx < n and off_count < 5:
+        tok, _line_idx, quoted = words[idx]
+        if quoted:
+            break
+        val = _a2l_number(tok)
+        if val is None:
+            break
+        if offset is None:
+            offset = val
+        idx += 1
+        off_count += 1
+    addr_ext = 0
+    while idx < n:
+        tok, _line_idx, quoted = words[idx]
+        if (
+            not quoted
+            and tok in ("ECU_ADDRESS_EXTENSION", "ADDRESS_EXTENSION")
+            and idx + 1 < n
+            and not words[idx + 1][2]
+        ):
+            ext_val = _a2l_number(words[idx + 1][0])
+            if ext_val is not None:
+                addr_ext = ext_val
+            idx += 2
+            continue
+        idx += 1
+    return offset, addr_ext
+
+
+# code-wire: extract_memory_segments
 def extract_memory_segments(sections: list[dict]) -> list[dict]:
-    """Parse MEMORY_SEGMENT blocks into name, usage, kind, base, size, offset.
-
-    Anchored rule (batch-101 Inc 11): the record words come from
-    :func:`_memory_segment_record_words` (the ``/begin`` line's words after
-    ``/begin MEMORY_SEGMENT``, then each own line). The name is the first
-    record word; the address word is the first unquoted word after the name
-    that starts with an ASCII digit or sign; base and size are that word and
-    the word after it as ASCII Numbers, kept only when base ≥ 0, size > 0 and
-    base + size ≤ 2^32. Usage and kind are the last program-type / memory-type
-    word before the address word. No address word or a failed check leaves
-    every numeric field ``None`` with no further scan.
-    """
+    """Parse 64-bit MEMORY_SEGMENT and MEMORY_LAYOUT blocks with module scope and
+    address extension isolated from offsets (R-A2L-036.13, R-VH-017)."""
     out: list[dict] = []
+    module_counter = 0
 
-    def walk(nodes: list[dict]) -> None:
+    def walk(nodes: list[dict], mod_name: str, mod_idx: int) -> None:
+        nonlocal module_counter
         for sec in nodes:
-            if sec.get("name") != "MEMORY_SEGMENT":
-                walk(sec.get("children") or [])
+            sname = sec.get("name")
+            cur_mod_name = mod_name
+            cur_mod_idx = mod_idx
+            if sname == "MODULE":
+                cur_mod_idx = module_counter
+                module_counter += 1
+                raw_mod, _ = _parse_first_field(sec.get("meta") or "")
+                cur_mod_name = _echo_word(raw_mod) if raw_mod else ""
+                walk(sec.get("children") or [], cur_mod_name, cur_mod_idx)
                 continue
-            entry: dict = {
-                "block_name": None,
-                "raw_first_line": "",
-                "usage": None,
-                "kind": None,
-                "base": None,
-                "size": None,
-                "offset": None,
-            }
-            words, texts = _memory_segment_record_words(sec)
-            if words:
-                entry["block_name"] = words[0][0] or None
-                k = None
-                for idx in range(1, len(words)):
-                    text, _, quoted = words[idx]
-                    if not quoted and text and text[0] in "0123456789+-":
-                        k = idx
-                        break
-                if k is not None:
-                    base = _a2l_number(words[k][0])
-                    size = None
-                    if k + 1 < len(words) and not words[k + 1][2]:
-                        size = _a2l_number(words[k + 1][0])
-                    if (
-                        base is not None
-                        and size is not None
-                        and base >= 0
-                        and size > 0
-                        and base + size <= 2**32
-                    ):
-                        entry["base"] = base
-                        entry["size"] = size
-                        entry["raw_first_line"] = texts[words[k][1]].strip()
-                        if k + 2 < len(words) and not words[k + 2][2]:
-                            entry["offset"] = _a2l_number(words[k + 2][0])
-                        usage = None
-                        kind = None
-                        for idx in range(1, k):
-                            text = words[idx][0]
-                            if text in PROGRAM_TYPE_WORDS:
-                                usage = text
-                            if text in MEMORY_TYPE_WORDS:
-                                kind = text
-                        entry["usage"] = usage
-                        entry["kind"] = kind
-            out.append(entry)
-            walk(sec.get("children") or [])
+            if sname == "MEMORY_SEGMENT":
+                entry: dict = {
+                    "block_name": None,
+                    "raw_first_line": "",
+                    "usage": None,
+                    "kind": None,
+                    "base": None,
+                    "size": None,
+                    "offset": None,
+                    "module": cur_mod_name,
+                    "module_index": cur_mod_idx,
+                    "address_extension": 0,
+                    "start_line": sec.get("start_line"),
+                    "source_section": "MEMORY_SEGMENT",
+                }
+                words, texts = _memory_segment_record_words(sec)
+                if words:
+                    entry["block_name"] = words[0][0] or None
+                    k = None
+                    for idx in range(1, len(words)):
+                        text, _, quoted = words[idx]
+                        if not quoted and text and text[0] in "0123456789+-":
+                            k = idx
+                            break
+                    if k is not None:
+                        base = _a2l_number(words[k][0])
+                        size = None
+                        if k + 1 < len(words) and not words[k + 1][2]:
+                            size = _a2l_number(words[k + 1][0])
+                        if (
+                            base is not None
+                            and size is not None
+                            and base >= 0
+                            and size > 0
+                            and base + size <= _MAX_ASAM_SPAN
+                        ):
+                            entry["base"] = base
+                            entry["size"] = size
+                            entry["raw_first_line"] = texts[words[k][1]].strip()
+                            offset, addr_ext = _scan_segment_offset_and_extension(
+                                words, k + 2
+                            )
+                            entry["offset"] = offset
+                            entry["address_extension"] = addr_ext
+                            usage = None
+                            kind = None
+                            for idx in range(1, k):
+                                text = words[idx][0]
+                                if text in PROGRAM_TYPE_WORDS:
+                                    usage = text
+                                if text in MEMORY_TYPE_WORDS:
+                                    kind = text
+                            entry["usage"] = usage
+                            entry["kind"] = kind
+                out.append(entry)
+                walk(sec.get("children") or [], cur_mod_name, cur_mod_idx)
+                continue
+            if sname == "MEMORY_LAYOUT":
+                entry = {
+                    "block_name": None,
+                    "raw_first_line": "",
+                    "usage": None,
+                    "kind": None,
+                    "base": None,
+                    "size": None,
+                    "offset": None,
+                    "module": cur_mod_name,
+                    "module_index": cur_mod_idx,
+                    "address_extension": 0,
+                    "start_line": sec.get("start_line"),
+                    "source_section": "MEMORY_LAYOUT",
+                }
+                words, texts = _memory_segment_record_words(sec)
+                if words:
+                    prg_type = words[0][0]
+                    entry["usage"] = prg_type or None
+                    entry["block_name"] = prg_type or None
+                    if len(words) >= 3 and not words[1][2] and not words[2][2]:
+                        base = _a2l_number(words[1][0])
+                        size = _a2l_number(words[2][0])
+                        if (
+                            base is not None
+                            and size is not None
+                            and base >= 0
+                            and size > 0
+                            and base + size <= _MAX_ASAM_SPAN
+                        ):
+                            entry["base"] = base
+                            entry["size"] = size
+                            entry["raw_first_line"] = texts[words[1][1]].strip()
+                            entry["block_name"] = (
+                                f"{prg_type}_0x{base:X}" if prg_type else f"0x{base:X}"
+                            )
+                            prg_upper = prg_type.upper()
+                            if prg_upper in ("PRG_CODE", "PRG_DATA"):
+                                entry["kind"] = "FLASH"
+                            elif prg_upper == "PRG_RESERVED":
+                                entry["kind"] = "RAM"
+                            else:
+                                entry["kind"] = None
+                            offset, addr_ext = _scan_segment_offset_and_extension(
+                                words, 3
+                            )
+                            entry["offset"] = offset
+                            entry["address_extension"] = addr_ext
+                out.append(entry)
+                walk(sec.get("children") or [], cur_mod_name, cur_mod_idx)
+                continue
+            walk(sec.get("children") or [], cur_mod_name, cur_mod_idx)
 
-    walk(sections)
+    walk(sections, "", -1)
     return out
 
 
-def classify_address(address: Optional[int], segments: list[dict]) -> str:
-    """Classify address as flash, ram, or unknown using MEMORY_SEGMENT ranges."""
+# code-wire: classify_address
+def classify_address(
+    address: Optional[int],
+    segments: list[dict],
+    module_index: Optional[int] = None,
+    address_extension: Optional[int] = None,
+) -> str:
+    """Classify address as flash, ram, or unknown using MEMORY_SEGMENT/MEMORY_LAYOUT ranges."""
     if address is None or not segments:
         return "unknown"
     for seg in segments:
+        if module_index is not None and "module_index" in seg:
+            seg_mod = seg.get("module_index")
+            if seg_mod is not None and seg_mod != module_index:
+                continue
+        if address_extension is not None:
+            seg_ext = seg.get("address_extension", 0)
+            if seg_ext is None:
+                seg_ext = 0
+            if seg_ext != address_extension:
+                continue
         base = seg.get("base")
         size = seg.get("size")
         kind = (seg.get("kind") or "").upper()
         usage = (seg.get("usage") or "").upper()
-        if base is None or size is None or size < 0:
+        if base is None or size is None or size <= 0:
             continue
         if not (base <= address < base + size):
             continue
-        if kind == "RAM" or usage == "VARIABLE":
+        if kind == "RAM" or usage in {"VARIABLE", "VARIABLES", "SERAM", "PRG_RESERVED"}:
             return "ram"
-        if kind in {"FLASH", "ROM"} or usage == "CODE":
+        if kind in {"FLASH", "ROM", "EEPROM", "EPROM"} or usage in {
+            "CODE",
+            "CALIBRATION_VARIABLES",
+            "PRG_CODE",
+            "PRG_DATA",
+        }:
             return "flash"
         if usage == "DATA" and kind == "ROM":
             return "flash"
         if usage == "DATA" and kind == "RAM":
             return "ram"
     return "unknown"
+
+
+def _extract_ecu_calibration_offset(node: dict) -> Optional[int]:
+    """Read signed ``ECU_CALIBRATION_OFFSET`` from a MOD_PAR or MODULE node, else ``None``."""
+    meta = node.get("meta") or ""
+    lines = node.get("lines") or ()
+    if "ECU_CALIBRATION_OFFSET" not in meta and not any(
+        "ECU_CALIBRATION_OFFSET" in line for line in lines
+    ):
+        return None
+    toks = _tokenize_quoted_lines(([meta] if meta else []) + list(lines))
+    for i, (tok, is_q) in enumerate(toks):
+        if not is_q and tok == "ECU_CALIBRATION_OFFSET" and i + 1 < len(toks):
+            val_tok, val_q = toks[i + 1]
+            if not val_q:
+                parsed = _a2l_number(val_tok)
+                if parsed is not None:
+                    return parsed
+    return None
+
+
+# code-wire: extract_module_metadata
+def extract_module_metadata(sections: list[dict]) -> list[dict]:
+    """Extract per-MODULE metadata without descending into leaf object subtrees."""
+    out: list[dict] = []
+    module_counter = 0
+
+    def walk(nodes: list[dict]) -> None:
+        nonlocal module_counter
+        for node in nodes:
+            nname = node.get("name")
+            if nname == "MODULE":
+                mod_idx = module_counter
+                module_counter += 1
+                raw_mod, _ = _parse_first_field(node.get("meta") or "")
+                mod_name = _echo_word(raw_mod) if raw_mod else ""
+                cal_offset = 0
+                found_offset = False
+                for child in node.get("children") or ():
+                    if child.get("name") == "MOD_PAR":
+                        val = _extract_ecu_calibration_offset(child)
+                        if val is not None:
+                            cal_offset = val
+                            found_offset = True
+                            break
+                if not found_offset:
+                    val = _extract_ecu_calibration_offset(node)
+                    if val is not None:
+                        cal_offset = val
+                out.append(
+                    {
+                        "module_index": mod_idx,
+                        "module_name": mod_name,
+                        "start_line": node.get("start_line"),
+                        "ecu_calibration_offset": cal_offset,
+                    }
+                )
+                continue
+            if nname == "PROJECT" or nname not in _NON_MODULE_LEAF_SECTIONS:
+                children = node.get("children")
+                if children:
+                    walk(children)
+
+    walk(sections)
+    return out
+
+
+# code-wire: extract_mod_common_alignments
+def extract_mod_common_alignments(sections: list[dict]) -> dict[str, dict[str, int]]:
+    """Extract per-MODULE ``MOD_COMMON`` ``ALIGNMENT_*`` defaults keyed by stringified module index."""
+    out: dict[str, dict[str, int]] = {}
+    module_counter = 0
+
+    def walk(nodes: list[dict]) -> None:
+        nonlocal module_counter
+        for node in nodes:
+            nname = node.get("name")
+            if nname == "MODULE":
+                mod_idx = module_counter
+                module_counter += 1
+                aligns: dict[str, int] = {}
+                for child in node.get("children") or ():
+                    if child.get("name") != "MOD_COMMON":
+                        continue
+                    cmeta = child.get("meta") or ""
+                    clines = child.get("lines") or ()
+                    toks = _tokenize_quoted_lines(
+                        ([cmeta] if cmeta else []) + list(clines)
+                    )
+                    i = 0
+                    n = len(toks)
+                    while i < n:
+                        tok, is_q = toks[i]
+                        if not is_q and tok in _ALIGNMENT_DIRECTIVES and i + 1 < n:
+                            val_tok, val_q = toks[i + 1]
+                            if not val_q:
+                                val = _a2l_number(val_tok)
+                                if val is not None and 1 <= val <= _MAX_ALIGNMENT_VALUE:
+                                    aligns[tok] = val
+                            i += 2
+                            continue
+                        i += 1
+                if aligns:
+                    out[str(mod_idx)] = aligns
+                continue
+            if nname == "PROJECT" or nname not in _NON_MODULE_LEAF_SECTIONS:
+                children = node.get("children")
+                if children:
+                    walk(children)
+
+    walk(sections)
+    return out
+
+
+# code-wire: _parse_bit_operation_block
+def _parse_bit_operation_block(node: dict) -> str:
+    """Parse inline and nested ``BIT_OPERATION`` directives into a bounded sanitized summary."""
+    parts: list[str] = []
+    meta = node.get("meta") or ""
+    lines = node.get("lines") or ()
+    toks = _tokenize_quoted_lines(([meta] if meta else []) + list(lines))
+    idx = 0
+    n = len(toks)
+    while idx < n and len(parts) < _MAX_BIT_OPS:
+        tok, is_q = toks[idx]
+        if not is_q and tok in ("RIGHT_SHIFT", "LEFT_SHIFT"):
+            if idx + 1 < n:
+                parts.append(f"{tok} {_echo_word(toks[idx + 1][0])}")
+                idx += 2
+            else:
+                parts.append(tok)
+                idx += 1
+            continue
+        if not is_q and tok == "SIGN_EXTEND":
+            parts.append("SIGN_EXTEND")
+            idx += 1
+            continue
+        idx += 1
+    for child in node.get("children") or ():
+        if len(parts) >= _MAX_BIT_OPS:
+            break
+        cname = str(child.get("name") or "")
+        if cname in ("RIGHT_SHIFT", "LEFT_SHIFT"):
+            cmeta = child.get("meta") or ""
+            clines = child.get("lines") or ()
+            ctoks = _tokenize_quoted_lines(([cmeta] if cmeta else []) + list(clines))
+            if ctoks:
+                parts.append(f"{cname} {_echo_word(ctoks[0][0])}")
+            else:
+                parts.append(cname)
+        elif cname == "SIGN_EXTEND":
+            parts.append("SIGN_EXTEND")
+    if not parts:
+        return ""
+    summary = " ".join(parts)
+    if len(summary) > _ECHO_CAP:
+        summary = summary[:_ECHO_CAP]
+    return summary
+
+
+def _bounded_asam_prod(values: list[int]) -> Optional[int]:
+    """Multiply positive integers safely capped at ``_MAX_ASAM_SPAN``."""
+    acc = 1
+    for v in values:
+        if not isinstance(v, int) or isinstance(v, bool) or v <= 0:
+            return None
+        if v > _MAX_ASAM_SPAN or acc > _MAX_ASAM_SPAN // v:
+            return None
+        acc *= v
+    return acc
+
+
+def _bounded_asam_mul(a: int, b: int) -> Optional[int]:
+    """Multiply non-negative integers safely capped at ``_MAX_ASAM_SPAN``."""
+    if a < 0 or b < 0:
+        return None
+    if a == 0 or b == 0:
+        return 0
+    if a > _MAX_ASAM_SPAN // b:
+        return None
+    return a * b
+
+
+def _bounded_align_up(offset: int, align: int) -> Optional[int]:
+    """Round ``offset`` up to a multiple of ``align`` capped at ``_MAX_ASAM_SPAN``."""
+    if align <= 1:
+        return offset if offset <= _MAX_ASAM_SPAN else None
+    rem = offset % align
+    if rem == 0:
+        return offset if offset <= _MAX_ASAM_SPAN else None
+    pad = align - rem
+    if offset > _MAX_ASAM_SPAN - pad:
+        return None
+    return offset + pad
+
+
+# code-wire: compute_asam_layout_span
+def compute_asam_layout_span(
+    section: str,
+    kind: Optional[str],
+    layout_info: Optional[dict],
+    *,
+    datatype: Optional[str] = None,
+    address_type: str = "DIRECT",
+    virtual: bool = False,
+    number_val: Optional[int] = None,
+    matrix_dims: Optional[list[int]] = None,
+    array_size: Optional[int] = None,
+    axis_entries: Optional[list[tuple[str, Optional[int], str]]] = None,
+    axis_pts_lookup: Optional[dict[tuple[int, str], int]] = None,
+    module_index: int = -1,
+    mod_common_alignments: Optional[dict[str, int]] = None,
+    max_pts: Optional[int] = None,
+    record_layout_name: str = "",
+) -> tuple[Optional[int], bool, str]:
+    """Compute spec-faithful ASAM byte length returning ``(byte_length, size_unknown, size_reason)``."""
+    if virtual:
+        return (None, False, "")
+
+    norm_addr_type = address_type.strip().upper() if address_type else "DIRECT"
+    if norm_addr_type in _PTR_ADDR_TYPE_BYTES:
+        return (_PTR_ADDR_TYPE_BYTES[norm_addr_type], False, "")
+
+    if section == "MEASUREMENT":
+        elem_size = DATATYPE_SIZES.get(datatype) if datatype else None
+        if elem_size is None:
+            return (
+                None,
+                True,
+                f"MEASUREMENT uses unknown datatype '{_echo_word(str(datatype or ''))}'; byte length cannot be computed.",
+            )
+        if not matrix_dims and array_size is None:
+            return (elem_size, False, "")
+        if matrix_dims:
+            m_count = _bounded_asam_prod(matrix_dims)
+            if m_count is None:
+                return (
+                    None,
+                    True,
+                    "MEASUREMENT MATRIX_DIM exceeds maximum address space or contains non-positive dimension.",
+                )
+        elif array_size is not None:
+            if (
+                not isinstance(array_size, int)
+                or isinstance(array_size, bool)
+                or array_size <= 0
+                or array_size > _MAX_ASAM_SPAN
+            ):
+                return (
+                    None,
+                    True,
+                    f"MEASUREMENT ARRAY_SIZE {_echo_word(str(array_size))} is not positive; byte length cannot be computed.",
+                )
+            m_count = array_size
+        else:
+            m_count = 1
+        total = _bounded_asam_mul(elem_size, m_count)
+        if total is None:
+            return (
+                None,
+                True,
+                "MEASUREMENT byte length exceeds maximum address space.",
+            )
+        return (total, False, "")
+
+    if section == "CHARACTERISTIC" and kind == "ASCII":
+        if number_val is not None:
+            if (
+                isinstance(number_val, int)
+                and not isinstance(number_val, bool)
+                and 0 < number_val <= _MAX_ASAM_SPAN
+            ):
+                return (number_val, False, "")
+            return (
+                None,
+                True,
+                f"ASCII CHARACTERISTIC NUMBER {_echo_word(str(number_val))} is outside valid byte range.",
+            )
+        if matrix_dims:
+            total = _bounded_asam_prod(matrix_dims)
+            if total is None:
+                return (
+                    None,
+                    True,
+                    "ASCII CHARACTERISTIC MATRIX_DIM exceeds maximum address space or contains non-positive dimension.",
+                )
+            return (total, False, "")
+        return (
+            None,
+            True,
+            "ASCII CHARACTERISTIC lacks positive NUMBER or MATRIX_DIM; byte length cannot be computed.",
+        )
+
+    if section == "CHARACTERISTIC":
+        if kind not in _ASAM_CHAR_KINDS:
+            return (
+                None,
+                True,
+                f"CHARACTERISTIC uses unknown kind '{_echo_word(str(kind or ''))}'; byte length cannot be computed.",
+            )
+    elif section != "AXIS_PTS":
+        return (
+            None,
+            True,
+            f"Section '{_echo_word(str(section))}' does not support record-layout byte sizing.",
+        )
+
+    rl_label = _echo_word(
+        str(record_layout_name or (layout_info.get("name") if layout_info else "") or "(none)")
+    )
+    if layout_info is None:
+        return (
+            None,
+            True,
+            f"{_echo_word(section)} references undefined RECORD_LAYOUT '{rl_label}'; byte length cannot be computed.",
+        )
+
+    if "layout_items" not in layout_info and layout_info.get("lines"):
+        parsed_fallback = _parse_record_layout_items(list(layout_info["lines"]))
+        layout_info = {**layout_info, **parsed_fallback}
+
+    if layout_info.get("invalid_alignment"):
+        return (
+            None,
+            True,
+            f"RECORD_LAYOUT '{rl_label}' defines an invalid alignment value; byte length cannot be computed.",
+        )
+    if layout_info.get("has_unmodeled"):
+        return (
+            None,
+            True,
+            f"RECORD_LAYOUT '{rl_label}' contains unmodeled or malformed components; byte length cannot be computed.",
+        )
+
+    raw_items = layout_info.get("layout_items")
+    if not raw_items:
+        return (
+            None,
+            True,
+            f"RECORD_LAYOUT '{rl_label}' defines no sized components; byte length cannot be computed.",
+        )
+
+    # Fast path for scalar VALUE referencing a single FNC_VALUES layout (case_06 perf).
+    if (
+        section == "CHARACTERISTIC"
+        and kind == "VALUE"
+        and len(raw_items) == 1
+        and raw_items[0].get("keyword") == "FNC_VALUES"
+        and not layout_info.get("alignments")
+    ):
+        only_item = raw_items[0]
+        only_addr = str(only_item.get("addr_type", "DIRECT") or "DIRECT").strip().upper()
+        if only_addr in _PTR_ADDR_TYPE_BYTES:
+            return (_PTR_ADDR_TYPE_BYTES[only_addr], False, "")
+        if only_addr == "DIRECT":
+            only_sz = DATATYPE_SIZES.get(str(only_item.get("datatype", "")))
+            if only_sz is not None:
+                return (only_sz, False, "")
+
+    eff_alignments: dict[str, int] = {}
+    if mod_common_alignments:
+        for k, v in mod_common_alignments.items():
+            if (
+                isinstance(v, int)
+                and not isinstance(v, bool)
+                and 1 <= v <= _MAX_ALIGNMENT_VALUE
+            ):
+                eff_alignments[k] = v
+    raw_layout_aligns = layout_info.get("alignments")
+    if isinstance(raw_layout_aligns, dict):
+        for k, v in raw_layout_aligns.items():
+            if (
+                isinstance(v, int)
+                and not isinstance(v, bool)
+                and 1 <= v <= _MAX_ALIGNMENT_VALUE
+            ):
+                eff_alignments[k] = v
+            else:
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' defines an invalid alignment value; byte length cannot be computed.",
+                )
+
+    raw_fix = layout_info.get("fix_no_axis_pts") or {}
+    fix_no_axis_pts: dict[str, int] = {
+        str(k): int(v)
+        for k, v in raw_fix.items()
+        if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= _MAX_ASAM_SPAN
+    }
+
+    if len(raw_items) <= 1 or all(
+        int(raw_items[idx_i].get("position", 0))
+        <= int(raw_items[idx_i + 1].get("position", 0))
+        for idx_i in range(len(raw_items) - 1)
+    ):
+        sorted_items = raw_items
+    else:
+        sorted_items = [
+            item
+            for _, item in sorted(
+                enumerate(raw_items),
+                key=lambda pair: (int(pair[1].get("position", 0)), pair[0]),
+            )
+        ]
+
+    # Conflicting VAL_BLK NUMBER vs MATRIX_DIM check before walking.
+    val_blk_count: Optional[int] = None
+    if section == "CHARACTERISTIC" and kind == "VAL_BLK":
+        if matrix_dims and number_val is not None:
+            m_prod = _bounded_asam_prod(matrix_dims)
+            if m_prod is None:
+                return (
+                    None,
+                    True,
+                    "VAL_BLK MATRIX_DIM exceeds maximum address space or contains non-positive dimension.",
+                )
+            if (
+                not isinstance(number_val, int)
+                or isinstance(number_val, bool)
+                or number_val <= 0
+                or number_val != m_prod
+            ):
+                return (
+                    None,
+                    True,
+                    f"VAL_BLK NUMBER {_echo_word(str(number_val))} conflicts with MATRIX_DIM product {m_prod}; byte length cannot be computed.",
+                )
+            val_blk_count = m_prod
+        elif matrix_dims:
+            m_prod = _bounded_asam_prod(matrix_dims)
+            if m_prod is None:
+                return (
+                    None,
+                    True,
+                    "VAL_BLK MATRIX_DIM exceeds maximum address space or contains non-positive dimension.",
+                )
+            val_blk_count = m_prod
+        elif number_val is not None:
+            if (
+                isinstance(number_val, int)
+                and not isinstance(number_val, bool)
+                and 0 < number_val <= _MAX_ASAM_SPAN
+            ):
+                val_blk_count = number_val
+            else:
+                return (
+                    None,
+                    True,
+                    f"VAL_BLK NUMBER {_echo_word(str(number_val))} is outside valid range; byte length cannot be computed.",
+                )
+
+    has_axis_pts_or_rescale_x = any(
+        item.get("keyword") in ("AXIS_PTS_X", "AXIS_RESCALE_X") for item in sorted_items
+    )
+
+    offset = 0
+    sized_any = False
+
+    for item in sorted_items:
+        kw = str(item.get("keyword", ""))
+        item_dt = str(item.get("datatype", ""))
+        item_addr_type = str(item.get("addr_type", "DIRECT") or "DIRECT").strip().upper()
+
+        if kw == "RESERVED":
+            elem_size = _RESERVED_DATASIZE_SIZES.get(item_dt)
+            if elem_size is None:
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' RESERVED uses unknown data size '{_echo_word(item_dt)}'.",
+                )
+            cnt = item.get("count", 1)
+            if (
+                not isinstance(cnt, int)
+                or isinstance(cnt, bool)
+                or cnt < 1
+                or cnt > _MAX_ASAM_SPAN
+            ):
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' RESERVED uses invalid count '{_echo_word(str(cnt))}'.",
+                )
+            align = eff_alignments.get(_RESERVED_ALIGNMENT_DIRECTIVE.get(item_dt, ""), 1)
+            aligned = _bounded_align_up(offset, align)
+            span = _bounded_asam_mul(elem_size, cnt)
+            if aligned is None or span is None or aligned > _MAX_ASAM_SPAN - span:
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' RESERVED exceeds maximum address space.",
+                )
+            offset = aligned + span
+            sized_any = True
+            continue
+
+        if kw in _RL_SCALAR_HEADER_KEYWORDS:
+            elem_size = DATATYPE_SIZES.get(item_dt)
+            if elem_size is None:
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} uses unknown datatype '{_echo_word(item_dt)}'.",
+                )
+            align = eff_alignments.get(_DATATYPE_ALIGNMENT_DIRECTIVE.get(item_dt, ""), 1)
+            aligned = _bounded_align_up(offset, align)
+            if aligned is None or aligned > _MAX_ASAM_SPAN - elem_size:
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} exceeds maximum address space.",
+                )
+            offset = aligned + elem_size
+            sized_any = True
+            continue
+
+        if kw.startswith("AXIS_PTS_"):
+            suffix = kw[len("AXIS_PTS_") :]
+            if suffix not in _AXIS_SUFFIXES:
+                continue
+            if section == "AXIS_PTS":
+                if suffix != "X":
+                    continue
+                if item_addr_type in _PTR_ADDR_TYPE_BYTES:
+                    ptr_bytes = _PTR_ADDR_TYPE_BYTES[item_addr_type]
+                    align = eff_alignments.get(_PTR_ADDR_TYPE_ALIGNMENT[item_addr_type], 1)
+                    aligned = _bounded_align_up(offset, align)
+                    if aligned is None or aligned > _MAX_ASAM_SPAN - ptr_bytes:
+                        return (
+                            None,
+                            True,
+                            f"AXIS_PTS pointer {_echo_word(kw)} exceeds maximum address space.",
+                        )
+                    offset = aligned + ptr_bytes
+                    sized_any = True
+                    continue
+                if item_addr_type != "DIRECT":
+                    return (
+                        None,
+                        True,
+                        f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} uses unknown address type '{_echo_word(item_addr_type)}'.",
+                    )
+                elem_size = DATATYPE_SIZES.get(item_dt)
+                if elem_size is None:
+                    return (
+                        None,
+                        True,
+                        f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} uses unknown datatype '{_echo_word(item_dt)}'.",
+                    )
+                pts = (
+                    fix_no_axis_pts["X"]
+                    if "X" in fix_no_axis_pts
+                    else (max_pts if (max_pts is not None and max_pts > 0) else None)
+                )
+                if pts is None:
+                    return (
+                        None,
+                        True,
+                        f"AXIS_PTS lacks positive point count for {_echo_word(kw)}; byte length cannot be computed.",
+                    )
+                align = eff_alignments.get(_DATATYPE_ALIGNMENT_DIRECTIVE.get(item_dt, ""), 1)
+                aligned = _bounded_align_up(offset, align)
+                span = _bounded_asam_mul(elem_size, pts)
+                if aligned is None or span is None or aligned > _MAX_ASAM_SPAN - span:
+                    return (
+                        None,
+                        True,
+                        f"AXIS_PTS {_echo_word(kw)} byte span exceeds maximum address space.",
+                    )
+                offset = aligned + span
+                sized_any = True
+                continue
+
+            ax_i = _AXIS_SUFFIXES.index(suffix)
+            if not axis_entries or ax_i >= len(axis_entries):
+                continue
+            ax_attr, ax_desc_pts, _ax_ref = axis_entries[ax_i]
+            if ax_attr != "STD_AXIS":
+                continue
+            if item_addr_type in _PTR_ADDR_TYPE_BYTES:
+                ptr_bytes = _PTR_ADDR_TYPE_BYTES[item_addr_type]
+                align = eff_alignments.get(_PTR_ADDR_TYPE_ALIGNMENT[item_addr_type], 1)
+                aligned = _bounded_align_up(offset, align)
+                if aligned is None or aligned > _MAX_ASAM_SPAN - ptr_bytes:
+                    return (
+                        None,
+                        True,
+                        f"CHARACTERISTIC pointer {_echo_word(kw)} exceeds maximum address space.",
+                    )
+                offset = aligned + ptr_bytes
+                sized_any = True
+                continue
+            if item_addr_type != "DIRECT":
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} uses unknown address type '{_echo_word(item_addr_type)}'.",
+                )
+            elem_size = DATATYPE_SIZES.get(item_dt)
+            if elem_size is None:
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} uses unknown datatype '{_echo_word(item_dt)}'.",
+                )
+            pts = (
+                fix_no_axis_pts[suffix]
+                if suffix in fix_no_axis_pts
+                else (ax_desc_pts if (ax_desc_pts is not None and ax_desc_pts > 0) else None)
+            )
+            if pts is None:
+                return (
+                    None,
+                    True,
+                    f"CHARACTERISTIC STD_AXIS {suffix} lacks positive point count for {_echo_word(kw)}.",
+                )
+            align = eff_alignments.get(_DATATYPE_ALIGNMENT_DIRECTIVE.get(item_dt, ""), 1)
+            aligned = _bounded_align_up(offset, align)
+            span = _bounded_asam_mul(elem_size, pts)
+            if aligned is None or span is None or aligned > _MAX_ASAM_SPAN - span:
+                return (
+                    None,
+                    True,
+                    f"CHARACTERISTIC {_echo_word(kw)} byte span exceeds maximum address space.",
+                )
+            offset = aligned + span
+            sized_any = True
+            continue
+
+        if kw.startswith("AXIS_RESCALE_"):
+            suffix = kw[len("AXIS_RESCALE_") :]
+            if suffix not in _AXIS_SUFFIXES:
+                continue
+            item_max_pairs = item.get("max_pairs")
+            valid_item_pairs = (
+                int(item_max_pairs)
+                if isinstance(item_max_pairs, int)
+                and not isinstance(item_max_pairs, bool)
+                and 1 <= item_max_pairs <= _MAX_ASAM_SPAN
+                else None
+            )
+            if section == "AXIS_PTS":
+                if suffix != "X":
+                    continue
+                if item_addr_type in _PTR_ADDR_TYPE_BYTES:
+                    ptr_bytes = _PTR_ADDR_TYPE_BYTES[item_addr_type]
+                    align = eff_alignments.get(_PTR_ADDR_TYPE_ALIGNMENT[item_addr_type], 1)
+                    aligned = _bounded_align_up(offset, align)
+                    if aligned is None or aligned > _MAX_ASAM_SPAN - ptr_bytes:
+                        return (
+                            None,
+                            True,
+                            f"AXIS_PTS pointer {_echo_word(kw)} exceeds maximum address space.",
+                        )
+                    offset = aligned + ptr_bytes
+                    sized_any = True
+                    continue
+                if item_addr_type != "DIRECT":
+                    return (
+                        None,
+                        True,
+                        f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} uses unknown address type '{_echo_word(item_addr_type)}'.",
+                    )
+                elem_size = DATATYPE_SIZES.get(item_dt)
+                if elem_size is None:
+                    return (
+                        None,
+                        True,
+                        f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} uses unknown datatype '{_echo_word(item_dt)}'.",
+                    )
+                pairs: Optional[int] = None
+                if "X" in fix_no_axis_pts:
+                    pairs = fix_no_axis_pts["X"]
+                elif max_pts is not None and max_pts > 0:
+                    pairs = max_pts
+                elif valid_item_pairs is not None:
+                    pairs = valid_item_pairs
+                if pairs is None:
+                    return (
+                        None,
+                        True,
+                        f"AXIS_PTS lacks positive rescale pair count for {_echo_word(kw)}.",
+                    )
+                pair_elems = _bounded_asam_mul(2, pairs)
+                span = (
+                    _bounded_asam_mul(elem_size, pair_elems)
+                    if pair_elems is not None
+                    else None
+                )
+                align = eff_alignments.get(_DATATYPE_ALIGNMENT_DIRECTIVE.get(item_dt, ""), 1)
+                aligned = _bounded_align_up(offset, align)
+                if aligned is None or span is None or aligned > _MAX_ASAM_SPAN - span:
+                    return (
+                        None,
+                        True,
+                        f"AXIS_PTS {_echo_word(kw)} byte span exceeds maximum address space.",
+                    )
+                offset = aligned + span
+                sized_any = True
+                continue
+
+            ax_i = _AXIS_SUFFIXES.index(suffix)
+            ax_entry = (
+                axis_entries[ax_i]
+                if (axis_entries and ax_i < len(axis_entries))
+                else None
+            )
+            if ax_entry is None or ax_entry[0] not in ("STD_AXIS", "RES_AXIS"):
+                continue
+            if item_addr_type in _PTR_ADDR_TYPE_BYTES:
+                ptr_bytes = _PTR_ADDR_TYPE_BYTES[item_addr_type]
+                align = eff_alignments.get(_PTR_ADDR_TYPE_ALIGNMENT[item_addr_type], 1)
+                aligned = _bounded_align_up(offset, align)
+                if aligned is None or aligned > _MAX_ASAM_SPAN - ptr_bytes:
+                    return (
+                        None,
+                        True,
+                        f"CHARACTERISTIC pointer {_echo_word(kw)} exceeds maximum address space.",
+                    )
+                offset = aligned + ptr_bytes
+                sized_any = True
+                continue
+            if item_addr_type != "DIRECT":
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} uses unknown address type '{_echo_word(item_addr_type)}'.",
+                )
+            elem_size = DATATYPE_SIZES.get(item_dt)
+            if elem_size is None:
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' {_echo_word(kw)} uses unknown datatype '{_echo_word(item_dt)}'.",
+                )
+            pairs = None
+            if suffix in fix_no_axis_pts:
+                pairs = fix_no_axis_pts[suffix]
+            elif (
+                ax_entry[0] == "RES_AXIS"
+                and ax_entry[2]
+                and axis_pts_lookup is not None
+                and (module_index, ax_entry[2]) in axis_pts_lookup
+            ):
+                ref_pairs = axis_pts_lookup[(module_index, ax_entry[2])]
+                if ref_pairs > 0:
+                    pairs = ref_pairs
+            if pairs is None and valid_item_pairs is not None:
+                pairs = valid_item_pairs
+            if pairs is None and ax_entry[1] is not None and ax_entry[1] > 0:
+                pairs = ax_entry[1]
+            if pairs is None:
+                return (
+                    None,
+                    True,
+                    f"CHARACTERISTIC lacks positive rescale pair count for {_echo_word(kw)}.",
+                )
+            pair_elems = _bounded_asam_mul(2, pairs)
+            span = (
+                _bounded_asam_mul(elem_size, pair_elems)
+                if pair_elems is not None
+                else None
+            )
+            align = eff_alignments.get(_DATATYPE_ALIGNMENT_DIRECTIVE.get(item_dt, ""), 1)
+            aligned = _bounded_align_up(offset, align)
+            if aligned is None or span is None or aligned > _MAX_ASAM_SPAN - span:
+                return (
+                    None,
+                    True,
+                    f"CHARACTERISTIC {_echo_word(kw)} byte span exceeds maximum address space.",
+                )
+            offset = aligned + span
+            sized_any = True
+            continue
+
+        if kw == "FNC_VALUES":
+            if section == "AXIS_PTS":
+                if has_axis_pts_or_rescale_x:
+                    continue
+                if item_addr_type in _PTR_ADDR_TYPE_BYTES:
+                    ptr_bytes = _PTR_ADDR_TYPE_BYTES[item_addr_type]
+                    align = eff_alignments.get(_PTR_ADDR_TYPE_ALIGNMENT[item_addr_type], 1)
+                    aligned = _bounded_align_up(offset, align)
+                    if aligned is None or aligned > _MAX_ASAM_SPAN - ptr_bytes:
+                        return (
+                            None,
+                            True,
+                            "AXIS_PTS pointer FNC_VALUES exceeds maximum address space.",
+                        )
+                    offset = aligned + ptr_bytes
+                    sized_any = True
+                    continue
+                if item_addr_type != "DIRECT":
+                    return (
+                        None,
+                        True,
+                        f"RECORD_LAYOUT '{rl_label}' FNC_VALUES uses unknown address type '{_echo_word(item_addr_type)}'.",
+                    )
+                elem_size = DATATYPE_SIZES.get(item_dt)
+                if elem_size is None:
+                    return (
+                        None,
+                        True,
+                        f"RECORD_LAYOUT '{rl_label}' FNC_VALUES uses unknown datatype '{_echo_word(item_dt)}'.",
+                    )
+                pts = (
+                    fix_no_axis_pts["X"]
+                    if "X" in fix_no_axis_pts
+                    else (max_pts if (max_pts is not None and max_pts > 0) else None)
+                )
+                if pts is None:
+                    return (
+                        None,
+                        True,
+                        "AXIS_PTS lacks positive point count for FNC_VALUES; byte length cannot be computed.",
+                    )
+                align = eff_alignments.get(_DATATYPE_ALIGNMENT_DIRECTIVE.get(item_dt, ""), 1)
+                aligned = _bounded_align_up(offset, align)
+                span = _bounded_asam_mul(elem_size, pts)
+                if aligned is None or span is None or aligned > _MAX_ASAM_SPAN - span:
+                    return (
+                        None,
+                        True,
+                        "AXIS_PTS FNC_VALUES byte span exceeds maximum address space.",
+                    )
+                offset = aligned + span
+                sized_any = True
+                continue
+
+            if item_addr_type in _PTR_ADDR_TYPE_BYTES:
+                ptr_bytes = _PTR_ADDR_TYPE_BYTES[item_addr_type]
+                align = eff_alignments.get(_PTR_ADDR_TYPE_ALIGNMENT[item_addr_type], 1)
+                aligned = _bounded_align_up(offset, align)
+                if aligned is None or aligned > _MAX_ASAM_SPAN - ptr_bytes:
+                    return (
+                        None,
+                        True,
+                        "CHARACTERISTIC pointer FNC_VALUES exceeds maximum address space.",
+                    )
+                offset = aligned + ptr_bytes
+                sized_any = True
+                continue
+            if item_addr_type != "DIRECT":
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' FNC_VALUES uses unknown address type '{_echo_word(item_addr_type)}'.",
+                )
+
+            elem_size = DATATYPE_SIZES.get(item_dt)
+            if elem_size is None:
+                return (
+                    None,
+                    True,
+                    f"RECORD_LAYOUT '{rl_label}' FNC_VALUES uses unknown datatype '{_echo_word(item_dt)}'.",
+                )
+
+            val_count: Optional[int] = None
+            if kind == "VALUE":
+                val_count = 1
+            elif kind == "VAL_BLK":
+                if val_blk_count is not None:
+                    val_count = val_blk_count
+                else:
+                    return (
+                        None,
+                        True,
+                        "VAL_BLK lacks positive NUMBER or MATRIX_DIM; byte length cannot be computed.",
+                    )
+            else:
+                if matrix_dims:
+                    val_count = _bounded_asam_prod(matrix_dims)
+                    if val_count is None:
+                        return (
+                            None,
+                            True,
+                            f"{_echo_word(str(kind))} MATRIX_DIM exceeds maximum address space or contains non-positive dimension.",
+                        )
+                elif axis_entries:
+                    resolved_dims: list[int] = []
+                    for ax_i, (ax_attr, ax_desc_pts, ax_ref) in enumerate(axis_entries):
+                        suffix = (
+                            _AXIS_SUFFIXES[ax_i] if ax_i < len(_AXIS_SUFFIXES) else ""
+                        )
+                        dim: Optional[int] = None
+                        if suffix and suffix in fix_no_axis_pts:
+                            dim = fix_no_axis_pts[suffix]
+                        elif (
+                            ax_attr in ("COM_AXIS", "RES_AXIS")
+                            and ax_ref
+                            and axis_pts_lookup is not None
+                            and (module_index, ax_ref) in axis_pts_lookup
+                        ):
+                            ref_pts = axis_pts_lookup[(module_index, ax_ref)]
+                            if ref_pts > 0:
+                                dim = ref_pts
+                        if dim is None and ax_desc_pts is not None and ax_desc_pts > 0:
+                            dim = ax_desc_pts
+                        if dim is None:
+                            return (
+                                None,
+                                True,
+                                f"{_echo_word(str(kind))} axis {ax_i + 1} ({_echo_word(ax_attr)}) lacks positive point count; byte length cannot be computed.",
+                            )
+                        resolved_dims.append(dim)
+                    val_count = _bounded_asam_prod(resolved_dims)
+                    if val_count is None:
+                        return (
+                            None,
+                            True,
+                            f"{_echo_word(str(kind))} axis point product exceeds maximum address space.",
+                        )
+                elif number_val is not None and number_val > 0:
+                    val_count = number_val
+                elif fix_no_axis_pts:
+                    fix_vals = [
+                        fix_no_axis_pts[s]
+                        for s in _AXIS_SUFFIXES
+                        if s in fix_no_axis_pts
+                    ]
+                    val_count = _bounded_asam_prod(fix_vals) if fix_vals else None
+                    if val_count is None:
+                        return (
+                            None,
+                            True,
+                            f"{_echo_word(str(kind))} FIX_NO_AXIS_PTS product exceeds maximum address space.",
+                        )
+                else:
+                    return (
+                        None,
+                        True,
+                        f"{_echo_word(str(kind))} lacks positive axis dimensions, NUMBER, or MATRIX_DIM; byte length cannot be computed.",
+                    )
+
+            align = eff_alignments.get(_DATATYPE_ALIGNMENT_DIRECTIVE.get(item_dt, ""), 1)
+            aligned = _bounded_align_up(offset, align)
+            span = _bounded_asam_mul(elem_size, val_count)
+            if aligned is None or span is None or aligned > _MAX_ASAM_SPAN - span:
+                return (
+                    None,
+                    True,
+                    f"{_echo_word(str(kind))} FNC_VALUES byte span exceeds maximum address space.",
+                )
+            offset = aligned + span
+            sized_any = True
+            continue
+
+        return (
+            None,
+            True,
+            f"RECORD_LAYOUT '{rl_label}' contains unsupported component '{_echo_word(kw)}'.",
+        )
+
+    if not sized_any or offset <= 0:
+        return (
+            None,
+            True,
+            f"RECORD_LAYOUT '{rl_label}' produced no positive byte footprint for {_echo_word(section)}.",
+        )
+
+    return (offset, False, "")
+
+
+# code-wire: extract_axis_pts
+def extract_axis_pts(
+    sections: list[dict],
+    record_layouts_by_name: Optional[dict[str, dict]] = None,
+    compu_methods_by_name: Optional[dict[str, dict]] = None,
+    memory_segments: Optional[list[dict]] = None,
+    modules_info: Optional[list[dict]] = None,
+    mod_common_alignments: Optional[dict[str, dict[str, int]]] = None,
+    *,
+    scoped_record_layouts: Optional[dict[tuple[int, str], dict]] = None,
+) -> list[dict]:
+    """Extract all closed ``AXIS_PTS`` blocks with per-module scope, calibration offset,
+    address extension, memory region, and ASAM byte span (R-VH-014, R-VH-016, R-VH-017)."""
+    if scoped_record_layouts is None:
+        extracted_global, scoped_layouts = _extract_record_layouts_scoped(sections)
+        if record_layouts_by_name is None:
+            record_layouts_by_name = extracted_global
+    else:
+        scoped_layouts = scoped_record_layouts
+        if record_layouts_by_name is None:
+            record_layouts_by_name = {}
+
+    segs = memory_segments if memory_segments is not None else extract_memory_segments(sections)
+    mods = modules_info if modules_info is not None else extract_module_metadata(sections)
+    mc_aligns = (
+        mod_common_alignments
+        if mod_common_alignments is not None
+        else extract_mod_common_alignments(sections)
+    )
+    cal_offsets = {
+        m["module_index"]: int(m.get("ecu_calibration_offset") or 0) for m in mods
+    }
+    compu_methods_by_name = compu_methods_by_name or {}
+
+    def _module_bo(section: dict) -> Optional[str]:
+        for child in section.get("children") or ():
+            if child.get("name") == "MOD_COMMON":
+                bo, _w, _l = _byte_order_from_words(_section_words(child))
+                return bo
+        return None
+
+    out: list[dict] = []
+    module_counter = 0
+
+    def walk(
+        nodes: list[dict],
+        mod_name: str,
+        mod_idx: int,
+        mod_bo: Optional[str],
+    ) -> None:
+        nonlocal module_counter
+        for node in nodes:
+            nname = node.get("name")
+            cur_mod_name = mod_name
+            cur_mod_idx = mod_idx
+            cur_mod_bo = mod_bo
+            if nname == "MODULE":
+                cur_mod_idx = module_counter
+                module_counter += 1
+                raw_mod, _ = _parse_first_field(node.get("meta") or "")
+                cur_mod_name = _echo_word(raw_mod) if raw_mod else ""
+                cur_mod_bo = _module_bo(node)
+                walk(node.get("children") or [], cur_mod_name, cur_mod_idx, cur_mod_bo)
+                continue
+            if nname == "AXIS_PTS":
+                if node.get("end_line") is None:
+                    continue
+                meta = node.get("meta") or ""
+                lines = node.get("lines") or ()
+                toks = _tokenize_quoted_lines(([meta] if meta else []) + list(lines))
+                if not toks:
+                    continue
+                name = toks[0][0] or "UNKNOWN"
+                description = (toks[1][0] or None) if len(toks) > 1 else None
+                addr_tok = toks[2][0] if len(toks) > 2 and not toks[2][1] else ""
+                address = _number_word(addr_tok) if addr_tok else None
+                if address is not None and address > _MAX_ADDRESS:
+                    address = None
+                input_quantity = toks[3][0] if len(toks) > 3 else None
+                deposit = toks[4][0] if len(toks) > 4 else None
+                max_diff = toks[5][0] if len(toks) > 5 else None
+                conversion = toks[6][0] if len(toks) > 6 else None
+                max_pts_tok = toks[7][0] if len(toks) > 7 and not toks[7][1] else ""
+                raw_max_pts = _a2l_number(max_pts_tok) if max_pts_tok else None
+                max_axis_points = (
+                    raw_max_pts if (raw_max_pts is not None and raw_max_pts >= 0) else None
+                )
+                lower_limit = toks[8][0] if len(toks) > 8 else None
+                upper_limit = toks[9][0] if len(toks) > 9 else None
+
+                addr_ext = 0
+                own_bo_word: Optional[str] = None
+                own_bo_order: Optional[str] = None
+                address_type = "DIRECT"
+                i = 10
+                nt = len(toks)
+                while i < nt:
+                    tw, tq = toks[i]
+                    if not tq and tw in ("ECU_ADDRESS_EXTENSION", "ADDRESS_EXTENSION") and i + 1 < nt:
+                        if not toks[i + 1][1]:
+                            ext_val = _a2l_number(toks[i + 1][0])
+                            if ext_val is not None:
+                                addr_ext = ext_val
+                        i += 2
+                        continue
+                    if not tq and tw == "BYTE_ORDER" and i + 1 < nt:
+                        own_bo_word = toks[i + 1][0]
+                        own_bo_order = _normalize_byte_order(own_bo_word)
+                        i += 2
+                        continue
+                    if not tq and tw == "ADDRESS_TYPE" and i + 1 < nt:
+                        address_type = toks[i + 1][0].strip().upper() or "DIRECT"
+                        i += 2
+                        continue
+                    i += 1
+
+                layout_info = (
+                    scoped_layouts.get((cur_mod_idx, deposit))
+                    if deposit
+                    else None
+                )
+                if layout_info is None and deposit:
+                    layout_info = record_layouts_by_name.get(deposit)
+
+                layout_bo = layout_info.get("byte_order") if layout_info else None
+                if own_bo_word is not None:
+                    declared_bo = own_bo_order
+                elif layout_bo is not None:
+                    declared_bo = layout_bo
+                else:
+                    declared_bo = cur_mod_bo
+                effective_bo = declared_bo or "little"
+                asam_bo = (
+                    _CANONICAL_ASAM_BYTE_ORDER.get(declared_bo, "")
+                    if declared_bo
+                    else ""
+                )
+
+                cal_offset = cal_offsets.get(cur_mod_idx, 0)
+                if address is not None:
+                    eff = address + cal_offset
+                    effective_address: Optional[int] = (
+                        eff if 0 <= eff <= _MAX_ADDRESS else None
+                    )
+                else:
+                    effective_address = None
+
+                mod_aligns = mc_aligns.get(str(cur_mod_idx)) if mc_aligns else None
+                asam_len, sz_unk, sz_reason = compute_asam_layout_span(
+                    "AXIS_PTS",
+                    None,
+                    layout_info,
+                    address_type=address_type,
+                    module_index=cur_mod_idx,
+                    mod_common_alignments=mod_aligns,
+                    max_pts=max_axis_points,
+                    record_layout_name=deposit or "",
+                )
+                region_addr = (
+                    effective_address if effective_address is not None else address
+                )
+                memory_region = classify_address(
+                    region_addr,
+                    segs,
+                    module_index=cur_mod_idx,
+                    address_extension=addr_ext,
+                )
+                compu_name = (
+                    conversion
+                    if (
+                        conversion
+                        and conversion != "NO_COMPU_METHOD"
+                        and (not compu_methods_by_name or conversion in compu_methods_by_name)
+                    )
+                    else (conversion if (conversion and conversion != "NO_COMPU_METHOD") else None)
+                )
+                out.append(
+                    {
+                        "section": "AXIS_PTS",
+                        "name": name,
+                        "description": description,
+                        "address": address,
+                        "effective_address": effective_address,
+                        "calibration_offset": cal_offset,
+                        "address_extension": addr_ext,
+                        "input_quantity": input_quantity,
+                        "deposit": deposit,
+                        "record_layout_name": deposit,
+                        "max_diff": max_diff,
+                        "conversion": conversion,
+                        "compu_method_name": compu_name,
+                        "max_axis_points": max_axis_points,
+                        "lower_limit": lower_limit,
+                        "upper_limit": upper_limit,
+                        "address_type": address_type,
+                        "endian": own_bo_word,
+                        "effective_byte_order": effective_bo,
+                        "asam_byte_order": asam_bo,
+                        "length": asam_len,
+                        "asam_length": asam_len,
+                        "size_unknown": sz_unk,
+                        "size_reason": sz_reason,
+                        "memory_region": memory_region,
+                        "module": cur_mod_name,
+                        "module_index": cur_mod_idx,
+                        "start_line": node.get("start_line"),
+                    }
+                )
+                continue
+            children = node.get("children")
+            if children and nname not in (
+                "MEASUREMENT",
+                "CHARACTERISTIC",
+                "IF_DATA",
+                "COMPU_METHOD",
+                "COMPU_TAB",
+                "COMPU_VTAB",
+                "COMPU_VTAB_RANGE",
+                "RECORD_LAYOUT",
+                "FUNCTION",
+                "GROUP",
+                "A2ML",
+            ):
+                walk(children, cur_mod_name, cur_mod_idx, cur_mod_bo)
+
+    walk(sections, "", -1, None)
+    return out
 
 
 def _apply_conversion_source(tag: dict, conversion_token: Optional[str]) -> None:
@@ -2642,7 +4568,10 @@ def _record_layout_full_span(layout: dict, axis_counts: list[int]) -> Optional[i
     return components[-1]["end"]
 
 
+# code-wire: _decode_scalar
 def _decode_scalar(raw: bytes, decode_type: str, decode_endian: str) -> Any:
+    if decode_endian not in ("big", "little"):
+        return None
     if decode_type == "FLOAT16_IEEE":
         return None
     code = DATATYPE_STRUCT_CODES.get(decode_type)
@@ -2652,8 +4581,24 @@ def _decode_scalar(raw: bytes, decode_type: str, decode_endian: str) -> Any:
     return struct.unpack(f"{prefix}{code}", raw)[0]
 
 
-def _decode_raw_value(raw_bytes: bytes, decode_type: str, element_count: int, decode_endian: str) -> tuple[Any, str]:
+# code-wire: _decode_raw_value
+def _decode_raw_value(
+    raw_bytes: bytes,
+    decode_type: str,
+    element_count: int,
+    decode_endian: str = "little",
+) -> tuple[Any, str]:
     """Decode raw bytes as scalar or array based on layout metadata."""
+    if isinstance(element_count, str):
+        raw_count = decode_endian
+        decode_endian = element_count
+        element_count = (
+            raw_count
+            if isinstance(raw_count, int) and not isinstance(raw_count, bool)
+            else 1
+        )
+    if decode_endian not in ("big", "little"):
+        return None, f"Unsupported byte order: {_echo_word(str(decode_endian))}"
     size = DATATYPE_SIZES.get(decode_type)
     if size is None or size <= 0:
         return None, f"unsupported decode type {decode_type}"
@@ -3034,6 +4979,7 @@ def _invert_physical_to_raw(
     return None, f"conversion type {conversion_type!r} is not supported", []
 
 
+# code-wire: _encode_curve_record_bytes
 def _encode_curve_record_bytes(
     tag: dict,
     values: list[Any],
@@ -3107,6 +5053,9 @@ def _encode_curve_record_bytes(
         >>> _encode_curve_record_bytes(tag, [10, 20, 30, 100, 200, 300], None, None, layouts)[0]
         (10, 20, 30, 0, 100, 0, 200, 0, 300, 0)
     """
+    endian = str(tag.get("effective_byte_order") or "little")
+    if endian not in ("big", "little"):
+        return None, f"Unsupported byte order: {_echo_word(endian)}", []
     matrix_dim = tag.get("matrix_dim")
     if (
         isinstance(matrix_dim, int)
@@ -3207,6 +5156,7 @@ def _encode_curve_record_bytes(
     return tuple(buffer), None, flags
 
 
+# code-wire: encode_physical_to_raw_bytes
 def encode_physical_to_raw_bytes(
     tag: dict,
     physical_value: Any,
@@ -3309,6 +5259,9 @@ def encode_physical_to_raw_bytes(
                 record_layouts_by_name,
             )
         return None, "array values are not supported", []
+    endian = str(tag.get("effective_byte_order") or "little")
+    if endian not in ("big", "little"):
+        return None, f"Unsupported byte order: {_echo_word(endian)}", []
     if char_type and char_type != "VALUE":
         return None, f"characteristic type {char_type!r} is not a scalar VALUE", []
     matrix_dim = tag.get("matrix_dim")
@@ -3411,11 +5364,18 @@ def encode_physical_to_raw_bytes(
     return raw_bytes, None, flags
 
 
+# code-wire: extract_a2l_tags
 def extract_a2l_tags(
     sections: list[dict],
     record_layouts_by_name: Optional[dict[str, dict]] = None,
     compu_methods_by_name: Optional[dict[str, dict]] = None,
     errors: Optional[list[str]] = None,
+    axis_pts_list: Optional[list[dict]] = None,
+    modules_info: Optional[list[dict]] = None,
+    mod_common_alignments: Optional[dict[str, dict[str, int]]] = None,
+    memory_segments: Optional[list[dict]] = None,
+    *,
+    scoped_record_layouts: Optional[dict[tuple[int, str], dict]] = None,
 ) -> list[dict]:
     """Extract MEASUREMENT and CHARACTERISTIC tags with ASAP2-oriented fields.
 
@@ -3424,13 +5384,55 @@ def extract_a2l_tags(
         record_layouts_by_name: The RECORD_LAYOUT map.
         compu_methods_by_name: The COMPU_METHOD map.
         errors: An error sink (``append`` is called); ``None`` drops the errors.
+        axis_pts_list: Optional pre-extracted ``AXIS_PTS`` list for ``COM_AXIS`` sizing.
+        modules_info: Optional pre-extracted ``extract_module_metadata`` output.
+        mod_common_alignments: Optional pre-extracted ``extract_mod_common_alignments`` output.
+        memory_segments: Optional pre-extracted ``extract_memory_segments`` output.
+        scoped_record_layouts: Optional per-module ``(module_index, name)`` layout map.
     """
     tags: list[dict] = []
     _errors = errors if errors is not None else []
-    memory_segments = extract_memory_segments(sections)
+    segs = memory_segments if memory_segments is not None else extract_memory_segments(sections)
+    mods = modules_info if modules_info is not None else extract_module_metadata(sections)
+    mc_aligns = (
+        mod_common_alignments
+        if mod_common_alignments is not None
+        else extract_mod_common_alignments(sections)
+    )
+    cal_offsets = {
+        m["module_index"]: int(m.get("ecu_calibration_offset") or 0) for m in mods
+    }
     target_sections = {"CHARACTERISTIC", "MEASUREMENT"}
     record_layouts_by_name = record_layouts_by_name or {}
     compu_methods_by_name = compu_methods_by_name or {}
+    if scoped_record_layouts is not None:
+        scoped_layouts = scoped_record_layouts
+        multi_mod_rl_names: set[str] = set()
+    else:
+        _extracted_global, raw_scoped = _extract_record_layouts_scoped(sections)
+        counts_by_name: dict[str, int] = {}
+        for _mi, rname in raw_scoped:
+            counts_by_name[rname] = counts_by_name.get(rname, 0) + 1
+        multi_mod_rl_names = {rn for rn, cnt in counts_by_name.items() if cnt > 1}
+        scoped_layouts = raw_scoped
+
+    def _lookup_layout(mod_idx: int, layout_name: str) -> Optional[dict]:
+        if not layout_name:
+            return None
+        if scoped_record_layouts is not None:
+            found = scoped_layouts.get((mod_idx, layout_name))
+            if found is not None:
+                return found
+            return record_layouts_by_name.get(layout_name)
+        if layout_name in multi_mod_rl_names:
+            found = scoped_layouts.get((mod_idx, layout_name))
+            if found is not None:
+                return found
+        caller_entry = record_layouts_by_name.get(layout_name)
+        if caller_entry is not None:
+            return caller_entry
+        return scoped_layouts.get((mod_idx, layout_name))
+
     refused_length_ids: set[int] = set()
     standing_size_ids: set[int] = set()
     post_info: dict[int, tuple] = {}
@@ -3452,13 +5454,26 @@ def extract_a2l_tags(
         "memory_region": "unknown",
         "endian": None,
         "virtual": False,
+        "dependent": False,
+        "bit_operation": "",
         "function_group": None,
         "access": None,
         "record_layout_name": None,
         "compu_method_name": None,
         "effective_byte_order": None,
+        "asam_byte_order": "",
         "char_type": None,
         "max_diff": None,
+        "module": "",
+        "module_index": -1,
+        "address_extension": 0,
+        "calibration_offset": 0,
+        "effective_address": None,
+        "start_line": None,
+        "address_type": "DIRECT",
+        "asam_length": None,
+        "size_unknown": False,
+        "size_reason": "",
     }
 
     def _module_byte_order_source(section: dict) -> tuple[Optional[str], Optional[str], Optional[int]]:
@@ -3467,19 +5482,59 @@ def extract_a2l_tags(
                 return _byte_order_from_words(_section_words(child))
         return None, None, None
 
-    # Pre-pass: the byte-order source (order, word, line) of every RECORD_LAYOUT.
-    layout_sources: dict[str, tuple] = {}
+    # Pre-pass: byte-order sources of every RECORD_LAYOUT (per-module + global)
+    # and AXIS_PTS point counts when axis_pts_list is not pre-supplied.
+    scoped_layout_sources: dict[tuple[int, str], tuple] = {}
+    global_layout_sources: dict[str, tuple] = {}
+    axis_pts_lookup: dict[tuple[int, str], int] = {}
+    if axis_pts_list is not None:
+        for ap in axis_pts_list:
+            mp = ap.get("max_axis_points")
+            if isinstance(mp, int) and not isinstance(mp, bool) and mp > 0:
+                axis_pts_lookup.setdefault(
+                    (int(ap.get("module_index", -1)), str(ap.get("name") or "")),
+                    mp,
+                )
 
-    def _collect_layout_sources(nodes: list[dict]) -> None:
+    collect_ap_inline = axis_pts_list is None
+    prepass_mod_counter = 0
+
+    def _collect_layout_sources(nodes: list[dict], mod_idx: int) -> None:
+        nonlocal prepass_mod_counter
         for node in nodes:
-            if node.get("name") == "RECORD_LAYOUT":
+            nname = node.get("name")
+            cur_idx = mod_idx
+            if nname == "MODULE":
+                cur_idx = prepass_mod_counter
+                prepass_mod_counter += 1
+            elif nname == "RECORD_LAYOUT":
                 layout_name = parse_begin_meta(node.get("meta", "") or "")[0]
-                layout_sources[layout_name] = _byte_order_from_words(_section_words(node))
-            _collect_layout_sources(node.get("children") or [])
+                src = _byte_order_from_words(_section_words(node))
+                scoped_layout_sources[(cur_idx, layout_name)] = src
+                global_layout_sources[layout_name] = src
+            elif collect_ap_inline and nname == "AXIS_PTS" and node.get("end_line") is not None:
+                ap_toks = _tokenize_quoted_lines(
+                    ([node.get("meta") or ""] if node.get("meta") else [])
+                    + list(node.get("lines") or ())
+                )
+                if len(ap_toks) > 7 and not ap_toks[7][1]:
+                    ap_name = ap_toks[0][0]
+                    ap_mp = _a2l_number(ap_toks[7][0])
+                    if ap_name and ap_mp is not None and ap_mp > 0:
+                        axis_pts_lookup.setdefault((cur_idx, ap_name), ap_mp)
+            children = node.get("children")
+            if children:
+                _collect_layout_sources(children, cur_idx)
 
-    _collect_layout_sources(sections)
+    _collect_layout_sources(sections, -1)
 
-    def _process_tag(section: dict, module_byte_order: Optional[str], module_source: tuple) -> None:
+    def _process_tag(
+        section: dict,
+        module_byte_order: Optional[str],
+        module_source: tuple,
+        cur_mod_name: str,
+        cur_mod_idx: int,
+    ) -> None:
         section_name = section.get("name", "")
         start_line = section.get("start_line")
         end_line = section.get("end_line")
@@ -3513,6 +5568,10 @@ def extract_a2l_tags(
         tag["name"] = name
         tag["description"] = long_id
         tag["axis_meta"] = []
+        tag["axis_pts_refs"] = []
+        tag["module"] = cur_mod_name
+        tag["module_index"] = cur_mod_idx
+        tag["start_line"] = start_line
 
         header_meas: Optional[dict] = None
         header_char: Optional[dict] = None
@@ -3574,6 +5633,11 @@ def extract_a2l_tags(
         bit_mask_missing = False
         byte_order_missing = False
         has_standing_size = False
+        address_extension = 0
+        address_type = "DIRECT"
+        number_val: Optional[int] = None
+        array_size_val: Optional[int] = None
+        matrix_dims_list: Optional[list[int]] = None
         seen: set[str] = set()
 
         # The header address word is an address word (D-6 revised).
@@ -3613,16 +5677,31 @@ def extract_a2l_tags(
                         address_words.append((value, arg_words[0][1]))
                 else:
                     address_invalid = True
+            elif kw == "ECU_ADDRESS_EXTENSION":
+                if len(args) == 1:
+                    ext_val = _a2l_number(_unquote(args[0]))
+                    if ext_val is not None:
+                        address_extension = ext_val
+            elif kw == "ADDRESS_TYPE":
+                if len(args) == 1:
+                    address_type = _unquote(args[0]).strip().upper() or "DIRECT"
             elif kw in ("DATA_SIZE", "LENGTH", "NUMBER", "ARRAY_SIZE"):
                 if kw in ("DATA_SIZE", "LENGTH"):
                     has_standing_size = True
-                if len(args) == 1 and _number_word(args[0]) is None:
-                    _errors.append(
-                        f"Line {arg_words[0][1]}: {kw} {_echo_word(args[0])} is not a number"
-                    )
+                if len(args) == 1:
+                    parsed_sz = _number_word(args[0])
+                    if parsed_sz is None:
+                        _errors.append(
+                            f"Line {arg_words[0][1]}: {kw} {_echo_word(args[0])} is not a number"
+                        )
+                    if kw == "NUMBER":
+                        number_val = parsed_sz if parsed_sz is not None else 0
+                    elif kw == "ARRAY_SIZE":
+                        array_size_val = parsed_sz if parsed_sz is not None else 0
             elif kw == "MATRIX_DIM":
                 prod = 1
                 ok = _MATRIX_DIM_MIN <= len(args) <= _MATRIX_DIM_MAX
+                dims_here: list[int] = []
                 if ok:
                     for arg, arg_line in arg_words:
                         value = _number_word(arg)
@@ -3630,8 +5709,10 @@ def extract_a2l_tags(
                             _errors.append(f"Line {arg_line}: MATRIX_DIM {_echo_word(arg)} is not a number")
                             ok = False
                             break
+                        dims_here.append(value)
                         prod *= value
                 tag["matrix_dim"] = prod if (ok and args) else None
+                matrix_dims_list = dims_here if (ok and dims_here) else [0]
             elif kw == "LOWER_LIMIT":
                 if len(args) == 1:
                     tag["lower_limit"] = _unquote(args[0])
@@ -3679,6 +5760,9 @@ def extract_a2l_tags(
                 if len(args) == 2:
                     tag["symbol_link"] = _unquote(args[0])
 
+        tag["address_extension"] = address_extension
+        tag["address_type"] = address_type
+
         # BYTE_ORDER value and source (E3S-27).
         own_bo_word: Optional[str] = None
         own_bo_order: Optional[str] = None
@@ -3703,8 +5787,10 @@ def extract_a2l_tags(
             tag["bit_org"] = bit_mask_words[0][0]
 
         # Byte-order source (own → layout → module) and effective byte order.
-        layout_order, layout_word, layout_line = layout_sources.get(
-            str(tag.get("record_layout_name") or ""), (None, None, None)
+        rl_name_str = str(tag.get("record_layout_name") or "")
+        layout_order, layout_word, layout_line = scoped_layout_sources.get(
+            (cur_mod_idx, rl_name_str),
+            global_layout_sources.get(rl_name_str, (None, None, None)),
         )
         module_order, module_word, module_line = module_source
         for bo_word, bo_line in byte_order_words:
@@ -3727,6 +5813,16 @@ def extract_a2l_tags(
             effective = "little"
         tag["effective_byte_order"] = effective
 
+        if own_bo_word is not None:
+            declared_bo = own_bo_order
+        elif layout_word is not None:
+            declared_bo = layout_order
+        else:
+            declared_bo = module_order
+        tag["asam_byte_order"] = (
+            _CANONICAL_ASAM_BYTE_ORDER.get(declared_bo, "") if declared_bo else ""
+        )
+
         # Address (D-6 revised).
         if len(set(v for v, _ in address_words)) > 1:
             vals = sorted(set(v for v, _ in address_words))
@@ -3740,37 +5836,89 @@ def extract_a2l_tags(
         elif address_words:
             tag["address"] = address_words[0][0]
 
+        if section_name == "MEASUREMENT":
+            tag["calibration_offset"] = 0
+            tag["effective_address"] = tag["address"]
+        else:
+            cal_off = cal_offsets.get(cur_mod_idx, 0)
+            tag["calibration_offset"] = cal_off
+            if tag["address"] is not None:
+                eff_addr = tag["address"] + cal_off
+                tag["effective_address"] = (
+                    eff_addr if 0 <= eff_addr <= _MAX_ADDRESS else None
+                )
+            else:
+                tag["effective_address"] = None
+
         lm = collect_link_maps(section) if section.get("children") else []
         if lm:
             tag["link_map"] = lm
 
+        axis_entries_for_asam: list[tuple[str, Optional[int], str]] = []
         for child in section.get("children") or []:
-            if child.get("name") == "AXIS_DESCR":
-                axis_tokens = _flatten_body_tokens(child.get("lines") or [])
+            cname = child.get("name")
+            if cname == "AXIS_DESCR":
+                child_meta = child.get("meta") or ""
+                child_lines = child.get("lines") or []
+                axis_tokens = _flatten_body_tokens(
+                    ([child_meta] if child_meta else []) + list(child_lines)
+                )
+                ax_ref = ""
+                if "AXIS_PTS_REF" in axis_tokens:
+                    ref_idx = axis_tokens.index("AXIS_PTS_REF")
+                    if ref_idx + 1 < len(axis_tokens):
+                        ax_ref = axis_tokens[ref_idx + 1]
+                        if ax_ref:
+                            tag["axis_pts_refs"].append(ax_ref)
                 tag["axis_meta"].append(
                     {
-                        "name": parse_begin_meta(child.get("meta", "") or "")[0],
+                        "name": parse_begin_meta(child_meta)[0],
                         "header_tokens": axis_tokens,
                         "max_axis_points": axis_tokens[3] if len(axis_tokens) > 3 else None,
                         "external": "AXIS_PTS_REF" in axis_tokens,
                     }
                 )
+                ax_attr = axis_tokens[0] if axis_tokens else ""
+                ax_mp = _a2l_number(axis_tokens[3]) if len(axis_tokens) > 3 else None
+                axis_entries_for_asam.append((ax_attr, ax_mp, ax_ref))
+            elif cname in ("VIRTUAL", "VIRTUAL_CHARACTERISTIC"):
+                tag["virtual"] = True
+            elif cname == "DEPENDENT_CHARACTERISTIC":
+                tag["dependent"] = True
+            elif cname == "BIT_OPERATION":
+                bit_op = _parse_bit_operation_block(child)
+                if bit_op:
+                    if tag["bit_operation"]:
+                        combined = f"{tag['bit_operation']} {bit_op}"
+                        tag["bit_operation"] = combined[:_ECHO_CAP]
+                    else:
+                        tag["bit_operation"] = bit_op
 
         # Length (CTX *length rows*; a refusal is final).
         kind = tag.get("char_type")
+        resolved_layout = (
+            _lookup_layout(cur_mod_idx, rl_name_str)
+            if section_name == "CHARACTERISTIC"
+            else None
+        )
+        effective_rls = record_layouts_by_name
+        if (
+            resolved_layout is not None
+            and rl_name_str
+            and record_layouts_by_name.get(rl_name_str) is not resolved_layout
+        ):
+            effective_rls = {rl_name_str: resolved_layout}
         if section_name == "MEASUREMENT":
             element_size = DATATYPE_SIZES.get(tag.get("datatype"))
         else:
             element_size = _characteristic_element_size(
-                str(tag.get("deposit") or ""), record_layouts_by_name
+                str(tag.get("deposit") or ""), effective_rls
             )
         span: Optional[int] = None
         if section_name == "CHARACTERISTIC" and kind in _CURVE_MAP_FAMILY:
             axis_counts = _inline_axis_counts(tag.get("axis_meta") or [])
-            if axis_counts is not None:
-                layout = record_layouts_by_name.get(str(tag.get("record_layout_name") or ""))
-                if layout:
-                    span = _record_layout_full_span(layout, axis_counts)
+            if axis_counts is not None and resolved_layout:
+                span = _record_layout_full_span(resolved_layout, axis_counts)
 
         agree, smallest, largest, no_number = _tag_sizes(keyword_lines, element_size, kind, span)
         if not agree:
@@ -3792,7 +5940,7 @@ def extract_a2l_tags(
                     tag["length"] = span
                 elif has_standing_size:
                     tag["length"] = _infer_length_characteristic(
-                        [text for text, _line, _args in keyword_lines], header_char, record_layouts_by_name, element_size
+                        [text for text, _line, _args in keyword_lines], header_char, effective_rls, element_size
                     )
                 else:
                     tag["length"] = None
@@ -3801,7 +5949,7 @@ def extract_a2l_tags(
                     tag["length"] = element_size
                 else:
                     tag["length"] = _infer_length_characteristic(
-                        [text for text, _line, _args in keyword_lines], header_char, record_layouts_by_name, element_size
+                        [text for text, _line, _args in keyword_lines], header_char, effective_rls, element_size
                     )
             if tag["length"] is not None:
                 bounded = _bounded_length(tag["length"])
@@ -3829,15 +5977,62 @@ def extract_a2l_tags(
             if token and token in compu_methods_by_name:
                 tag["compu_method_name"] = token
 
-        tag["memory_region"] = classify_address(tag.get("address"), memory_segments)
+        # Additive ASAM v1.7 Position-ordered sizing (never alters legacy tag["length"]).
+        mod_aligns = mc_aligns.get(str(cur_mod_idx)) if mc_aligns else None
+        asam_len, sz_unk, sz_reason = compute_asam_layout_span(
+            section_name,
+            kind,
+            resolved_layout,
+            datatype=tag.get("datatype"),
+            address_type=address_type,
+            virtual=bool(tag["virtual"]),
+            number_val=number_val,
+            matrix_dims=matrix_dims_list,
+            array_size=array_size_val,
+            axis_entries=axis_entries_for_asam if axis_entries_for_asam else None,
+            axis_pts_lookup=axis_pts_lookup,
+            module_index=cur_mod_idx,
+            mod_common_alignments=mod_aligns,
+            record_layout_name=rl_name_str,
+        )
+        tag["asam_length"] = asam_len
+        tag["size_unknown"] = sz_unk
+        tag["size_reason"] = sz_reason
+
+        region_addr = (
+            tag["effective_address"]
+            if tag["effective_address"] is not None
+            else tag.get("address")
+        )
+        tag["memory_region"] = classify_address(
+            region_addr,
+            segs,
+            module_index=cur_mod_idx,
+            address_extension=address_extension,
+        )
         tags.append(tag)
 
-    def walk(section_list: list[dict], enclosing_byte_order: Optional[str], module_source: tuple) -> None:
+    walk_mod_counter = 0
+
+    def walk(
+        section_list: list[dict],
+        enclosing_byte_order: Optional[str],
+        module_source: tuple,
+        mod_name: str,
+        mod_idx: int,
+    ) -> None:
+        nonlocal walk_mod_counter
         for section in section_list:
             name = section.get("name", "")
             current_module_byte_order = enclosing_byte_order
             current_module_source = module_source
+            cur_mod_name = mod_name
+            cur_mod_idx = mod_idx
             if name == "MODULE":
+                cur_mod_idx = walk_mod_counter
+                walk_mod_counter += 1
+                raw_mod, _ = _parse_first_field(section.get("meta") or "")
+                cur_mod_name = _echo_word(raw_mod) if raw_mod else ""
                 order, word, line = _module_byte_order_source(section)
                 if word is not None and order is None:
                     _errors.append(f"Line {line}: BYTE_ORDER {_echo_word(word)} is not a byte order")
@@ -3846,15 +6041,30 @@ def extract_a2l_tags(
                     current_module_source = (order, word, line)
             elif name == "RECORD_LAYOUT":
                 layout_name = parse_begin_meta(section.get("meta", "") or "")[0]
-                order, word, line = layout_sources.get(layout_name, (None, None, None))
+                order, word, line = scoped_layout_sources.get(
+                    (cur_mod_idx, layout_name),
+                    global_layout_sources.get(layout_name, (None, None, None)),
+                )
                 if word is not None and order is None:
                     _errors.append(f"Line {line}: BYTE_ORDER {_echo_word(word)} is not a byte order")
             if name in target_sections:
-                _process_tag(section, current_module_byte_order, current_module_source)
+                _process_tag(
+                    section,
+                    current_module_byte_order,
+                    current_module_source,
+                    cur_mod_name,
+                    cur_mod_idx,
+                )
             if section.get("children"):
-                walk(section["children"], current_module_byte_order, current_module_source)
+                walk(
+                    section["children"],
+                    current_module_byte_order,
+                    current_module_source,
+                    cur_mod_name,
+                    cur_mod_idx,
+                )
 
-    walk(sections, None, (None, None, None))
+    walk(sections, None, (None, None, None), "", -1)
 
     # External-axis post-pass (base) + the standing-size span comparison (E3S-29).
     tags_by_name: dict[str, dict] = {}
@@ -3871,7 +6081,10 @@ def extract_a2l_tags(
         counts = _axis_counts_resolving_external(tag.get("axis_meta") or [], tags, tags_by_name)
         if counts is None:
             continue
-        layout = record_layouts_by_name.get(str(tag.get("record_layout_name") or ""))
+        layout = _lookup_layout(
+            int(tag.get("module_index", -1)),
+            str(tag.get("record_layout_name") or ""),
+        )
         if not layout:
             continue
         span = _record_layout_full_span(layout, counts)
@@ -3894,10 +6107,14 @@ def extract_a2l_tags(
     return tags
 
 
+# code-wire: extract_declared_spans
 def extract_declared_spans(
-    sections: list[dict], record_layouts_by_name: Optional[dict[str, dict]] = None
+    sections: list[dict],
+    record_layouts_by_name: Optional[dict[str, dict]] = None,
+    include_metadata: bool = False,
 ) -> list[dict]:
-    """List the BLOB and INSTANCE declared spans (name, kind, address, length)."""
+    """List the BLOB and INSTANCE declared spans (name, kind, address, length),
+    with opt-in module/extension/line metadata when ``include_metadata=True``."""
     spans: list[dict] = []
     record_layouts_by_name = record_layouts_by_name or {}
     typedefs: dict[str, dict] = {}
@@ -3938,11 +6155,6 @@ def extract_declared_spans(
             return None
         if kind == "TYPEDEF_CHARACTERISTIC":
             char_type = _unquote(header[0]) if header else None
-            # ASAP2 1.7.1 has no MemoryAddress in a TYPEDEF_CHARACTERISTIC
-            # (Type, Deposit, MaxDiff, Conversion, LowerLimit, UpperLimit);
-            # ASAP2 1.6 keeps one (Type, Address, Deposit, …). Read the deposit
-            # as header[1], unless header[1] is a number (an address), then
-            # header[2].
             deposit = header[1] if len(header) > 1 else None
             if deposit is not None and _number_word(deposit) is not None:
                 deposit = header[2] if len(header) > 2 else None
@@ -3967,18 +6179,57 @@ def extract_declared_spans(
             return _bounded_length(size * matrix_product)
         return None
 
-    def walk(nodes: list[dict]) -> None:
+    def _node_addr_extension(node: dict) -> int:
+        meta = node.get("meta") or ""
+        lines = node.get("lines") or ()
+        if "ADDRESS_EXTENSION" not in meta and not any(
+            "ADDRESS_EXTENSION" in line for line in lines
+        ):
+            return 0
+        toks = _tokenize_quoted_lines(([meta] if meta else []) + list(lines))
+        for i, (tw, tq) in enumerate(toks):
+            if (
+                not tq
+                and tw in ("ECU_ADDRESS_EXTENSION", "ADDRESS_EXTENSION")
+                and i + 1 < len(toks)
+                and not toks[i + 1][1]
+            ):
+                val = _a2l_number(toks[i + 1][0])
+                if val is not None:
+                    return val
+        return 0
+
+    module_counter = 0
+
+    def walk(nodes: list[dict], mod_name: str, mod_idx: int) -> None:
+        nonlocal module_counter
         for node in nodes:
             name = node.get("name", "")
-            if name == "BLOB":
+            cur_mod_name = mod_name
+            cur_mod_idx = mod_idx
+            if name == "MODULE":
+                cur_mod_idx = module_counter
+                module_counter += 1
+                raw_mod, _ = _parse_first_field(node.get("meta") or "")
+                cur_mod_name = _echo_word(raw_mod) if raw_mod else ""
+            elif name == "BLOB":
                 head = list(itertools.islice(_section_words(node), 4))
                 bname, _longid, bheader, _rest = _tag_header("BLOB", head)
                 closed = node.get("end_line") is not None
                 address = _number_word(bheader[0]) if closed and len(bheader) >= 1 else None
                 length = _number_word(bheader[1]) if closed and len(bheader) >= 2 else None
-                spans.append(
-                    {"name": bname, "kind": "BLOB", "address": address, "length": _bounded_length(length)}
-                )
+                span_entry: dict = {
+                    "name": bname,
+                    "kind": "BLOB",
+                    "address": address,
+                    "length": _bounded_length(length),
+                }
+                if include_metadata:
+                    span_entry["module"] = cur_mod_name
+                    span_entry["module_index"] = cur_mod_idx
+                    span_entry["address_extension"] = _node_addr_extension(node)
+                    span_entry["start_line"] = node.get("start_line")
+                spans.append(span_entry)
             elif name == "INSTANCE":
                 stream = _section_words(node)
                 head = list(itertools.islice(stream, 4))
@@ -3994,28 +6245,34 @@ def extract_declared_spans(
                 )
                 keyword_lines = _tag_keyword_lines(itertools.chain(head[irest:], stream))
                 matrix_product = _matrix_dim_product(keyword_lines)
-                spans.append(
-                    {
-                        "name": iname,
-                        "kind": "INSTANCE",
-                        "address": address,
-                        "length": (
-                            _instance_length(typedef, matrix_product)
-                            if closed and typedef_closed
-                            else None
-                        ),
-                    }
-                )
-            walk(node.get("children") or [])
+                span_entry = {
+                    "name": iname,
+                    "kind": "INSTANCE",
+                    "address": address,
+                    "length": (
+                        _instance_length(typedef, matrix_product)
+                        if closed and typedef_closed
+                        else None
+                    ),
+                }
+                if include_metadata:
+                    span_entry["module"] = cur_mod_name
+                    span_entry["module_index"] = cur_mod_idx
+                    span_entry["address_extension"] = _node_addr_extension(node)
+                    span_entry["start_line"] = node.get("start_line")
+                spans.append(span_entry)
+            walk(node.get("children") or [], cur_mod_name, cur_mod_idx)
 
-    walk(sections)
+    walk(sections, "", -1)
     return spans
 
 
+# code-wire: parse_a2l_file
 def parse_a2l_file(path: Path, progress: Optional[A2LProgress] = None) -> dict:
     """
     Summary:
-        Parse an A2L file into section tree, extracted tags, and parse diagnostics.
+        Parse an A2L file into section tree, extracted tags, AXIS_PTS, segments,
+        module metadata, alignments, unresolved includes, and parse diagnostics.
 
     Args:
         path (Path): Path to A2L file on disk.
@@ -4023,45 +6280,55 @@ def parse_a2l_file(path: Path, progress: Optional[A2LProgress] = None) -> dict:
             during the section-tree read; ``None`` disables reporting.
 
     Returns:
-        dict: Payload with ``path``, ``sections``, ``errors``, and ``tags`` keys.
+        dict: Marshal-safe strict-tree payload with derived maps last.
 
     Raises:
         OSError: Re-raised for read errors other than missing file from section parsing.
-
-    Data Flow:
-        - Build section tree and structural errors via ``build_section_tree``.
-        - Extract tags from section tree using ASAP2 field parsers.
-        - Return parser payload dictionary used by TUI and validation layer.
-        - Emit stage timing and size logs for load diagnostics.
-
-    Dependencies:
-        Uses:
-            - ``build_section_tree``
-            - ``extract_a2l_tags``
-            - ``extract_memory_segments``
-        Used by:
-            - ``S19TuiApp`` A2L load paths
-            - tests in ``tests/test_tui_a2l.py``
     """
     parse_started = time.perf_counter()
     errors = _CappedErrors()
-    sections = _build_section_tree_into(path, progress, errors)
+    unresolved_includes: list[dict] = []
+    sections = _build_section_tree_into(
+        path, progress, errors, unresolved_includes=unresolved_includes
+    )
     tag_started = time.perf_counter()
-    record_layouts_by_name = extract_record_layouts(sections)
+    record_layouts_by_name, scoped_record_layouts = _extract_record_layouts_scoped(sections)
     compu_methods_by_name = extract_compu_methods(sections)
     compu_tabs_by_name = extract_compu_tables(sections)
+    memory_segments = extract_memory_segments(sections)
+    modules = extract_module_metadata(sections)
+    mod_common_alignments = extract_mod_common_alignments(sections)
+    axis_pts = extract_axis_pts(
+        sections,
+        record_layouts_by_name=record_layouts_by_name,
+        compu_methods_by_name=compu_methods_by_name,
+        memory_segments=memory_segments,
+        modules_info=modules,
+        mod_common_alignments=mod_common_alignments,
+        scoped_record_layouts=scoped_record_layouts,
+    )
+    axis_pts_by_name: dict[str, dict] = {}
+    for ap in axis_pts:
+        ap_name = ap.get("name")
+        if ap_name and ap_name not in axis_pts_by_name:
+            axis_pts_by_name[ap_name] = dict(ap)
     tags = extract_a2l_tags(
         sections,
         record_layouts_by_name=record_layouts_by_name,
         compu_methods_by_name=compu_methods_by_name,
         errors=errors,
+        axis_pts_list=axis_pts,
+        modules_info=modules,
+        mod_common_alignments=mod_common_alignments,
+        memory_segments=memory_segments,
+        scoped_record_layouts=scoped_record_layouts,
     )
     declared_spans = extract_declared_spans(sections, record_layouts_by_name)
     tag_elapsed = time.perf_counter() - tag_started
     parse_elapsed = time.perf_counter() - parse_started
     error_list = errors.as_list()
     segment_counts: dict[str, int] = {"flash": 0, "ram": 0, "unknown": 0}
-    for segment in extract_memory_segments(sections):
+    for segment in memory_segments:
         region = classify_address(segment.get("base"), [segment])
         if region in segment_counts:
             segment_counts[region] += 1
@@ -4092,6 +6359,12 @@ def parse_a2l_file(path: Path, progress: Optional[A2LProgress] = None) -> dict:
         "errors": error_list,
         "tags": tags,
         "declared_spans": declared_spans,
+        "axis_pts": axis_pts,
+        "axis_pts_by_name": axis_pts_by_name,
+        "memory_segments": memory_segments,
+        "modules": modules,
+        "mod_common_alignments": mod_common_alignments,
+        "unresolved_includes": unresolved_includes,
         "record_layouts_by_name": record_layouts_by_name,
         "compu_methods_by_name": compu_methods_by_name,
         "compu_tabs_by_name": compu_tabs_by_name,

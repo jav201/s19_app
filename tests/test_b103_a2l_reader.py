@@ -1260,7 +1260,7 @@ def test_r_a2l_read_67_no_not_closed_on_tracked() -> None:
 
 def test_r_a2l_read_68_byte_order_error(tmp_path: Path) -> None:
     """R-A2L-READ.68/1: BYTE_ORDER not-a-byte-order errors."""
-    for w in ("MSB_FRIST", "MSB_LAST_MSW_FIRST", '"MSB_FIRST"', "1"):
+    for w in ("MSB_FRIST", "MIDDLE_ENDIAN", '"MSB_FIRST"', "1"):
         text = _body(meas("X", " ECU_ADDRESS 0x10", f" BYTE_ORDER {w}"))
         data = _parse(tmp_path, text)
         assert any(f"BYTE_ORDER {w} is not a byte order" in e for e in data["errors"]), w
@@ -1269,7 +1269,20 @@ def test_r_a2l_read_68_byte_order_error(tmp_path: Path) -> None:
 
 def test_r_a2l_read_68_byte_order_words_no_error(tmp_path: Path) -> None:
     """R-A2L-READ.68/3: valid byte-order words give no error."""
-    for w in ("MSB_FIRST", "MSB_LAST", "BIG_ENDIAN", "LITTLE_ENDIAN", "msb_first", "msb_last", "big_endian", "little_endian"):
+    for w in (
+        "MSB_FIRST",
+        "MSB_LAST",
+        "BIG_ENDIAN",
+        "LITTLE_ENDIAN",
+        "MSB_FIRST_MSW_LAST",
+        "MSB_LAST_MSW_FIRST",
+        "msb_first",
+        "msb_last",
+        "big_endian",
+        "little_endian",
+        "msb_first_msw_last",
+        "msb_last_msw_first",
+    ):
         text = _body(meas("X", " ECU_ADDRESS 0x10", f" BYTE_ORDER {w}"))
         data = _parse(tmp_path, text)
         assert not [e for e in data["errors"] if "not a byte order" in e], w
