@@ -84,6 +84,7 @@ __all__ = [
     "DEFAULT_PALETTE",
     "is_supported_image_path",
     "resolve_palette",
+    "compute_snapshot_status_badge",
     "render_compact_dossier",
     "render_dossier_for_path",
 ]
@@ -386,7 +387,45 @@ def _append_segment_narrow(
     width: int,
     styles: Mapping[str, Style],
 ) -> None:
-    """Append a 2-line narrow segment row preserving bar and unclipped ``!OVL``."""
+    """
+    Summary:
+        Render a 2-line narrow segment row preserving the occupancy bar and an
+        unclipped ``!OVL`` marker styled in ``alert`` for conflicting overlaps
+        or ``warn`` for identical-only overlaps.
+
+    Args:
+        lines (list[Text]): Output list receiving the two rendered lines.
+        seg (SegmentInfo): Contiguous segment summary to display.
+        range_str (str): Pre-formatted address range text for line 1.
+        size_str (str): Pre-formatted byte size label for line 2.
+        width (int): Effective display cell width (``>= MIN_DOSSIER_WIDTH``).
+        styles (Mapping[str, Style]): Pre-built foreground-only palette styles.
+
+    Returns:
+        None: Appends two ``Text(no_wrap=True)`` lines to ``lines``.
+
+    Raises:
+        None: Pure in-memory Rich ``Text`` formatting.
+
+    Data Flow:
+        - Emit the formatted address span on line 1.
+        - Reserve exact space for ``_OVL_BADGE`` when ``seg.has_overlap`` is
+          ``True`` so the marker never clips at widths ``20..40``.
+        - Style ``_OVL_BADGE`` in ``warn`` when ``seg.has_identical_overlap``
+          and not ``seg.has_conflict_overlap``; otherwise style in ``alert``.
+
+    Dependencies:
+        Uses:
+            - ``_OVL_BADGE``, ``_MAX_BAR_CELLS``, ``_build_bar_parts``
+            - ``_append_styled``, ``rich.cells.cell_len``
+        Used by:
+            - ``_append_segment_rows``
+
+    Example:
+        >>> # Internal helper invoked by _append_segment_rows at narrow widths.
+        >>> True
+        True
+    """
     line_a = Text(no_wrap=True)
     _append_styled(line_a, range_str, styles["ink"])
     lines.append(line_a)
@@ -404,7 +443,9 @@ def _append_segment_narrow(
         bar_width = min(_MAX_BAR_CELLS, rem - 1) if rem >= 2 else 0
 
     filled, empty = _build_bar_parts(seg.occupancy_ratio, bar_width)
+    is_identical_only = seg.has_identical_overlap and not seg.has_conflict_overlap
     bar_style = styles["warn"] if seg.has_overlap else styles["source"]
+    ovl_style = styles["warn"] if is_identical_only else styles["alert"]
 
     line_b = Text(no_wrap=True)
     _append_styled(line_b, prefix, styles["dim"])
@@ -414,7 +455,7 @@ def _append_segment_narrow(
         _append_styled(line_b, filled, bar_style)
         _append_styled(line_b, empty, styles["track"])
     if seg.has_overlap:
-        _append_styled(line_b, _OVL_BADGE, styles["alert"])
+        _append_styled(line_b, _OVL_BADGE, ovl_style)
     lines.append(line_b)
 
 
@@ -428,8 +469,9 @@ def _append_segment_rows(
     """
     Summary:
         Render the contiguous Segments section with finite-guarded proportional
-        bars, narrow-width 2-line folding so ``!OVL`` is never clipped, and an
-        overflow indicator when additional segments exist.
+        bars, narrow-width 2-line folding so ``!OVL`` is never clipped,
+        conflict-vs-identical ``!OVL`` styling, and an overflow indicator when
+        additional segments exist.
 
     Args:
         lines (list[Text]): Output list receiving rendered segment lines.
@@ -450,7 +492,9 @@ def _append_segment_rows(
         - Compute uniform hex address width across displayed segments.
         - For widths ``20..43`` (or when wide single-line packing cannot fit an
           unclipped bar and ``!OVL``), fold onto 2 compact lines via
-          ``_append_segment_narrow``; otherwise emit 1 aligned line per segment.
+          ``_append_segment_narrow``; otherwise emit 1 aligned line per segment
+          with ``!OVL`` styled in ``warn`` for identical-only overlaps and
+          ``alert`` for conflicts.
         - Emit ``+<k> more segments`` when ``len(segments) > max_segments``.
 
     Dependencies:
@@ -497,7 +541,9 @@ def _append_segment_rows(
 
         bar_width = min(_MAX_BAR_CELLS, rem - 1)
         filled, empty = _build_bar_parts(seg.occupancy_ratio, bar_width)
+        is_identical_only = seg.has_identical_overlap and not seg.has_conflict_overlap
         bar_style = styles["warn"] if seg.has_overlap else styles["source"]
+        ovl_style = styles["warn"] if is_identical_only else styles["alert"]
 
         row = Text(no_wrap=True)
         _append_styled(row, range_str, styles["ink"])
@@ -507,7 +553,7 @@ def _append_segment_rows(
         _append_styled(row, filled, bar_style)
         _append_styled(row, empty, styles["track"])
         if seg.has_overlap:
-            _append_styled(row, _OVL_BADGE, styles["alert"])
+            _append_styled(row, _OVL_BADGE, ovl_style)
         lines.append(row)
 
     extra = len(segments) - len(visible)
@@ -744,6 +790,86 @@ def resolve_palette(pal: Mapping[str, str] | None = None) -> Mapping[str, str]:
     return MappingProxyType(resolved)
 
 
+def compute_snapshot_status_badge(
+    snapshot: ImageSnapshot,
+) -> tuple[str, str, int, int, int]:
+    """
+    Summary:
+        Compute the truthful primary status badge and derived diagnostic counts
+        for a loaded :class:`ImageSnapshot`, shared by both the compact Dossier
+        and the interactive inspector screen header.
+
+    Args:
+        snapshot (ImageSnapshot): Loaded S19 or Intel HEX firmware snapshot.
+
+    Returns:
+        tuple[str, str, int, int, int]: Five-tuple
+            ``(status_label, status_role, other_errs, integrity_errs, conflict_count)``
+            where ``status_label`` is one of ``"CRC <n> ERR"``, ``"CRC N/A"``,
+            ``"IMG ERR"``, or ``"CRC OK"``, and ``status_role`` is one of
+            ``"alert"``, ``"dim"``, or ``"ready"``.
+
+    Raises:
+        None: Pure arithmetic over non-negative clamped snapshot counts.
+
+    Data Flow:
+        - Clamp ``record_count``, ``error_count``, ``checksum_error_count``,
+          and ``integrity_notice_count`` to ``>= 0`` and compute
+          ``other_errs`` and ``conflict_count``.
+        - Evaluate ``has_errors = error_count > 0 or integrity_errs > 0 or conflict_count > 0``.
+        - Emit ``CRC <n> ERR`` (``alert``) on checksum errors, ``CRC N/A``
+          (``alert`` if ``has_errors`` else ``dim``) on zero-record images,
+          ``IMG ERR`` (``alert``) on non-checksum errors or conflicting
+          overlaps, and ``CRC OK`` (``ready``) only when zero errors and zero
+          conflicting overlaps exist.
+
+    Dependencies:
+        Uses:
+            - ``ImageSnapshot``
+        Used by:
+            - ``render_compact_dossier``
+            - ``s19_app.folio_plugin.screen._compute_crc_badge``
+
+    Example:
+        >>> # Clean snapshot -> ('CRC OK', 'ready', 0, 0, 0)
+        >>> callable(compute_snapshot_status_badge)
+        True
+    """
+    record_count = max(0, snapshot.record_count)
+    error_count = max(0, snapshot.error_count)
+    crc_errs = max(0, snapshot.checksum_error_count)
+    integrity_errs = max(0, snapshot.integrity_notice_count)
+    other_errs = max(0, error_count - crc_errs - integrity_errs)
+    conflict_count = len(snapshot.conflict_overlap_addresses)
+    has_errors = error_count > 0 or integrity_errs > 0 or conflict_count > 0
+
+    if crc_errs > 0:
+        return (
+            f"CRC {crc_errs} ERR",
+            "alert",
+            other_errs,
+            integrity_errs,
+            conflict_count,
+        )
+    if record_count == 0:
+        return (
+            "CRC N/A",
+            "alert" if has_errors else "dim",
+            other_errs,
+            integrity_errs,
+            conflict_count,
+        )
+    if has_errors:
+        return (
+            "IMG ERR",
+            "alert",
+            other_errs,
+            integrity_errs,
+            conflict_count,
+        )
+    return ("CRC OK", "ready", other_errs, integrity_errs, conflict_count)
+
+
 def render_compact_dossier(
     snapshot: ImageSnapshot,
     width: int = 60,
@@ -787,21 +913,30 @@ def render_compact_dossier(
     Data Flow:
         - Validate all exact-integer knobs rejecting ``bool`` and non-ints.
         - Resolve the host palette into foreground-only ``Style(color=...)`` map.
-        - Build header badges: format, record count, truthful CRC status
-          (``CRC OK`` in ``ready`` ONLY when ``error_count == 0 and record_count > 0``,
-          ``CRC N/A`` on zero-record images, ``CRC <n> ERR`` on checksum errors),
-          non-CRC parse error count, integrity notice count, out-of-order count,
-          decoded byte count + address span (or ``empty image``), and up to
-          ``MAX_DOSSIER_ERROR_SAMPLES`` sanitized error samples.
+        - Build header badges via ``compute_snapshot_status_badge``: format,
+          record count, truthful status (``CRC OK`` in ``ready`` ONLY when zero
+          errors and zero conflicting overlaps exist with ``record_count > 0``,
+          ``CRC N/A`` on zero-record images, ``CRC <n> ERR`` on checksum
+          errors, and ``IMG ERR`` in ``alert`` on non-CRC errors or conflicting
+          overlaps).
+        - Emit 4-tier diagnostic badges: ``parse err`` and ``ovl conflict`` in
+          ``alert``, ``integrity``, ``dup ovl``, and ``warn`` in ``warn``, and
+          ``out-of-order`` in ``dim`` (INFO tier).
+        - Emit decoded byte count + address span (or ``empty image``), up to
+          ``MAX_DOSSIER_ERROR_SAMPLES`` non-empty sanitized error samples (or
+          one leading non-empty sanitized warning sample in ``warn`` when zero
+          errors and zero conflicting overlaps exist).
         - Append contiguous segments (folding at narrow widths ``20..43`` so
-          ``!OVL`` is never clipped), sanitized top ASCII strings, and the
-          width-responsive Head Sample block (4 / 8 / 16 bytes per row).
+          ``!OVL`` is never clipped, with conflict vs identical-only coloring),
+          sanitized top ASCII strings, and the width-responsive Head Sample
+          block (4 / 8 / 16 bytes per row).
         - Clip every line to ``effective_width`` display cells and cap total
           lines at ``effective_max_lines``.
 
     Dependencies:
         Uses:
-            - ``resolve_palette``, ``extract_top_ascii``, ``sanitize_query_label``
+            - ``resolve_palette``, ``compute_snapshot_status_badge``
+            - ``extract_top_ascii``, ``sanitize_query_label``
             - ``_build_styles``, ``_append_badge_lines``, ``_append_segment_rows``
             - ``_collect_head_bytes``, ``_append_head_sample_rows``, ``_finalize_lines``
         Used by:
@@ -843,23 +978,16 @@ def render_compact_dossier(
     fmt = sanitize_query_label(str(snapshot.format_name), max_len=8) or "IMG"
     record_count = max(0, snapshot.record_count)
     error_count = max(0, snapshot.error_count)
-    crc_errs = max(0, snapshot.checksum_error_count)
-    integrity_errs = max(0, snapshot.integrity_notice_count)
-    other_errs = max(0, error_count - crc_errs - integrity_errs)
     ooo_count = max(0, snapshot.out_of_order_count)
-
-    if crc_errs > 0:
-        crc_label = f"CRC {crc_errs} ERR"
-        crc_style = "alert"
-    elif record_count == 0:
-        crc_label = "CRC N/A"
-        crc_style = "alert" if error_count > 0 else "dim"
-    elif error_count == 0:
-        crc_label = "CRC OK"
-        crc_style = "ready"
-    else:
-        crc_label = "CRC OK"
-        crc_style = "warn"
+    (
+        crc_label,
+        crc_style,
+        other_errs,
+        integrity_errs,
+        conflict_count,
+    ) = compute_snapshot_status_badge(snapshot)
+    identical_count = len(snapshot.identical_overlap_addresses)
+    other_warnings = max(0, max(0, snapshot.warning_count) - identical_count)
 
     header_badges: list[tuple[str, str]] = [
         (fmt, "accent"),
@@ -871,10 +999,16 @@ def render_compact_dossier(
     diag_badges: list[tuple[str, str]] = []
     if other_errs > 0:
         diag_badges.append((f"{other_errs} parse err", "alert"))
+    if conflict_count > 0:
+        diag_badges.append((f"{conflict_count} ovl conflict", "alert"))
     if integrity_errs > 0:
         diag_badges.append((f"{integrity_errs} integrity", "warn"))
+    if identical_count > 0:
+        diag_badges.append((f"{identical_count} dup ovl", "warn"))
+    if other_warnings > 0:
+        diag_badges.append((f"{other_warnings} warn", "warn"))
     if ooo_count > 0:
-        diag_badges.append((f"{ooo_count} out-of-order", "warn"))
+        diag_badges.append((f"{ooo_count} out-of-order", "dim"))
     if diag_badges:
         _append_badge_lines(lines, diag_badges, effective_width, styles)
 
@@ -884,7 +1018,11 @@ def render_compact_dossier(
         or snapshot.min_addr is None
         or snapshot.max_addr is None
     ):
-        empty_style = "warn" if error_count > 0 else "dim"
+        empty_style = (
+            "warn"
+            if (error_count > 0 or integrity_errs > 0 or conflict_count > 0)
+            else "dim"
+        )
         _append_badge_lines(
             lines,
             [("empty image", empty_style), ("0 B", "dim")],
@@ -911,15 +1049,38 @@ def render_compact_dossier(
             styles,
         )
 
-    for raw_sample in snapshot.error_samples[:MAX_DOSSIER_ERROR_SAMPLES]:
+    clean_error_samples: list[str] = []
+    for raw_sample in snapshot.error_samples:
         cleaned_sample = sanitize_query_label(
             str(raw_sample), max_len=effective_width * 2
         )
         if cleaned_sample:
-            err_line = Text(no_wrap=True)
-            _append_styled(err_line, "! ", styles["alert"])
-            _append_styled(err_line, cleaned_sample, styles["alert"])
-            lines.append(err_line)
+            clean_error_samples.append(cleaned_sample)
+            if len(clean_error_samples) >= MAX_DOSSIER_ERROR_SAMPLES:
+                break
+
+    for cleaned_sample in clean_error_samples:
+        err_line = Text(no_wrap=True)
+        _append_styled(err_line, "! ", styles["alert"])
+        _append_styled(err_line, cleaned_sample, styles["alert"])
+        lines.append(err_line)
+
+    if (
+        not clean_error_samples
+        and error_count == 0
+        and integrity_errs == 0
+        and conflict_count == 0
+    ):
+        for raw_warning in snapshot.warning_samples:
+            cleaned_warning = sanitize_query_label(
+                str(raw_warning), max_len=effective_width * 2
+            )
+            if cleaned_warning:
+                warn_line = Text(no_wrap=True)
+                _append_styled(warn_line, "~ ", styles["warn"])
+                _append_styled(warn_line, cleaned_warning, styles["warn"])
+                lines.append(warn_line)
+                break
 
     if byte_count > 0:
         _append_segment_rows(

@@ -28,7 +28,7 @@ from textual.widget import Widget
 from textual.widgets import Button, DataTable, Static
 from textual.worker import get_current_worker
 
-from .dossier import resolve_palette
+from .dossier import compute_snapshot_status_badge, resolve_palette
 from .engine import (
     A2LIndex,
     DEFAULT_NEARBY_RADIUS,
@@ -113,50 +113,42 @@ def _format_byte_size(num_bytes: int) -> str:
 def _compute_crc_badge(snapshot: ImageSnapshot) -> tuple[str, str, int, int]:
     """
     Summary:
-        Compute the truthful CRC badge label, palette role, and non-CRC error
-        counts mirroring ``s19_app.folio_plugin.dossier.render_compact_dossier``.
+        Delegate to ``compute_snapshot_status_badge`` and return the 4-tuple
+        header badge payload for interactive inspector parity with the compact
+        Dossier.
 
     Args:
         snapshot (ImageSnapshot): Loaded firmware image snapshot.
 
     Returns:
-        tuple[str, str, int, int]: ``(crc_label, crc_role, other_errs, integrity_errs)``
-            where ``crc_role`` is one of ``"ready"``, ``"warn"``, ``"alert"``,
-            or ``"dim"``.
+        tuple[str, str, int, int]: ``(status_label, status_role, other_errs, integrity_errs)``
+            where ``status_label`` is ``"CRC OK"``, ``"IMG ERR"``, ``"CRC N/A"``,
+            or ``"CRC <n> ERR"``, and ``status_role`` is ``"ready"``,
+            ``"alert"``, or ``"dim"``.
 
     Raises:
-        None: Pure arithmetic over integer snapshot metrics.
+        None: Delegates to pure non-negative arithmetic in
+            ``compute_snapshot_status_badge``.
 
     Data Flow:
-        - Clamp record, checksum, integrity, and total error counts to ``>= 0``.
-        - Apply the exact dossier CRC decision tree so zero-record images report
-          ``CRC N/A`` and non-CRC parse/integrity errors downgrade ``CRC OK``
-          from ``ready`` to ``warn``.
+        - Invoke ``compute_snapshot_status_badge(snapshot)``.
+        - Return the leading 4-tuple ``(label, role, other_errs, integrity_errs)``.
 
     Dependencies:
         Uses:
-            - ``ImageSnapshot``
+            - ``compute_snapshot_status_badge``, ``ImageSnapshot``
         Used by:
             - ``S19InspectorScreen._build_header_text``
-    """
-    record_count = max(0, snapshot.record_count)
-    error_count = max(0, snapshot.error_count)
-    crc_errs = max(0, snapshot.checksum_error_count)
-    integrity_errs = max(0, snapshot.integrity_notice_count)
-    other_errs = max(0, error_count - crc_errs - integrity_errs)
 
-    if crc_errs > 0:
-        return f"CRC {crc_errs} ERR", "alert", other_errs, integrity_errs
-    if record_count == 0:
-        return (
-            "CRC N/A",
-            "alert" if error_count > 0 else "dim",
-            other_errs,
-            integrity_errs,
-        )
-    if error_count == 0:
-        return "CRC OK", "ready", other_errs, integrity_errs
-    return "CRC OK", "warn", other_errs, integrity_errs
+    Example:
+        >>> # Non-CRC parse error -> ('IMG ERR', 'alert', 1, 0)
+        >>> callable(_compute_crc_badge)
+        True
+    """
+    label, role, other_errs, integrity_errs, _conflict_count = (
+        compute_snapshot_status_badge(snapshot)
+    )
+    return label, role, other_errs, integrity_errs
 
 
 # ---------------------------------------------------------------------------
@@ -1259,7 +1251,44 @@ class S19InspectorScreen(ModalScreen[bool]):
         candidates: tuple[Path, ...],
         initial_bins: tuple[HeatmapBin, ...],
     ) -> None:
-        """Apply the initial image load outcome on the UI thread under ``_load_gen`` gating."""
+        """
+        Summary:
+            Apply the initial firmware load outcome on the UI thread under
+            ``_load_gen`` gating and surface offending image diagnostics in the
+            status strip when no pending query overrides it.
+
+        Args:
+            load_gen (int): Monotonic generation token for the completed load.
+            snapshot (ImageSnapshot | None): Loaded firmware snapshot, or
+                ``None`` on load failure.
+            error (str | None): Sanitized load error message when ``snapshot``
+                is ``None``.
+            candidates (tuple[Path, ...]): Discovered sibling ``.a2l`` files.
+            initial_bins (tuple[HeatmapBin, ...]): Initial flash heatmap bins.
+
+        Returns:
+            None: Updates mounted header, heatmap, nearby placeholder, and
+                status strip widgets in place.
+
+        Raises:
+            None: Stale generations and unmounted widget states are ignored.
+
+        Data Flow:
+            - Ignore stale ``load_gen`` or inactive screens.
+            - On load failure, surface the sanitized error in header, status
+              strip, lens, and nearby placeholder.
+            - On success, attach snapshot, update heatmap, kick off queued or
+              single-sibling A2L loading, refresh header, and either run a
+              pending query or surface ``_build_load_diagnostic_status`` before
+              falling back to multi-sibling/ready hints.
+
+        Dependencies:
+            Uses:
+                - ``_build_load_diagnostic_status``, ``_start_a2l_load``
+                - ``_refresh_header``, ``_set_status_text``, ``action_run_query``
+            Used by:
+                - ``_load_initial_worker``
+        """
         if not self._is_active() or load_gen != self._load_gen:
             return
 
@@ -1353,7 +1382,10 @@ class S19InspectorScreen(ModalScreen[bool]):
         if self._pending_query_run:
             self.action_run_query()
         elif not self._a2l_loading:
-            if len(candidates) > 1:
+            diag = self._build_load_diagnostic_status(snapshot)
+            if diag is not None:
+                self._set_status_text(diag)
+            elif len(candidates) > 1:
                 self._set_status_text(
                     Text(
                         f"Ready · {len(candidates)} sibling .a2l files found (Ctrl+L to attach)",
@@ -1448,7 +1480,43 @@ class S19InspectorScreen(ModalScreen[bool]):
         index: A2LIndex | None,
         error: str | None,
     ) -> None:
-        """Apply the A2L load outcome on the UI thread, preserving ``_snapshot`` on error."""
+        """
+        Summary:
+            Apply the A2L load outcome on the UI thread under ``_a2l_gen``
+            gating while preserving offending image snapshot diagnostics in
+            ``#s19-status-strip`` when no query is active.
+
+        Args:
+            agen (int): Monotonic generation token for the completed A2L load.
+            a2l_path (Path): Path to the requested ``.a2l`` file.
+            index (A2LIndex | None): Enriched A2L symbol index, or ``None`` on
+                load failure.
+            error (str | None): Sanitized A2L error message when ``index`` is
+                ``None``.
+
+        Returns:
+            None: Updates attached A2L state, header, and status strip in place.
+
+        Raises:
+            None: Stale generations and teardown races are ignored safely.
+
+        Data Flow:
+            - Ignore stale ``agen`` or inactive screens and clear
+              ``_a2l_loading``.
+            - On failure, keep ``_snapshot`` intact and report sanitized A2L
+              error in header and status strip.
+            - On success, attach ``index``, refresh header (showing attached
+              A2L), and either re-run an active/pending query or surface
+              ``_build_load_diagnostic_status(self._snapshot)`` before falling
+              back to ``A2L attached: ...``.
+
+        Dependencies:
+            Uses:
+                - ``_build_load_diagnostic_status``, ``_refresh_header``
+                - ``_set_status_text``, ``action_run_query``, ``_safe_path_name``
+            Used by:
+                - ``_load_a2l_worker``
+        """
         if not self._is_active() or agen != self._a2l_gen:
             return
 
@@ -1486,13 +1554,21 @@ class S19InspectorScreen(ModalScreen[bool]):
         ):
             self.action_run_query()
         else:
-            self._set_status_text(
-                Text(
-                    f"A2L attached: {_safe_path_name(index.path)} ({index.tag_count} sym)",
-                    style=Style(color=self._pal["ready"]),
-                    no_wrap=True,
-                )
+            diag = (
+                self._build_load_diagnostic_status(self._snapshot)
+                if self._snapshot is not None
+                else None
             )
+            if diag is not None:
+                self._set_status_text(diag)
+            else:
+                self._set_status_text(
+                    Text(
+                        f"A2L attached: {_safe_path_name(index.path)} ({index.tag_count} sym)",
+                        style=Style(color=self._pal["ready"]),
+                        no_wrap=True,
+                    )
+                )
 
     def _on_a2l_picker_result(
         self,
@@ -1916,7 +1992,40 @@ class S19InspectorScreen(ModalScreen[bool]):
         )
 
     def _build_header_text(self) -> Text:
-        """Build the 1-row truthful Rich ``Text`` summary for ``#s19-header``."""
+        """
+        Summary:
+            Build the single-line truthful Rich ``Text`` summary for
+            ``#s19-header`` matching compact Dossier 4-tier badge semantics.
+
+        Args:
+            None.
+
+        Returns:
+            Text: Single-line ``Text(no_wrap=True)`` displaying image format,
+                record count, truthful status badge, alert parse/conflict
+                badges, warning integrity/duplicate/warning badges, dim INFO
+                out-of-order badge, decoded byte size, and A2L state.
+
+        Raises:
+            None: Pure in-memory Rich ``Text`` composition.
+
+        Data Flow:
+            - Emit loading or load-error header when ``self._snapshot`` is
+              ``None``.
+            - Call ``_compute_crc_badge(snap)`` for primary status badge parity
+              with ``dossier.compute_snapshot_status_badge``.
+            - Append non-zero ``parse err`` and ``ovl conflict`` in ``alert``,
+              ``integrity``, ``dup ovl``, and ``warn`` in ``warn``, and
+              ``out-of-order`` in ``dim``, followed by decoded size and A2L
+              attachment status.
+
+        Dependencies:
+            Uses:
+                - ``_compute_crc_badge``, ``_safe_path_name``, ``_format_byte_size``
+                - ``sanitize_query_label``
+            Used by:
+                - ``compose``, ``_refresh_header``
+        """
         pal = self._pal
         dim_style = Style(color=pal["dim"])
         ink_style = Style(color=pal["ink"])
@@ -1940,6 +2049,10 @@ class S19InspectorScreen(ModalScreen[bool]):
         fmt = sanitize_query_label(str(snap.format_name), max_len=8) or "IMG"
         record_count = max(0, snap.record_count)
         crc_label, crc_role, other_errs, integrity_errs = _compute_crc_badge(snap)
+        conflict_count = len(snap.conflict_overlap_addresses)
+        identical_count = len(snap.identical_overlap_addresses)
+        other_warnings = max(0, max(0, snap.warning_count) - identical_count)
+        ooo_count = max(0, snap.out_of_order_count)
         byte_label = _format_byte_size(max(0, snap.byte_count))
 
         line.append(" · ", style=dim_style)
@@ -1955,11 +2068,35 @@ class S19InspectorScreen(ModalScreen[bool]):
                 f"{other_errs} parse err",
                 style=Style(color=pal["alert"]),
             )
+        if conflict_count > 0:
+            line.append(" · ", style=dim_style)
+            line.append(
+                f"{conflict_count} ovl conflict",
+                style=Style(color=pal["alert"]),
+            )
         if integrity_errs > 0:
             line.append(" · ", style=dim_style)
             line.append(
                 f"{integrity_errs} integrity",
                 style=Style(color=pal["warn"]),
+            )
+        if identical_count > 0:
+            line.append(" · ", style=dim_style)
+            line.append(
+                f"{identical_count} dup ovl",
+                style=Style(color=pal["warn"]),
+            )
+        if other_warnings > 0:
+            line.append(" · ", style=dim_style)
+            line.append(
+                f"{other_warnings} warn",
+                style=Style(color=pal["warn"]),
+            )
+        if ooo_count > 0:
+            line.append(" · ", style=dim_style)
+            line.append(
+                f"{ooo_count} out-of-order",
+                style=dim_style,
             )
 
         line.append(" · ", style=dim_style)
@@ -1991,6 +2128,87 @@ class S19InspectorScreen(ModalScreen[bool]):
             line.append("A2L: none", style=dim_style)
 
         return line
+
+    def _build_load_diagnostic_status(
+        self,
+        snapshot: ImageSnapshot,
+    ) -> Text | None:
+        """
+        Summary:
+            Build a sanitized single-line status strip ``Text`` surfacing the
+            leading non-empty snapshot error or warning sample with remaining
+            count, or ``None`` when no diagnostic samples are present.
+
+        Args:
+            snapshot (ImageSnapshot): Loaded firmware image snapshot.
+
+        Returns:
+            Text | None: Literal ``Text(no_wrap=True)`` styled in ``alert`` for
+                error samples or ``warn`` for warning samples, or ``None`` when
+                both sample tuples are empty after sanitization.
+
+        Raises:
+            None: Uses literal ``Text(...)`` construction (never markup
+                parsing) so hostile brackets and escape sequences never raise.
+
+        Data Flow:
+            - Pre-sanitize all ``snapshot.error_samples`` via
+              ``sanitize_query_label`` and drop empty-after-sanitization items.
+            - If non-empty, return ``! <first>`` plus `` (+<k> more)`` in
+              ``alert`` style.
+            - Otherwise pre-sanitize ``snapshot.warning_samples`` and drop
+              empties; if non-empty, return ``~ <first>`` plus `` (+<k> more)``
+              in ``warn`` style.
+            - Return ``None`` when no non-empty diagnostic samples exist.
+
+        Dependencies:
+            Uses:
+                - ``sanitize_query_label``, ``_MAX_DIAG_LEN``
+                - ``rich.style.Style``, ``rich.text.Text``
+            Used by:
+                - ``_on_initial_load_complete``
+                - ``_on_a2l_load_complete``
+
+        Example:
+            >>> # Clean snapshot -> None; 2 error samples -> Text('! <s1> (+1 more)')
+            >>> callable(S19InspectorScreen._build_load_diagnostic_status)
+            True
+        """
+        clean_errors = [
+            cleaned
+            for raw in snapshot.error_samples
+            if (cleaned := sanitize_query_label(str(raw), max_len=_MAX_DIAG_LEN))
+        ]
+        if clean_errors:
+            suffix = (
+                f" (+{len(clean_errors) - 1} more)"
+                if len(clean_errors) > 1
+                else ""
+            )
+            return Text(
+                f"! {clean_errors[0]}{suffix}",
+                style=Style(color=self._pal["alert"]),
+                no_wrap=True,
+            )
+
+        clean_warnings = [
+            cleaned
+            for raw in snapshot.warning_samples
+            if (cleaned := sanitize_query_label(str(raw), max_len=_MAX_DIAG_LEN))
+        ]
+        if clean_warnings:
+            suffix = (
+                f" (+{len(clean_warnings) - 1} more)"
+                if len(clean_warnings) > 1
+                else ""
+            )
+            return Text(
+                f"~ {clean_warnings[0]}{suffix}",
+                style=Style(color=self._pal["warn"]),
+                no_wrap=True,
+            )
+
+        return None
 
     def _build_footer_text(self) -> Text:
         """Build the 1-row Rich ``Text`` keybinding footer for ``#s19-footer``."""

@@ -532,14 +532,15 @@ def test_r_fplg_033_surfaces_parse_integrity_and_out_of_order_counts(tmp_path: P
         f"Expected integrity notice count 5 in warn:\n{plain}"
     )
     ooo_matches = _colors_for_regex(doc, r"(?<!\d)11(?!\d)")
-    assert any(DARK_CUSTOM_PALETTE["warn"] in colors for _, colors in ooo_matches), (
-        f"Expected out-of-order count 11 in warn:\n{plain}"
+    assert any(DARK_CUSTOM_PALETTE["dim"] in colors for _, colors in ooo_matches), (
+        f"Expected out-of-order count 11 in dim (INFO):\n{plain}"
     )
-    # When error_count > 0, CRC OK must never be styled in ready.
-    for _, colors in _colors_for_regex(doc, r"CRC OK"):
-        assert DARK_CUSTOM_PALETTE["ready"] not in colors, (
-            f"CRC OK must not use ready color when non-CRC errors exist:\n{plain}"
-        )
+    # When error_count > 0, CRC OK must never appear; IMG ERR is shown in alert (R-FPLG-033).
+    assert "CRC OK" not in plain, f"CRC OK must not appear when non-CRC errors exist:\n{plain}"
+    img_err_matches = _colors_for_regex(doc, r"IMG ERR")
+    assert any(DARK_CUSTOM_PALETTE["alert"] in colors for _, colors in img_err_matches), (
+        f"Expected IMG ERR in alert when non-CRC errors exist:\n{plain}"
+    )
 
 
 def test_r_fplg_033_renders_up_to_two_error_samples(tmp_path: Path) -> None:

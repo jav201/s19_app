@@ -323,7 +323,9 @@ from tools.id_registry import (
 # 440 -> 441, measured with scanned_test_files().
 # batch-2026-12-17-validation-hardening inc-1: +1 (tests/test_vh_inc1_s19_hex_cli.py);
 # 441 -> 442, measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 442
+# batch-2026-12-17-validation-hardening inc-2: +1 (tests/test_vh_inc2_plugin_hexview.py);
+# 442 -> 443, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 443
 
 """Test modules scanned, including this one.
 
