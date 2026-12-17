@@ -84,8 +84,8 @@ module: s19_app/validation/engine.py
 
 S19TuiApp._compute_mac_view_payload
 req: R-VH-024
-in: list records, Optional[LoadedFile] loaded, Optional[LoadedFile] primary_file, Optional[dict] a2l_data, Optional[list] a2l_enriched_tags
+in: Optional[LoadedFile] loaded, Optional[dict] a2l_data, Optional[list] a2l_enriched_tags=None
 out: dict payload
-func: computes MAC and Issues view payload wiring S19File and deps.IntelHexFile conflict overlaps and per-line validation findings with deduplication and integrity-notice fallback
+func: computes MAC and Issues view payload wiring S19File and deps.IntelHexFile conflict overlaps and per-line validation findings with HLR-154 code normalization, deduplication, and integrity-notice fallback
 examples: (T-20) primary Intel HEX file with bad checksum and conflicting overlap -> Issues payload contains HEX checksum ERROR, HEX_OVERLAP_CONFLICT ERROR, and CROSS_A2L_S19_OVERLAP_AMBIGUOUS
 module: s19_app/tui/app/mac_view.py
