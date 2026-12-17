@@ -25,7 +25,8 @@ class ChecksMixin:
         """
         name, kind = self._identity
         ribbon = self.query_one("#patch_identity_ribbon", Static)
-        width = self._widths().ribbon
+        measured = ribbon.content_region.width
+        width = max(8, measured) if measured > 0 else self._widths().ribbon
         tail = Text(f" · {kind or 'no kind'}", style=DGRAY)
         if name is None:
             text = Text("draft", style=VALUE)
