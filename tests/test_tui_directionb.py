@@ -3645,7 +3645,7 @@ def test_tc041_6_region_activation_focus_equals_region_start(
             await pilot.pause()
             panel = app.query_one("#memory_map_panel", MemoryMapPanel)
             row = next(
-                r for r in app.query(RegionRow) if "high/rand" in _widget_plain(r)
+                r for r in app.query(RegionRow) if "high/rnd" in _widget_plain(r)
             )
             orig_post = panel.post_message
 
@@ -4664,7 +4664,7 @@ def test_at069_high_region_renders_high_band(tmp_path: Path) -> None:
             await pilot.pause()
             for row in _region_rows(app):
                 text = _widget_plain(row)
-                if "high/rand" in text:
+                if "high/rnd" in text:
                     return "band-high" in row.classes, text
             return False, ""
 
@@ -4674,7 +4674,7 @@ def test_at069_high_region_renders_high_band(tmp_path: Path) -> None:
     # batch-93 LLR-127.2: the row's band column is DISPLAY-ONLY short label
     # ``high/rand`` — the full ``high/random`` domain string no longer appears
     # on rows (its census lives in entropy_service, untouched).
-    assert "high/rand" in text, f"high band short label missing; got {text!r}"
+    assert "high/rnd" in text, f"high band short label missing; got {text!r}"
 
 
 def test_at070_constant_vs_high_bands_differ(tmp_path: Path) -> None:
@@ -4699,7 +4699,7 @@ def test_at070_constant_vs_high_bands_differ(tmp_path: Path) -> None:
                 text = _widget_plain(row)
                 if "const" in text:
                     const_text, const_classes = text, tuple(row.classes)
-                elif "high/rand" in text:
+                elif "high/rnd" in text:
                     high_text, high_classes = text, tuple(row.classes)
             return const_text, const_classes, high_text, high_classes
 
@@ -4746,7 +4746,7 @@ def test_at071_region_list_rows_addr_size_band(tmp_path: Path) -> None:
     from s19_app.tui.screens_directionb import _BAND_SHORT_LABELS
 
     band, run_bytes, start = next(r for r in runs if r[0] == "high/random")
-    row_text = next(t for t in texts if "high/rand" in t)
+    row_text = next(t for t in texts if "high/rnd" in t)
     assert f"0x{start:08X}" in row_text, f"row start address missing; got {row_text!r}"
     assert f"{run_bytes} B" in row_text, f"row size missing; got {row_text!r}"
     # batch-93 LLR-127.2: the row's band column carries the DISPLAY-ONLY short
@@ -4923,7 +4923,7 @@ def test_at074_single_click_repositions_hex(tmp_path: Path) -> None:
             app.update_memory_map()
             await pilot.pause()
             row = await _double_click_region_row(
-                pilot, app, lambda r: "high/rand" in _widget_plain(r)
+                pilot, app, lambda r: "high/rnd" in _widget_plain(r)
             )
             ws_visible = "hidden" not in app.query_one("#screen_workspace").classes
             hex_str = str(app.query_one("#hex_view").render())

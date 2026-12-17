@@ -1,0 +1,349 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_______ test_r_tb2_15_map_single_border_visible_detail_and_row_microbar ________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4501/test_r_tb2_15_map_single_borde0')
+
+    def test_r_tb2_15_map_single_border_visible_detail_and_row_microbar(tmp_path: Path) -> None:
+        """R-TB2.15: #map_content drops its double outer border while keeping horizontal
+        inset, #map_header formats mapped bytes with human_bytes(), #map_detail paints
+        visibly at 80x24 (visible height >= 5) while 120x24 keeps scrollability,
+        tiny positive regions show a floor=True microbar starting with █, and every
+        RegionRow separates band short label from ↵ with a space (40/35-cell fixed)."""
+        from s19_app.tui.screens_directionb import MemoryMapPanel
+    
+>       demo = _make_map_demo_loaded()
+               ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b2_core_inspection.py:1557: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def _make_map_demo_loaded() -> LoadedFile:
+        """Multi-band demo image mirroring test_tui_map_big._demo_loaded (5376 B)."""
+        from s19_app.tui.services.entropy_service import compute_entropy
+    
+        def _lcg(seed: int, n: int) -> list[int]:
+            out, state = [], seed
+            for _ in range(n):
+                state = (state * 1103515245 + 12345) & 0x7FFFFFFF
+                out.append((state >> 16) & 0xFF)
+            return out
+    
+        mem: dict[int, int] = {}
+    
+        def put(addr: int, data: list[int]) -> None:
+            for i, v in enumerate(data):
+                mem[addr + i] = v
+    
+        put(0x00000000, [(0x08, 0x00, 0x10 + (i % 8), 0x00)[i % 4] for i in range(0x100)])
+        put(0x08000000, [(i // 4) & 0xFF for i in range(0x800)])
+        put(0x08001000, _lcg(0xC0FFEE, 0x600))
+        put(0x08002000, [0xFF] * 0x400)
+        put(0x1FFF0000, [(0x30 + (i * 7) % 60) for i in range(0x200)])
+        ranges = [
+            (0x00000000, 0x00000100),
+            (0x08000000, 0x08000800),
+            (0x08001000, 0x08001600),
+            (0x08002000, 0x08002400),
+            (0x1FFF0000, 0x1FFF0200),
+        ]
+>       return LoadedFile(
+               ^^^^^^^^^^
+            path=Path("ecu_fw_v3.s19"),
+            file_type="s19",
+            mem_map=mem,
+            row_bases=sorted({a - a % 16 for a in mem}),
+            ranges=ranges,
+            range_validity=[True] * len(ranges),
+            errors=[],
+            a2l_path=None,
+            a2l_data=None,
+            entropy_windows=compute_entropy(mem),
+        )
+E       NameError: name 'LoadedFile' is not defined
+
+tests/test_tui_b2_core_inspection.py:1502: NameError
+________________ test_r_tb2_16_map_ruler_proportional_alignment ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4501/test_r_tb2_16_map_ruler_propor0')
+
+    def test_r_tb2_16_map_ruler_proportional_alignment(tmp_path: Path) -> None:
+        """R-TB2.16: _compute_proportional_tick_layout and MapRuler align retained tick
+        columns proportionally to _allocate_band_widths segment offsets without overlap,
+        preserving bounds, elision ceiling, k=1 and infeasible-width fallbacks, and
+        zero remount churn on same-label width updates."""
+>       from s19_app.tui.screens_directionb.map_parts import (
+            BandSegment,
+            MapRuler,
+            _compute_proportional_tick_layout,
+        )
+E       ImportError: cannot import name '_compute_proportional_tick_layout' from 's19_app.tui.screens_directionb.map_parts' (<HOME>/Github/_parallel/s19-tui-b2/s19_app/tui/screens_directionb/map_parts.py)
+
+tests/test_tui_b2_core_inspection.py:1629: ImportError
+__________________ test_r_tb2_17_map_keyboard_open_in_hex_cta __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4501/test_r_tb2_17_map_keyboard_ope0')
+
+    def test_r_tb2_17_map_keyboard_open_in_hex_cta(tmp_path: Path) -> None:
+        """R-TB2.17: #map_open_hex_button inside #map_detail is compact (1 row, 0 top margin),
+        focusable with visible :focus delta, hidden on _reset_detail(), and pressing Enter on
+        it navigates to Workspace at the selected region with [ ← Map ] breadcrumb while
+        preserving RegionRow.BINDINGS == [], arrow focus-only, and chain=1 inspect."""
+        from textual.widgets import Button
+    
+        from s19_app.tui.screens_directionb import MemoryMapPanel, RegionRow
+    
+        assert list(RegionRow.BINDINGS) == [], "LLR-115.4 violated: RegionRow.BINDINGS must stay empty"
+>       demo = _make_map_demo_loaded()
+               ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b2_core_inspection.py:1741: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def _make_map_demo_loaded() -> LoadedFile:
+        """Multi-band demo image mirroring test_tui_map_big._demo_loaded (5376 B)."""
+        from s19_app.tui.services.entropy_service import compute_entropy
+    
+        def _lcg(seed: int, n: int) -> list[int]:
+            out, state = [], seed
+            for _ in range(n):
+                state = (state * 1103515245 + 12345) & 0x7FFFFFFF
+                out.append((state >> 16) & 0xFF)
+            return out
+    
+        mem: dict[int, int] = {}
+    
+        def put(addr: int, data: list[int]) -> None:
+            for i, v in enumerate(data):
+                mem[addr + i] = v
+    
+        put(0x00000000, [(0x08, 0x00, 0x10 + (i % 8), 0x00)[i % 4] for i in range(0x100)])
+        put(0x08000000, [(i // 4) & 0xFF for i in range(0x800)])
+        put(0x08001000, _lcg(0xC0FFEE, 0x600))
+        put(0x08002000, [0xFF] * 0x400)
+        put(0x1FFF0000, [(0x30 + (i * 7) % 60) for i in range(0x200)])
+        ranges = [
+            (0x00000000, 0x00000100),
+            (0x08000000, 0x08000800),
+            (0x08001000, 0x08001600),
+            (0x08002000, 0x08002400),
+            (0x1FFF0000, 0x1FFF0200),
+        ]
+>       return LoadedFile(
+               ^^^^^^^^^^
+            path=Path("ecu_fw_v3.s19"),
+            file_type="s19",
+            mem_map=mem,
+            row_bases=sorted({a - a % 16 for a in mem}),
+            ranges=ranges,
+            range_validity=[True] * len(ranges),
+            errors=[],
+            a2l_path=None,
+            a2l_data=None,
+            entropy_windows=compute_entropy(mem),
+        )
+E       NameError: name 'LoadedFile' is not defined
+
+tests/test_tui_b2_core_inspection.py:1502: NameError
+______________ test_r_tb2_18_empty_state_three_part_card_and_ctas ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4501/test_r_tb2_18_empty_state_thre0')
+
+    def test_r_tb2_18_empty_state_three_part_card_and_ctas(tmp_path: Path) -> None:
+        """R-TB2.18: EmptyStatePanel renders as a framed 3-part card (title, PROMPT_TEXT body,
+        class-keyed compact Load Firmware + Open Project CTAs with zero static child IDs)
+        across all file-dependent screens, keeps startup focus on #empty_state_panel with
+        visible :focus deltas on card and CTAs, stops button bubbling and dispatches
+        action_load_file / action_load_project, and hides cleanly when a file loads."""
+        from textual.widgets import Button
+    
+        from s19_app.tui.screens_directionb import EmptyStatePanel
+    
+        s19_path = tmp_path / "empty_hide.s19"
+        s19_path.write_text(
+            "S1130000000102030405060708090A0B0C0D0E0F74\n"
+            "S9030000FC\n",
+            encoding="utf-8",
+        )
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            calls: list[str] = []
+            app.action_load_file = lambda: calls.append("load_file")  # type: ignore[method-assign]
+            app.action_load_project = lambda: calls.append("load_project")  # type: ignore[method-assign]
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.15)
+                startup_focused_id = app.focused.id if app.focused is not None else None
+                all_eps = list(app.query(EmptyStatePanel))
+                child_ids = [
+                    c.id for ep in all_eps for c in ep.query("*") if c.id is not None
+                ]
+    
+                screen_ok: dict[str, bool] = {}
+                for key in ("workspace", "map", "issues", "checks"):
+                    app.action_show_screen(key)
+                    await pilot.pause(0.1)
+                    win = app.query_one(f"#{S19TuiApp.SCREEN_CONTAINER_IDS[key]}")
+                    ep = win.query_one(EmptyStatePanel)
+                    title_w = ep.query_one(".empty-state-title")
+                    body_w = ep.query_one(".empty-state-body")
+                    btn_load = ep.query_one(".empty-cta-load", Button)
+                    btn_proj = ep.query_one(".empty-cta-project", Button)
+                    screen_ok[key] = (
+                        ep.id == "empty_state_panel"
+                        and ep.can_focus is True
+                        and ep.region.height >= 5
+                        and ep.styles.border_top[0] != "none"
+                        and bool(str(title_w.render()).strip())
+                        and EmptyStatePanel.PROMPT_TEXT in str(body_w.render())
+                        and btn_load.region.height == 1
+                        and btn_proj.region.height == 1
+                        and btn_proj.region.right <= ep.content_region.right
+                    )
+    
+                # Focus deltas & CTA dispatch on Workspace
+                app.action_show_screen("workspace")
+                await pilot.pause(0.1)
+                ws_ep = app.query_one("#screen_workspace").query_one(EmptyStatePanel)
+                app.set_focus(None)
+                await pilot.pause(0.05)
+                card_unfoc = (ws_ep.styles.border_top[1].hex.lower(), ws_ep.styles.background.hex.lower())
+                ws_ep.focus()
+                await pilot.pause(0.05)
+                card_foc = (ws_ep.styles.border_top[1].hex.lower(), ws_ep.styles.background.hex.lower())
+    
+                btn_load = ws_ep.query_one(".empty-cta-load", Button)
+                btn_proj = ws_ep.query_one(".empty-cta-project", Button)
+                btn_load_unfoc = btn_load.styles.background.hex.lower()
+                btn_load.focus()
+                await pilot.pause(0.05)
+                btn_load_foc = (btn_load.styles.background.hex.lower(), bool(btn_load.styles.text_style.underline))
+                await pilot.press("enter")
+                await pilot.pause(0.05)
+                btn_proj.focus()
+                await pilot.pause(0.05)
+                await pilot.press("enter")
+                await pilot.pause(0.05)
+    
+                # Load file -> #empty_state_panel.hidden must hide card cleanly (F-7)
+                app.load_selected_file(s19_path)
+                await pilot.pause(0.25)
+                ws_ep_hidden = ws_ep.has_class("hidden") and ws_ep.styles.display == "none"
+    
+                return {
+                    "startup_focused_id": startup_focused_id,
+                    "ep_count": len(all_eps),
+                    "child_ids": child_ids,
+                    "screen_ok": screen_ok,
+                    "card_unfoc": card_unfoc,
+                    "card_foc": card_foc,
+                    "btn_load_unfoc": btn_load_unfoc,
+                    "btn_load_foc": btn_load_foc,
+                    "calls": calls,
+                    "ws_ep_hidden": ws_ep_hidden,
+                }
+    
+        for sz in ((80, 24), (120, 34)):
+>           res = asyncio.run(_probe(sz))
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b2_core_inspection.py:1924: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b2_core_inspection.py:1865: in _probe
+    title_w = ep.query_one(".empty-state-title")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = EmptyStatePanel(id='empty_state_panel'), selector = '.empty-state-title'
+expect_type = None
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+            raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+    
+        try:
+            selector_set = parse_selectors(query_selector)
+        except TokenError:
+            raise InvalidQueryFormat(
+                f"Unable to parse {query_selector!r} as a query; check for syntax errors"
+            ) from None
+    
+        if all(selectors.is_simple for selectors in selector_set):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+        else:
+            cache_key = None
+    
+        for node in walk_breadth_first(base_node, with_root=False):
+            if not match(selector_set, node):
+                continue
+            if expect_type is not None and not isinstance(node, expect_type):
+                raise WrongType(
+                    f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                )
+            if cache_key is not None:
+                base_node._query_one_cache[cache_key] = node
+            return node
+    
+>       raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E       textual.css.query.NoMatches: No nodes match '.empty-state-title' on EmptyStatePanel(id='empty_state_panel')
+
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1533: NoMatches
+=========================== short test summary info ============================
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_15_map_single_border_visible_detail_and_row_microbar
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_16_map_ruler_proportional_alignment
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_17_map_keyboard_open_in_hex_cta
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_18_empty_state_three_part_card_and_ctas
+4 failed, 15 deselected in 1.98s

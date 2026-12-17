@@ -1462,3 +1462,473 @@ def test_r_tb2_14_live_byte_decoder_and_origin_breadcrumb(tmp_path: Path) -> Non
     assert res["back_foc"][1] != res["back_unfoc"][1] and res["back_foc"][2] is True, res
     assert res["after_back_screen"] == "map" and res["after_back_hidden"] is True, res
     assert res["after_reload_hidden"] is True, res
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.15 — Memory Map single-border framing, visible 80x24 inspector,
+#            human_bytes header, floor=True microbars, space before ↵
+# ---------------------------------------------------------------------------
+
+
+def _make_map_demo_loaded() -> object:
+    """Multi-band demo image mirroring test_tui_map_big._demo_loaded (5376 B)."""
+    from s19_app.tui.models import LoadedFile
+    from s19_app.tui.services.entropy_service import compute_entropy
+
+    def _lcg(seed: int, n: int) -> list[int]:
+        out, state = [], seed
+        for _ in range(n):
+            state = (state * 1103515245 + 12345) & 0x7FFFFFFF
+            out.append((state >> 16) & 0xFF)
+        return out
+
+    mem: dict[int, int] = {}
+
+    def put(addr: int, data: list[int]) -> None:
+        for i, v in enumerate(data):
+            mem[addr + i] = v
+
+    put(0x00000000, [(0x08, 0x00, 0x10 + (i % 8), 0x00)[i % 4] for i in range(0x100)])
+    put(0x08000000, [(i // 4) & 0xFF for i in range(0x800)])
+    put(0x08001000, _lcg(0xC0FFEE, 0x600))
+    put(0x08002000, [0xFF] * 0x400)
+    put(0x1FFF0000, [(0x30 + (i * 7) % 60) for i in range(0x200)])
+    ranges = [
+        (0x00000000, 0x00000100),
+        (0x08000000, 0x08000800),
+        (0x08001000, 0x08001600),
+        (0x08002000, 0x08002400),
+        (0x1FFF0000, 0x1FFF0200),
+    ]
+    return LoadedFile(
+        path=Path("ecu_fw_v3.s19"),
+        file_type="s19",
+        mem_map=mem,
+        row_bases=sorted({a - a % 16 for a in mem}),
+        ranges=ranges,
+        range_validity=[True] * len(ranges),
+        errors=[],
+        a2l_path=None,
+        a2l_data=None,
+        entropy_windows=compute_entropy(mem),
+    )
+
+
+def _make_skewed_loaded(sizes: list[int]) -> object:
+    """Create contiguous distinct-band regions with exact byte sizes."""
+    from s19_app.tui.models import LoadedFile
+    from s19_app.tui.services.entropy_service import compute_entropy
+
+    mem: dict[int, int] = {}
+    ranges: list[tuple[int, int]] = []
+    addr = 0x08000000
+    state = 0x1234567
+    for idx, sz in enumerate(sizes):
+        ranges.append((addr, addr + sz))
+        for i in range(sz):
+            if idx % 3 == 0:
+                mem[addr + i] = 0x00  # constant/padding
+            elif idx % 3 == 1:
+                state = (state * 1103515245 + 12345) & 0x7FFFFFFF
+                mem[addr + i] = (state >> 16) & 0xFF  # high/random
+            else:
+                mem[addr + i] = (i // 8) & 0xFF  # medium/low
+        addr += sz
+    return LoadedFile(
+        path=Path("skewed.s19"),
+        file_type="s19",
+        mem_map=mem,
+        row_bases=sorted({a - a % 16 for a in mem}),
+        ranges=ranges,
+        range_validity=[True] * len(ranges),
+        errors=[],
+        a2l_path=None,
+        a2l_data=None,
+        entropy_windows=compute_entropy(mem),
+    )
+
+
+def test_r_tb2_15_map_single_border_visible_detail_and_row_microbar(tmp_path: Path) -> None:
+    """R-TB2.15: #map_content drops its double outer border while keeping horizontal
+    inset, #map_header formats mapped bytes with human_bytes(), #map_detail paints
+    visibly at 80x24 (visible height >= 5) while 120x24 keeps scrollability,
+    tiny positive regions show a floor=True microbar starting with █, and every
+    RegionRow separates band short label from ↵ with a space (40/35-cell fixed)."""
+    from s19_app.tui.screens_directionb import MemoryMapPanel
+
+    demo = _make_map_demo_loaded()
+    skewed_tiny = _make_skewed_loaded([8192, 64])
+
+    async def _probe(size: tuple[int, int], loaded: LoadedFile) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.1)
+            app.current_file = loaded
+            app.action_show_screen("map")
+            app.update_memory_map()
+            panel = app.query_one("#memory_map_panel", MemoryMapPanel)
+            for _ in range(12):
+                await pilot.pause(0.05)
+                if panel._selected_cell_start is not None:
+                    break
+            content = app.query_one("#map_content")
+            body = app.query_one("#map_body")
+            grid = app.query_one("#map_grid")
+            detail = app.query_one("#map_detail")
+            stats = app.query_one("#map_stats")
+            header_txt = str(app.query_one("#map_header").render())
+            rows = [str(r.render()) for r in panel._live_region_rows()]
+            scroll = app.query_one(".map-region-scroll")
+            vis_inter = body.region.intersection(detail.region)
+            return {
+                "border_top": content.styles.border_top[0],
+                "border_left": content.styles.border_left[0],
+                "panel_w": panel.size.width,
+                "header_txt": header_txt,
+                "grid_h": grid.region.height,
+                "detail_y": detail.region.y,
+                "stats_y": stats.region.y,
+                "detail_vis_h": vis_inter.height if vis_inter else 0,
+                "scroll_max_y": scroll.max_scroll_y,
+                "rows": rows,
+            }
+
+    narrow = asyncio.run(_probe((80, 24), demo))
+    assert narrow["border_top"] == "" and narrow["border_left"] == "", narrow
+    assert narrow["panel_w"] == 74, f"horizontal inset drifted (expected 80-6=74): {narrow}"
+    assert "5.2 KiB mapped" in str(narrow["header_txt"]) and "5376 B" not in str(narrow["header_txt"]), narrow
+    assert int(narrow["detail_y"]) < int(narrow["stats_y"]), narrow
+    assert int(narrow["detail_vis_h"]) >= 5, f"#map_detail clipped at 80x24: {narrow}"
+    narrow_rows = list(narrow["rows"])  # type: ignore[arg-type]
+    assert len(narrow_rows) == 9, narrow_rows
+    for row_txt in narrow_rows:
+        assert " ↵" in row_txt and len(row_txt) == 40, f"missing space before ↵ or width != 40: {row_txt!r}"
+    assert any("high/rnd ↵" in r for r in narrow_rows), narrow_rows
+
+    wide_short = asyncio.run(_probe((120, 24), demo))
+    assert int(wide_short["scroll_max_y"]) >= 1, f"F-1 regression: 120x24 must keep scroll overflow: {wide_short}"
+
+    tiny_probe = asyncio.run(_probe((120, 34), skewed_tiny))
+    tiny_rows = list(tiny_probe["rows"])  # type: ignore[arg-type]
+    assert len(tiny_rows) == 2, tiny_rows
+    # Tiny 64 B region next to 8.0 KiB (frac=0.0078 -> round(0.031)=0 without floor) must paint █
+    for row_txt in tiny_rows:
+        bar_slice = row_txt[22:26]
+        assert bar_slice.startswith("█"), f"floor=True missing on tiny region microbar: {row_txt!r}"
+        assert " ↵" in row_txt and len(row_txt) == 40, row_txt
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.16 — Proportionally aligned MapRuler ticks matching BandBar columns
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_16_map_ruler_proportional_alignment(tmp_path: Path) -> None:
+    """R-TB2.16: _compute_proportional_tick_layout and MapRuler align retained tick
+    columns proportionally to _allocate_band_widths segment offsets without overlap,
+    preserving bounds, elision ceiling, k=1 and infeasible-width fallbacks, and
+    zero remount churn on same-label width updates."""
+    from s19_app.tui.screens_directionb.map_parts import (
+        BandSegment,
+        MapRuler,
+        _compute_proportional_tick_layout,
+    )
+
+    # 1) Pure unit tests for _compute_proportional_tick_layout (F-3, F-4)
+    # [1024, 512, 512] at W=65 -> _allocate_band_widths == [32, 17, 16] -> starts [0, 32, 49], end 57 -> [0, 32, 48, 57]
+    lay = _compute_proportional_tick_layout(
+        [0x0, 0x400, 0x600, 0x7FF],
+        [0x0, 0x400, 0x600],
+        [1024, 512, 512],
+        [False, False, False],
+        65,
+    )
+    assert lay is not None and len(lay) == 4, lay
+    widths = [w for w, _ in lay]
+    assert sum(widths) == 65 and all(w >= 8 for w in widths), lay
+    assert widths[0] == 32, f"tick 1 must start at exact seg1_x=32 (not 1fr 16): {lay}"
+    assert widths[0] + widths[1] == 48, f"tick 2 must sit within 1 col of seg2_x=49: {lay}"
+    assert lay[-1] == (8, True), lay
+
+    # [2048, 256, 256] at W=65 -> backward-clamp non-overlap: starts [0, 39, 48, 57]
+    clamped = _compute_proportional_tick_layout(
+        [0x0, 0x800, 0x900, 0x9FF],
+        [0x0, 0x800, 0x900],
+        [2048, 256, 256],
+        [False, False, False],
+        65,
+    )
+    assert clamped == [(39, False), (9, False), (9, False), (8, True)], clamped
+
+    # Leading gap offset honored
+    gapped = _compute_proportional_tick_layout(
+        [0x100, 0x900, 0xAFF],
+        [0x100, 0x900],
+        [2048, 512],
+        [True, True],
+        65,
+    )
+    assert gapped is not None and sum(w for w, _ in gapped) == 65 and gapped[0][0] >= 48, gapped
+
+    # Edge cases: k=1, infeasible width k*8 <= W < (k-1)*9 + 8 (F-4), direct MapRuler fallback
+    assert _compute_proportional_tick_layout([0x8000], [0x8000], [1], [False], 20) == [(20, False)]
+    assert _compute_proportional_tick_layout([0x8000], [0x8000], [1], [False], 7) is None
+    assert _compute_proportional_tick_layout([0x0, 0x100], [0x0], [256], [False], 16) is None
+    assert _compute_proportional_tick_layout([0x0, 0x100], [0x0], [256], [False], 17) == [(9, False), (8, True)]
+    assert MapRuler([0x8000], 0x80FF)._tick_addrs == [0x8000, 0x80FF]
+    assert MapRuler([0x8000], 0x8000)._tick_addrs == [0x8000]
+
+    # 2) Live Memory Map at 120x34 on skewed [1024, 512, 512] image
+    skewed = _make_skewed_loaded([1024, 512, 512])
+
+    async def _probe_live() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app.current_file = skewed
+            app.action_show_screen("map")
+            app.update_memory_map()
+            for _ in range(15):
+                await pilot.pause(0.05)
+                if len(list(app.query(".map-ruler-tick"))) == 4:
+                    bar_w = app.query_one(".map-band-bar").region.width
+                    if bar_w > 0:
+                        break
+            ruler = app.query_one(".map-ruler", MapRuler)
+            segs = list(app.query(BandSegment))
+            ticks = list(ruler.query(".map-ruler-tick"))
+            tick_ids_before = [id(t) for t in ticks]
+            # Resize slightly without changing elision count -> zero remount churn (F-6)
+            await pilot.resize_terminal(126, 34)
+            await pilot.pause(0.15)
+            ticks_after = list(ruler.query(".map-ruler-tick"))
+            tick_ids_after = [id(t) for t in ticks_after]
+            return {
+                "ruler_x": ruler.region.x,
+                "ruler_w": ruler.region.width,
+                "seg_xs": [s.region.x - ruler.region.x for s in segs],
+                "tick_xs": [t.region.x - ruler.region.x for t in ticks],
+                "tick_ws": [t.region.width for t in ticks],
+                "tick_labels": [str(t.render()) for t in ticks],
+                "same_widgets_on_reflow": tick_ids_before == tick_ids_after,
+            }
+
+    res = asyncio.run(_probe_live())
+    seg_xs = list(res["seg_xs"])  # type: ignore[arg-type]
+    tick_xs = list(res["tick_xs"])  # type: ignore[arg-type]
+    tick_ws = list(res["tick_ws"])  # type: ignore[arg-type]
+    assert len(seg_xs) == 3 and len(tick_xs) == 4, res
+    # Tick 1 must align with seg 1 within <= 2 cols (strictly rightward of 1fr ~16)
+    assert abs(tick_xs[1] - seg_xs[1]) <= 2 and tick_xs[1] >= 28, res
+    assert abs(tick_xs[2] - seg_xs[2]) <= 2, res
+    assert all(w >= 8 for w in tick_ws), res
+    assert res["same_widgets_on_reflow"] is True, f"F-6 in-place reflow mutated widget identities: {res}"
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.17 — Keyboard-focusable Open in Hex CTA inside #map_detail
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_17_map_keyboard_open_in_hex_cta(tmp_path: Path) -> None:
+    """R-TB2.17: #map_open_hex_button inside #map_detail is compact (1 row, 0 top margin),
+    focusable with visible :focus delta, hidden on _reset_detail(), and pressing Enter on
+    it navigates to Workspace at the selected region with [ ← Map ] breadcrumb while
+    preserving RegionRow.BINDINGS == [], arrow focus-only, and chain=1 inspect."""
+    from textual.widgets import Button
+
+    from s19_app.tui.screens_directionb import MemoryMapPanel, RegionRow
+
+    assert list(RegionRow.BINDINGS) == [], "LLR-115.4 violated: RegionRow.BINDINGS must stay empty"
+    demo = _make_map_demo_loaded()
+
+    async def _probe(size: tuple[int, int]) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.1)
+            app.current_file = demo
+            app.action_show_screen("map")
+            app.update_memory_map()
+            panel = app.query_one("#memory_map_panel", MemoryMapPanel)
+            for _ in range(15):
+                await pilot.pause(0.05)
+                if panel._selected_cell_start is not None and isinstance(app.focused, RegionRow):
+                    break
+            rows = panel._live_region_rows()
+            first_start = rows[0].region_start
+            second_start = rows[1].region_start
+
+            # Arrow down moves focus ONLY (AT-B77-08 preserved), Enter selects second region
+            await pilot.press("down")
+            await pilot.pause(0.05)
+            sel_after_down = panel._selected_cell_start
+            await pilot.press("enter")
+            await pilot.pause(0.1)
+            sel_after_enter = panel._selected_cell_start
+            screen_after_enter = app._active_screen_key
+
+            btn = app.query_one("#map_open_hex_button", Button)
+            btn_visible = not btn.has_class("hidden")
+            btn_h = btn.region.height
+            btn_margin_top = btn.styles.margin.top
+
+            # Focus delta on #map_open_hex_button
+            app.set_focus(None)
+            await pilot.pause(0.05)
+            unfoc_bg = btn.styles.background.hex.lower()
+            btn.focus()
+            await pilot.pause(0.05)
+            foc_bg = btn.styles.background.hex.lower()
+            foc_ul = bool(btn.styles.text_style.underline)
+
+            # Keyboard Enter on focused button navigates to Workspace at second_start + [ ← Map ]
+            await pilot.press("enter")
+            await pilot.pause(0.2)
+            screen_after_btn = app._active_screen_key
+            back_btn = app.query_one("#ws_decoder_back_button", Button)
+            back_visible = not back_btn.has_class("hidden")
+            dec_plain = str(app.query_one("#ws_decoder_text").render())
+
+            # _reset_detail() hides #map_open_hex_button
+            panel._reset_detail()
+            await pilot.pause(0.05)
+            hidden_after_reset = btn.has_class("hidden")
+
+            return {
+                "first_start": first_start,
+                "second_start": second_start,
+                "sel_after_down": sel_after_down,
+                "sel_after_enter": sel_after_enter,
+                "screen_after_enter": screen_after_enter,
+                "btn_visible": btn_visible,
+                "btn_h": btn_h,
+                "btn_margin_top": btn_margin_top,
+                "unfoc_bg": unfoc_bg,
+                "foc_bg": foc_bg,
+                "foc_ul": foc_ul,
+                "screen_after_btn": screen_after_btn,
+                "back_visible": back_visible,
+                "dec_plain": dec_plain,
+                "hidden_after_reset": hidden_after_reset,
+            }
+
+    for sz in ((80, 24), (120, 34)):
+        res = asyncio.run(_probe(sz))
+        assert res["sel_after_down"] == res["first_start"], (sz, res)
+        assert res["sel_after_enter"] == res["second_start"] and res["screen_after_enter"] == "map", (sz, res)
+        assert res["btn_visible"] is True and res["btn_h"] == 1 and res["btn_margin_top"] == 0, (sz, res)
+        assert res["foc_bg"] == "#91abec" and res["foc_bg"] != res["unfoc_bg"] and res["foc_ul"] is True, (sz, res)
+        assert res["screen_after_btn"] == "workspace" and res["back_visible"] is True, (sz, res)
+        assert f"0x{int(res['second_start']):08X}" in str(res["dec_plain"]), (sz, res)
+        assert res["hidden_after_reset"] is True, (sz, res)
+
+
+# ---------------------------------------------------------------------------
+# R-TB2.18 — Framed 3-part EmptyStatePanel card with focusable CTAs
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb2_18_empty_state_three_part_card_and_ctas(tmp_path: Path) -> None:
+    """R-TB2.18: EmptyStatePanel renders as a framed 3-part card (title, PROMPT_TEXT body,
+    class-keyed compact Load Firmware + Open Project CTAs with zero static child IDs)
+    across all file-dependent screens, keeps startup focus on #empty_state_panel with
+    visible :focus deltas on card and CTAs, stops button bubbling and dispatches
+    action_load_file / action_load_project, and hides cleanly when a file loads."""
+    from textual.widgets import Button
+
+    from s19_app.tui.screens_directionb import EmptyStatePanel
+
+    s19_path = tmp_path / "empty_hide.s19"
+    s19_path.write_text(
+        "S1130000000102030405060708090A0B0C0D0E0F74\n"
+        "S9030000FC\n",
+        encoding="utf-8",
+    )
+
+    async def _probe(size: tuple[int, int]) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        calls: list[str] = []
+        app.action_load_file = lambda: calls.append("load_file")  # type: ignore[method-assign]
+        app.action_load_project = lambda: calls.append("load_project")  # type: ignore[method-assign]
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.15)
+            startup_focused_id = app.focused.id if app.focused is not None else None
+            all_eps = list(app.query(EmptyStatePanel))
+            child_ids = [
+                c.id for ep in all_eps for c in ep.query("*") if c.id is not None
+            ]
+
+            screen_ok: dict[str, bool] = {}
+            for key in ("workspace", "map", "issues", "checks"):
+                app.action_show_screen(key)
+                await pilot.pause(0.1)
+                win = app.query_one(f"#{S19TuiApp.SCREEN_CONTAINER_IDS[key]}")
+                ep = win.query_one(EmptyStatePanel)
+                title_w = ep.query_one(".empty-state-title")
+                body_w = ep.query_one(".empty-state-body")
+                btn_load = ep.query_one(".empty-cta-load", Button)
+                btn_proj = ep.query_one(".empty-cta-project", Button)
+                screen_ok[key] = (
+                    ep.id == "empty_state_panel"
+                    and ep.can_focus is True
+                    and ep.region.height >= 5
+                    and ep.styles.border_top[0] in ("round", "tall")
+                    and bool(str(title_w.render()).strip())
+                    and EmptyStatePanel.PROMPT_TEXT in str(body_w.render())
+                    and btn_load.region.height == 1
+                    and btn_proj.region.height == 1
+                    and btn_proj.region.right <= ep.content_region.right
+                )
+
+            # Focus deltas & CTA dispatch on Workspace
+            app.action_show_screen("workspace")
+            await pilot.pause(0.1)
+            ws_ep = app.query_one("#screen_workspace").query_one(EmptyStatePanel)
+            app.set_focus(None)
+            await pilot.pause(0.05)
+            card_unfoc = (ws_ep.styles.border_top[1].hex.lower(), ws_ep.styles.background.hex.lower())
+            ws_ep.focus()
+            await pilot.pause(0.05)
+            card_foc = (ws_ep.styles.border_top[1].hex.lower(), ws_ep.styles.background.hex.lower())
+
+            btn_load = ws_ep.query_one(".empty-cta-load", Button)
+            btn_proj = ws_ep.query_one(".empty-cta-project", Button)
+            btn_load_unfoc = btn_load.styles.background.hex.lower()
+            btn_load.focus()
+            await pilot.pause(0.05)
+            btn_load_foc = (btn_load.styles.background.hex.lower(), bool(btn_load.styles.text_style.underline))
+            await pilot.press("enter")
+            await pilot.pause(0.05)
+            btn_proj.focus()
+            await pilot.pause(0.05)
+            await pilot.press("enter")
+            await pilot.pause(0.05)
+
+            # Load file -> #empty_state_panel.hidden must hide card cleanly (F-7)
+            app.load_selected_file(s19_path)
+            await pilot.pause(0.25)
+            ws_ep_hidden = ws_ep.has_class("hidden") and ws_ep.styles.display == "none"
+
+            return {
+                "startup_focused_id": startup_focused_id,
+                "ep_count": len(all_eps),
+                "child_ids": child_ids,
+                "screen_ok": screen_ok,
+                "card_unfoc": card_unfoc,
+                "card_foc": card_foc,
+                "btn_load_unfoc": btn_load_unfoc,
+                "btn_load_foc": btn_load_foc,
+                "calls": calls,
+                "ws_ep_hidden": ws_ep_hidden,
+            }
+
+    for sz in ((80, 24), (120, 34)):
+        res = asyncio.run(_probe(sz))
+        assert res["startup_focused_id"] == "empty_state_panel", (sz, res)
+        assert int(res["ep_count"]) >= 4 and res["child_ids"] == [], (sz, res)
+        assert all(dict(res["screen_ok"]).values()), (sz, res)  # type: ignore[arg-type]
+        assert res["card_foc"] != res["card_unfoc"] and res["card_foc"][0] == "#91abec", (sz, res)
+        assert res["btn_load_foc"][0] == "#91abec" and res["btn_load_foc"][0] != res["btn_load_unfoc"], (sz, res)
+        assert res["btn_load_foc"][1] is True, (sz, res)
+        assert res["calls"] == ["load_file", "load_project"], (sz, res)
+        assert res["ws_ep_hidden"] is True, (sz, res)

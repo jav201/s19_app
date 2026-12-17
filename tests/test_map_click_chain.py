@@ -120,7 +120,7 @@ async def _map_ready(app: "S19TuiApp", loaded: "object", pilot: "object"):
 
 
 def _drive_clicks(
-    tmp_path: Path, gesture: Callable, match_text: str = "high/rand"
+    tmp_path: Path, gesture: Callable, match_text: str = "high/rnd"
 ) -> tuple[List[int], str, int]:
     """Run one gesture against a matching region row.
 

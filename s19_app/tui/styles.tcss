@@ -5965,3 +5965,107 @@ DataTable > .datatable--fixed {
     height: auto;
     max-height: 5;
 }
+
+/* --- Batch 2 Inc 5: Memory Map single-border cockpit, proportional ruler & 3-part EmptyState --- */
+#map_content {
+    border: none;
+    padding: 0 1;
+}
+
+#map_header {
+    color: $text-muted;
+}
+
+#memory_map_panel.width-narrow {
+    padding: 0 2;
+}
+
+#memory_map_panel.width-narrow #map_stats {
+    margin-top: 0;
+}
+
+#memory_map_panel.width-narrow .db-pane {
+    padding: 0 1;
+}
+
+#memory_map_panel.width-narrow #map_grid {
+    max-height: 9;
+}
+
+.map-ruler-tick-end {
+    text-align: right;
+}
+
+#map_open_hex_button {
+    margin-top: 0;
+    height: 1;
+    min-width: 0;
+    width: auto;
+    padding: 0 1;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+#map_open_hex_button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#map_open_hex_button.hidden {
+    display: none;
+}
+
+#empty_state_panel {
+    width: 100%;
+    height: auto;
+    border: round $rule;
+    background: $bg-panel;
+    padding: 1 2;
+    margin: 1 2;
+}
+
+#empty_state_panel.hidden {
+    display: none;
+}
+
+#empty_state_panel:focus,
+EmptyStatePanel:focus {
+    border: tall $accent-calm;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+.empty-state-title {
+    color: $accent-calm;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+.empty-state-body {
+    color: $text-muted;
+    margin-bottom: 1;
+}
+
+.empty-state-actions {
+    height: 1;
+    width: 100%;
+    layout: horizontal;
+}
+
+.empty-cta-load,
+.empty-cta-project {
+    height: 1;
+    min-width: 0;
+    padding: 0 1;
+    margin-right: 2;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+.empty-cta-load:focus,
+.empty-cta-project:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
