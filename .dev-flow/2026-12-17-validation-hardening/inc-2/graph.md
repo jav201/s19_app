@@ -86,8 +86,8 @@ S19InspectorScreen._build_load_diagnostic_status
 req: R-VH-012
 in: ImageSnapshot snapshot
 out: Text? status
-func: builds sanitized single-line alert or warn status text surfacing offending snapshot error or warning samples with remaining count
-examples: (T-22) snapshot with 2 error_samples -> Text `'! <sample1> (+1 more)'` in alert style; (T-23) snapshot with hostile `[red]\x1b[31mBAD[/]` sample -> sanitized literal text without MarkupError; (T-24) clean snapshot -> None
+func: builds sanitized single-line alert or zero-error warn status text surfacing offending snapshot error or warning samples with remaining count
+examples: (T-22) snapshot with 2 error_samples -> Text `'! <sample1> (+1 more)'` in alert style; (T-23) snapshot with hostile `[red]\x1b[31mBAD[/]` sample -> sanitized literal text without MarkupError; (T-24) clean snapshot or error-bearing snapshot with empty error_samples -> None
 module: s19_app/folio_plugin/screen.py
 
 S19InspectorScreen._on_initial_load_complete

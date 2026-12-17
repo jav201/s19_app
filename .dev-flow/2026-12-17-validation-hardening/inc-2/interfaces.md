@@ -32,7 +32,7 @@ This file pins all shared data structures, signatures, and invariants for `inc-2
 
 ### `load_image_snapshot(path: Path, max_bytes: int = MAX_IMAGE_FILE_BYTES) -> ImageLoadResult` (`F-3`)
 - S19 branch (`S19File(str(read_path))`) and Intel HEX branch (`IntelHexFile(str(read_path))`) share identical post-parse identity check and 4-tier metric extraction:
-  - Rejects binary non-UTF-8 garbage with 0 parsed records: if `len(loader.records) == 0` and any `"Invalid UTF-8"` in `str(err.get("error") or "")` for `err in loader.get_errors()`, returns `ImageLoadResult(snapshot=None, error=sanitize_query_label(f"Failed to load {format_name} image: Invalid UTF-8", max_len=_ERROR_TEXT_MAX_LEN))` (preserving `test_r_fplg_018_binary_non_utf8_s19_rejected`).
+  - Rejects binary non-UTF-8 garbage with 0 parsed records: if `len(loader.records) == 0` and any `str(err.get("segment") or "").lower() == "format" and str(err.get("error") or "").startswith("Invalid UTF-8")` for `err in loader.get_errors()`, returns `ImageLoadResult(snapshot=None, error=sanitize_query_label(f"Failed to load {format_name} image: Invalid UTF-8", max_len=_ERROR_TEXT_MAX_LEN))` (preserving `test_r_fplg_018_binary_non_utf8_s19_rejected` without misclassifying valid-UTF-8 ASCII lines containing the text `"Invalid UTF-8"`, `F-7`).
   - `all_errors = loader.get_errors()`; `error_tier = [e for e in all_errors if e.get("severity", "error") == "error"]`.
   - `conflict_overlap_addresses = frozenset(loader.get_conflict_overlap_addresses())`
   - `identical_overlap_addresses = frozenset(loader.get_identical_overlap_addresses())`
@@ -75,7 +75,7 @@ This file pins all shared data structures, signatures, and invariants for `inc-2
   - `ooo_count > 0` -> `(f"{ooo_count} out-of-order", "dim")` (**INFO tier — `dim`, NEVER `warn` or `alert`**).
 - Error & warning sample lines (`F-5`):
   - Pre-sanitize `snapshot.error_samples` and drop empty-after-sanitization items; render up to `MAX_DOSSIER_ERROR_SAMPLES` (2) non-empty samples with `"! "` in `alert`.
-  - When zero non-empty error samples were rendered AND `error_count == 0 and integrity_errs == 0 and conflict_count == 0`: pre-sanitize `snapshot.warning_samples`, drop empties, and render the first non-empty warning sample with `"~ "` in `warn`.
+  - When zero non-empty error samples were rendered AND `error_count == 0 and crc_errs == 0 and integrity_errs == 0 and conflict_count == 0`: pre-sanitize `snapshot.warning_samples`, drop empties, and render the first non-empty warning sample with `"~ "` in `warn` (`F-8`).
 - Segment rows (`_append_segment_narrow` and `_append_segment_rows`):
   - Keep exact `_OVL_BADGE = " !OVL"` text for any `seg.has_overlap`.
   - Style `_OVL_BADGE` with `styles["warn"]` when `seg.has_identical_overlap and not seg.has_conflict_overlap`; otherwise style with `styles["alert"]`.
@@ -92,7 +92,7 @@ This file pins all shared data structures, signatures, and invariants for `inc-2
 ### `S19InspectorScreen._build_load_diagnostic_status(self, snapshot: ImageSnapshot) -> Text | None` (`F-5`)
 - Pre-sanitizes all items in `snapshot.error_samples` via `sanitize_query_label(str(s), max_len=_MAX_DIAG_LEN)` and filters to non-empty strings `clean_errors`.
   - If `clean_errors`: returns `Text(f"! {clean_errors[0]}" + (f" (+{len(clean_errors) - 1} more)" if len(clean_errors) > 1 else ""), style=Style(color=pal["alert"]), no_wrap=True)`.
-- Otherwise pre-sanitizes `snapshot.warning_samples` and filters to non-empty strings `clean_warnings`.
+- Otherwise, ONLY when `snapshot.error_count <= 0 and snapshot.checksum_error_count <= 0 and snapshot.integrity_notice_count <= 0 and not snapshot.conflict_overlap_addresses` (`F-8`), pre-sanitizes `snapshot.warning_samples` and filters to non-empty strings `clean_warnings`.
   - If `clean_warnings`: returns `Text(f"~ {clean_warnings[0]}" + (f" (+{len(clean_warnings) - 1} more)" if len(clean_warnings) > 1 else ""), style=Style(color=pal["warn"]), no_wrap=True)`.
 - Else returns `None`.
 

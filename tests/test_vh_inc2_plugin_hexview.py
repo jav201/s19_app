@@ -663,6 +663,15 @@ def test_r_vh_010_binary_non_utf8_zero_record_returns_structured_error(
     assert res_partial.error is None
     assert res_partial.snapshot is not None
     assert res_partial.snapshot.record_count >= 1
+
+    # F-7: valid UTF-8 ASCII .s19 literally containing "Invalid UTF-8" is NOT binary non-UTF-8;
+    # it must load as a zero-record snapshot with parse/integrity errors just like .hex.
+    ascii_tricky = _write_lines(tmp_path / "ascii_utf8_words.s19", ["Invalid UTF-8"])
+    res_ascii = eng.load_image_snapshot(ascii_tricky)
+    assert res_ascii.error is None
+    assert res_ascii.snapshot is not None
+    assert res_ascii.snapshot.record_count == 0
+    assert res_ascii.snapshot.error_count >= 1
     assert res_partial.snapshot.error_count >= 1
 
 
@@ -809,6 +818,7 @@ def test_r_fplg_033_clean_and_identical_only_show_crc_ok_ready(tmp_path: Path) -
     assert "IMG ERR" not in doc_s19.plain
     assert f"{snap_s19.record_count}" in doc_s19.plain
     assert f"{snap_s19.byte_count}" in doc_s19.plain
+    assert "0x1000..0x100B" in doc_s19.plain
     assert DARK_CUSTOM_PALETTE["ready"] in _colors_for_substring(doc_s19, "CRC OK")
 
     clean_hex = _write_lines(
@@ -821,6 +831,9 @@ def test_r_fplg_033_clean_and_identical_only_show_crc_ok_ready(tmp_path: Path) -
     doc_hex = dos.render_compact_dossier(snap_hex, width=60, pal=DARK_CUSTOM_PALETTE)
     assert "HEX" in doc_hex.plain
     assert "CRC OK" in doc_hex.plain
+    assert f"{snap_hex.record_count}" in doc_hex.plain
+    assert f"{snap_hex.byte_count}" in doc_hex.plain
+    assert "0x1000..0x100B" in doc_hex.plain
     assert DARK_CUSTOM_PALETTE["ready"] in _colors_for_substring(doc_hex, "CRC OK")
 
     # T-13: identical-only overlap with 0 load errors stays CRC OK in ready.
@@ -1714,6 +1727,29 @@ def test_r_vh_012_hostile_sample_sanitized_and_empty_filtered(
         error_count=1,
         error_samples=("[bold red]\x1b[31m\x1b]0;pwn\x07BAD[/]",),
     )
+    # F-8: error-/conflict-/CRC-bearing synthetic snapshot with empty error_samples
+    # must NOT leak warning_samples as a warn strip in screen or dossier.
+    snap_conflict_no_err_sample = _make_snapshot(
+        tmp_path / "conflict_no_sample.s19",
+        conflict_overlap_addresses=frozenset({0x1000}),
+        error_samples=(),
+        warning_count=1,
+        warning_samples=("SUPPRESSED_WARN",),
+    )
+    assert unit_screen._build_load_diagnostic_status(snap_conflict_no_err_sample) is None
+    snap_crc_no_err_sample = _make_snapshot(
+        tmp_path / "crc_no_sample.s19",
+        checksum_error_count=1,
+        error_count=0,
+        error_samples=(),
+        warning_count=1,
+        warning_samples=("CRC_SUPPRESSED_WARN",),
+    )
+    assert unit_screen._build_load_diagnostic_status(snap_crc_no_err_sample) is None
+    doc_crc_supp = _dossier_mod().render_compact_dossier(
+        snap_crc_no_err_sample, width=60, pal=DARK_CUSTOM_PALETTE
+    )
+    assert "CRC_SUPPRESSED_WARN" not in doc_crc_supp.plain
     diag_hostile = unit_screen._build_load_diagnostic_status(snap_hostile)
     assert isinstance(diag_hostile, Text)
     _assert_sanitized(diag_hostile.plain)

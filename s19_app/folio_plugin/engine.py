@@ -968,7 +968,9 @@ def load_image_snapshot(
 
     all_errors = loader.get_errors()
     if len(loader.records) == 0 and any(
-        "Invalid UTF-8" in str(err.get("error") or "") for err in all_errors
+        str(err.get("segment") or "").lower() == "format"
+        and str(err.get("error") or "").startswith("Invalid UTF-8")
+        for err in all_errors
     ):
         return ImageLoadResult(
             snapshot=None,

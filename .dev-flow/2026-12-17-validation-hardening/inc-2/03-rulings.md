@@ -24,3 +24,6 @@ E3 ruling notes:
 | F-4 | E3 | MAJOR | fixed | `inc-2/interfaces.md` §4 `build_mem_map_s19`/`build_range_validity_s19`/`build_range_validity_hex` |
 | F-5 | E3 | MINOR | fixed | `inc-2/interfaces.md` §2/§3 `compute_snapshot_status_badge`/`render_compact_dossier`/`_build_load_diagnostic_status` |
 | F-6 | E3 | MINOR | fixed | `inc-2/interfaces.md` §1/§3, `inc-2/graph.md` `_build_segments`/`_compute_crc_badge` |
+| F-7 | E5 | MINOR | fixed | `s19_app/folio_plugin/engine.py` `load_image_snapshot`, `inc-2/interfaces.md` §1 |
+| F-8 | E5 | MINOR | fixed | `s19_app/folio_plugin/screen.py` `_build_load_diagnostic_status`, `s19_app/folio_plugin/dossier.py`, `inc-2/interfaces.md` §2/§3, `inc-2/graph.md` |
+| F-9 | E5 | MINOR | fixed | `tests/test_vh_inc2_plugin_hexview.py` (`R-FPLG-033/1` span assertions) |

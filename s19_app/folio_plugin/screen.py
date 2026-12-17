@@ -2191,6 +2191,14 @@ class S19InspectorScreen(ModalScreen[bool]):
                 no_wrap=True,
             )
 
+        if (
+            snapshot.error_count > 0
+            or snapshot.checksum_error_count > 0
+            or snapshot.integrity_notice_count > 0
+            or snapshot.conflict_overlap_addresses
+        ):
+            return None
+
         clean_warnings = [
             cleaned
             for raw in snapshot.warning_samples

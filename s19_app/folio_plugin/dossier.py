@@ -1068,6 +1068,7 @@ def render_compact_dossier(
     if (
         not clean_error_samples
         and error_count == 0
+        and snapshot.checksum_error_count <= 0
         and integrity_errs == 0
         and conflict_count == 0
     ):

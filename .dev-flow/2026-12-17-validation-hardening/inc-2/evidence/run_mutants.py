@@ -24,10 +24,14 @@ ANCHORS = [
         "R-VH-010",
         "folio_plugin/engine.py",
         '    if len(loader.records) == 0 and any(\n'
-        '        "Invalid UTF-8" in str(err.get("error") or "") for err in all_errors\n'
+        '        str(err.get("segment") or "").lower() == "format"\n'
+        '        and str(err.get("error") or "").startswith("Invalid UTF-8")\n'
+        "        for err in all_errors\n"
         "    ):",
         '    if False and len(loader.records) == 0 and any(\n'
-        '        "Invalid UTF-8" in str(err.get("error") or "") for err in all_errors\n'
+        '        str(err.get("segment") or "").lower() == "format"\n'
+        '        and str(err.get("error") or "").startswith("Invalid UTF-8")\n'
+        "        for err in all_errors\n"
         "    ):",
     ),
     (
