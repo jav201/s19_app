@@ -24,16 +24,16 @@ GroupedIssuesPanel.render_groups
 req: R-TB2.7
 in: GroupedIssuesPanel self; Sequence[ValidationIssue] window_issues; Dict[ValidationSeverity, int] group_counts; bool truncated = False; str active_filter = "all"; int hidden_total = 0
 out: None
-func: when `not window_issues and not any(group_counts.values())`: if `hidden_total > 0 and active_filter != "all"`, mounts a warning `Static(safe_text(f"No issue matches filter '{active_filter}' ({hidden_total} total)."), classes="issues-empty-note sev-warning")` and a compact focusable `Button("Show All", id="issues_empty_show_all", compact=True, classes="issues-empty-reset-btn")`; otherwise keeps mounting `Static(safe_text(self.EMPTY_TEXT), classes="issues-empty-note sev-neutral")`; preserves existing non-empty grouping and `_GROUP_DISPLAY_MAX` cap untouched
-examples: (T-3) `panel.render_groups([], {}, active_filter="error", hidden_total=3)` mounts `"No issue matches filter 'error' (3 total)."` and focusable `Button#issues_empty_show_all`; `panel.render_groups([], {})` mounts `EMPTY_TEXT` with 0 buttons
+func: when `not window_issues and not any(group_counts.values())`: if `hidden_total > 0 and active_filter != "all"`, mounts a warning `Static(safe_text(f"No issue matches filter '{active_filter}' ({hidden_total} total)."), classes="issues-empty-note sev-warning")` and a compact focusable `Button("Show All", compact=True, classes="issues-empty-reset-btn")` (class-identified, no static ID, so rapid synchronous re-renders never hit Textual `DuplicateIds`); otherwise keeps mounting `Static(safe_text(self.EMPTY_TEXT), classes="issues-empty-note sev-neutral")`; preserves existing non-empty grouping and `_GROUP_DISPLAY_MAX` cap untouched
+examples: (T-3) `panel.render_groups([], {}, active_filter="error", hidden_total=3)` mounts `"No issue matches filter 'error' (3 total)."` and focusable `.issues-empty-reset-btn` button; `panel.render_groups([], {})` mounts `EMPTY_TEXT` with 0 buttons
 module: s19_app/tui/issues_view.py
 
 GroupedIssuesPanel.on_button_pressed
 req: R-TB2.7
 in: GroupedIssuesPanel self; Button.Pressed event
 out: None
-func: intercepts presses from `Button#issues_empty_show_all`, calls `event.stop()`, and posts `self.ResetFilterRequested()` so `IssuesChecksMixin` resets the active filter without touching `core.py`
-examples: (T-4) pressing Enter or clicking `#issues_empty_show_all` emits `GroupedIssuesPanel.ResetFilterRequested`
+func: intercepts presses from `Button.issues-empty-reset-btn`, calls `event.stop()`, and posts `self.ResetFilterRequested()` so `IssuesChecksMixin` resets the active filter without touching `core.py`
+examples: (T-4) pressing Enter or clicking `.issues-empty-reset-btn` emits `GroupedIssuesPanel.ResetFilterRequested`
 module: s19_app/tui/issues_view.py
 
 IssuesChecksMixin._update_issues_filter_buttons
@@ -57,7 +57,7 @@ req: R-TB2.7
 in: S19TuiApp self
 out: None
 func: when `not filtered`, passes `active_filter=self.validation_issue_filter_mode` and `hidden_total=len(self._validation_issues)` to `panel.render_groups([], {}, truncated=False, active_filter=..., hidden_total=...)` so the filtered-empty panel shows the hidden count and `[ Show All ]` reset button
-examples: (T-7) filtering 3 warnings by `"error"` mounts `#issues_empty_show_all` inside `#validation_issues_groups`
+examples: (T-7) filtering 3 warnings by `"error"` mounts `.issues-empty-reset-btn` inside `#validation_issues_groups`
 module: s19_app/tui/app/issues_checks.py
 
 IssuesChecksMixin.on_grouped_issues_panel_reset_filter_requested
@@ -65,7 +65,7 @@ req: R-TB2.7
 in: S19TuiApp self; GroupedIssuesPanel.ResetFilterRequested _event
 out: None
 func: resets `self.validation_issue_filter_mode = "all"` and `self._validation_issues_window_start = 0`, calls `self.update_validation_issues_view()`, and focuses the first mounted `IssueRow` (if any) so keyboard triage resumes seamlessly
-examples: (T-8) activating `#issues_empty_show_all` restores `validation_issue_filter_mode == "all"`, remounts all 3 warnings, and focuses the first `IssueRow`
+examples: (T-8) activating `.issues-empty-reset-btn` restores `validation_issue_filter_mode == "all"`, remounts all 3 warnings, and focuses the first `IssueRow`
 module: s19_app/tui/app/issues_checks.py
 
 IssuesChecksMixin._update_issues_hex_pane

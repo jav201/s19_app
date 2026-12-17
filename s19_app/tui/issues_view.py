@@ -381,7 +381,7 @@ class GroupedIssuesPanel(ScrollableContainer):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Emit :class:`ResetFilterRequested` when the filtered-empty reset CTA is pressed."""
-        if event.button.id == "issues_empty_show_all":
+        if event.button.has_class("issues-empty-reset-btn"):
             event.stop()
             self.post_message(self.ResetFilterRequested())
 
@@ -443,7 +443,6 @@ class GroupedIssuesPanel(ScrollableContainer):
                     ),
                     Button(
                         "Show All",
-                        id="issues_empty_show_all",
                         compact=True,
                         classes="issues-empty-reset-btn",
                     ),

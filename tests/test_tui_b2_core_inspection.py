@@ -613,7 +613,19 @@ def test_r_tb2_7_issues_filtered_empty_truth_and_filter_bar(tmp_path: Path) -> N
                 b_wrn.has_class("issues-filter-active"),
             )
             btn_right_edges = [b.region.x + b.region.width for b in (b_all, b_err, b_wrn, b_leg)]
-            btn_widths = (b_all.region.width, b_err.region.width, b_wrn.region.width)
+            init_wrn_width = b_wrn.region.width
+
+            # Dynamically grow counts WHILE #issues_content is already visible -> proves refresh(layout=True) (F-3, F-8)
+            app._update_issues_filter_buttons(1234, 99, 1135)
+            await pilot.pause(0.15)
+            grown_all_cw = b_all.content_region.width
+            grown_wrn_cw = b_wrn.content_region.width
+            grown_wrn_w = b_wrn.region.width
+            grown_edges = [b.region.x + b.region.width for b in (b_all, b_err, b_wrn, b_leg)]
+            grown_heights = [b.region.height for b in (b_all, b_err, b_wrn, b_leg)]
+            # Restore real counts before continuing
+            app.update_validation_issues_view()
+            await pilot.pause(0.1)
 
             # Focus active filter button -> must keep dual-channel focus bg != unfocused bg (F-2)
             app.set_focus(None)
@@ -634,23 +646,52 @@ def test_r_tb2_7_issues_filtered_empty_truth_and_filter_bar(tmp_path: Path) -> N
             filtered_summary_obj = summary_lbl.content
             filtered_summary_plain = str(summary_lbl.render())
             panel = app.query_one("#validation_issues_groups", GroupedIssuesPanel)
-            note_texts = [str(s.render()) for s in panel.query(".issues-empty-note")]
-            reset_btns = list(panel.query("#issues_empty_show_all"))
+            note_nodes = list(panel.query(".issues-empty-note"))
+            note_is_text = bool(note_nodes and isinstance(note_nodes[0].content, Text))
+            note_texts = [str(s.render()) for s in note_nodes]
+            reset_btns = list(panel.query(".issues-empty-reset-btn"))
             reset_focusable = bool(reset_btns and reset_btns[0].can_focus)
 
-            # Hostile filter mode -> must stay C-17 safe without MarkupError (F-5)
-            app.validation_issue_filter_mode = "[bold red]bad[/x]"
+            # Rapid repeat filtered-empty render must not raise DuplicateIds (F-12)
+            app.update_validation_issues_view()
             app.update_validation_issues_view()
             await pilot.pause(0.05)
-            hostile_summary = str(summary_lbl.render())
 
-            # Restore to "error" and press Enter on [ Show All ] CTA
+            # Hostile filter mode forced through BOTH filtered-empty summary AND panel safe_text paths (F-5, F-9)
+            app.validation_issue_filter_mode = "[bold red]bad[/x]"
+            app._filtered_validation_issues = lambda: []  # type: ignore[method-assign]
+            try:
+                app.update_validation_issues_view()
+                await pilot.pause(0.05)
+                hostile_summary_is_text = isinstance(summary_lbl.content, Text)
+                hostile_summary = str(summary_lbl.render())
+            finally:
+                del app._filtered_validation_issues
+            panel.render_groups([], {}, active_filter="[bold red]bad[/x]", hidden_total=3)
+            await pilot.pause(0.05)
+            hostile_note_node = panel.query_one(".issues-empty-note", Static)
+            hostile_note_is_text = isinstance(hostile_note_node.content, Text)
+            hostile_note_plain = str(hostile_note_node.render())
+
+            # Restore to "error", verify dual-channel focus styling on [ Show All ] CTA (F-2, F-10), then press Enter
             app.validation_issue_filter_mode = "error"
             app.update_validation_issues_view()
             await pilot.pause(0.1)
-            reset_btn = panel.query_one("#issues_empty_show_all", Button)
+            reset_btn = panel.query_one(".issues-empty-reset-btn", Button)
+            app.set_focus(None)
+            await pilot.pause(0.05)
+            reset_unfoc = (
+                reset_btn.styles.background.hex,
+                reset_btn.styles.color.hex,
+                bool(reset_btn.styles.text_style.underline),
+            )
             reset_btn.focus()
             await pilot.pause(0.05)
+            reset_foc = (
+                reset_btn.styles.background.hex,
+                reset_btn.styles.color.hex,
+                bool(reset_btn.styles.text_style.underline),
+            )
             await pilot.press("enter")
             await pilot.pause(0.15)
             after_reset_mode = app.validation_issue_filter_mode
@@ -662,21 +703,32 @@ def test_r_tb2_7_issues_filtered_empty_truth_and_filter_bar(tmp_path: Path) -> N
             app.update_validation_issues_view()
             await pilot.pause(0.05)
             truly_empty_summary = str(summary_lbl.render())
-            truly_empty_btns = len(list(panel.query("#issues_empty_show_all")))
+            truly_empty_btns = len(list(panel.query(".issues-empty-reset-btn")))
 
             return {
                 "init_labels": init_labels,
                 "init_active": init_active,
                 "btn_right_edges": btn_right_edges,
-                "btn_widths": btn_widths,
+                "init_wrn_width": init_wrn_width,
+                "grown_all_cw": grown_all_cw,
+                "grown_wrn_cw": grown_wrn_cw,
+                "grown_wrn_w": grown_wrn_w,
+                "grown_edges": grown_edges,
+                "grown_heights": grown_heights,
                 "unfoc_bg": unfoc_bg,
                 "foc_bg": foc_bg,
                 "err_active": err_active,
                 "filtered_summary_is_text": isinstance(filtered_summary_obj, Text),
                 "filtered_summary_plain": filtered_summary_plain,
+                "note_is_text": note_is_text,
                 "note_texts": note_texts,
                 "reset_focusable": reset_focusable,
+                "hostile_summary_is_text": hostile_summary_is_text,
                 "hostile_summary": hostile_summary,
+                "hostile_note_is_text": hostile_note_is_text,
+                "hostile_note_plain": hostile_note_plain,
+                "reset_unfoc": reset_unfoc,
+                "reset_foc": reset_foc,
                 "after_reset_mode": after_reset_mode,
                 "after_reset_rows": after_reset_rows,
                 "after_reset_focused": after_reset_focused,
@@ -688,16 +740,24 @@ def test_r_tb2_7_issues_filtered_empty_truth_and_filter_bar(tmp_path: Path) -> N
     assert res["init_labels"] == ("All (3)", "Errors (0)", "Warnings (3)"), res
     assert res["init_active"] == (True, False, False), res
     assert all(edge <= 80 for edge in res["btn_right_edges"]), res
-    # Verify refresh(layout=True) gave each button enough width for its count label (F-3)
-    assert res["btn_widths"][0] >= len("All (3)") and res["btn_widths"][2] >= len("Warnings (3)"), res
+    # Verify refresh(layout=True) resized live buttons cleanly when counts grew (F-3, F-8)
+    assert res["grown_all_cw"] >= len("All (1234)"), res
+    assert res["grown_wrn_cw"] >= len("Warnings (1135)"), res
+    assert res["grown_wrn_w"] > res["init_wrn_width"], res
+    assert all(edge <= 80 for edge in res["grown_edges"]) and res["grown_heights"] == [1, 1, 1, 1], res
     assert res["unfoc_bg"] != res["foc_bg"], f"active filter button lost focus visual delta: {res}"
     assert res["err_active"] == (False, True), res
-    assert res["filtered_summary_is_text"], f"filtered-empty summary must use safe_text Text: {res}"
+    assert res["filtered_summary_is_text"] and res["note_is_text"], res
     assert res["filtered_summary_plain"] == "No issue matches filter 'error' (3 total).", res
     assert "No validation issues." not in res["filtered_summary_plain"], res
     assert any("No issue matches filter 'error' (3 total)." in t for t in res["note_texts"]), res
     assert res["reset_focusable"], res
-    assert "[bold red]bad[/x]" in res["hostile_summary"], res
+    assert res["hostile_summary_is_text"] and res["hostile_summary"] == "No issue matches filter '[bold red]bad[/x]' (3 total).", res
+    assert res["hostile_note_is_text"] and res["hostile_note_plain"] == "No issue matches filter '[bold red]bad[/x]' (3 total).", res
+    # Dual-channel focus delta on [ Show All ] CTA (F-2, F-10)
+    assert res["reset_foc"][0] != res["reset_unfoc"][0], f"reset CTA bg unchanged on focus: {res}"
+    assert res["reset_foc"][1] != res["reset_unfoc"][1], f"reset CTA fg unchanged on focus: {res}"
+    assert res["reset_foc"][2] is True, f"reset CTA missing underline on focus: {res}"
     assert res["after_reset_mode"] == "all" and res["after_reset_rows"] == 3, res
     assert res["after_reset_focused"], res
     assert res["truly_empty_summary"] == "No validation issues." and res["truly_empty_btns"] == 0, res
@@ -901,6 +961,12 @@ def test_r_tb2_10_issues_scrollable_8byte_hex_peek(tmp_path: Path) -> None:
             scroll_y = int(scroll.scroll_offset.y)
             vis_h = scroll.content_region.height
             pane_w = pane.region.width
+
+            # Scroll right at 120x34 before selecting address-less row to prove explicit scroll_to(0, 0) (F-7, F-11)
+            if size == (120, 34):
+                scroll.scroll_to(x=12, y=scroll_y, animate=False)
+                await pilot.pause(0.05)
+                assert scroll.scroll_offset.x > 0, f"expected horizontal scroll > 0 before reset: {scroll.scroll_offset}"
 
             # Select address-less row -> clears bytes and resets scroll to (0, 0)
             rows[1].focus()

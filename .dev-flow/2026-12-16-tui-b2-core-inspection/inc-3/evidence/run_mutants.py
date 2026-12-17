@@ -1,4 +1,4 @@
-"""Mutant runner for TUI Design 0.8.0 Batch 2, increment 3 (E4-5; 5 negative controls)."""
+"""Mutant runner for TUI Design 0.8.0 Batch 2, increment 3 (E4-5; 7 negative controls)."""
 import os
 import shutil
 import subprocess
@@ -22,6 +22,18 @@ ANCHORS = [
         "tui/app/issues_checks.py",
         '            if self._validation_issues:\n                summary_label.update(\n                    safe_text(\n                        f"No issue matches filter \'{self.validation_issue_filter_mode}\' "\n                        f"({len(self._validation_issues)} total)."\n                    )\n                )\n            else:\n                summary_label.update("No validation issues.")',
         '            summary_label.update("No validation issues.")',
+    ),
+    (
+        "R-TB2.7/2",
+        "tui/app/issues_checks.py",
+        "            btn.label = label_text\n            btn.refresh(layout=True)",
+        "            btn.label = label_text",
+    ),
+    (
+        "R-TB2.7/3",
+        "tui/styles.tcss",
+        ".issues-empty-reset-btn:focus {\n    background: $accent-calm;\n    color: $bg-base;\n    text-style: bold underline;\n}",
+        "/* mutant: dropped reset button focus ring */",
     ),
     (
         "R-TB2.8",
