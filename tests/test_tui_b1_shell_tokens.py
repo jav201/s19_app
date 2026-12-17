@@ -743,15 +743,17 @@ def test_r_tb1_8_command_palette_overlay_zero_reflow_and_bounds(tmp_path: Path) 
             body_open = app.query_one("#workspace_body").region
             pal = app.query_one("#command_palette")
             pal_reg = pal.region
+            slot_open_reg = slot.region
             keybar_reg = app.query_one("#key_bar").region
             clicked_inp = await pilot.click("#palette_input")
-            outside_widget = None
-            if size[0] >= 100:
-                w, _ = app.screen.get_widget_at(90, 5)
-                outside_widget = w.id or type(w).__name__
+            out_x = 70 if size[0] == 80 else 90
+            w, _ = app.screen.get_widget_at(out_x, 5)
+            outside_widget = w.id or type(w).__name__
+            outside_ancestors = {a.id for a in w.ancestors_with_self if a.id}
             return {
                 "layer": slot.styles.layer,
                 "slot_closed_h": slot_closed_h,
+                "slot_open_reg": slot_open_reg,
                 "menu_before": menu_before,
                 "menu_open": menu_open,
                 "body_before": body_before,
@@ -760,22 +762,27 @@ def test_r_tb1_8_command_palette_overlay_zero_reflow_and_bounds(tmp_path: Path) 
                 "keybar_y": keybar_reg.y,
                 "clicked_inp": clicked_inp,
                 "outside_widget": outside_widget,
+                "outside_ancestors": outside_ancestors,
             }
 
     for sz in ((80, 24), (120, 34)):
         res = asyncio.run(_probe(sz))
         assert res["layer"] == "overlay", f"{sz}: #command_bar_slot layer={res['layer']!r}"
         assert res["slot_closed_h"] == 0, f"{sz}: closed slot height={res['slot_closed_h']}"
+        assert res["slot_open_reg"].width == 64, f"{sz}: #command_bar_slot width={res['slot_open_reg'].width} != 64"
         assert res["menu_open"] == res["menu_before"], f"{sz}: menubar reflowed {res['menu_before']} -> {res['menu_open']}"
         assert res["body_open"] == res["body_before"], f"{sz}: body reflowed {res['body_before']} -> {res['body_open']}"
         pal_reg = res["pal_reg"]
         assert pal_reg.y == 1, f"{sz}: palette should sit at y=1 below menubar, got {pal_reg}"
         assert pal_reg.bottom <= res["keybar_y"], f"{sz}: palette {pal_reg} overlaps keybar y={res['keybar_y']}"
         assert res["clicked_inp"] is True, f"{sz}: click #palette_input missed"
-        if sz[0] >= 100:
-            assert res["outside_widget"] not in ("command_bar_slot", "command_bar", "command_palette"), (
-                f"invisible overlay wing swallowed outside click: {res['outside_widget']!r}"
-            )
+        outside_anc = res["outside_ancestors"]
+        assert "command_bar_slot" not in outside_anc, (
+            f"{sz}: invisible overlay wing swallowed outside click: {res['outside_widget']!r} ({outside_anc!r})"
+        )
+        assert "workspace_body" in outside_anc, (
+            f"{sz}: outside click did not reach #workspace_body: {res['outside_widget']!r} ({outside_anc!r})"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -939,10 +946,11 @@ def test_r_tb1_10_top_dropdown_left_aligned_with_right_keys_and_focus_contrast(t
 # ---------------------------------------------------------------------------
 
 
-def test_r_tb1_11_flows_dropdown_shortcut_and_live_report_count(tmp_path: Path) -> None:
+def test_r_tb1_11_flows_dropdown_shortcut_and_live_report_count(tmp_path: Path, monkeypatch) -> None:
     """R-TB1.11: Flows dropdown paints Flow Execution shortcut `[]]` and the live canonical
-    Reports Hub count derived from `REPORT_HUB_IDS` (`9 reports`), while `top_menu.py`
-    retains C-7 purity (zero `services` or `app` imports, zero raw hex)."""
+    Reports Hub count derived from `REPORT_HUB_IDS` (`9 reports` by default, and dynamically
+    tracks changes to `REPORT_HUB_IDS`), while `top_menu.py` retains C-7 purity (zero
+    `services` or `app` imports, zero raw hex)."""
     from s19_app.tui import top_menu as tm
     from s19_app.tui.services.report_hub_service import REPORT_HUB_IDS
 
@@ -976,6 +984,17 @@ def test_r_tb1_11_flows_dropdown_shortcut_and_live_report_count(tmp_path: Path) 
     )
     assert "7 reports" not in rh_painted, rh_painted
 
+    # Non-default dynamic probe: verify action_hints flows live from navigation.REPORT_HUB_IDS
+    monkeypatch.setattr(
+        "s19_app.tui.app.navigation.REPORT_HUB_IDS",
+        tuple(f"rep_{i}" for i in range(11)),
+    )
+    _, rh_dynamic = asyncio.run(_drive())
+    assert rh_dynamic.rstrip().endswith("11 reports"), (
+        f"Reports Hub count did not update dynamically from REPORT_HUB_IDS: {rh_dynamic!r}"
+    )
+    assert "9 reports" not in rh_dynamic, rh_dynamic
+
 
 # ---------------------------------------------------------------------------
 # R-TB1.12 — Competing overlay mutual exclusion & C-17 / cell_len safety
@@ -1003,19 +1022,36 @@ def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -
     assert cell_len(pal_row.plain) <= 40, cell_len(pal_row.plain)
     assert all("red" not in str(sp.style) for sp in pal_row.spans), pal_row.spans
 
+    # Compact escape-first dropdown payload so escapes sit inside the 15-cell badge budget
+    dd_hostile = "\x1b[31m\x1b]0;t\x07\x9b2J[red]X[/]界界界界界界界界"
     sc_row = tm.format_dropdown_screen_row(
-        tm.SCREEN_BY_KEY["a2l"], is_current=True, badge=hostile, inner_width=38
+        tm.SCREEN_BY_KEY["a2l"], is_current=True, badge=dd_hostile, inner_width=38
     )
-    for bad_seq in ("\x1b", "\x07", "\x9b", "[31m", "0;title", "2J"):
-        assert bad_seq not in sc_row.plain, f"ANSI/OSC leak {bad_seq!r} in screen row: {sc_row.plain!r}"
-    assert cell_len(sc_row.plain) == 38, cell_len(sc_row.plain)
-
+    sc_row_lbl = tm.format_dropdown_screen_row(
+        tm.NavScreen("x", "•", dd_hostile, "X", "k", "work"),
+        is_current=False,
+        badge="",
+        inner_width=38,
+    )
     act_row = tm.format_dropdown_action_row(
-        tm.NAV_GROUP_ACTIONS[-1], hint_override=hostile, inner_width=38
+        tm.NAV_GROUP_ACTIONS[-1], hint_override=dd_hostile, inner_width=38
     )
-    for bad_seq in ("\x1b", "\x07", "\x9b", "[31m", "0;title", "2J"):
-        assert bad_seq not in act_row.plain, f"ANSI/OSC leak {bad_seq!r} in action row: {act_row.plain!r}"
-    assert cell_len(act_row.plain) == 38, cell_len(act_row.plain)
+    act_row_lbl = tm.format_dropdown_action_row(
+        tm.NavAction("x", "act", dd_hostile, "flows", "h"),
+        hint_override="",
+        inner_width=38,
+    )
+    for tag, row in (
+        ("screen badge", sc_row),
+        ("screen label", sc_row_lbl),
+        ("action hint", act_row),
+        ("action label", act_row_lbl),
+    ):
+        for bad_seq in ("\x1b", "\x07", "\x9b", "[31m", "0;t", "2J"):
+            assert bad_seq not in row.plain, f"ANSI/OSC leak {bad_seq!r} in {tag}: {row.plain!r}"
+        assert "[red]X[/]" in row.plain, f"Rich markup not preserved literally in {tag}: {row.plain!r}"
+        assert all("red" not in str(sp.style) for sp in row.spans), f"Markup parsed as style in {tag}: {row.spans!r}"
+        assert cell_len(row.plain) == 38, f"{tag} cell_len={cell_len(row.plain)} != 38"
 
     # Tiny-width clamp safety (no crash, never exceeds inner_width)
     tiny = cb_mod.format_palette_row(PaletteEntry("Memory Map", "a", "4", "Inspect"), inner_width=8)
@@ -1071,7 +1107,27 @@ def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -
             await pilot.pause(0.05)
             await pilot.click("#n1_help")
             await pilot.pause(0.05)
-            s_after_help = _state()
+            s_after_help_pal = _state()
+            await pilot.press("escape")
+            await pilot.pause(0.05)
+
+            # Open settings_menu then click Help utility button -> closes settings_menu
+            app.action_open_settings_menu()
+            await pilot.pause(0.05)
+            await pilot.click("#n1_help")
+            await pilot.pause(0.05)
+            s_after_help_sm = _state()
+            await pilot.press("escape")
+            await pilot.pause(0.05)
+
+            # Switch to Flow Builder (where #n1_folder is displayed), open palette, click #n1_folder -> closes palette
+            app.action_show_screen("flow")
+            await pilot.pause(0.1)
+            await pilot.press("ctrl+k")
+            await pilot.pause(0.05)
+            await pilot.click("#n1_folder")
+            await pilot.pause(0.05)
+            s_after_folder_pal = _state()
 
             return {
                 "pal_after_dd": s_pal_after_dd,
@@ -1079,7 +1135,9 @@ def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -
                 "pal_after_sm": s_pal_after_sm,
                 "dd_after_pal": s_dd_after_pal,
                 "dd_after_sm": s_dd_after_sm,
-                "after_help": s_after_help,
+                "after_help_pal": s_after_help_pal,
+                "after_help_sm": s_after_help_sm,
+                "after_folder_pal": s_after_folder_pal,
             }
 
     states = asyncio.run(_drive())
@@ -1088,5 +1146,7 @@ def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -
     assert states["pal_after_sm"] == (True, False, False), states
     assert states["dd_after_pal"] == (False, True, False), states
     assert states["dd_after_sm"] == (False, True, False), states
-    assert states["after_help"] == (False, False, False), states
+    assert states["after_help_pal"] == (False, False, False), states
+    assert states["after_help_sm"] == (False, False, False), states
+    assert states["after_folder_pal"] == (False, False, False), states
 

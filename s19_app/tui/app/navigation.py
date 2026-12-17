@@ -82,7 +82,7 @@ _PALETTE_GROUP_BY_ACTION: dict[str, str] = {
     "open_a2l_compare": "Inspect",
     "open_mac_compare": "Inspect",
     "confirm_attention": "Flows",
-    "quit": "App",
+    "quit": "File",
 }
 
 

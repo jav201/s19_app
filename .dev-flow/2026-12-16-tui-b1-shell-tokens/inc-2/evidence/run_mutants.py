@@ -1,4 +1,4 @@
-"""Mutant runner for TUI Design 0.8.0 Batch 1, increment 2 (E4-5; 6 negative controls)."""
+"""Mutant runner for TUI Design 0.8.0 Batch 1, increment 2 (E4-5; 7 negative controls)."""
 import os
 import shutil
 import subprocess
@@ -40,6 +40,12 @@ ANCHORS = [
         "tui/top_menu.py",
         'NavScreen("flow_execution", "▸", "Flow Execution", "Flow Exec", "]", "flows"),',
         'NavScreen("flow_execution", "▸", "Flow Execution", "Flow Exec", "", "flows"),',
+    ),
+    (
+        "R-TB1.11/2",
+        "tui/app/navigation.py",
+        "                        action_hints=action_hints,",
+        "                        action_hints=None,",
     ),
     (
         "R-TB1.12/1",
