@@ -277,12 +277,11 @@ Screen {
     layout: vertical;
 }
 
-/* 80x24-floor graceful degradation (C-13/C-23). Under the `width-narrow`
- * regime the workspace body is only ~9 rows tall (the status bar/log tail eats
- * the rest), so a full 5-row panel would clip the hex panes below. Narrow ⇒
- * drop the title and cap the slot list to 2 scrollable rows: the two lead slots
- * stay visible and the panes keep a positive height. The `U` key still unloads
- * all, and per-slot `[u]` stays reachable, so no function is lost at the floor.
+/* 80x24-floor graceful degradation (C-13/C-23, R-TB1.15). Under `width-narrow`
+ * drop the title and lay `#loaded_slots` out as a 2-column grid within the
+ * 2-row height budget so all four slots (`PROJ`, `S19`/`HEX`, `MAC`, `A2L`)
+ * stay simultaneously visible while `#workspace_panes` keeps positive height.
+ * The `U` key still unloads all, and per-slot `[u]` stays reachable.
  * Wide (>=120) keeps the full auto-height vertical panel. */
 #workspace_body.width-narrow #loaded_title {
     display: none;

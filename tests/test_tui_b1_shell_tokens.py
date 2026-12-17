@@ -1235,6 +1235,19 @@ def test_r_tb1_13_loaded_panel_synchronous_compose_and_zero_area_startup_guard(t
         assert res["row_count"] == 5, f"{sz}: expected 5 direct #loaded_slots rows at startup, got {res['row_count']}"
         assert res["statics_zero"] == [], f"{sz}: #loaded_slots Statics collapsed to 0x0: {res['statics_zero']}"
 
+    # 2) Pre-mount A2L-only session (F-8 / AT-B100-10): on_mount refreshes A2L slot when pre-attached
+    async def _probe_pre_a2l() -> list[str]:
+        app = S19TuiApp(base_dir=tmp_path)
+        app.current_a2l_path = tmp_path / "pre_attached.a2l"
+        app.current_a2l_data = {"tags": [{"name": "T1"}]}
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            panel = app.query_one("#loaded_panel", LoadedArtifactsPanel)
+            return [str(d.render()).strip() for d in panel.query(".loaded-detail")]
+
+    pre_details = asyncio.run(_probe_pre_a2l())
+    assert len(pre_details) == 3 and "pre_attached.a2l" in pre_details[2], pre_details
+
 
 # ---------------------------------------------------------------------------
 # R-TB1.14 — Real HEX vs S19 primary kind label & slot structure invariants
@@ -1274,6 +1287,23 @@ def test_r_tb1_14_loaded_panel_real_hex_vs_s19_kind_label_and_structure(tmp_path
             await pilot.pause(0.15)
             s19_snap = _snapshot()
 
+            # Same-basename s19 -> hex flip verifies _snapshot_key tracks _slot_kind (F-8)
+            from types import SimpleNamespace
+            cur = app.current_file
+            same_name_hex = SimpleNamespace(
+                path=cur.path,
+                file_type="hex",
+                ranges=cur.ranges,
+                mem_map=cur.mem_map,
+                mac_path=None,
+                mac_records=[],
+                a2l_path=None,
+                a2l_data=None,
+            )
+            panel.render_slots(same_name_hex)
+            await pilot.pause(0.05)
+            same_name_flip_snap = _snapshot()
+
             app._apply_unload("all")
             await pilot.pause(0.1)
             unloaded_snap = _snapshot()
@@ -1282,6 +1312,7 @@ def test_r_tb1_14_loaded_panel_real_hex_vs_s19_kind_label_and_structure(tmp_path
                 "empty": empty_snap,
                 "hex": hex_snap,
                 "s19": s19_snap,
+                "same_name_flip": same_name_flip_snap,
                 "unloaded": unloaded_snap,
             }
 
@@ -1293,6 +1324,7 @@ def test_r_tb1_14_loaded_panel_real_hex_vs_s19_kind_label_and_structure(tmp_path
     assert res["s19"]["kinds"] == ["PROJ", "S19", "MAC", "A2L"], res["s19"]
     assert res["s19"]["row_count"] == 5 and len(res["s19"]["details"]) == 3, res["s19"]
     assert "calib.s19" in res["s19"]["details"][0], res["s19"]
+    assert res["same_name_flip"]["kinds"] == ["PROJ", "HEX", "MAC", "A2L"], res["same_name_flip"]
     assert res["unloaded"]["kinds"] == ["PROJ", "S19", "MAC", "A2L"], res["unloaded"]
     assert res["unloaded"]["details"][0] == "(none)", res["unloaded"]
 
@@ -1395,10 +1427,16 @@ def test_r_tb1_16_window_help_styled_key_badges_and_c17_safety(tmp_path: Path) -
     assert '"format": "s19app-changeset"' in notation_plain and "DE AD BE EF" in notation_plain
     assert "```" not in notation_plain
 
-    # 3) C-17 hostile payload scrubbing (7-bit/8-bit CSI & OSC, 8-bit ST, CRLF, CR, Rich markup)
-    hostile = "Load (`^L`) [bold red]PWN[/]\x1b[31m\x9b2J\x1b]0;title\x07\x9d0;c1title\x07\x1b]8;;http://x\x9c\r\nend\r!"
+    # 3) C-17 hostile payload scrubbing (7-bit/8-bit CSI & OSC, ECMA-48 param bytes, 8-bit ST, CRLF, CR, Rich markup)
+    hostile = (
+        "Load (`^L`) [bold red]PWN[/]\x1b[31m\x1b[38:2:255:0:0m\x1b[>0c"
+        "\x9b2J\x1b]0;title\x07\x9d0;c1title\x07\x1b]8;;http://x\x9c\r\nend\r!"
+    )
     clean = wh.format_help_markdown_text(hostile)
-    for bad in ("\x1b", "\x9b", "\x9d", "\x9c", "\x07", "\r", "[31m", "2J", "0;title", "0;c1title", "8;;http://x"):
+    for bad in (
+        "\x1b", "\x9b", "\x9d", "\x9c", "\x07", "\r",
+        "[31m", "[38:2:255:0:0m", "[>0c", "2J", "0;title", "0;c1title", "8;;http://x",
+    ):
         assert bad not in clean.plain, f"C-17 leak {bad!r} in {clean.plain!r}"
     assert "[bold red]PWN[/]" in clean.plain
     assert "^L" in clean.plain and "`" not in clean.plain
@@ -1418,31 +1456,74 @@ def test_r_tb1_16_window_help_styled_key_badges_and_c17_safety(tmp_path: Path) -
         assert bad not in keys_hostile.plain
     assert "[red]X[/]" in keys_hostile.plain and all("red" not in str(sp.style) for sp in keys_hostile.spans)
 
-    # 4) Live mounted WindowHelpScreen check
+    # 4) Live mounted WindowHelpScreen check (theme-aware badge/code colors + markup=False on both body & keys, F-7)
     async def _drive() -> dict[str, object]:
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(120, 34)) as pilot:
             await pilot.pause(0.1)
+            tv = dict(app.theme_variables)
             assert wh.open_window_help(app, "patch")
             await pilot.pause(0.1)
             scr = app.screen
             body = scr.query_one("#window_help_body", Static)
             keys = scr.query_one("#window_help_keys", Static)
-            return {
+            patch_info = {
+                "tv": tv,
                 "markup_off": body._render_markup is False,
+                "keys_markup_off": keys._render_markup is False,
                 "body_plain": str(body.render()),
                 "body_spans": list(body.content.spans) if hasattr(body.content, "spans") else [],
                 "keys_plain": str(keys.render()),
                 "keys_expected": wh.window_keys_text(app, "patch"),
                 "keys_spans": list(keys.content.spans) if hasattr(keys.content, "spans") else [],
             }
+            await pilot.press("escape")
+            await pilot.pause(0.05)
+
+            assert wh.open_window_help(app, "changes_file_notation")
+            await pilot.pause(0.1)
+            not_body = app.screen.query_one("#window_help_body", Static)
+            patch_info["notation_plain"] = str(not_body.render())
+            patch_info["notation_spans"] = list(not_body.content.spans) if hasattr(not_body.content, "spans") else []
+            return patch_info
 
     live = asyncio.run(_drive())
+    tv = live["tv"]
+    want_key_fg = str(tv["footer-key-foreground"]).lower()
+    want_key_bg = str(tv["bg-base"]).lower()
+    want_code_fg = str(tv["accent-calm"]).lower()
     assert live["markup_off"] is True
+    assert live["keys_markup_off"] is True, "#window_help_keys must keep markup=False"
     assert "`" not in str(live["body_plain"]), "live painted #window_help_body leaked raw backtick"
-    assert len(live["body_spans"]) > 0, "live #window_help_body has no styled key badges"
+    assert any(
+        sp.style.color and sp.style.color.name.lower() == want_key_fg
+        and sp.style.bgcolor and sp.style.bgcolor.name.lower() == want_key_bg
+        for sp in live["body_spans"]
+    ), f"live #window_help_body badges missing Calm Dark theme colors ({want_key_fg} on {want_key_bg})"
     assert live["keys_plain"] == live["keys_expected"]
-    assert len(live["keys_spans"]) > 0, "live #window_help_keys has no styled key spans"
+    assert any(
+        sp.style.color and sp.style.color.name.lower() == want_key_fg
+        and sp.style.bgcolor and sp.style.bgcolor.name.lower() == want_key_bg
+        for sp in live["keys_spans"]
+    ), f"live #window_help_keys badges missing Calm Dark theme colors ({want_key_fg} on {want_key_bg})"
+    assert "```" not in str(live["notation_plain"]) and '"format": "s19app-changeset"' in str(live["notation_plain"])
+    assert any(
+        sp.style.color and sp.style.color.name.lower() == want_code_fg
+        for sp in live["notation_spans"]
+    ), f"live changes_file_notation fenced code block missing Calm Dark accent ({want_code_fg})"
+
+    # 5) Bare App (no Calm Dark theme) safety check (F-5 / F-7)
+    async def _drive_bare_app() -> str:
+        from textual.app import App
+
+        bare = App()
+        async with bare.run_test(size=(80, 24)) as pilot:
+            bare.push_screen(wh.WindowHelpScreen("changes_file_notation"))
+            await pilot.pause(0.1)
+            return str(bare.screen.query_one("#window_help_body", Static).render())
+
+    bare_plain = asyncio.run(_drive_bare_app())
+    assert "`" not in bare_plain and '"format": "s19app-changeset"' in bare_plain
 
 
 # ---------------------------------------------------------------------------
@@ -1580,5 +1661,4 @@ def test_r_tb1_17_window_help_compact_action_bar_and_f1_all_keys_toggle(tmp_path
 
     on_count, off_count = asyncio.run(_probe_reports_modal())
     assert (on_count, off_count) == (1, 0), (on_count, off_count)
-
 

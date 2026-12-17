@@ -5,10 +5,10 @@
  "unit": "inc-3",
  "title": "Build",
  "result": "PASS",
- "summary": "dev-flow E4 inc-3 Build \u00b7 checks 4 ran \u00b7 4 pass \u00b7 0 fail \u00b7 tests 269 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 links 4 \u00b7 gaps 0 \u00b7 cases 5 \u00b7 mutants 7 \u00b7 killed 7 \u00b7 ruled 0 \u00b7 after E2 \u00b7 PASS",
- "time": "2026-12-17T04:49:23Z",
+ "summary": "dev-flow E4 inc-3 Build \u00b7 checks 4 ran \u00b7 4 pass \u00b7 0 fail \u00b7 tests 269 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 links 4 \u00b7 gaps 0 \u00b7 cases 5 \u00b7 mutants 8 \u00b7 killed 8 \u00b7 ruled 0 \u00b7 after E2 \u00b7 PASS",
+ "time": "2026-12-17T05:13:12Z",
  "checks_sha256": "1493e0ea52e273b86aad291516e5bcfb6dedf395f48f0b01915ed951d7f844c4",
- "inputs_sha256": "9c5f521ff82f156348ea1d3e3646c9c575b416cfcc008660b46ce0b8227b1142",
+ "inputs_sha256": "ffe1d49dfed68a8f3ae9d7620ee9b0cf74731679c7285253f9590961daadffc3",
  "requires": [
   "E2"
  ],
@@ -45,11 +45,11 @@
    "exit": 0,
    "passed": true,
    "counts": {
-    "mutants": 7,
-    "killed": 7,
+    "mutants": 8,
+    "killed": 8,
     "ruled": 0
    }
   }
  ],
- "seal": "7a1c5f27e746976604247602e5ba824612c09377378315403b603ff637c26655"
+ "seal": "5ec86c3332bd8c872d3a2df877d08600592ce7a9acd8fcefb98f51632e54fc8d"
 }

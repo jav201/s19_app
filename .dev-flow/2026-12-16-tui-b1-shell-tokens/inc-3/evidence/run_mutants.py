@@ -1,4 +1,4 @@
-"""Mutant runner for TUI Design 0.8.0 Batch 1, increment 3 (E4-5; 7 negative controls)."""
+"""Mutant runner for TUI Design 0.8.0 Batch 1, increment 3 (E4-5; 8 negative controls)."""
 import os
 import shutil
 import subprocess
@@ -52,6 +52,12 @@ ANCHORS = [
         "tui/window_help.py",
         '    cleaned = _ANSI_OSC_RE.sub("", cleaned)',
         "    cleaned = cleaned",
+    ),
+    (
+        "R-TB1.16/3",
+        "tui/window_help.py",
+        "                format_window_help_body(\n                    self.section_key,\n                    badge_style=badge_style,\n                    code_style=code_style,\n                ),",
+        "                format_window_help_body(\n                    self.section_key,\n                ),",
     ),
     (
         "R-TB1.17",
