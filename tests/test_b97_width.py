@@ -710,6 +710,40 @@ def test_tc_b97_37_patch_no_wrapped_row_and_clips(tmp_path: Path, size) -> None:
     assert ("…" in ribbon) is (len(LONG_FILE) + len(" · change") > ribbon_w), (ribbon, ribbon_w)
 
 
+def test_patch_ribbon_clips_to_measured_width_when_layout_uninitialized(tmp_path: Path) -> None:
+    """Regression for CI shard-1 failure on (119, 54): if ``_layout`` is still
+    ``None`` when a change-set loads (e.g. ``on_show`` ran before child
+    geometry settled), ``_refresh_ribbon`` must clip to the ribbon's measured
+    ``content_region.width`` instead of the 110-cell default, and
+    ``refresh_entries`` must schedule ``_apply_layout`` to populate ``_layout``.
+    """
+    path = write_changeset(tmp_path / LONG_FILE, [_bytes_entry(a, r) for a, r in CALIB_ENTRIES])
+
+    async def body(app, pilot, panel):
+        holder = panel.query_one("#patch_identity_ribbon")
+        panel._layout = None
+        panel._refresh_ribbon()
+        await settle(pilot, 2)
+        ribbon_uninitialized = painted_rows(app, holder)[0].rstrip()
+
+        panel._layout = None
+        panel.refresh_entries(list(panel._entry_rows))
+        await settle(pilot, 4)
+        layout_after_refresh = panel._layout
+        ribbon_after_refresh = painted_rows(app, holder)[0].rstrip()
+        return ribbon_uninitialized, layout_after_refresh, ribbon_after_refresh, holder.content_region.width
+
+    ribbon_uninit, layout_after, ribbon_after, ribbon_w = run_patch(
+        tmp_path, (119, 54), body, path=path
+    )
+    assert ribbon_uninit.endswith("_TAIL_MARK.json · change"), (ribbon_uninit, ribbon_w)
+    assert layout_after is not None and layout_after.ribbon == max(8, ribbon_w), (
+        layout_after,
+        ribbon_w,
+    )
+    assert ribbon_after.endswith("_TAIL_MARK.json · change"), (ribbon_after, ribbon_w)
+
+
 @pytest.mark.parametrize("size", [(160, 56), (220, 60), (260, 70)])
 def test_tc_b97_38_patch_ledger_takes_its_width(tmp_path: Path, size) -> None:
     """TC-B97-38 (LLR-149.5, Patch width clause): the ledger's header row leaves

@@ -1634,7 +1634,12 @@ def test_at_b100_10_a2l_only_project_saves_and_reopens(tmp_path: Path, size: tup
         async with app.run_test(size=size, notifications=True) as pilot:
             await pilot.pause()
             await _at_load_file(pilot, app, src / "firmware.a2l")
-            await projects.wait_for(pilot, lambda: app.current_a2l_path is not None, "the A2L load")
+            await projects.wait_for(
+                pilot,
+                lambda: app.current_a2l_path is not None
+                and app._running_session_action() is None,
+                "the A2L load",
+            )
             return await _at_save_through_dialog(pilot, app, log, "P")
 
     async def _reopen_scene() -> tuple:
