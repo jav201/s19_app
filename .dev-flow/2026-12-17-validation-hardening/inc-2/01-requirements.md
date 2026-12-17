@@ -30,8 +30,8 @@
 ### R-VH-012 Offending error and warning sample surfacing in the interactive inspector screen
 
 - **Story:** US-VH3
-- **Statement:** When the interactive firmware inspector screen finishes loading an image snapshot containing error samples or warning samples and no pending query run replaces the status strip, the system shall surface the sanitized leading error sample (with remaining sample count) in alert style or the sanitized leading warning sample in warning style inside the status strip without raising markup errors on hostile sample text.
-- **Pass threshold:** 4/4 error-sample-surfaced-in-alert-status-strip, multiple-error-samples-show-remaining-count, warning-sample-surfaced-in-warn-when-zero-errors, and hostile-bracket-and-ansi-sample-sanitized-without-markup-error cases
+- **Statement:** When the interactive firmware inspector screen finishes loading an image snapshot (including after single-sibling A2L auto-attachment completes) containing error samples or warning samples and no pending or active query replaces the status strip, the system shall surface the sanitized leading non-empty error sample (with remaining sample count) in alert style or the sanitized leading non-empty warning sample in warning style inside the status strip without raising markup errors on hostile sample text.
+- **Pass threshold:** 5/5 error-sample-surfaced-in-alert-status-strip, multiple-error-samples-show-remaining-count, warning-sample-surfaced-in-warn-when-zero-errors, single-sibling-a2l-autoload-preserves-diagnostic-status-strip, and hostile-bracket-and-ansi-sample-sanitized-without-markup-error cases
 - **Negative control:** a mutant that displays generic ready text in the status strip instead of the snapshot's offending error samples
 
 ### R-VH-013 Per-range Intel HEX validity and valid-dominating S19 HexView memory builder
@@ -57,6 +57,7 @@
 | S19InspectorScreen._build_header_text | s19_app/folio_plugin/screen.py | R-VH-011 |
 | S19InspectorScreen._build_load_diagnostic_status | s19_app/folio_plugin/screen.py | R-VH-012 |
 | S19InspectorScreen._on_initial_load_complete | s19_app/folio_plugin/screen.py | R-VH-012 |
+| S19InspectorScreen._on_a2l_load_complete | s19_app/folio_plugin/screen.py | R-VH-012 |
 | build_mem_map_s19 | s19_app/render/hexview.py | R-VH-013 |
 | build_range_validity_s19 | s19_app/render/hexview.py | R-VH-013 |
 | build_range_validity_hex | s19_app/render/hexview.py | R-VH-013 |

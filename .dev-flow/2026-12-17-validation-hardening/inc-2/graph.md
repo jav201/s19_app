@@ -14,15 +14,15 @@ _build_segments
 req: R-VH-010
 in: Sequence ranges, int total_bytes, Sequence sorted_overlaps, Sequence sorted_conflicts=(), Sequence sorted_identical=()
 out: tuple[SegmentInfo, ...] segments
-func: summarizes contiguous half-open ranges with overlap count, occupancy ratio, conflict flag, and identical-only flag
-examples: (T-3) range `[(0x1000, 0x1010)]` with sorted_conflicts `[0x1004]` -> has_overlap True has_conflict_overlap True has_identical_overlap False; (T-4) range `[(0x1000, 0x1010)]` with sorted_identical `[0x1004]` -> has_overlap True has_conflict_overlap False has_identical_overlap True
+func: summarizes contiguous half-open ranges with overlap count, occupancy ratio, conflict flag, identical-only flag, and has_overlap union
+examples: (T-3) range `[(0x1000, 0x1010)]` with sorted_overlaps `[0x1004]` sorted_conflicts `[0x1004]` -> has_overlap True has_conflict_overlap True has_identical_overlap False; (T-4) range `[(0x1000, 0x1010)]` with sorted_overlaps `[]` sorted_identical `[0x1004]` -> has_overlap True has_conflict_overlap False has_identical_overlap True
 module: s19_app/folio_plugin/engine.py
 
 load_image_snapshot
 req: R-VH-010
 in: Path path, int max_bytes=33554432
 out: ImageLoadResult result
-func: loads S19 or Intel HEX snapshot using hardened core validated memory, conflict vs identical overlaps, warnings, info notices, and rejects binary non-UTF-8 zero-record files
+func: loads S19 or Intel HEX snapshot using hardened core validated memory, conflict vs identical overlaps, O(cap) bounded overlap sample formatting, warnings, info notices, and rejects binary non-UTF-8 zero-record files
 examples: (T-5) Intel HEX with bad-checksum type 04 + valid overlap at 0x08000010 -> mem_map uses validated memory and conflict_overlap_addresses contains 0x08000010; (T-6) binary non-UTF-8 bytes in `.s19` -> snapshot None and structured error; (T-7) identical-byte overwrite S19 -> identical_overlap_addresses populated, conflict_overlap_addresses empty, warning_count 1
 module: s19_app/folio_plugin/engine.py
 
@@ -96,6 +96,14 @@ in: int load_gen, ImageSnapshot? snapshot, str? error, tuple candidates, tuple i
 out: None
 func: applies loaded snapshot on UI thread and displays offending error or warning samples in status strip when no pending query run overrides it
 examples: (T-25) snapshot with error_samples loaded without initial_query -> status strip displays leading error sample instead of generic Ready text
+module: s19_app/folio_plugin/screen.py
+
+S19InspectorScreen._on_a2l_load_complete
+req: R-VH-012
+in: int agen, A2LIndex? index, str? error
+out: None
+func: completes A2L attachment on UI thread while preserving offending snapshot error or warning samples in status strip when no query is active
+examples: (T-32) error-bearing S19 with single auto-attached sibling `.a2l` and empty query -> status strip retains leading image error sample instead of overwriting with A2L attached
 module: s19_app/folio_plugin/screen.py
 
 build_mem_map_s19
