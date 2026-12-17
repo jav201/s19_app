@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass
 from typing import Mapping, Optional
 
+from rich.cells import cell_len
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
@@ -54,6 +55,30 @@ def _scrub_plain(raw: str) -> str:
     return "".join(
         ch for ch in cleaned if ord(ch) >= 32 and ord(ch) != 127 and not (0x80 <= ord(ch) <= 0x9F)
     )
+
+
+#: Usable inner cells of a ``TopDropdown`` button row (width 44 - border 2 - padding 2 - Button line-pad 2).
+_DROPDOWN_ROW_WIDTH = 38
+
+
+def _fit_cells(raw: str, max_cells: int) -> str:
+    """Clamp ``raw`` to at most ``max_cells`` terminal cells using ``cell_len``."""
+    if max_cells <= 0:
+        return ""
+    if cell_len(raw) <= max_cells:
+        return raw
+    if max_cells == 1:
+        return "…"
+    budget = max_cells - 1
+    out: list[str] = []
+    used = 0
+    for ch in raw:
+        w = cell_len(ch)
+        if used + w > budget:
+            break
+        out.append(ch)
+        used += w
+    return "".join(out) + "…"
 
 
 @dataclass(frozen=True)
@@ -134,7 +159,7 @@ NAV_GROUPS: tuple[NavGroup, ...] = (
         hotkey="Alt+4",
         screens=(
             NavScreen("flow", "✦", "Flow Builder", "Flow Builder", "8", "flows"),
-            NavScreen("flow_execution", "▸", "Flow Execution", "Flow Exec", "", "flows"),
+            NavScreen("flow_execution", "▸", "Flow Execution", "Flow Exec", "]", "flows"),
         ),
     ),
 )
@@ -152,8 +177,102 @@ NAV_GROUP_ACTIONS: tuple[NavAction, ...] = (
     NavAction("full_cal_compare", "inspect", "★", "Full Cal Set", "S19+A2L+MAC"),
     NavAction("import_cdfx", "calibrate", "⇩", "Import CDFX", "CDFX->Patch"),
     NavAction("split_join", "calibrate", "⊞", "Split / Join", "Export ranges"),
-    NavAction("reports_hub", "flows", "▤", "Reports Hub", "7 reports"),
+    NavAction("reports_hub", "flows", "▤", "Reports Hub", "9 reports"),
 )
+
+
+def format_dropdown_screen_row(
+    sc: NavScreen,
+    *,
+    is_current: bool,
+    badge: str = "",
+    inner_width: int = _DROPDOWN_ROW_WIDTH,
+) -> Text:
+    """Build a C-17-safe flush-left / right-key ``Text`` row for a ``TopDropdown`` screen item.
+
+    Uses weight hierarchy only (bold label, regular inherited fg on badge/key) so
+    focused and hovered buttons preserve >= 4.5:1 WCAG contrast on ``$accent-calm``.
+    """
+    width = max(0, int(inner_width))
+    mark = "▸ " if is_current else "  "
+    clean_glyph = _scrub_plain(sc.glyph)
+    clean_label = _scrub_plain(sc.label)
+    clean_key = _scrub_plain(sc.shortcut).strip()
+    clean_badge = _scrub_plain(badge).strip() if badge else ""
+    key_token = f"[{clean_key}]" if clean_key else ""
+
+    row = Text(no_wrap=True, overflow="crop", end="")
+    if width == 0:
+        return row
+
+    prefix = f"{mark}{clean_glyph} "
+    right_w = cell_len(key_token)
+    left_budget = max(0, width - right_w - (1 if right_w else 0))
+    prefix_fit = _fit_cells(prefix, left_budget)
+    rem_left = max(0, left_budget - cell_len(prefix_fit))
+    label_fit = _fit_cells(clean_label, rem_left)
+    rem_badge = max(0, rem_left - cell_len(label_fit))
+
+    badge_part = ""
+    if clean_badge and rem_badge >= 4:
+        badge_part = " · " + _fit_cells(clean_badge, rem_badge - 3)
+
+    row.append(prefix_fit)
+    row.append(label_fit, style="bold")
+    if badge_part:
+        row.append(badge_part)
+
+    used = cell_len(prefix_fit) + cell_len(label_fit) + cell_len(badge_part)
+    if key_token and width > used:
+        gap = max(1, width - used - right_w)
+        if used + gap + right_w <= width:
+            row.append(" " * gap)
+            row.append(key_token)
+        else:
+            row.append(" " * max(0, width - used))
+    elif width > used:
+        row.append(" " * (width - used))
+    return row
+
+
+def format_dropdown_action_row(
+    act: NavAction,
+    *,
+    hint_override: Optional[str] = None,
+    inner_width: int = _DROPDOWN_ROW_WIDTH,
+) -> Text:
+    """Build a C-17-safe flush-left / right-hint ``Text`` row for a ``TopDropdown`` action item.
+
+    Uses weight hierarchy only (bold action name, regular inherited fg on hint) so
+    focused and hovered buttons preserve >= 4.5:1 WCAG contrast on ``$accent-calm``.
+    """
+    width = max(0, int(inner_width))
+    clean_glyph = _scrub_plain(act.glyph)
+    clean_label = _scrub_plain(act.label)
+    raw_hint = act.hint if hint_override is None else hint_override
+    clean_hint = _scrub_plain(raw_hint).strip() if raw_hint else ""
+
+    row = Text(no_wrap=True, overflow="crop", end="")
+    if width == 0:
+        return row
+
+    prefix = f"  {clean_glyph} "
+    max_hint = max(0, width - cell_len(prefix) - min(cell_len(clean_label), 12) - 2)
+    hint_fit = _fit_cells(clean_hint, max_hint) if (clean_hint and max_hint > 0) else ""
+    right_w = cell_len(hint_fit)
+    left_budget = max(0, width - right_w - (1 if right_w else 0))
+    prefix_fit = _fit_cells(prefix, left_budget)
+    label_fit = _fit_cells(clean_label, max(0, left_budget - cell_len(prefix_fit)))
+
+    row.append(prefix_fit)
+    row.append(label_fit, style="bold")
+    used = cell_len(prefix_fit) + cell_len(label_fit)
+    if hint_fit and used + 1 + right_w <= width:
+        row.append(" " * (width - used - right_w))
+        row.append(hint_fit)
+    elif width > used:
+        row.append(" " * (width - used))
+    return row
 
 
 def group_for_screen(screen_key: str) -> NavGroup:
@@ -469,7 +588,10 @@ class TopDropdown(Vertical):
         height: 1;
         border: none;
         content-align: left middle;
-        padding: 0 1;
+        text-align: left;
+        text-wrap: nowrap;
+        text-overflow: clip;
+        padding: 0;
     }
     """
 
@@ -493,18 +615,16 @@ class TopDropdown(Vertical):
     def compose(self) -> ComposeResult:
         for grp in NAV_GROUPS:
             for sc in grp.screens:
-                key_s = f"[{sc.shortcut}]" if sc.shortcut else "   "
                 yield Button(
-                    Text(f"  {sc.glyph} {sc.label:<15} {key_s}"),
+                    format_dropdown_screen_row(sc, is_current=False),
                     id=f"n1_go_{sc.key}",
                     classes="n1-drop-item n1-hidden",
                     compact=True,
                 )
             for act in NAV_GROUP_ACTIONS:
                 if act.group == grp.id:
-                    hint_s = f"· {act.hint}" if act.hint else ""
                     yield Button(
-                        Text(f"  {act.glyph} {act.label:<14} {hint_s}"),
+                        format_dropdown_action_row(act),
                         id=f"n1_act_{act.action_id}",
                         classes="n1-drop-item n1-drop-action n1-hidden",
                         compact=True,
@@ -564,8 +684,9 @@ class TopDropdown(Vertical):
         group_id: str,
         active_screen: str,
         badges: Optional[Mapping[str, str]] = None,
+        action_hints: Optional[Mapping[str, str]] = None,
     ) -> None:
-        """Update visible items, anchor offset, title, and live badges for ``group_id``."""
+        """Update visible items, anchor offset, title, live badges, and action hints for ``group_id``."""
         grp = GROUP_BY_ID[group_id]
         base_x = GROUP_DROPDOWN_OFFSETS.get(group_id, 1)
         if self.is_attached and self.app.size.width > 0:
@@ -580,14 +701,14 @@ class TopDropdown(Vertical):
                     is_cur = sc.key == active_screen
                     btn.set_class(not show, "n1-hidden")
                     btn.set_class(is_cur, "-cur")
-                    mark = "▸ " if is_cur else "  "
-                    key_s = f"[{sc.shortcut}]" if sc.shortcut else "   "
                     raw_badge = (badges or {}).get(sc.key, "")
-                    clean_badge = _scrub_plain(raw_badge).strip() if raw_badge else ""
-                    bdg = f" · {clean_badge}" if clean_badge else ""
-                    btn.label = Text(f"{mark}{sc.glyph} {sc.label:<14} {key_s}{bdg}")
+                    btn.label = format_dropdown_screen_row(
+                        sc, is_current=is_cur, badge=raw_badge
+                    )
         for act in NAV_GROUP_ACTIONS:
             for btn in self.query(f"#n1_act_{act.action_id}"):
                 btn.set_class(act.group != group_id, "n1-hidden")
-                hint_s = f"· {act.hint}" if act.hint else ""
-                btn.label = Text(f"  {act.glyph} {act.label:<14} {hint_s}")
+                hint_override = (action_hints or {}).get(act.action_id)
+                btn.label = format_dropdown_action_row(
+                    act, hint_override=hint_override
+                )

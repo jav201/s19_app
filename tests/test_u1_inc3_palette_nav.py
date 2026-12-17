@@ -601,10 +601,16 @@ def test_r_u1_14_deduped_palette_labels_and_compare_hub_entries(
     assert sorted(live_deltas - set(actions)) == [], (
         f"live-only deltas missing from the palette: {sorted(live_deltas - set(actions))}"
     )
+    # B1 Inc 2 (R-TB1.9, E3 F-3): self-referential `focus_palette` is excluded from the
+    # live palette while keeping the frozen 38-row artifact byte-untouched on disk.
+    live_exclusions = {"focus_palette"}
+    assert live_exclusions.issubset(set(expected_frozen)), expected_frozen
+    assert not (live_exclusions & set(actions)), f"excluded self-entry leaked into palette: {actions}"
+    expected_pre = [a for a in expected_frozen if a not in live_exclusions]
     observed_pre = [a for a in actions if a not in live_deltas]
-    assert observed_pre == list(expected_frozen), (
-        f"frozen 38 action IDs drifted: missing={set(expected_frozen)-set(observed_pre)}, "
-        f"extra={set(observed_pre)-set(expected_frozen)}"
+    assert observed_pre == expected_pre, (
+        f"frozen action IDs drifted: missing={set(expected_pre)-set(observed_pre)}, "
+        f"extra={set(observed_pre)-set(expected_pre)}"
     )
 
     async def _drive():

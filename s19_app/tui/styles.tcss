@@ -52,7 +52,11 @@ Screen {
  * on `#workspace_body` below the 120-column breakpoint.
  */
 #command_bar_slot {
+    layer: overlay;
+    width: 64;
+    max-width: 100%;
     height: auto;
+    offset: 0 1;
 }
 
 /* --- Direction B command bar (batch-02 increment 4) ---------------------
@@ -94,6 +98,7 @@ Screen {
 #command_palette {
     height: auto;
     width: 100%;
+    padding: 0 1;
     background: $bg-panel;
     border: round $accent-calm;
 }
@@ -4992,6 +4997,8 @@ StagingSheet #v2_verdict {
 #n1_dropdown .n1-drop-item {
     background: $bg-panel;
     color: $fg-base;
+    text-align: left;
+    padding: 0;
 }
 
 #n1_dropdown .n1-drop-item.-cur {

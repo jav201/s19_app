@@ -102,6 +102,9 @@ def test_tc007_palette_lists_every_bindings_action(tmp_path: Path) -> None:
         binding_actions: set[str] = set()
         for binding in S19TuiApp.BINDINGS:
             action = binding.action if isinstance(binding, Binding) else binding[1]
+            # B1 Inc 2 (R-TB1.9): self-referential focus_palette is excluded from the open palette.
+            if action == "focus_palette":
+                continue
             # Inc 1b (R-COPY.24): q opens the quit help, while palette Quit
             # deliberately keeps the immediate `quit` action.
             binding_actions.add("quit" if action == "help_quit" else action)
@@ -2760,16 +2763,22 @@ def test_at_b78_03_the_palette_action_set_matches_the_frozen_artifact(
             f"a non-digit rail binding must add exactly one palette action "
             f"({added!r}); observed={observed!r}"
         )
+    # B1 Inc 2 (R-TB1.9, E3 F-3): self-referential `focus_palette` is excluded from the
+    # live open palette while keeping the frozen 38-row artifact untouched on disk.
+    live_exclusions = {"focus_palette"}
+    assert live_exclusions.issubset(set(expected)), expected
+    assert not (live_exclusions & set(observed)), f"excluded self-entry leaked into palette: {observed}"
     observed_pre_change = [
         a for a in observed if a not in live_deltas
     ]
     assert len(observed_pre_change) == len(observed) - len(live_deltas), (
         "each live-only delta must appear exactly once (no duplicates)"
     )
-    assert observed_pre_change == list(expected), (
+    expected_pre_change = [a for a in expected if a not in live_exclusions]
+    assert observed_pre_change == expected_pre_change, (
         f"the pre-change palette action set must equal the Inc-0 freeze.\n"
-        f"missing: {sorted(set(expected) - set(observed_pre_change))}\n"
-        f"unexpected: {sorted(set(observed_pre_change) - set(expected))}"
+        f"missing: {sorted(set(expected_pre_change) - set(observed_pre_change))}\n"
+        f"unexpected: {sorted(set(observed_pre_change) - set(expected_pre_change))}"
     )
 
 

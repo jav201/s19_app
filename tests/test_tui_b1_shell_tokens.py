@@ -690,3 +690,403 @@ def test_r_tb1_7_in_repo_static_raw_hex_detector_and_invalid_theme_rejection(tmp
         assert len(msg) <= 160, f"Unbounded ValueError message ({len(msg)} chars): {msg!r}"
         # Theme must remain calm-dark (no silent fallback or corruption)
         assert app.theme == "calm-dark"
+
+
+# ===========================================================================
+# Batch 1, Increment 2 — Floating Command Palette Overlay & TopDropdown Polish
+# ===========================================================================
+
+
+def _painted_widget_line(app: S19TuiApp, widget) -> str:
+    """Read the rendered compositor text line for a 1-row widget (C-13/C-32)."""
+    from tests.b97_probes import painted_rows
+
+    rows = painted_rows(app, widget)
+    return rows[0] if rows else ""
+
+
+def _painted_cell_colors(app: S19TuiApp, x: int, y: int) -> tuple[str, str]:
+    """Return ``(fg_hex, bg_hex)`` for the painted cell at screen ``(x, y)``."""
+    from tests.b97_probes import painted_style
+
+    st = painted_style(app, x, y)
+    if st is None:
+        return "", ""
+    fg = st.color.triplet.hex.lower() if st.color and st.color.triplet else ""
+    bg = st.bgcolor.triplet.hex.lower() if st.bgcolor and st.bgcolor.triplet else ""
+    return fg, bg
+
+
+# ---------------------------------------------------------------------------
+# R-TB1.8 — Floating Command Palette overlay (zero reflow, bounds, pass-through)
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb1_8_command_palette_overlay_zero_reflow_and_bounds(tmp_path: Path) -> None:
+    """R-TB1.8: Opening `#command_palette` renders on `layer: overlay` below `#n1_menubar`
+    with 0 vertical reflow of menubar or workspace body, fits completely above `#key_bar`
+    at both 80x24 and 120x34, keeps `#palette_input` clickable, and lets clicks outside the
+    64-col overlay pass through to workspace widgets."""
+
+    async def _probe(size: tuple[int, int]) -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause(0.1)
+            menu_before = app.query_one("#n1_menubar").region
+            body_before = app.query_one("#workspace_body").region
+            slot = app.query_one("#command_bar_slot")
+            slot_closed_h = slot.region.height
+
+            await pilot.press("ctrl+k")
+            await pilot.pause(0.1)
+            menu_open = app.query_one("#n1_menubar").region
+            body_open = app.query_one("#workspace_body").region
+            pal = app.query_one("#command_palette")
+            pal_reg = pal.region
+            keybar_reg = app.query_one("#key_bar").region
+            clicked_inp = await pilot.click("#palette_input")
+            outside_widget = None
+            if size[0] >= 100:
+                w, _ = app.screen.get_widget_at(90, 5)
+                outside_widget = w.id or type(w).__name__
+            return {
+                "layer": slot.styles.layer,
+                "slot_closed_h": slot_closed_h,
+                "menu_before": menu_before,
+                "menu_open": menu_open,
+                "body_before": body_before,
+                "body_open": body_open,
+                "pal_reg": pal_reg,
+                "keybar_y": keybar_reg.y,
+                "clicked_inp": clicked_inp,
+                "outside_widget": outside_widget,
+            }
+
+    for sz in ((80, 24), (120, 34)):
+        res = asyncio.run(_probe(sz))
+        assert res["layer"] == "overlay", f"{sz}: #command_bar_slot layer={res['layer']!r}"
+        assert res["slot_closed_h"] == 0, f"{sz}: closed slot height={res['slot_closed_h']}"
+        assert res["menu_open"] == res["menu_before"], f"{sz}: menubar reflowed {res['menu_before']} -> {res['menu_open']}"
+        assert res["body_open"] == res["body_before"], f"{sz}: body reflowed {res['body_before']} -> {res['body_open']}"
+        pal_reg = res["pal_reg"]
+        assert pal_reg.y == 1, f"{sz}: palette should sit at y=1 below menubar, got {pal_reg}"
+        assert pal_reg.bottom <= res["keybar_y"], f"{sz}: palette {pal_reg} overlaps keybar y={res['keybar_y']}"
+        assert res["clicked_inp"] is True, f"{sz}: click #palette_input missed"
+        if sz[0] >= 100:
+            assert res["outside_widget"] not in ("command_bar_slot", "command_bar", "command_palette"), (
+                f"invisible overlay wing swallowed outside click: {res['outside_widget']!r}"
+            )
+
+
+# ---------------------------------------------------------------------------
+# R-TB1.9 — Compact 1-row input, shortcut/group rows, self-exclusion, set_entries
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb1_9_palette_compact_input_hints_self_exclusion_and_set_entries(tmp_path: Path) -> None:
+    """R-TB1.9: `#palette_input` is 1 row tall (`compact=True`), `_build_palette_entries()`
+    excludes self-referential `focus_palette` and populates shortcut/group, `format_palette_row`
+    renders label + group + right-aligned `[key]` (omitting `[]` when empty), plain
+    `visible_palette_labels()` stays intact, and `CommandBar.set_entries` works both
+    unmounted and mounted (preserving active filter)."""
+    from rich.cells import cell_len
+    from s19_app.tui import command_bar as cb_mod
+    from s19_app.tui.command_bar import CommandBar, PaletteEntry
+
+    assert hasattr(cb_mod, "format_palette_row"), "format_palette_row missing"
+    assert hasattr(CommandBar, "set_entries"), "CommandBar.set_entries missing"
+
+    # 1) format_palette_row formatting & empty-shortcut omission
+    row_key = cb_mod.format_palette_row(
+        PaletteEntry("Memory Map", "show_screen('map')", shortcut="4", group="Inspect"),
+        inner_width=58,
+    )
+    assert row_key.plain.startswith("Memory Map"), repr(row_key.plain)
+    assert "Inspect" in row_key.plain, repr(row_key.plain)
+    assert row_key.plain.endswith("[4]"), repr(row_key.plain)
+    assert cell_len(row_key.plain) == 58, cell_len(row_key.plain)
+
+    row_nokey = cb_mod.format_palette_row(
+        PaletteEntry("Reports Hub", "open_reports_hub", shortcut="", group="Flows"),
+        inner_width=58,
+    )
+    assert "[]" not in row_nokey.plain, repr(row_nokey.plain)
+    assert row_nokey.plain.startswith("Reports Hub") and row_nokey.plain.endswith("Flows")
+    assert cell_len(row_nokey.plain) == 58
+
+    # 2) Unmounted CommandBar.set_entries (F-7: zero NoMatches, updates _visible_entries)
+    unmounted = CommandBar((PaletteEntry("Quit", "quit"),))
+    unmounted.set_entries((PaletteEntry("Load", "load_file", "Ctrl+L", "File"),))
+    assert unmounted.visible_palette_labels() == ["Load"]
+    assert unmounted.visible_palette_actions() == ["load_file"]
+
+    # 3) Live mounted S19TuiApp checks
+    async def _drive() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        entries = app._build_palette_entries()
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            await pilot.press("ctrl+k")
+            await pilot.pause(0.1)
+            bar = app.query_one(CommandBar)
+            inp = bar.query_one("#palette_input", Input)
+            inp_h = inp.region.height
+            plain_labels = bar.visible_palette_labels()
+            actions = bar.visible_palette_actions()
+            lv = bar.query_one("#palette_list", ListView)
+            first_painted = _painted_widget_line(app, lv.children[0]) if lv.children else ""
+
+            # Mounted set_entries preserves active filter
+            inp.value = "custom"
+            await pilot.pause(0.05)
+            bar.set_entries((
+                PaletteEntry("Custom Action", "custom_act", "Ctrl+T", "View"),
+                PaletteEntry("Other Item", "other_act", "", "Work"),
+            ))
+            await pilot.pause(0.05)
+            filtered_after_set = bar.visible_palette_labels()
+            return {
+                "entries": entries,
+                "inp_h": inp_h,
+                "plain_labels": plain_labels,
+                "actions": actions,
+                "first_painted": first_painted,
+                "filtered_after_set": filtered_after_set,
+            }
+
+    res = asyncio.run(_drive())
+    entries = res["entries"]
+    assert isinstance(entries, tuple)
+    by_action = {e.action: e for e in entries}
+    assert "focus_palette" not in by_action, "self-referential focus_palette must be excluded"
+    assert by_action["show_screen('map')"] == PaletteEntry("Memory Map", "show_screen('map')", "4", "Inspect")
+    assert by_action["show_screen('flow_execution')"] == PaletteEntry("Flow Execution", "show_screen('flow_execution')", "]", "Flows")
+    assert by_action["open_reports_hub"].shortcut == "" and by_action["open_reports_hub"].group == "Flows"
+    assert res["inp_h"] == 1, f"#palette_input must be 1 row tall (compact=True), got {res['inp_h']}"
+    assert "focus_palette" not in res["actions"]
+    assert "Memory Map" in res["plain_labels"]
+    assert "[" in str(res["first_painted"]) and "]" in str(res["first_painted"]), res["first_painted"]
+    assert res["filtered_after_set"] == ["Custom Action"], res["filtered_after_set"]
+
+
+# ---------------------------------------------------------------------------
+# R-TB1.10 — TopDropdown flush-left / right-key alignment & AA focus contrast
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb1_10_top_dropdown_left_aligned_with_right_keys_and_focus_contrast(tmp_path: Path) -> None:
+    """R-TB1.10: Every screen and action row across all 4 `TopDropdown` groups renders
+    flush-left with intact right-aligned `[key]`/hint in painted compositor lines (no
+    36-cell clipping) and achieves WCAG AA >= 4.5:1 contrast when focused."""
+    from rich.cells import cell_len
+    from textual.widgets import Button
+    from s19_app.tui import top_menu as tm
+
+    assert hasattr(tm, "format_dropdown_screen_row"), "format_dropdown_screen_row missing"
+    assert hasattr(tm, "format_dropdown_action_row"), "format_dropdown_action_row missing"
+
+    async def _drive() -> dict[str, object]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            dd = app.query_one("#n1_dropdown", tm.TopDropdown)
+            results: dict[str, list[dict[str, object]]] = {}
+            focus_contrasts: list[tuple[str, float]] = []
+            for grp in tm.NAV_GROUPS:
+                app._toggle_top_menu_group(grp.id)
+                await pilot.pause(0.1)
+                rows_info: list[dict[str, object]] = []
+                for btn in dd._visible_items():
+                    btn.focus()
+                    await pilot.pause(0.03)
+                    painted = _painted_widget_line(app, btn)
+                    # Sample focused text cell near the right side (key/hint area)
+                    reg = btn.region
+                    right_x = reg.x + reg.width - 3
+                    fg, bg = _painted_cell_colors(app, right_x, reg.y)
+                    cr = _wcag_contrast_ratio(fg, bg) if fg.startswith("#") and bg.startswith("#") else 0.0
+                    focus_contrasts.append((btn.id or "", cr))
+                    rows_info.append({
+                        "id": btn.id,
+                        "text_align": btn.styles.text_align,
+                        "painted": painted,
+                        "label_plain": btn.label.plain,
+                    })
+                results[grp.id] = rows_info
+            return {"groups": results, "focus_contrasts": focus_contrasts}
+
+    res = asyncio.run(_drive())
+    groups = res["groups"]
+    assert isinstance(groups, dict) and len(groups) == 4
+    for gid, rows in groups.items():
+        assert rows, f"empty dropdown group {gid}"
+        for row in rows:
+            assert row["text_align"] == "left", f"{gid}/{row['id']} text_align={row['text_align']!r}"
+            painted = str(row["painted"])
+            label_plain = str(row["label_plain"])
+            assert cell_len(label_plain) == 38, f"{gid}/{row['id']} label width={cell_len(label_plain)} != 38: {label_plain!r}"
+            # Verify right-edge token is not clipped in painted compositor line
+            right_tok = label_plain.rstrip().split()[-1]
+            assert painted.rstrip().endswith(right_tok), (
+                f"{gid}/{row['id']} clipped right token {right_tok!r} in painted line {painted!r}"
+            )
+    for bid, cr in res["focus_contrasts"]:
+        assert cr >= 4.5, f"Focused TopDropdown item {bid} right-column contrast {cr:.2f} < 4.5:1"
+
+
+# ---------------------------------------------------------------------------
+# R-TB1.11 — Flows dropdown `]` shortcut & live canonical `9 reports` count
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb1_11_flows_dropdown_shortcut_and_live_report_count(tmp_path: Path) -> None:
+    """R-TB1.11: Flows dropdown paints Flow Execution shortcut `[]]` and the live canonical
+    Reports Hub count derived from `REPORT_HUB_IDS` (`9 reports`), while `top_menu.py`
+    retains C-7 purity (zero `services` or `app` imports, zero raw hex)."""
+    from s19_app.tui import top_menu as tm
+    from s19_app.tui.services.report_hub_service import REPORT_HUB_IDS
+
+    expected_count_str = f"{len(REPORT_HUB_IDS)} reports"
+    assert len(REPORT_HUB_IDS) == 9
+    assert tm.SCREEN_BY_KEY["flow_execution"].shortcut == "]"
+
+    # C-7 purity on top_menu.py
+    tm_src = (REPO_ROOT / "s19_app" / "tui" / "top_menu.py").read_text(encoding="utf-8")
+    assert not re.search(r"#[0-9a-fA-F]{6}\b", tm_src), "raw hex in top_menu.py"
+    for node in ast.walk(ast.parse(tm_src)):
+        if isinstance(node, ast.ImportFrom) and (node.level > 0 or (node.module or "").startswith("s19_app")):
+            mod = node.module or ""
+            assert "services" not in mod and "app" not in mod.split("."), mod
+
+    async def _drive() -> tuple[str, str]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app._toggle_top_menu_group("flows")
+            await pilot.pause(0.1)
+            dd = app.query_one("#n1_dropdown", tm.TopDropdown)
+            fx_painted = _painted_widget_line(app, dd.query_one("#n1_go_flow_execution"))
+            rh_painted = _painted_widget_line(app, dd.query_one("#n1_act_reports_hub"))
+            return fx_painted, rh_painted
+
+    fx_painted, rh_painted = asyncio.run(_drive())
+    assert fx_painted.rstrip().endswith("[]]"), f"Flow Execution shortcut missing/clipped: {fx_painted!r}"
+    assert rh_painted.rstrip().endswith(expected_count_str), (
+        f"Reports Hub count mismatch (expected {expected_count_str!r}): {rh_painted!r}"
+    )
+    assert "7 reports" not in rh_painted, rh_painted
+
+
+# ---------------------------------------------------------------------------
+# R-TB1.12 — Competing overlay mutual exclusion & C-17 / cell_len safety
+# ---------------------------------------------------------------------------
+
+
+def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -> None:
+    """R-TB1.12: Opening a competing overlay (`#command_palette`, `#n1_dropdown`,
+    `#settings_menu`, `#n1_help`) closes the prior overlay cleanly, and hostile ANSI/OSC/C1/
+    Rich-markup/wide-CJK inputs render literally and never overflow cell width."""
+    from rich.cells import cell_len
+    from s19_app.tui import command_bar as cb_mod
+    from s19_app.tui import top_menu as tm
+    from s19_app.tui.command_bar import CommandBar, PaletteEntry
+
+    # 1) C-17 markup/ANSI/CJK cell-width safety across all three row formatters
+    hostile = "[bold red]PWN[/]\x1b[31m\x1b]0;title\x07\x9b2J界界界界界界界界界界"
+    pal_row = cb_mod.format_palette_row(
+        PaletteEntry(hostile, "act", shortcut="k\x1b[0m", group="[green]G[/]"),
+        inner_width=40,
+    )
+    for bad_seq in ("\x1b", "\x07", "\x9b", "[31m", "[0m", "0;title", "2J"):
+        assert bad_seq not in pal_row.plain, f"ANSI/OSC leak {bad_seq!r} in palette row: {pal_row.plain!r}"
+    assert "[bold red]" in pal_row.plain
+    assert cell_len(pal_row.plain) <= 40, cell_len(pal_row.plain)
+    assert all("red" not in str(sp.style) for sp in pal_row.spans), pal_row.spans
+
+    sc_row = tm.format_dropdown_screen_row(
+        tm.SCREEN_BY_KEY["a2l"], is_current=True, badge=hostile, inner_width=38
+    )
+    for bad_seq in ("\x1b", "\x07", "\x9b", "[31m", "0;title", "2J"):
+        assert bad_seq not in sc_row.plain, f"ANSI/OSC leak {bad_seq!r} in screen row: {sc_row.plain!r}"
+    assert cell_len(sc_row.plain) == 38, cell_len(sc_row.plain)
+
+    act_row = tm.format_dropdown_action_row(
+        tm.NAV_GROUP_ACTIONS[-1], hint_override=hostile, inner_width=38
+    )
+    for bad_seq in ("\x1b", "\x07", "\x9b", "[31m", "0;title", "2J"):
+        assert bad_seq not in act_row.plain, f"ANSI/OSC leak {bad_seq!r} in action row: {act_row.plain!r}"
+    assert cell_len(act_row.plain) == 38, cell_len(act_row.plain)
+
+    # Tiny-width clamp safety (no crash, never exceeds inner_width)
+    tiny = cb_mod.format_palette_row(PaletteEntry("Memory Map", "a", "4", "Inspect"), inner_width=8)
+    assert cell_len(tiny.plain) <= 8
+
+    # 2) Live competing overlay mutual exclusion
+    async def _drive() -> dict[str, tuple[bool, bool, bool]]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            bar = app.query_one(CommandBar)
+            dd = app.query_one("#n1_dropdown", tm.TopDropdown)
+            sm = app.query_one("#settings_menu")
+
+            def _state() -> tuple[bool, bool, bool]:
+                return (
+                    bar.palette_is_open,
+                    dd.has_class("-open"),
+                    not sm.has_class("hidden"),
+                )
+
+            # Open dropdown -> then Ctrl+K opens palette & closes dropdown
+            app._toggle_top_menu_group("flows")
+            await pilot.pause(0.05)
+            await pilot.press("ctrl+k")
+            await pilot.pause(0.05)
+            s_pal_after_dd = _state()
+
+            # Open settings_menu while palette open -> closes palette
+            app.action_open_settings_menu()
+            await pilot.pause(0.05)
+            s_sm_after_pal = _state()
+
+            # Open palette while settings_menu open -> closes settings_menu
+            app.action_focus_palette()
+            await pilot.pause(0.05)
+            s_pal_after_sm = _state()
+
+            # Open dropdown while palette open -> closes palette
+            app._toggle_top_menu_group("work")
+            await pilot.pause(0.05)
+            s_dd_after_pal = _state()
+
+            # Open settings_menu then dropdown -> closes settings_menu
+            app.action_open_settings_menu()
+            await pilot.pause(0.05)
+            app._toggle_top_menu_group("inspect")
+            await pilot.pause(0.05)
+            s_dd_after_sm = _state()
+
+            # Open palette then click Help utility button -> closes palette
+            await pilot.press("ctrl+k")
+            await pilot.pause(0.05)
+            await pilot.click("#n1_help")
+            await pilot.pause(0.05)
+            s_after_help = _state()
+
+            return {
+                "pal_after_dd": s_pal_after_dd,
+                "sm_after_pal": s_sm_after_pal,
+                "pal_after_sm": s_pal_after_sm,
+                "dd_after_pal": s_dd_after_pal,
+                "dd_after_sm": s_dd_after_sm,
+                "after_help": s_after_help,
+            }
+
+    states = asyncio.run(_drive())
+    assert states["pal_after_dd"] == (True, False, False), states
+    assert states["sm_after_pal"] == (False, False, True), states
+    assert states["pal_after_sm"] == (True, False, False), states
+    assert states["dd_after_pal"] == (False, True, False), states
+    assert states["dd_after_sm"] == (False, True, False), states
+    assert states["after_help"] == (False, False, False), states
+
