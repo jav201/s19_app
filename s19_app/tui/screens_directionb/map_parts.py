@@ -26,10 +26,11 @@ _BAND_GAP_FOLD = 1
 _REGION_MICROBAR_WIDTH = 4
 
 #: Display-only short forms of the band domain labels that are wider than the
-#: region row's 9-cell band column (batch-93, HLR-127 / LLR-127.2). The domain
-#: strings in ``ENTROPY_BAND_LABELS`` are NEVER touched — only the row's band
-#: column DISPLAY maps them. ``constant/padding`` (16) -> ``const`` (5);
-#: ``high/random`` (11) -> ``high/rand`` (exactly 9 — the column edge).
+#: region row's 8-cell band column (batch-93, HLR-127 / LLR-127.2; R-TB2.15).
+#: The domain strings in ``ENTROPY_BAND_LABELS`` are NEVER touched — only the
+#: row's band column DISPLAY maps them. ``constant/padding`` (16) -> ``const``
+#: (5); ``high/random`` (11) -> ``high/rnd`` (8, leaving a structural space
+#: before ``↵`` inside the 40/35-cell fixed row).
 _BAND_SHORT_LABELS: Dict[str, str] = {
     "constant/padding": "const",
     "high/random": "high/rnd",

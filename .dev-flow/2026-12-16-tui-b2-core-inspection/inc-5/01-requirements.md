@@ -23,10 +23,14 @@
 | `MemoryMapPanel._build_region_row` | `s19_app/tui/screens_directionb/memory_map.py` | R-TB2.15 |
 | `MemoryMapPanel._reset_detail` | `s19_app/tui/screens_directionb/memory_map.py` | R-TB2.17 |
 | `MemoryMapPanel._select_region` | `s19_app/tui/screens_directionb/memory_map.py` | R-TB2.17 |
+| `MemoryMapPanel._reapportion_width_surfaces` | `s19_app/tui/screens_directionb/memory_map.py` | R-TB2.17 |
+| `MemoryMapPanel._rebuild_rows_for_width` | `s19_app/tui/screens_directionb/memory_map.py` | R-TB2.17 |
+| `MemoryMapPanel._apply_auto_selection` | `s19_app/tui/screens_directionb/memory_map.py` | R-TB2.17 |
 | `MemoryMapPanel._inspector_peek_rows` | `s19_app/tui/screens_directionb/memory_map.py` | R-TB2.15, R-TB2.17 |
 | `MemoryMapPanel.on_button_pressed` | `s19_app/tui/screens_directionb/memory_map.py` | R-TB2.17 |
 | `_compute_proportional_tick_layout` | `s19_app/tui/screens_directionb/map_parts.py` | R-TB2.16 |
 | `MapRuler.__init__` | `s19_app/tui/screens_directionb/map_parts.py` | R-TB2.16 |
+| `MapRuler._apply_tick_layout` | `s19_app/tui/screens_directionb/map_parts.py` | R-TB2.16 |
 | `MapRuler._reflow_ticks` | `s19_app/tui/screens_directionb/map_parts.py` | R-TB2.16 |
 | `EmptyStatePanel` | `s19_app/tui/screens_directionb/shared.py` | R-TB2.18 |
 | `memory_map_and_empty_state_css` | `s19_app/tui/styles.tcss` | R-TB2.15, R-TB2.16, R-TB2.17, R-TB2.18 |

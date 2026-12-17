@@ -48,10 +48,22 @@ ANCHORS = [
         "        pass",
     ),
     (
+        "R-TB2.17/2",
+        "tui/screens_directionb/memory_map.py",
+        "        return max(1, content_height - _INSPECTOR_FIELD_ROWS - reserved - 1)",
+        "        return max(1, content_height - _INSPECTOR_FIELD_ROWS - reserved)",
+    ),
+    (
         "R-TB2.18",
         "tui/screens_directionb/shared.py",
         '        if event.button.has_class("empty-cta-load"):\n            event.stop()\n            action = getattr(self.app, "action_load_file", None)\n            if callable(action):\n                action()',
         '        if event.button.has_class("empty-cta-load"):\n            event.stop()',
+    ),
+    (
+        "R-TB2.18/2",
+        "tui/screens_directionb/shared.py",
+        '        if event.button.has_class("empty-cta-load"):\n            event.stop()\n            action = getattr(self.app, "action_load_file", None)',
+        '        if event.button.has_class("empty-cta-load"):\n            action = getattr(self.app, "action_load_file", None)',
     ),
 ]
 

@@ -658,10 +658,13 @@ class MemoryMapPanel(Container):
         # ``render_ranges`` re-derives the gate at the CURRENT measured width
         # and records it as the mounted baseline; the fresh render generation
         # supersedes any selection hook still queued from the pre-flip rows.
+        was_cleared = self._detail_cleared
         self.render_ranges(
             ranges, range_validity, issues, a2l_tags, entropy_windows,
             self._mem_map,
         )
+        if was_cleared:
+            self._detail_cleared = True
 
     def _recut_peek_for_height(self) -> None:
         """Re-apply the selection when the peek's height cut changes (LLR-131.2).
@@ -1062,23 +1065,25 @@ class MemoryMapPanel(Container):
 
         Summary:
             Build the column-aligned ``{glyph} 0x{addr} {size:>7} {microbar}
-            {sym:>2} {band-short:<9} ↵`` row as a Rich ``Text`` of fixed-width
+            {sym:>2} {band-short:<8} ↵`` row as a Rich ``Text`` of fixed-width
             fields with single-space separators only INSIDE a field, never
             across fields (LLR-127.1): the humanized size is right-aligned in
             its >7-cell field, the ``_REGION_MICROBAR_WIDTH``-cell size
-            micro-bar of ``run_bytes / largest_region`` (LLR-073.1) renders
-            only when ``show_microbar`` admits it (LLR-127.3 — below the
-            threshold it drops WITHOUT disturbing the surviving fields'
-            offsets), the region's ``range_index`` symbol count sits in a
-            >2-cell field, the band renders through the DISPLAY-ONLY
-            ``_BAND_SHORT_LABELS`` mapping (LLR-127.2 — ``constant/padding``
-            and ``high/random`` cannot fit the <=9-cell column raw), and the
-            ``↵`` open-in-hex affordance closes the row (LLR-073.2). Because
-            every field is fixed-width, every field of every row starts at the
-            same column — the variable-width ``256 B`` vs ``2.0 KiB`` shifts
-            the shipped single-space row suffered (P-1) cannot occur. Every
-            field is developer-formatted or a constant band label — NO
-            file-derived text reaches the row (B3).
+            micro-bar of ``run_bytes / largest_region`` (LLR-073.1, floored
+            with ``floor=True`` per R-TB2.15) renders only when ``show_microbar``
+            admits it (LLR-127.3 — below the threshold it drops WITHOUT
+            disturbing the surviving fields' offsets), the region's
+            ``range_index`` symbol count sits in a >2-cell field, the band
+            renders through the DISPLAY-ONLY ``_BAND_SHORT_LABELS`` mapping
+            (LLR-127.2 / R-TB2.15 — ``constant/padding`` -> ``const``,
+            ``high/random`` -> ``high/rnd`` in an 8-cell column plus a
+            structural space before ``↵``), and the ``↵`` open-in-hex affordance
+            closes the row (LLR-073.2). Because every field is fixed-width,
+            every field of every row starts at the same column — the
+            variable-width ``256 B`` vs ``2.0 KiB`` shifts the shipped
+            single-space row suffered (P-1) cannot occur. Every field is
+            developer-formatted or a constant band label — NO file-derived text
+            reaches the row (B3).
 
         Args:
             band (str): The run's band label.
@@ -1372,6 +1377,13 @@ class MemoryMapPanel(Container):
             self.query_one("#map_open_hex_button", Button).add_class("hidden")
         except Exception:
             pass
+        if explicit:
+            try:
+                self.query_one("#map_detail").border_title = ""
+            except Exception:
+                pass
+            for row in self._live_region_rows():
+                row.set_class(False, self._SELECTED_ROW_CLASS)
 
     def build_detail_text(
         self,
@@ -1875,6 +1887,8 @@ class MemoryMapPanel(Container):
                 - ``render_ranges`` (via ``call_after_refresh``) and itself
                   (one bounded retry)
         """
+        if self._detail_cleared:
+            return
         if generation is not None and generation != self._render_generation:
             # A newer render superseded this hook — the new render's own hook
             # owns the resolution now.

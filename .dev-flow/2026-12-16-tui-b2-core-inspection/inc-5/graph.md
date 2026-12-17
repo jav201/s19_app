@@ -38,10 +38,34 @@ module: s19_app/tui/screens_directionb/memory_map.py
 
 MemoryMapPanel._reset_detail
 req: R-TB2.17
+in: MemoryMapPanel self; bool explicit = True
+out: None
+func: records `self._detail_cleared = explicit`, clears `_selected_cell_start`, resets `#map_detail_body` to `_DETAIL_HINT`, hides `#map_open_hex_button` (`add_class("hidden")`), and when `explicit` is True clears `#map_detail.border_title` and `.map-region-selected` on live rows (F-9)
+examples: (T-5) after explicit `_reset_detail()`, `#map_open_hex_button` is hidden, `#map_detail.border_title == ""`, and 0 rows hold `.map-region-selected`
+module: s19_app/tui/screens_directionb/memory_map.py
+
+MemoryMapPanel._reapportion_width_surfaces
+req: R-TB2.17
+in: MemoryMapPanel self; bool retry = False
+out: None
+func: skips auto-selection recovery when `self._detail_cleared` is True so explicit detail resets survive post-hide layout settles and terminal resizes (F-9)
+examples: (T-5b) resizing `80x24 -> 78x24` after `_reset_detail()` keeps `_selected_cell_start is None` and `#map_open_hex_button` hidden
+module: s19_app/tui/screens_directionb/memory_map.py
+
+MemoryMapPanel._rebuild_rows_for_width
+req: R-TB2.17
 in: MemoryMapPanel self
 out: None
-func: clears `_selected_cell_start`, resets `#map_detail_body` to `_DETAIL_HINT`, and hides `#map_open_hex_button` (`add_class("hidden")`, guarded against unmounted state) so no stale action button remains active when no region is selected
-examples: (T-5) after `_reset_detail()`, `"hidden" in panel.query_one("#map_open_hex_button").classes`
+func: preserves `was_cleared = self._detail_cleared` across `render_ranges(...)` rebuilds when crossing the microbar threshold so explicit detail resets are never overwritten by a width-driven row rebuild (F-9)
+examples: (T-5c) resizing `120x34 -> 96x34` after `_reset_detail()` keeps `_selected_cell_start is None` and `#map_open_hex_button` hidden
+module: s19_app/tui/screens_directionb/memory_map.py
+
+MemoryMapPanel._apply_auto_selection
+req: R-TB2.17
+in: MemoryMapPanel self; Optional[int] previous_start; bool retry = False; Optional[int] generation = None
+out: None
+func: returns early if `self._detail_cleared` is True so a deferred `call_after_refresh` auto-selection never stomps an intervening explicit `_reset_detail()` (F-9)
+examples: (T-5d) calling `render_ranges(...)` followed immediately by `_reset_detail()` leaves selection cleared after refresh drains
 module: s19_app/tui/screens_directionb/memory_map.py
 
 MemoryMapPanel._select_region
@@ -82,6 +106,14 @@ in: MapRuler self; Sequence[int] run_starts; int last_mapped_byte; Optional[Sequ
 out: None
 func: preserves `self._tick_addrs = sorted({*run_starts, last_mapped_byte})` unchanged, stores optional `self._run_starts`, `self._run_bytes`, `self._gap_before` (default `None`, C-26 safe for direct callers like `MapRuler([0x8000], 0x80FF)`), and tracks `self._mounted_layout` idempotence cache
 examples: (T-10) `MapRuler([0x8000], 0x80FF)._tick_addrs == [0x8000, 0x80FF]` and `MapRuler([0x8000], 0x8000)._tick_addrs == [0x8000]`
+module: s19_app/tui/screens_directionb/map_parts.py
+
+MapRuler._apply_tick_layout
+req: R-TB2.16
+in: MapRuler self; Sequence[Static] ticks; Optional[Sequence[Tuple[int, bool]]] layout
+out: None
+func: applies integer `tick.styles.width` and `.map-ruler-tick-end` right-alignment when proportional `layout` is active, or resets `tick.styles.width = None` and removes `.map-ruler-tick-end` on `layout is None` fallback so `DEFAULT_CSS` `width: 1fr` resumes cleanly (F-6)
+examples: (T-10b) transitioning `20 -> 16` cols on a 2-tick ruler resets both ticks to fractional `1fr` width and clears `.map-ruler-tick-end`
 module: s19_app/tui/screens_directionb/map_parts.py
 
 MapRuler._reflow_ticks

@@ -1,9 +1,9 @@
 # Code-Wire extractor report
 
 - Marks found: 0
-- Graph nodes parsed: 54
+- Graph nodes parsed: 58
 - Real calls between marked nodes: 0
-- Findings: 54 (54 drift, 0 info)
+- Findings: 58 (58 drift, 0 info)
 - Ambiguous call resolutions (a name matched several defs): 64
 - Files that failed to parse: 0
 
@@ -15,7 +15,7 @@ Call resolution is name-based (`f()`, `Class()` -> `__init__`, `self.m()`, `x.m(
 
 | Kind | Count |
 |---|---|
-| Graph node without mark (no code yet) | 54 |
+| Graph node without mark (no code yet) | 58 |
 
 ## Real calls between marked nodes
 
@@ -70,11 +70,15 @@ Call resolution is name-based (`f()`, `Class()` -> `__init__`, `self.m()`, `x.m(
 - `s19_app/tui/screens_directionb/memory_map.py` — `MemoryMapPanel._build_band_widgets`
 - `s19_app/tui/screens_directionb/memory_map.py` — `MemoryMapPanel._build_region_row`
 - `s19_app/tui/screens_directionb/memory_map.py` — `MemoryMapPanel._reset_detail`
+- `s19_app/tui/screens_directionb/memory_map.py` — `MemoryMapPanel._reapportion_width_surfaces`
+- `s19_app/tui/screens_directionb/memory_map.py` — `MemoryMapPanel._rebuild_rows_for_width`
+- `s19_app/tui/screens_directionb/memory_map.py` — `MemoryMapPanel._apply_auto_selection`
 - `s19_app/tui/screens_directionb/memory_map.py` — `MemoryMapPanel._select_region`
 - `s19_app/tui/screens_directionb/memory_map.py` — `MemoryMapPanel._inspector_peek_rows`
 - `s19_app/tui/screens_directionb/memory_map.py` — `MemoryMapPanel.on_button_pressed`
 - `s19_app/tui/screens_directionb/map_parts.py` — `_compute_proportional_tick_layout`
 - `s19_app/tui/screens_directionb/map_parts.py` — `MapRuler.__init__`
+- `s19_app/tui/screens_directionb/map_parts.py` — `MapRuler._apply_tick_layout`
 - `s19_app/tui/screens_directionb/map_parts.py` — `MapRuler._reflow_ticks`
 - `s19_app/tui/screens_directionb/shared.py` — `EmptyStatePanel`
 - `s19_app/tui/styles.tcss` — `memory_map_and_empty_state_css`

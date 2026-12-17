@@ -1776,6 +1776,12 @@
           "type": "MemoryMapPanel",
           "name": "self",
           "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "explicit",
+          "default": "True"
         }
       ],
       "out": {
@@ -1785,14 +1791,125 @@
       },
       "module": "s19_app/tui/screens_directionb/memory_map.py",
       "examples": [
-        "(T-5) after `_reset_detail()`, `\"hidden\" in panel.query_one(\"#map_open_hex_button\").classes`"
+        "(T-5) after explicit `_reset_detail()`, `#map_open_hex_button` is hidden, `#map_detail.border_title == \"\"`, and 0 rows hold `.map-region-selected`"
       ],
       "modify": [],
       "assign": [],
-      "func": "clears `_selected_cell_start`, resets `#map_detail_body` to `_DETAIL_HINT`, and hides `#map_open_hex_button` (`add_class(\"hidden\")`, guarded against unmounted state) so no stale action button remains active when no region is selected",
+      "func": "records `self._detail_cleared = explicit`, clears `_selected_cell_start`, resets `#map_detail_body` to `_DETAIL_HINT`, hides `#map_open_hex_button` (`add_class(\"hidden\")`), and when `explicit` is True clears `#map_detail.border_title` and `.map-region-selected` on live rows (F-9)",
       "volatile": [],
       "oracle": [],
       "key": "MemoryMapPanel._reset_detail"
+    },
+    {
+      "name": "MemoryMapPanel._reapportion_width_surfaces",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "retry",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-5b) resizing `80x24 -> 78x24` after `_reset_detail()` keeps `_selected_cell_start is None` and `#map_open_hex_button` hidden"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "skips auto-selection recovery when `self._detail_cleared` is True so explicit detail resets survive post-hide layout settles and terminal resizes (F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._reapportion_width_surfaces"
+    },
+    {
+      "name": "MemoryMapPanel._rebuild_rows_for_width",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-5c) resizing `120x34 -> 96x34` after `_reset_detail()` keeps `_selected_cell_start is None` and `#map_open_hex_button` hidden"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "preserves `was_cleared = self._detail_cleared` across `render_ranges(...)` rebuilds when crossing the microbar threshold so explicit detail resets are never overwritten by a width-driven row rebuild (F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._rebuild_rows_for_width"
+    },
+    {
+      "name": "MemoryMapPanel._apply_auto_selection",
+      "reqs": [
+        "R-TB2.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MemoryMapPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "previous_start",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "retry",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "generation",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/memory_map.py",
+      "examples": [
+        "(T-5d) calling `render_ranges(...)` followed immediately by `_reset_detail()` leaves selection cleared after refresh drains"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns early if `self._detail_cleared` is True so a deferred `call_after_refresh` auto-selection never stomps an intervening explicit `_reset_detail()` (F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MemoryMapPanel._apply_auto_selection"
     },
     {
       "name": "MemoryMapPanel._select_region",
@@ -2027,6 +2144,47 @@
       "volatile": [],
       "oracle": [],
       "key": "MapRuler.__init__"
+    },
+    {
+      "name": "MapRuler._apply_tick_layout",
+      "reqs": [
+        "R-TB2.16"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MapRuler",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Static]",
+          "name": "ticks",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[Tuple[int, bool]]]",
+          "name": "layout",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/map_parts.py",
+      "examples": [
+        "(T-10b) transitioning `20 -> 16` cols on a 2-tick ruler resets both ticks to fractional `1fr` width and clears `.map-ruler-tick-end`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "applies integer `tick.styles.width` and `.map-ruler-tick-end` right-alignment when proportional `layout` is active, or resets `tick.styles.width = None` and removes `.map-ruler-tick-end` on `layout is None` fallback so `DEFAULT_CSS` `width: 1fr` resumes cleanly (F-6)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MapRuler._apply_tick_layout"
     },
     {
       "name": "MapRuler._reflow_ticks",
@@ -2365,6 +2523,21 @@
     {
       "kind": "graph_node_without_mark",
       "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._reapportion_width_surfaces`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._rebuild_rows_for_width`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
+      "msg": "`MemoryMapPanel._apply_auto_selection`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/memory_map.py",
       "msg": "`MemoryMapPanel._select_region`"
     },
     {
@@ -2386,6 +2559,11 @@
       "kind": "graph_node_without_mark",
       "where": "s19_app/tui/screens_directionb/map_parts.py",
       "msg": "`MapRuler.__init__`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/map_parts.py",
+      "msg": "`MapRuler._apply_tick_layout`"
     },
     {
       "kind": "graph_node_without_mark",

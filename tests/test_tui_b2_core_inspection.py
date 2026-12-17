@@ -1703,6 +1703,26 @@ def test_r_tb2_16_map_ruler_proportional_alignment(tmp_path: Path) -> None:
             await pilot.pause(0.15)
             ticks_after = list(ruler.query(".map-ruler-tick"))
             tick_ids_after = [id(t) for t in ticks_after]
+
+            # Proportional -> fallback (layout is None) transition resets width=None & right-align (F-6, F-10)
+            two_ruler = MapRuler([0x8000], 0x80FF, run_bytes=[256], gap_before=[False])
+            await app.query_one("#map_grid").mount(two_ruler)
+            await pilot.pause(0.05)
+            two_ruler._reflow_ticks(20)
+            await pilot.pause(0.05)
+            prop_ticks = list(two_ruler.query(".map-ruler-tick"))
+            prop_state = (
+                [t.styles.width.value if t.styles.width else None for t in prop_ticks],
+                [t.has_class("map-ruler-tick-end") for t in prop_ticks],
+            )
+            two_ruler._reflow_ticks(16)  # infeasible for k=2 (16 < 17) -> fallback None
+            await pilot.pause(0.05)
+            fb_ticks = list(two_ruler.query(".map-ruler-tick"))
+            fb_state = (
+                [bool(t.styles.width and t.styles.width.is_fraction) for t in fb_ticks],
+                [t.has_class("map-ruler-tick-end") for t in fb_ticks],
+            )
+            await two_ruler.remove()
             return {
                 "ruler_x": ruler.region.x,
                 "ruler_w": ruler.region.width,
@@ -1711,6 +1731,8 @@ def test_r_tb2_16_map_ruler_proportional_alignment(tmp_path: Path) -> None:
                 "tick_ws": [t.region.width for t in ticks],
                 "tick_labels": [str(t.render()) for t in ticks],
                 "same_widgets_on_reflow": tick_ids_before == tick_ids_after,
+                "prop_state": prop_state,
+                "fb_state": fb_state,
             }
 
     res = asyncio.run(_probe_live())
@@ -1723,6 +1745,8 @@ def test_r_tb2_16_map_ruler_proportional_alignment(tmp_path: Path) -> None:
     assert abs(tick_xs[2] - seg_xs[2]) <= 2, res
     assert all(w >= 8 for w in tick_ws), res
     assert res["same_widgets_on_reflow"] is True, f"F-6 in-place reflow mutated widget identities: {res}"
+    assert res["prop_state"] == ([12.0, 8.0], [False, True]), res
+    assert res["fb_state"] == ([True, True], [False, False]), f"F-6/F-10 fallback width reset failed: {res}"
 
 
 # ---------------------------------------------------------------------------
@@ -1768,9 +1792,17 @@ def test_r_tb2_17_map_keyboard_open_in_hex_cta(tmp_path: Path) -> None:
             screen_after_enter = app._active_screen_key
 
             btn = app.query_one("#map_open_hex_button", Button)
+            detail = app.query_one("#map_detail")
             btn_visible = not btn.has_class("hidden")
             btn_h = btn.region.height
             btn_margin_top = btn.styles.margin.top
+
+            # F-2 / F-10: Repeated _recut_peek_for_height() must stay at an exact fixed point (no height:auto runaway)
+            recut_heights: list[int] = []
+            for _ in range(3):
+                panel._recut_peek_for_height()
+                await pilot.pause(0.05)
+                recut_heights.append(detail.region.height)
 
             # Focus delta on #map_open_hex_button
             app.set_focus(None)
@@ -1789,10 +1821,21 @@ def test_r_tb2_17_map_keyboard_open_in_hex_cta(tmp_path: Path) -> None:
             back_visible = not back_btn.has_class("hidden")
             dec_plain = str(app.query_one("#ws_decoder_text").render())
 
-            # _reset_detail() hides #map_open_hex_button
+            # F-9 / F-10: Explicit _reset_detail() while Map is visible clears button, title, and row marker
+            # and survives live resizes (including crossing the microbar threshold on wide -> 96x34).
+            app.action_show_screen("map")
+            await pilot.pause(0.1)
             panel._reset_detail()
             await pilot.pause(0.05)
-            hidden_after_reset = btn.has_class("hidden")
+            reset_title = detail.border_title
+            reset_selected_rows = [
+                r.region_start for r in panel._live_region_rows() if r.has_class("map-region-selected")
+            ]
+            next_w = 78 if size[0] == 80 else 96
+            await pilot.resize_terminal(next_w, size[1])
+            await pilot.pause(0.15)
+            sel_after_reset_resize = panel._selected_cell_start
+            hidden_after_reset_resize = btn.has_class("hidden")
 
             return {
                 "first_start": first_start,
@@ -1803,13 +1846,17 @@ def test_r_tb2_17_map_keyboard_open_in_hex_cta(tmp_path: Path) -> None:
                 "btn_visible": btn_visible,
                 "btn_h": btn_h,
                 "btn_margin_top": btn_margin_top,
+                "recut_heights": recut_heights,
                 "unfoc_bg": unfoc_bg,
                 "foc_bg": foc_bg,
                 "foc_ul": foc_ul,
                 "screen_after_btn": screen_after_btn,
                 "back_visible": back_visible,
                 "dec_plain": dec_plain,
-                "hidden_after_reset": hidden_after_reset,
+                "reset_title": reset_title,
+                "reset_selected_rows": reset_selected_rows,
+                "sel_after_reset_resize": sel_after_reset_resize,
+                "hidden_after_reset_resize": hidden_after_reset_resize,
             }
 
     for sz in ((80, 24), (120, 34)):
@@ -1817,10 +1864,12 @@ def test_r_tb2_17_map_keyboard_open_in_hex_cta(tmp_path: Path) -> None:
         assert res["sel_after_down"] == res["first_start"], (sz, res)
         assert res["sel_after_enter"] == res["second_start"] and res["screen_after_enter"] == "map", (sz, res)
         assert res["btn_visible"] is True and res["btn_h"] == 1 and res["btn_margin_top"] == 0, (sz, res)
+        assert len(set(res["recut_heights"])) == 1, f"F-2/F-10 peek runaway: {sz} {res}"
         assert res["foc_bg"] == "#91abec" and res["foc_bg"] != res["unfoc_bg"] and res["foc_ul"] is True, (sz, res)
         assert res["screen_after_btn"] == "workspace" and res["back_visible"] is True, (sz, res)
         assert f"0x{int(res['second_start']):08X}" in str(res["dec_plain"]), (sz, res)
-        assert res["hidden_after_reset"] is True, (sz, res)
+        assert res["reset_title"] == "" and res["reset_selected_rows"] == [], (sz, res)
+        assert res["sel_after_reset_resize"] is None and res["hidden_after_reset_resize"] is True, (sz, res)
 
 
 # ---------------------------------------------------------------------------
@@ -1846,8 +1895,18 @@ def test_r_tb2_18_empty_state_three_part_card_and_ctas(tmp_path: Path) -> None:
     )
 
     async def _probe(size: tuple[int, int]) -> dict[str, object]:
-        app = S19TuiApp(base_dir=tmp_path)
         calls: list[str] = []
+        bubbled_empty_presses: list[str] = []
+
+        class _EmptySpyApp(S19TuiApp):
+            CSS_PATH = str(Path(__file__).resolve().parents[1] / "s19_app" / "tui" / "styles.tcss")
+
+            def on_button_pressed(self, event: Button.Pressed) -> None:
+                if event.button.has_class("empty-cta-load") or event.button.has_class("empty-cta-project"):
+                    bubbled_empty_presses.append(" ".join(sorted(event.button.classes)))
+                super().on_button_pressed(event)
+
+        app = _EmptySpyApp(base_dir=tmp_path)
         app.action_load_file = lambda: calls.append("load_file")  # type: ignore[method-assign]
         app.action_load_project = lambda: calls.append("load_project")  # type: ignore[method-assign]
         async with app.run_test(size=size) as pilot:
@@ -1880,7 +1939,7 @@ def test_r_tb2_18_empty_state_three_part_card_and_ctas(tmp_path: Path) -> None:
                     and btn_proj.region.right <= ep.content_region.right
                 )
 
-            # Focus deltas & CTA dispatch on Workspace
+            # Focus deltas & CTA dispatch on Workspace (both buttons + bubbling spy, F-10)
             app.action_show_screen("workspace")
             await pilot.pause(0.1)
             ws_ep = app.query_one("#screen_workspace").query_one(EmptyStatePanel)
@@ -1894,6 +1953,7 @@ def test_r_tb2_18_empty_state_three_part_card_and_ctas(tmp_path: Path) -> None:
             btn_load = ws_ep.query_one(".empty-cta-load", Button)
             btn_proj = ws_ep.query_one(".empty-cta-project", Button)
             btn_load_unfoc = btn_load.styles.background.hex.lower()
+            btn_proj_unfoc = btn_proj.styles.background.hex.lower()
             btn_load.focus()
             await pilot.pause(0.05)
             btn_load_foc = (btn_load.styles.background.hex.lower(), bool(btn_load.styles.text_style.underline))
@@ -1901,6 +1961,7 @@ def test_r_tb2_18_empty_state_three_part_card_and_ctas(tmp_path: Path) -> None:
             await pilot.pause(0.05)
             btn_proj.focus()
             await pilot.pause(0.05)
+            btn_proj_foc = (btn_proj.styles.background.hex.lower(), bool(btn_proj.styles.text_style.underline))
             await pilot.press("enter")
             await pilot.pause(0.05)
 
@@ -1918,7 +1979,10 @@ def test_r_tb2_18_empty_state_three_part_card_and_ctas(tmp_path: Path) -> None:
                 "card_foc": card_foc,
                 "btn_load_unfoc": btn_load_unfoc,
                 "btn_load_foc": btn_load_foc,
+                "btn_proj_unfoc": btn_proj_unfoc,
+                "btn_proj_foc": btn_proj_foc,
                 "calls": calls,
+                "bubbled_empty_presses": bubbled_empty_presses,
                 "ws_ep_hidden": ws_ep_hidden,
             }
 
@@ -1930,5 +1994,8 @@ def test_r_tb2_18_empty_state_three_part_card_and_ctas(tmp_path: Path) -> None:
         assert res["card_foc"] != res["card_unfoc"] and res["card_foc"][0] == "#91abec", (sz, res)
         assert res["btn_load_foc"][0] == "#91abec" and res["btn_load_foc"][0] != res["btn_load_unfoc"], (sz, res)
         assert res["btn_load_foc"][1] is True, (sz, res)
+        assert res["btn_proj_foc"][0] == "#91abec" and res["btn_proj_foc"][0] != res["btn_proj_unfoc"], (sz, res)
+        assert res["btn_proj_foc"][1] is True, (sz, res)
         assert res["calls"] == ["load_file", "load_project"], (sz, res)
+        assert res["bubbled_empty_presses"] == [], f"F-7/F-10 empty CTA press bubbled to app: {res}"
         assert res["ws_ep_hidden"] is True, (sz, res)
