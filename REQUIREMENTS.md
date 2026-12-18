@@ -374,7 +374,7 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 | HLR-020 · LLR-020.1, .2 | **absorbed** · S16: R-FX-RUN.1 … R-FX-RUN.14; S15: R-FLOW-CHAIN.11 … R-FLOW-CHAIN.18 | Run log and chain-set report. |
 | HLR-021 · LLR-021.1, .2 | **absorbed** · S15: R-FLOW-SET.1 … R-FLOW-SET.6; S16: R-FX-SET.1 … R-FX-SET.14 | Chain-set files. |
 | HLR-122 · LLR-122.1 … .5 | **retired** | Process: adopting existing tests into the id registry (batch-91). Its LLRs name behaviour the group files now hold (parsers S1 and S8, A2L and MAC S2, screens S4 … S12); LLR-122.4 is S13.6 … S13.8. |
-| HLR-123 | **absorbed** · S0: R-DOC-README.1 … R-DOC-README.4 | README part only; the developer documents are process (D0-7). |
+| HLR-123 · LLR-123.1, .2, .3 | **absorbed** · S0: R-DOC-README.1 … R-DOC-README.4; S14: R-DIFF-SCR.1, R-DIFF-SCR.3, R-DIFF-SCR.20 | README part (batch-91; developer documents are process, D0-7) and diff-screen run selection (batch 2026-08-06-batch-78: both windows re-render, rows grow to window height, header names index, range and kind). |
 | HLR-124 · LLR-124.1, .2 | **retired** | Process: id-registry hygiene (AT-043, token renames, reserved id blocks). |
 | HLR-125 · LLR-125.1, .2 | **absorbed** · S4: R-TUI-074.2, R-TUI-062.10.1 … .3, R-MAP-PANE.1, R-MAP-PANE.2 | Inspector and map pane titles and subtitles; the pane look is design. |
 | HLR-126 · LLR-126.1 … .4 | **absorbed** · S4: R-TUI-061.4 … .6, R-TUI-062.1 … .6, R-TUI-073.1, R-TUI-074.1 … .11 | Layout, first region selected, keyboard and mouse. |
@@ -540,9 +540,7 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 | HLR-119 · LLR-119.1 … .4 | **absorbed** · S6: R-TUI-033.1, R-TUI-033.2, R-TUI-033.3, R-TUI-033.4 | Batch 2026-08-06-batch-78. HLR-119 itself: `/` and `g` act on the shown window's own box, a notice where it has none, and Escape takes the focus out (I5-D2). .1: resolving the box by a map, not by the boxes present, is design (I4-D2). .2: one status notice where the window has no box. .3: Escape leaves the box (R-TUI-033.4). .4 is a test method (each focus test clears the focus and asserts it first). |
 | HLR-120 · LLR-120.1 … .5 | **absorbed** · S6: R-TUI-036.1, R-TUI-016.1 … R-TUI-016.4, R-TUI-036.4, R-TUI-023.3; S5: R-WS-LOADED.1, R-WS-LOADED.17 | Batch 2026-08-06-batch-78, built in 2026-08-07-batch-79. The names moved from the command bar to the context line and the loaded panel's PROJ row, both in the forms of CTX-SHELL (S6 D6-3); one update entry point for both (.1) is design. .3: the context line sits in the status line and adds no row (R-TUI-036.1). .4: both surfaces show the names without control characters or markup (R-TUI-036.4, R-WS-LOADED.17) (I4-D2). |
 | HLR-121 · LLR-121.2, .4 | **absorbed** · S6: R-SHELL-START.1, R-TUI-033.1, R-TUI-016.1; S4: R-TUI-040.1; S5: R-WS-LOADED.1 | Batch 2026-08-06-batch-78, built in 2026-08-07-batch-79. The command bar's find and go-to boxes are gone: the frame of CTX-SHELL has none, `/` and `g` use the window's own boxes (S6 D6-3). .2: the search and go-to rows of S4.3 and S4.4 hold unchanged; the frozen-payload check is a test method. .4: process (increment order); its test helpers read the loaded panel and the context line. Not retired (I2-D5). |
-| HLR-123 · LLR-123.1, .2, .3 | **absorbed** · S14: R-DIFF-SCR.1, R-DIFF-SCR.3, R-DIFF-SCR.20 | Batch 2026-08-06-batch-78 (not the README HLR-123 of batch-91 in the first S0.2 table). The run selection re-renders both windows; the rows grow to the window height; the header names index, range and kind (CTX-DIFFSCREEN window). |
-| HLR-N8-1 · LLR-N8-1.2, .3 | **retired** | Batch 2026-07-23-batch-n8. Superseded by S3 D3-20: the legend window on the Workspace shows the Hex block (S3: R-LEGEND-MODAL-001.7), so the example-only Workspace legend (.2) and its closing note that the view has no colour key (.3) go. They are today's code, the defect D3-20 records (I4-D5, I6-D4). LLR-N8-1.1 and .4 are absorbed (the line below). |
-| HLR-N8-1 · LLR-N8-1.1, .4 | **absorbed** · S3: R-LEGEND-MODAL-001.4, R-LEGEND-MODAL-001.5, R-LEGEND-MODAL-001.6, R-LEGEND-MODAL-001.7, R-LEGEND-MODAL-001.8, R-LEGEND-MODAL-001.10, R-LEGEND-MAP.1 | Batch 2026-07-23-batch-n8. .1: the Workspace sample lines of the card pane. .4: the legend window shows the block of the window it opened on; handing it that window's key is design. .2 and .3 are retired (the line above). |
+| HLR-N8-1 · LLR-N8-1.1 … .4 | **absorbed** · S3: R-LEGEND-MODAL-001.4, R-LEGEND-MODAL-001.5, R-LEGEND-MODAL-001.6, R-LEGEND-MODAL-001.7, R-LEGEND-MODAL-001.8, R-LEGEND-MODAL-001.10, R-LEGEND-MAP.1 | Batch 2026-07-23-batch-n8. .1 and .4 absorbed (Workspace sample lines in card pane; legend window shows the block of the window it opened on). .2 and .3 retired (superseded by S3 D3-20 / R-LEGEND-MODAL-001.7). |
 | HLR-N8-3 · LLR-N8-3.2, .3 | **absorbed** · S3: R-LEGEND-MAP.1, R-LEGEND-MAP.2, R-LEGEND-MAP.3 | Batch 2026-07-23-batch-n8. Band rows derived from S4 CTX-ENTROPY (CTX-LEGEND "map sheet"). .3: on the Memory Map the legend shows the map sheet, not the Hex block. |
 | HLR-N8-2 · LLR-N8-2.1, .2 | **absorbed** · S3: R-LEGEND-MODAL-001.4, R-LEGEND-MODAL-001.9, R-LEGEND-MODAL-001.10, R-LEGEND-GEOMETRY-001.1, R-LEGEND-GEOMETRY-001.2, R-LEGEND-GEOMETRY-001.6 | Batch 2026-07-23-batch-n8. The A2L sample lines in the card pane beside the A2L block; batch-n8's card above the key is now the geometry of the legend window. HLR-N8-2 itself is not a migrated row. |
 | HLR-N8-4 · LLR-N8-4.1, .2 | **absorbed** · S3: R-LEGEND-MODAL-001.5, R-LEGEND-MODAL-001.9, R-LEGEND-MODAL-001.10, R-LEGEND-GEOMETRY-001.1, R-LEGEND-GEOMETRY-001.2, R-LEGEND-GEOMETRY-001.6 | Batch 2026-07-23-batch-n8. The MAC sample lines (strip, columns, status glyphs) beside the MAC block; placement as for HLR-N8-2. LLR-N8-4.3 is not a migrated row. |
@@ -591,7 +589,7 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 | R-DOC-REF.6 | **retired** | Batch-101 Inc 16's removal-mark guard for the earlier deleted CDFX package; superseded when ASAM CDF 2.0/2.1 `.cdfx` calibration import (S10.13, `R-CDFX.1` … `R-CDFX.24`) and vCDM CDFX Patch JSON export (S15.10d, `R-CDFX-EXP.1` …) shipped in Dec 2026. |
 
 
-#### S0.3 · The requirements file (CTX-CANON; from batch-101 Inc 1)
+#### S0.3 · The requirements file (CTX-CANON)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -609,14 +607,14 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 
 
 
-#### S0.4 · The security policy (from batch-101 Inc 14)
+#### S0.4 · The security policy
 
 | Id | Form | Requirement |
 |---|---|---|
 | R-DOC-SECURITY.1 | U | The system shall include a `SECURITY.md` that gives a private path to report a vulnerability. |
 | R-DOC-SECURITY.2 | U | The system shall state in its `SECURITY.md` which versions receive security fixes. |
 
-#### S0.5 · The 1.0.0 release notes (from batch-101 Inc 14)
+#### S0.5 · The 1.0.0 release notes
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -635,14 +633,14 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 | R-DOC-RELNOTE.13 | U | The system shall state in the release notes of 1.0.0 that a diff or before/after report writes a control or direction-override character of a name as a visible replacement character. |
 | R-DOC-RELNOTE.14 | U | The system shall state in the release notes of 1.0.0 that an interrupted write of a diff or before/after report can leave a `.part` file that is safe to delete. |
 
-#### S0.6 · The user guide (from batch-101 Inc 14)
+#### S0.6 · The user guide
 
 | Id | Form | Requirement |
 |---|---|---|
 | R-DOC-GUIDE.1 | U | The system shall describe in its user guide no behaviour that the system does not provide. |
 | R-DOC-GUIDE.2 | U | The system shall mark each row of the user guide's findings table that 1.0.0 fixes with `fixed in 1.0.0`. |
 
-#### S0.7 · Paths and links in the repository documents (from batch-101 Inc 16)
+#### S0.7 · Paths and links in the repository documents
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -652,7 +650,7 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 | R-DOC-REF.4 | U | The system shall name the retired fast-dev-flow workflow in a tracked text file only on a line that carries a removal mark, except on an exempt line. |
 | R-DOC-REF.5 | U | The system shall present `s19tool` in its repository documents only in an s19tool shape. |
 
-#### S0.8 · The developer documents (from batch-101 Inc 16)
+#### S0.8 · The developer documents
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -678,7 +676,7 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 |---|---|---|
 | R-DOC-DEV.16 | U | The system shall carry a docstring on the `s19_app.tui` package and on the class `S19TuiApp`. |
 
-#### S0.9 · The architecture map (from batch-101 Inc 16)
+#### S0.9 · The architecture map
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -698,7 +696,7 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 | R-DOC-ARCH.9 | U | The system shall import no `s19_app.tui` module into a module of `s19_app/render`. |
 | R-DOC-ARCH.10 | U | The system shall implement the four batch-92 surfaces of CTX-IFACE (`render.hexview`, `render.format`, `utils.safe_text` and the `tui/__init__` re-export) as the Interfaces table of `docs/architecture.md` states them. |
 
-#### S0.10 · Archived and removed files (from batch-101 Inc 16)
+#### S0.10 · Archived and removed files
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -708,7 +706,7 @@ The table below replaces the earlier canon's table of batch ids. It holds no req
 
 R-DOC-ARCHIVE.2 (keep in the architecture archive each line that batch-101 Inc 16 removed from §10 and §11 of `docs/architecture.md`) is retired: batch-101 kept it local to that increment (`.dev-flow/2026-11-01-batch-101/inc-16/E1-rulings.md:99`, D-1) and verified it there (`.dev-flow/2026-11-01-batch-101/03-increments/increment-016.md:143`); the fix-round fold had copied it in from the hand-over.
 
-#### S0.11 · Test suite: timing arms, waits, margins and CI (from batch-101 Inc 2)
+#### S0.11 · Test suite: timing arms, waits, margins and CI
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -758,7 +756,7 @@ R-DOC-ARCHIVE.2 (keep in the architecture archive each line that batch-101 Inc 1
 | R-TST.81 | When | When a report golden test compares a report with its golden, the system shall put the package's version, as `s19_app.version` gives it at run time, in place of the tool-version token. |
 | R-TST.82 | If | If a report prints a tool version other than the package's version, then the system shall fail the report golden test. |
 
-#### S0.12 · Test suite: panel and append timing arms (from batch-101 Inc 3)
+#### S0.12 · Test suite: panel and append timing arms
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -767,7 +765,7 @@ R-DOC-ARCHIVE.2 (keep in the architecture archive each line that batch-101 Inc 1
 | R-TST.112 | When | When an append arm measures the variant append, the system shall stop the clock at the outcome-line stamp. |
 | R-TST.113 | U | The system shall hold 1 second as the bound of every panel-paint and variant-append interval of the panel arms and the append arms. |
 
-#### S0.13 · Test suite: waits of the Windows-only arms (from batch-101 Inc 15)
+#### S0.13 · Test suite: waits of the Windows-only arms
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -785,7 +783,7 @@ R-DOC-ARCHIVE.2 (keep in the architecture archive each line that batch-101 Inc 1
 | R-TST.163 | U | The system shall place each wait of R-TST.150 … R-TST.153, R-TST.159 … R-TST.162 and R-TST.164 (D9) as the statement that directly follows its table-D trigger. |
 | R-TST.164 | When | When the TC-B94-27 arm imports the template `base` a second time, the system shall read lane B's bindings and lane B's box only after the panel's lane names read `["base", "base_2"]` and lane B's box `#fx_in_1_0` is mounted with a non-empty screen region. |
 
-#### S0.14 · Test suite: tooling and oracle guards (from the batch-103 trace audit)
+#### S0.14 · Test suite: tooling and oracle guards
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -794,7 +792,7 @@ R-DOC-ARCHIVE.2 (keep in the architecture archive each line that batch-101 Inc 1
 | R-TST.202 | When | When the generator `tests/fixtures/synth/generate.py` writes the synthetic corpus, the system shall give the corpus the same bytes on every run, at least one file of each coverage class and the Intel HEX extents its manifest pins. |
 | R-TST.203 | If | If a report golden would keep a host path after canonicalisation, or the AT-B77-02 fixture would hold runs of equal length or a gap, then the system shall fail the guard of that oracle. |
 
-#### S0.14b · Test suite: CI shards, the compile gate and the same verdict on any machine (CTX-SUITE; batch 2026-12-12-ci-green)
+#### S0.14b · Test suite: CI shards, the compile gate and the same verdict on any machine (CTX-SUITE)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -819,7 +817,7 @@ R-DOC-ARCHIVE.2 (keep in the architecture archive each line that batch-101 Inc 1
 | R-TST.222 | U | The system shall provide a `tui-ci` workflow fan-in job displayed as `tui-ci done` on `ubuntu-latest` with empty permissions, a 5-minute job limit, unconditional execution, dependencies on `tui-ci` and `tui-ci-heavy`, and one ungated shell step with no checkout, no test runner, no error suppression, and both upstream results passed via environment variables. |
 | R-TST.223 | If | If `tui-ci` concludes other than `success`, or `tui-ci-heavy` concludes other than `success` or `skipped`, then the system shall fail the `tui-ci done` job. |
 
-#### S0.15 · The old→new id map (CTX-IDMAP; from batch 2026-11-20-cleanup I0)
+#### S0.15 · The old→new id map (CTX-IDMAP)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -1294,7 +1292,7 @@ point-table rows  The lines of the description window from the table header
                 indent.
 ```
 
-#### CTX-A2L-LIST · List of labels (S2.5; batch-103 Inc 7)
+#### CTX-A2L-LIST · List of labels (S2.5)
 
 ```text
 label-list parser  The bulk parser: new line, carriage return, comma and semicolon become
@@ -1449,7 +1447,7 @@ MAC View columns, in order: Tag, Address, InA2L, InMem, Status, SourceLine,
 coverage strip  The line above the MAC table: MAC→S19 coverage and A2L↔MAC matches.
 ```
 
-#### CTX-A2L-CACHE · The A2L parse cache (S2.10; batch 2026-11-20-p279 I3)
+#### CTX-A2L-CACHE · The A2L parse cache (S2.10)
 
 ```text
 load                 An A2L load on one of the four routes that reach the parse seam: direct A2L attach,
@@ -1968,7 +1966,7 @@ Replaces: R-TUI-039, R-TUI-070, R-TUI-071; MAC behaviour no row stated.
 
 
 
-#### S2.7 · A2L definition model (batch-103 Inc 2/3)
+#### S2.7 · A2L definition model
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -2156,7 +2154,7 @@ Replaces: R-TUI-039, R-TUI-070, R-TUI-071; MAC behaviour no row stated.
 | R-A2L-DEF.177 | When | When the system encodes a number definition with round-to-nearest enabled for a finite decoded value that differs at display precision or comes from an off-grid interpolated table entry, the system shall accept the bytes and emit a bounded sanitized rounding notice naming the stored physical value without suppressing extended-limit notices, and still refuse exact 64-bit integer precision loss and non-finite decoded values. |
 | R-A2L-DEF.178 | If | If a definition declares extended limits and receives a value outside those extended limits regardless of whether regular limits are empty, one-sided, or wider, then the system shall give the refusal `A2L-DEF-EXTENDED`. |
 
-#### S2.8 · A2L label matching (batch-103 Inc 4)
+#### S2.8 · A2L label matching
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -2205,7 +2203,7 @@ Replaces: R-TUI-039, R-TUI-070, R-TUI-071; MAC behaviour no row stated.
 | R-A2L-MATCH.43 | If | If a name holds a character above U+007F, then the system shall leave it out of the prepared name list. |
 
 
-#### S2.9 · A2L refresh (batch-103 Inc 5)
+#### S2.9 · A2L refresh
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -2281,7 +2279,7 @@ Replaces: R-TUI-039, R-TUI-070, R-TUI-071; MAC behaviour no row stated.
 | R-A2L-REFRESH.074 | If | If the size of the incoming or the installed A2L file cannot be read when the system builds the load request, then the system shall prepare that load as a large A2L load. |
 | R-A2L-REFRESH.077 | If | If the environment variable `S19_A2L_DESCRIBE` holds any value, then the system shall prepare each A2L load exactly as it does with the variable unset. |
 | R-A2L-REFRESH.078 | When | When the system populates a picker's rows, the system shall measure the cell width of each distinct format text at most once. |
-##### List of labels (CTX-A2L-LIST; batch-103 Inc 7)
+##### List of labels (CTX-A2L-LIST)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -2373,7 +2371,7 @@ Replaces: R-TUI-039, R-TUI-070, R-TUI-071; MAC behaviour no row stated.
 | R-A2L-LIST.092 | While | While the A2L Explorer body is 9 to 14 rows high and the viewer is in list mode, the system shall show at least one tag table row. |
 | R-A2L-LIST.093 | While | While the viewer is in list mode and the A2L Explorer body is less than 10 rows high, the system shall hide the summary under the table. |
 
-#### S2.10 · A2L parse cache (CTX-A2L-CACHE; batch 2026-11-20-p279 I3)
+#### S2.10 · A2L parse cache (CTX-A2L-CACHE)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -3167,7 +3165,7 @@ empty state      No file loaded - press Ctrl+L (or 'l') to load a file, or 'p' t
 | R-TUI-002.7 | If | If the system refuses to copy an S19, Intel HEX or MAC file, then the system shall show the status `Cannot load file: <reason>`. |
 | R-TUI-002.8 | If | If the system refuses to copy an A2L file, then the system shall show the status `Cannot load A2L: <reason>`. |
 
-#### (from batch-100 HLR-163) Reuse rules and the destination guard
+#### Reuse rules and the destination guard
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -3228,7 +3226,7 @@ R-TUI-012L.7 (a load requested while another runs) is retired here: S6 R-BUSY-RE
 
 R-WS-FILES.6 (list the loadable files written at the work-area root, `splits/`, `crc/`) is retired: batch-100 keeps the list to `temp/` (D5-43).
 
-#### (from batch-100 HLR-172b) Workarea Files names and picks
+#### Workarea Files names and picks
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -3351,7 +3349,7 @@ CTX-CHIPS  Open-folder chips
 | R-CHIP-001.24 | If | If the operator presses a folder entry whose chip target cannot be checked, then the system shall show `Failed to create folder: <reason>` on the status line. |
 | R-CHIP-001.25 | If | If the text of a chip toast holds a control character, then the system shall remove each control character from the toast and from its status line. |
 
-#### S5.9 · Recent sources (CTX-RECENT; from batch-100 HLR-172)
+#### S5.9 · Recent sources (CTX-RECENT)
 
 ```text
 CTX-RECENT  Recent sources
@@ -3414,7 +3412,7 @@ CTX-RECENT  Recent sources
 
 The Load dialog's Recent section, its store-problem line and a refused recent row (which keeps its entry, R-LOADDLG.81) are S7's.
 
-#### S5.10 · The load question (CTX-LOADQ; from batch-100 HLR-174, HLR-174a, HLR-174b, HLR-174c, HLR-174d)
+#### S5.10 · The load question (CTX-LOADQ)
 
 ```text
 CTX-LOADQ  The load question
@@ -3648,7 +3646,7 @@ viewer settings menu
                 <n> = 25, 50, 100, 150, 200, and <mark> "*" on the size in use.
 ```
 
-#### CTX-BUSY · Long actions, the busy line and the quit question (S6.5b, S6.8; batch-100)
+#### CTX-BUSY · Long actions, the busy line and the quit question (S6.5b, S6.8)
 
 The chapter of each action owns what the action does, its own steps and its outcome text: the loads S5, S2 (R-A2L-004.10 … .12, CTX-A2L-FILE) and S11, Save project S11, the project report S12 (R-RPT-LOG.1 … .4, CTX-RPT-RUN), the diff and before/after reports S14 (R-CMP-005.13 … .15, R-BEFORE-AFTER-REPORT-001.31, CTX-DIFFREPORT, CTX-BEFOREAFTER). The labels and steps below are the code's (`_BUSY_ACTIONS`, `app.py:366-400`), the same words those notes use. This note holds only the shared progress, refusal and quit terms.
 
@@ -3784,7 +3782,7 @@ unsaved-work line  A line of a completed Save project (S11) that names Patch Edi
 | R-TUI-DISCOVER-001.1 | When | When the operator presses `?` outside a text box and outside a window that has a help section (S7), the system shall show the key panel that lists the keys active on the focused widget. |
 | R-TUI-DISCOVER-001.2 | When | When the operator presses `?` while the key panel is shown, the system shall hide the key panel. |
 
-#### S6.3b · Focus after the load dialogs (from batch-100 HLR-166, LLR-166.1, LLR-166.2)
+#### S6.3b · Focus after the load dialogs
 
 R-SHELL-FOCUS.3 and .4 above now cover a cancelled load as well (D6-39). The Load-result panel's own focus (its problem list first) is S11's (HLR-178).
 
@@ -3829,7 +3827,7 @@ R-SHELL-FOCUS.3 and .4 above now cover a cancelled load as well (D6-39). The Loa
 | R-TUI-036.3 | When | When the terminal is resized, the system shall fit the context line to the new width. |
 | R-TUI-036.4 | U | The system shall show the context line without control characters and without markup. |
 
-#### S6.5b · The progress of a long action (from batch-100 HLR-176, HLR-176a, HLR-176b, HLR-176c, HLR-176d; CTX-BUSY)
+#### S6.5b · The progress of a long action (CTX-BUSY)
 
 The look (one row in the accent colour, the glyph, the step, the elapsed time, no cancel) is the P-D prototype verdict A of batch-100; it is written here as requirements, not prototype first (D6-32).
 
@@ -3897,11 +3895,11 @@ Shared with S2 R-TUI-019.3 (A2L and MAC page sizes) and S4 (the main hex view's 
 | R-SHELL-SETTINGS.4 | When | When the operator selects a size in the viewer settings menu, the system shall show the status `Updated <view> to <n>.` with the menu's view name. |
 | R-SHELL-SETTINGS.5 | When | When the operator presses Escape in the viewer settings menu, the system shall close the menu. |
 
-#### S6.8 · Session actions: the busy refusal and the quit question (CTX-BUSY; batch-100)
+#### S6.8 · Session actions: the busy refusal and the quit question (CTX-BUSY)
 
 What each session action does, refuses on its own and reports on failure stays in its chapter (S5, S2, S11; D6-42). This section holds what happens around it. Rows that live with their surface: the Patch Editor's refused controls and its read-only paste buffer during a project load (S10 R-PE.110, R-PE.111); Generate new report keeps the session's regions during a session action (S12 R-RPT-002.28).
 
-#### S6.8a · Keys and refusals while a session action runs (from batch-100 HLR-177, HLR-177a)
+#### S6.8a · Keys and refusals while a session action runs
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -3915,7 +3913,7 @@ What each session action does, refuses on its own and reports on failure stays i
 | R-BUSY-REFUSE.7 | While | While a session action runs, the system shall accept a request for a project report, a diff report or a before/after report. |
 | R-BUSY-REFUSE.8 | While | While no session action runs, the system shall accept every request of the refused list of CTX-BUSY. |
 
-#### S6.8b · Quit while a session action runs (from batch-100 HLR-177b, HLR-177c)
+#### S6.8b · Quit while a session action runs
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -3932,7 +3930,7 @@ What each session action does, refuses on its own and reports on failure stays i
 | R-QUIT.11 | When | When the operator answers the quit question with Quit after the session action has ended, the system shall quit. |
 | R-QUIT.12 | When | When the system quits on a confirmed quit, the system shall leave no partly written project folder in the work area. |
 
-#### S6.9 · TUI package structure: the `deps` test seam (from batch-modular R-MOD.6.1, R-MOD.6.3)
+#### S6.9 · TUI package structure: the `deps` test seam
 
 The TUI app `s19_app.tui.app` and the Direction B screens `s19_app.tui.screens_directionb` are packages. Each package has a `deps` module. A seam name of a package is a name that a module of the package reads as `deps.<name>`; the set is derived from the code by `tests/test_deps_seam_law.py`, never listed by hand.
 
@@ -3943,7 +3941,7 @@ The TUI app `s19_app.tui.app` and the Direction B screens `s19_app.tui.screens_d
 
 
 
-#### S6.10 · folio.plugins S19 / Intel HEX + A2L inspector plugin (batch 2026-12-15-folio-s19-plugin)
+#### S6.10 · folio.plugins S19 / Intel HEX + A2L inspector plugin
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -4072,7 +4070,7 @@ opener          A key, a button, a palette command, or a control of another dial
 dropdown list   The list of choices that a dropdown shows under itself while it is open.
 ```
 
-#### CTX-LOADDLG · The Load dialog (S7.2; from batch-100 HLR-172a, HLR-173 … HLR-173e)
+#### CTX-LOADDLG · The Load dialog (S7.2)
 
 ```text
 Load dialog     The one dialog that loads a project, a work-area file, a recent source
@@ -4259,7 +4257,7 @@ paste failure    The warning notice "Clipboard read failed — try Ctrl+Shift+V 
 warning          the path manually.", shown for 6 seconds.
 ```
 
-#### CTX-COPY · Copy out of a view (S7.3; batch-103 Inc 1b)
+#### CTX-COPY · Copy out of a view (S7.3)
 
 ```text
 copy key        Ctrl+C.
@@ -4404,7 +4402,7 @@ window keys and go keys, today:
 | R-DLG.14 | U | The system shall give every dialog at least one opener. |
 | R-DLG.15 | When | When the operator presses Escape while a dropdown list of a dialog is open, the system shall close only that dropdown list. |
 
-#### S7.2 · The Load dialog: opening, layout and keys (CTX-LOADDLG; from batch-100 HLR-173, HLR-173e)
+#### S7.2 · The Load dialog: opening, layout and keys (CTX-LOADDLG)
 
 Escape: R-DLG.2. Cancel: R-DLG.9. Keys behind the dialog: R-DLG.1. Button keys: R-DLG.11, R-DLG.12. Names: R-DLG.13.
 
@@ -4433,7 +4431,7 @@ Escape: R-DLG.2. Cancel: R-DLG.9. Keys behind the dialog: R-DLG.1. Button keys: 
 | R-LOADDLG.20 | If | If a paste or a typed key would put a control character into the path box, or a paste would put a lone surrogate or a bidi control into it, then the system shall leave the path box text unchanged. |
 | R-TUI-043.3 | When | When the operator presses Escape or Cancel in the Load dialog, the system shall leave the session unchanged. |
 
-#### S7.2a · Sections and rows (from batch-100 HLR-173)
+#### S7.2a · Sections and rows
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -4454,7 +4452,7 @@ Escape: R-DLG.2. Cancel: R-DLG.9. Keys behind the dialog: R-DLG.1. Button keys: 
 | R-LOADDLG.35 | U | The system shall show a recent row as `<file name> (<kind>)` of CTX-LOADDLG. |
 | R-LOADDLG.36 | U | The system shall read nothing at a recent row's path before the operator loads that row. |
 
-#### S7.2b · The preview and its marks (from batch-100 HLR-173, HLR-173a)
+#### S7.2b · The preview and its marks
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -4478,7 +4476,7 @@ Escape: R-DLG.2. Cancel: R-DLG.9. Keys behind the dialog: R-DLG.1. Button keys: 
 | R-LOADDLG.52 | When | When a recent row is highlighted, the system shall mark no line of the preview. |
 | R-LOADDLG.53 | U | The system shall show every file, variant and project name in the Load dialog's preview as a painted name. |
 
-#### S7.2c · Loading from the dialog (from batch-100 HLR-173b, HLR-173c)
+#### S7.2c · Loading from the dialog
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -4498,7 +4496,7 @@ Escape: R-DLG.2. Cancel: R-DLG.9. Keys behind the dialog: R-DLG.1. Button keys: 
 
 R-LOADDLG.66 (a project row whose name the list no longer holds: `… is not a project …`) and R-LOADDLG.67 (a project row whose folder cannot be read: `… could not be read …`) are retired: S11 R-TUI-013.18 and R-TUI-013.17 state the same status lines for every project load and now cite their tests (D7-34).
 
-#### S7.2d · An empty or refused load request (from batch-100 HLR-173d)
+#### S7.2d · An empty or refused load request
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -4516,7 +4514,7 @@ R-LOADDLG.66 (a project row whose name the list no longer holds: `… is not a p
 | R-LOADDLG.80 | If | If the system refuses a load request, then the system shall show no status line. |
 | R-LOADDLG.81 | If | If the system refuses a recent row, then the system shall keep the row's entry in the recent sources. |
 
-#### S7.2e · A typed path (from batch-100 HLR-172a)
+#### S7.2e · A typed path
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -4593,7 +4591,7 @@ R-LOADDLG.66 (a project row whose name the list no longer holds: `… is not a p
 | R-TUI-043.10.1 | When | When the operator presses Ctrl+V in a text box, the system shall end the paste within the typed-key time plus 100 ms. |
 | R-TUI-043.10.2 | If | If another program holds the OS clipboard when the operator presses Ctrl+V, then the system shall end the paste within 2.5 seconds. |
 
-##### Copy out of a view (CTX-COPY; batch-103 Inc 1b)
+##### Copy out of a view (CTX-COPY)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -4680,7 +4678,7 @@ R-WHELP.3 (a help chip on the MAC View, the Issues Report and the A2B Diff) is r
 
 
 
-#### S7.6 · Cross-platform Linux & Windows clipboard parity (batch-2026-12-07-compare-cdfx-reports)
+#### S7.6 · Cross-platform Linux & Windows clipboard parity
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -5413,7 +5411,7 @@ With no file loaded the screen shows the empty state (S5 R-TUI-029.4).
 
 
 
-#### S9.5 · Shared Check/Patch parameter picker (batch-103 Inc 6)
+#### S9.5 · Shared Check/Patch parameter picker
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -5441,7 +5439,7 @@ With no file loaded the screen shows the empty state (S5 R-TUI-029.4).
 | R-PICKER-CORRECT.020 | When | When the Patch Editor uses its pick controls, the system shall keep its filter row, Use parameter row and use-status line contained at supported widths. |
 | R-PICKER-CORRECT.021 | If | If any included Check parameter has no declared length, then the system shall refuse Validate and Write with `Check Editor: parameter has no length — validate/write refused.` before posting an action or reading image bytes. |
 
-#### S9.6 · Parameter bulk add (from batch-102 Inc 4; the Patch half is S9.5)
+#### S9.6 · Parameter bulk add (the Patch half is S9.5)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -5459,7 +5457,7 @@ With no file loaded the screen shows the empty state (S5 R-TUI-029.4).
 | R-B102-BULK-007.1 | When | When the operator closes the bulk-add modal after a successful include, the system shall update the Check Editor preview and picked count. |
 | R-B102-BULK-007.2 | If | If the parameter ledger page content is unchanged when the operator closes the bulk-add modal, then the system shall keep the parameter ledger page without a rebuild. |
 
-#### S9.7 · Paged parameter picker (from batch-102 Inc 3 and Inc 5; refined by S9.5)
+#### S9.7 · Paged parameter picker (refined by S9.5)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -5610,7 +5608,7 @@ popup lines     7 on an 80 × 24 screen, 13 on a 120 × 30 screen: the line floo
                 change-set JSON popup's text box.
 ```
 
-#### CTX-PE-DEF · Edit by definition (S10.10; batch-103 Inc 8/8b)
+#### CTX-PE-DEF · Edit by definition (S10.10)
 
 ```text
 filter row       One terminal row above the sheet: the shared picker's filter input, its status
@@ -5824,7 +5822,7 @@ sheet styles     The style of each element the sheet paints; the table under thi
 | card ground | inside the card frame | ground DEPTH_BORDER #1b233a (the expanded ground; operator verdict V8b-14, 2026-11-19) | the frame |
 | verdict hue | inside `#patch_editor_panel`: GREEN = `✓` passed or `●` staged; YELLOW = `▲` notice or partial; RED = `✗` failed or refused | GREEN #54efae, YELLOW #f6ff8f, RED #fd8383, only on a line that carries the glyph | `✓` / `●` / `▲` / `✗` |
 
-#### CTX-PE-BENCH · CURVE / MAP / VAL_BLK benches (S10.11; batch-103 Inc 8b/9/9b)
+#### CTX-PE-BENCH · CURVE / MAP / VAL_BLK benches (S10.11)
 
 ```text
 bench kind      Definition-model kind "curve", "map" or "array" (a VAL_BLK, or a MEASUREMENT
@@ -6213,7 +6211,7 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 
 
 
-#### S10.10 · Edit by definition (CTX-PE-DEF; batch-103 Inc 8/8b)
+#### S10.10 · Edit by definition (CTX-PE-DEF)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -6332,7 +6330,7 @@ The check run and its display are S9 (S9.1, S9.2); running a scope is S11.
 
 R-PE-DEF.92 (a horizontal scrollbar while the grid is wider than the view width) and R-PE-DEF.94 (Home and End scroll the grid to its first or last view position) are retired: superseded by R-PE-V2.9 and R-PE-DEF.93, the grid being no wider than the view at a view width of 48 or more; below 48 is deferred to the backlog (batch 2026-12-12-ci-green inc-2).
 
-#### S10.11 · CURVE / MAP / VAL_BLK benches (CTX-PE-BENCH; batch-103 Inc 8b/9/9b)
+#### S10.11 · CURVE / MAP / VAL_BLK benches (CTX-PE-BENCH)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -6448,7 +6446,7 @@ R-PE-DEF.92 (a horizontal scrollbar while the grid is wider than the view width)
 | R-PE-BENCH.113 | When | When a decode, preview or record-stage job of the selected bench row ends, the system shall repaint the staging sheet before the next job starts. |
 | R-PE-BENCH.114 | While | While the selected bench row has no bench edit and a byte of its span differs between the staged overlay and the image, the system shall show the pane verdict `● staged in patch script`. |
 
-#### S10.12 · Apply visibly and export (CTX-SAVEBACK; batch-103 Inc 10)
+#### S10.12 · Apply visibly and export (CTX-SAVEBACK)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -6470,7 +6468,7 @@ R-PE-DEF.92 (a horizontal scrollbar while the grid is wider than the view width)
 | R-PE-EXPORT.16 | When | When the system writes a save-back as Intel HEX, the system shall write only records of types 00, 01 and 04. |
 | R-PE-EXPORT.17 | When | When the operator adds, edits or removes an entry, the system shall hide the save-back prompt. |
 
-#### S10.13 · CDFX calibration import & C2 workbench (batch-2026-12-07-compare-cdfx-reports)
+#### S10.13 · CDFX calibration import & C2 workbench
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -6503,7 +6501,7 @@ R-PE-DEF.92 (a horizontal scrollbar while the grid is wider than the view width)
 | R-CDFX.27 | If | If a CDFX curve or map supplies an axis with a point count that differs from the A2L axis point count, then the system shall block the item with zero encoded bytes and report both the CDFX and A2L point counts without truncating or misreading the axis. |
 | R-CDFX.28 | When | When a reconciled CDFX item emits rounding notices alongside declared-limit warnings or supplies inline axis points for a common or non-stored A2L axis, the system shall keep every rounding notice deduplicated alongside the limit warnings, append a bounded sanitized warning naming the ignored axis points, and leave reference-only common axes without inline points unwarned. |
 
-#### S10.14 · List-aware record filtering across Patch/Check & Compare/CDFX (batch-2026-12-07-compare-cdfx-reports)
+#### S10.14 · List-aware record filtering across Patch/Check & Compare/CDFX
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -6517,7 +6515,7 @@ R-PE-DEF.92 (a horizontal scrollbar while the grid is wider than the view width)
 | R-LIST-FLT.8 | When | When the operator opens `Add list` (`BulkParameterAddScreen`) from the Patch Editor and activates `Filter sheet` (`#bulk_param_filter_button`) with at least one matching A2L parameter, the system shall populate `#patch_param_filter` with the matched names, update the `StagingSheet`, leave `picked_params` and the patch document unchanged, and dismiss the modal. |
 | R-LIST-FLT.9 | If | If the operator activates `Filter sheet` in the Patch Editor `Add list` modal with zero matching A2L parameters, then the system shall keep the modal open, paint a markup-safe literal summary naming the first missing token (or `No listed parameters found.`), and leave `#patch_param_filter` and the `StagingSheet` unchanged. |
 
-#### S10.15 · Unified Calm Dark Reports, Parity & ASD-STE100 Copy (batch-2026-12-15-reports-calm-dark-parity)
+#### S10.15 · Unified Calm Dark Reports, Parity & ASD-STE100 Copy
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7019,7 +7017,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-TUI-012.35 | If | If a save names a parent folder that does not exist, then the system shall show the status `Parent folder not found or not a directory.` |
 | R-TUI-012.36 | When | When a save names the work area under another spelling as its parent folder, the system shall save into the work area. |
 
-#### Save dialog (from batch-100 HLR-175, HLR-175a … HLR-175f)
+#### Save dialog
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7084,7 +7082,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-PROJ-IMAGE.13 | When | When the system has saved a patched image, the system shall record in derived_from the source file as the base of the saved variant. |
 | R-PROJ-IMAGE.14 | If | If the system saves a copy of the source, then the system shall record no derived_from for it. |
 
-#### Merge (from batch-100 HLR-164)
+#### Merge
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7110,7 +7108,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-PROJ-GATHER.12 | When | When the system gathers composition documents, the system shall check each distinct composition document name against the project folder once. |
 | R-PROJ-GATHER.13 | If | If the project folder holds a link loop at a composition document's name, then the system shall look that name up in the common patches library by its last part. |
 
-#### The Patch Editor document (from batch-100 HLR-170, HLR-167)
+#### The Patch Editor document
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7160,7 +7158,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-PROJ-ROLLBACK.17 | If | If a save fails, then the system shall keep the session image as it was before the save. |
 | R-PROJ-ROLLBACK.18 | If | If an error other than an operating-system error stops the save, then the system shall show the status `Project NOT saved: could not save — an unexpected error stopped the save. check the folder.` |
 
-#### S11.6 · Load project (from S0 HLR-162; batch-100 HLR-165, HLR-171b)
+#### S11.6 · Load project (from S0 HLR-162)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7184,7 +7182,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-PROJ-RESET.3 | If | If a project load is refused, then the system shall keep the session state. |
 | R-PROJ-RESET.4 | When | When the operator loads a file outside a project load, the system shall keep the session state that S5 does not replace. |
 
-#### A2L-only projects (from batch-100 HLR-171a)
+#### A2L-only projects
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7230,7 +7228,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-PROJ-002.13 | If | If the open project's folder cannot be read or no longer exists when the system adds an A2L file to it, then the system shall show the status `A2L sync NOT done: project '<painted project name>' could not be read — check that the folder can be opened, then load again.` |
 | R-PROJ-002.14 | If | If the open project's folder no longer exists when the system adds an S19, Intel HEX, MAC or A2L file to it, then the system shall create no folder at that folder's path. |
 
-#### Writes into the open project (from batch-100 HLR-168)
+#### Writes into the open project
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7266,7 +7264,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-VAR-002.18 | U | The system shall ignore manifest keys that CTX-MANIFEST does not list. |
 | R-VAR-002.19 | When | When the system reads the manifest, the system shall read the gathered entries as it reads batch entries. |
 
-#### New keys and caps (from batch-100 HLR-168, HLR-169, HLR-170)
+#### New keys and caps
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7329,7 +7327,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-MAN-VERIFY-001.8 | U | The system shall show finding messages in manifest notices as plain text, never as markup. |
 | R-MANIFEST-VERIFY.1 | When | When a rewrite of project.json outside Save project reads back equal to what the system wrote, the system shall show the status `project.json updated + verified`. |
 
-#### Keeping a project.json this version cannot rewrite (from batch-100 HLR-169)
+#### Keeping a project.json this version cannot rewrite
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7406,7 +7404,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-VAR-002.42 | When | When an Execute scope run ends, the system shall keep its results, with the project folder, as the kept execution of S12 CTX-RPT-RUN. |
 | R-PROJ-EXEC.1 | When | When an Execute scope run has saved a patched variant into the project, the system shall rewrite project.json with the carried records. |
 
-#### S11.14 · Save as (from batch-100 HLR-171; CTX-SAVE)
+#### S11.14 · Save as (CTX-SAVE)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7425,7 +7423,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-SAVEAS.13 | If | If a save-as copy fails after the project folder exists, then the system shall refuse the save with the status `Project NOT saved: could not save — <painted path> could not be copied — check the folder.` |
 | R-SAVEAS.14 | If | If a top-level file of a save as lands at another name than its plan row because the new project already holds the same bytes, then the system shall refuse the save with the status `Project NOT saved: the plan named <name> (<action word>) but the file landed at <name> (<action word>) — <landed name> already holds the same bytes as <name> — remove the duplicate copy from the open project folder '<painted folder name>', then save again.` |
 
-#### S11.15 · Load result: problems (from batch-100 HLR-169; CTX-LOADRES)
+#### S11.15 · Load result: problems (CTX-LOADRES)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -7448,7 +7446,7 @@ patched name     <variant id>-patched.s19 (S19 variant) · <variant id>-patched.
 | R-PROJCHK.17 | U | The system shall write the issue codes and exception class names of a project load to the log only. |
 | R-PROJCHK.18 | U | The system shall give each problem the next step of CTX-LOADRES. |
 
-#### S11.16 · Load result: status and panel (from batch-100 HLR-178; CTX-LOADRES)
+#### S11.16 · Load result: status and panel (CTX-LOADRES)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -8055,7 +8053,7 @@ The key that opens the dialog (`t`, every window) is S6's; Escape, focus, and th
 
 
 
-#### S12.15 · Unified Reports Hub (batch-2026-12-07-compare-cdfx-reports)
+#### S12.15 · Unified Reports Hub
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -8966,7 +8964,7 @@ R-TUI-049.2 (S10) gives the Patch Editor's Write before/after report control the
 
 
 
-#### S14.6 · MAC & A2L Compare and detailed diff reports (batch-2026-12-07-compare-cdfx-reports)
+#### S14.6 · MAC & A2L Compare and detailed diff reports
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9309,7 +9307,7 @@ flow-A2B report  <ts>-flow-a2b.md: a diff report (S14 CTX-DIFFREPORT), Markdown 
 | R-FLOW-RPT.12 | U | The system shall write the flow report and the chain-set report as S12 R-TUI-097.1 states: UTF-8 with LF line ends on every host. |
 | R-FLOW-RPT.15 | When | When the system composes the flow report of the same run state twice at the same instant, the system shall produce the same report text both times. |
 
-#### S15.10b · Auto-wired F2 report blocks and structured operation reporting (CTX-FLOWREPORT; batch 2026-12-08-flow-report-block)
+#### S15.10b · Auto-wired F2 report blocks and structured operation reporting (CTX-FLOWREPORT)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9342,7 +9340,7 @@ flow-A2B report  <ts>-flow-a2b.md: a diff report (S14 CTX-DIFFREPORT), Markdown 
 | R-FLOW-RPTB.27 | When | When the operator presses `Run` in Flow Execution across Check-Only and mixed lanes in sequential or parallel mode, the system shall run with `auto_report` enabled and `included_chains` from the lane toggles while serializing report filename allocation so every lane receives collision-free per-lane reports and the chain-set report includes only enabled lanes. |
 | R-FLOW-RPTB.28 | If | If a lane name, check document reference, check symbol, or REPORT block title holds Rich markup tags or ASCII/C1 control bytes, then the system shall scrub or escape the text literally across Flow Execution and the chain-set report without injecting style spans or overflowing `#fx_panel` at `118x54`. |
 
-#### S15.10c · Patch Editor V2 Split Calibration Workbench & Navigation N1 Top Menubar (batch 2026-12-08-patch-v2-and-nav-n1)
+#### S15.10c · Patch Editor V2 Split Calibration Workbench & Navigation N1 Top Menubar
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9412,7 +9410,7 @@ flow-A2B report  <ts>-flow-a2b.md: a diff report (S14 CTX-DIFFREPORT), Markdown 
 
 R-NAV-N1.7 is split into R-NAV-N1.7.1 … R-NAV-N1.7.4; its dropdown clause is R-NAV-N1.4, and its unchanged-ids clause R-NAV-N1.1, R-NAV-N1.12, R-FULL-CMP.18 and R-U1.23 (batch 2026-12-12-ci-green inc-3).
 
-#### S15.10d · vCDM CDFX Calibration-Consistent Patch JSON Export & Funnel A2L Guard (batch 2026-12-09-cdfx-patch-json-export)
+#### S15.10d · vCDM CDFX Calibration-Consistent Patch JSON Export & Funnel A2L Guard
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9435,7 +9433,7 @@ R-NAV-N1.7 is split into R-NAV-N1.7.1 … R-NAV-N1.7.4; its dropdown clause is R
 | R-CDFX-EXP.17 | U | The system shall route every CDFX-derived or filename-derived string rendered in `CdfxExportPatchScreen` (table cells, companion Funnel preview, JSON preview, status diagnostics, border titles/subtitles) through `safe_text` / `rich.text.Text` with `markup=False` on every `Static` widget so hostile Rich markup (`[bold red]`, `[@click=...]`) and C0/C1 control characters render literally without markup injection. |
 | R-CDFX-EXP.18 | U | The system shall keep `s19_app/tui/screens_directionb/cdfx_export_modal.py` and `s19_app/tui/screens_directionb/cdfx_import.py` free of imports from `s19_app.tui.services`, `s19_app.tui.a2l`, or `s19_app.tui.changes` (`C-7`), keep `cdfx_export_modal.py` free of raw `#RRGGBB` literals, pass `test_tc079_5c_hue_census_is_complete` on `s19_app/tui/styles.tcss`, and pass `tui_lint.py --strict` with zero errors and zero warnings across all four Inc 3 source files. |
 
-#### S15.10e · Full Calibration Set Compare (`S19/HEX + A2L [+ MAC]`), Option H2 Release Dossier & Navigation Reconciliation (batch 2026-12-09-full-cal-compare)
+#### S15.10e · Full Calibration Set Compare (`S19/HEX + A2L [+ MAC]`), Option H2 Release Dossier & Navigation Reconciliation
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9464,7 +9462,7 @@ R-NAV-N1.7 is split into R-NAV-N1.7.1 … R-NAV-N1.7.4; its dropdown clause is R
 | R-FULL-CMP.23 | When | When `ReportsMixin._build_report_session_snapshot` builds the live session snapshot, the system shall populate `ReportSessionSnapshot.full_cal_compare_result` from `getattr(self, "_full_cal_compare_last_result", None)` so completing a Full Calibration Set Compare in `S19TuiApp` automatically marks `"full_cal_compare"` as `available=True` (`READY`) in Reports Hub and enables batch MD and Option `H2` HTML dossier generation. |
 | R-FULL-CMP.24 | When | When a CDFX Patch JSON export succeeds or `#cdfx_import_panel` opens or closes, the system shall reveal hidden-by-default `#cdfx_handoff_open_patch` (`Open Patch →`) and `#cdfx_handoff_copy_funnel` (`Copy Funnel → Flow`) chips via `CdfxImportPanel.set_exported_patch(written_path, funnel_snippet)`, route `Open Patch →` to close CDFX Import and load the exported JSON via `_patch_editor_load`, route `Copy Funnel → Flow` to copy the Funnel snippet and activate Flow Builder (`"flow"`), and call `_sync_top_menu()` inside `_set_patch_cdfx_mode` so `#n1_crumb` stays synchronized. |
 
-#### S15.10f · U1 Shell Chrome, Focus Architecture, Unified Palette & Mode-Aware KeyBar (batch 2026-12-09-u1-shell-focus-nav)
+#### S15.10f · U1 Shell Chrome, Focus Architecture, Unified Palette & Mode-Aware KeyBar
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9499,7 +9497,7 @@ R-NAV-N1.7 is split into R-NAV-N1.7.1 … R-NAV-N1.7.4; its dropdown clause is R
 | R-U1.25 | While | While the Patch Editor, Check Editor, Flow Builder or Flow Execution panel has focus, the system shall paint its focus column in the accent colour `#91abec`. |
 | R-U1.26 | While | While the Patch Editor, Check Editor, Flow Builder or Flow Execution panel does not have focus, the system shall paint its focus column in the rule colour `#1b233a`. |
 
-#### S15.10g · Hygiene & Pre-Existing Debt Cleanup (batch 2026-12-10-hygiene-debt-cleanup)
+#### S15.10g · Hygiene & Pre-Existing Debt Cleanup
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9514,7 +9512,7 @@ R-NAV-N1.7 is split into R-NAV-N1.7.1 … R-NAV-N1.7.4; its dropdown clause is R
 | R-HYG.9 | U | The system shall hold no home path and no pytest temp folder of an operator account in any tracked text file of the records folder. |
 | R-HYG.10 | U | The system shall hold no operator name in any tracked text file of the records folder. |
 
-#### S15.10h · U2 Layout Clipping, Linux Ergonomics, Patch/Table Polish & Repo-Wide Static Gates (batch 2026-12-10-u2-layout-linux-ergonomics)
+#### S15.10h · U2 Layout Clipping, Linux Ergonomics, Patch/Table Polish & Repo-Wide Static Gates
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9552,7 +9550,7 @@ R-NAV-N1.7 is split into R-NAV-N1.7.1 … R-NAV-N1.7.4; its dropdown clause is R
 | R-U2.32 | While | While `s19_app/tui/services/flow_report_service.py` defines `_STATUS_GLYPH` for Flow Markdown/HTML/fused report ledgers (shared by object identity with `flow_fused_report_service.py:50`), the system shall map `BLOCK_STATUS_ERROR` to 1-cell `"✗"` (`U+2717`) at line `145` (matching `flow_screens.py:402-405`), keeping all five `BLOCK_STATUS_*` keys intact, leaving `0` `U+2716` occurrences in `s19_app/tui/services/flow_report_service.py`, and passing `tui_lint.py --strict` with `0E/0W`. |
 | R-U2.33 | U | The system shall unconditionally preserve pure CRLF on `legend.py`, `rail.py`, and `segment_split_view.py`, pure LF (`b"\n" in raw and b"\r" not in raw`) on `flow_report_service.py`, constrain U2 Inc 6 source changes to `4/4` files with `0` new `S19TuiApp` `self.*` attributes, keep `tests/test_id_registry.py` (`EXPECTED_SCANNED_TEST_FILES = 419`) passing, and pass `tui_lint.py --strict s19_app/tui` with `0` errors and `0` warnings (`json.loads(stdout) == {"errors": 0, "warnings": 0, "findings": []}`) across the entire `s19_app/tui` package when `tui_lint.py` is installed. |
 
-#### S15.10i · Batch C N1/U1 Focus, Flow CSS Isolation & Test Debt Cleanup (batch 2026-12-11-batch-c-n1-u1-focus-debt)
+#### S15.10i · N1/U1 Focus, Flow CSS Isolation & Test Debt Cleanup
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9567,7 +9565,7 @@ R-NAV-N1.7 is split into R-NAV-N1.7.1 … R-NAV-N1.7.4; its dropdown clause is R
 | R-BC.8 | While | While Flow F2 exposes 8 block kinds (`#flow_palette` including `REPORT`) and Variant B retires hidden `.db-screen-header` buttons and enlarges vertical viewport height, the system shall verify in Flow Builder and Flow Execution acceptance tests (`test_tc_b97_51_keyboard_order_keys_and_chip_states`, `test_at_b97_07_each_kind_its_inputs_and_an_ext_step_card`, `test_tc_b97_23_waiting_card_past_the_viewport_is_brought_into_view`) all `8` palette buttons (`16` key activations), full visible Tab-chain completeness (`missing == []`), explicit `BLOCK_EXTERNAL_STEP` selection, and vertical scroll-into-view on a 6-lane `DEEP` flow set starting past the bottom viewport edge. |
 | R-BC.9 | U | The system shall pre-bind the line-ending label outside the f-string in `tools/mutation_harness.py` so `tools/mutation_harness.py` and all modified Inc 2 test files parse cleanly under `ast.parse(..., feature_version=(3, 11))` with `0` PEP 701 f-string syntax hazards. |
 
-#### S15.10j · Batch D Tier 1 Hardening & CI Portability (batch 2026-12-11-batch-d-tier1-hardening)
+#### S15.10j · Tier 1 Hardening & CI Portability
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9592,7 +9590,7 @@ R-NAV-N1.7 is split into R-NAV-N1.7.1 … R-NAV-N1.7.4; its dropdown clause is R
 | R-BD.11 | U | The system shall declare a top-level `concurrency` block keyed on `${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: true` after `permissions:` and before `jobs:` in both `.github/workflows/tui-ci.yml` and `.github/workflows/clipboard-windows.yml`. |
 | R-BD.12 | U | The system shall keep all 9 Inc 3 test files free of Python 3.11 AST, PEP 701, and `yaml`-import hazards, maintain single consistent EOLs across all 9 test files and both workflow YAML files, preserve `s19_app/tui/styles.tcss` lines `1..5510` from `main @ 81eb6c201` with zero raw 6-hex or `light` tokens in appended lines, maintain `tests/test_id_registry.py` (`EXPECTED_SCANNED_TEST_FILES = 423`), and pass `tui_lint.py --strict s19_app/tui` with `0` errors and `0` warnings locally. |
 
-#### S15.10k · Batch E Field Usability & Multi-Base Reporting Fixes (batch 2026-12-11-batch-e-field-usability-fixes)
+#### S15.10k · Field Usability & Multi-Base Reporting Fixes
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -9993,7 +9991,7 @@ dwell           0.5 s: how long the attention lane must have waited before c con
 
 
 
-#### S16.11 · Edit and remove a block (CTX-BUILDER clip row; from batch-102 Inc 6)
+#### S16.11 · Edit and remove a block (CTX-BUILDER clip row)
 
 | Id | Form | Requirement |
 |---|---|---|
@@ -10005,7 +10003,7 @@ dwell           0.5 s: how long the attention lane must have waited before c con
 | R-B102-FB-005.2 | If | If the block number is empty, non-numeric or outside `1..N` when the operator activates edit or remove, then the system shall not open a modal or remove anything. |
 | R-B102-FB.6 | U | The system shall render file-derived refs and instructions on the block edit and remove surfaces as literal text with zero markup spans. |
 
-#### S16.12 · File refs: resolution source and Browse (from batch-102 Inc 7)
+#### S16.12 · File refs: resolution source and Browse
 
 | Id | Form | Requirement |
 |---|---|---|
