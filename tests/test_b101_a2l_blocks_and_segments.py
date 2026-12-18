@@ -383,10 +383,10 @@ NO_BASE_RECORDS = [
     ("S8", '"" DATA FLASH INTERN 0x1000 0x0', "zero_size"),
     ("S6", '"1" "0x10" DATA FLASH INTERN', "quoted_words"),
     ("S9", '"" DATA FLASH INTERN 0x1_000 0x10', "underscore"),
-    ("S10", '"" DATA FLASH INTERN 0x123456789 0x10', "nine_hex_digits"),
-    # E5 C-6: nine hex digits whose value is small, so the 2^32 bound cannot mask a
-    # reader that drops the 8-digit limit (S10's value already exceeds the bound).
-    ("S10b", '"" DATA FLASH INTERN 0x000001000 0x10', "nine_hex_digits_small"),
+    ("S10", '"" DATA FLASH INTERN 0x1234567890ABCDEF0 0x10', "seventeen_hex_digits"),
+    # E5 C-6 / R-A2L-036.13 (64-bit): 17 hex digits whose value is small, so the 2^64 bound cannot mask a
+    # reader that drops the 16-digit limit (S10's value already exceeds the bound).
+    ("S10b", '"" DATA FLASH INTERN 0x00000000000001000 0x10', "seventeen_hex_digits_small"),
     ("S11", '"" DATA FLASH INTERN ٣ 0x10', "non_ascii_digit"),
 ]
 
@@ -471,13 +471,13 @@ def test_r_a2l_036_12_no_base_no_types(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "line, expected",
     [
-        ('/begin MEMORY_SEGMENT S12 "" DATA FLASH INTERN 0xFFFFF000 0x2000', (None, None)),
-        ('/begin MEMORY_SEGMENT S13 "" DATA FLASH INTERN 0xFFFFF000 0x1000', (0xFFFFF000, 0x1000)),
+        ('/begin MEMORY_SEGMENT S12 "" DATA FLASH INTERN 0xFFFFFFFFFFFFF000 0x2000', (None, None)),
+        ('/begin MEMORY_SEGMENT S13 "" DATA FLASH INTERN 0xFFFFFFFFFFFFF000 0x1000', (0xFFFFFFFFFFFFF000, 0x1000)),
     ],
     ids=["over", "at"],
 )
 def test_r_a2l_036_13_end_above_4_gib(tmp_path: Path, line: str, expected) -> None:
-    """Why: a segment ending above 2**32 is rejected; ending exactly at 2**32 is kept."""
+    """Why: a segment ending above 2**64 is rejected; ending exactly at 2**64 is kept (R-A2L-036.13 revised)."""
     seg = _one_segment(tmp_path, line)
     assert (seg["base"], seg["size"]) == expected
 

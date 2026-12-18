@@ -1,0 +1,456 @@
+s19_app.__file__ = /tmp/s19-app-inc1-base-w7S0JZ/s19_app/__init__.py
+FF...FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF  [100%]
+=================================== FAILURES ===================================
+______________________ test_r_vh_001_signed_hex_rejected _______________________
+tests/test_vh_inc1_s19_hex_cli.py:149: in test_r_vh_001_signed_hex_rejected
+    with pytest.raises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ValueError
+_____________ test_r_vh_001_non_ascii_hex_and_whitespace_rejected ______________
+tests/test_vh_inc1_s19_hex_cli.py:180: in test_r_vh_001_non_ascii_hex_and_whitespace_rejected
+    with pytest.raises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ValueError
+_____________________ test_r_vh_001_s5_s6_payload_rejected _____________________
+tests/test_vh_inc1_s19_hex_cli.py:227: in test_r_vh_001_s5_s6_payload_rejected
+    with pytest.raises(ValueError, match="Illegal data payload"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ValueError
+___________________ test_r_vh_001_s7_s8_s9_payload_rejected ____________________
+tests/test_vh_inc1_s19_hex_cli.py:252: in test_r_vh_001_s7_s8_s9_payload_rejected
+    with pytest.raises(ValueError, match="Illegal data payload"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ValueError
+_______________ test_r_vh_001_s1_s2_s3_address_overflow_rejected _______________
+tests/test_vh_inc1_s19_hex_cli.py:282: in test_r_vh_001_s1_s2_s3_address_overflow_rejected
+    with pytest.raises(ValueError, match="Address overflow"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ValueError
+________ test_r_vh_001_hostile_ansi_bidi_oversized_sanitized_and_capped ________
+tests/test_vh_inc1_s19_hex_cli.py:298: in test_r_vh_001_hostile_ansi_bidi_oversized_sanitized_and_capped
+    from s19_app.core import sanitize_diagnostic_text
+E   ImportError: cannot import name 'sanitize_diagnostic_text' from 's19_app.core' (/tmp/s19-app-inc1-base-w7S0JZ/s19_app/core.py)
+_________________ test_r_vh_001_clean_valid_s1_s2_s3_accepted __________________
+tests/test_vh_inc1_s19_hex_cli.py:347: in test_r_vh_001_clean_valid_s1_s2_s3_accepted
+    rec = SRecord(t8_line, line_number=2)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: SRecord.__init__() got an unexpected keyword argument 'line_number'
+_______________________ test_r_vh_002_utf8_bom_stripped ________________________
+tests/test_vh_inc1_s19_hex_cli.py:381: in test_r_vh_002_utf8_bom_stripped
+    assert s19.load_errors == []
+E   AssertionError: assert [{'line_numbe...510001122B7'}] == []
+E     
+E     Left contains one more item: {'line_number': 1, 'line': '\ufeffS10510001122B7', 'segment': 'SRecord constructor', 'error': 'Invalid S-record format: \ufeffS10510001122B7'}
+E     Use -v to get more diff
+_____________________ test_r_vh_002_cr_lf_crlf_equivalence _____________________
+tests/test_vh_inc1_s19_hex_cli.py:399: in test_r_vh_002_cr_lf_crlf_equivalence
+    maps.append(s19.get_validated_memory_map())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_validated_memory_map'
+______________ test_r_vh_002_non_utf8_before_terminator_recorded _______________
+tests/test_vh_inc1_s19_hex_cli.py:413: in test_r_vh_002_non_utf8_before_terminator_recorded
+    s19 = S19File(path)
+          ^^^^^^^^^^^^^
+s19_app/core.py:278: in __init__
+    self._load()
+s19_app/core.py:316: in _load
+    for line_number, line in enumerate(io.StringIO(f.read()), 1):
+                                                   ^^^^^^^^
+<frozen codecs>:322: in decode
+    ???
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+------------------------------ Captured log call -------------------------------
+ERROR    s19_app.core:core.py:367 Unexpected error while loading file: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+Traceback (most recent call last):
+  File "/tmp/s19-app-inc1-base-w7S0JZ/s19_app/core.py", line 316, in _load
+    for line_number, line in enumerate(io.StringIO(f.read()), 1):
+                                                   ^^^^^^^^
+  File "<frozen codecs>", line 322, in decode
+UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+__________ test_r_vh_002_bad_checksum_excluded_from_validated_memory ___________
+tests/test_vh_inc1_s19_hex_cli.py:433: in test_r_vh_002_bad_checksum_excluded_from_validated_memory
+    assert s19.get_validated_memory_map() == {0x1000: 0xAA}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_validated_memory_map'
+____________ test_r_vh_002_bad_checksum_never_overwrites_valid_byte ____________
+tests/test_vh_inc1_s19_hex_cli.py:449: in test_r_vh_002_bad_checksum_never_overwrites_valid_byte
+    assert s19_a.get_memory_map()[0x1000] == 0xAA
+E   assert 255 == 170
+___________ test_r_vh_002_bad_checksum_terminator_and_count_ignored ____________
+tests/test_vh_inc1_s19_hex_cli.py:473: in test_r_vh_002_bad_checksum_terminator_and_count_ignored
+    assert s19_t.get_validated_memory_map() == {0x1000: 0x11, 0x1001: 0x22}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_validated_memory_map'
+_______________ test_r_vh_002_last_writer_wins_and_safe_mutation _______________
+tests/test_vh_inc1_s19_hex_cli.py:505: in test_r_vh_002_last_writer_wins_and_safe_mutation
+    assert rec is s19_lww.records[1]
+E   assert <s19_app.core.SRecord object at 0x751b90d54380> is <s19_app.core.SRecord object at 0x751b90d54590>
+_________________ test_r_vh_003_empty_and_bom_only_file_error __________________
+tests/test_vh_inc1_s19_hex_cli.py:567: in test_r_vh_003_empty_and_bom_only_file_error
+    assert "S19-EMPTY" in codes
+E   AssertionError: assert 'S19-EMPTY' in {'S19-NO-TERMINATOR'}
+____________________ test_r_vh_003_missing_terminator_error ____________________
+tests/test_vh_inc1_s19_hex_cli.py:583: in test_r_vh_003_missing_terminator_error
+    assert any(e.get("policy_code") == "S19_NO_TERMINATOR" and e.get("severity") == "error" for e in s19.load_errors)
+E   assert False
+E    +  where False = any(<generator object test_r_vh_003_missing_terminator_error.<locals>.<genexpr> at 0x751b910fa190>)
+_________________ test_r_vh_003_s5_and_s6_count_mismatch_error _________________
+tests/test_vh_inc1_s19_hex_cli.py:597: in test_r_vh_003_s5_and_s6_count_mismatch_error
+    assert s19_s5_bad.validate_all() is False
+E   assert True is False
+E    +  where True = validate_all()
+E    +    where validate_all = <s19_app.core.S19File object at 0x751b90d55e20>.validate_all
+________________ test_r_vh_003_s5_above_65535_info_unverifiable ________________
+tests/test_vh_inc1_s19_hex_cli.py:631: in test_r_vh_003_s5_above_65535_info_unverifiable
+    infos = s19.get_info_notices()
+            ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_info_notices'
+___________________ test_r_vh_003_multiple_s5_or_s6_warning ____________________
+tests/test_vh_inc1_s19_hex_cli.py:655: in test_r_vh_003_multiple_s5_or_s6_warning
+    for w in s19_s5.get_warnings()
+             ^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_warnings'
+___________ test_r_vh_003_trailing_records_error_vs_padding_warning ____________
+tests/test_vh_inc1_s19_hex_cli.py:692: in test_r_vh_003_trailing_records_error_vs_padding_warning
+    assert after[0]["severity"] == "error"
+           ^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'severity'
+__________ test_r_vh_003_damaged_data_tally_without_garbage_inflation __________
+tests/test_vh_inc1_s19_hex_cli.py:750: in test_r_vh_003_damaged_data_tally_without_garbage_inflation
+    assert "S19-COUNT-MISMATCH" not in codes
+E   AssertionError: assert 'S19-COUNT-MISMATCH' not in {None, 'S19-COUNT-MISMATCH'}
+________________ test_r_vh_004_strict_hex_utf8_and_header_order ________________
+tests/test_vh_inc1_s19_hex_cli.py:787: in test_r_vh_004_strict_hex_utf8_and_header_order
+    assert hex_strict.get_validated_memory_map() == {}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_validated_memory_map'
+____________ test_r_vh_004_short_missing_colon_and_length_mismatch _____________
+tests/test_vh_inc1_s19_hex_cli.py:826: in test_r_vh_004_short_missing_colon_and_length_mismatch
+    assert any("Line too short" in e["error"] for e in hf.load_errors)
+E   assert False
+E    +  where False = any(<generator object test_r_vh_004_short_missing_colon_and_length_mismatch.<locals>.<genexpr> at 0x751b91162810>)
+________________ test_r_vh_004_unsupported_type_marked_invalid _________________
+tests/test_vh_inc1_s19_hex_cli.py:843: in test_r_vh_004_unsupported_type_marked_invalid
+    assert rec.valid is False
+E   AssertionError: assert True is False
+E    +  where True = HexRecord(record_type=6, address=0, data=[1, 2], checksum=245, valid=True, raw_line=':020000060102F5').valid
+__________________ test_r_vh_004_type_01_nonzero_len_rejected __________________
+tests/test_vh_inc1_s19_hex_cli.py:863: in test_r_vh_004_type_01_nonzero_len_rejected
+    assert eof_recs[0].valid is False
+E   AssertionError: assert True is False
+E    +  where True = HexRecord(record_type=1, address=0, data=[170], checksum=84, valid=True, raw_line=':01000001AA54').valid
+_______________ test_r_vh_004_type_02_04_bad_len_marked_invalid ________________
+tests/test_vh_inc1_s19_hex_cli.py:882: in test_r_vh_004_type_02_04_bad_len_marked_invalid
+    assert rec_02.valid is False
+E   AssertionError: assert True is False
+E    +  where True = HexRecord(record_type=2, address=0, data=[16], checksum=237, valid=True, raw_line=':0100000210ED').valid
+_______________ test_r_vh_004_type_03_05_bad_len_marked_invalid ________________
+tests/test_vh_inc1_s19_hex_cli.py:899: in test_r_vh_004_type_03_05_bad_len_marked_invalid
+    assert rec_03.valid is False
+E   AssertionError: assert True is False
+E    +  where True = HexRecord(record_type=3, address=0, data=[18, 52], checksum=181, valid=True, raw_line=':020000031234B5').valid
+_______________ test_r_vh_004_bad_checksum_excluded_and_no_33bit _______________
+tests/test_vh_inc1_s19_hex_cli.py:916: in test_r_vh_004_bad_checksum_excluded_and_no_33bit
+    assert hf.get_validated_memory_map() == {0x0010: 0xAA}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_validated_memory_map'
+____________ test_r_vh_004_bad_checksum_never_overwrites_valid_byte ____________
+tests/test_vh_inc1_s19_hex_cli.py:942: in test_r_vh_004_bad_checksum_never_overwrites_valid_byte
+    assert hf_vf.memory[0x0010] == 0xAA
+E   assert 255 == 170
+____________________ test_r_vh_004_bad_checksum_eof_ignored ____________________
+tests/test_vh_inc1_s19_hex_cli.py:964: in test_r_vh_004_bad_checksum_eof_ignored
+    assert hf.get_validated_memory_map() == {0x0010: 0x11, 0x0020: 0x22}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_validated_memory_map'
+________________ test_r_hex_10_bad_checksum_type_04_keeps_base _________________
+tests/test_vh_inc1_s19_hex_cli.py:984: in test_r_hex_10_bad_checksum_type_04_keeps_base
+    mem = hf.get_validated_memory_map()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_validated_memory_map'
+________________ test_r_hex_10_bad_checksum_type_02_keeps_base _________________
+tests/test_vh_inc1_s19_hex_cli.py:999: in test_r_hex_10_bad_checksum_type_02_keeps_base
+    mem = hf.get_validated_memory_map()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_validated_memory_map'
+_______________ test_r_hex_10_wrong_length_type_02_04_keeps_base _______________
+tests/test_vh_inc1_s19_hex_cli.py:1015: in test_r_hex_10_wrong_length_type_02_04_keeps_base
+    assert hf.get_validated_memory_map() == {0x00030020: 0xEF}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_validated_memory_map'
+_______________________ test_r_vh_005_utf8_bom_stripped ________________________
+tests/test_vh_inc1_s19_hex_cli.py:1028: in test_r_vh_005_utf8_bom_stripped
+    assert hf.load_errors == []
+E   assert [{'line_numbe... ':' prefix"}] == []
+E     
+E     Left contains one more item: {'line_number': 1, 'line': '\ufeff:020010001234A8', 'segment': 'format', 'error': "Missing ':' prefix"}
+E     Use -v to get more diff
+______________ test_r_vh_005_linear_64k_wrap_no_33bit_and_warning ______________
+tests/test_vh_inc1_s19_hex_cli.py:1035: in test_r_vh_005_linear_64k_wrap_no_33bit_and_warning
+    from s19_app.hexfile import _resolve_hex_addresses
+E   ImportError: cannot import name '_resolve_hex_addresses' from 's19_app.hexfile' (/tmp/s19-app-inc1-base-w7S0JZ/s19_app/hexfile.py)
+_____________ test_r_vh_005_segment_64k_and_20bit_wrap_and_warning _____________
+tests/test_vh_inc1_s19_hex_cli.py:1066: in test_r_vh_005_segment_64k_and_20bit_wrap_and_warning
+    from s19_app.hexfile import _resolve_hex_addresses
+E   ImportError: cannot import name '_resolve_hex_addresses' from 's19_app.hexfile' (/tmp/s19-app-inc1-base-w7S0JZ/s19_app/hexfile.py)
+___________ test_r_vh_005_nonzero_control_address_and_start_address ____________
+tests/test_vh_inc1_s19_hex_cli.py:1115: in test_r_vh_005_nonzero_control_address_and_start_address
+    ctrl_warns = [w for w in hf.get_warnings() if w.get("code") == "HEX_NONZERO_CTRL_ADDR"]
+                             ^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_warnings'
+_________________ test_r_vh_005_empty_and_bom_only_file_error __________________
+tests/test_vh_inc1_s19_hex_cli.py:1143: in test_r_vh_005_empty_and_bom_only_file_error
+    assert "HEX-EMPTY" in codes
+E   AssertionError: assert 'HEX-EMPTY' in {'HEX-NO-EOF'}
+_______________________ test_r_vh_005_missing_eof_error ________________________
+tests/test_vh_inc1_s19_hex_cli.py:1154: in test_r_vh_005_missing_eof_error
+    assert any(e.get("policy_code") == "HEX_NO_EOF" and e.get("severity") == "error" for e in hf.load_errors)
+E   assert False
+E    +  where False = any(<generator object test_r_vh_005_missing_eof_error.<locals>.<genexpr> at 0x751b8f7024d0>)
+_________ test_r_vh_005_trailing_hex_records_error_vs_padding_warning __________
+tests/test_vh_inc1_s19_hex_cli.py:1169: in test_r_vh_005_trailing_hex_records_error_vs_padding_warning
+    assert after[0]["severity"] == "error"
+           ^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'severity'
+_____________________ test_r_vh_005_cr_lf_crlf_equivalence _____________________
+tests/test_vh_inc1_s19_hex_cli.py:1203: in test_r_vh_005_cr_lf_crlf_equivalence
+    assert hf.validate_all() is True
+           ^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'validate_all'
+________________ test_r_vh_006_s19_conflict_error_with_details _________________
+tests/test_vh_inc1_s19_hex_cli.py:1230: in test_r_vh_006_s19_conflict_error_with_details
+    details = s19.get_overlap_details()
+              ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_overlap_details'. Did you mean: 'get_overlap_addresses'?
+___________ test_r_vh_006_s19_identical_warning_with_details_and_log ___________
+tests/test_vh_inc1_s19_hex_cli.py:1261: in test_r_vh_006_s19_identical_warning_with_details_and_log
+    details = s19.get_overlap_details()
+              ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_overlap_details'. Did you mean: 'get_overlap_addresses'?
+________________ test_r_vh_006_hex_conflict_error_with_details _________________
+tests/test_vh_inc1_s19_hex_cli.py:1295: in test_r_vh_006_hex_conflict_error_with_details
+    details = hf.get_overlap_details()
+              ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_overlap_details'
+___________ test_r_vh_006_hex_identical_warning_with_details_and_log ___________
+tests/test_vh_inc1_s19_hex_cli.py:1326: in test_r_vh_006_hex_identical_warning_with_details_and_log
+    details = hf.get_overlap_details()
+              ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_overlap_details'
+_____________ test_r_vh_006_mixed_conflict_and_identical_separated _____________
+tests/test_vh_inc1_s19_hex_cli.py:1362: in test_r_vh_006_mixed_conflict_and_identical_separated
+    assert s19.get_conflict_overlap_addresses() == [0x1000]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_conflict_overlap_addresses'. Did you mean: 'get_overlap_addresses'?
+_____________ test_r_vh_006_writer_17_conflict_after_16_identical ______________
+tests/test_vh_inc1_s19_hex_cli.py:1397: in test_r_vh_006_writer_17_conflict_after_16_identical
+    from s19_app.core import _compute_overlap_state
+E   ImportError: cannot import name '_compute_overlap_state' from 's19_app.core' (/tmp/s19-app-inc1-base-w7S0JZ/s19_app/core.py)
+___________ test_r_vh_006_bad_checksum_excluded_from_valid_overlaps ____________
+tests/test_vh_inc1_s19_hex_cli.py:1455: in test_r_vh_006_bad_checksum_excluded_from_valid_overlaps
+    assert s19.get_overlap_addresses() == []
+E   assert [4096] == []
+E     
+E     Left contains one more item: 4096
+E     Use -v to get more diff
+______________ test_r_vh_007_s19_non_monotonic_exact_line_number _______________
+tests/test_vh_inc1_s19_hex_cli.py:1494: in test_r_vh_007_s19_non_monotonic_exact_line_number
+    assert ooo[0]["line_number"] == 5
+E   assert 3 == 5
+______________ test_r_vh_007_hex_non_monotonic_exact_line_number _______________
+tests/test_vh_inc1_s19_hex_cli.py:1512: in test_r_vh_007_hex_non_monotonic_exact_line_number
+    ooo = hf.get_out_of_order_records()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'get_out_of_order_records'
+_________________ test_r_vh_007_zero_length_s19_and_hex_exempt _________________
+tests/test_vh_inc1_s19_hex_cli.py:1551: in test_r_vh_007_zero_length_s19_and_hex_exempt
+    assert s19.get_out_of_order_records() == []
+E   AssertionError: assert [{'line_numbe...dress': 8192}] == []
+E     
+E     Left contains one more item: {'line_number': 2, 'address': 0, 'prev_address': 8192}
+E     Use -v to get more diff
+_________________ test_r_vh_007_monotonic_clean_zero_findings __________________
+tests/test_vh_inc1_s19_hex_cli.py:1582: in test_r_vh_007_monotonic_clean_zero_findings
+    assert s19.get_info_notices() == []
+           ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_info_notices'
+_____________ test_r_vh_007_non_monotonic_does_not_populate_errors _____________
+tests/test_vh_inc1_s19_hex_cli.py:1611: in test_r_vh_007_non_monotonic_does_not_populate_errors
+    assert s19.get_warnings() == []
+           ^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19File' object has no attribute 'get_warnings'
+____________________ test_r_vh_008_clean_and_info_only_true ____________________
+tests/test_vh_inc1_s19_hex_cli.py:1650: in test_r_vh_008_clean_and_info_only_true
+    assert clean.validate_all(strict=True) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: S19File.validate_all() got an unexpected keyword argument 'strict'
+_______________ test_r_vh_008_empty_and_missing_terminator_false _______________
+tests/test_vh_inc1_s19_hex_cli.py:1664: in test_r_vh_008_empty_and_missing_terminator_false
+    assert S19File(write_bytes(tmp_path / "empty.s19", b"")).validate_all() is False
+E   AssertionError: assert True is False
+E    +  where True = validate_all()
+E    +    where validate_all = <s19_app.core.S19File object at 0x751b915daf90>.validate_all
+E    +      where <s19_app.core.S19File object at 0x751b915daf90> = S19File('/tmp/pytest-vh-inc1-red/test_r_vh_008_empty_and_missin0/empty.s19')
+E    +        where '/tmp/pytest-vh-inc1-red/test_r_vh_008_empty_and_missin0/empty.s19' = write_bytes((PosixPath('/tmp/pytest-vh-inc1-red/test_r_vh_008_empty_and_missin0') / 'empty.s19'), b'')
+___________ test_r_vh_008_parse_error_bad_checksum_and_findings_sort ___________
+tests/test_vh_inc1_s19_hex_cli.py:1680: in test_r_vh_008_parse_error_bad_checksum_and_findings_sort
+    assert s19_parse.validate_all() is False
+E   assert True is False
+E    +  where True = validate_all()
+E    +    where validate_all = <s19_app.core.S19File object at 0x751b90d4f2c0>.validate_all
+_____________________ test_r_vh_008_conflict_overlap_false _____________________
+tests/test_vh_inc1_s19_hex_cli.py:1732: in test_r_vh_008_conflict_overlap_false
+    assert s19.validate_all(strict=False) is False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: S19File.validate_all() got an unexpected keyword argument 'strict'
+_______________ test_r_vh_008_warnings_true_default_false_strict _______________
+tests/test_vh_inc1_s19_hex_cli.py:1749: in test_r_vh_008_warnings_true_default_false_strict
+    assert s19_id.validate_all(strict=False) is True
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: S19File.validate_all() got an unexpected keyword argument 'strict'
+____________________ test_r_vh_008_hex_validate_all_parity _____________________
+tests/test_vh_inc1_s19_hex_cli.py:1767: in test_r_vh_008_hex_validate_all_parity
+    assert hf_clean.validate_all(strict=False) is True
+           ^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'IntelHexFile' object has no attribute 'validate_all'
+___________________ test_r_vh_009_clean_and_info_only_exit_0 ___________________
+tests/test_vh_inc1_s19_hex_cli.py:1841: in test_r_vh_009_clean_and_info_only_exit_0
+    from s19_app.cli import MAX_VERIFY_DISPLAY_ITEMS, STRICT_VERIFY_EXIT_CODE
+E   ImportError: cannot import name 'MAX_VERIFY_DISPLAY_ITEMS' from 's19_app.cli' (/tmp/s19-app-inc1-base-w7S0JZ/s19_app/cli.py)
+__________ test_r_vh_009_parse_error_and_bad_checksum_no_double_count __________
+tests/test_vh_inc1_s19_hex_cli.py:1892: in test_r_vh_009_parse_error_and_bad_checksum_no_double_count
+    assert code_p == 1
+E   assert 0 == 1
+____________________ test_r_vh_009_conflict_overlap_exit_1 _____________________
+tests/test_vh_inc1_s19_hex_cli.py:1930: in test_r_vh_009_conflict_overlap_exit_1
+    assert code == 1
+E   assert 0 == 1
+____________ test_r_vh_009_identical_overlap_default_exit_0_ste100 _____________
+tests/test_vh_inc1_s19_hex_cli.py:1956: in test_r_vh_009_identical_overlap_default_exit_0_ste100
+    assert re.search(r"0xaa\b", out, re.I)
+E   AssertionError: assert None
+E    +  where None = <function search at 0x751b941c7060>('0xaa\\b', 'All record checksums are valid.\nOverlap addresses detected: 1\n  - 0x00001000\n', re.IGNORECASE)
+E    +    where <function search at 0x751b941c7060> = re.search
+E    +    and   re.IGNORECASE = re.I
+________________ test_r_vh_009_identical_overlap_strict_exit_3 _________________
+tests/test_vh_inc1_s19_hex_cli.py:1976: in test_r_vh_009_identical_overlap_strict_exit_3
+    code, _ = run_cli_verify(monkeypatch, capsys, ["verify", fw_path, "--strict"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_vh_inc1_s19_hex_cli.py:118: in run_cli_verify
+    args = parser.parse_args(list(argv))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+~/miniforge3/envs/deskenv/lib/python3.12/argparse.py:1908: in parse_args
+    self.error(msg)
+~/miniforge3/envs/deskenv/lib/python3.12/argparse.py:2650: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+~/miniforge3/envs/deskenv/lib/python3.12/argparse.py:2637: in exit
+    _sys.exit(status)
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: __main__.py [-h]
+                   {info,layout,ranges,gaps,version,verify,update-checksums,dump,dump-by-range,dump-all,patch-str,patch-hex,save}
+                   ...
+__main__.py: error: unrecognized arguments: --strict
+_________________ test_r_vh_009_hex_routing_and_verify_parity __________________
+tests/test_vh_inc1_s19_hex_cli.py:1994: in test_r_vh_009_hex_routing_and_verify_parity
+    from s19_app.cli import _load_firmware_for_verify
+E   ImportError: cannot import name '_load_firmware_for_verify' from 's19_app.cli' (/tmp/s19-app-inc1-base-w7S0JZ/s19_app/cli.py)
+_______________ test_r_vh_009_missing_terminator_or_empty_exit_1 _______________
+tests/test_vh_inc1_s19_hex_cli.py:2051: in test_r_vh_009_missing_terminator_or_empty_exit_1
+    assert code == 1
+E   assert 0 == 1
+______________ test_r_vh_009_hostile_sanitized_and_capped_stdout _______________
+tests/test_vh_inc1_s19_hex_cli.py:2069: in test_r_vh_009_hostile_sanitized_and_capped_stdout
+    assert code == 1
+E   assert 0 == 1
+_________________ test_r_vh_009_unreadable_file_oserror_exit_1 _________________
+tests/test_vh_inc1_s19_hex_cli.py:2087: in test_r_vh_009_unreadable_file_oserror_exit_1
+    code_miss, out_miss = run_cli_verify(monkeypatch, capsys, ["verify", missing])
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_vh_inc1_s19_hex_cli.py:119: in run_cli_verify
+    exit_code = cli.dispatch(args, parser)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^
+s19_app/cli.py:109: in dispatch
+    s19 = _load_s19(args.file)
+          ^^^^^^^^^^^^^^^^^^^^
+s19_app/cli.py:98: in _load_s19
+    return S19File(path)
+           ^^^^^^^^^^^^^
+s19_app/core.py:278: in __init__
+    self._load()
+s19_app/core.py:313: in _load
+    with open(self.path, 'r') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-vh-inc1-red/test_r_vh_009_unreadable_file_0/missing_fw.s19'
+------------------------------ Captured log call -------------------------------
+ERROR    s19_app.core:core.py:364 File not found: /tmp/pytest-vh-inc1-red/test_r_vh_009_unreadable_file_0/missing_fw.s19
+=========================== short test summary info ============================
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_001_signed_hex_rejected
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_001_non_ascii_hex_and_whitespace_rejected
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_001_s5_s6_payload_rejected
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_001_s7_s8_s9_payload_rejected
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_001_s1_s2_s3_address_overflow_rejected
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_001_hostile_ansi_bidi_oversized_sanitized_and_capped
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_001_clean_valid_s1_s2_s3_accepted
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_002_utf8_bom_stripped - A...
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_002_cr_lf_crlf_equivalence
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_002_non_utf8_before_terminator_recorded
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_002_bad_checksum_excluded_from_validated_memory
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_002_bad_checksum_never_overwrites_valid_byte
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_002_bad_checksum_terminator_and_count_ignored
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_002_last_writer_wins_and_safe_mutation
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_003_empty_and_bom_only_file_error
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_003_missing_terminator_error
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_003_s5_and_s6_count_mismatch_error
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_003_s5_above_65535_info_unverifiable
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_003_multiple_s5_or_s6_warning
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_003_trailing_records_error_vs_padding_warning
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_003_damaged_data_tally_without_garbage_inflation
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_004_strict_hex_utf8_and_header_order
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_004_short_missing_colon_and_length_mismatch
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_004_unsupported_type_marked_invalid
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_004_type_01_nonzero_len_rejected
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_004_type_02_04_bad_len_marked_invalid
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_004_type_03_05_bad_len_marked_invalid
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_004_bad_checksum_excluded_and_no_33bit
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_004_bad_checksum_never_overwrites_valid_byte
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_004_bad_checksum_eof_ignored
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_hex_10_bad_checksum_type_04_keeps_base
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_hex_10_bad_checksum_type_02_keeps_base
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_hex_10_wrong_length_type_02_04_keeps_base
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_005_utf8_bom_stripped - a...
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_005_linear_64k_wrap_no_33bit_and_warning
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_005_segment_64k_and_20bit_wrap_and_warning
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_005_nonzero_control_address_and_start_address
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_005_empty_and_bom_only_file_error
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_005_missing_eof_error - a...
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_005_trailing_hex_records_error_vs_padding_warning
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_005_cr_lf_crlf_equivalence
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_006_s19_conflict_error_with_details
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_006_s19_identical_warning_with_details_and_log
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_006_hex_conflict_error_with_details
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_006_hex_identical_warning_with_details_and_log
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_006_mixed_conflict_and_identical_separated
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_006_writer_17_conflict_after_16_identical
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_006_bad_checksum_excluded_from_valid_overlaps
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_007_s19_non_monotonic_exact_line_number
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_007_hex_non_monotonic_exact_line_number
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_007_zero_length_s19_and_hex_exempt
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_007_monotonic_clean_zero_findings
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_007_non_monotonic_does_not_populate_errors
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_008_clean_and_info_only_true
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_008_empty_and_missing_terminator_false
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_008_parse_error_bad_checksum_and_findings_sort
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_008_conflict_overlap_false
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_008_warnings_true_default_false_strict
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_008_hex_validate_all_parity
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_009_clean_and_info_only_exit_0
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_009_parse_error_and_bad_checksum_no_double_count
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_009_conflict_overlap_exit_1
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_009_identical_overlap_default_exit_0_ste100
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_009_identical_overlap_strict_exit_3
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_009_hex_routing_and_verify_parity
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_009_missing_terminator_or_empty_exit_1
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_009_hostile_sanitized_and_capped_stdout
+FAILED tests/test_vh_inc1_s19_hex_cli.py::test_r_vh_009_unreadable_file_oserror_exit_1
+68 failed, 3 passed in 1.81s

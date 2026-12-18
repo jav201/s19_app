@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-W",
+    "ignore::DeprecationWarning",
+    "tests/test_vh_inc3_a2l_geometry.py",
+    "tests/test_tui_a2l.py",
+    "tests/test_b101_a2l_blocks_and_segments.py",
+    "tests/test_a2l_alignment_sizing.py",
+    "tests/test_a2l_record_layout_walker.py",
+    "tests/test_a2l_inline_axis_length.py",
+    "tests/test_p279_i1_definition_context.py",
+    "tests/test_b103_a2l_definition.py",
+    "tests/test_b103_a2l_definition_arrays.py",
+    "tests/test_alp_a2l_occupancy.py",
+    "tests/test_import_census.py",
+    "tests/test_deps_seam_law.py",
+    "tests/test_id_registry.py",
+    "tests/test_ci_green_inc4_records_privacy.py",
+    "tests/test_engine_unchanged.py"
+  ],
+  "form": "pytest",
+  "stream": "stdout"
+}

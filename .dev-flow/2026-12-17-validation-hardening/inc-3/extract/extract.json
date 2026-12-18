@@ -1,0 +1,3476 @@
+{
+  "marks": [
+    {
+      "name": "build_parser",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "file": "s19_app/cli.py",
+      "line": 43,
+      "def": {
+        "qualname": "build_parser",
+        "line": 44,
+        "params": [],
+        "returns": "argparse.ArgumentParser"
+      }
+    },
+    {
+      "name": "_load_firmware_for_verify",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "file": "s19_app/cli.py",
+      "line": 162,
+      "def": {
+        "qualname": "_load_firmware_for_verify",
+        "line": 163,
+        "params": [
+          {
+            "name": "file_path",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "Union[S19File, IntelHexFile]"
+      }
+    },
+    {
+      "name": "dispatch",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "file": "s19_app/cli.py",
+      "line": 377,
+      "def": {
+        "qualname": "dispatch",
+        "line": 378,
+        "params": [
+          {
+            "name": "args",
+            "type": "argparse.Namespace",
+            "default": null
+          },
+          {
+            "name": "parser",
+            "type": "argparse.ArgumentParser",
+            "default": null
+          }
+        ],
+        "returns": "int"
+      }
+    },
+    {
+      "name": "sanitize_diagnostic_text",
+      "reqs": [
+        "R-VH-001",
+        "R-VH-004",
+        "R-VH-009"
+      ],
+      "file": "s19_app/core.py",
+      "line": 129,
+      "def": {
+        "qualname": "sanitize_diagnostic_text",
+        "line": 130,
+        "params": [
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "max_len",
+            "type": "int",
+            "default": "MAX_DIAGNOSTIC_TEXT_LEN"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "_compute_overlap_state",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 184,
+      "def": {
+        "qualname": "_compute_overlap_state",
+        "line": 185,
+        "params": [
+          {
+            "name": "spans",
+            "type": "list[tuple[int, int, int, str, Sequence[int]]]",
+            "default": null
+          }
+        ],
+        "returns": "dict[int, dict]"
+      }
+    },
+    {
+      "name": "SRecord.__init__",
+      "reqs": [
+        "R-VH-001"
+      ],
+      "file": "s19_app/core.py",
+      "line": 581,
+      "def": {
+        "qualname": "SRecord.__init__",
+        "line": 582,
+        "params": [
+          {
+            "name": "raw_line",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "line_number",
+            "type": "Optional[int]",
+            "default": "None"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19File._load",
+      "reqs": [
+        "R-VH-001",
+        "R-VH-002",
+        "R-VH-003",
+        "R-VH-006",
+        "R-VH-007"
+      ],
+      "file": "s19_app/core.py",
+      "line": 851,
+      "def": {
+        "qualname": "S19File._load",
+        "line": 852,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19File.validate_all",
+      "reqs": [
+        "R-VH-008"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1315,
+      "def": {
+        "qualname": "S19File.validate_all",
+        "line": 1316,
+        "params": [
+          {
+            "name": "strict",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "S19File.set_string_at",
+      "reqs": [
+        "R-VH-002",
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1412,
+      "def": {
+        "qualname": "S19File.set_string_at",
+        "line": 1413,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "encoding",
+            "type": "str",
+            "default": "'ascii'"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19File.set_bytes_at",
+      "reqs": [
+        "R-VH-002",
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1446,
+      "def": {
+        "qualname": "S19File.set_bytes_at",
+        "line": 1447,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "byte_list",
+            "type": "list[int]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19File.get_record_for_address",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1537,
+      "def": {
+        "qualname": "S19File.get_record_for_address",
+        "line": 1538,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          }
+        ],
+        "returns": "tuple['SRecord', int]"
+      }
+    },
+    {
+      "name": "S19File.get_memory_map",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1619,
+      "def": {
+        "qualname": "S19File.get_memory_map",
+        "line": 1620,
+        "params": [
+          {
+            "name": "include_invalid",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "Dict[int, int]"
+      }
+    },
+    {
+      "name": "S19File.get_validated_memory_map",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1670,
+      "def": {
+        "qualname": "S19File.get_validated_memory_map",
+        "line": 1671,
+        "params": [],
+        "returns": "Dict[int, int]"
+      }
+    },
+    {
+      "name": "S19File.get_overlap_details",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1714,
+      "def": {
+        "qualname": "S19File.get_overlap_details",
+        "line": 1715,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "S19File.get_conflict_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1760,
+      "def": {
+        "qualname": "S19File.get_conflict_overlap_addresses",
+        "line": 1761,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "S19File.get_identical_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1788,
+      "def": {
+        "qualname": "S19File.get_identical_overlap_addresses",
+        "line": 1789,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "S19File.get_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1815,
+      "def": {
+        "qualname": "S19File.get_overlap_addresses",
+        "line": 1816,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "S19File.get_out_of_order_records",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1840,
+      "def": {
+        "qualname": "S19File.get_out_of_order_records",
+        "line": 1841,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "S19File.get_warnings",
+      "reqs": [
+        "R-VH-003",
+        "R-VH-006",
+        "R-VH-008"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1891,
+      "def": {
+        "qualname": "S19File.get_warnings",
+        "line": 1892,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "S19File.get_info_notices",
+      "reqs": [
+        "R-VH-003",
+        "R-VH-007"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1954,
+      "def": {
+        "qualname": "S19File.get_info_notices",
+        "line": 1955,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "S19File.get_validation_findings",
+      "reqs": [
+        "R-VH-006",
+        "R-VH-007",
+        "R-VH-008",
+        "R-VH-009"
+      ],
+      "file": "s19_app/core.py",
+      "line": 2008,
+      "def": {
+        "qualname": "S19File.get_validation_findings",
+        "line": 2009,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "_append_segment_narrow",
+      "reqs": [
+        "R-FPLG-033"
+      ],
+      "file": "s19_app/folio_plugin/dossier.py",
+      "line": 382,
+      "def": {
+        "qualname": "_append_segment_narrow",
+        "line": 383,
+        "params": [
+          {
+            "name": "lines",
+            "type": "list[Text]",
+            "default": null
+          },
+          {
+            "name": "seg",
+            "type": "SegmentInfo",
+            "default": null
+          },
+          {
+            "name": "range_str",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "size_str",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "styles",
+            "type": "Mapping[str, Style]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "_append_segment_rows",
+      "reqs": [
+        "R-FPLG-033"
+      ],
+      "file": "s19_app/folio_plugin/dossier.py",
+      "line": 463,
+      "def": {
+        "qualname": "_append_segment_rows",
+        "line": 464,
+        "params": [
+          {
+            "name": "lines",
+            "type": "list[Text]",
+            "default": null
+          },
+          {
+            "name": "segments",
+            "type": "Sequence[SegmentInfo]",
+            "default": null
+          },
+          {
+            "name": "max_segments",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "styles",
+            "type": "Mapping[str, Style]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "compute_snapshot_status_badge",
+      "reqs": [
+        "R-FPLG-033",
+        "R-VH-011"
+      ],
+      "file": "s19_app/folio_plugin/dossier.py",
+      "line": 795,
+      "def": {
+        "qualname": "compute_snapshot_status_badge",
+        "line": 796,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          }
+        ],
+        "returns": "tuple[str, str, int, int, int]"
+      }
+    },
+    {
+      "name": "render_compact_dossier",
+      "reqs": [
+        "R-FPLG-033"
+      ],
+      "file": "s19_app/folio_plugin/dossier.py",
+      "line": 876,
+      "def": {
+        "qualname": "render_compact_dossier",
+        "line": 877,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "width",
+            "type": "int",
+            "default": "60"
+          },
+          {
+            "name": "pal",
+            "type": "Mapping[str, str] | None",
+            "default": "None"
+          },
+          {
+            "name": "max_segments",
+            "type": "int",
+            "default": "DEFAULT_DOSSIER_MAX_SEGMENTS"
+          },
+          {
+            "name": "max_ascii",
+            "type": "int",
+            "default": "DEFAULT_DOSSIER_MAX_ASCII"
+          },
+          {
+            "name": "max_head_bytes",
+            "type": "int",
+            "default": "DEFAULT_DOSSIER_HEAD_BYTES"
+          },
+          {
+            "name": "max_lines",
+            "type": "int",
+            "default": "MAX_DOSSIER_LINES"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "_format_warning_samples",
+      "reqs": [
+        "R-VH-010"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 577,
+      "def": {
+        "qualname": "_format_warning_samples",
+        "line": 578,
+        "params": [
+          {
+            "name": "warnings",
+            "type": "Sequence[Mapping[str, object]]",
+            "default": null
+          }
+        ],
+        "returns": "tuple[str, ...]"
+      }
+    },
+    {
+      "name": "_build_segments",
+      "reqs": [
+        "R-VH-010"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 761,
+      "def": {
+        "qualname": "_build_segments",
+        "line": 762,
+        "params": [
+          {
+            "name": "ranges",
+            "type": "Sequence[tuple[int, int]]",
+            "default": null
+          },
+          {
+            "name": "total_bytes",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "sorted_overlaps",
+            "type": "Sequence[int]",
+            "default": null
+          },
+          {
+            "name": "sorted_conflicts",
+            "type": "Sequence[int]",
+            "default": "()"
+          },
+          {
+            "name": "sorted_identical",
+            "type": "Sequence[int]",
+            "default": "()"
+          }
+        ],
+        "returns": "tuple[SegmentInfo, ...]"
+      }
+    },
+    {
+      "name": "load_image_snapshot",
+      "reqs": [
+        "R-VH-010"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 871,
+      "def": {
+        "qualname": "load_image_snapshot",
+        "line": 872,
+        "params": [
+          {
+            "name": "path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "max_bytes",
+            "type": "int",
+            "default": "MAX_IMAGE_FILE_BYTES"
+          }
+        ],
+        "returns": "ImageLoadResult"
+      }
+    },
+    {
+      "name": "load_a2l_index",
+      "reqs": [
+        "R-VH-010"
+      ],
+      "file": "s19_app/folio_plugin/engine.py",
+      "line": 1082,
+      "def": {
+        "qualname": "load_a2l_index",
+        "line": 1083,
+        "params": [
+          {
+            "name": "a2l_path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          },
+          {
+            "name": "max_bytes",
+            "type": "int",
+            "default": "MAX_A2L_FILE_BYTES"
+          }
+        ],
+        "returns": "A2LLoadResult"
+      }
+    },
+    {
+      "name": "_compute_crc_badge",
+      "reqs": [
+        "R-VH-011"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 113,
+      "def": {
+        "qualname": "_compute_crc_badge",
+        "line": 114,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          }
+        ],
+        "returns": "tuple[str, str, int, int]"
+      }
+    },
+    {
+      "name": "S19InspectorScreen._on_initial_load_complete",
+      "reqs": [
+        "R-VH-012"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 1247,
+      "def": {
+        "qualname": "S19InspectorScreen._on_initial_load_complete",
+        "line": 1248,
+        "params": [
+          {
+            "name": "load_gen",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot | None",
+            "default": null
+          },
+          {
+            "name": "error",
+            "type": "str | None",
+            "default": null
+          },
+          {
+            "name": "candidates",
+            "type": "tuple[Path, ...]",
+            "default": null
+          },
+          {
+            "name": "initial_bins",
+            "type": "tuple[HeatmapBin, ...]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19InspectorScreen._on_a2l_load_complete",
+      "reqs": [
+        "R-VH-012"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 1478,
+      "def": {
+        "qualname": "S19InspectorScreen._on_a2l_load_complete",
+        "line": 1479,
+        "params": [
+          {
+            "name": "agen",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "a2l_path",
+            "type": "Path",
+            "default": null
+          },
+          {
+            "name": "index",
+            "type": "A2LIndex | None",
+            "default": null
+          },
+          {
+            "name": "error",
+            "type": "str | None",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19InspectorScreen._build_header_text",
+      "reqs": [
+        "R-VH-011"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 1997,
+      "def": {
+        "qualname": "S19InspectorScreen._build_header_text",
+        "line": 1998,
+        "params": [],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "S19InspectorScreen._build_load_diagnostic_status",
+      "reqs": [
+        "R-VH-012"
+      ],
+      "file": "s19_app/folio_plugin/screen.py",
+      "line": 2136,
+      "def": {
+        "qualname": "S19InspectorScreen._build_load_diagnostic_status",
+        "line": 2137,
+        "params": [
+          {
+            "name": "snapshot",
+            "type": "ImageSnapshot",
+            "default": null
+          }
+        ],
+        "returns": "Text | None"
+      }
+    },
+    {
+      "name": "_resolve_hex_addresses",
+      "reqs": [
+        "R-VH-004",
+        "R-VH-005"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 42,
+      "def": {
+        "qualname": "_resolve_hex_addresses",
+        "line": 43,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "data_len",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "use_segment",
+            "type": "bool",
+            "default": "False"
+          },
+          {
+            "name": "upper_address",
+            "type": "int",
+            "default": "0"
+          },
+          {
+            "name": "segment_base",
+            "type": "int",
+            "default": "0"
+          }
+        ],
+        "returns": "tuple[list[tuple[int, int, int]], Optional[int], bool, bool]"
+      }
+    },
+    {
+      "name": "IntelHexFile._load",
+      "reqs": [
+        "R-VH-004",
+        "R-VH-005",
+        "R-VH-006",
+        "R-VH-007",
+        "R-HEX.10"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 166,
+      "def": {
+        "qualname": "IntelHexFile._load",
+        "line": 167,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_validated_memory_map",
+      "reqs": [
+        "R-VH-004"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 822,
+      "def": {
+        "qualname": "IntelHexFile.get_validated_memory_map",
+        "line": 823,
+        "params": [],
+        "returns": "Dict[int, int]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_overlap_details",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 852,
+      "def": {
+        "qualname": "IntelHexFile.get_overlap_details",
+        "line": 853,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_conflict_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 896,
+      "def": {
+        "qualname": "IntelHexFile.get_conflict_overlap_addresses",
+        "line": 897,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_identical_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 922,
+      "def": {
+        "qualname": "IntelHexFile.get_identical_overlap_addresses",
+        "line": 923,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 948,
+      "def": {
+        "qualname": "IntelHexFile.get_overlap_addresses",
+        "line": 949,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_out_of_order_records",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 969,
+      "def": {
+        "qualname": "IntelHexFile.get_out_of_order_records",
+        "line": 970,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_warnings",
+      "reqs": [
+        "R-VH-005",
+        "R-VH-006",
+        "R-VH-008"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 1022,
+      "def": {
+        "qualname": "IntelHexFile.get_warnings",
+        "line": 1023,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_info_notices",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 1086,
+      "def": {
+        "qualname": "IntelHexFile.get_info_notices",
+        "line": 1087,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_validation_findings",
+      "reqs": [
+        "R-VH-006",
+        "R-VH-007",
+        "R-VH-008",
+        "R-VH-009"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 1140,
+      "def": {
+        "qualname": "IntelHexFile.get_validation_findings",
+        "line": 1141,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.validate_all",
+      "reqs": [
+        "R-VH-008"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 1236,
+      "def": {
+        "qualname": "IntelHexFile.validate_all",
+        "line": 1237,
+        "params": [
+          {
+            "name": "strict",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "build_mem_map_s19",
+      "reqs": [
+        "R-VH-013"
+      ],
+      "file": "s19_app/render/hexview.py",
+      "line": 60,
+      "def": {
+        "qualname": "build_mem_map_s19",
+        "line": 61,
+        "params": [
+          {
+            "name": "s19",
+            "type": "S19File",
+            "default": null
+          },
+          {
+            "name": "include_invalid",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "Dict[int, int]"
+      }
+    },
+    {
+      "name": "build_range_validity_s19",
+      "reqs": [
+        "R-VH-013"
+      ],
+      "file": "s19_app/render/hexview.py",
+      "line": 137,
+      "def": {
+        "qualname": "build_range_validity_s19",
+        "line": 138,
+        "params": [
+          {
+            "name": "s19",
+            "type": "S19File",
+            "default": null
+          },
+          {
+            "name": "ranges",
+            "type": "List[Tuple[int, int]]",
+            "default": null
+          }
+        ],
+        "returns": "List[bool]"
+      }
+    },
+    {
+      "name": "build_range_validity_hex",
+      "reqs": [
+        "R-VH-013"
+      ],
+      "file": "s19_app/render/hexview.py",
+      "line": 201,
+      "def": {
+        "qualname": "build_range_validity_hex",
+        "line": 202,
+        "params": [
+          {
+            "name": "hex_file",
+            "type": "IntelHexFile",
+            "default": null
+          },
+          {
+            "name": "ranges",
+            "type": "List[Tuple[int, int]]",
+            "default": null
+          }
+        ],
+        "returns": "List[bool]"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "sanitize_diagnostic_text",
+      "reqs": [
+        "R-VH-001",
+        "R-VH-004",
+        "R-VH-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str text, int",
+          "name": "max_len=256",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "cleaned"
+        ],
+        "raw": "str cleaned"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-1) text `'\\x1b[31mS1\\x1b]0;pwn\\x07\\u202e\\u061cbad'` -> `'S1bad'`; (T-2) text `'A' * 300` max_len `256` -> len 256 ending `'...'`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips 7-bit and 8-bit terminal escape sequences then control and bidi characters and caps length",
+      "volatile": [],
+      "oracle": [],
+      "key": "sanitize_diagnostic_text"
+    },
+    {
+      "name": "_compute_overlap_state",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list",
+          "name": "spans",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "dict",
+        "names": [
+          "overlap_state"
+        ],
+        "raw": "dict overlap_state"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-3) monotonic non-overlapping spans -> `{}`; (T-4) 16 identical 0xAA spans plus 17th 0xBB span at 0x1000 -> writer_count 17 values `[0xAA, 0xBB]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "detects overlapping valid byte addresses using O(R) monotonic fast path and O(R log R) interval sweep tracking up to 256 distinct values and 16 writer samples",
+      "volatile": [],
+      "oracle": [],
+      "key": "_compute_overlap_state"
+    },
+    {
+      "name": "SRecord.__init__",
+      "reqs": [
+        "R-VH-001"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str raw_line, Optional[int]",
+          "name": "line_number=None",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-5) raw_line `'S105-001AABB55'` -> raises ValueError; (T-6) raw_line `'S70600001000AA00'` -> raises ValueError; (T-7) raw_line `'S105FFFFAABB00'` -> raises ValueError; (T-8) raw_line `'S1051234AABB4F'` line_number `2` -> valid True line_number 2"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips ASCII whitespace only, enforces strict ASCII hex, S5-S9 zero payload, and S1-S3 address ceilings with sanitized ValueError, then checks checksum",
+      "volatile": [],
+      "oracle": [],
+      "key": "SRecord.__init__"
+    },
+    {
+      "name": "S19File._load",
+      "reqs": [
+        "R-VH-001",
+        "R-VH-002",
+        "R-VH-003",
+        "R-VH-006",
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-9) UTF-8 BOM + valid S1 + S9 -> valid memory populated and load_errors empty; (T-10) BOM-only file -> S19-EMPTY and S19-NO-TERMINATOR errors; (T-11) non-UTF-8 byte line before S9 -> Invalid UTF-8 error recorded without crash; (T-12) two S5 records -> S19_MULTIPLE_COUNT_RECORDS warning; (T-13) S1-prefixed trailing line vs 0xFF padding -> S19-AFTER-TERMINATOR error vs warning"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads S-record bytes stripping leading UTF-8 BOM, supports text-stream doubles, isolates invalid checksums from control state, computes interval overlaps, classifies trailing content, and logs bounded summaries",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File._load"
+    },
+    {
+      "name": "S19File.get_memory_map",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "include_invalid=True",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "dict[int, int]",
+        "names": [
+          "mem_map"
+        ],
+        "raw": "dict[int, int] mem_map"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-14) valid S1 0x1000=0xAA then bad-checksum S1 0x1000=0xFF -> mem_map[0x1000] == 0xAA; (T-15) valid 0x1000 + invalid-only 0x2000 with include_invalid=False -> only 0x1000 present"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds last-writer-wins address-to-byte map where valid records dominate invalid-checksum records and optionally excludes invalid-only bytes",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_memory_map"
+    },
+    {
+      "name": "S19File.get_validated_memory_map",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "in": [],
+      "out": {
+        "type": "dict[int, int]",
+        "names": [
+          "mem_map"
+        ],
+        "raw": "dict[int, int] mem_map"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-16) valid S1 0x1000=0xAA + bad-checksum S1 0x2000=0xBB -> `{0x1000: 0xAA}`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns strictly checksum-valid last-writer-wins address-to-byte map excluding corrupt-checksum records",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_validated_memory_map"
+    },
+    {
+      "name": "S19File.get_record_for_address",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "address",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[SRecord, int]",
+        "names": [
+          "located"
+        ],
+        "raw": "tuple[SRecord, int] located"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-17) two valid S1 records writing 0x1000 (0x11 then 0x22) -> returns second record with offset 0; (T-18) uncovered address 0x9999 -> raises ValueError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "locates the last valid data record covering address matching last-writer-wins semantics, falling back to last invalid data record",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_record_for_address"
+    },
+    {
+      "name": "S19File.set_bytes_at",
+      "reqs": [
+        "R-VH-002",
+        "R-VH-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int address, list[int]",
+          "name": "byte_list",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-19) clean S1 at 0x1000 patched with `[0x42]` -> record data updated and checksum valid; (T-20) overlapped address 0x1000 -> raises ValueError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "rejects patching overlapped or invalid-only addresses, writes bytes into covering valid records, recalculates checksums, and invalidates overlap caches",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.set_bytes_at"
+    },
+    {
+      "name": "S19File.set_string_at",
+      "reqs": [
+        "R-VH-002",
+        "R-VH-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int address, str text, str",
+          "name": "encoding='ascii'",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-21) clean S1 at 0x1000 patched with `'OK'` -> bytes `[0x4F, 0x4B]` written and checksum valid"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "encodes string and delegates to set_bytes_at preserving overlap, valid-coverage, and checksum invariants",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.set_string_at"
+    },
+    {
+      "name": "S19File.get_overlap_details",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "details"
+        ],
+        "raw": "list[dict] details"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-22) lines 1 and 2 write 0xAA and 0xBB at 0x1000 -> kind 'conflict' severity 'error' code 'S19_OVERLAP_CONFLICT'; (T-23) lines 1 and 2 both write 0xAA at 0x1000 -> kind 'identical' severity 'warning' code 'S19_OVERLAP_IDENTICAL'"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "lazily formats and caches sorted ASD-STE100 overlap details over valid data records separating conflicting-byte ERRORs from identical-byte WARNINGs",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_overlap_details"
+    },
+    {
+      "name": "S19File.get_conflict_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-24) conflict at 0x1000 and identical at 0x1004 -> `[0x1000]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted addresses with conflicting valid byte overwrites",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_conflict_overlap_addresses"
+    },
+    {
+      "name": "S19File.get_identical_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-25) conflict at 0x1000 and identical at 0x1004 -> `[0x1004]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted addresses with identical valid byte overwrites only",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_identical_overlap_addresses"
+    },
+    {
+      "name": "S19File.get_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-26) conflict at 0x1000 and identical at 0x1004 -> `[0x1000, 0x1004]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted union of all valid overlapped addresses",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_overlap_addresses"
+    },
+    {
+      "name": "S19File.get_out_of_order_records",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "findings"
+        ],
+        "raw": "list[dict] findings"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-27) S1 at 0x2000 line 2 then S1 at 0x1000 line 5 -> line_number 5 address 0x1000 prev_address 0x2000 code 'S19_NON_MONOTONIC'; (T-28) zero-length S1 at 0x0000 after 0x2000 -> `[]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "detects non-monotonic start addresses across non-empty valid data records reporting exact 1-based file line numbers as INFO findings",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_out_of_order_records"
+    },
+    {
+      "name": "S19File.get_warnings",
+      "reqs": [
+        "R-VH-003",
+        "R-VH-006",
+        "R-VH-008"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "warnings"
+        ],
+        "raw": "list[dict] warnings"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-29) identical overlap + trailing 0xFF padding -> 2 distinct warning dicts idempotent across repeated calls"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns fresh combined list of warning-tier notices including identical-byte overlaps, multiple counts, and trailing padding",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_warnings"
+    },
+    {
+      "name": "S19File.get_info_notices",
+      "reqs": [
+        "R-VH-003",
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "notices"
+        ],
+        "raw": "list[dict] notices"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-30) non-monotonic S1 -> 1 info dict with code 'S19_NON_MONOTONIC'"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns fresh combined list of info-tier notices including non-monotonic records and S5 overflow unverifiable notices",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_info_notices"
+    },
+    {
+      "name": "S19File.get_validation_findings",
+      "reqs": [
+        "R-VH-006",
+        "R-VH-007",
+        "R-VH-008",
+        "R-VH-009"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "findings"
+        ],
+        "raw": "list[dict] findings"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-31) file-level S19-NO-TERMINATOR (line_number None) + line-level conflict (line_number 2) -> sorted cleanly without TypeError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns unified None-safe deterministically sorted 4-tier findings without duplicating checksum errors or trailing padding",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_validation_findings"
+    },
+    {
+      "name": "S19File.validate_all",
+      "reqs": [
+        "R-VH-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "strict=False",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "ok"
+        ],
+        "raw": "bool ok"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-32) clean or non-monotonic-only file -> True; (T-33) empty file or parse error or conflict overlap -> False; (T-34) identical-byte overwrite only -> True when strict=False, False when strict=True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns overall file validity checking non-empty records, checksum validity, error-tier load errors, conflicting overlaps, and warning-tier findings under strict mode",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.validate_all"
+    },
+    {
+      "name": "_resolve_hex_addresses",
+      "reqs": [
+        "R-VH-004",
+        "R-VH-005"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int address, int data_len, bool use_segment, int upper_address, int",
+          "name": "segment_base",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple",
+        "names": [
+          "resolved"
+        ],
+        "raw": "tuple resolved"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-35) upper_address `0xFFFF` address `0xFFF0` data_len `32` -> two spans under `0x100000000` with wrapped_16 True; (T-36) use_segment True segment_base `0xFFFF0` address `0x0010` data_len `4` -> byte0_addr `0x00000` with wrapped_20 True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "maps Intel HEX type 00 payload spans with modulo 64 KiB and 20-bit wrapping preventing 33-bit synthesis",
+      "volatile": [],
+      "oracle": [],
+      "key": "_resolve_hex_addresses"
+    },
+    {
+      "name": "IntelHexFile._load",
+      "reqs": [
+        "R-VH-004",
+        "R-VH-005",
+        "R-VH-006",
+        "R-VH-007",
+        "R-HEX.10"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-37) line `':01ZZ0000FE'` -> segment 'parse'; (T-38) bad-checksum type 04 record -> upper_address unchanged and error recorded; (T-39) type 01 with nonzero address 0x0004 -> HEX_NONZERO_CTRL_ADDR warning; (T-40) colon-prefixed trailing line vs 0xFF padding -> HEX-AFTER-EOF error vs warning"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "parses binary Intel HEX lines validating fixed header hex before length, isolating bad checksums from control state, wrapping 64 KiB and 20-bit boundaries, computing interval overlaps, and classifying post-EOF lines",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile._load"
+    },
+    {
+      "name": "IntelHexFile.get_validated_memory_map",
+      "reqs": [
+        "R-VH-004"
+      ],
+      "in": [],
+      "out": {
+        "type": "dict[int, int]",
+        "names": [
+          "mem_map"
+        ],
+        "raw": "dict[int, int] mem_map"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-41) valid 00 at 0x0010=0xAA + bad-checksum 00 at 0x0020=0xBB -> `{0x0010: 0xAA}`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns strictly checksum-valid last-writer-wins address-to-byte map excluding corrupt-checksum type 00 records",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_validated_memory_map"
+    },
+    {
+      "name": "IntelHexFile.get_overlap_details",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "details"
+        ],
+        "raw": "list[dict] details"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-42) conflicting bytes at 0x1000 -> kind 'conflict' severity 'error' code 'HEX_OVERLAP_CONFLICT'; (T-43) identical bytes at 0x1000 -> kind 'identical' severity 'warning' code 'HEX_OVERLAP_IDENTICAL'"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "lazily formats and caches sorted ASD-STE100 overlap details over valid type 00 data records separating conflicts from identical overwrites",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_overlap_details"
+    },
+    {
+      "name": "IntelHexFile.get_conflict_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-44) conflict at 0x1000 and identical at 0x1004 -> `[0x1000]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted addresses with conflicting valid byte overwrites in Intel HEX",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_conflict_overlap_addresses"
+    },
+    {
+      "name": "IntelHexFile.get_identical_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-45) conflict at 0x1000 and identical at 0x1004 -> `[0x1004]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted addresses with identical valid byte overwrites only in Intel HEX",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_identical_overlap_addresses"
+    },
+    {
+      "name": "IntelHexFile.get_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-46) conflict at 0x1000 and identical at 0x1004 -> `[0x1000, 0x1004]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted union of all valid overlapped addresses in Intel HEX",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_overlap_addresses"
+    },
+    {
+      "name": "IntelHexFile.get_out_of_order_records",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "findings"
+        ],
+        "raw": "list[dict] findings"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-47) valid 00 at 0x2000 line 2 then 0x1000 line 4 -> line_number 4 address 0x1000 prev_address 0x2000 code 'HEX_NON_MONOTONIC'; (T-48) zero-length 00 at 0x0000 -> `[]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "detects non-monotonic resolved byte-0 addresses across non-empty valid type 00 records reporting exact 1-based file line numbers as INFO findings",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_out_of_order_records"
+    },
+    {
+      "name": "IntelHexFile.get_warnings",
+      "reqs": [
+        "R-VH-005",
+        "R-VH-006",
+        "R-VH-008"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "warnings"
+        ],
+        "raw": "list[dict] warnings"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-49) HEX_64K_WRAP + HEX_OVERLAP_IDENTICAL -> 2 distinct warning dicts idempotent across calls"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns fresh combined list of warning-tier notices including wrap warnings, nonzero control address, identical overlaps, and trailing padding",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_warnings"
+    },
+    {
+      "name": "IntelHexFile.get_info_notices",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "notices"
+        ],
+        "raw": "list[dict] notices"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-50) non-monotonic 00 record -> 1 info dict with code 'HEX_NON_MONOTONIC'"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns fresh combined list of info-tier notices including HEX_NON_MONOTONIC records",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_info_notices"
+    },
+    {
+      "name": "IntelHexFile.get_validation_findings",
+      "reqs": [
+        "R-VH-006",
+        "R-VH-007",
+        "R-VH-008",
+        "R-VH-009"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "findings"
+        ],
+        "raw": "list[dict] findings"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-51) HEX-NO-EOF (line_number None) + HEX_CHECKSUM (line_number 1) -> sorted cleanly without TypeError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns unified None-safe deterministically sorted 4-tier Intel HEX findings without duplicating checksum errors or trailing padding",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_validation_findings"
+    },
+    {
+      "name": "IntelHexFile.validate_all",
+      "reqs": [
+        "R-VH-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "strict=False",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "ok"
+        ],
+        "raw": "bool ok"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-52) clean or non-monotonic-only HEX -> True; (T-53) empty or missing EOF or conflict overlap -> False; (T-54) identical overwrite or 64K wrap only -> True when strict=False, False when strict=True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns overall Intel HEX file validity checking non-empty records, checksum validity, error-tier load errors, conflicting overlaps, and warning-tier findings under strict mode",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.validate_all"
+    },
+    {
+      "name": "_load_firmware_for_verify",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "file_path",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Union[S19File, IntelHexFile]",
+        "names": [
+          "firmware"
+        ],
+        "raw": "Union[S19File, IntelHexFile] firmware"
+      },
+      "module": "s19_app/cli.py",
+      "examples": [
+        "(T-55) corrupt `bad.s19` starting with `':'` -> routed to S19File; (T-56) BOM-prefixed extensionless HEX file -> routed to IntelHexFile; (T-61) POSIX FIFO `pipe.s19` or `pipe.hex` -> raises OSError immediately without hanging"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "verifies regular-file status non-blockingly across all extensions, routes explicit S19 and HEX extensions directly, and sniffs unknown extensions via bounded BOM-aware prefix read",
+      "volatile": [],
+      "oracle": [],
+      "key": "_load_firmware_for_verify"
+    },
+    {
+      "name": "build_parser",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "in": [],
+      "out": {
+        "type": "argparse.ArgumentParser",
+        "names": [
+          "parser"
+        ],
+        "raw": "argparse.ArgumentParser parser"
+      },
+      "module": "s19_app/cli.py",
+      "examples": [
+        "(T-57) parse_args(['verify', 'fw.hex', '--strict']) -> command 'verify' file 'fw.hex' strict True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds CLI argument parser adding --strict flag on verify subcommand for S19 and Intel HEX files",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_parser"
+    },
+    {
+      "name": "dispatch",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "argparse.Namespace args, argparse.ArgumentParser",
+          "name": "parser",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "exit_code"
+        ],
+        "raw": "int exit_code"
+      },
+      "module": "s19_app/cli.py",
+      "examples": [
+        "(T-58) verify clean or non-monotonic S19/HEX -> exit_code 0; (T-59) verify syntax error, conflict overlap, or missing file -> exit_code 1; (T-60) verify identical-byte overwrite default -> exit_code 0, with --strict -> exit_code 3"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "dispatches CLI subcommands with verify reporting unified non-duplicated capped sanitized ASD-STE100 error, warning, and info output and returning exit code 0, 1, or 3",
+      "volatile": [],
+      "oracle": [],
+      "key": "dispatch"
+    },
+    {
+      "name": "_format_warning_samples",
+      "reqs": [
+        "R-VH-010"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence",
+          "name": "warnings",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[str, ...]",
+        "names": [
+          "samples"
+        ],
+        "raw": "tuple[str, ...] samples"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-1) warnings `[{'line_number': 2, 'message': 'Identical byte overwrite at 0x00001000: value 0xAA written 2 times (lines 1 (S1), 2 (S1)).'}]` -> 1-element sanitized tuple; (T-2) warning with ANSI escape -> stripped clean"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds up to 5 sanitized single-line ASD-STE100 warning summaries from core loader warnings",
+      "volatile": [],
+      "oracle": [],
+      "key": "_format_warning_samples"
+    },
+    {
+      "name": "_build_segments",
+      "reqs": [
+        "R-VH-010"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence ranges, int total_bytes, Sequence sorted_overlaps, Sequence sorted_conflicts=(), Sequence",
+          "name": "sorted_identical=()",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[SegmentInfo, ...]",
+        "names": [
+          "segments"
+        ],
+        "raw": "tuple[SegmentInfo, ...] segments"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-3) range `[(0x1000, 0x1010)]` with sorted_overlaps `[0x1004]` sorted_conflicts `[0x1004]` -> has_overlap True has_conflict_overlap True has_identical_overlap False; (T-4) range `[(0x1000, 0x1010)]` with sorted_overlaps `[]` sorted_identical `[0x1004]` -> has_overlap True has_conflict_overlap False has_identical_overlap True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "summarizes contiguous half-open ranges with overlap count, occupancy ratio, conflict flag, identical-only flag, and has_overlap union",
+      "volatile": [],
+      "oracle": [],
+      "key": "_build_segments"
+    },
+    {
+      "name": "load_image_snapshot",
+      "reqs": [
+        "R-VH-010"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path path, int",
+          "name": "max_bytes=33554432",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ImageLoadResult",
+        "names": [
+          "result"
+        ],
+        "raw": "ImageLoadResult result"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-5) Intel HEX with bad-checksum type 04 + valid overlap at 0x08000010 -> mem_map uses validated memory and conflict_overlap_addresses contains 0x08000010; (T-6) binary non-UTF-8 bytes in `.s19` -> snapshot None and structured error; (T-7) identical-byte overwrite S19 -> identical_overlap_addresses populated, conflict_overlap_addresses empty, warning_count 1"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "loads S19 or Intel HEX snapshot using hardened core validated memory, conflict vs identical overlaps, O(cap) bounded overlap sample formatting, warnings, info notices, and rejects binary non-UTF-8 zero-record files",
+      "volatile": [],
+      "oracle": [],
+      "key": "load_image_snapshot"
+    },
+    {
+      "name": "load_a2l_index",
+      "reqs": [
+        "R-VH-010"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Path a2l_path, ImageSnapshot snapshot, int",
+          "name": "max_bytes=67108864",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "A2LLoadResult",
+        "names": [
+          "result"
+        ],
+        "raw": "A2LLoadResult result"
+      },
+      "module": "s19_app/folio_plugin/engine.py",
+      "examples": [
+        "(T-8) A2L tag covering identical-only overlap -> overlap_conflict False; (T-9) A2L tag covering conflicting overlap -> overlap_conflict True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "enriches A2L symbols against snapshot and sets overlap_conflict strictly from conflict_overlap_addresses rather than identical-only overwrites",
+      "volatile": [],
+      "oracle": [],
+      "key": "load_a2l_index"
+    },
+    {
+      "name": "compute_snapshot_status_badge",
+      "reqs": [
+        "R-FPLG-033",
+        "R-VH-011"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple",
+        "names": [
+          "badge"
+        ],
+        "raw": "tuple badge"
+      },
+      "module": "s19_app/folio_plugin/dossier.py",
+      "examples": [
+        "(T-10) clean snapshot -> `('CRC OK', 'ready', 0, 0, 0)`; (T-11) snapshot with 1 parse error and 0 checksum errors -> `('IMG ERR', 'alert', 1, 0, 0)`; (T-12) snapshot with 1 conflict overlap and 0 load errors -> `('IMG ERR', 'alert', 0, 0, 1)`; (T-13) snapshot with 1 identical overlap only -> `('CRC OK', 'ready', 0, 0, 0)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes truthful primary status badge returning CRC OK only when zero errors and zero conflicting overlaps exist, IMG ERR on non-CRC errors or conflicts, CRC N/A on zero records, and CRC ERR on checksum errors",
+      "volatile": [],
+      "oracle": [],
+      "key": "compute_snapshot_status_badge"
+    },
+    {
+      "name": "_append_segment_narrow",
+      "reqs": [
+        "R-FPLG-033"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list lines, SegmentInfo seg, str range_str, str size_str, int width, Mapping",
+          "name": "styles",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/folio_plugin/dossier.py",
+      "examples": [
+        "(T-14) identical-only SegmentInfo at width 28 -> `!OVL` present and styled with warn color"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders 2-line narrow segment row coloring !OVL in alert for conflicts and warn for identical-only overlaps",
+      "volatile": [],
+      "oracle": [],
+      "key": "_append_segment_narrow"
+    },
+    {
+      "name": "_append_segment_rows",
+      "reqs": [
+        "R-FPLG-033"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list lines, Sequence segments, int max_segments, int width, Mapping",
+          "name": "styles",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/folio_plugin/dossier.py",
+      "examples": [
+        "(T-15) conflict segment vs identical-only segment at width 60 -> conflict `!OVL` styled alert, identical `!OVL` styled warn"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders contiguous segment rows coloring !OVL in alert for conflicts and warn for identical-only overlaps",
+      "volatile": [],
+      "oracle": [],
+      "key": "_append_segment_rows"
+    },
+    {
+      "name": "render_compact_dossier",
+      "reqs": [
+        "R-FPLG-033"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot snapshot, int width=60, Optional[Mapping] pal=None, int max_segments=6, int max_ascii=4, int max_head_bytes=16, int",
+          "name": "max_lines=40",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "doc"
+        ],
+        "raw": "Text doc"
+      },
+      "module": "s19_app/folio_plugin/dossier.py",
+      "examples": [
+        "(T-16) snapshot with parse error -> `IMG ERR` in alert and `CRC OK` absent; (T-17) snapshot with out_of_order_count 3 -> `3 out-of-order` styled in dim, not warn; (T-18) snapshot with identical overwrite and 0 errors -> `dup ovl` and warning sample rendered in warn"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders compact dossier with truthful IMG ERR vs CRC OK status, alert conflicts, warn identical overwrites and warning sample, and dim INFO out-of-order badge",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_compact_dossier"
+    },
+    {
+      "name": "_compute_crc_badge",
+      "reqs": [
+        "R-VH-011"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple",
+        "names": [
+          "badge"
+        ],
+        "raw": "tuple badge"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-19) snapshot with parse error -> `('IMG ERR', 'alert', 1, 0)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates to compute_snapshot_status_badge returning 4-tuple for inspector header parity",
+      "volatile": [],
+      "oracle": [],
+      "key": "_compute_crc_badge"
+    },
+    {
+      "name": "S19InspectorScreen._build_header_text",
+      "reqs": [
+        "R-VH-011"
+      ],
+      "in": [],
+      "out": {
+        "type": "Text",
+        "names": [
+          "header"
+        ],
+        "raw": "Text header"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-20) snapshot with parse error -> header contains `IMG ERR` and `parse err`, never `CRC OK`; (T-21) snapshot with conflict overlap + out-of-order -> header contains `ovl conflict` in alert and `out-of-order` in dim"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds single-line inspector header showing truthful IMG ERR vs CRC OK badge, conflict overlap alert, identical overlap and warning badges, and dim INFO out-of-order badge",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen._build_header_text"
+    },
+    {
+      "name": "S19InspectorScreen._build_load_diagnostic_status",
+      "reqs": [
+        "R-VH-012"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ImageSnapshot",
+          "name": "snapshot",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Optional[Text]",
+        "names": [
+          "status"
+        ],
+        "raw": "Text? status"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-22) snapshot with 2 error_samples -> Text `'! <sample1> (+1 more)'` in alert style; (T-23) snapshot with hostile `[red]\\x1b[31mBAD[/]` sample -> sanitized literal text without MarkupError; (T-24) clean snapshot or error-bearing snapshot with empty error_samples -> None"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds sanitized single-line alert or zero-error warn status text surfacing offending snapshot error or warning samples with remaining count",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen._build_load_diagnostic_status"
+    },
+    {
+      "name": "S19InspectorScreen._on_initial_load_complete",
+      "reqs": [
+        "R-VH-012"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int load_gen, Optional[ImageSnapshot] snapshot, Optional[str] error, tuple candidates, tuple",
+          "name": "initial_bins",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-25) snapshot with error_samples loaded without initial_query -> status strip displays leading error sample instead of generic Ready text"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "applies loaded snapshot on UI thread and displays offending error or warning samples in status strip when no pending query run overrides it",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen._on_initial_load_complete"
+    },
+    {
+      "name": "S19InspectorScreen._on_a2l_load_complete",
+      "reqs": [
+        "R-VH-012"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int agen, Optional[A2LIndex] index, Optional[str]",
+          "name": "error",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/folio_plugin/screen.py",
+      "examples": [
+        "(T-32) error-bearing S19 with single auto-attached sibling `.a2l` and empty query -> status strip retains leading image error sample instead of overwriting with A2L attached"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "completes A2L attachment on UI thread while preserving offending snapshot error or warning samples in status strip when no query is active",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19InspectorScreen._on_a2l_load_complete"
+    },
+    {
+      "name": "build_mem_map_s19",
+      "reqs": [
+        "R-VH-013"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "S19File s19, bool",
+          "name": "include_invalid=True",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "dict[int, int]",
+        "names": [
+          "mem_map"
+        ],
+        "raw": "dict[int, int] mem_map"
+      },
+      "module": "s19_app/render/hexview.py",
+      "examples": [
+        "(T-26) valid S1 0x1000=0xAA + corrupt S1 0x1000=0xFF -> `{0x1000: 0xAA}`; (T-27) SimpleNamespace stub with S1 records -> flattened address-to-byte map"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates to S19File.get_memory_map so valid bytes dominate corrupt-checksum bytes with legacy SimpleNamespace fallback",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_mem_map_s19"
+    },
+    {
+      "name": "build_range_validity_s19",
+      "reqs": [
+        "R-VH-013"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "S19File s19, list",
+          "name": "ranges",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[bool]",
+        "names": [
+          "validity"
+        ],
+        "raw": "list[bool] validity"
+      },
+      "module": "s19_app/render/hexview.py",
+      "examples": [
+        "(T-28) valid range `[0x1000, 0x1002)` and invalid range `[0x1002, 0x1003)` -> `[True, False]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "marks each range false iff it intersects s19 invalid_addresses using O(log I) binary search with legacy stub fallback",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_range_validity_s19"
+    },
+    {
+      "name": "build_range_validity_hex",
+      "reqs": [
+        "R-VH-013"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "IntelHexFile hex_file, list",
+          "name": "ranges",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[bool]",
+        "names": [
+          "validity"
+        ],
+        "raw": "list[bool] validity"
+      },
+      "module": "s19_app/render/hexview.py",
+      "examples": [
+        "(T-29) HEX with valid 0x1000 and bad-checksum 0x2000 -> `[True, False]`; (T-30) HEX with valid 0x1000 and missing EOF -> `[True]`; (T-31) SimpleNamespace(get_errors=...) stub -> `[False, False]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "marks only Intel HEX ranges intersecting invalid_addresses as false without blanketing unrelated valid ranges and preserves legacy stub fallback",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_range_validity_hex"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "IntelHexFile._load",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/hexfile.py:681"
+      ]
+    },
+    {
+      "caller": "IntelHexFile._load",
+      "callee": "_resolve_hex_addresses",
+      "sites": [
+        "s19_app/hexfile.py:481",
+        "s19_app/hexfile.py:534"
+      ]
+    },
+    {
+      "caller": "IntelHexFile._load",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:467",
+        "s19_app/hexfile.py:235",
+        "s19_app/hexfile.py:246",
+        "s19_app/hexfile.py:315",
+        "s19_app/hexfile.py:327",
+        "s19_app/hexfile.py:339",
+        "s19_app/hexfile.py:368",
+        "s19_app/hexfile.py:384",
+        "s19_app/hexfile.py:799",
+        "s19_app/hexfile.py:800",
+        "s19_app/hexfile.py:803"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_info_notices",
+      "callee": "IntelHexFile.get_out_of_order_records",
+      "sites": [
+        "s19_app/hexfile.py:1124"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_info_notices",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/hexfile.py:1116",
+        "s19_app/hexfile.py:1118"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_validation_findings",
+      "callee": "IntelHexFile.get_info_notices",
+      "sites": [
+        "s19_app/hexfile.py:1233"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_validation_findings",
+      "callee": "IntelHexFile.get_overlap_details",
+      "sites": [
+        "s19_app/hexfile.py:1210"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_validation_findings",
+      "callee": "IntelHexFile.get_warnings",
+      "sites": [
+        "s19_app/hexfile.py:1232"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_validation_findings",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/hexfile.py:1192",
+        "s19_app/hexfile.py:1194",
+        "s19_app/hexfile.py:1196",
+        "s19_app/hexfile.py:1205"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_warnings",
+      "callee": "IntelHexFile.get_overlap_details",
+      "sites": [
+        "s19_app/hexfile.py:1063"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_warnings",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/hexfile.py:1055",
+        "s19_app/hexfile.py:1057"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.validate_all",
+      "callee": "IntelHexFile.get_conflict_overlap_addresses",
+      "sites": [
+        "s19_app/hexfile.py:1271"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.validate_all",
+      "callee": "IntelHexFile.get_warnings",
+      "sites": [
+        "s19_app/hexfile.py:1274"
+      ]
+    },
+    {
+      "caller": "S19File._load",
+      "callee": "SRecord.__init__",
+      "sites": [
+        "s19_app/core.py:990"
+      ]
+    },
+    {
+      "caller": "S19File._load",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1098"
+      ]
+    },
+    {
+      "caller": "S19File._load",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:1006",
+        "s19_app/core.py:1034",
+        "s19_app/core.py:1036",
+        "s19_app/core.py:467",
+        "s19_app/core.py:914",
+        "s19_app/core.py:927",
+        "s19_app/core.py:934",
+        "s19_app/core.py:967",
+        "s19_app/core.py:996"
+      ]
+    },
+    {
+      "caller": "S19File.get_conflict_overlap_addresses",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.get_identical_overlap_addresses",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.get_info_notices",
+      "callee": "S19File.get_out_of_order_records",
+      "sites": [
+        "s19_app/core.py:1992"
+      ]
+    },
+    {
+      "caller": "S19File.get_info_notices",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:1984",
+        "s19_app/core.py:1986"
+      ]
+    },
+    {
+      "caller": "S19File.get_overlap_addresses",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.get_overlap_details",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.get_validated_memory_map",
+      "callee": "S19File.get_memory_map",
+      "sites": [
+        "s19_app/core.py:1692"
+      ]
+    },
+    {
+      "caller": "S19File.get_validation_findings",
+      "callee": "S19File.get_info_notices",
+      "sites": [
+        "s19_app/core.py:2099"
+      ]
+    },
+    {
+      "caller": "S19File.get_validation_findings",
+      "callee": "S19File.get_overlap_details",
+      "sites": [
+        "s19_app/core.py:2076"
+      ]
+    },
+    {
+      "caller": "S19File.get_validation_findings",
+      "callee": "S19File.get_warnings",
+      "sites": [
+        "s19_app/core.py:2098"
+      ]
+    },
+    {
+      "caller": "S19File.get_validation_findings",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:2058",
+        "s19_app/core.py:2060",
+        "s19_app/core.py:2062",
+        "s19_app/core.py:2071"
+      ]
+    },
+    {
+      "caller": "S19File.get_warnings",
+      "callee": "S19File.get_overlap_details",
+      "sites": [
+        "s19_app/core.py:1931"
+      ]
+    },
+    {
+      "caller": "S19File.get_warnings",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:1923",
+        "s19_app/core.py:1925"
+      ]
+    },
+    {
+      "caller": "S19File.set_bytes_at",
+      "callee": "S19File.get_record_for_address",
+      "sites": [
+        "s19_app/core.py:1506"
+      ]
+    },
+    {
+      "caller": "S19File.set_bytes_at",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.set_string_at",
+      "callee": "S19File.set_bytes_at",
+      "sites": [
+        "s19_app/core.py:1444"
+      ]
+    },
+    {
+      "caller": "S19File.validate_all",
+      "callee": "S19File.get_conflict_overlap_addresses",
+      "sites": [
+        "s19_app/core.py:1350"
+      ]
+    },
+    {
+      "caller": "S19File.validate_all",
+      "callee": "S19File.get_warnings",
+      "sites": [
+        "s19_app/core.py:1353"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen._build_header_text",
+      "callee": "_compute_crc_badge",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:2055"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen._on_a2l_load_complete",
+      "callee": "S19InspectorScreen._build_header_text",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:2368"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen._on_a2l_load_complete",
+      "callee": "S19InspectorScreen._build_load_diagnostic_status",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1561"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen._on_initial_load_complete",
+      "callee": "S19InspectorScreen._build_header_text",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:2368"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen._on_initial_load_complete",
+      "callee": "S19InspectorScreen._build_load_diagnostic_status",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1387"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen._on_initial_load_complete",
+      "callee": "S19InspectorScreen._on_a2l_load_complete",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1475"
+      ]
+    },
+    {
+      "caller": "S19InspectorScreen._on_initial_load_complete",
+      "callee": "load_a2l_index",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:1461"
+      ]
+    },
+    {
+      "caller": "SRecord.__init__",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:632",
+        "s19_app/core.py:639",
+        "s19_app/core.py:646",
+        "s19_app/core.py:668",
+        "s19_app/core.py:696",
+        "s19_app/core.py:704"
+      ]
+    },
+    {
+      "caller": "_append_segment_rows",
+      "callee": "_append_segment_narrow",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:534",
+        "s19_app/folio_plugin/dossier.py:541"
+      ]
+    },
+    {
+      "caller": "_compute_crc_badge",
+      "callee": "compute_snapshot_status_badge",
+      "sites": [
+        "s19_app/folio_plugin/screen.py:150"
+      ]
+    },
+    {
+      "caller": "_load_firmware_for_verify",
+      "callee": "IntelHexFile._load",
+      "sites": [
+        "s19_app/hexfile.py:164"
+      ]
+    },
+    {
+      "caller": "_load_firmware_for_verify",
+      "callee": "S19File._load",
+      "sites": [
+        "s19_app/core.py:838"
+      ]
+    },
+    {
+      "caller": "_load_firmware_for_verify",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:1390",
+        "s19_app/core.py:1397",
+        "s19_app/core.py:844"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "IntelHexFile.get_validation_findings",
+      "sites": [
+        "s19_app/cli.py:320"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "S19File._load",
+      "sites": [
+        "s19_app/core.py:838"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "S19File.get_validation_findings",
+      "sites": [
+        "s19_app/cli.py:320"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "S19File.set_bytes_at",
+      "sites": [
+        "s19_app/cli.py:476"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "S19File.set_string_at",
+      "sites": [
+        "s19_app/cli.py:443"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "_load_firmware_for_verify",
+      "sites": [
+        "s19_app/cli.py:307"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/cli.py:237",
+        "s19_app/cli.py:238",
+        "s19_app/cli.py:309",
+        "s19_app/cli.py:310",
+        "s19_app/core.py:1390",
+        "s19_app/core.py:1397",
+        "s19_app/core.py:844"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "IntelHexFile._load",
+      "sites": [
+        "s19_app/hexfile.py:164"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "IntelHexFile.get_conflict_overlap_addresses",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:991"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "IntelHexFile.get_identical_overlap_addresses",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:992"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "IntelHexFile.get_out_of_order_records",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:996"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "IntelHexFile.get_overlap_details",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:705"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "IntelHexFile.get_validated_memory_map",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1001"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "S19File._load",
+      "sites": [
+        "s19_app/core.py:838"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "S19File.get_conflict_overlap_addresses",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:991"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "S19File.get_identical_overlap_addresses",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:992"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "S19File.get_out_of_order_records",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:996"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "S19File.get_overlap_details",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:705"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "S19File.get_validated_memory_map",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1001"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "_build_segments",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1045"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "_format_warning_samples",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:1026"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "build_mem_map_s19",
+      "sites": [
+        "s19_app/folio_plugin/engine.py:999"
+      ]
+    },
+    {
+      "caller": "load_image_snapshot",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:1390",
+        "s19_app/core.py:1397",
+        "s19_app/core.py:844"
+      ]
+    },
+    {
+      "caller": "render_compact_dossier",
+      "callee": "_append_segment_rows",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:1091"
+      ]
+    },
+    {
+      "caller": "render_compact_dossier",
+      "callee": "compute_snapshot_status_badge",
+      "sites": [
+        "s19_app/folio_plugin/dossier.py:992"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "dispatch": [
+      "s19_app/cli.py:498"
+    ],
+    "build_parser": [
+      "s19_app/cli.py:496"
+    ],
+    "S19File.get_record_for_address": [
+      "s19_app/core.py:1606"
+    ],
+    "S19File.set_bytes_at": [
+      "s19_app/core.py:1617"
+    ],
+    "S19File.get_memory_map": [
+      "s19_app/core.py:1698",
+      "s19_app/core.py:2109",
+      "s19_app/core.py:2145",
+      "s19_app/tui/app/deps.py:276",
+      "s19_app/tui/changes/verify.py:115",
+      "s19_app/tui/services/full_calibration_compare_service.py:369"
+    ],
+    "render_compact_dossier": [
+      "s19_app/folio_plugin/dossier.py:1207"
+    ],
+    "load_image_snapshot": [
+      "s19_app/folio_plugin/dossier.py:1196",
+      "s19_app/folio_plugin/screen.py:1216"
+    ],
+    "S19InspectorScreen._build_header_text": [
+      "s19_app/folio_plugin/screen.py:565"
+    ],
+    "S19InspectorScreen._on_initial_load_complete": [
+      "s19_app/folio_plugin/screen.py:1242"
+    ],
+    "S19File.get_overlap_addresses": [
+      "s19_app/tui/app/mac_view.py:620"
+    ],
+    "IntelHexFile.get_overlap_addresses": [
+      "s19_app/tui/app/mac_view.py:620"
+    ],
+    "S19File.get_out_of_order_records": [
+      "s19_app/tui/services/load_service.py:84"
+    ],
+    "IntelHexFile.get_out_of_order_records": [
+      "s19_app/tui/services/load_service.py:84"
+    ],
+    "build_range_validity_s19": [
+      "s19_app/tui/services/load_service.py:75"
+    ],
+    "build_mem_map_s19": [
+      "s19_app/tui/services/load_service.py:59"
+    ],
+    "build_range_validity_hex": [
+      "s19_app/tui/services/load_service.py:115"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:129",
+      "msg": "graph input `max_len=256` not a parameter of `sanitize_diagnostic_text`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:129",
+      "msg": "parameter `text: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:129",
+      "msg": "parameter `max_len: int` not in graph"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "s19_app/core.py:184",
+      "msg": "`spans`: graph `list` vs code `list[tuple[int, int, int, str, Sequence[int]]]`"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "s19_app/core.py:184",
+      "msg": "output: graph `dict` vs code `dict[int, dict]`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:581",
+      "msg": "graph input `line_number=None` not a parameter of `SRecord.__init__`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:581",
+      "msg": "parameter `raw_line: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:581",
+      "msg": "parameter `line_number: Optional[int]` not in graph"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/core.py:581",
+      "msg": "constructor node: graph `None` vs class `SRecord`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:1619",
+      "msg": "graph input `include_invalid=True` not a parameter of `S19File.get_memory_map`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1619",
+      "msg": "parameter `include_invalid: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1446",
+      "msg": "parameter `address: int` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/core.py:1446",
+      "msg": "`byte_list`: graph `int address, list[int]` vs code `list[int]`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:1412",
+      "msg": "graph input `encoding='ascii'` not a parameter of `S19File.set_string_at`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1412",
+      "msg": "parameter `address: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1412",
+      "msg": "parameter `text: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1412",
+      "msg": "parameter `encoding: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:1315",
+      "msg": "graph input `strict=False` not a parameter of `S19File.validate_all`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1315",
+      "msg": "parameter `strict: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "parameter `address: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "parameter `data_len: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "parameter `use_segment: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "parameter `upper_address: int` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "`segment_base`: graph `int address, int data_len, bool use_segment, int upper_address, int` vs code `int`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "`segment_base`: graph no default vs code default `0`"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "output: graph `tuple` vs code `tuple[list[tuple[int, int, int]], Optional[int], bool, bool]`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/hexfile.py:1236",
+      "msg": "graph input `strict=False` not a parameter of `IntelHexFile.validate_all`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:1236",
+      "msg": "parameter `strict: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/cli.py:377",
+      "msg": "parameter `args: argparse.Namespace` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/cli.py:377",
+      "msg": "`parser`: graph `argparse.Namespace args, argparse.ArgumentParser` vs code `argparse.ArgumentParser`"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "s19_app/folio_plugin/engine.py:577",
+      "msg": "`warnings`: graph `Sequence` vs code `Sequence[Mapping[str, object]]`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/folio_plugin/engine.py:761",
+      "msg": "graph input `sorted_identical=()` not a parameter of `_build_segments`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:761",
+      "msg": "parameter `ranges: Sequence[tuple[int, int]]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:761",
+      "msg": "parameter `total_bytes: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:761",
+      "msg": "parameter `sorted_overlaps: Sequence[int]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:761",
+      "msg": "parameter `sorted_conflicts: Sequence[int]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:761",
+      "msg": "parameter `sorted_identical: Sequence[int]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/folio_plugin/engine.py:871",
+      "msg": "graph input `max_bytes=33554432` not a parameter of `load_image_snapshot`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:871",
+      "msg": "parameter `path: Path` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:871",
+      "msg": "parameter `max_bytes: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/folio_plugin/engine.py:1082",
+      "msg": "graph input `max_bytes=67108864` not a parameter of `load_a2l_index`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:1082",
+      "msg": "parameter `a2l_path: Path` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:1082",
+      "msg": "parameter `snapshot: ImageSnapshot` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/engine.py:1082",
+      "msg": "parameter `max_bytes: int` not in graph"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "s19_app/folio_plugin/dossier.py:795",
+      "msg": "output: graph `tuple` vs code `tuple[str, str, int, int, int]`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:382",
+      "msg": "parameter `lines: list[Text]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:382",
+      "msg": "parameter `seg: SegmentInfo` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:382",
+      "msg": "parameter `range_str: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:382",
+      "msg": "parameter `size_str: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:382",
+      "msg": "parameter `width: int` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/folio_plugin/dossier.py:382",
+      "msg": "`styles`: graph `list lines, SegmentInfo seg, str range_str, str size_str, int width, Mapping` vs code `Mapping[str, Style]`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:463",
+      "msg": "parameter `lines: list[Text]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:463",
+      "msg": "parameter `segments: Sequence[SegmentInfo]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:463",
+      "msg": "parameter `max_segments: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:463",
+      "msg": "parameter `width: int` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/folio_plugin/dossier.py:463",
+      "msg": "`styles`: graph `list lines, Sequence segments, int max_segments, int width, Mapping` vs code `Mapping[str, Style]`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/folio_plugin/dossier.py:876",
+      "msg": "graph input `max_lines=40` not a parameter of `render_compact_dossier`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:876",
+      "msg": "parameter `snapshot: ImageSnapshot` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:876",
+      "msg": "parameter `width: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:876",
+      "msg": "parameter `pal: Mapping[str, str] | None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:876",
+      "msg": "parameter `max_segments: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:876",
+      "msg": "parameter `max_ascii: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:876",
+      "msg": "parameter `max_head_bytes: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/dossier.py:876",
+      "msg": "parameter `max_lines: int` not in graph"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "s19_app/folio_plugin/screen.py:113",
+      "msg": "output: graph `tuple` vs code `tuple[str, str, int, int]`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/screen.py:1247",
+      "msg": "parameter `load_gen: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/screen.py:1247",
+      "msg": "parameter `snapshot: ImageSnapshot | None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/screen.py:1247",
+      "msg": "parameter `error: str | None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/screen.py:1247",
+      "msg": "parameter `candidates: tuple[Path, ...]` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/folio_plugin/screen.py:1247",
+      "msg": "`initial_bins`: graph `int load_gen, Optional[ImageSnapshot] snapshot, Optional[str] error, tuple candidates, tuple` vs code `tuple[HeatmapBin, ...]`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/screen.py:1478",
+      "msg": "parameter `agen: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/screen.py:1478",
+      "msg": "parameter `a2l_path: Path` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/folio_plugin/screen.py:1478",
+      "msg": "parameter `index: A2LIndex | None` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/folio_plugin/screen.py:1478",
+      "msg": "`error`: graph `int agen, Optional[A2LIndex] index, Optional[str]` vs code `str | None`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/render/hexview.py:60",
+      "msg": "graph input `include_invalid=True` not a parameter of `build_mem_map_s19`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/render/hexview.py:60",
+      "msg": "parameter `s19: S19File` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/render/hexview.py:60",
+      "msg": "parameter `include_invalid: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/render/hexview.py:137",
+      "msg": "parameter `s19: S19File` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/render/hexview.py:137",
+      "msg": "`ranges`: graph `S19File s19, list` vs code `List[Tuple[int, int]]`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/render/hexview.py:201",
+      "msg": "parameter `hex_file: IntelHexFile` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/render/hexview.py:201",
+      "msg": "`ranges`: graph `IntelHexFile hex_file, list` vs code `List[Tuple[int, int]]`"
+    }
+  ],
+  "parse_failures": []
+}

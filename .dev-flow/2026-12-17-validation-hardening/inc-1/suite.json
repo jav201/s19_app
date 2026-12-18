@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-W",
+    "ignore::DeprecationWarning",
+    "tests/test_vh_inc1_s19_hex_cli.py",
+    "tests/test_core_srecord_validation.py",
+    "tests/test_hexfile.py",
+    "tests/test_cli.py",
+    "tests/test_b99_truncation.py",
+    "tests/test_b99_s0.py",
+    "tests/test_alp_s19_read_once.py",
+    "tests/test_hex_emit.py",
+    "tests/test_synth_release_case.py",
+    "tests/test_engine_unchanged.py",
+    "tests/test_tui_directionb.py::test_tc031_engine_modules_have_no_diff_vs_main",
+    "tests/test_tui_directionb.py::test_tc032_engine_test_files_unmodified_vs_main",
+    "tests/test_deps_seam_law.py",
+    "tests/test_import_census.py",
+    "tests/test_id_registry.py",
+    "tests/test_ci_green_inc4_records_privacy.py",
+    "tests/test_requirements_canon.py",
+    "tests/test_docs_canon.py"
+  ],
+  "form": "pytest",
+  "stream": "stdout"
+}

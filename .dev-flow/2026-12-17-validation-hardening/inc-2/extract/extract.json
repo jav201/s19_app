@@ -1,0 +1,2054 @@
+{
+  "marks": [
+    {
+      "name": "build_parser",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "file": "s19_app/cli.py",
+      "line": 43,
+      "def": {
+        "qualname": "build_parser",
+        "line": 44,
+        "params": [],
+        "returns": "argparse.ArgumentParser"
+      }
+    },
+    {
+      "name": "_load_firmware_for_verify",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "file": "s19_app/cli.py",
+      "line": 162,
+      "def": {
+        "qualname": "_load_firmware_for_verify",
+        "line": 163,
+        "params": [
+          {
+            "name": "file_path",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "Union[S19File, IntelHexFile]"
+      }
+    },
+    {
+      "name": "dispatch",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "file": "s19_app/cli.py",
+      "line": 377,
+      "def": {
+        "qualname": "dispatch",
+        "line": 378,
+        "params": [
+          {
+            "name": "args",
+            "type": "argparse.Namespace",
+            "default": null
+          },
+          {
+            "name": "parser",
+            "type": "argparse.ArgumentParser",
+            "default": null
+          }
+        ],
+        "returns": "int"
+      }
+    },
+    {
+      "name": "sanitize_diagnostic_text",
+      "reqs": [
+        "R-VH-001",
+        "R-VH-004",
+        "R-VH-009"
+      ],
+      "file": "s19_app/core.py",
+      "line": 129,
+      "def": {
+        "qualname": "sanitize_diagnostic_text",
+        "line": 130,
+        "params": [
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "max_len",
+            "type": "int",
+            "default": "MAX_DIAGNOSTIC_TEXT_LEN"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "_compute_overlap_state",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 184,
+      "def": {
+        "qualname": "_compute_overlap_state",
+        "line": 185,
+        "params": [
+          {
+            "name": "spans",
+            "type": "list[tuple[int, int, int, str, Sequence[int]]]",
+            "default": null
+          }
+        ],
+        "returns": "dict[int, dict]"
+      }
+    },
+    {
+      "name": "SRecord.__init__",
+      "reqs": [
+        "R-VH-001"
+      ],
+      "file": "s19_app/core.py",
+      "line": 581,
+      "def": {
+        "qualname": "SRecord.__init__",
+        "line": 582,
+        "params": [
+          {
+            "name": "raw_line",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "line_number",
+            "type": "Optional[int]",
+            "default": "None"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19File._load",
+      "reqs": [
+        "R-VH-001",
+        "R-VH-002",
+        "R-VH-003",
+        "R-VH-006",
+        "R-VH-007"
+      ],
+      "file": "s19_app/core.py",
+      "line": 851,
+      "def": {
+        "qualname": "S19File._load",
+        "line": 852,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19File.validate_all",
+      "reqs": [
+        "R-VH-008"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1315,
+      "def": {
+        "qualname": "S19File.validate_all",
+        "line": 1316,
+        "params": [
+          {
+            "name": "strict",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "S19File.set_string_at",
+      "reqs": [
+        "R-VH-002",
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1412,
+      "def": {
+        "qualname": "S19File.set_string_at",
+        "line": 1413,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "encoding",
+            "type": "str",
+            "default": "'ascii'"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19File.set_bytes_at",
+      "reqs": [
+        "R-VH-002",
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1446,
+      "def": {
+        "qualname": "S19File.set_bytes_at",
+        "line": 1447,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "byte_list",
+            "type": "list[int]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "S19File.get_record_for_address",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1537,
+      "def": {
+        "qualname": "S19File.get_record_for_address",
+        "line": 1538,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          }
+        ],
+        "returns": "tuple['SRecord', int]"
+      }
+    },
+    {
+      "name": "S19File.get_memory_map",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1619,
+      "def": {
+        "qualname": "S19File.get_memory_map",
+        "line": 1620,
+        "params": [
+          {
+            "name": "include_invalid",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "Dict[int, int]"
+      }
+    },
+    {
+      "name": "S19File.get_validated_memory_map",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1670,
+      "def": {
+        "qualname": "S19File.get_validated_memory_map",
+        "line": 1671,
+        "params": [],
+        "returns": "Dict[int, int]"
+      }
+    },
+    {
+      "name": "S19File.get_overlap_details",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1714,
+      "def": {
+        "qualname": "S19File.get_overlap_details",
+        "line": 1715,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "S19File.get_conflict_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1760,
+      "def": {
+        "qualname": "S19File.get_conflict_overlap_addresses",
+        "line": 1761,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "S19File.get_identical_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1788,
+      "def": {
+        "qualname": "S19File.get_identical_overlap_addresses",
+        "line": 1789,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "S19File.get_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1815,
+      "def": {
+        "qualname": "S19File.get_overlap_addresses",
+        "line": 1816,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "S19File.get_out_of_order_records",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1840,
+      "def": {
+        "qualname": "S19File.get_out_of_order_records",
+        "line": 1841,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "S19File.get_warnings",
+      "reqs": [
+        "R-VH-003",
+        "R-VH-006",
+        "R-VH-008"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1891,
+      "def": {
+        "qualname": "S19File.get_warnings",
+        "line": 1892,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "S19File.get_info_notices",
+      "reqs": [
+        "R-VH-003",
+        "R-VH-007"
+      ],
+      "file": "s19_app/core.py",
+      "line": 1954,
+      "def": {
+        "qualname": "S19File.get_info_notices",
+        "line": 1955,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "S19File.get_validation_findings",
+      "reqs": [
+        "R-VH-006",
+        "R-VH-007",
+        "R-VH-008",
+        "R-VH-009"
+      ],
+      "file": "s19_app/core.py",
+      "line": 2008,
+      "def": {
+        "qualname": "S19File.get_validation_findings",
+        "line": 2009,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "_resolve_hex_addresses",
+      "reqs": [
+        "R-VH-004",
+        "R-VH-005"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 42,
+      "def": {
+        "qualname": "_resolve_hex_addresses",
+        "line": 43,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "data_len",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "use_segment",
+            "type": "bool",
+            "default": "False"
+          },
+          {
+            "name": "upper_address",
+            "type": "int",
+            "default": "0"
+          },
+          {
+            "name": "segment_base",
+            "type": "int",
+            "default": "0"
+          }
+        ],
+        "returns": "tuple[list[tuple[int, int, int]], Optional[int], bool, bool]"
+      }
+    },
+    {
+      "name": "IntelHexFile._load",
+      "reqs": [
+        "R-VH-004",
+        "R-VH-005",
+        "R-VH-006",
+        "R-VH-007",
+        "R-HEX.10"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 166,
+      "def": {
+        "qualname": "IntelHexFile._load",
+        "line": 167,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_validated_memory_map",
+      "reqs": [
+        "R-VH-004"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 822,
+      "def": {
+        "qualname": "IntelHexFile.get_validated_memory_map",
+        "line": 823,
+        "params": [],
+        "returns": "Dict[int, int]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_overlap_details",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 852,
+      "def": {
+        "qualname": "IntelHexFile.get_overlap_details",
+        "line": 853,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_conflict_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 896,
+      "def": {
+        "qualname": "IntelHexFile.get_conflict_overlap_addresses",
+        "line": 897,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_identical_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 922,
+      "def": {
+        "qualname": "IntelHexFile.get_identical_overlap_addresses",
+        "line": 923,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 948,
+      "def": {
+        "qualname": "IntelHexFile.get_overlap_addresses",
+        "line": 949,
+        "params": [],
+        "returns": "List[int]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_out_of_order_records",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 969,
+      "def": {
+        "qualname": "IntelHexFile.get_out_of_order_records",
+        "line": 970,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_warnings",
+      "reqs": [
+        "R-VH-005",
+        "R-VH-006",
+        "R-VH-008"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 1022,
+      "def": {
+        "qualname": "IntelHexFile.get_warnings",
+        "line": 1023,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_info_notices",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 1086,
+      "def": {
+        "qualname": "IntelHexFile.get_info_notices",
+        "line": 1087,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.get_validation_findings",
+      "reqs": [
+        "R-VH-006",
+        "R-VH-007",
+        "R-VH-008",
+        "R-VH-009"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 1140,
+      "def": {
+        "qualname": "IntelHexFile.get_validation_findings",
+        "line": 1141,
+        "params": [],
+        "returns": "List[dict]"
+      }
+    },
+    {
+      "name": "IntelHexFile.validate_all",
+      "reqs": [
+        "R-VH-008"
+      ],
+      "file": "s19_app/hexfile.py",
+      "line": 1236,
+      "def": {
+        "qualname": "IntelHexFile.validate_all",
+        "line": 1237,
+        "params": [
+          {
+            "name": "strict",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "sanitize_diagnostic_text",
+      "reqs": [
+        "R-VH-001",
+        "R-VH-004",
+        "R-VH-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str text, int",
+          "name": "max_len=256",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "cleaned"
+        ],
+        "raw": "str cleaned"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-1) text `'\\x1b[31mS1\\x1b]0;pwn\\x07\\u202e\\u061cbad'` -> `'S1bad'`; (T-2) text `'A' * 300` max_len `256` -> len 256 ending `'...'`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips 7-bit and 8-bit terminal escape sequences then control and bidi characters and caps length",
+      "volatile": [],
+      "oracle": [],
+      "key": "sanitize_diagnostic_text"
+    },
+    {
+      "name": "_compute_overlap_state",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "list",
+          "name": "spans",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "dict",
+        "names": [
+          "overlap_state"
+        ],
+        "raw": "dict overlap_state"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-3) monotonic non-overlapping spans -> `{}`; (T-4) 16 identical 0xAA spans plus 17th 0xBB span at 0x1000 -> writer_count 17 values `[0xAA, 0xBB]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "detects overlapping valid byte addresses using O(R) monotonic fast path and O(R log R) interval sweep tracking up to 256 distinct values and 16 writer samples",
+      "volatile": [],
+      "oracle": [],
+      "key": "_compute_overlap_state"
+    },
+    {
+      "name": "SRecord.__init__",
+      "reqs": [
+        "R-VH-001"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str raw_line, Optional[int]",
+          "name": "line_number=None",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-5) raw_line `'S105-001AABB55'` -> raises ValueError; (T-6) raw_line `'S70600001000AA00'` -> raises ValueError; (T-7) raw_line `'S105FFFFAABB00'` -> raises ValueError; (T-8) raw_line `'S1051234AABB4F'` line_number `2` -> valid True line_number 2"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips ASCII whitespace only, enforces strict ASCII hex, S5-S9 zero payload, and S1-S3 address ceilings with sanitized ValueError, then checks checksum",
+      "volatile": [],
+      "oracle": [],
+      "key": "SRecord.__init__"
+    },
+    {
+      "name": "S19File._load",
+      "reqs": [
+        "R-VH-001",
+        "R-VH-002",
+        "R-VH-003",
+        "R-VH-006",
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-9) UTF-8 BOM + valid S1 + S9 -> valid memory populated and load_errors empty; (T-10) BOM-only file -> S19-EMPTY and S19-NO-TERMINATOR errors; (T-11) non-UTF-8 byte line before S9 -> Invalid UTF-8 error recorded without crash; (T-12) two S5 records -> S19_MULTIPLE_COUNT_RECORDS warning; (T-13) S1-prefixed trailing line vs 0xFF padding -> S19-AFTER-TERMINATOR error vs warning"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads S-record bytes stripping leading UTF-8 BOM, supports text-stream doubles, isolates invalid checksums from control state, computes interval overlaps, classifies trailing content, and logs bounded summaries",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File._load"
+    },
+    {
+      "name": "S19File.get_memory_map",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "include_invalid=True",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "dict[int, int]",
+        "names": [
+          "mem_map"
+        ],
+        "raw": "dict[int, int] mem_map"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-14) valid S1 0x1000=0xAA then bad-checksum S1 0x1000=0xFF -> mem_map[0x1000] == 0xAA; (T-15) valid 0x1000 + invalid-only 0x2000 with include_invalid=False -> only 0x1000 present"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds last-writer-wins address-to-byte map where valid records dominate invalid-checksum records and optionally excludes invalid-only bytes",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_memory_map"
+    },
+    {
+      "name": "S19File.get_validated_memory_map",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "in": [],
+      "out": {
+        "type": "dict[int, int]",
+        "names": [
+          "mem_map"
+        ],
+        "raw": "dict[int, int] mem_map"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-16) valid S1 0x1000=0xAA + bad-checksum S1 0x2000=0xBB -> `{0x1000: 0xAA}`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns strictly checksum-valid last-writer-wins address-to-byte map excluding corrupt-checksum records",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_validated_memory_map"
+    },
+    {
+      "name": "S19File.get_record_for_address",
+      "reqs": [
+        "R-VH-002"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "address",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[SRecord, int]",
+        "names": [
+          "located"
+        ],
+        "raw": "tuple[SRecord, int] located"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-17) two valid S1 records writing 0x1000 (0x11 then 0x22) -> returns second record with offset 0; (T-18) uncovered address 0x9999 -> raises ValueError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "locates the last valid data record covering address matching last-writer-wins semantics, falling back to last invalid data record",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_record_for_address"
+    },
+    {
+      "name": "S19File.set_bytes_at",
+      "reqs": [
+        "R-VH-002",
+        "R-VH-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int address, list[int]",
+          "name": "byte_list",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-19) clean S1 at 0x1000 patched with `[0x42]` -> record data updated and checksum valid; (T-20) overlapped address 0x1000 -> raises ValueError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "rejects patching overlapped or invalid-only addresses, writes bytes into covering valid records, recalculates checksums, and invalidates overlap caches",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.set_bytes_at"
+    },
+    {
+      "name": "S19File.set_string_at",
+      "reqs": [
+        "R-VH-002",
+        "R-VH-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int address, str text, str",
+          "name": "encoding='ascii'",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-21) clean S1 at 0x1000 patched with `'OK'` -> bytes `[0x4F, 0x4B]` written and checksum valid"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "encodes string and delegates to set_bytes_at preserving overlap, valid-coverage, and checksum invariants",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.set_string_at"
+    },
+    {
+      "name": "S19File.get_overlap_details",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "details"
+        ],
+        "raw": "list[dict] details"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-22) lines 1 and 2 write 0xAA and 0xBB at 0x1000 -> kind 'conflict' severity 'error' code 'S19_OVERLAP_CONFLICT'; (T-23) lines 1 and 2 both write 0xAA at 0x1000 -> kind 'identical' severity 'warning' code 'S19_OVERLAP_IDENTICAL'"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "lazily formats and caches sorted ASD-STE100 overlap details over valid data records separating conflicting-byte ERRORs from identical-byte WARNINGs",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_overlap_details"
+    },
+    {
+      "name": "S19File.get_conflict_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-24) conflict at 0x1000 and identical at 0x1004 -> `[0x1000]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted addresses with conflicting valid byte overwrites",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_conflict_overlap_addresses"
+    },
+    {
+      "name": "S19File.get_identical_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-25) conflict at 0x1000 and identical at 0x1004 -> `[0x1004]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted addresses with identical valid byte overwrites only",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_identical_overlap_addresses"
+    },
+    {
+      "name": "S19File.get_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-26) conflict at 0x1000 and identical at 0x1004 -> `[0x1000, 0x1004]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted union of all valid overlapped addresses",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_overlap_addresses"
+    },
+    {
+      "name": "S19File.get_out_of_order_records",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "findings"
+        ],
+        "raw": "list[dict] findings"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-27) S1 at 0x2000 line 2 then S1 at 0x1000 line 5 -> line_number 5 address 0x1000 prev_address 0x2000 code 'S19_NON_MONOTONIC'; (T-28) zero-length S1 at 0x0000 after 0x2000 -> `[]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "detects non-monotonic start addresses across non-empty valid data records reporting exact 1-based file line numbers as INFO findings",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_out_of_order_records"
+    },
+    {
+      "name": "S19File.get_warnings",
+      "reqs": [
+        "R-VH-003",
+        "R-VH-006",
+        "R-VH-008"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "warnings"
+        ],
+        "raw": "list[dict] warnings"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-29) identical overlap + trailing 0xFF padding -> 2 distinct warning dicts idempotent across repeated calls"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns fresh combined list of warning-tier notices including identical-byte overlaps, multiple counts, and trailing padding",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_warnings"
+    },
+    {
+      "name": "S19File.get_info_notices",
+      "reqs": [
+        "R-VH-003",
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "notices"
+        ],
+        "raw": "list[dict] notices"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-30) non-monotonic S1 -> 1 info dict with code 'S19_NON_MONOTONIC'"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns fresh combined list of info-tier notices including non-monotonic records and S5 overflow unverifiable notices",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_info_notices"
+    },
+    {
+      "name": "S19File.get_validation_findings",
+      "reqs": [
+        "R-VH-006",
+        "R-VH-007",
+        "R-VH-008",
+        "R-VH-009"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "findings"
+        ],
+        "raw": "list[dict] findings"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-31) file-level S19-NO-TERMINATOR (line_number None) + line-level conflict (line_number 2) -> sorted cleanly without TypeError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns unified None-safe deterministically sorted 4-tier findings without duplicating checksum errors or trailing padding",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.get_validation_findings"
+    },
+    {
+      "name": "S19File.validate_all",
+      "reqs": [
+        "R-VH-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "strict=False",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "ok"
+        ],
+        "raw": "bool ok"
+      },
+      "module": "s19_app/core.py",
+      "examples": [
+        "(T-32) clean or non-monotonic-only file -> True; (T-33) empty file or parse error or conflict overlap -> False; (T-34) identical-byte overwrite only -> True when strict=False, False when strict=True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns overall file validity checking non-empty records, checksum validity, error-tier load errors, conflicting overlaps, and warning-tier findings under strict mode",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19File.validate_all"
+    },
+    {
+      "name": "_resolve_hex_addresses",
+      "reqs": [
+        "R-VH-004",
+        "R-VH-005"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int address, int data_len, bool use_segment, int upper_address, int",
+          "name": "segment_base",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple",
+        "names": [
+          "resolved"
+        ],
+        "raw": "tuple resolved"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-35) upper_address `0xFFFF` address `0xFFF0` data_len `32` -> two spans under `0x100000000` with wrapped_16 True; (T-36) use_segment True segment_base `0xFFFF0` address `0x0010` data_len `4` -> byte0_addr `0x00000` with wrapped_20 True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "maps Intel HEX type 00 payload spans with modulo 64 KiB and 20-bit wrapping preventing 33-bit synthesis",
+      "volatile": [],
+      "oracle": [],
+      "key": "_resolve_hex_addresses"
+    },
+    {
+      "name": "IntelHexFile._load",
+      "reqs": [
+        "R-VH-004",
+        "R-VH-005",
+        "R-VH-006",
+        "R-VH-007",
+        "R-HEX.10"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-37) line `':01ZZ0000FE'` -> segment 'parse'; (T-38) bad-checksum type 04 record -> upper_address unchanged and error recorded; (T-39) type 01 with nonzero address 0x0004 -> HEX_NONZERO_CTRL_ADDR warning; (T-40) colon-prefixed trailing line vs 0xFF padding -> HEX-AFTER-EOF error vs warning"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "parses binary Intel HEX lines validating fixed header hex before length, isolating bad checksums from control state, wrapping 64 KiB and 20-bit boundaries, computing interval overlaps, and classifying post-EOF lines",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile._load"
+    },
+    {
+      "name": "IntelHexFile.get_validated_memory_map",
+      "reqs": [
+        "R-VH-004"
+      ],
+      "in": [],
+      "out": {
+        "type": "dict[int, int]",
+        "names": [
+          "mem_map"
+        ],
+        "raw": "dict[int, int] mem_map"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-41) valid 00 at 0x0010=0xAA + bad-checksum 00 at 0x0020=0xBB -> `{0x0010: 0xAA}`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns strictly checksum-valid last-writer-wins address-to-byte map excluding corrupt-checksum type 00 records",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_validated_memory_map"
+    },
+    {
+      "name": "IntelHexFile.get_overlap_details",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "details"
+        ],
+        "raw": "list[dict] details"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-42) conflicting bytes at 0x1000 -> kind 'conflict' severity 'error' code 'HEX_OVERLAP_CONFLICT'; (T-43) identical bytes at 0x1000 -> kind 'identical' severity 'warning' code 'HEX_OVERLAP_IDENTICAL'"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "lazily formats and caches sorted ASD-STE100 overlap details over valid type 00 data records separating conflicts from identical overwrites",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_overlap_details"
+    },
+    {
+      "name": "IntelHexFile.get_conflict_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-44) conflict at 0x1000 and identical at 0x1004 -> `[0x1000]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted addresses with conflicting valid byte overwrites in Intel HEX",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_conflict_overlap_addresses"
+    },
+    {
+      "name": "IntelHexFile.get_identical_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-45) conflict at 0x1000 and identical at 0x1004 -> `[0x1004]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted addresses with identical valid byte overwrites only in Intel HEX",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_identical_overlap_addresses"
+    },
+    {
+      "name": "IntelHexFile.get_overlap_addresses",
+      "reqs": [
+        "R-VH-006"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[int]",
+        "names": [
+          "addrs"
+        ],
+        "raw": "list[int] addrs"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-46) conflict at 0x1000 and identical at 0x1004 -> `[0x1000, 0x1004]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns sorted union of all valid overlapped addresses in Intel HEX",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_overlap_addresses"
+    },
+    {
+      "name": "IntelHexFile.get_out_of_order_records",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "findings"
+        ],
+        "raw": "list[dict] findings"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-47) valid 00 at 0x2000 line 2 then 0x1000 line 4 -> line_number 4 address 0x1000 prev_address 0x2000 code 'HEX_NON_MONOTONIC'; (T-48) zero-length 00 at 0x0000 -> `[]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "detects non-monotonic resolved byte-0 addresses across non-empty valid type 00 records reporting exact 1-based file line numbers as INFO findings",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_out_of_order_records"
+    },
+    {
+      "name": "IntelHexFile.get_warnings",
+      "reqs": [
+        "R-VH-005",
+        "R-VH-006",
+        "R-VH-008"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "warnings"
+        ],
+        "raw": "list[dict] warnings"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-49) HEX_64K_WRAP + HEX_OVERLAP_IDENTICAL -> 2 distinct warning dicts idempotent across calls"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns fresh combined list of warning-tier notices including wrap warnings, nonzero control address, identical overlaps, and trailing padding",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_warnings"
+    },
+    {
+      "name": "IntelHexFile.get_info_notices",
+      "reqs": [
+        "R-VH-007"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "notices"
+        ],
+        "raw": "list[dict] notices"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-50) non-monotonic 00 record -> 1 info dict with code 'HEX_NON_MONOTONIC'"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns fresh combined list of info-tier notices including HEX_NON_MONOTONIC records",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_info_notices"
+    },
+    {
+      "name": "IntelHexFile.get_validation_findings",
+      "reqs": [
+        "R-VH-006",
+        "R-VH-007",
+        "R-VH-008",
+        "R-VH-009"
+      ],
+      "in": [],
+      "out": {
+        "type": "list[dict]",
+        "names": [
+          "findings"
+        ],
+        "raw": "list[dict] findings"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-51) HEX-NO-EOF (line_number None) + HEX_CHECKSUM (line_number 1) -> sorted cleanly without TypeError"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns unified None-safe deterministically sorted 4-tier Intel HEX findings without duplicating checksum errors or trailing padding",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.get_validation_findings"
+    },
+    {
+      "name": "IntelHexFile.validate_all",
+      "reqs": [
+        "R-VH-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "strict=False",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "ok"
+        ],
+        "raw": "bool ok"
+      },
+      "module": "s19_app/hexfile.py",
+      "examples": [
+        "(T-52) clean or non-monotonic-only HEX -> True; (T-53) empty or missing EOF or conflict overlap -> False; (T-54) identical overwrite or 64K wrap only -> True when strict=False, False when strict=True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns overall Intel HEX file validity checking non-empty records, checksum validity, error-tier load errors, conflicting overlaps, and warning-tier findings under strict mode",
+      "volatile": [],
+      "oracle": [],
+      "key": "IntelHexFile.validate_all"
+    },
+    {
+      "name": "_load_firmware_for_verify",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "file_path",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Union[S19File, IntelHexFile]",
+        "names": [
+          "firmware"
+        ],
+        "raw": "Union[S19File, IntelHexFile] firmware"
+      },
+      "module": "s19_app/cli.py",
+      "examples": [
+        "(T-55) corrupt `bad.s19` starting with `':'` -> routed to S19File; (T-56) BOM-prefixed extensionless HEX file -> routed to IntelHexFile; (T-61) POSIX FIFO `pipe.s19` or `pipe.hex` -> raises OSError immediately without hanging"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "verifies regular-file status non-blockingly across all extensions, routes explicit S19 and HEX extensions directly, and sniffs unknown extensions via bounded BOM-aware prefix read",
+      "volatile": [],
+      "oracle": [],
+      "key": "_load_firmware_for_verify"
+    },
+    {
+      "name": "build_parser",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "in": [],
+      "out": {
+        "type": "argparse.ArgumentParser",
+        "names": [
+          "parser"
+        ],
+        "raw": "argparse.ArgumentParser parser"
+      },
+      "module": "s19_app/cli.py",
+      "examples": [
+        "(T-57) parse_args(['verify', 'fw.hex', '--strict']) -> command 'verify' file 'fw.hex' strict True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds CLI argument parser adding --strict flag on verify subcommand for S19 and Intel HEX files",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_parser"
+    },
+    {
+      "name": "dispatch",
+      "reqs": [
+        "R-VH-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "argparse.Namespace args, argparse.ArgumentParser",
+          "name": "parser",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "exit_code"
+        ],
+        "raw": "int exit_code"
+      },
+      "module": "s19_app/cli.py",
+      "examples": [
+        "(T-58) verify clean or non-monotonic S19/HEX -> exit_code 0; (T-59) verify syntax error, conflict overlap, or missing file -> exit_code 1; (T-60) verify identical-byte overwrite default -> exit_code 0, with --strict -> exit_code 3"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "dispatches CLI subcommands with verify reporting unified non-duplicated capped sanitized ASD-STE100 error, warning, and info output and returning exit code 0, 1, or 3",
+      "volatile": [],
+      "oracle": [],
+      "key": "dispatch"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "IntelHexFile._load",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/hexfile.py:681"
+      ]
+    },
+    {
+      "caller": "IntelHexFile._load",
+      "callee": "_resolve_hex_addresses",
+      "sites": [
+        "s19_app/hexfile.py:481",
+        "s19_app/hexfile.py:534"
+      ]
+    },
+    {
+      "caller": "IntelHexFile._load",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:467",
+        "s19_app/hexfile.py:235",
+        "s19_app/hexfile.py:246",
+        "s19_app/hexfile.py:315",
+        "s19_app/hexfile.py:327",
+        "s19_app/hexfile.py:339",
+        "s19_app/hexfile.py:368",
+        "s19_app/hexfile.py:384",
+        "s19_app/hexfile.py:799",
+        "s19_app/hexfile.py:800",
+        "s19_app/hexfile.py:803"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_info_notices",
+      "callee": "IntelHexFile.get_out_of_order_records",
+      "sites": [
+        "s19_app/hexfile.py:1124"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_info_notices",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/hexfile.py:1116",
+        "s19_app/hexfile.py:1118"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_validation_findings",
+      "callee": "IntelHexFile.get_info_notices",
+      "sites": [
+        "s19_app/hexfile.py:1233"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_validation_findings",
+      "callee": "IntelHexFile.get_overlap_details",
+      "sites": [
+        "s19_app/hexfile.py:1210"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_validation_findings",
+      "callee": "IntelHexFile.get_warnings",
+      "sites": [
+        "s19_app/hexfile.py:1232"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_validation_findings",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/hexfile.py:1192",
+        "s19_app/hexfile.py:1194",
+        "s19_app/hexfile.py:1196",
+        "s19_app/hexfile.py:1205"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_warnings",
+      "callee": "IntelHexFile.get_overlap_details",
+      "sites": [
+        "s19_app/hexfile.py:1063"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.get_warnings",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/hexfile.py:1055",
+        "s19_app/hexfile.py:1057"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.validate_all",
+      "callee": "IntelHexFile.get_conflict_overlap_addresses",
+      "sites": [
+        "s19_app/hexfile.py:1271"
+      ]
+    },
+    {
+      "caller": "IntelHexFile.validate_all",
+      "callee": "IntelHexFile.get_warnings",
+      "sites": [
+        "s19_app/hexfile.py:1274"
+      ]
+    },
+    {
+      "caller": "S19File._load",
+      "callee": "SRecord.__init__",
+      "sites": [
+        "s19_app/core.py:990"
+      ]
+    },
+    {
+      "caller": "S19File._load",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1098"
+      ]
+    },
+    {
+      "caller": "S19File._load",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:1006",
+        "s19_app/core.py:1034",
+        "s19_app/core.py:1036",
+        "s19_app/core.py:467",
+        "s19_app/core.py:914",
+        "s19_app/core.py:927",
+        "s19_app/core.py:934",
+        "s19_app/core.py:967",
+        "s19_app/core.py:996"
+      ]
+    },
+    {
+      "caller": "S19File.get_conflict_overlap_addresses",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.get_identical_overlap_addresses",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.get_info_notices",
+      "callee": "S19File.get_out_of_order_records",
+      "sites": [
+        "s19_app/core.py:1992"
+      ]
+    },
+    {
+      "caller": "S19File.get_info_notices",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:1984",
+        "s19_app/core.py:1986"
+      ]
+    },
+    {
+      "caller": "S19File.get_overlap_addresses",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.get_overlap_details",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.get_validated_memory_map",
+      "callee": "S19File.get_memory_map",
+      "sites": [
+        "s19_app/core.py:1692"
+      ]
+    },
+    {
+      "caller": "S19File.get_validation_findings",
+      "callee": "S19File.get_info_notices",
+      "sites": [
+        "s19_app/core.py:2099"
+      ]
+    },
+    {
+      "caller": "S19File.get_validation_findings",
+      "callee": "S19File.get_overlap_details",
+      "sites": [
+        "s19_app/core.py:2076"
+      ]
+    },
+    {
+      "caller": "S19File.get_validation_findings",
+      "callee": "S19File.get_warnings",
+      "sites": [
+        "s19_app/core.py:2098"
+      ]
+    },
+    {
+      "caller": "S19File.get_validation_findings",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:2058",
+        "s19_app/core.py:2060",
+        "s19_app/core.py:2062",
+        "s19_app/core.py:2071"
+      ]
+    },
+    {
+      "caller": "S19File.get_warnings",
+      "callee": "S19File.get_overlap_details",
+      "sites": [
+        "s19_app/core.py:1931"
+      ]
+    },
+    {
+      "caller": "S19File.get_warnings",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:1923",
+        "s19_app/core.py:1925"
+      ]
+    },
+    {
+      "caller": "S19File.set_bytes_at",
+      "callee": "S19File.get_record_for_address",
+      "sites": [
+        "s19_app/core.py:1506"
+      ]
+    },
+    {
+      "caller": "S19File.set_bytes_at",
+      "callee": "_compute_overlap_state",
+      "sites": [
+        "s19_app/core.py:1312"
+      ]
+    },
+    {
+      "caller": "S19File.set_string_at",
+      "callee": "S19File.set_bytes_at",
+      "sites": [
+        "s19_app/core.py:1444"
+      ]
+    },
+    {
+      "caller": "S19File.validate_all",
+      "callee": "S19File.get_conflict_overlap_addresses",
+      "sites": [
+        "s19_app/core.py:1350"
+      ]
+    },
+    {
+      "caller": "S19File.validate_all",
+      "callee": "S19File.get_warnings",
+      "sites": [
+        "s19_app/core.py:1353"
+      ]
+    },
+    {
+      "caller": "SRecord.__init__",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:632",
+        "s19_app/core.py:639",
+        "s19_app/core.py:646",
+        "s19_app/core.py:668",
+        "s19_app/core.py:696",
+        "s19_app/core.py:704"
+      ]
+    },
+    {
+      "caller": "_load_firmware_for_verify",
+      "callee": "IntelHexFile._load",
+      "sites": [
+        "s19_app/hexfile.py:164"
+      ]
+    },
+    {
+      "caller": "_load_firmware_for_verify",
+      "callee": "S19File._load",
+      "sites": [
+        "s19_app/core.py:838"
+      ]
+    },
+    {
+      "caller": "_load_firmware_for_verify",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/core.py:1390",
+        "s19_app/core.py:1397",
+        "s19_app/core.py:844"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "IntelHexFile.get_validation_findings",
+      "sites": [
+        "s19_app/cli.py:320"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "S19File._load",
+      "sites": [
+        "s19_app/core.py:838"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "S19File.get_validation_findings",
+      "sites": [
+        "s19_app/cli.py:320"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "S19File.set_bytes_at",
+      "sites": [
+        "s19_app/cli.py:476"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "S19File.set_string_at",
+      "sites": [
+        "s19_app/cli.py:443"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "_load_firmware_for_verify",
+      "sites": [
+        "s19_app/cli.py:307"
+      ]
+    },
+    {
+      "caller": "dispatch",
+      "callee": "sanitize_diagnostic_text",
+      "sites": [
+        "s19_app/cli.py:237",
+        "s19_app/cli.py:238",
+        "s19_app/cli.py:309",
+        "s19_app/cli.py:310",
+        "s19_app/core.py:1390",
+        "s19_app/core.py:1397",
+        "s19_app/core.py:844"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "dispatch": [
+      "s19_app/cli.py:498"
+    ],
+    "build_parser": [
+      "s19_app/cli.py:496"
+    ],
+    "S19File.get_record_for_address": [
+      "s19_app/core.py:1606"
+    ],
+    "S19File.set_bytes_at": [
+      "s19_app/core.py:1617"
+    ],
+    "S19File.get_memory_map": [
+      "s19_app/core.py:1698",
+      "s19_app/core.py:2109",
+      "s19_app/core.py:2145",
+      "s19_app/tui/app/deps.py:276",
+      "s19_app/tui/changes/verify.py:115",
+      "s19_app/tui/services/full_calibration_compare_service.py:369"
+    ],
+    "S19File.get_overlap_addresses": [
+      "s19_app/folio_plugin/engine.py:812",
+      "s19_app/tui/app/mac_view.py:620"
+    ],
+    "IntelHexFile.get_overlap_addresses": [
+      "s19_app/folio_plugin/engine.py:812",
+      "s19_app/tui/app/mac_view.py:620"
+    ],
+    "S19File.get_out_of_order_records": [
+      "s19_app/folio_plugin/engine.py:811",
+      "s19_app/tui/services/load_service.py:84"
+    ],
+    "IntelHexFile.get_out_of_order_records": [
+      "s19_app/folio_plugin/engine.py:811",
+      "s19_app/tui/services/load_service.py:84"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:129",
+      "msg": "graph input `max_len=256` not a parameter of `sanitize_diagnostic_text`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:129",
+      "msg": "parameter `text: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:129",
+      "msg": "parameter `max_len: int` not in graph"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "s19_app/core.py:184",
+      "msg": "`spans`: graph `list` vs code `list[tuple[int, int, int, str, Sequence[int]]]`"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "s19_app/core.py:184",
+      "msg": "output: graph `dict` vs code `dict[int, dict]`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:581",
+      "msg": "graph input `line_number=None` not a parameter of `SRecord.__init__`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:581",
+      "msg": "parameter `raw_line: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:581",
+      "msg": "parameter `line_number: Optional[int]` not in graph"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/core.py:581",
+      "msg": "constructor node: graph `None` vs class `SRecord`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:1619",
+      "msg": "graph input `include_invalid=True` not a parameter of `S19File.get_memory_map`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1619",
+      "msg": "parameter `include_invalid: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1446",
+      "msg": "parameter `address: int` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/core.py:1446",
+      "msg": "`byte_list`: graph `int address, list[int]` vs code `list[int]`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:1412",
+      "msg": "graph input `encoding='ascii'` not a parameter of `S19File.set_string_at`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1412",
+      "msg": "parameter `address: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1412",
+      "msg": "parameter `text: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1412",
+      "msg": "parameter `encoding: str` not in graph"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/core.py:1315",
+      "msg": "graph input `strict=False` not a parameter of `S19File.validate_all`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/core.py:1315",
+      "msg": "parameter `strict: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "parameter `address: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "parameter `data_len: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "parameter `use_segment: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "parameter `upper_address: int` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "`segment_base`: graph `int address, int data_len, bool use_segment, int upper_address, int` vs code `int`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "`segment_base`: graph no default vs code default `0`"
+    },
+    {
+      "kind": "info_type_loose",
+      "where": "s19_app/hexfile.py:42",
+      "msg": "output: graph `tuple` vs code `tuple[list[tuple[int, int, int]], Optional[int], bool, bool]`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/hexfile.py:1236",
+      "msg": "graph input `strict=False` not a parameter of `IntelHexFile.validate_all`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/hexfile.py:1236",
+      "msg": "parameter `strict: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/cli.py:377",
+      "msg": "parameter `args: argparse.Namespace` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/cli.py:377",
+      "msg": "`parser`: graph `argparse.Namespace args, argparse.ArgumentParser` vs code `argparse.ArgumentParser`"
+    }
+  ],
+  "parse_failures": []
+}
