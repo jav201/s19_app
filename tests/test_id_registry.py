@@ -327,7 +327,9 @@ from tools.id_registry import (
 # 442 -> 443, measured with scanned_test_files().
 # batch-2026-12-17-validation-hardening inc-3: +1 (tests/test_vh_inc3_a2l_geometry.py);
 # 443 -> 444, measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 444
+# batch-2026-12-17-validation-hardening inc-4: +1 (tests/test_vh_inc4_validation_policy.py);
+# 444 -> 445, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 445
 
 """Test modules scanned, including this one.
 

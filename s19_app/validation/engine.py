@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from bisect import bisect_left
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 import heapq
 from dataclasses import dataclass
-from typing import Iterator, Optional
+from typing import Any, Optional
 
 from ..range_index import (
     address_in_sorted_ranges,
@@ -16,18 +18,117 @@ from .rules import validate_a2l_structure, validate_mac_records
 #: Names per C-level ``sorted`` call in ``_sorted_in_slices``.
 SORT_SLICE = 4096
 
+_FIRMWARE_SEVERITY_MAP: dict[str, ValidationSeverity] = {
+    "ERROR": ValidationSeverity.ERROR,
+    "WARNING": ValidationSeverity.WARNING,
+    "INFO": ValidationSeverity.INFO,
+}
 
-def _sorted_in_slices(names: set[str]) -> Iterator[str]:
+
+def _sorted_in_slices(names: Iterable[Any]) -> Iterator[Any]:
     """Yield ``names`` in ``sorted()`` order without one long C-level sort.
 
     One ``sorted()`` over ~220 k names holds the GIL for ~0.15 s and starves
     the UI tick (R-A2L-REFRESH.050). Each slice of at most ``SORT_SLICE``
-    names is sorted alone and the runs are merged; the names are distinct,
+    names is sorted alone and the runs are merged; the items are distinct,
     so the merged order equals ``sorted(names)``.
     """
     items = list(names)
     runs = [sorted(items[i:i + SORT_SLICE]) for i in range(0, len(items), SORT_SLICE)]
     return heapq.merge(*runs)
+
+
+# code-wire: _span_first_overlap
+def _span_first_overlap(
+    start: int,
+    length: int,
+    sorted_overlaps: list[int],
+) -> Optional[int]:
+    """Return the first overlapped byte address in ``[start, start + max(1, length))``
+    in O(log M) via binary search, or ``None`` when no byte in the span overlaps."""
+    if not sorted_overlaps:
+        return None
+    if isinstance(start, bool) or not isinstance(start, int):
+        return None
+    span = (
+        length
+        if isinstance(length, int) and not isinstance(length, bool) and length >= 1
+        else 1
+    )
+    idx = bisect_left(sorted_overlaps, start)
+    if idx < len(sorted_overlaps) and sorted_overlaps[idx] < start + span:
+        return sorted_overlaps[idx]
+    return None
+
+
+# code-wire: firmware_findings_to_issues
+def firmware_findings_to_issues(
+    findings: Sequence[Mapping[str, Any]],
+    artifact: str = "s19",
+    *,
+    cap_per_severity: int = 500,
+) -> list[ValidationIssue]:
+    """Convert hardened ``S19File`` / ``IntelHexFile`` ``get_validation_findings()``
+    entries into bounded severity-preserving ``ValidationIssue`` records."""
+    if not findings:
+        return []
+    cap = (
+        cap_per_severity
+        if isinstance(cap_per_severity, int)
+        and not isinstance(cap_per_severity, bool)
+        and cap_per_severity >= 0
+        else 500
+    )
+    artifact_label = str(artifact or "s19").strip() or "s19"
+    counts: dict[ValidationSeverity, int] = {
+        ValidationSeverity.ERROR: 0,
+        ValidationSeverity.WARNING: 0,
+        ValidationSeverity.INFO: 0,
+    }
+    issues: list[ValidationIssue] = []
+    for entry in findings:
+        if not isinstance(entry, Mapping):
+            continue
+        sev_key = str(entry.get("severity") or "").strip().upper()
+        severity = _FIRMWARE_SEVERITY_MAP.get(sev_key, ValidationSeverity.WARNING)
+        if counts.get(severity, 0) >= cap:
+            continue
+        code = (
+            str(entry.get("code") or "").strip()
+            or f"{artifact_label.upper()}_VALIDATION"
+        )
+        raw_line = entry.get("line_number")
+        line_number = (
+            int(raw_line)
+            if isinstance(raw_line, int) and not isinstance(raw_line, bool)
+            else None
+        )
+        raw_addr = entry.get("address")
+        address = (
+            int(raw_addr)
+            if isinstance(raw_addr, int) and not isinstance(raw_addr, bool)
+            else None
+        )
+        message = str(entry.get("message") or code)
+        raw_details = entry.get("details")
+        details: dict[str, str] = {}
+        if isinstance(raw_details, Mapping):
+            details = {
+                str(k): str(v) for k, v in raw_details.items() if v is not None
+            }
+        issues.append(
+            ValidationIssue(
+                code=code,
+                severity=severity,
+                message=message,
+                artifact=artifact_label,
+                address=address,
+                line_number=line_number,
+                details=details,
+            )
+        )
+        counts[severity] = counts.get(severity, 0) + 1
+    return issues
 
 
 @dataclass(slots=True)
@@ -36,6 +137,7 @@ class ValidationReport:
     coverage: CoverageMetrics
 
 
+# code-wire: validate_artifact_consistency
 def validate_artifact_consistency(
     mac_records: list[dict],
     a2l_tags: list[dict],
@@ -43,40 +145,70 @@ def validate_artifact_consistency(
     s19_ranges: list[tuple[int, int]],
     overlapped_addresses: Optional[set[int]] = None,
     alias_policy: str = "warn",
+    *,
+    identical_overlapped_addresses: Optional[set[int]] = None,
+    firmware_findings: Optional[Sequence[Mapping[str, Any]]] = None,
+    firmware_artifact: str = "s19",
 ) -> ValidationReport:
     """
     Summary:
-        Validate internal and cross-artifact consistency across S19, MAC, and A2L datasets.
+        Validate internal and cross-artifact consistency across S19/HEX, MAC, and A2L datasets.
 
     Args:
         mac_records (list[dict]): Parsed MAC records.
         a2l_tags (list[dict]): Parsed/enriched A2L tags.
         a2l_data (Optional[dict]): Parsed A2L document payload for structure/reference checks.
-        s19_ranges (list[tuple[int, int]]): Loaded S19 contiguous ranges as ``(start, end)``.
-        overlapped_addresses (Optional[set[int]]): Addresses written by multiple S19 records.
+        s19_ranges (list[tuple[int, int]]): Loaded firmware contiguous ranges as ``(start, end)``.
+        overlapped_addresses (Optional[set[int]]): Conflicting overlapped firmware byte addresses.
         alias_policy (str): Duplicate-MAC-address handling mode (``allow``, ``warn``, ``error``).
+        identical_overlapped_addresses (Optional[set[int]]): Identical-byte overwrite addresses
+            accepted without escalating into conflict overlap issues.
+        firmware_findings (Optional[Sequence[Mapping[str, Any]]]): Optional hardened loader
+            validation finding dicts to forward into the report.
+        firmware_artifact (str): Primary firmware artifact label (``"s19"`` or ``"hex"``).
 
     Returns:
         ValidationReport: Combined issue list and coverage metrics.
 
     Data Flow:
+        - Forward optional firmware loader findings into typed issues.
         - Run MAC and A2L internal validators.
-        - Build name/address indexes and execute pairwise cross checks.
+        - Build name/address indexes and execute pairwise cross checks with
+          Flash-vs-RAM filtering and full-span binary-search overlap detection.
         - Run triple-consistency checks for symbol name/address agreement.
         - Aggregate and return coverage metrics for dashboards and summaries.
 
     Dependencies:
         Uses:
+        - ``firmware_findings_to_issues``
+        - ``_span_first_overlap``
         - ``validate_mac_records``
         - ``validate_a2l_structure``
         Used by:
         - TUI cross-validation integration points
         - Validation engine tests
     """
-
-    overlap_set = overlapped_addresses or set()
+    _ = identical_overlapped_addresses  # accepted explicitly; never escalates to conflict overlap
+    overlap_set: set[int] = (
+        {
+            int(a)
+            for a in overlapped_addresses
+            if isinstance(a, int) and not isinstance(a, bool)
+        }
+        if overlapped_addresses
+        else set()
+    )
+    sorted_overlaps: list[int] = (
+        list(_sorted_in_slices(overlap_set)) if overlap_set else []
+    )
     range_index = build_sorted_range_index(s19_ranges)
     issues: list[ValidationIssue] = []
+    if firmware_findings:
+        issues.extend(
+            firmware_findings_to_issues(
+                firmware_findings, artifact=firmware_artifact
+            )
+        )
     issues.extend(
         validate_mac_records(
             mac_records,
@@ -95,7 +227,7 @@ def validate_artifact_consistency(
             continue
         name = str(record.get("name") or "").strip()
         addr = record.get("address")
-        if not isinstance(addr, int):
+        if not isinstance(addr, int) or isinstance(addr, bool):
             continue
         if name:
             mac_by_name[name.lower()] = record
@@ -131,16 +263,46 @@ def validate_artifact_consistency(
     for tag in a2l_tags:
         name = str(tag.get("name") or "").strip()
         addr = tag.get("address")
-        length = tag.get("length")
-        if not isinstance(addr, int):
+        if not isinstance(addr, int) or isinstance(addr, bool):
             continue
         if name:
             a2l_by_name[name.lower()] = tag
         metrics.a2l_total += 1
-        byte_len = int(length) if isinstance(length, int) else 1
-        if range_in_sorted_ranges(addr, max(1, byte_len), range_index):
-            metrics.a2l_in_s19 += 1
+
+        raw_eff = tag.get("effective_address")
+        eff_addr = (
+            int(raw_eff)
+            if isinstance(raw_eff, int) and not isinstance(raw_eff, bool)
+            else int(addr)
+        )
+        raw_asam_len = tag.get("asam_length")
+        raw_len = tag.get("length")
+        if (
+            isinstance(raw_asam_len, int)
+            and not isinstance(raw_asam_len, bool)
+            and raw_asam_len >= 1
+        ):
+            span = int(raw_asam_len)
+        elif (
+            isinstance(raw_len, int)
+            and not isinstance(raw_len, bool)
+            and raw_len >= 1
+        ):
+            span = int(raw_len)
         else:
+            span = 1
+
+        if tag.get("virtual") is True:
+            continue
+        if eff_addr == 0:
+            if range_in_sorted_ranges(eff_addr, span, range_index):
+                metrics.a2l_in_s19 += 1
+            continue
+
+        is_ram = str(tag.get("memory_region") or "").strip().lower() == "ram"
+        if range_in_sorted_ranges(eff_addr, span, range_index):
+            metrics.a2l_in_s19 += 1
+        elif not is_ram:
             issues.append(
                 ValidationIssue(
                     code="CROSS_A2L_S19_OUT_OF_RANGE",
@@ -148,19 +310,20 @@ def validate_artifact_consistency(
                     message=f"A2L symbol '{name or '?'}' range is not fully present in S19 image.",
                     artifact="cross",
                     symbol=name or None,
-                    address=addr,
+                    address=eff_addr,
                     related_artifacts=["a2l", "s19"],
                 )
             )
-        if addr in overlap_set:
+        hit_addr = _span_first_overlap(eff_addr, span, sorted_overlaps)
+        if hit_addr is not None:
             issues.append(
                 ValidationIssue(
                     code="CROSS_A2L_S19_OVERLAP_AMBIGUOUS",
                     severity=ValidationSeverity.WARNING,
-                    message=f"A2L symbol '{name or '?'}' points to overlapped S19 address 0x{addr:08X}.",
+                    message=f"A2L symbol '{name or '?'}' points to overlapped S19 address 0x{hit_addr:08X}.",
                     artifact="cross",
                     symbol=name or None,
-                    address=addr,
+                    address=hit_addr,
                     related_artifacts=["a2l", "s19"],
                 )
             )

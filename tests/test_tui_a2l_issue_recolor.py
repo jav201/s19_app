@@ -46,11 +46,11 @@ _SEV, _CODE, _SYMBOL = 0, 1, 3
 
 
 # ---------------------------------------------------------------------------
-# Fixtures (synthetic, public data only). AT-037a per 01b: the same symbol
-# defined twice as a CASE VARIANT (``RPM`` + ``rpm``) — the engine keys
-# duplicates on ``name.lower()`` (rules.py:458,470), so BOTH rows must red —
-# plus a healthy memory-checked control tag (green candidate) proving
-# per-symbol targeting. Both duplicate rows are retained by the parse path
+# Fixtures (synthetic, public data only). AT-037a per 01b / revised R-VAL.31:
+# the same symbol defined twice with exact case (``RPM`` + ``RPM``) inside one
+# MODULE emits A2L_DUPLICATE_SYMBOL (ERROR), so BOTH rows must red — plus a
+# healthy memory-checked control tag (green candidate) proving per-symbol
+# targeting. Both duplicate rows are retained by the parse path
 # (a2l.py:912-1068) and carry valid distinct addresses (schema_ok=True), so
 # pre-fix they render OK/green: the red is delivered by the issue map alone.
 # ---------------------------------------------------------------------------
@@ -62,7 +62,7 @@ _DUP_CASE_A2L = (
     "      ECU_ADDRESS 0x1000\n"
     "      LENGTH 2\n"
     "    /end CHARACTERISTIC\n"
-    "    /begin CHARACTERISTIC rpm\n"
+    "    /begin CHARACTERISTIC RPM\n"
     "      ECU_ADDRESS 0x1002\n"
     "      LENGTH 2\n"
     "    /end CHARACTERISTIC\n"

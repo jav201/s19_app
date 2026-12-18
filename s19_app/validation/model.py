@@ -16,27 +16,34 @@ class ValidationSeverity(str, Enum):
     NEUTRAL = "neutral"
 
 
-_ANSI_CSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
-_CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f\x7f]")
+_ANSI_OSC_7BIT_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|(?=\x1b)|$)")
+_ANSI_OSC_8BIT_RE = re.compile(r"\x9d[^\x07\x9c\x1b]*(?:\x07|\x9c|\x1b\\|(?=\x1b)|$)")
+_ANSI_DCS_7BIT_RE = re.compile(r"\x1b[PX^_][^\x1b]*(?:\x1b\\|(?=\x1b)|$)")
+_ANSI_DCS_8BIT_RE = re.compile(r"[\x90\x98\x9e\x9f][^\x9c\x1b]*(?:\x9c|\x1b\\|(?=\x1b)|$)")
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_ANSI_CSI_8BIT_RE = re.compile(r"\x9b[0-?]*[ -/]*[@-~]")
+_ANSI_ESC_2BYTE_RE = re.compile(r"\x1b[@-~]")
+_CONTROL_CHAR_RE = re.compile(
+    r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]"
+)
 _TRUNCATION_MARKER = "…[truncated]"
 _DEFAULT_MESSAGE_MAX_LENGTH = 500
 
 
+# code-wire: _scrub_issue_message
 def _scrub_issue_message(message: str, max_length: int = _DEFAULT_MESSAGE_MAX_LENGTH) -> str:
     """
     Summary:
-        Strip control characters and ANSI escapes from ``message`` and truncate
-        the result to ``max_length`` characters (default 500). Removes ASCII
-        control chars (``\\x00``-``\\x1f`` and ``\\x7f``, including ``\\n``,
-        ``\\r``, ``\\t``, BEL) and ANSI CSI sequences (``\\x1b[...]``) to prevent
-        log-injection or panel-formatting disruption from attacker-supplied
-        symbol/tag names. Truncated output is suffixed with ``"…[truncated]"``
-        so downstream readers can tell. The marker counts toward ``max_length``;
-        the returned string is always ``<= max_length`` characters.
+        Strip 7-bit/8-bit ANSI escape sequences (OSC, DCS, SOS, PM, APC, CSI,
+        2-byte ESC, bare ESC), ASCII C0/DEL and C1 controls, Unicode line and
+        paragraph separators (U+2028/U+2029), and bidi override/isolate
+        controls from ``message``, then truncate the result to ``max_length``
+        characters (default 500). Truncated output is suffixed with
+        ``"…[truncated]"``; the marker counts toward ``max_length``.
 
         Rules that need detail beyond ``max_length`` characters shall emit
         multiple ``ValidationIssue`` records rather than rely on truncation
-        (per LLR-002.3 / S-N03).
+        (per LLR-002.3 / S-N03 / R-VH-020).
 
         The function is idempotent: scrubbing an already-scrubbed message
         returns an equivalent string with no doubled markers.
@@ -58,7 +65,9 @@ def _scrub_issue_message(message: str, max_length: int = _DEFAULT_MESSAGE_MAX_LE
 
     Dependencies:
         Uses:
-        - ``_ANSI_CSI_RE``, ``_CONTROL_CHAR_RE``, ``_TRUNCATION_MARKER``.
+        - ``_ANSI_OSC_7BIT_RE``, ``_ANSI_OSC_8BIT_RE``, ``_ANSI_DCS_7BIT_RE``,
+          ``_ANSI_DCS_8BIT_RE``, ``_ANSI_CSI_RE``, ``_ANSI_CSI_8BIT_RE``,
+          ``_ANSI_ESC_2BYTE_RE``, ``_CONTROL_CHAR_RE``, ``_TRUNCATION_MARKER``.
         Used by:
         - ``ValidationIssue.__post_init__``.
 
@@ -68,7 +77,21 @@ def _scrub_issue_message(message: str, max_length: int = _DEFAULT_MESSAGE_MAX_LE
     """
     if not isinstance(message, str):  # defensive: rules may pass non-str by mistake
         raise TypeError(f"message must be str, got {type(message).__name__}")
-    cleaned = _ANSI_CSI_RE.sub("", message)
+    cleaned = message
+    if "\x1b" in cleaned:
+        cleaned = _ANSI_OSC_7BIT_RE.sub("", cleaned)
+    if not cleaned.isascii():
+        cleaned = _ANSI_OSC_8BIT_RE.sub("", cleaned)
+    if "\x1b" in cleaned:
+        cleaned = _ANSI_DCS_7BIT_RE.sub("", cleaned)
+    if not cleaned.isascii():
+        cleaned = _ANSI_DCS_8BIT_RE.sub("", cleaned)
+    if "\x1b" in cleaned:
+        cleaned = _ANSI_CSI_RE.sub("", cleaned)
+    if not cleaned.isascii():
+        cleaned = _ANSI_CSI_8BIT_RE.sub("", cleaned)
+    if "\x1b" in cleaned:
+        cleaned = _ANSI_ESC_2BYTE_RE.sub("", cleaned)
     cleaned = _CONTROL_CHAR_RE.sub("", cleaned)
     if len(cleaned) <= max_length:
         return cleaned
