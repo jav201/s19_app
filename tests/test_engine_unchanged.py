@@ -118,12 +118,10 @@ def _git_diff_name_only(repo_root: Path, paths: list[str]) -> list[str]:
 # ---------------------------------------------------------------------------
 
 _ENGINE_PATHS: list[str] = [
-    # ``s19_app/core.py``, ``s19_app/hexfile.py``, and ``s19_app/validation``
-    # are UNFROZEN for batch-2026-12-17-validation-hardening (operator-approved
-    # S19/HEX/A2L/Cross-Artifact validation hardening). They leave this guard
-    # set for the batch and are RE-FROZEN by a separate post-merge PR
-    # (CLAUDE.md, Engine-frozen guard).
+    "s19_app/core.py",
+    "s19_app/hexfile.py",
     "s19_app/range_index.py",
+    "s19_app/validation",
     # ``s19_app/tui/a2l.py`` is UNFROZEN for batch-103 Inc 11 (the A2L reader
     # rewrite: comments, quoted strings, line ends, one-line IF_DATA,
     # INSTANCE/BLOB). It leaves this guard set for the increment and is
