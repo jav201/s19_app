@@ -16,9 +16,9 @@ class ValidationSeverity(str, Enum):
     NEUTRAL = "neutral"
 
 
-_ANSI_OSC_7BIT_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|(?=\x1b)|$)")
+_ANSI_OSC_7BIT_RE = re.compile(r"\x1b\][^\x07\x9c\x1b]*(?:\x07|\x9c|\x1b\\|(?=\x1b)|$)")
 _ANSI_OSC_8BIT_RE = re.compile(r"\x9d[^\x07\x9c\x1b]*(?:\x07|\x9c|\x1b\\|(?=\x1b)|$)")
-_ANSI_DCS_7BIT_RE = re.compile(r"\x1b[PX^_][^\x1b]*(?:\x1b\\|(?=\x1b)|$)")
+_ANSI_DCS_7BIT_RE = re.compile(r"\x1b[PX^_][^\x9c\x1b]*(?:\x9c|\x1b\\|(?=\x1b)|$)")
 _ANSI_DCS_8BIT_RE = re.compile(r"[\x90\x98\x9e\x9f][^\x9c\x1b]*(?:\x9c|\x1b\\|(?=\x1b)|$)")
 _ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 _ANSI_CSI_8BIT_RE = re.compile(r"\x9b[0-?]*[ -/]*[@-~]")
@@ -93,6 +93,8 @@ def _scrub_issue_message(message: str, max_length: int = _DEFAULT_MESSAGE_MAX_LE
     if "\x1b" in cleaned:
         cleaned = _ANSI_ESC_2BYTE_RE.sub("", cleaned)
     cleaned = _CONTROL_CHAR_RE.sub("", cleaned)
+    if max_length <= 0:
+        return ""
     if len(cleaned) <= max_length:
         return cleaned
     if cleaned.endswith(_TRUNCATION_MARKER):

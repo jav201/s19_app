@@ -595,16 +595,21 @@ def _tokenize_a2l_texts(texts: list[str]) -> list[tuple[str, bool]]:
 
 def _first_section_token(section: dict[str, Any]) -> str:
     meta = str(section.get("meta") or "").strip()
-    if meta:
+    if meta and "/*" not in meta and "//" not in meta:
         toks = _tokenize_a2l_texts([meta])
         if toks:
             return toks[0][0].strip()
+    texts: list[str] = []
+    if meta:
+        texts.append(meta)
     for raw in section.get("lines") or ():
-        stripped = str(raw or "").strip()
-        if stripped:
-            toks = _tokenize_a2l_texts([stripped])
-            if toks:
-                return toks[0][0].strip()
+        s = str(raw or "")
+        if s.strip():
+            texts.append(s)
+    if texts:
+        toks = _tokenize_a2l_texts(texts)
+        if toks:
+            return toks[0][0].strip()
     return ""
 
 
@@ -749,7 +754,25 @@ def _symbol_span_length(sym: dict[str, Any]) -> Optional[int]:
     return 1
 
 
+def _has_invalid_address(sym: dict[str, Any]) -> bool:
+    raw_addr = sym.get("address")
+    eff_addr = sym.get("effective_address")
+    raw_addr_bad = raw_addr is not None and (
+        not _is_valid_int(raw_addr)
+        or raw_addr < 0
+        or raw_addr >= _MAX_A2L_ADDRESS_SPACE
+    )
+    eff_addr_bad = eff_addr is not None and (
+        not _is_valid_int(eff_addr)
+        or eff_addr < 0
+        or eff_addr >= _MAX_A2L_ADDRESS_SPACE
+    )
+    return raw_addr_bad or eff_addr_bad
+
+
 def _span_bounds(sym: dict[str, Any]) -> Optional[tuple[int, int]]:
+    if _has_invalid_address(sym):
+        return None
     start_raw = sym.get("start")
     if _is_valid_int(start_raw):
         start = int(start_raw)
@@ -1096,6 +1119,8 @@ def _check_a2l_overlaps(
 
     for sym_idx, sym in enumerate(symbols):
         if sym.get("virtual") is True or sym.get("size_unknown") is True:
+            continue
+        if _has_invalid_address(sym):
             continue
         bounds = _span_bounds(sym)
         if bounds is None:
@@ -1456,7 +1481,7 @@ def _check_a2l_segments_and_metadata(
     overflow_count = 0
 
     for sym_idx, sym in enumerate(symbols):
-        if sym.get("virtual") is True:
+        if sym.get("virtual") is True or _has_invalid_address(sym):
             continue
         mod_idx = _get_mod_idx(sym)
         if mod_idx not in mod_names and sym.get("module"):
@@ -1479,9 +1504,7 @@ def _check_a2l_segments_and_metadata(
             sym_end = sym_start + 1
         else:
             span_len = _symbol_span_length(sym)
-            sym_end = min(
-                _MAX_A2L_ADDRESS_SPACE, sym_start + (span_len if span_len is not None else 1)
-            )
+            sym_end = sym_start + (span_len if span_len is not None else 1)
 
         addr_ext = _get_addr_ext(sym)
         scope_entry = seg_index.get((mod_idx, addr_ext))
@@ -1702,7 +1725,7 @@ def _check_a2l_segments_and_metadata(
             if sname == "MODULE":
                 cur_mod_idx = def_mod_counter
                 def_mod_counter += 1
-            elif sname in _DUPLICATE_DEF_SECTIONS or sname == "MEMORY_SEGMENT":
+            elif sname in _DUPLICATE_DEF_SECTIONS:
                 def_name = _first_section_token(node)
                 if def_name:
                     kind = "COMPU_TABLE" if sname in _COMPU_TABLE_SECTIONS else sname
@@ -1714,20 +1737,19 @@ def _check_a2l_segments_and_metadata(
 
     _walk_defs(sections, -1, False)
 
-    if not sections:
-        for seg in raw_segments:
-            if not isinstance(seg, dict):
-                continue
-            if seg.get("source_section", "MEMORY_SEGMENT") != "MEMORY_SEGMENT":
-                continue
-            seg_name = str(seg.get("block_name") or "").strip()
-            if not seg_name:
-                continue
-            mod_idx = _get_mod_idx(seg)
-            ln = seg.get("start_line")
-            defs_by_key[(mod_idx, "MEMORY_SEGMENT", seg_name)].append(
-                int(ln) if _is_valid_int(ln) else None
-            )
+    for seg in raw_segments:
+        if not isinstance(seg, dict):
+            continue
+        if seg.get("source_section", "MEMORY_SEGMENT") != "MEMORY_SEGMENT":
+            continue
+        seg_name = str(seg.get("block_name") or "").strip()
+        if not seg_name:
+            continue
+        mod_idx = _get_mod_idx(seg)
+        ln = seg.get("start_line")
+        defs_by_key[(mod_idx, "MEMORY_SEGMENT", seg_name)].append(
+            int(ln) if _is_valid_int(ln) else None
+        )
 
     dup_def_count = 0
     for (mod_idx, def_kind, def_name), occs in defs_by_key.items():
@@ -1817,7 +1839,10 @@ def _collect_group_function_refs(
                 default_ln = int(sec_start) if _is_valid_int(sec_start) else None
 
                 for idx, raw in enumerate(sec_lines):
-                    tokens = str(raw or "").strip().split()
+                    raw_text = str(raw or "")
+                    if "/*" in raw_text or "//" in raw_text:
+                        raw_text = _strip_a2l_comments_local(raw_text)
+                    tokens = raw_text.strip().split()
                     if not tokens:
                         continue
                     keyword = tokens[0].upper()
@@ -1840,7 +1865,10 @@ def _collect_group_function_refs(
                     child_default_ln = (
                         int(child_start) if _is_valid_int(child_start) else default_ln
                     )
-                    child_meta = str(child.get("meta") or "").strip()
+                    child_meta = str(child.get("meta") or "")
+                    if "/*" in child_meta or "//" in child_meta:
+                        child_meta = _strip_a2l_comments_local(child_meta)
+                    child_meta = child_meta.strip()
                     if child_meta:
                         meta_ln_raw = child.get("meta_line")
                         meta_ln = (
@@ -1853,7 +1881,10 @@ def _collect_group_function_refs(
                     child_lines = child.get("lines") or []
                     child_line_nos = child.get("line_numbers")
                     for idx, raw in enumerate(child_lines):
-                        tokens = str(raw or "").strip().split()
+                        raw_text = str(raw or "")
+                        if "/*" in raw_text or "//" in raw_text:
+                            raw_text = _strip_a2l_comments_local(raw_text)
+                        tokens = raw_text.strip().split()
                         if not tokens:
                             continue
                         raw_ln = (
@@ -2020,12 +2051,12 @@ def validate_a2l_structure(a2l_data: dict, tags: Optional[list[dict]] = None) ->
                         sym_name = _first_section_token(node)
                         if sym_name:
                             bf = _extract_symbol_backfill(node)
+                            start_line = node.get("start_line")
+                            if _is_valid_int(start_line):
+                                backfill_by_line[
+                                    (cur_mod_idx, section_name, sym_name, int(start_line))
+                                ] = bf
                             if bf:
-                                start_line = node.get("start_line")
-                                if _is_valid_int(start_line):
-                                    backfill_by_line[
-                                        (cur_mod_idx, section_name, sym_name, int(start_line))
-                                    ] = bf
                                 backfill_by_name.setdefault(
                                     (cur_mod_idx, section_name, sym_name), bf
                                 )
@@ -2041,8 +2072,12 @@ def validate_a2l_structure(a2l_data: dict, tags: Optional[list[dict]] = None) ->
         bf: Optional[dict[str, Any]] = None
         if name and sec:
             if _is_valid_int(start_line):
-                bf = backfill_by_line.get((mod_idx, sec, name, int(start_line)))
-            if bf is None:
+                line_key = (mod_idx, sec, name, int(start_line))
+                if line_key in backfill_by_line:
+                    bf = backfill_by_line[line_key]
+                else:
+                    bf = backfill_by_name.get((mod_idx, sec, name))
+            else:
                 bf = backfill_by_name.get((mod_idx, sec, name))
 
         needs_copy = False
@@ -2068,30 +2103,34 @@ def validate_a2l_structure(a2l_data: dict, tags: Optional[list[dict]] = None) ->
         return copied
 
     symbols: list[dict[str, Any]] = []
-    axis_keys_in_tags: Counter[tuple[int, str, Any, Any]] = Counter()
+    axis_keys_in_tags: Counter[tuple[int, str, Optional[int], Optional[int]]] = Counter()
     for tag in effective_tags or []:
         if not isinstance(tag, dict):
             continue
         sym = _apply_backfill(tag)
         symbols.append(sym)
         if str(sym.get("section") or "").strip().upper() == "AXIS_PTS":
+            sl = sym.get("start_line")
+            ad = sym.get("address")
             axis_keys_in_tags[
                 (
                     _get_mod_idx(sym),
                     str(sym.get("name") or "").strip(),
-                    sym.get("start_line"),
-                    sym.get("address"),
+                    int(sl) if _is_valid_int(sl) else None,
+                    int(ad) if _is_valid_int(ad) else None,
                 )
             ] += 1
 
     for ap in raw_axis_pts:
         if not isinstance(ap, dict):
             continue
+        ap_sl = ap.get("start_line")
+        ap_ad = ap.get("address")
         ap_key = (
             _get_mod_idx(ap),
             str(ap.get("name") or "").strip(),
-            ap.get("start_line"),
-            ap.get("address"),
+            int(ap_sl) if _is_valid_int(ap_sl) else None,
+            int(ap_ad) if _is_valid_int(ap_ad) else None,
         )
         if axis_keys_in_tags[ap_key] > 0:
             axis_keys_in_tags[ap_key] -= 1
@@ -2139,17 +2178,7 @@ def validate_a2l_structure(a2l_data: dict, tags: Optional[list[dict]] = None) ->
 
         raw_addr = sym.get("address")
         eff_addr = sym.get("effective_address")
-        raw_addr_bad = raw_addr is not None and (
-            not _is_valid_int(raw_addr)
-            or raw_addr < 0
-            or raw_addr >= _MAX_A2L_ADDRESS_SPACE
-        )
-        eff_addr_bad = eff_addr is not None and (
-            not _is_valid_int(eff_addr)
-            or eff_addr < 0
-            or eff_addr >= _MAX_A2L_ADDRESS_SPACE
-        )
-        if raw_addr_bad or eff_addr_bad:
+        if _has_invalid_address(sym):
             issues.append(
                 ValidationIssue(
                     code="A2L_INVALID_ADDRESS",

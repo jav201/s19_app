@@ -12,14 +12,14 @@ All standing repository laws MUST stay green:
 - `_scrub_issue_message(message: str, max_length: int = _DEFAULT_MESSAGE_MAX_LENGTH) -> str`:
   - Raises `TypeError` when `not isinstance(message, str)`.
   - Strips in order with non-backtracking lookahead-bounded patterns (0.3 ms on 100 KB inputs, zero leaked payloads before ESC, handles 8-bit OSC with 7-bit ST `\x1b\\`):
-    1. 7-bit OSC: `r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|(?=\x1b)|$)"`
+    1. 7-bit OSC: `r"\x1b\][^\x07\x9c\x1b]*(?:\x07|\x9c|\x1b\\|(?=\x1b)|$)"`
     2. 8-bit OSC: `r"\x9d[^\x07\x9c\x1b]*(?:\x07|\x9c|\x1b\\|(?=\x1b)|$)"`
-    3. 7-bit DCS/SOS/PM/APC: `r"\x1b[PX^_][^\x1b]*(?:\x1b\\|(?=\x1b)|$)"`
+    3. 7-bit DCS/SOS/PM/APC: `r"\x1b[PX^_][^\x9c\x1b]*(?:\x9c|\x1b\\|(?=\x1b)|$)"`
     4. 8-bit DCS/SOS/PM/APC: `r"[\x90\x98\x9e\x9f][^\x9c\x1b]*(?:\x9c|\x1b\\|(?=\x1b)|$)"`
     5. 7-bit CSI: `r"\x1b\[[0-?]*[ -/]*[@-~]"` and 8-bit CSI: `r"\x9b[0-?]*[ -/]*[@-~]"`
     6. Remaining 2-byte ESC sequences (`r"\x1b[@-~]"`, covering ECMA-48 Fe and Fs sequences such as `\x1bc` RIS) and bare `\x1b`.
     7. C0 (`\x00-\x1f`), DEL (`\x7f`), C1 (`\x80-\x9f`), Unicode LS/PS (`\u2028`, `\u2029`), and bidi controls (`\u061c`, `\u200e-\u200f`, `\u202a-\u202e`, `\u2066-\u2069`).
-  - Preserves exact 500-char cap with `…[truncated]` suffix, idempotency, and unchanged benign ASCII text (`TC-090.a/b`).
+  - Returns `""` when `max_length <= 0`, preserves exact 500-char cap with `…[truncated]` suffix, idempotency, and unchanged benign ASCII text.
 
 ## 2. `s19_app/validation/rules.py` (`R-VH-021`, `R-VH-022`, `R-VAL.31`, `R-VAL.33`)
 

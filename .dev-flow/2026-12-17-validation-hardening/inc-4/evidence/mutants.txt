@@ -1,15 +1,15 @@
 mutant-run: 7 mutant(s)
 R-VH-020: KILLED
-    4 failed, 42 passed in 0.72s
+    5 failed, 50 passed in 0.75s
 R-VH-021: KILLED
-    1 failed, 45 passed in 0.69s
+    1 failed, 54 passed in 0.70s
 R-VH-022: KILLED
-    1 failed, 45 passed in 0.68s
+    1 failed, 54 passed in 0.69s
 R-VAL.31: KILLED
-    3 failed, 43 passed in 0.71s
+    3 failed, 52 passed in 0.71s
 R-VAL.33: KILLED
-    4 failed, 42 passed in 0.71s
+    5 failed, 50 passed in 0.74s
 R-VH-023: KILLED
-    4 failed, 42 passed in 0.71s
+    4 failed, 51 passed in 0.73s
 R-VH-024: KILLED
-    2 failed, 44 passed in 0.69s
+    2 failed, 53 passed in 0.71s

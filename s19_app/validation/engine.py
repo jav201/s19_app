@@ -89,7 +89,12 @@ def firmware_findings_to_issues(
     for entry in findings:
         if not isinstance(entry, Mapping):
             continue
-        sev_key = str(entry.get("severity") or "").strip().upper()
+        raw_sev = entry.get("severity")
+        sev_key = (
+            raw_sev.value.strip().upper()
+            if isinstance(raw_sev, ValidationSeverity)
+            else str(raw_sev or "").strip().upper()
+        )
         severity = _FIRMWARE_SEVERITY_MAP.get(sev_key, ValidationSeverity.WARNING)
         if counts.get(severity, 0) >= cap:
             continue
@@ -189,11 +194,14 @@ def validate_artifact_consistency(
         - Validation engine tests
     """
     _ = identical_overlapped_addresses  # accepted explicitly; never escalates to conflict overlap
+    max_addr_space = 1 << 64
     overlap_set: set[int] = (
         {
             int(a)
             for a in overlapped_addresses
-            if isinstance(a, int) and not isinstance(a, bool)
+            if isinstance(a, int)
+            and not isinstance(a, bool)
+            and 0 <= a < max_addr_space
         }
         if overlapped_addresses
         else set()
@@ -263,18 +271,29 @@ def validate_artifact_consistency(
     for tag in a2l_tags:
         name = str(tag.get("name") or "").strip()
         addr = tag.get("address")
-        if not isinstance(addr, int) or isinstance(addr, bool):
+        if (
+            not isinstance(addr, int)
+            or isinstance(addr, bool)
+            or addr < 0
+            or addr >= max_addr_space
+        ):
             continue
         if name:
             a2l_by_name[name.lower()] = tag
         metrics.a2l_total += 1
 
         raw_eff = tag.get("effective_address")
-        eff_addr = (
-            int(raw_eff)
-            if isinstance(raw_eff, int) and not isinstance(raw_eff, bool)
-            else int(addr)
-        )
+        if raw_eff is not None:
+            if (
+                not isinstance(raw_eff, int)
+                or isinstance(raw_eff, bool)
+                or raw_eff < 0
+                or raw_eff >= max_addr_space
+            ):
+                continue
+            eff_addr = int(raw_eff)
+        else:
+            eff_addr = int(addr)
         raw_asam_len = tag.get("asam_length")
         raw_len = tag.get("length")
         if (

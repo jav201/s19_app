@@ -2229,3 +2229,274 @@ def test_r_vh_024_6_loader_exception_preserves_integrity_notice_fallback(
     assert hex_notices[0].severity == ValidationSeverity.ERROR
     assert hex_notices[0].artifact == "hex"
     assert hex_notices[0].line_number == 3
+
+
+# ===========================================================================
+# E5 Regression Tests (F-12 .. F-19)
+# ===========================================================================
+
+
+def test_r_vh_021_11_mixed_invalid_raw_or_effective_address_exempt_from_overlaps_and_segments() -> None:
+    """R-VH-021/11 (F-12): symbols with one invalid address field (raw or effective) never leak into overlap or segment checks."""
+    seg = _make_segment("SEG_CAL", 0x1000, 0x1000)
+    sym_bad_eff = {
+        "name": "BAD_EFF",
+        "section": "CHARACTERISTIC",
+        "address": 0x1000,
+        "effective_address": "corrupt",
+        "length": 4,
+        "module_index": 0,
+    }
+    sym_bad_raw = {
+        "name": "BAD_RAW",
+        "section": "CHARACTERISTIC",
+        "address": -4,
+        "effective_address": 0x1000,
+        "length": 4,
+        "module_index": 0,
+    }
+    sym_good = _make_tag("GOOD_CAL", 0x1002, 4, section="CHARACTERISTIC")
+
+    for bad_sym in (sym_bad_eff, sym_bad_raw):
+        issues = validate_a2l_structure(
+            _make_a2l_data([bad_sym, sym_good], memory_segments=[seg])
+        )
+        invalid = _issues_by_code(issues, "A2L_INVALID_ADDRESS")
+        assert len(invalid) == 1
+        assert invalid[0].symbol == bad_sym["name"]
+        assert _overlap_issues(issues) == [], (
+            f"invalid-address symbol {bad_sym['name']} leaked into overlap check: {issues}"
+        )
+        assert _issues_by_code(issues, "A2L_UNMAPPED_ADDR") == []
+        assert _issues_by_code(issues, "A2L_SEGMENT_OVERFLOW") == []
+
+
+def test_r_vh_021_12_backfill_does_not_leak_across_duplicate_same_module_symbols(
+    tmp_path: Path,
+) -> None:
+    """R-VH-021/12 (F-13): backfill from a first duplicate block never leaks READ_WRITE or SYMBOL_LINK onto a second block."""
+    a2l_text = _wrap_project(
+        _module(
+            "M0",
+            '/begin MEMORY_SEGMENT SEG_RAM "" VARIABLES RAM INTERN 0x1000 0x2000 -1 -1 -1 -1 -1 /end MEMORY_SEGMENT',
+            "/begin MEASUREMENT M1\n"
+            '  "" UWORD NO_COMPU_METHOD 0 0 0 65535\n'
+            "  ECU_ADDRESS 0x1000\n"
+            "  READ_WRITE\n"
+            "/end MEASUREMENT",
+            "/begin MEASUREMENT M1\n"
+            '  "" ULONG NO_COMPU_METHOD 0 0 0 4294967295\n'
+            "  ECU_ADDRESS 0x2000\n"
+            "/end MEASUREMENT",
+            "/begin MEASUREMENT M2\n"
+            '  "" ULONG NO_COMPU_METHOD 0 0 0 4294967295\n'
+            "  ECU_ADDRESS 0x2001\n"
+            "/end MEASUREMENT",
+        )
+    )
+    parsed = _parse_a2l_text(tmp_path, a2l_text, "dup_backfill.a2l")
+    issues = validate_a2l_structure(parsed)
+    ov = _overlap_issues(issues)
+    assert len(ov) == 1, f"expected single partial read-only overlap on M1@0x2000 vs M2@0x2001, got {ov}"
+    assert ov[0].code == "A2L_OVERLAP_PARTIAL_MEAS", (
+        f"READ_WRITE leaked from line-1 M1 onto read-only line-2 M1: {ov[0]}"
+    )
+    assert ov[0].severity == ValidationSeverity.WARNING
+
+
+def test_r_vh_023_7_negative_and_overflow_addresses_guarded_in_cross_validation() -> None:
+    """R-VH-023/7 (F-14): negative or >= 2**64 addresses and overlaps never emit malformed hex or spurious cross issues."""
+    t_neg_eff = {
+        "name": "NEG_EFF",
+        "address": 0x1000,
+        "effective_address": -4,
+        "length": 8,
+        "asam_length": 8,
+        "memory_region": "flash",
+    }
+    t_ovf_eff = {
+        "name": "OVF_EFF",
+        "address": 0x1000,
+        "effective_address": 1 << 64,
+        "length": 4,
+        "asam_length": 4,
+        "memory_region": "flash",
+    }
+    t_neg_raw = {
+        "name": "NEG_RAW",
+        "address": -8,
+        "length": 4,
+        "asam_length": 4,
+        "memory_region": "flash",
+    }
+    t_good = {
+        "name": "GOOD_TAG",
+        "address": 0x1000,
+        "effective_address": 0x1000,
+        "length": 4,
+        "asam_length": 4,
+        "memory_region": "flash",
+    }
+    report = validate_artifact_consistency(
+        [],
+        [t_neg_eff, t_ovf_eff, t_neg_raw, t_good],
+        None,
+        [(0x1000, 0x2000)],
+        overlapped_addresses={0x0, -2, 1 << 64},
+    )
+    s19_cross_issues = [
+        i
+        for i in report.issues
+        if i.code in {"CROSS_A2L_S19_OUT_OF_RANGE", "CROSS_A2L_S19_OVERLAP_AMBIGUOUS"}
+    ]
+    assert s19_cross_issues == [], (
+        f"unexpected S19 cross issues for invalid/negative/overflow addresses: {s19_cross_issues}"
+    )
+    assert all("0x-" not in i.message for i in report.issues)
+    assert report.coverage.a2l_in_s19 == 1
+
+
+def test_r_vh_022_9_64bit_top_boundary_segment_overflow_not_masked() -> None:
+    """R-VH-022/9 (F-15): a symbol straddling 2**64 at the top of a 64-bit segment emits ERROR A2L_SEGMENT_OVERFLOW."""
+    seg64 = _make_segment("TOP64", (1 << 64) - 0x1000, 0x1000)
+    sym64 = _make_tag("OVERFLOW64", (1 << 64) - 2, 8, section="CHARACTERISTIC")
+    issues = validate_a2l_structure(_make_a2l_data([sym64], memory_segments=[seg64]))
+    ovf = _issues_by_code(issues, "A2L_SEGMENT_OVERFLOW")
+    assert len(ovf) == 1, f"expected 64-bit A2L_SEGMENT_OVERFLOW, got {issues}"
+    assert ovf[0].severity == ValidationSeverity.ERROR
+    assert ovf[0].symbol == "OVERFLOW64"
+
+
+def test_r_val_31_5_unhashable_axis_pts_address_emits_invalid_address_not_typeerror() -> None:
+    """R-VAL.31/5 (F-16): unhashable address/start_line on AXIS_PTS emits ERROR A2L_INVALID_ADDRESS without TypeError."""
+    a2l_data = {
+        "errors": [],
+        "sections": [],
+        "tags": [
+            {"name": "AX_BAD", "section": "AXIS_PTS", "address": [1, 2], "start_line": {"k": 1}},
+        ],
+        "axis_pts": [],
+    }
+    issues = validate_a2l_structure(a2l_data)
+    invalid = _issues_by_code(issues, "A2L_INVALID_ADDRESS")
+    assert len(invalid) == 1
+    assert invalid[0].severity == ValidationSeverity.ERROR
+    assert invalid[0].symbol == "AX_BAD"
+
+
+def test_r_vh_022_10_duplicate_memory_segment_in_memory_segments_with_sections_detected() -> None:
+    """R-VH-022/10 (F-17): duplicate MEMORY_SEGMENT entries in memory_segments are detected even when sections is non-empty."""
+    a2l_data = {
+        "errors": [],
+        "sections": [{"name": "MODULE", "meta": "M0", "start_line": 1, "lines": [], "children": []}],
+        "tags": [],
+        "memory_segments": [
+            {
+                "block_name": "DUP_SEG",
+                "base": 0x1000,
+                "size": 0x100,
+                "offset": -1,
+                "module_index": 0,
+                "source_section": "MEMORY_SEGMENT",
+                "start_line": 2,
+            },
+            {
+                "block_name": "DUP_SEG",
+                "base": 0x2000,
+                "size": 0x100,
+                "offset": -1,
+                "module_index": 0,
+                "source_section": "MEMORY_SEGMENT",
+                "start_line": 3,
+            },
+        ],
+    }
+    issues = validate_a2l_structure(a2l_data)
+    dups = _issues_by_code(issues, "A2L_DUPLICATE_DEFINITION")
+    assert len(dups) == 1
+    assert dups[0].severity == ValidationSeverity.WARNING
+    assert dups[0].symbol == "DUP_SEG"
+
+
+def test_r_val_33_7_unlexed_comments_in_group_refs_and_multiline_section_header_stripped() -> None:
+    """R-VAL.33/7 (F-18): unlexed comments in synthetic GROUP refs and multi-line section headers are stripped cleanly."""
+    a2l_data = {
+        "errors": [],
+        "sections": [
+            {
+                "name": "MODULE",
+                "meta": "M0",
+                "start_line": 1,
+                "lines": [],
+                "children": [
+                    {
+                        "name": "RECORD_LAYOUT",
+                        "meta": "",
+                        "start_line": 2,
+                        "lines": ["/* multi-line", "   header comment */", "RL_DUP"],
+                        "children": [],
+                    },
+                    {
+                        "name": "RECORD_LAYOUT",
+                        "meta": "RL_DUP",
+                        "start_line": 6,
+                        "lines": [],
+                        "children": [],
+                    },
+                    {
+                        "name": "GROUP",
+                        "meta": "G0",
+                        "start_line": 10,
+                        "lines": [
+                            "REF_MEASUREMENT RPM /* inline comment */ // line comment",
+                        ],
+                        "children": [
+                            {
+                                "name": "REF_CHARACTERISTIC",
+                                "meta": "/* meta comment */ CAL_OK",
+                                "start_line": 12,
+                                "lines": ["CAL_OK // trailing note", "MAP_Model[bold] /* bad ref */"],
+                                "children": [],
+                            }
+                        ],
+                    },
+                ],
+            }
+        ],
+        "tags": [
+            _make_tag("RPM", 0x1000, 2, section="MEASUREMENT"),
+            _make_tag("CAL_OK", 0x1004, 2, section="CHARACTERISTIC"),
+        ],
+        "memory_segments": [_make_segment("SEG_CAL", 0x1000, 0x1000)],
+    }
+    issues = validate_a2l_structure(a2l_data)
+    broken = _issues_by_code(issues, "A2L_BROKEN_REFERENCE")
+    assert [i.symbol for i in broken] == ["MAP_Model[bold]"], f"comment tokens leaked into refs: {broken}"
+    dups = _issues_by_code(issues, "A2L_DUPLICATE_DEFINITION")
+    assert [i.symbol for i in dups] == ["RL_DUP"], f"multiline comment broke _first_section_token: {dups}"
+
+
+def test_r_vh_020_7_nonpositive_max_length_and_7bit_osc_st9c_handled() -> None:
+    """R-VH-020/7 (F-19): max_length <= 0 returns empty string and 7-bit OSC/DCS stops on 8-bit ST (0x9c)."""
+    assert _scrub_issue_message("abcdef", max_length=0) == ""
+    assert _scrub_issue_message("abcdef", max_length=-5) == ""
+    assert _scrub_issue_message("\x1b]0;title\x9cKEEP") == "KEEP"
+    assert _scrub_issue_message("\x1bPdcs\x9cKEEP") == "KEEP"
+
+
+def test_r_vh_024_7_firmware_findings_to_issues_preserves_enum_severity() -> None:
+    """R-VH-024/7 (F-19): firmware_findings_to_issues handles ValidationSeverity enum instances directly."""
+    conv = val_engine.firmware_findings_to_issues
+    issues = conv(
+        [
+            {"code": "S19_CHECKSUM", "severity": ValidationSeverity.ERROR, "message": "Bad checksum."},
+            {"code": "S19_NON_MONOTONIC", "severity": ValidationSeverity.INFO, "message": "Out of order."},
+            {"code": "S19_OVERLAP_IDENTICAL", "severity": ValidationSeverity.WARNING, "message": "Identical byte."},
+        ],
+        artifact="s19",
+    )
+    assert [(i.code, i.severity) for i in issues] == [
+        ("S19_CHECKSUM", ValidationSeverity.ERROR),
+        ("S19_NON_MONOTONIC", ValidationSeverity.INFO),
+        ("S19_OVERLAP_IDENTICAL", ValidationSeverity.WARNING),
+    ]

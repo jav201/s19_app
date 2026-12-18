@@ -19,6 +19,16 @@ E3 ruling notes (all 11 findings fixed before E4):
 - `F-10` (MAJOR): Fixed in `inc-4/interfaces.md` §2/§3 (treat `offset in (None, -1)` as no mirror offset in `A2L_SEGMENT_OVERLAP`; scope `MEMORY_SEGMENT` duplicate definitions to `source_section == "MEMORY_SEGMENT"`; unify `COMPU_TAB`/`COMPU_VTAB`/`COMPU_VTAB_RANGE`; accept enclosed `a_link == b_link` as `INFO A2L_SUBVIEW` and read-only non-MEAS partial overlaps as `WARNING A2L_OVERLAP_PARTIAL_MEAS`; coerce `overlapped_addresses` to `set`, sort via `_sorted_in_slices` respecting `SORT_SLICE`, preserve `metrics.a2l_in_s19` at `0x0`, and never emit `A2L_INVALID_ADDRESS` for `address is None`).
 - `F-11` (MINOR): Fixed in `inc-4/graph.md` (`S19TuiApp._compute_mac_view_payload` exact 3-arg signature) and pinned bare `S19File` / `deps.IntelHexFile` seam + `EXPECTED_SCANNED_TEST_FILES` bump for E4.
 
+E5 ruling notes (all 8 findings fixed test-first, 9/9 RED -> 55/55 GREEN, 7/7 mutants re-killed):
+- `F-12` (MAJOR): Fixed in `s19_app/validation/rules.py` by factoring `_has_invalid_address(sym)` (`raw_addr_bad or eff_addr_bad`) and skipping invalid-address symbols in `_span_bounds`, `_check_a2l_overlaps`, and `_check_a2l_segments_and_metadata`.
+- `F-13` (MAJOR): Fixed in `s19_app/validation/rules.py` (`_walk_sections` / `_apply_backfill`) by storing `backfill_by_line[(mod_idx, sec, name, start_line)] = bf` unconditionally (including `{}`) and checking `line_key in backfill_by_line` before falling back to `backfill_by_name`.
+- `F-14` (MAJOR): Fixed in `s19_app/validation/engine.py` (`validate_artifact_consistency`) by bounding `overlap_set`, raw `addr`, and `effective_address` to `0 <= addr < 2**64` so negative/overflow values never emit malformed `0x-...` hex or spurious cross issues.
+- `F-15` (MINOR): Fixed in `s19_app/validation/rules.py` (`_check_a2l_segments_and_metadata`) by removing the `min(_MAX_A2L_ADDRESS_SPACE, ...)` clamp on `sym_end` so 64-bit top-of-space `A2L_SEGMENT_OVERFLOW` is reported accurately.
+- `F-16` (MINOR): Fixed in `s19_app/validation/rules.py` (`validate_a2l_structure`) by normalizing `start_line` and `address` to `int` or `None` in `axis_keys_in_tags` / `ap_key` before hashing.
+- `F-17` (MINOR): Fixed in `s19_app/validation/rules.py` (`_check_a2l_segments_and_metadata`) by scanning `IF_DATA`-filtered `raw_segments` unconditionally for `MEMORY_SEGMENT` duplicate definitions rather than gating on `not sections`.
+- `F-18` (MINOR): Fixed in `s19_app/validation/rules.py` (`_first_section_token`, `_collect_group_function_refs`) by stripping `/* ... */` and `//` comments across multi-line section headers and unlexed `GROUP`/`FUNCTION` lines while preserving hostile bracket tokens.
+- `F-19` (MINOR): Fixed in `s19_app/validation/model.py` (`_scrub_issue_message`: `max_length <= 0` returns `""`, 7-bit OSC/DCS stop on `\x9c`) and `s19_app/validation/engine.py` (`firmware_findings_to_issues`: handles `ValidationSeverity` enum instances via `.value`).
+
 | Id | Stage | Severity | Ruling | Where |
 |---|---|---|---|---|
 | R-VAL.31 | E1 | MAJOR | fixed | `REQUIREMENTS.md` R-VAL.31 |
@@ -34,3 +44,11 @@ E3 ruling notes (all 11 findings fixed before E4):
 | F-9 | E3 | MAJOR | fixed | `inc-4/interfaces.md` §1 `_scrub_issue_message` |
 | F-10 | E3 | MAJOR | fixed | `inc-4/interfaces.md` §2/§3 `rules.py`, `engine.py` |
 | F-11 | E3 | MINOR | fixed | `inc-4/graph.md` `_compute_mac_view_payload`, `inc-4/interfaces.md` §4 |
+| F-12 | E5 | MAJOR | fixed | `s19_app/validation/rules.py` `_has_invalid_address`, `_span_bounds`, `_check_a2l_overlaps`, `_check_a2l_segments_and_metadata` |
+| F-13 | E5 | MAJOR | fixed | `s19_app/validation/rules.py` `validate_a2l_structure` (`_walk_sections`, `_apply_backfill`) |
+| F-14 | E5 | MAJOR | fixed | `s19_app/validation/engine.py` `validate_artifact_consistency` |
+| F-15 | E5 | MINOR | fixed | `s19_app/validation/rules.py` `_check_a2l_segments_and_metadata` |
+| F-16 | E5 | MINOR | fixed | `s19_app/validation/rules.py` `validate_a2l_structure` (`axis_keys_in_tags`) |
+| F-17 | E5 | MINOR | fixed | `s19_app/validation/rules.py` `_check_a2l_segments_and_metadata` (`A2L_DUPLICATE_DEFINITION`) |
+| F-18 | E5 | MINOR | fixed | `s19_app/validation/rules.py` `_first_section_token`, `_collect_group_function_refs` |
+| F-19 | E5 | MINOR | fixed | `s19_app/validation/model.py` `_scrub_issue_message`, `s19_app/validation/engine.py` `firmware_findings_to_issues` |
