@@ -91,9 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("version", help="Show tool version")
 
     # verify
-    verify_parser = subparsers.add_parser(
-        "verify", help="Verify an S19 or Intel HEX firmware file"
-    )
+    verify_parser = subparsers.add_parser("verify", help="Verify an S19 or Intel HEX firmware file")
     verify_parser.add_argument(
         "file",
         help="Path to firmware file (.s19, .s28, .s37, .srec, .mot, .hex, .ihex)",
