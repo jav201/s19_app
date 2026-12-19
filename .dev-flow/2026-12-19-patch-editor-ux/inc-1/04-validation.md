@@ -18,4 +18,4 @@ PASS, no open BLOCKER or MAJOR finding. Dual-family E5 code and security review 
 
 ## Not run
 
-Full repository pytest suite (reserved for batch end per `dev-flow`). Live `ModalScreen` and `TextArea` shortcut probes (`R-PUX1-009/4` marked `partial`), C1/DCS/bidi sanitizer probes (`R-PUX1-014/1` marked `partial`), and real >50k-parameter A2L parse end-to-end timing (the 60k-parameter staged-only bisect scan loop itself was benchmarked at ~10 ms). Proprietary production A2L files were not exercised per operator instruction.
+Full repository pytest suite (reserved for batch end per `dev-flow`). Live `ModalScreen` and `TextArea` shortcut probes (`R-PUX1-009/4` marked `partial`), C1/DCS/bidi sanitizer probes (`R-PUX1-014/1` marked `partial`), and real >50k-parameter A2L parse end-to-end timing (the 60k-parameter staged-only bisect scan loop itself was benchmarked at about 10 ms). Proprietary production A2L files were not exercised per operator instruction.
