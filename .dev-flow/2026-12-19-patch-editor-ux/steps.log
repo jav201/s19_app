@@ -3,3 +3,7 @@
 2026-12-19T21:20:25Z · dev-flow E1 inc-1 Requirements · checks 4 ran · 4 pass · 0 fail · increments 4 · stories 4 · us 1 · req 15 · ears 15 · slice 14 · warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · PASS · model gemini-pro
 2026-12-19T21:22:06Z · dev-flow E2 inc-1 Prototype · checks 1 ran · 0 pass · 1 fail · nodes 0 · examples 0 · req 15 · extract 0 · after E1 · FAIL · model gemini-pro
 2026-12-19T21:22:47Z · dev-flow E2 inc-1 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 14 · examples 33 · req 15 · extract 0 · after E1 · PASS · model gemini-pro
+2026-12-19T21:34:50Z · dev-flow E1 inc-1 Requirements · checks 4 ran · 3 pass · 1 fail · increments 4 · stories 4 · us 1 · req 15 · ears 12 · slice 22 · warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · FAIL · model gemini-pro
+2026-12-19T21:35:18Z · dev-flow E1 inc-1 Requirements · checks 4 ran · 4 pass · 0 fail · increments 4 · stories 4 · us 1 · req 15 · ears 15 · slice 22 · warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · PASS · model gemini-pro
+2026-12-19T21:35:18Z · dev-flow E2 inc-1 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 22 · examples 46 · req 15 · extract 0 · after E1 · PASS · model gemini-pro
+2026-12-19T21:35:18Z · dev-flow E3 inc-1 Design review · checks 1 ran · 1 pass · 0 fail · findings 12 · major 10 · ruled 12 · after E2 · PASS · model gemini-pro
