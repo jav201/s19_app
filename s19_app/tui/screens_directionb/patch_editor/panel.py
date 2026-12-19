@@ -1,6 +1,8 @@
 """s19_app.tui.screens_directionb.patch_editor.panel - the thin PatchEditorPanel (class-level statements and lifecycle methods moved verbatim from patch_editor.py at 2dbd7d5a)."""
 from __future__ import annotations
 
+import bisect
+import re
 from typing import List, Mapping, Optional, Sequence, Tuple, Union
 from rich.cells import cell_len
 from rich.text import Text
@@ -10,8 +12,9 @@ from textual.binding import Binding
 from textual.containers import Container, Horizontal, ScrollableContainer
 from textual.message import Message
 from textual.widget import Widget
-from textual.widgets import ContentSwitcher, DataTable, Input, Select, Static
-from ...a2l_parameter_picker import A2LParameterPicker
+from textual.widgets import Button, ContentSwitcher, DataTable, Input, Select, Static, TextArea
+from ...a2l_definition import describe_definitions, describe_in_context
+from ...a2l_parameter_picker import A2LParameterPicker, PAGE_SIZE
 from ...insight_style import CYAN, DGRAY, GREEN, PURPLE, RED, YELLOW, label_value
 from ...os_clipboard_input import _CLIPBOARD_READ_CAP_CHARS
 from ....utils import safe_text
@@ -24,6 +27,22 @@ from .document import DocumentMixin
 from .entries import EntriesMixin
 from .actions import ActionsMixin
 from .checks import ChecksMixin
+
+_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+
+
+def _sanitize_panel_token(raw: object, limit: int = 256) -> str:
+    """Strip ANSI CSI/OSC escapes and C0/C1 controls and clip strictly to <= ``limit`` chars."""
+    text = "" if raw is None else str(raw)
+    text = _ANSI_OSC_RE.sub("", text)
+    text = _ANSI_CSI_RE.sub("", text)
+    cleaned = safe_text(text).plain
+    if limit <= 0:
+        return ""
+    if len(cleaned) > limit:
+        return cleaned[: limit - 1] + "…"
+    return cleaned
 
 
 class PatchEditorPanel(
@@ -254,16 +273,52 @@ class PatchEditorPanel(
     #: The DOCUMENT tally's bar width (pe_A, design §3).
     _TALLY_BAR_CELLS = 12
 
-    #: Panel-local Commit Pipeline & Raw Target bindings (R-PE-V2.24, zero global BINDINGS).
+    #: Staged-only empty-sheet copy (R-PUX1-004).
+    _STAGED_EMPTY_ZERO_TEXT = (
+        "No staged parameters yet — edit a row or press Alt+G to show all."
+    )
+    _STAGED_EMPTY_FILTERED_TEXT = (
+        "No staged parameters match the current filter — clear filter or press Alt+G."
+    )
+
+    DEFAULT_CSS = """
+    PatchEditorPanel #patch_staged_filter_button {
+        min-width: 6;
+        margin-left: 1;
+    }
+    PatchEditorPanel #patch_staged_filter_button.-staged-active {
+        background: $accent;
+        color: $text;
+        text-style: bold;
+    }
+    PatchEditorPanel.-narrow-filter #patch_staged_filter_button {
+        margin-left: 0;
+        padding: 0;
+    }
+    PatchEditorPanel #patch_ledger_jump_button,
+    PatchEditorPanel #patch_ledger_delete_button {
+        min-width: 4;
+        margin-left: 1;
+    }
+    PatchEditorPanel.-narrow-filter #patch_ledger_jump_button,
+    PatchEditorPanel.-narrow-filter #patch_ledger_delete_button {
+        margin-left: 0;
+        padding: 0;
+    }
+    """
+
+    #: Panel-local Commit Pipeline, Raw Target, Staged-Only & Ledger Delete bindings (R-PE-V2.24, R-PUX1-002/.009/.010).
     BINDINGS = [
         Binding("alt+v", "pipeline_validate", "Validate", show=False),
         Binding("alt+a", "pipeline_apply", "Apply loaded changes", show=False),
         Binding("alt+w", "pipeline_write", "Write file", show=False),
         Binding("alt+j", "pipeline_save", "Save JSON", show=False),
         Binding("alt+r", "toggle_raw_target", "Raw target", show=False),
+        Binding("alt+g", "toggle_staged_only", "Staged only", show=False),
+        Binding("delete", "delete_ledger_entry", "Unstage entry", show=False),
     ]
 
-    #: Class-level defaults keep ``PatchEditorPanel.__new__`` unit tests safe (F-9).
+    #: Class-level defaults keep ``PatchEditorPanel.__new__`` unit tests safe (F-9, F-11).
     _applied_in_ram: bool = False
     _written_to_disk: bool = False
     _raw_target_override: bool = False
@@ -272,6 +327,8 @@ class PatchEditorPanel(
     _had_a2l: bool = False
     _saveback_submitted: bool = False
     _last_stepper_width: int = 0
+    _staged_only: bool = False
+    _narrow_filter: bool = False
 
     # Layout rules for the v2 widget ids live in styles.tcss, in the one
     # scoped section ``/* batch-97 patch_editor */`` (D23).
@@ -497,6 +554,27 @@ class PatchEditorPanel(
             super().__init__()
             self.index = index
 
+    class EntryDeleteRequested(Message):
+        """Positional delete request for one highlighted Patch script ledger row (R-PUX1-010)."""
+
+        def __init__(
+            self,
+            index: int,
+            address: int,
+            encoded_bytes: Tuple[int, ...],
+        ) -> None:
+            super().__init__()
+            self.index = index
+            self.address = address
+            self.encoded_bytes = tuple(encoded_bytes)
+
+    class StatusMessageRequested(Message):
+        """C-7 pure diagnostic status line forwarded to ``app.py`` (R-PUX1-013, R-PUX1-014)."""
+
+        def __init__(self, text: str) -> None:
+            super().__init__()
+            self.text = text
+
     def __init__(self) -> None:
         super().__init__(id="patch_editor_panel")
         #: The A2L parameter picker (batch-102 Inc 5, US-102-05): the shared
@@ -544,11 +622,11 @@ class PatchEditorPanel(
         #: (LLR-174.1c), by three readers: the app's load guard,
         #: ``_handle_save_dialog`` and the change-file dropdown guard
         #: (LLR-174.2t).
-        #: Writer census (C-15.1, six sites): w1 ``request_action`` (entry
+        #: Writer census (C-15.1, seven sites): w1 ``request_action`` (entry
         #: edit) · w2 ``on_text_area_changed`` (paste typing) · w3
         #: ``mark_saved`` · w4 ``mark_loaded`` · w5 ``mark_pasted`` (Parse
         #: pasted, batch-97 Inc-4) · w6 ``note_staged`` (a stage, batch-103
-        #: Inc 8, R-PE.34).
+        #: Inc 8, R-PE.34) · w7 ``note_unstaged`` (unstage/delete, R-PUX1-007/.010).
         self._dirty: bool = False
         #: The loaded image's sparse memory map, RETAINED from
         #: ``refresh_entries``' parameter for the before/after strip
@@ -576,11 +654,32 @@ class PatchEditorPanel(
         self._had_a2l: bool = False
         self._saveback_submitted: bool = False
         self._last_stepper_width: int = 0
+        self._staged_only: bool = False
+        self._narrow_filter: bool = False
+        self._picker_compose_wrapped: bool = False
 
     def compose(self) -> ComposeResult:
-        """Wrap the identity ribbon beside the read-only 4-stage lifecycle stepper (0 extra rows)."""
+        """Compose panel with lifecycle stepper, staged-only filter chip, and ledger row controls."""
+        if not self._picker_compose_wrapped:
+            orig_picker_compose = self._a2l_picker.compose
+
+            def _compose_picker_with_staged() -> ComposeResult:
+                for picker_child in orig_picker_compose():
+                    yield picker_child
+                    if getattr(picker_child, "id", None) == "patch_param_bulk_button":
+                        yield Button(
+                            "Staged (0)",
+                            id="patch_staged_filter_button",
+                            classes="patch-chip",
+                            compact=True,
+                        )
+
+            self._a2l_picker.compose = _compose_picker_with_staged  # type: ignore[method-assign]
+            self._picker_compose_wrapped = True
+
         for child in super().compose():
-            if getattr(child, "id", None) == "patch_identity_ribbon":
+            child_id = getattr(child, "id", None)
+            if child_id == "patch_identity_ribbon":
                 with Horizontal(id="patch_top_bar"):
                     yield child
                     yield Static(
@@ -589,8 +688,42 @@ class PatchEditorPanel(
                         classes="nowrap-ribbon",
                         markup=False,
                     )
+            elif child_id == "patch_tab_checks":
+                yield child
+                yield Button(
+                    "Jump",
+                    id="patch_ledger_jump_button",
+                    classes="patch-chip",
+                    compact=True,
+                    disabled=True,
+                )
+                yield Button(
+                    "Unstage",
+                    id="patch_ledger_delete_button",
+                    classes="patch-chip",
+                    compact=True,
+                    disabled=True,
+                )
             else:
                 yield child
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        """Route staged-only filter and ledger Jump/Unstage buttons; delegate all others once."""
+        event.prevent_default()
+        button_id = event.button.id or ""
+        if button_id == "patch_staged_filter_button":
+            event.stop()
+            self.action_toggle_staged_only(from_button=True)
+            return
+        if button_id == "patch_ledger_jump_button":
+            event.stop()
+            self._jump_to_selected_ledger_entry()
+            return
+        if button_id == "patch_ledger_delete_button":
+            event.stop()
+            self.action_delete_ledger_entry(from_button=True)
+            return
+        super().on_button_pressed(event)
 
     def _is_panel_active(self) -> bool:
         """C-7 pure visibility check (zero ``self.app`` access, R-PE-V2.24/.25)."""
@@ -731,7 +864,372 @@ class PatchEditorPanel(
                 else "Alt+V/A/W/J · Alt+R Raw"
             )
             hints.first(Static).update(Text(hint_str, style=DGRAY))
+        narrow = 0 < w < 92
+        self._narrow_filter = narrow
+        self.set_class(narrow, "-narrow-filter")
+        self._apply_narrow_filter_styles(narrow)
+        self._update_staged_filter_button()
         self.refresh_lifecycle_stepper()
+
+    def _apply_narrow_filter_styles(self, narrow: bool) -> None:
+        """Compact filter-row chrome in narrow (<92 col) viewports so all 8 controls fit at 80x24."""
+        for row in self.query("#patch_filter_row"):
+            row.styles.padding = (0, 0) if narrow else None
+        for lbl in self.query("#patch_filter_row .ce-label"):
+            lbl.styles.padding = (0, 0) if narrow else None
+        for inp in self.query("#patch_param_filter"):
+            inp.styles.min_width = 4 if narrow else None
+            inp.styles.padding = (0, 0) if narrow else None
+        for status in self.query("#patch_param_status"):
+            status.styles.max_width = 7 if narrow else None
+            status.styles.padding = (0, 0) if narrow else None
+        for page_lbl in self.query("#patch_param_page_label"):
+            page_lbl.styles.padding = (0, 0) if narrow else None
+            page_lbl.styles.margin = (0, 0, 0, 0) if narrow else None
+        for btn in self.query("#patch_param_controls Button"):
+            btn.styles.padding = (0, 0) if narrow else None
+            btn.styles.margin = (0, 0, 0, 0) if narrow else None
+            btn.styles.min_width = 1 if narrow else None
+
+    def _update_staged_filter_button(self) -> None:
+        """Sync ``#patch_staged_filter_button`` label (live total staged count) and active class."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        btns = self.query("#patch_staged_filter_button")
+        if not btns:
+            return
+        count = len(getattr(self, "_entry_rows", ()))
+        if self._narrow_filter:
+            label = f"●Stg({count})" if self._staged_only else f"Stg({count})"
+        else:
+            label = f"● Staged ({count})" if self._staged_only else f"Staged ({count})"
+        btn = btns.first(Button)
+        if str(btn.label) != label:
+            btn.label = label
+            btn.refresh(layout=True)
+            if btn.parent is not None:
+                btn.parent.refresh(layout=True)
+        btn.set_class(self._staged_only, "-staged-active")
+
+    def _update_ledger_action_buttons(self) -> None:
+        """Enable ledger Jump and Unstage buttons only when entries exist on the Patch script tab."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        switchers = self.query("#patch_tab_switcher")
+        on_script = (
+            bool(switchers)
+            and switchers.first(ContentSwitcher).current == "patch_win_script"
+        )
+        enabled = bool(getattr(self, "_entry_rows", ())) and on_script
+        for bid in ("#patch_ledger_jump_button", "#patch_ledger_delete_button"):
+            matches = self.query(bid)
+            if matches:
+                matches.first(Button).disabled = not enabled
+
+    def _describe_names(self, names: Sequence[str]) -> Mapping[str, object]:
+        """Describe ``names`` via picker context, falling back to full describe or cached definitions."""
+        if not names:
+            return {}
+        picker = self._a2l_picker
+        ctx = picker.describe_context
+        if ctx is not None:
+            try:
+                return describe_in_context(names, ctx)
+            except Exception:
+                return describe_definitions(names, ctx.source)
+        if picker.definitions:
+            return picker.definitions
+        if picker.definitions_source is not None:
+            return describe_definitions(names, picker.definitions_source)
+        return {}
+
+    def _param_span_size(self, name: str, raw_size: object) -> Optional[int]:
+        """Return positive byte span for ``name`` from picker metadata or cached definition."""
+        if not isinstance(raw_size, bool) and isinstance(raw_size, int) and raw_size > 0:
+            return raw_size
+        defn = self._a2l_picker.definitions.get(name)
+        byte_len = getattr(defn, "byte_length", None) if defn is not None else None
+        if not isinstance(byte_len, bool) and isinstance(byte_len, int) and byte_len > 0:
+            return byte_len
+        return None
+
+    def _sync_staged_sheet_view(self) -> int:
+        """Sync staged-only button, ledger buttons, and StagingSheet rows across all pages (R-PUX1-001..004)."""
+        self._update_staged_filter_button()
+        self._update_ledger_action_buttons()
+        picker = self._a2l_picker
+        a2l_data = picker.definitions_source
+        if not self._staged_only:
+            self._sheet.set_staged_only_empty_hint(False)
+            self._sheet.show_page(
+                picker.visible_params,
+                picker.page_definitions(),
+                a2l_data,
+                self._mem_map,
+            )
+            return len(picker.visible_params)
+
+        staged_symbols: set[str] = set()
+        raw_spans: list[Tuple[int, int]] = []
+        for erow in self._entry_rows:
+            raw_sym = getattr(erow, "symbol", None)
+            if isinstance(raw_sym, str) and raw_sym.strip():
+                staged_symbols.add(raw_sym.strip().lower())
+            addr = getattr(erow, "address", None)
+            ebytes = getattr(erow, "encoded_bytes", ()) or ()
+            if (
+                not isinstance(addr, bool)
+                and isinstance(addr, int)
+                and addr >= 0
+                and len(ebytes) > 0
+            ):
+                raw_spans.append((addr, addr + len(ebytes)))
+        raw_spans.sort()
+        merged_starts: list[int] = []
+        merged_ends: list[int] = []
+        for start, end in raw_spans:
+            if merged_starts and start <= merged_ends[-1]:
+                if end > merged_ends[-1]:
+                    merged_ends[-1] = end
+            else:
+                merged_starts.append(start)
+                merged_ends.append(end)
+
+        matched_names: list[str] = []
+        param_rows = picker.param_rows
+        if staged_symbols or merged_starts:
+            for name in picker.filtered_params:
+                if name.strip().lower() in staged_symbols:
+                    matched_names.append(name)
+                elif merged_starts:
+                    rec = param_rows.get(name)
+                    if rec is not None:
+                        p_addr, raw_size, _fmt = rec
+                        p_size = self._param_span_size(name, raw_size)
+                        if (
+                            not isinstance(p_addr, bool)
+                            and isinstance(p_addr, int)
+                            and p_addr >= 0
+                            and p_size is not None
+                        ):
+                            p_end = p_addr + p_size
+                            idx = bisect.bisect_left(merged_ends, p_addr + 1)
+                            if idx < len(merged_starts) and merged_starts[idx] < p_end:
+                                matched_names.append(name)
+                if len(matched_names) >= PAGE_SIZE:
+                    break
+
+        if not matched_names:
+            empty_msg = (
+                self._STAGED_EMPTY_ZERO_TEXT
+                if not self._entry_rows
+                else self._STAGED_EMPTY_FILTERED_TEXT
+            )
+            self._sheet.set_staged_only_empty_hint(True, empty_msg)
+            self._sheet.show_page([], {}, a2l_data, self._mem_map)
+            return 0
+
+        self._sheet.set_staged_only_empty_hint(False)
+        defs = self._describe_names(matched_names)
+        self._sheet.show_page(matched_names, defs, a2l_data, self._mem_map)
+        return len(matched_names)
+
+    def action_toggle_staged_only(self, from_button: bool = False) -> bool:
+        """Panel-local Alt+G / Staged filter button: toggle full-catalog staged-only mode."""
+        if not self._is_panel_active():
+            return self._staged_only
+        if not from_button:
+            try:
+                focused = self.screen.focused
+            except Exception:
+                focused = None
+            if isinstance(focused, (Input, TextArea)):
+                return self._staged_only
+            sheet = getattr(self, "_sheet", None)
+            if sheet is not None and bool(getattr(sheet, "_inline_editing", False)):
+                return self._staged_only
+        self._staged_only = not self._staged_only
+        self._sync_staged_sheet_view()
+        return self._staged_only
+
+    def action_delete_ledger_entry(self, from_button: bool = False) -> bool:
+        """Delete/Unstage the highlighted Patch script ledger row positionally (R-PUX1-009, R-PUX1-010)."""
+        if not self._is_panel_active():
+            return False
+        switchers = self.query("#patch_tab_switcher")
+        on_script = (
+            bool(switchers)
+            and switchers.first(ContentSwitcher).current == "patch_win_script"
+        )
+        if not on_script:
+            return False
+        if not from_button:
+            try:
+                focused = self.screen.focused
+            except Exception:
+                focused = None
+            if isinstance(focused, (Input, TextArea)):
+                return False
+            if getattr(focused, "id", None) != "patch_doc_entries_table":
+                return False
+        if not self._entry_rows:
+            return False
+        tables = self.query("#patch_doc_entries_table")
+        if not tables:
+            return False
+        index = tables.first(DataTable).cursor_row
+        if (
+            isinstance(index, bool)
+            or not isinstance(index, int)
+            or not (0 <= index < len(self._entry_rows))
+        ):
+            return False
+        row = self._entry_rows[index]
+        self.post_message(
+            self.EntryDeleteRequested(index, int(row.address), tuple(row.encoded_bytes))
+        )
+        return True
+
+    def set_ledger_cursor(self, index: int) -> None:
+        """Clamp ``index`` into the ledger row range, move cursor, and repaint before/after card."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        tables = self.query("#patch_doc_entries_table")
+        if not tables:
+            return
+        table = tables.first(DataTable)
+        row_count = table.row_count
+        if row_count <= 0:
+            self._render_before_after_card()
+            return
+        clamped = max(0, min(int(index), row_count - 1))
+        table.move_cursor(row=clamped, animate=False)
+        self._render_before_after_card(clamped)
+
+    def _jump_to_selected_ledger_entry(self) -> Optional[str]:
+        """Resolve the highlighted ledger row to an A2L parameter and select/focus it in StagingSheet."""
+        if not getattr(self, "_is_mounted", False) or not self._entry_rows:
+            return None
+        tables = self.query("#patch_doc_entries_table")
+        if not tables:
+            return None
+        index = tables.first(DataTable).cursor_row
+        if (
+            isinstance(index, bool)
+            or not isinstance(index, int)
+            or not (0 <= index < len(self._entry_rows))
+        ):
+            return None
+        row = self._entry_rows[index]
+        raw_sym = getattr(row, "symbol", None)
+        norm_sym = (
+            raw_sym.strip().lower()
+            if isinstance(raw_sym, str) and raw_sym.strip()
+            else None
+        )
+        entry_addr = getattr(row, "address", None)
+        entry_bytes = tuple(getattr(row, "encoded_bytes", ()) or ())
+        entry_len = len(entry_bytes)
+        addr_label = getattr(row, "address_text", None)
+        if not isinstance(addr_label, str) or not addr_label.strip():
+            addr_label = (
+                f"0x{entry_addr:X}"
+                if not isinstance(entry_addr, bool) and isinstance(entry_addr, int)
+                else "?"
+            )
+
+        picker = self._a2l_picker
+        a2l_data = picker.definitions_source
+        param_rows = picker.param_rows
+        target: Optional[str] = None
+        if a2l_data is not None and param_rows:
+            if norm_sym is not None:
+                exact_stripped = raw_sym.strip()
+                if exact_stripped in param_rows:
+                    target = exact_stripped
+                else:
+                    sym_hits = [
+                        name
+                        for name in param_rows
+                        if name.strip().lower() == norm_sym
+                    ]
+                    if sym_hits:
+                        target = min(sym_hits)
+            if (
+                target is None
+                and not isinstance(entry_addr, bool)
+                and isinstance(entry_addr, int)
+                and entry_addr >= 0
+            ):
+                entry_end = entry_addr + max(1, entry_len)
+                containing: list[Tuple[int, str]] = []
+                overlapping: list[Tuple[int, str]] = []
+                for name, rec in param_rows.items():
+                    p_addr, raw_size, _fmt = rec
+                    p_size = self._param_span_size(name, raw_size)
+                    if (
+                        isinstance(p_addr, bool)
+                        or not isinstance(p_addr, int)
+                        or p_addr < 0
+                        or p_size is None
+                    ):
+                        continue
+                    p_end = p_addr + p_size
+                    if p_addr <= entry_addr and entry_end <= p_end:
+                        containing.append((p_size, name))
+                    elif (p_addr <= entry_addr < p_end) or (
+                        entry_len > 0 and p_addr < entry_end and p_end > entry_addr
+                    ):
+                        overlapping.append((p_size, name))
+                if containing:
+                    target = min(containing)[1]
+                elif overlapping:
+                    target = min(overlapping)[1]
+
+        if target is None:
+            clean_addr = _sanitize_panel_token(addr_label)
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: no matching A2L parameter for {clean_addr}."
+                )
+            )
+            return None
+
+        if self._raw_target_active():
+            self._raw_target_manual = True
+            self._raw_target_override = False
+            self._raw_focus_armed = False
+            self._sync_raw_target_mode()
+
+        if not any(r.name == target for r in self._sheet.rows):
+            if not self._staged_only and target in picker.filtered_params:
+                pos = picker.filtered_params.index(target)
+                page_start = (pos // PAGE_SIZE) * PAGE_SIZE
+                page_names: Sequence[str] = picker.filtered_params[
+                    page_start : page_start + PAGE_SIZE
+                ]
+            else:
+                page_names = [target]
+            defs = self._describe_names(page_names)
+            self._sheet.set_staged_only_empty_hint(False)
+            self._sheet.show_page(page_names, defs, a2l_data, self._mem_map)
+
+        if not self._sheet.select_by_name(target, focus_body=True):
+            clean_addr = _sanitize_panel_token(addr_label)
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: no matching A2L parameter for {clean_addr}."
+                )
+            )
+            return None
+
+        if target in picker.visible_params:
+            param_tables = self.query("#patch_param_table")
+            if param_tables:
+                param_tables.first(DataTable).move_cursor(
+                    row=picker.visible_params.index(target), animate=False
+                )
+        return target
 
     def _sync_raw_target_mode(self) -> None:
         """Drive Adaptive Top Target ContentSwitcher between StagingSheet and RawTargetPane."""
@@ -1042,15 +1540,29 @@ class PatchEditorPanel(
                 self._raw_target_manual = False
                 self._raw_target_override = False
             self._sync_raw_target_mode()
+        self._update_staged_filter_button()
+        self._update_ledger_action_buttons()
         if sheet:
             self._sheet.set_document(new_entries, self._mem_map)
+            if self._staged_only:
+                self._sync_staged_sheet_view()
         self.refresh_lifecycle_stepper()
 
     def _on_a2l_parameter_picker_view_changed(
         self, event: A2LParameterPicker.ViewChanged
     ) -> None:
-        """Keep Adaptive Top Target in sync when an A2L attaches or unloads (R-PE-V2.32)."""
-        super()._on_a2l_parameter_picker_view_changed(event)
+        """Keep staged-only filter and Adaptive Top Target in sync on picker updates (R-PE-V2.32, R-PUX1-002)."""
+        event.prevent_default()
+        if self._staged_only:
+            self._apply_a2l_layout()
+            if self._a2l_use_status:
+                self._paint_a2l_use_status(self._a2l_use_status)
+            self._sync_staged_sheet_view()
+        else:
+            self._sheet.set_staged_only_empty_hint(False)
+            super()._on_a2l_parameter_picker_view_changed(event)
+            self._update_staged_filter_button()
+            self._update_ledger_action_buttons()
         has_a2l = self._has_a2l_loaded()
         if has_a2l and not self._had_a2l:
             self._raw_target_manual = False
@@ -1063,6 +1575,10 @@ class PatchEditorPanel(
         """The sheet's half of :meth:`refresh_entries`, over the rows and map
         the last refresh kept (R-PE-BENCH.98, .106)."""
         self._sheet.set_document(self._sheet_entries(self._entry_rows), self._mem_map)
+        self._update_staged_filter_button()
+        self._update_ledger_action_buttons()
+        if self._staged_only:
+            self._sync_staged_sheet_view()
 
     @staticmethod
     def _sheet_entries(rows: Sequence[object]) -> List[Tuple[int, Tuple[int, ...]]]:
@@ -1089,6 +1605,23 @@ class PatchEditorPanel(
                 self.refresh_lifecycle_stepper()
         if advance:
             self._sheet.select_after(name)
+
+    def note_unstaged(self) -> None:
+        """An unstage or ledger delete mutated the document (R-PUX1-007, R-PUX1-010).
+
+        Dirty writer w7: sets ``_dirty``, resets RAM/disk lifecycle flags, hides
+        any open save-back prompt, and refreshes the dirty indicator and stepper.
+        """
+        self._dirty = True
+        self._applied_in_ram = False
+        self._written_to_disk = False
+        if getattr(self, "_is_mounted", False):
+            self._refresh_dirty_indicator()
+            saveback = self.query("#patch_saveback_row")
+            if saveback and not saveback.first().has_class("hidden"):
+                self.hide_save_prompt()
+            else:
+                self.refresh_lifecycle_stepper()
 
     def _refresh_dirty_indicator(self) -> None:
         """The ledger's dirty marker (:meth:`ActionsMixin._refresh_dirty_indicator`),
@@ -1156,6 +1689,7 @@ class PatchEditorPanel(
         if rehome_chip and matched_tab is not None:
             self.query_one(f"#{matched_tab}").focus()
         self._refresh_inspector_subtitle()
+        self._update_ledger_action_buttons()
 
     class DirtyLoadRequested(Message):
         """Load was activated while unsaved edits exist (HLR-005).

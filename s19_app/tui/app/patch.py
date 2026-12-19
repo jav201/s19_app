@@ -1,12 +1,14 @@
 """s19_app.tui.app.patch — S19TuiApp mixin: patch (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Callable, List, Mapping, Optional
 from textual import work
 from textual.widgets import DataTable, Input, Select, Static, TextArea
 from ...compare import DIFF_KIND_DOMAIN
+from ...utils import safe_text
 from ..a2l_definition import (
     Definition,
     Refusal,
@@ -68,6 +70,9 @@ if TYPE_CHECKING:
 
 #: Gap between the record stage's refresh steps: one bench cue tick (F-9b-4).
 STEP_GAP_S = 0.1
+
+_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 #: The Patch Editor's routable action set (LLR-003.2) — the eight v2
 #: actions of increment E3a extended by ``execute_scope`` at E6 (the stated
@@ -426,6 +431,91 @@ class PatchMixin:
             panel.hide_save_prompt()
         self._refresh_patch_history_view()
 
+    def _sanitize_status_token(self, raw: object, limit: int = 256) -> str:
+        """Strip ANSI CSI/OSC escapes and C0/C1 controls and clip strictly to <= ``limit`` chars (R-PUX1-014)."""
+        text = "" if raw is None else str(raw)
+        text = _ANSI_OSC_RE.sub("", text)
+        text = _ANSI_CSI_RE.sub("", text)
+        cleaned = safe_text(text).plain
+        if limit <= 0:
+            return ""
+        if len(cleaned) > limit:
+            return cleaned[: limit - 1] + "…"
+        return cleaned
+
+    def on_staging_sheet_unstage_requested(
+        self, event: "StagingSheet.UnstageRequested"
+    ) -> None:
+        """Unstage every staged entry covering a Staging Sheet row span (R-PUX1-007, R-PUX1-011, R-PUX1-014, R-PUX1-015)."""
+        if self._refuse_if_busy():
+            return
+        clean_name = self._sanitize_status_token(event.name)
+        try:
+            removed = self._change_service.unstage_span(
+                event.address, event.byte_length, symbol=event.name
+            )
+        except KeyError:
+            label = clean_name or (
+                f"0x{event.address:X}"
+                if not isinstance(event.address, bool)
+                and isinstance(event.address, int)
+                and event.address >= 0
+                else "invalid target"
+            )
+            self.set_status(
+                f"Patch Editor: nothing staged for {label} — nothing unstaged."
+            )
+            return
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        panel.note_unstaged()
+        self._refresh_patch_history_view()
+        count = len(removed)
+        noun = "entry" if count == 1 else "entries"
+        target_label = clean_name or f"0x{removed[0].address:X}"
+        self.set_status(
+            f"Patch Editor: unstaged {count} {noun} for {target_label}."
+        )
+
+    def on_patch_editor_panel_entry_delete_requested(
+        self, event: PatchEditorPanel.EntryDeleteRequested
+    ) -> None:
+        """Remove one highlighted Patch script ledger row positionally with stale-row check (R-PUX1-010, R-PUX1-011, R-PUX1-014, R-PUX1-015)."""
+        if self._refuse_if_busy():
+            return
+        try:
+            removed = self._change_service.remove_entry_at(
+                event.index,
+                expected=(event.address, tuple(event.encoded_bytes)),
+            )
+        except (IndexError, ValueError) as exc:
+            reason = self._sanitize_status_token(str(exc))
+            self.set_status(
+                f"Patch Editor: could not remove entry ({reason})."
+            )
+            return
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        panel.note_unstaged()
+        self._refresh_patch_history_view()
+        remaining = len(self._change_service.document.entries)
+        if remaining > 0:
+            panel.set_ledger_cursor(min(event.index, remaining - 1))
+        addr_token = self._sanitize_status_token(f"0x{removed.address:X}")
+        if removed.symbol:
+            sym_token = self._sanitize_status_token(removed.symbol)
+            self.set_status(
+                f"Patch Editor: removed entry for {sym_token} ({addr_token})."
+            )
+        else:
+            self.set_status(f"Patch Editor: removed entry at {addr_token}.")
+
+    def on_patch_editor_panel_status_message_requested(
+        self, event: PatchEditorPanel.StatusMessageRequested
+    ) -> None:
+        """Surface C-7 pure PatchEditorPanel status messages safely (R-PUX1-013, R-PUX1-014)."""
+        cleaned = self._sanitize_status_token(event.text)
+        if cleaned:
+            self.set_status(cleaned)
+
     def on_array_bench_sheet_record_stage_requested(self, event) -> None:
         """
         Summary:
@@ -497,6 +587,7 @@ class PatchMixin:
         if result.ok:
             panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
             panel.note_staged(event.name, advance=False)
+            sheet.pending.pop(event.name, None)
             sheet.record_staged(event.name, event.edit)
         return True
 

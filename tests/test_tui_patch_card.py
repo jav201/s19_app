@@ -66,6 +66,7 @@ class _Row:
         self.check_glyph = "·"
         self.address = address
         self.encoded_bytes = encoded_bytes
+        self.symbol = None
 
 
 def _fully_visible(app: S19TuiApp, w: object) -> bool:

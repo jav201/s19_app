@@ -420,6 +420,11 @@ class ChangeEntryRow:
             ``address``: ``value_text`` is an ELIDED preview
             (``.. (N bytes)``), so it is lossy and cannot reconstruct the run.
             Defaults to ``()``.
+        symbol (Optional[str]): The entry's declared A2L symbol name when
+            available, or ``None`` for address-only entries (R-PUX1-002,
+            R-PUX1-012). Additive and defaulted so callers keep full
+            compatibility while C-7 pure views can match staged entries by
+            symbol without importing the ``changes`` or ``services`` layers.
 
     Note (batch-48 D-5 — why these ride the ROW and ``mem_map`` does not):
         ``address``/``encoded_bytes`` are per-ENTRY data that ``rows()``
@@ -449,6 +454,7 @@ class ChangeEntryRow:
     check_glyph: str = GLYPH_NO_RESULT
     address: int = 0
     encoded_bytes: Tuple[int, ...] = ()
+    symbol: Optional[str] = None
 
 
 @dataclass(slots=True)
@@ -1560,6 +1566,144 @@ class ChangeService:
         # HLR-157: the removed entry must not linger as "applied before the
         # save" — the next save re-derives the image without it.
         self._applied_addresses = None
+
+    def remove_entry_at(
+        self,
+        index: int,
+        expected: Optional[Tuple[int, Tuple[int, ...]]] = None,
+    ) -> ChangeEntry:
+        """
+        Summary:
+            Remove only the entry at positional ``index`` after optional
+            stale-row verification (R-PUX1-010, R-PUX1-011, R-PUX1-015).
+
+        Args:
+            index (int): Zero-based positional index into
+                ``self.document.entries`` (non-bool ``int`` in range).
+            expected (Optional[Tuple[int, Tuple[int, ...]]]): Optional
+                ``(address, encoded_bytes)`` snapshot verified against
+                ``entries[index]`` before mutating history.
+
+        Returns:
+            ChangeEntry: The removed entry.
+
+        Raises:
+            IndexError: When ``index`` is non-integer, boolean, negative, or
+                outside ``range(len(self.document.entries))`` — before
+                touching Undo history.
+            ValueError: When ``expected`` is provided and does not match
+                ``(entry.address, tuple(entry.encoded_bytes))`` — before
+                touching Undo history.
+        """
+        if isinstance(index, bool) or not isinstance(index, int):
+            raise IndexError(f"entry index must be an integer, got {index!r}")
+        entries = self.document.entries
+        if index < 0 or index >= len(entries):
+            raise IndexError(
+                f"entry index {index} out of range (0..{len(entries) - 1})"
+                if entries
+                else f"entry index {index} out of range (document is empty)"
+            )
+        entry = entries[index]
+        if expected is not None:
+            if (
+                not isinstance(expected, tuple)
+                or len(expected) != 2
+                or isinstance(expected[0], bool)
+                or not isinstance(expected[0], int)
+            ):
+                raise ValueError("expected snapshot must be (address, encoded_bytes)")
+            exp_addr, exp_bytes = expected
+            if (entry.address, tuple(entry.encoded_bytes)) != (
+                exp_addr,
+                tuple(exp_bytes),
+            ):
+                raise ValueError(
+                    f"entry at index {index} changed before delete "
+                    f"(expected 0x{exp_addr:X}, found 0x{entry.address:X})"
+                )
+        self._push_history()
+        removed = self.document.entries.pop(index)
+        self._applied_addresses = None
+        self.end_check_run()
+        return removed
+
+    def unstage_span(
+        self,
+        address: int,
+        byte_length: int,
+        symbol: Optional[str] = None,
+    ) -> list[ChangeEntry]:
+        """
+        Summary:
+            Remove every staged entry matching ``symbol`` overlapping
+            ``[address, address + byte_length)`` or contained inside that
+            interval without a conflicting symbol (R-PUX1-007, R-PUX1-011,
+            R-PUX1-015).
+
+        Args:
+            address (int): Non-bool non-negative start address.
+            byte_length (int): Non-bool strictly positive byte length (never
+                coerced to 1).
+            symbol (Optional[str]): Optional A2L symbol name matched
+                case-insensitively after stripping whitespace.
+
+        Returns:
+            list[ChangeEntry]: Removed entries in original document order.
+
+        Raises:
+            KeyError: When ``address`` or ``byte_length`` is invalid or zero
+                entries match — leaving document and Undo history unchanged.
+        """
+        if (
+            isinstance(address, bool)
+            or not isinstance(address, int)
+            or address < 0
+        ):
+            raise KeyError(f"invalid unstage address {address!r}")
+        if (
+            isinstance(byte_length, bool)
+            or not isinstance(byte_length, int)
+            or byte_length <= 0
+        ):
+            raise KeyError(f"invalid unstage byte length {byte_length!r}")
+        span_start = address
+        span_end = address + byte_length
+        norm_sym = (
+            symbol.strip().lower()
+            if isinstance(symbol, str) and symbol.strip()
+            else None
+        )
+        matched_indices: list[int] = []
+        for idx, entry in enumerate(self.document.entries):
+            low, high = entry.addressed_range
+            raw_esym = entry.symbol
+            entry_sym = (
+                raw_esym.strip().lower()
+                if isinstance(raw_esym, str) and raw_esym.strip()
+                else None
+            )
+            symbol_matches = norm_sym is not None and entry_sym == norm_sym
+            overlaps = high > span_start and low < span_end
+            contained = low >= span_start and high <= span_end
+            no_conflict = entry_sym is None or symbol_matches
+            if (symbol_matches and overlaps) or (contained and no_conflict):
+                matched_indices.append(idx)
+        if not matched_indices:
+            raise KeyError(
+                f"no staged entry covers 0x{span_start:X}..0x{span_end:X}"
+            )
+        self._push_history()
+        matched_set = set(matched_indices)
+        removed = [self.document.entries[i] for i in matched_indices]
+        self.document.entries = [
+            entry
+            for i, entry in enumerate(self.document.entries)
+            if i not in matched_set
+        ]
+        self._applied_addresses = None
+        self.end_check_run()
+        return removed
 
     def entry_seed_json(self, index: int) -> str:
         """
@@ -3411,6 +3555,7 @@ class ChangeService:
                     # so neither can serve — the card needs the ints.
                     address=entry.address,
                     encoded_bytes=entry.encoded_bytes,
+                    symbol=entry.symbol,
                 )
             )
         return rendered

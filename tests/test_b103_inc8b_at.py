@@ -121,13 +121,17 @@ N1_HIDDEN_STOPS = tuple(s for s in BASE_TAB_ORDER if s.startswith("rail_item_"))
 #: R-PE-V2.9 / R-HYG.3: the right pane beside the sheet adds its three base inputs and its two buttons right after
 #: the formula input (``#patch_sheet_input`` is the pane's Phys input).
 V2_PANE_STOPS = ("v2_inp_dec", "v2_inp_hex", "v2_inp_utf", "v2_btn_stage", "v2_btn_revert")
+#: R-PUX1-001: the staged-only filter toggle sits in ``#patch_param_controls`` right after ``#patch_param_bulk_button``.
+PUX1_FILTER_STOPS = ("patch_staged_filter_button",)
 
 
 def n1_tab_order() -> tuple:
-    """The base ring with the R-NAV-N1.7 stops removed and the V2 pane's stops after the formula input."""
+    """The base ring with the R-NAV-N1.7 stops removed, V2 pane stops, and R-PUX1-001 filter stop."""
     ring = [s for s in BASE_TAB_ORDER if s not in N1_HIDDEN_STOPS]
     at = ring.index("patch_sheet_input") + 1
-    return tuple(ring[:at]) + V2_PANE_STOPS + tuple(ring[at:])
+    ring = ring[:at] + list(V2_PANE_STOPS) + ring[at:]
+    after_bulk = ring.index("patch_param_bulk_button") + 1
+    return tuple(ring[:after_bulk]) + PUX1_FILTER_STOPS + tuple(ring[after_bulk:])
 
 
 # --------------------------------------------------------------------------- #

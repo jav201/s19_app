@@ -1,0 +1,618 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/s19_app
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... S19_APP_UNDER_TEST=/home/javiergranados/Github/s19_app/s19_app/__init__.py
+collected 27 items
+
+::test_pux1_001_staged_filter_button_live_counts_and_text_filter_independence FAILED
+::test_pux1_001_staged_filter_button_fits_80x24_with_compact_label FAILED
+::test_pux1_002_change_service_rows_carry_symbol FAILED
+::test_pux1_002_staged_only_filter_surfaces_multipage_symbol_and_address_matches FAILED
+::test_pux1_002_staged_only_preserves_text_filter_across_picker_view_changed FAILED
+::test_pux1_002_staged_only_survives_unstage_delete_undo_redo_and_reload FAILED
+::test_pux1_003_disabling_staged_only_restores_filtered_page_and_keeps_text_filter FAILED
+::test_pux1_004_staged_only_empty_copy_zero_staged_and_filtered_out FAILED
+::test_pux1_004_no_a2l_precedence_over_staged_only_empty_hint FAILED
+::test_pux1_005_revert_button_labeled_unstage_for_staged_scalar_bench_and_noop_bytes FAILED
+::test_pux1_006_revert_button_labeled_discard_for_scalar_bench_and_inline_drafts FAILED
+::test_pux1_007_unstage_scalar_via_button_and_bench_via_delete_key FAILED
+::test_pux1_007_unstage_span_preserves_overlapping_neighbor_and_conflicting_symbol FAILED
+::test_pux1_008_discard_clears_only_local_draft_and_preserves_staged_scalar_and_bench FAILED
+::test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_panel FAILED
+::test_pux1_010_ledger_positional_delete_duplicate_address_and_dirty_checks FAILED
+::test_pux1_010_ledger_delete_key_clamps_cursor_and_refreshes_sheet FAILED
+::test_pux1_010_ledger_action_buttons_in_tabs_disabled_when_empty_or_off_tab FAILED
+::test_pux1_011_ctrl_z_restores_unstaged_sheet_and_deleted_ledger_entries_in_order FAILED
+::test_pux1_012_jump_exits_raw_target_and_selects_offpage_case_insensitive_symbol FAILED
+::test_pux1_012_jump_prefers_smallest_containing_span_with_ascending_name_tiebreak FAILED
+::test_pux1_012_jump_selects_offpage_address_match_and_select_by_name_miss_noop FAILED
+::test_pux1_013_jump_miss_unmatched_address_and_no_a2l_preserves_selection_and_reports_status FAILED
+::test_pux1_014_sanitize_status_token_strips_ansi_controls_and_clips_to_256 FAILED
+::test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens FAILED
+::test_pux1_015_change_service_rejects_invalid_remove_and_unstage_targets_without_undo FAILED
+::test_pux1_015_app_handlers_reject_invalid_requests_with_nonfatal_status FAILED
+
+=================================== FAILURES ===================================
+_ test_pux1_001_staged_filter_button_live_counts_and_text_filter_independence __
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:413: in test_pux1_001_staged_filter_button_live_counts_and_text_filter_independence
+    lbl_0, lbl_1, lbl_3, lbl_3_filtered = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:390: in body
+    btn = need(panel, "#patch_staged_filter_button", Button)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_staged_filter_button: expected exactly 1 widget, found 0
+_______ test_pux1_001_staged_filter_button_fits_80x24_with_compact_label _______
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:453: in test_pux1_001_staged_filter_button_fits_80x24_with_compact_label
+    geoms, lbl_0, lbl_1, lbl_3 = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:431: in body
+    btn = need(panel, "#patch_staged_filter_button", Button)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_staged_filter_button: expected exactly 1 widget, found 0
+________________ test_pux1_002_change_service_rows_carry_symbol ________________
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:482: in test_pux1_002_change_service_rows_carry_symbol
+    assert hasattr(rows[0], "symbol"), "ChangeEntryRow must expose additive symbol field"
+E   AssertionError: ChangeEntryRow must expose additive symbol field
+E   assert False
+E    +  where False = hasattr(ChangeEntryRow(kind_text='bytes', address_text='0x2000', value_text='01 02', status_text='inside', linkage_text='-', check_glyph='·', address=8192, encoded_bytes=(1, 2)), 'symbol')
+_ test_pux1_002_staged_only_filter_surfaces_multipage_symbol_and_address_matches _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:538: in test_pux1_002_staged_only_filter_surfaces_multipage_symbol_and_address_matches
+    after_btn_on, btn_label_on, after_alt_off, after_alt_on, capped_count = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:513: in body
+    need(panel, "#patch_staged_filter_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_staged_filter_button: expected exactly 1 widget, found 0
+__ test_pux1_002_staged_only_preserves_text_filter_across_picker_view_changed __
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:594: in test_pux1_002_staged_only_preserves_text_filter_across_picker_view_changed
+    rows_filtered, still_1, rows_cleared, still_2 = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:566: in body
+    need(panel, "#patch_staged_filter_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_staged_filter_button: expected exactly 1 widget, found 0
+____ test_pux1_002_staged_only_survives_unstage_delete_undo_redo_and_reload ____
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:679: in test_pux1_002_staged_only_survives_unstage_delete_undo_redo_and_reload
+    after_unstage, after_undo, after_redo, after_ledger_del, after_reload = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:616: in body
+    need(panel, "#patch_staged_filter_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_staged_filter_button: expected exactly 1 widget, found 0
+_ test_pux1_003_disabling_staged_only_restores_filtered_page_and_keeps_text_filter _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:729: in test_pux1_003_disabling_staged_only_restores_filtered_page_and_keeps_text_filter
+    want_full, c1_on, c1_off, c2_on, c2_off = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:710: in body
+    btn = need(panel, "#patch_staged_filter_button", Button)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_staged_filter_button: expected exactly 1 widget, found 0
+______ test_pux1_004_staged_only_empty_copy_zero_staged_and_filtered_out _______
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:779: in test_pux1_004_staged_only_empty_copy_zero_staged_and_filtered_out
+    zero_rows, zero_body, filtered_rows, filtered_body = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:752: in body
+    need(panel, "#patch_staged_filter_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_staged_filter_button: expected exactly 1 widget, found 0
+_________ test_pux1_004_no_a2l_precedence_over_staged_only_empty_hint __________
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:804: in test_pux1_004_no_a2l_precedence_over_staged_only_empty_hint
+    after_toggle, after_direct = _drive(tmp_path, body, size=WIDE_SIZE, a2l=None, image=None)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:795: in body
+    need(panel, "#patch_staged_filter_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_staged_filter_button: expected exactly 1 widget, found 0
+_ test_pux1_005_revert_button_labeled_unstage_for_staged_scalar_bench_and_noop_bytes _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:860: in test_pux1_005_revert_button_labeled_unstage_for_staged_scalar_bench_and_noop_bytes
+    assert lbl_scalar == "Unstage", lbl_scalar
+E   AssertionError: Revert
+E   assert 'Revert' == 'Unstage'
+E     
+E     - Unstage
+E     + Revert
+_ test_pux1_006_revert_button_labeled_discard_for_scalar_bench_and_inline_drafts _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:934: in test_pux1_006_revert_button_labeled_discard_for_scalar_bench_and_inline_drafts
+    assert b_sc == "Unstage", b_sc
+E   AssertionError: Revert
+E   assert 'Revert' == 'Unstage'
+E     
+E     - Unstage
+E     + Revert
+_______ test_pux1_007_unstage_scalar_via_button_and_bench_via_delete_key _______
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1023: in test_pux1_007_unstage_scalar_via_button_and_bench_via_delete_key
+    scalar_res, bench_res, note_res = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:979: in body
+    assert _label_text(rev_btn).strip() == "Unstage"
+E   AssertionError: assert 'Revert' == 'Unstage'
+E     
+E     - Unstage
+E     + Revert
+_ test_pux1_007_unstage_span_preserves_overlapping_neighbor_and_conflicting_symbol _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1059: in test_pux1_007_unstage_span_preserves_overlapping_neighbor_and_conflicting_symbol
+    removed = service.unstage_span(ADDR_SPAN_TARGET, 8, symbol="a_span_target")
+              ^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ChangeService' object has no attribute 'unstage_span'
+_ test_pux1_008_discard_clears_only_local_draft_and_preserves_staged_scalar_and_bench _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1120: in test_pux1_008_discard_clears_only_local_draft_and_preserves_staged_scalar_and_bench
+    sc_enc, scalar_after, bench_before, bench_after = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1090: in body
+    assert _label_text(rev_btn).strip() == "Discard"
+E   AssertionError: assert 'Revert' == 'Discard'
+E     
+E     - Discard
+E     + Revert
+_ test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_panel _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1224: in test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_panel
+    snap, f_del, flt_del, inl_del, inact = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1175: in body
+    filter_guard_direct = panel.action_delete_ledger_entry(from_button=False)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'PatchEditorPanel' object has no attribute 'action_delete_ledger_entry'
+__ test_pux1_010_ledger_positional_delete_duplicate_address_and_dirty_checks ___
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1282: in test_pux1_010_ledger_positional_delete_duplicate_address_and_dirty_checks
+    got = _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux1_fixture["a2l"], image=pux1_fixture["s19"])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1248: in body
+    del_btn = need(panel, "#patch_ledger_delete_button", Button)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_ledger_delete_button: expected exactly 1 widget, found 0
+______ test_pux1_010_ledger_delete_key_clamps_cursor_and_refreshes_sheet _______
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1336: in test_pux1_010_ledger_delete_key_clamps_cursor_and_refreshes_sheet
+    got = _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux1_fixture["a2l"], image=pux1_fixture["s19"])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1325: in body
+    await _wait_for(pilot, lambda: len(svc.document.entries) == 2, "Delete removes ledger row 2")
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:234: in _wait_for
+    raise AssertionError(f"timed out waiting for: {description}")
+E   AssertionError: timed out waiting for: Delete removes ledger row 2
+__ test_pux1_010_ledger_action_buttons_in_tabs_disabled_when_empty_or_off_tab __
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1386: in test_pux1_010_ledger_action_buttons_in_tabs_disabled_when_empty_or_off_tab
+    chip_labels, empty_st, script_st, off_st, back_st = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1353: in body
+    jump_btn = need(panel, "#patch_ledger_jump_button", Button)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_ledger_jump_button: expected exactly 1 widget, found 0
+_ test_pux1_011_ctrl_z_restores_unstaged_sheet_and_deleted_ledger_entries_in_order _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1463: in test_pux1_011_ctrl_z_restores_unstaged_sheet_and_deleted_ledger_entries_in_order
+    orig, after_sheet_undo, after_ledger_undo = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1425: in body
+    await _wait_for(pilot, lambda: len(svc.document.entries) == 2, "bench unstage")
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:234: in _wait_for
+    raise AssertionError(f"timed out waiting for: {description}")
+E   AssertionError: timed out waiting for: bench unstage
+_ test_pux1_012_jump_exits_raw_target_and_selects_offpage_case_insensitive_symbol _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1516: in test_pux1_012_jump_exits_raw_target_and_selects_offpage_case_insensitive_symbol
+    got = _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux1_fixture["a2l"], image=pux1_fixture["s19"])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1506: in body
+    need(panel, "#patch_ledger_jump_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_ledger_jump_button: expected exactly 1 widget, found 0
+_ test_pux1_012_jump_prefers_smallest_containing_span_with_ascending_name_tiebreak _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1561: in test_pux1_012_jump_prefers_smallest_containing_span_with_ascending_name_tiebreak
+    span_jump, sym_jump = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1535: in body
+    jump_btn = need(panel, "#patch_ledger_jump_button", Button)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_ledger_jump_button: expected exactly 1 widget, found 0
+_ test_pux1_012_jump_selects_offpage_address_match_and_select_by_name_miss_noop _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1594: in test_pux1_012_jump_selects_offpage_address_match_and_select_by_name_miss_noop
+    jumped_sel, jumped_focus, miss_ret, after_miss_sel = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1585: in body
+    need(panel, "#patch_ledger_jump_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_ledger_jump_button: expected exactly 1 widget, found 0
+_ test_pux1_013_jump_miss_unmatched_address_and_no_a2l_preserves_selection_and_reports_status _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1634: in test_pux1_013_jump_miss_unmatched_address_and_no_a2l_preserves_selection_and_reports_status
+    sel_before, sel_after, st_with_a2l = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1629: in body_with_a2l
+    need(panel, "#patch_ledger_jump_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_ledger_jump_button: expected exactly 1 widget, found 0
+__ test_pux1_014_sanitize_status_token_strips_ansi_controls_and_clips_to_256 ___
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1674: in test_pux1_014_sanitize_status_token_strips_ansi_controls_and_clips_to_256
+    out_csi = app._sanitize_status_token(csi_long)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'S19TuiApp' object has no attribute '_sanitize_status_token'
+_____ test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens _____
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1732: in test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens
+    unstage_msgs, delete_msgs, jump_msgs = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1705: in body
+    sheet.post_message(sheet.UnstageRequested(hostile_unstage, ADDR_SCALAR_A, 2))
+                       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ArrayBenchSheet' object has no attribute 'UnstageRequested'
+_ test_pux1_015_change_service_rejects_invalid_remove_and_unstage_targets_without_undo _
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1770: in test_pux1_015_change_service_rejects_invalid_remove_and_unstage_targets_without_undo
+    service.remove_entry_at(bad_idx)  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ChangeService' object has no attribute 'remove_entry_at'
+___ test_pux1_015_app_handlers_reject_invalid_requests_with_nonfatal_status ____
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1853: in test_pux1_015_app_handlers_reject_invalid_requests_with_nonfatal_status
+    st_zero, st_absent, st_oor, st_stale, mut_e, after_e, u_before, u_after = _drive(
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:353: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:351: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../_parallel/s19-patch-ux/tests/test_patch_ux_inc1.py:1817: in body
+    sheet.post_message(sheet.UnstageRequested("A_CAL_SCALAR_A", ADDR_SCALAR_A, 0))
+                       ^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'ArrayBenchSheet' object has no attribute 'UnstageRequested'
+=========================== short test summary info ============================
+FAILED ::test_pux1_001_staged_filter_button_live_counts_and_text_filter_independence
+FAILED ::test_pux1_001_staged_filter_button_fits_80x24_with_compact_label - A...
+FAILED ::test_pux1_002_change_service_rows_carry_symbol - AssertionError: Cha...
+FAILED ::test_pux1_002_staged_only_filter_surfaces_multipage_symbol_and_address_matches
+FAILED ::test_pux1_002_staged_only_preserves_text_filter_across_picker_view_changed
+FAILED ::test_pux1_002_staged_only_survives_unstage_delete_undo_redo_and_reload
+FAILED ::test_pux1_003_disabling_staged_only_restores_filtered_page_and_keeps_text_filter
+FAILED ::test_pux1_004_staged_only_empty_copy_zero_staged_and_filtered_out - ...
+FAILED ::test_pux1_004_no_a2l_precedence_over_staged_only_empty_hint - Assert...
+FAILED ::test_pux1_005_revert_button_labeled_unstage_for_staged_scalar_bench_and_noop_bytes
+FAILED ::test_pux1_006_revert_button_labeled_discard_for_scalar_bench_and_inline_drafts
+FAILED ::test_pux1_007_unstage_scalar_via_button_and_bench_via_delete_key - A...
+FAILED ::test_pux1_007_unstage_span_preserves_overlapping_neighbor_and_conflicting_symbol
+FAILED ::test_pux1_008_discard_clears_only_local_draft_and_preserves_staged_scalar_and_bench
+FAILED ::test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_panel
+FAILED ::test_pux1_010_ledger_positional_delete_duplicate_address_and_dirty_checks
+FAILED ::test_pux1_010_ledger_delete_key_clamps_cursor_and_refreshes_sheet - ...
+FAILED ::test_pux1_010_ledger_action_buttons_in_tabs_disabled_when_empty_or_off_tab
+FAILED ::test_pux1_011_ctrl_z_restores_unstaged_sheet_and_deleted_ledger_entries_in_order
+FAILED ::test_pux1_012_jump_exits_raw_target_and_selects_offpage_case_insensitive_symbol
+FAILED ::test_pux1_012_jump_prefers_smallest_containing_span_with_ascending_name_tiebreak
+FAILED ::test_pux1_012_jump_selects_offpage_address_match_and_select_by_name_miss_noop
+FAILED ::test_pux1_013_jump_miss_unmatched_address_and_no_a2l_preserves_selection_and_reports_status
+FAILED ::test_pux1_014_sanitize_status_token_strips_ansi_controls_and_clips_to_256
+FAILED ::test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens
+FAILED ::test_pux1_015_change_service_rejects_invalid_remove_and_unstage_targets_without_undo
+FAILED ::test_pux1_015_app_handlers_reject_invalid_requests_with_nonfatal_status
+======================== 27 failed in 144.81s (0:02:24) ========================
