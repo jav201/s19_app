@@ -62,14 +62,22 @@ examples: (T-PUX1-007a) staged scalar entry at `0x80040100` span `16` -> removes
 examples: (T-PUX1-007b) neighboring entry starting at `0x80040108` extending to `0x80040118` outside span `0x80040100..0x80040110` -> preserved untouched
 examples: (T-PUX1-015b) byte_length `0`, byte_length `-4`, negative address, or absent span -> raises KeyError and leaves undo depth unchanged
 
+StagingSheet.set_entry_records
+req: R-PUX1-005, R-PUX1-007
+in: StagingSheet self; Sequence[tuple[int, int, Optional[str]]] records
+out: None
+func: caches normalized (address, byte_length, symbol) entry metadata from PatchEditorPanel before set_document so _row_is_staged applies the exact unstage_span eligibility rule without changing ArrayBenchSheet.set_document signature
+module: s19_app/tui/screens_directionb/patch_editor/sheet.py
+examples: (T-PUX1-005e) set_entry_records([(0x1104, 2, "A_SPAN_INNER_A")]) -> _entry_records stores symbol metadata aligned with _entries
+
 StagingSheet._row_is_staged
 req: R-PUX1-005, R-PUX1-007
 in: StagingSheet self; object? row
 out: bool staged
-func: returns True when row is not None and (bool(row.is_staged) or any staged entry in self._entries covers/overlaps row.definition.address..address+byte_length), unifying staged detection for both changed-value and no-op-bytes staged entries
+func: returns True when row is not None and at least one staged entry record satisfies the ChangeService.unstage_span eligibility rule ((symbol_matches and overlaps) or (contained and (entry_sym is None or symbol_matches))), covering both changed-value and no-op-bytes staged entries while returning False for conflicting-symbol inner entries or non-contained symbol-less overlaps
 module: s19_app/tui/screens_directionb/patch_editor/sheet.py
 examples: (T-PUX1-005n) staged entry writing identical image bytes (`row.is_staged` is `False`) -> staged `True`
-examples: (T-PUX1-005u) row with no covering entry -> staged `False`
+examples: (T-PUX1-005u) row with no covering entry or only conflicting-symbol/non-contained overlap -> staged `False`
 
 StagingSheet._has_pending_draft
 req: R-PUX1-005, R-PUX1-006, R-PUX1-008, R-PUX1-009
@@ -94,7 +102,7 @@ StagingSheet.action_unstage_selected
 req: R-PUX1-007, R-PUX1-008, R-PUX1-009
 in: StagingSheet self; bool from_button = False
 out: bool posted
-func: invoked by Delete binding (no priority=True) or on_button_pressed("#v2_btn_revert", from_button=True); when from_button is False returns False if focus is on any Input/TextArea or _inline_editing is True or panel is inactive; when from_button is True and _has_pending_draft(row) delegates to _revert_button_pressed() returning False; otherwise requires _row_is_staged(row) and valid non-None address and byte_length > 0, clears any residual local draft for row.name, posts UnstageRequested(name, address, byte_length), and returns True
+func: invoked by Delete binding (no priority=True) or on_button_pressed("#v2_btn_revert", from_button=True); when from_button is False returns False if focus is on any Input/TextArea or _inline_editing is True or panel is inactive; when from_button is True and _has_pending_draft(row) delegates to _revert_button_pressed() returning False; otherwise requires _row_is_staged(row) and valid non-None address and byte_length > 0, posts UnstageRequested(name, address, byte_length) without dropping local drafts prematurely (app clears residual draft after unstage_span succeeds), and returns True
 module: s19_app/tui/screens_directionb/patch_editor/sheet.py
 examples: (T-PUX1-007c, root action_unstage_selected) staged scalar or bench row with no draft -> posts UnstageRequested and returns `True`
 examples: (T-PUX1-008a) row with local unsaved draft and from_button `True` -> clears local draft only and returns `False`
@@ -194,7 +202,7 @@ PatchEditorPanel._jump_to_selected_ledger_entry
 req: R-PUX1-012, R-PUX1-013, R-PUX1-014
 in: PatchEditorPanel self
 out: Optional[str] target_name
-func: resolves highlighted row of #patch_doc_entries_table against self._a2l_picker.param_rows using exact case-insensitive symbol match first, then smallest positive span [addr, addr+size) containing the entry (or overlapping entry address), breaking ties by ascending name; if matched exits RawTargetPane if active, ensures matched row is loaded in self._sheet (describing directly if off-page or filtered out without async ViewChanged clobber), calls self._sheet.select_by_name(name, focus_body=True), and returns name; if unmatched keeps selection unchanged, posts StatusMessageRequested with sanitized address message "Patch Editor: no matching A2L parameter for <address>.", and returns None
+func: resolves highlighted row of #patch_doc_entries_table against self._a2l_picker.param_rows using exact case-insensitive symbol match first, then smallest positive span [addr, addr+size) containing the entry, breaking ties by ascending name; if matched exits RawTargetPane if active, ensures matched row is loaded in self._sheet (describing directly if off-page or filtered out without async ViewChanged clobber), calls self._sheet.select_by_name(name, focus_body=True), and returns name; if unmatched keeps selection unchanged, posts StatusMessageRequested with sanitized address message "Patch Editor: no matching A2L parameter for <address>.", and returns None
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
 examples: (T-PUX1-012c) ledger row matching off-page A2L symbol "K_BoostLimit" -> exits raw target if active, displays and selects "K_BoostLimit" in StagingSheet, focuses sheet body, returns "K_BoostLimit"
 examples: (T-PUX1-013a) ledger row at `0x90001000` with no A2L match -> posts StatusMessageRequested and returns `None`
@@ -211,7 +219,7 @@ PatchMixin.on_staging_sheet_unstage_requested
 req: R-PUX1-007, R-PUX1-011, R-PUX1-014, R-PUX1-015
 in: PatchMixin self; StagingSheet.UnstageRequested event
 out: None
-func: refuses if busy; calls self._change_service.unstage_span(event.address, event.byte_length, symbol=event.name); on KeyError leaves document and Undo history unchanged and reports non-fatal sanitized status; on success calls panel.note_unstaged(), runs _refresh_patch_history_view(), and reports sanitized status naming removed count and symbol
+func: refuses if busy (preserving local drafts); calls self._change_service.unstage_span(event.address, event.byte_length, symbol=event.name); on KeyError leaves document, Undo history, and local drafts unchanged and reports non-fatal sanitized status; on success clears any residual local draft for event.name on panel._sheet, calls panel.note_unstaged(), runs _refresh_patch_history_view(), and reports sanitized status naming removed count and symbol
 module: s19_app/tui/app/patch.py
 modify: [Data: active ChangeDocument] (replace); [Data: undo/redo history stacks] (append)
 examples: (T-PUX1-007d, root on_staging_sheet_unstage_requested) valid staged scalar or bench UnstageRequested -> removes entry, marks dirty via note_unstaged(), refreshes ledger and sheet
@@ -288,3 +296,7 @@ ChangeService.remove_entry_at ──▶ [Data: active ChangeDocument]
 ChangeService.remove_entry_at ──▶ [Data: undo/redo history stacks]
 
 PatchEditorPanel._jump_to_selected_ledger_entry ──▶ StagingSheet.select_by_name
+
+PatchEditorPanel._sync_staged_sheet_view ──▶ StagingSheet.set_entry_records
+
+StagingSheet.set_entry_records ──▶ StagingSheet._row_is_staged

@@ -467,6 +467,9 @@ class PatchMixin:
             )
             return
         panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        clear_draft = getattr(panel._sheet, "_clear_row_draft", None)
+        if callable(clear_draft):
+            clear_draft(event.name)
         panel.note_unstaged()
         self._refresh_patch_history_view()
         count = len(removed)

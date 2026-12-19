@@ -1614,6 +1614,12 @@ class ChangeService:
             ):
                 raise ValueError("expected snapshot must be (address, encoded_bytes)")
             exp_addr, exp_bytes = expected
+            if not isinstance(
+                exp_bytes, (bytes, bytearray, memoryview, list, tuple)
+            ):
+                raise ValueError(
+                    "expected snapshot bytes must be a byte sequence"
+                )
             if (entry.address, tuple(entry.encoded_bytes)) != (
                 exp_addr,
                 tuple(exp_bytes),

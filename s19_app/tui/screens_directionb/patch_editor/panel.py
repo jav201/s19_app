@@ -1163,7 +1163,6 @@ class PatchEditorPanel(
             ):
                 entry_end = entry_addr + max(1, entry_len)
                 containing: list[Tuple[int, str]] = []
-                overlapping: list[Tuple[int, str]] = []
                 for name, rec in param_rows.items():
                     p_addr, raw_size, _fmt = rec
                     p_size = self._param_span_size(name, raw_size)
@@ -1177,14 +1176,8 @@ class PatchEditorPanel(
                     p_end = p_addr + p_size
                     if p_addr <= entry_addr and entry_end <= p_end:
                         containing.append((p_size, name))
-                    elif (p_addr <= entry_addr < p_end) or (
-                        entry_len > 0 and p_addr < entry_end and p_end > entry_addr
-                    ):
-                        overlapping.append((p_size, name))
                 if containing:
                     target = min(containing)[1]
-                elif overlapping:
-                    target = min(overlapping)[1]
 
         if target is None:
             clean_addr = _sanitize_panel_token(addr_label)
@@ -1502,6 +1495,7 @@ class PatchEditorPanel(
             self._raw_focus_armed = False
             self._raw_target_manual = False
             self._raw_target_override = False
+        self._sheet.set_entry_records(self._sheet_entry_records(self._entry_rows))
         self._sheet.set_document(self._sheet_entries(self._entry_rows), mem_map)
         if mem_map is None and self.is_mounted:
             self.hide_save_prompt()
@@ -1543,6 +1537,7 @@ class PatchEditorPanel(
         self._update_staged_filter_button()
         self._update_ledger_action_buttons()
         if sheet:
+            self._sheet.set_entry_records(self._sheet_entry_records(rows))
             self._sheet.set_document(new_entries, self._mem_map)
             if self._staged_only:
                 self._sync_staged_sheet_view()
@@ -1574,6 +1569,7 @@ class PatchEditorPanel(
     def refresh_sheet_document(self) -> None:
         """The sheet's half of :meth:`refresh_entries`, over the rows and map
         the last refresh kept (R-PE-BENCH.98, .106)."""
+        self._sheet.set_entry_records(self._sheet_entry_records(self._entry_rows))
         self._sheet.set_document(self._sheet_entries(self._entry_rows), self._mem_map)
         self._update_staged_filter_button()
         self._update_ledger_action_buttons()
@@ -1584,6 +1580,16 @@ class PatchEditorPanel(
     def _sheet_entries(rows: Sequence[object]) -> List[Tuple[int, Tuple[int, ...]]]:
         """The document's ``(address, bytes)`` pairs, in document order."""
         return [(row.address, tuple(row.encoded_bytes)) for row in rows]
+
+    @staticmethod
+    def _sheet_entry_records(
+        rows: Sequence[object],
+    ) -> List[Tuple[int, int, Optional[str]]]:
+        """The document's ``(address, byte_length, symbol)`` tuples for unstage eligibility (F-13)."""
+        return [
+            (row.address, len(row.encoded_bytes), getattr(row, "symbol", None))
+            for row in rows
+        ]
 
     def note_staged(self, name: str, advance: bool = True) -> None:
         """A stage wrote the document (R-PE.34, R-PE-DEF.60; I-8.4).

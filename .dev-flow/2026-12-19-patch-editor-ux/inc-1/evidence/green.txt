@@ -11,8 +11,8 @@ scheduling tests via LoadScheduling
 
 tests/test_patch_ux_inc1.py::test_pux1_003_disabling_staged_only_restores_filtered_page_and_keeps_text_filter 
 tests/test_patch_ux_inc1.py::test_pux1_002_staged_only_preserves_text_filter_across_picker_view_changed 
-tests/test_patch_ux_inc1.py::test_pux1_001_staged_filter_button_live_counts_and_text_filter_independence 
 tests/test_patch_ux_inc1.py::test_pux1_002_change_service_rows_carry_symbol 
+tests/test_patch_ux_inc1.py::test_pux1_001_staged_filter_button_live_counts_and_text_filter_independence 
 [gw1] [  3%] PASSED tests/test_patch_ux_inc1.py::test_pux1_002_change_service_rows_carry_symbol 
 tests/test_patch_ux_inc1.py::test_pux1_002_staged_only_filter_surfaces_multipage_symbol_and_address_matches 
 [gw2] [  7%] PASSED tests/test_patch_ux_inc1.py::test_pux1_002_staged_only_preserves_text_filter_across_picker_view_changed 
@@ -47,21 +47,21 @@ tests/test_patch_ux_inc1.py::test_pux1_010_ledger_action_buttons_in_tabs_disable
 tests/test_patch_ux_inc1.py::test_pux1_012_jump_prefers_smallest_containing_span_with_ascending_name_tiebreak 
 [gw3] [ 62%] PASSED tests/test_patch_ux_inc1.py::test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_panel 
 tests/test_patch_ux_inc1.py::test_pux1_012_jump_exits_raw_target_and_selects_offpage_case_insensitive_symbol 
-[gw2] [ 66%] PASSED tests/test_patch_ux_inc1.py::test_pux1_010_ledger_action_buttons_in_tabs_disabled_when_empty_or_off_tab 
-tests/test_patch_ux_inc1.py::test_pux1_013_jump_miss_unmatched_address_and_no_a2l_preserves_selection_and_reports_status 
-[gw0] [ 70%] PASSED tests/test_patch_ux_inc1.py::test_pux1_011_ctrl_z_restores_unstaged_sheet_and_deleted_ledger_entries_in_order 
-tests/test_patch_ux_inc1.py::test_pux1_012_jump_selects_offpage_address_match_and_select_by_name_miss_noop 
-[gw1] [ 74%] PASSED tests/test_patch_ux_inc1.py::test_pux1_012_jump_prefers_smallest_containing_span_with_ascending_name_tiebreak 
+[gw1] [ 66%] PASSED tests/test_patch_ux_inc1.py::test_pux1_012_jump_prefers_smallest_containing_span_with_ascending_name_tiebreak 
 tests/test_patch_ux_inc1.py::test_pux1_014_sanitize_status_token_strips_ansi_controls_and_clips_to_256 
-[gw1] [ 77%] PASSED tests/test_patch_ux_inc1.py::test_pux1_014_sanitize_status_token_strips_ansi_controls_and_clips_to_256 
-[gw3] [ 81%] PASSED tests/test_patch_ux_inc1.py::test_pux1_012_jump_exits_raw_target_and_selects_offpage_case_insensitive_symbol 
-tests/test_patch_ux_inc1.py::test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens 
-[gw0] [ 85%] PASSED tests/test_patch_ux_inc1.py::test_pux1_012_jump_selects_offpage_address_match_and_select_by_name_miss_noop 
-tests/test_patch_ux_inc1.py::test_pux1_015_app_handlers_reject_invalid_requests_with_nonfatal_status 
-[gw3] [ 88%] PASSED tests/test_patch_ux_inc1.py::test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens 
-[gw2] [ 92%] PASSED tests/test_patch_ux_inc1.py::test_pux1_013_jump_miss_unmatched_address_and_no_a2l_preserves_selection_and_reports_status 
+[gw1] [ 70%] PASSED tests/test_patch_ux_inc1.py::test_pux1_014_sanitize_status_token_strips_ansi_controls_and_clips_to_256 
 tests/test_patch_ux_inc1.py::test_pux1_015_change_service_rejects_invalid_remove_and_unstage_targets_without_undo 
-[gw2] [ 96%] PASSED tests/test_patch_ux_inc1.py::test_pux1_015_change_service_rejects_invalid_remove_and_unstage_targets_without_undo 
-[gw0] [100%] PASSED tests/test_patch_ux_inc1.py::test_pux1_015_app_handlers_reject_invalid_requests_with_nonfatal_status 
+[gw1] [ 74%] PASSED tests/test_patch_ux_inc1.py::test_pux1_015_change_service_rejects_invalid_remove_and_unstage_targets_without_undo 
+tests/test_patch_ux_inc1.py::test_pux1_015_app_handlers_reject_invalid_requests_with_nonfatal_status 
+[gw2] [ 77%] PASSED tests/test_patch_ux_inc1.py::test_pux1_010_ledger_action_buttons_in_tabs_disabled_when_empty_or_off_tab 
+tests/test_patch_ux_inc1.py::test_pux1_013_jump_miss_unmatched_address_and_no_a2l_preserves_selection_and_reports_status 
+[gw0] [ 81%] PASSED tests/test_patch_ux_inc1.py::test_pux1_011_ctrl_z_restores_unstaged_sheet_and_deleted_ledger_entries_in_order 
+tests/test_patch_ux_inc1.py::test_pux1_012_jump_selects_offpage_address_match_and_select_by_name_miss_noop 
+[gw3] [ 85%] PASSED tests/test_patch_ux_inc1.py::test_pux1_012_jump_exits_raw_target_and_selects_offpage_case_insensitive_symbol 
+tests/test_patch_ux_inc1.py::test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens 
+[gw1] [ 88%] PASSED tests/test_patch_ux_inc1.py::test_pux1_015_app_handlers_reject_invalid_requests_with_nonfatal_status 
+[gw0] [ 92%] PASSED tests/test_patch_ux_inc1.py::test_pux1_012_jump_selects_offpage_address_match_and_select_by_name_miss_noop 
+[gw3] [ 96%] PASSED tests/test_patch_ux_inc1.py::test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens 
+[gw2] [100%] PASSED tests/test_patch_ux_inc1.py::test_pux1_013_jump_miss_unmatched_address_and_no_a2l_preserves_selection_and_reports_status 
 
-============================= 27 passed in 47.71s ==============================
+============================= 27 passed in 47.60s ==============================

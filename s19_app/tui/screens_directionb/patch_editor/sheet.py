@@ -119,6 +119,7 @@ class StagingSheet(Vertical):
     #: Class-level defaults keep ``StagingSheet.__new__`` unit tests safe.
     _staged_only_empty_hint: bool = False
     _staged_only_empty_msg: Optional[str] = None
+    _entry_records: Optional[list[tuple[int, int, Optional[str]]]] = None
 
     class StageRequested(Message):
         """Enter in the formula input: stage ``text`` for the row ``name``."""
@@ -154,6 +155,7 @@ class StagingSheet(Vertical):
         self.states: dict[str, object] = {}
         self._image: Optional[Mapping[int, int]] = None
         self._entries: list = []
+        self._entry_records: Optional[list[tuple[int, int, Optional[str]]]] = None
         self._overlay = StagedOverlay(None, ())
         self._previews: dict = {}
         self._programmatic: deque = deque()
@@ -282,6 +284,15 @@ class StagingSheet(Vertical):
         self._paint()
         self._announce()
 
+    def set_entry_records(
+        self, records: Sequence[tuple[int, int, Optional[str]]]
+    ) -> None:
+        """Cache ``(address, byte_length, symbol)`` entry metadata for ``_row_is_staged`` (R-PUX1-005, F-13)."""
+        self._entry_records = [
+            (int(addr), int(length), sym if isinstance(sym, str) else None)
+            for addr, length, sym in records
+        ]
+
     def set_document(
         self,
         entries: Sequence[tuple[int, Sequence[int]]],
@@ -289,6 +300,12 @@ class StagingSheet(Vertical):
     ) -> None:
         """Rebuild every row's current and staged state over the new document, same definitions."""
         self._entries = [(address, tuple(data)) for address, data in entries]
+        if self._entry_records is not None:
+            if len(self._entry_records) != len(self._entries) or any(
+                rec[0] != addr or rec[1] != len(data)
+                for rec, (addr, data) in zip(self._entry_records, self._entries)
+            ):
+                self._entry_records = None
         self._image = image
         self._overlay = StagedOverlay(image, self._entries)
         self._previews = {}
@@ -517,11 +534,13 @@ class StagingSheet(Vertical):
         self._on_formula_escape()
 
     def _row_is_staged(self, row: object) -> bool:
-        """True when ``row`` is staged by decoded diff or any overlapping entry in ``_entries``."""
+        """True when ``row`` has an unstage-eligible staged entry matching ChangeService.unstage_span (R-PUX1-005, F-13)."""
         if row is None:
             return False
-        if bool(getattr(row, "is_staged", False)):
-            return True
+        records = getattr(self, "_entry_records", None)
+        entries = getattr(self, "_entries", None)
+        if records is None and not entries:
+            return bool(getattr(row, "is_staged", False))
         definition = getattr(row, "definition", None)
         if definition is None:
             return False
@@ -537,13 +556,33 @@ class StagingSheet(Vertical):
         ):
             return False
         end = address + byte_length
-        for entry_addr, data in getattr(self, "_entries", ()) or ():
-            if isinstance(entry_addr, bool) or not isinstance(entry_addr, int):
+        raw_name = getattr(row, "name", None)
+        norm_sym = (
+            raw_name.strip().lower()
+            if isinstance(raw_name, str) and raw_name.strip()
+            else None
+        )
+        candidate_records: Sequence[tuple[int, int, Optional[str]]] = (
+            records
+            if records is not None
+            else [(addr, len(data), None) for addr, data in (entries or ())]
+        )
+        for low, data_len, raw_esym in candidate_records:
+            if isinstance(low, bool) or not isinstance(low, int) or low < 0:
                 continue
-            data_len = len(data)
-            if data_len <= 0:
+            if isinstance(data_len, bool) or not isinstance(data_len, int) or data_len <= 0:
                 continue
-            if entry_addr < end and entry_addr + data_len > address:
+            high = low + data_len
+            entry_sym = (
+                raw_esym.strip().lower()
+                if isinstance(raw_esym, str) and raw_esym.strip()
+                else None
+            )
+            symbol_matches = norm_sym is not None and entry_sym == norm_sym
+            overlaps = high > address and low < end
+            contained = low >= address and high <= end
+            no_conflict = entry_sym is None or symbol_matches
+            if (symbol_matches and overlaps) or (contained and no_conflict):
                 return True
         return False
 
@@ -685,7 +724,6 @@ class StagingSheet(Vertical):
             or byte_length <= 0
         ):
             return False
-        self._clear_row_draft(row.name)
         self.post_message(self.UnstageRequested(row.name, address, byte_length))
         return True
 

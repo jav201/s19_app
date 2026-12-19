@@ -448,21 +448,32 @@ def test_pux1_001_staged_filter_button_fits_80x24_with_compact_label(
             if len(app._change_service.document.entries) == 1:
                 lbl_1 = _label_text(btn).strip()
         lbl_3 = _label_text(btn).strip()
-        return geoms, lbl_0, lbl_1, lbl_3
+        geoms_3 = {cid: (need(panel, f"#{cid}").region, row.region, panel.region) for cid in FILTER_ROW_CONTROLS_8}
+        btn.press()
+        await settle(pilot, 3)
+        lbl_3_active = _label_text(btn).strip()
+        geoms_3_active = {
+            cid: (need(panel, f"#{cid}").region, row.region, panel.region) for cid in FILTER_ROW_CONTROLS_8
+        }
+        return geoms, geoms_3, geoms_3_active, lbl_0, lbl_1, lbl_3, lbl_3_active
 
-    geoms, lbl_0, lbl_1, lbl_3 = _drive(
+    geoms, geoms_3, geoms_3_active, lbl_0, lbl_1, lbl_3, lbl_3_active = _drive(
         tmp_path, body, size=NARROW_SIZE, a2l=pux1_fixture["a2l"], image=pux1_fixture["s19"]
     )
-    for cid, (w_reg, row_reg, panel_reg) in geoms.items():
-        assert w_reg.area > 0, f"80x24: #{cid} has zero area: {w_reg}"
-        assert row_reg.y <= w_reg.y < row_reg.y + row_reg.height, f"80x24: #{cid} {w_reg} outside row {row_reg}"
-        assert panel_reg.x <= w_reg.x and w_reg.right <= panel_reg.right, (
-            f"80x24: #{cid} overflows panel horizontally: {w_reg} vs {panel_reg}"
-        )
+    for tag, gmap in (("Stg(0)", geoms), ("Stg(3)", geoms_3), ("●Stg(3)", geoms_3_active)):
+        for cid, (w_reg, row_reg, panel_reg) in gmap.items():
+            assert w_reg.area > 0, f"80x24 ({tag}): #{cid} has zero area: {w_reg}"
+            assert row_reg.y <= w_reg.y < row_reg.y + row_reg.height, (
+                f"80x24 ({tag}): #{cid} {w_reg} outside row {row_reg}"
+            )
+            assert panel_reg.x <= w_reg.x and w_reg.right <= panel_reg.right, (
+                f"80x24 ({tag}): #{cid} overflows panel horizontally: {w_reg} vs {panel_reg}"
+            )
     # Narrow-mode compact label (kills mutant omitting narrow-mode label)
     for n, lbl in ((0, lbl_0), (1, lbl_1), (3, lbl_3)):
         assert "Staged" not in lbl, f"80x24 must use narrow compact label, got {lbl!r}"
         assert lbl.startswith("Stg") and f"({n})" in lbl, f"expected compact Stg({n}), got {lbl!r}"
+    assert "Staged" not in lbl_3_active and "●" in lbl_3_active and "(3)" in lbl_3_active, lbl_3_active
 
 
 # --------------------------------------------------------------------------- #
@@ -851,9 +862,56 @@ def test_pux1_005_revert_button_labeled_unstage_for_staged_scalar_bench_and_noop
         # 4. Unstaged neighbor A_CAL_SCALAR_C -> Revert
         await _select_sheet_row(pilot, sheet, "A_CAL_SCALAR_C")
         lbl_unstaged_c = _label_text(rev_btn).strip()
-        return lbl_unstaged, lbl_staged_scalar, lbl_staged_bench, lbl_staged_noop, lbl_unstaged_c
 
-    lbl_unstaged, lbl_scalar, lbl_bench, lbl_noop, lbl_c = _drive(
+        # 5. Ineligible overlap guards (E5 F-13):
+        #    (a) A_SPAN_INNER_A staged (conflicting symbol) must NOT label A_SPAN_OUTER 'Unstage'
+        #    (b) Non-contained symbol=None entry (0x1204..0x120C) must NOT label A_SPAN_TARGET 'Unstage'
+        #    (c) Contained symbol=None entry (0x1200..0x1204) MUST label A_SPAN_TARGET 'Unstage'
+        app._change_service.document.entries.extend(
+            [
+                ChangeEntry("bytes", ADDR_SPAN_INNER, (0x12, 0x34), symbol="A_SPAN_INNER_A"),
+                ChangeEntry("bytes", ADDR_SPAN_TARGET + 4, (0xAA,) * 8, symbol=None),
+            ]
+        )
+        app._refresh_patch_history_view()
+        await settle(pilot, 3)
+        await _select_sheet_row(pilot, sheet, "A_SPAN_OUTER")
+        lbl_outer_conflict = _label_text(rev_btn).strip()
+        await _select_sheet_row(pilot, sheet, "A_SPAN_INNER_A")
+        lbl_inner_match = _label_text(rev_btn).strip()
+        await _select_sheet_row(pilot, sheet, "A_SPAN_TARGET")
+        lbl_target_partial = _label_text(rev_btn).strip()
+
+        app._change_service.document.entries.append(
+            ChangeEntry("bytes", ADDR_SPAN_TARGET, (0xBB,) * 4, symbol=None)
+        )
+        app._refresh_patch_history_view()
+        await settle(pilot, 3)
+        await _select_sheet_row(pilot, sheet, "A_SPAN_TARGET")
+        lbl_target_contained = _label_text(rev_btn).strip()
+        return (
+            lbl_unstaged,
+            lbl_staged_scalar,
+            lbl_staged_bench,
+            lbl_staged_noop,
+            lbl_unstaged_c,
+            lbl_outer_conflict,
+            lbl_inner_match,
+            lbl_target_partial,
+            lbl_target_contained,
+        )
+
+    (
+        lbl_unstaged,
+        lbl_scalar,
+        lbl_bench,
+        lbl_noop,
+        lbl_c,
+        lbl_outer_conflict,
+        lbl_inner_match,
+        lbl_target_partial,
+        lbl_target_contained,
+    ) = _drive(
         tmp_path, body, size=WIDE_SIZE, a2l=pux1_fixture["a2l"], image=pux1_fixture["s19"]
     )
     assert lbl_unstaged == "Revert", lbl_unstaged
@@ -861,6 +919,10 @@ def test_pux1_005_revert_button_labeled_unstage_for_staged_scalar_bench_and_noop
     assert lbl_bench == "Unstage", lbl_bench
     assert lbl_noop == "Unstage", lbl_noop
     assert lbl_c == "Revert", lbl_c
+    assert lbl_outer_conflict == "Revert", f"conflicting inner symbol must not mark outer Unstage: {lbl_outer_conflict!r}"
+    assert lbl_inner_match == "Unstage", lbl_inner_match
+    assert lbl_target_partial == "Revert", f"non-contained symbol=None must not mark target Unstage: {lbl_target_partial!r}"
+    assert lbl_target_contained == "Unstage", lbl_target_contained
 
 
 # --------------------------------------------------------------------------- #
@@ -971,11 +1033,26 @@ def test_pux1_007_unstage_scalar_via_button_and_bench_via_delete_key(
         assert table.row_count == 2
         assert panel.is_dirty is False, "precondition: panel starts clean before unstage"
 
-        # 1. Scalar unstage via #v2_btn_revert ("Unstage")
+        # 1. Scalar unstage via #v2_btn_revert ("Unstage") + residual draft & busy-refusal check (E5 F-18)
         _install_stub_check_run(svc)
         undo_before_scalar = svc.history_depths()["back"]
         status_idx_scalar = len(statuses)
         await _select_sheet_row(pilot, sheet, "A_CAL_SCALAR_A")
+        assert _label_text(rev_btn).strip() == "Unstage"
+        # Seed a residual scalar draft and verify a busy refusal preserves it (F-18)
+        sheet.pending["A_CAL_SCALAR_A"] = "777"
+        orig_refuse = app._refuse_if_busy
+        app._refuse_if_busy = lambda: True  # type: ignore[method-assign]
+        need(panel, "#patch_sheet_body").focus()
+        await settle(pilot, 2)
+        await pilot.press("delete")
+        await settle(pilot, 3)
+        draft_kept_on_busy = sheet.pending.get("A_CAL_SCALAR_A")
+        app._refuse_if_busy = orig_refuse  # type: ignore[method-assign]
+        # Clear local draft first so #v2_btn_revert returns to 'Unstage', then activate Unstage button
+        sheet.pending.pop("A_CAL_SCALAR_A", None)
+        sheet._paint()
+        await settle(pilot, 2)
         assert _label_text(rev_btn).strip() == "Unstage"
         rev_btn.press()
         await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "scalar unstage completes")
@@ -988,18 +1065,20 @@ def test_pux1_007_unstage_scalar_via_button_and_bench_via_delete_key(
             "ledger_rows": table.row_count,
             "btn_after": _label_text(rev_btn).strip(),
             "statuses": statuses[status_idx_scalar:],
+            "draft_kept_on_busy": draft_kept_on_busy,
+            "pending_after": dict(sheet.pending),
         }
 
-        # 2. Bench unstage via Delete key on focused #patch_sheet_body
+        # 2. Bench unstage via Delete key on focused #patch_sheet_body (also clears residual local draft)
         panel._dirty = False  # reset dirty to observe transition on bench unstage
         _install_stub_check_run(svc)
         undo_before_bench = svc.history_depths()["back"]
         status_idx_bench = len(statuses)
         await _select_sheet_row(pilot, sheet, "A_CAL_BLK_BENCH")
         await _wait_bench_ready(pilot, sheet, "A_CAL_BLK_BENCH")
+        sheet.pending["A_CAL_BLK_BENCH"] = "999"
         need(panel, "#patch_sheet_body").focus()
         await settle(pilot, 2)
-        assert _label_text(rev_btn).strip() == "Unstage"
         await pilot.press("delete")
         await _wait_for(pilot, lambda: len(svc.document.entries) == 0, "bench Delete unstage completes")
         await settle(pilot, 3)
@@ -1011,6 +1090,7 @@ def test_pux1_007_unstage_scalar_via_button_and_bench_via_delete_key(
             "ledger_rows": table.row_count,
             "btn_after": _label_text(rev_btn).strip(),
             "statuses": statuses[status_idx_bench:],
+            "pending_after": dict(sheet.pending),
         }
 
         # 3. Direct contract of note_unstaged (T-PUX1-007u)
@@ -1029,6 +1109,8 @@ def test_pux1_007_unstage_scalar_via_button_and_bench_via_delete_key(
     assert scalar_res["check_current"] is False, scalar_res
     assert scalar_res["ledger_rows"] == 1, scalar_res
     assert scalar_res["btn_after"] == "Revert", scalar_res
+    assert scalar_res["draft_kept_on_busy"] == "777", scalar_res
+    assert "A_CAL_SCALAR_A" not in scalar_res["pending_after"], scalar_res
     assert any("1" in s and "A_CAL_SCALAR_A" in s for s in scalar_res["statuses"]), scalar_res["statuses"]
 
     assert bench_res["remaining_syms"] == [], bench_res
@@ -1037,6 +1119,7 @@ def test_pux1_007_unstage_scalar_via_button_and_bench_via_delete_key(
     assert bench_res["check_current"] is False, bench_res
     assert bench_res["ledger_rows"] == 0, bench_res
     assert bench_res["btn_after"] == "Revert", bench_res
+    assert "A_CAL_BLK_BENCH" not in bench_res["pending_after"], bench_res
     assert any("1" in s and "A_CAL_BLK_BENCH" in s for s in bench_res["statuses"]), bench_res["statuses"]
 
     assert note_res == (True, False), note_res
@@ -1148,7 +1231,7 @@ def test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_p
         snapshot_entries = [(e.address, tuple(e.encoded_bytes), e.symbol) for e in svc.document.entries]
         assert len(snapshot_entries) == 2
 
-        # 1. Delete in formula input (#patch_sheet_input) edits text, does NOT unstage
+        # 1. Delete & Alt+G in formula input (#patch_sheet_input) do NOT unstage or toggle staged-only
         await _select_sheet_row(pilot, sheet, "A_CAL_SCALAR_A")
         inp = need(panel, "#patch_sheet_input", Input)
         inp.focus()
@@ -1156,34 +1239,42 @@ def test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_p
         inp.value = "123"
         inp.cursor_position = 0
         await pilot.press("delete")
+        await pilot.press("alt+g")
         await settle(pilot, 3)
         formula_guard_direct = sheet.action_unstage_selected(from_button=False)
+        formula_alt_g_direct = panel.action_toggle_staged_only()
         after_formula_del = (
             inp.value,
             formula_guard_direct,
+            formula_alt_g_direct,
+            bool(panel._staged_only),
             [(e.address, tuple(e.encoded_bytes), e.symbol) for e in svc.document.entries],
         )
         await pilot.press("escape")
         await settle(pilot, 2)
 
-        # 2. Delete in filter input (#patch_param_filter) edits filter text, does NOT delete
+        # 2. Delete & Alt+G in filter input (#patch_param_filter) do NOT delete or toggle staged-only
         flt = need(panel, "#patch_param_filter", Input)
         flt.focus()
         await settle(pilot, 2)
         flt.value = "CAL"
         flt.cursor_position = 0
         await pilot.press("delete")
+        await pilot.press("alt+g")
         await settle(pilot, 3)
         filter_guard_direct = panel.action_delete_ledger_entry(from_button=False)
+        filter_alt_g_direct = panel.action_toggle_staged_only()
         after_filter_del = (
             flt.value,
             filter_guard_direct,
+            filter_alt_g_direct,
+            bool(panel._staged_only),
             [(e.address, tuple(e.encoded_bytes), e.symbol) for e in svc.document.entries],
         )
         flt.value = ""
         await _wait_for(pilot, lambda: "A_CAL_BLK_BENCH" in _sheet_row_names(sheet), "filter reset")
 
-        # 3. Delete during bench inline edit does NOT unstage bench row
+        # 3. Delete & Alt+G during bench inline edit do NOT unstage bench row or toggle staged-only
         await _select_sheet_row(pilot, sheet, "A_CAL_BLK_BENCH")
         await _wait_bench_ready(pilot, sheet, "A_CAL_BLK_BENCH")
         if not sheet.states["A_CAL_BLK_BENCH"].focus:
@@ -1194,10 +1285,14 @@ def test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_p
         await settle(pilot, 3)
         assert sheet._inline_editing is True
         await pilot.press("delete")
+        await pilot.press("alt+g")
         await settle(pilot, 3)
         inline_guard_direct = sheet.action_unstage_selected(from_button=False)
+        inline_alt_g_direct = panel.action_toggle_staged_only()
         after_inline_del = (
             inline_guard_direct,
+            inline_alt_g_direct,
+            bool(panel._staged_only),
             [(e.address, tuple(e.encoded_bytes), e.symbol) for e in svc.document.entries],
         )
         await pilot.press("escape")
@@ -1205,7 +1300,7 @@ def test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_p
         await pilot.press("escape")
         await settle(pilot, 2)
 
-        # 4. Inactive panel guard (switch to Workspace screen): Alt+G & Delete ignored
+        # 4. Inactive panel guard (switch to Workspace screen): Alt+G & Delete ignored (incl. direct sheet action, E5 F-16)
         staged_before_leave = bool(panel._staged_only)
         app.action_show_screen("workspace")
         await settle(pilot, 4)
@@ -1214,11 +1309,13 @@ def test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_p
         await settle(pilot, 3)
         toggle_inactive_ret = panel.action_toggle_staged_only()
         del_inactive_ret = panel.action_delete_ledger_entry(from_button=False)
+        sheet_inactive_ret = sheet.action_unstage_selected(from_button=False)
         after_inactive = (
             staged_before_leave,
             bool(panel._staged_only),
             toggle_inactive_ret,
             del_inactive_ret,
+            sheet_inactive_ret,
             [(e.address, tuple(e.encoded_bytes), e.symbol) for e in svc.document.entries],
         )
         return snapshot_entries, after_formula_del, after_filter_del, after_inline_del, after_inactive
@@ -1226,10 +1323,10 @@ def test_pux1_009_delete_and_alt_g_ignored_in_inputs_inline_bench_and_inactive_p
     snap, f_del, flt_del, inl_del, inact = _drive(
         tmp_path, body, size=WIDE_SIZE, a2l=pux1_fixture["a2l"], image=pux1_fixture["s19"]
     )
-    assert f_del == ("23", False, snap), f_del
-    assert flt_del == ("AL", False, snap), flt_del
-    assert inl_del == (False, snap), inl_del
-    assert inact == (False, False, False, False, snap), inact
+    assert f_del == ("23", False, False, False, snap), f_del
+    assert flt_del == ("AL", False, False, False, snap), flt_del
+    assert inl_del == (False, False, False, snap), inl_del
+    assert inact == (False, False, False, False, False, snap), inact
 
 
 # --------------------------------------------------------------------------- #
@@ -1272,6 +1369,10 @@ def test_pux1_010_ledger_positional_delete_duplicate_address_and_dirty_checks(
         await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "ledger delete removes index 1")
         await settle(pilot, 3)
 
+        await _select_sheet_row(pilot, sheet, "A_CAL_SCALAR_A")
+        sheet_btn_after_first = _label_text(need(panel, "#v2_btn_revert", Button)).strip()
+        sheet_entries_after_first = list(sheet._entries)
+
         return {
             "remaining": [(e.address, tuple(e.encoded_bytes)) for e in svc.document.entries],
             "undo_delta": svc.history_depths()["back"] - undo_before,
@@ -1279,6 +1380,8 @@ def test_pux1_010_ledger_positional_delete_duplicate_address_and_dirty_checks(
             "check_current": svc.check_run_is_current(),
             "ledger_rows": table.row_count,
             "cursor_row": table.cursor_row,
+            "sheet_btn": sheet_btn_after_first,
+            "sheet_entries": sheet_entries_after_first,
         }
 
     got = _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux1_fixture["a2l"], image=pux1_fixture["s19"])
@@ -1290,6 +1393,8 @@ def test_pux1_010_ledger_positional_delete_duplicate_address_and_dirty_checks(
     assert got["check_current"] is False
     assert got["ledger_rows"] == 1
     assert got["cursor_row"] == 0
+    assert got["sheet_btn"] == "Unstage"
+    assert got["sheet_entries"] == [(ADDR_SCALAR_A, (0xAA, 0xBB))]
 
 
 def test_pux1_010_ledger_delete_key_clamps_cursor_and_refreshes_sheet(
@@ -1420,7 +1525,27 @@ def test_pux1_011_ctrl_z_restores_unstaged_sheet_and_deleted_ledger_entries_in_o
         orig_order = [(e.address, tuple(e.encoded_bytes), e.symbol) for e in svc.document.entries]
         assert [x[2] for x in orig_order] == ["A_CAL_SCALAR_A", "A_CAL_BLK_BENCH", "A_CAL_SCALAR_C"]
 
-        # Path 1: Unstage middle entry (A_CAL_BLK_BENCH) from Staging Sheet -> Ctrl+Z restores order
+        # Path 1a: Unstage scalar entry (A_CAL_SCALAR_A) from Staging Sheet -> Ctrl+Z restores order (E5 F-15)
+        await _select_sheet_row(pilot, sheet, "A_CAL_SCALAR_A")
+        assert _label_text(rev_btn).strip() == "Unstage"
+        rev_btn.press()
+        await _wait_for(pilot, lambda: len(svc.document.entries) == 2, "scalar unstage")
+        await settle(pilot, 3)
+        assert _label_text(rev_btn).strip() == "Revert"
+        assert table.row_count == 2
+
+        need(panel, "#patch_sheet_body").focus()
+        await settle(pilot, 2)
+        await pilot.press("ctrl+z")
+        await _wait_for(pilot, lambda: len(svc.document.entries) == 3, "undo after scalar sheet unstage")
+        await settle(pilot, 4)
+        after_scalar_sheet_undo = (
+            [(e.address, tuple(e.encoded_bytes), e.symbol) for e in svc.document.entries],
+            table.row_count,
+            _label_text(rev_btn).strip(),
+        )
+
+        # Path 1b: Unstage middle bench entry (A_CAL_BLK_BENCH) from Staging Sheet -> Ctrl+Z restores order
         await _select_sheet_row(pilot, sheet, "A_CAL_BLK_BENCH")
         await _wait_bench_ready(pilot, sheet, "A_CAL_BLK_BENCH")
         rev_btn.press()
@@ -1460,11 +1585,12 @@ def test_pux1_011_ctrl_z_restores_unstaged_sheet_and_deleted_ledger_entries_in_o
             table.row_count,
             _label_text(rev_btn).strip(),
         )
-        return orig_order, after_sheet_undo, after_ledger_undo
+        return orig_order, after_scalar_sheet_undo, after_sheet_undo, after_ledger_undo
 
-    orig, after_sheet_undo, after_ledger_undo = _drive(
+    orig, after_scalar_undo, after_sheet_undo, after_ledger_undo = _drive(
         tmp_path, body, size=WIDE_SIZE, a2l=pux1_fixture["a2l"], image=pux1_fixture["s19"]
     )
+    assert after_scalar_undo == (orig, 3, "Unstage"), after_scalar_undo
     assert after_sheet_undo == (orig, 3, "Unstage"), after_sheet_undo
     assert after_ledger_undo == (orig, 3, "Unstage"), after_ledger_undo
 
@@ -1722,10 +1848,20 @@ def test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens(
         await settle(pilot, 3)
         delete_msgs = statuses[idx2:]
 
-        # 3. Jump / panel StatusMessageRequested route with hostile 300-char ANSI+control address token
-        hostile_jump_msg = "Patch Editor: no matching A2L parameter for \x1b[31m\x07\x00" + ("Z" * 300) + "."
+        # 3. Real Jump route through _jump_to_selected_ledger_entry with hostile address_text (E5 F-14)
+        hostile_addr_text = "\x1b[31m\x1b]0;pwn\x07\x00\x9b" + ("Z" * 300)
+        svc.document.entries.append(ChangeEntry("bytes", ADDR_UNMATCHED, (0xDE, 0xAD), symbol=None))
+        app._refresh_patch_history_view()
+        await settle(pilot, 3)
+        # Replace ledger snapshot row's address_text with hostile text so _jump_to_selected_ledger_entry
+        # exercises panel._sanitize_panel_token AND emits StatusMessageRequested to the app handler.
+        from dataclasses import replace as dc_replace
+
+        panel._entry_rows = [dc_replace(panel._entry_rows[0], address_text=hostile_addr_text)]
         idx3 = len(statuses)
-        panel.post_message(panel.StatusMessageRequested(hostile_jump_msg))
+        need(panel, "#patch_doc_entries_table", DataTable).move_cursor(row=0)
+        await settle(pilot, 2)
+        need(panel, "#patch_ledger_jump_button", Button).press()
         await _wait_for(pilot, lambda: len(statuses) > idx3, "hostile jump status arrives")
         await settle(pilot, 2)
         jump_msgs = statuses[idx3:]
@@ -1737,16 +1873,20 @@ def test_pux1_014_unstage_delete_and_jump_routes_sanitize_hostile_tokens(
     assert unstage_msgs, "expected unstage status message"
     for msg in unstage_msgs:
         _assert_no_control_or_ansi(msg)
+        assert "X" * 20 in msg and "…" in msg, f"clipped unstage token missing: {msg!r}"
         assert "X" * 257 not in msg, f"unstage symbol not clipped to <=256: len={len(msg)}"
 
     assert delete_msgs, "expected ledger delete status message"
     for msg in delete_msgs:
         _assert_no_control_or_ansi(msg)
+        assert "Y" * 20 in msg and "…" in msg, f"clipped delete token missing: {msg!r}"
         assert "Y" * 257 not in msg, f"delete symbol not clipped to <=256: len={len(msg)}"
 
     assert jump_msgs, "expected jump status message"
     for msg in jump_msgs:
         _assert_no_control_or_ansi(msg)
+        assert "Z" * 20 in msg and "…" in msg, f"clipped jump token missing: {msg!r}"
+        assert "]0;" not in msg and "pwn" not in msg, f"OSC title leaked into jump status: {msg!r}"
         assert len(msg) <= 256, f"jump status exceeds 256 chars: len={len(msg)}"
 
 
@@ -1773,10 +1913,15 @@ def test_pux1_015_change_service_rejects_invalid_remove_and_unstage_targets_with
         assert list(service.document.entries) == before_entries, bad_idx
         assert service.history_depths()["back"] == before_undo, bad_idx
 
-    # remove_entry_at stale expected (wrong bytes or wrong address) -> ValueError, no Undo push
-    for stale in ((ADDR_SCALAR_A, (0xFF, 0xFF)), (ADDR_SCALAR_B, (0xAA, 0xBB))):
+    # remove_entry_at stale or malformed expected -> ValueError (never TypeError, E5 F-17), no Undo push
+    for stale in (
+        (ADDR_SCALAR_A, (0xFF, 0xFF)),
+        (ADDR_SCALAR_B, (0xAA, 0xBB)),
+        (ADDR_SCALAR_A, 123),
+        (ADDR_SCALAR_A, None),
+    ):
         with pytest.raises(ValueError):
-            service.remove_entry_at(0, expected=stale)
+            service.remove_entry_at(0, expected=stale)  # type: ignore[arg-type]
         assert list(service.document.entries) == before_entries, stale
         assert service.history_depths()["back"] == before_undo, stale
 
