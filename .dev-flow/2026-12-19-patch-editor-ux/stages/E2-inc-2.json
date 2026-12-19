@@ -5,10 +5,10 @@
  "unit": "inc-2",
  "title": "Prototype",
  "result": "PASS",
- "summary": "dev-flow E2 inc-2 Prototype \u00b7 checks 1 ran \u00b7 1 pass \u00b7 0 fail \u00b7 nodes 17 \u00b7 examples 30 \u00b7 req 12 \u00b7 extract 23 \u00b7 after E1 \u00b7 PASS",
- "time": "2026-12-19T23:44:02Z",
+ "summary": "dev-flow E2 inc-2 Prototype \u00b7 checks 1 ran \u00b7 1 pass \u00b7 0 fail \u00b7 nodes 18 \u00b7 examples 33 \u00b7 req 12 \u00b7 extract 23 \u00b7 after E1 \u00b7 PASS",
+ "time": "2026-12-19T23:51:52Z",
  "checks_sha256": "a326af5ffe0f85da2b79bc038098d61dd529a89957218c85252cd24ed0f22bdb",
- "inputs_sha256": "f4030584c441eb25d5c9b941d0054d84092c67954d967f3140fe0db29de32c6e",
+ "inputs_sha256": "152ba3922fbf0ef5db5e2742615b05e1f1d57a7a85b5a92e22dbce1f3313a658",
  "requires": [
   "E1"
  ],
@@ -18,12 +18,12 @@
    "exit": 0,
    "passed": true,
    "counts": {
-    "nodes": 17,
-    "examples": 30,
+    "nodes": 18,
+    "examples": 33,
     "req": 12,
     "extract": 23
    }
   }
  ],
- "seal": "4092da6d50bf427459caf555283a4a8a5b7e4d3b1094aad9edb80f536e89dcab"
+ "seal": "a78e736c49ab5829b68f73212c52bff554d16d20e81ca0a424e7ebb1cf60d987"
 }
