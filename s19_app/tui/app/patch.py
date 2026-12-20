@@ -672,14 +672,17 @@ class PatchMixin:
         )
         if not result.ok:
             self.set_status(self._sanitize_status_token(result.message))
-            preview = service.evaluate_funnel_contract(
-                event.index,
-                event.var_name,
-                event.mode,
-                a2l_context=self.current_a2l_data,
-                request_seq=panel.funnel_preview_seq,
-            )
-            panel.apply_funnel_contract_preview(preview)
+            if "changed before commit" in result.message or "out of range" in result.message:
+                panel.sync_funnel_pane(force_sync_inputs=False)
+            else:
+                preview = service.evaluate_funnel_contract(
+                    event.index,
+                    event.var_name,
+                    event.mode,
+                    a2l_context=self.current_a2l_data,
+                    request_seq=panel.funnel_preview_seq,
+                )
+                panel.apply_funnel_contract_preview(preview)
             return
         panel.note_unstaged()
         self._refresh_patch_history_view()
@@ -861,7 +864,7 @@ class PatchMixin:
         source_map = self._strip_source_map(self.current_file)
         doc_entries = [
             (entry.address, entry.encoded_bytes)
-            for entry in service.document.entries
+            for entry in service.document.concrete_entries()
         ]
         overlay = StagedOverlay(source_map, doc_entries)
         live_base = [overlay.get(defn.address + i) for i in range(defn.byte_length)]

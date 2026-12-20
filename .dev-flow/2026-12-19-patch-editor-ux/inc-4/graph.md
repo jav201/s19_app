@@ -1,6 +1,6 @@
 # Patch Editor UX and Funnel — Increment 4 Code-Wire Graph
 
-Single-owner design map for `inc-4` (`US-PUX4`) after dual-family E3 design and security review (`F-1`..`F-16` resolved): guided Patch Editor to Funnel `${VAR}` binding studio (Variant C 3-step `FunnelPane` inside `#patch_sheet_switcher`, zero Button widgets inside `FunnelPane`, `#patch_funnel_button` in `#patch_tabs`, structural fixed-height 10-row `80x24` fit, `F2`/`F3`/`F4`/`F5`/`Enter`/`Esc` keyboard bindings + clickable pills), additive `ChangeEntry` Funnel metadata (`funnel_var`, `funnel_mode`, `funnel_unresolved`) with live derived `funnel_default_value()`, shared `is_safe_funnel_value()` anti-injection predicate across all boundaries, strict separation between `preserve_funnel=False` Flow Execution (never applying defaults on missing vars) and `preserve_funnel=True` Patch Editor / `Edit JSON` template round-tripping, O(1) single-entry 4-guard contract evaluation with monotonic preview sequence tokens, stale-entry `(index, address, entry_type)` commit checks, atomic `Send to Flow Builder` sync, and hardened Flow Builder `Detect` (component symlink + `O_NOFOLLOW` + `fstat` + 2 MiB cap + conflict check) and `Del var` controls. Operator-approved 6-source-file budget (`changes/model.py`, `changes/io.py`, `services/change_service.py`, `screens_directionb/patch_editor/panel.py`, `flow_screens.py`, `app/patch.py`), owned by one worker group (`G1`).
+Single-owner design map for `inc-4` (`US-PUX4`) after dual-family E3 design and security review (`F-1`..`F-16` resolved): guided Patch Editor to Funnel `${VAR}` binding studio (Variant C 3-step `FunnelPane` inside `#patch_sheet_switcher`, zero Button widgets inside `FunnelPane`, `#patch_funnel_button` in `#patch_tabs`, structural fixed-height 10-row `80x24` fit, `F2`/`F3`/`F4`/`F5`/`Enter`/`Esc` keyboard bindings + clickable pills), additive `ChangeEntry` Funnel metadata (`funnel_var`, `funnel_mode`, `funnel_unresolved`) with live derived `funnel_default_value()`, shared `is_safe_funnel_value()` anti-injection predicate across all boundaries, strict separation between `preserve_funnel=False` Flow Execution (never applying defaults on missing vars) and `preserve_funnel=True` Patch Editor / `Edit JSON` template round-tripping, O(1) single-entry 4-guard contract evaluation with monotonic preview sequence tokens, stale-entry `(index, address, entry_type)` commit checks, atomic `Send to Flow Builder` sync, and hardened Flow Builder `Detect` (component symlink + `O_NOFOLLOW` + `O_NONBLOCK` + `fstat` + 2 MiB per-file / 8 MiB aggregate cap + conflict check) and `Drop var` controls. Operator-approved 6-source-file budget (`changes/model.py`, `changes/io.py`, `services/change_service.py`, `screens_directionb/patch_editor/panel.py`, `flow_screens.py`, `app/patch.py`), owned by one worker group (`G1`).
 
 ## Entities
 
@@ -31,7 +31,7 @@ desc: docked chip #patch_funnel_button inside #patch_tabs immediately after #pat
 desc: non-focusable Static pill widgets (_FunnelPill, can_focus=False, markup=False, not Button subclasses) inside FunnelPane for Auto, Hex (bytes), Text (value), Bind, Clear, Send to Flow, and Back to Sheet, paired with pane-local F2/F3/F4/F5/Enter/Esc bindings
 
 [Outside: Flow variable controls]
-desc: FlowChip buttons #flow_funnel_remove ("Del var") and #flow_funnel_detect ("Detect") inside #flow_funnel_editor immediately after #flow_funnel_add, with responsive narrow #flow_funnel_name width
+desc: FlowChip buttons #flow_funnel_remove ("Drop var") and #flow_funnel_detect ("Detect") inside #flow_funnel_editor immediately after #flow_funnel_add, with responsive narrow #flow_funnel_name width
 
 [Interface: PatchEditor Funnel messages]
 desc: FunnelPane and PatchEditorPanel messages (FunnelPreviewRequested with request_seq, FunnelAutoNameRequested, FunnelBindRequested with index/address/entry_type, FunnelUnbindRequested with index/address/entry_type, FunnelSendToFlowRequested, FunnelClosed) decoupling C-7 pure view from ChangeService and FlowBuilderPanel
@@ -62,6 +62,14 @@ out: Optional[str] default_value
 func: derives canonical Funnel default live from encoded_bytes/value: returns None when funnel_var is None or funnel_unresolved is True; returns canonical uppercase space-separated hex for funnel_mode=="hex"; returns self.value (str) for funnel_mode=="text" — never goes stale when bytes change
 module: s19_app/tui/changes/model.py
 examples: (T-PUX4-002d) hex entry with encoded_bytes=(0x12, 0xAB) derives "12 AB"; unresolved bare entry derives None
+
+ChangeDocument.concrete_entries
+req: R-PUX4-003
+in: ChangeDocument self
+out: list[ChangeEntry] entries
+func: returns entries carrying real bytes (excluding funnel_unresolved bare placeholder entries so overlays and byte consumers never read placeholder zeros)
+module: s19_app/tui/changes/model.py
+examples: (T-PUX4-003i) document with 1 unresolved bare entry -> concrete_entries() == []
 
 read_change_document
 req: R-PUX4-003, R-PUX4-004
@@ -273,9 +281,9 @@ FlowBuilderPanel.compose
 req: R-PUX4-010, R-PUX4-011
 in: FlowBuilderPanel self
 out: ComposeResult widgets
-func: adds FlowChip("Del var", id="flow_funnel_remove") and FlowChip("Detect", id="flow_funnel_detect") inside #flow_funnel_editor immediately after #flow_funnel_add, with responsive narrow #flow_funnel_name CSS in DEFAULT_CSS so #flow_funnel_value keeps usable width at 80x24 with zero clipping and full keyboard focus-order compliance
+func: adds FlowChip("Drop var", id="flow_funnel_remove") and FlowChip("Detect", id="flow_funnel_detect") inside #flow_funnel_editor immediately after #flow_funnel_add, with responsive narrow #flow_funnel_name CSS in DEFAULT_CSS so #flow_funnel_value keeps usable width at 80x24 with zero clipping and full keyboard focus-order compliance
 module: s19_app/tui/flow_screens.py
-examples: (T-PUX4-011a) opening Variables editor at 80x24 and 120x34 displays #flow_funnel_name, #flow_funnel_value, #flow_funnel_add, #flow_funnel_remove ("Del var"), and #flow_funnel_detect with zero clipping
+examples: (T-PUX4-011a) opening Variables editor at 80x24 and 120x34 displays #flow_funnel_name, #flow_funnel_value, #flow_funnel_add, #flow_funnel_remove ("Drop var"), and #flow_funnel_detect with zero clipping
 
 FlowBuilderPanel._add_funnel_entry
 req: R-PUX4-009, R-PUX4-012
@@ -302,7 +310,7 @@ out: bool removed
 func: reads #flow_funnel_name (stripped); refuses empty name or undeclared variable with sanitized wiring notice leaving self._funnel untouched; removes declared entry, clears inputs, refreshes #flow_funnel_list and Variables (N), marks dirty, and paints sanitized confirmation notice
 module: s19_app/tui/flow_screens.py
 modify: [Data: FlowBuilderPanel funnel table] (replace)
-examples: (T-PUX4-011b) typing "BOOST" and pressing Del var removes BOOST, decrements Variables (N), and marks Flow dirty
+examples: (T-PUX4-011b) typing "BOOST" and pressing Drop var removes BOOST, decrements Variables (N), and marks Flow dirty
 
 FlowBuilderPanel._detect_funnel_entries
 req: R-PUX4-010, R-PUX4-012

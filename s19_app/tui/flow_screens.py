@@ -186,6 +186,7 @@ from .workspace import PROJECT_EXTERNAL_SUBDIR, _is_reparse_point
 
 _DETECT_MAX_FILES = 64
 _DETECT_MAX_BYTES = 2 * 1024 * 1024
+_DETECT_AGGREGATE_MAX_BYTES = 8 * 1024 * 1024
 _DETECT_NAME_CAP = 5
 _DETECT_PLACEHOLDER_EXACT_RE = re.compile(r"^\$\{([A-Z0-9_]{1,32})\}$")
 _DETECT_HEX_TOKEN_RE = re.compile(r"^[0-9A-Fa-f]{2}$")
@@ -269,10 +270,15 @@ def _safe_read_project_json_text(
     except (OSError, ValueError):
         return None, None, "path escapes active project"
 
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+    )
     if hasattr(os, "O_BINARY"):
         flags |= os.O_BINARY
     fd = -1
+    file_id: Optional[Tuple[int, int]] = None
     try:
         fd = os.open(str(current), flags)
         fst = os.fstat(fd)
@@ -283,6 +289,7 @@ def _safe_read_project_json_text(
             leaf_lstat.st_ino,
         ):
             return None, None, "file identity changed during open"
+        file_id = (fst.st_dev, fst.st_ino)
         if fst.st_size > max_bytes:
             return None, None, "file exceeds 2 MiB detect cap"
         chunks: List[bytes] = []
@@ -310,7 +317,7 @@ def _safe_read_project_json_text(
         text = raw_bytes.decode("utf-8")
     except UnicodeDecodeError:
         return None, None, "file is not valid UTF-8"
-    return text, resolved, None
+    return text, resolved, (None if file_id is not None else "stat error")
 
 
 #: The five resolution sources a file-bearing card annotation paints
@@ -1773,7 +1780,7 @@ class FlowBuilderPanel(ScrollableContainer):
             yield Label("value", classes="flow-field-label")
             yield OsClipboardInput(placeholder="the value to substitute", id="flow_funnel_value", compact=True)
             yield FlowChip("+ Add var", id="flow_funnel_add")
-            yield FlowChip("Del var", id="flow_funnel_remove")
+            yield FlowChip("Drop var", id="flow_funnel_remove")
             yield FlowChip("Detect", id="flow_funnel_detect")
         yield Static("", id="flow_funnel_list", markup=False)
         yield Static("", id="flow_wiring_notice", markup=False)
@@ -2182,7 +2189,7 @@ class FlowBuilderPanel(ScrollableContainer):
         name = raw_name.strip() if isinstance(raw_name, str) else ""
         if not name:
             self._show_wiring_notice(
-                "Del var refused: enter the variable name to remove."
+                "Drop var refused: enter the variable name to remove."
             )
             return False
         idx = next(
@@ -2191,7 +2198,7 @@ class FlowBuilderPanel(ScrollableContainer):
         )
         if idx is None:
             self._show_wiring_notice(
-                f"Del var refused: {_sanitize_raw_token(name, 32)!r} is not declared."
+                f"Drop var refused: {_sanitize_raw_token(name, 32)!r} is not declared."
             )
             return False
         del self._funnel[idx]
@@ -2205,7 +2212,7 @@ class FlowBuilderPanel(ScrollableContainer):
         return True
 
     def _detect_funnel_entries(self) -> Tuple[int, Tuple[str, ...]]:
-        """Scan containment-checked Patch/Check JSON refs for ``${VAR}`` placeholders (F-5, F-6, R-PUX4-010)."""
+        """Scan containment-checked Patch/Check JSON refs for ``${VAR}`` placeholders (F-5, F-6, F-23, R-PUX4-010)."""
         project_dir = self._resolve_base()
         if project_dir is None:
             self._show_wiring_notice(
@@ -2227,25 +2234,55 @@ class FlowBuilderPanel(ScrollableContainer):
             return 0, ()
 
         max_bytes = min(READ_SIZE_CAP_BYTES, _DETECT_MAX_BYTES)
-        seen_paths: set[Path] = set()
+        seen_inodes: set[Tuple[int, int]] = set()
+        found_vars_by_inode: Dict[Tuple[int, int], bool] = {}
+        seen_refs: Dict[str, Tuple[int, int]] = {}
         found_order: List[str] = []
         found_seen: set[str] = set()
         candidate_defaults: Dict[str, set[str]] = {}
+        bare_vars: set[str] = set()
         skipped_files = 0
+        attempts = 0
+        total_bytes_read = 0
+        hit_ref_cap = False
+        hit_byte_cap = False
         check_block_vars_found = False
 
         for rel_ref, is_check in ref_items:
-            if len(seen_paths) >= _DETECT_MAX_FILES:
+            if attempts >= _DETECT_MAX_FILES:
+                hit_ref_cap = True
                 break
+            attempts += 1
+            norm_ref = rel_ref.strip() if isinstance(rel_ref, str) else ""
+            if norm_ref in seen_refs:
+                cached_inode = seen_refs[norm_ref]
+                if is_check and found_vars_by_inode.get(cached_inode, False):
+                    check_block_vars_found = True
+                continue
+            remaining_budget = _DETECT_AGGREGATE_MAX_BYTES - total_bytes_read
+            if remaining_budget <= 0:
+                hit_byte_cap = True
+                break
+            per_file_cap = min(max_bytes, remaining_budget)
             text, resolved, read_err = _safe_read_project_json_text(
-                project_dir, rel_ref, max_bytes=max_bytes
+                project_dir, rel_ref, max_bytes=per_file_cap
             )
             if read_err is not None or text is None or resolved is None:
                 skipped_files += 1
                 continue
-            if resolved in seen_paths:
+            try:
+                st = os.stat(resolved)
+                inode_key = (st.st_dev, st.st_ino)
+            except OSError:
+                skipped_files += 1
                 continue
-            seen_paths.add(resolved)
+            seen_refs[norm_ref] = inode_key
+            total_bytes_read += len(text.encode("utf-8"))
+            if inode_key in seen_inodes:
+                if is_check and found_vars_by_inode.get(inode_key, False):
+                    check_block_vars_found = True
+                continue
+            seen_inodes.add(inode_key)
 
             try:
                 parsed = json.loads(text)
@@ -2263,6 +2300,7 @@ class FlowBuilderPanel(ScrollableContainer):
                 for m in FUNNEL_PLACEHOLDER_RE.findall(text)
                 if FUNNEL_NAME_RE.fullmatch(m) is not None
             ]
+            found_vars_by_inode[inode_key] = bool(raw_matches)
             if is_check and raw_matches:
                 check_block_vars_found = True
             for var_name in raw_matches:
@@ -2270,6 +2308,7 @@ class FlowBuilderPanel(ScrollableContainer):
                     found_seen.add(var_name)
                     found_order.append(var_name)
 
+            file_defaulted_vars: set[str] = set()
             if isinstance(parsed, dict) and isinstance(
                 parsed.get("entries"), list
             ):
@@ -2303,28 +2342,37 @@ class FlowBuilderPanel(ScrollableContainer):
                         or not isinstance(w_default, str)
                         or not is_safe_funnel_value(w_default)
                     ):
+                        bare_vars.add(var_name)
                         continue
                     if expected_mode == "hex":
                         tokens = w_default.split()
                         if not tokens or not all(
                             _DETECT_HEX_TOKEN_RE.fullmatch(tok) for tok in tokens
                         ):
+                            bare_vars.add(var_name)
                             continue
                         canonical = " ".join(tok.upper() for tok in tokens)
                         if len(canonical) > FUNNEL_VALUE_MAX_LEN:
+                            bare_vars.add(var_name)
                             continue
                         candidate_defaults.setdefault(var_name, set()).add(
                             canonical
                         )
+                        file_defaulted_vars.add(var_name)
                     else:
                         if (
                             doc_value_mode != "text"
                             or elem.get("symbol") is not None
                         ):
+                            bare_vars.add(var_name)
                             continue
                         candidate_defaults.setdefault(var_name, set()).add(
                             w_default
                         )
+                        file_defaulted_vars.add(var_name)
+            for var_name in set(raw_matches):
+                if var_name not in file_defaulted_vars:
+                    bare_vars.add(var_name)
 
         declared = {n for n, _v in self._funnel}
         added_names: List[str] = []
@@ -2336,14 +2384,16 @@ class FlowBuilderPanel(ScrollableContainer):
             if var_name in declared:
                 continue
             defaults_set = candidate_defaults.get(var_name, set())
-            if len(defaults_set) == 1:
+            if len(defaults_set) == 1 and var_name not in bare_vars:
                 if len(self._funnel) < FUNNEL_MAX_ENTRIES:
                     self._funnel.append((var_name, next(iter(defaults_set))))
                     declared.add(var_name)
                     added_names.append(var_name)
                 else:
                     quota_skipped.append(var_name)
-            elif len(defaults_set) > 1:
+            elif len(defaults_set) > 1 or (
+                len(defaults_set) == 1 and var_name in bare_vars
+            ):
                 conflict_names.append(var_name)
                 missing_names.append(var_name)
             else:
@@ -2354,8 +2404,11 @@ class FlowBuilderPanel(ScrollableContainer):
             self._mark_dirty()
 
         if missing_names:
-            self.query_one("#flow_funnel_name", Input).value = missing_names[0]
-            self.query_one("#flow_funnel_value", Input).value = ""
+            name_inp = self.query_one("#flow_funnel_name", Input)
+            val_inp = self.query_one("#flow_funnel_value", Input)
+            if not name_inp.value.strip() and not val_inp.value.strip():
+                name_inp.value = missing_names[0]
+                val_inp.value = ""
 
         parts: List[str] = []
         if not found_order:
@@ -2387,6 +2440,10 @@ class FlowBuilderPanel(ScrollableContainer):
                 f"skipped {skipped_files} unsafe/unreadable file"
                 f"{'' if skipped_files == 1 else 's'}"
             )
+        if hit_ref_cap:
+            parts.append(f"scan capped at {_DETECT_MAX_FILES} block refs")
+        if hit_byte_cap:
+            parts.append("scan capped at 8 MiB aggregate read limit")
         if check_block_vars_found:
             parts.append(
                 "Note: CheckBlock placeholders detected — runtime Funnel "

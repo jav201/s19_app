@@ -400,6 +400,10 @@ class ChangeDocument:
             issue.severity is ValidationSeverity.ERROR for issue in self.issues
         )
 
+    def concrete_entries(self) -> list[ChangeEntry]:
+        """Return entries carrying real bytes (excluding unresolved bare ``${VAR}`` placeholders, F-21)."""
+        return [entry for entry in self.entries if not entry.funnel_unresolved]
+
 
 # ---------------------------------------------------------------------------
 # E2 apply-summary vocabulary (LLR-002.5 / §6.2 C-6).

@@ -220,7 +220,7 @@ class FunnelPane(Container):
         text-style: bold;
     }
     FunnelPane .funnel-pill.-pill-ready {
-        background: $accent;
+        background: $boost;
         color: $text;
         text-style: bold;
     }
@@ -502,35 +502,38 @@ class FunnelPane(Container):
         empty = self.query_one("#patch_funnel_empty", Static)
         self._suppress_table_events = True
         try:
-            table.clear(columns=False)
-            if not self._rows:
-                table.display = False
-                empty.display = True
-                return
-            table.display = True
-            empty.display = False
-            idx_w, target_w, var_w = self._col_widths
-            for i, row in enumerate(self._rows):
-                idx_cell = safe_text(_clip_to_cells(str(i + 1), idx_w), DGRAY)
-                target_str = self._entry_target_label(row)
-                target_cell = safe_text(
-                    _clip_to_cells(target_str, target_w), VALUE
-                )
-                f_var = getattr(row, "funnel_var", None)
-                f_unres = bool(getattr(row, "funnel_unresolved", False))
-                if isinstance(f_var, str) and f_var:
-                    clean_v = _sanitize_raw_token(f_var, 32)
-                    var_lbl = f"!${{{clean_v}}}" if f_unres else f"${{{clean_v}}}"
-                    var_style = YELLOW if f_unres else CYAN
-                else:
-                    var_lbl = "-"
-                    var_style = DGRAY
-                var_cell = safe_text(
-                    _clip_to_cells(var_lbl, var_w), var_style
-                )
-                table.add_row(idx_cell, target_cell, var_cell, key=str(i))
-            if 0 <= self._selected_index < len(self._rows):
-                table.move_cursor(row=self._selected_index, animate=False)
+            with table.prevent(DataTable.RowHighlighted):
+                table.clear(columns=False)
+                if not self._rows:
+                    table.display = False
+                    empty.display = True
+                    return
+                table.display = True
+                empty.display = False
+                idx_w, target_w, var_w = self._col_widths
+                for i, row in enumerate(self._rows):
+                    idx_cell = safe_text(_clip_to_cells(str(i + 1), idx_w), DGRAY)
+                    target_str = self._entry_target_label(row)
+                    target_cell = safe_text(
+                        _clip_to_cells(target_str, target_w), VALUE
+                    )
+                    f_var = getattr(row, "funnel_var", None)
+                    f_unres = bool(getattr(row, "funnel_unresolved", False))
+                    if isinstance(f_var, str) and f_var:
+                        clean_v = _sanitize_raw_token(f_var, 32)
+                        var_lbl = (
+                            f"!${{{clean_v}}}" if f_unres else f"${{{clean_v}}}"
+                        )
+                        var_style = YELLOW if f_unres else CYAN
+                    else:
+                        var_lbl = "-"
+                        var_style = DGRAY
+                    var_cell = safe_text(
+                        _clip_to_cells(var_lbl, var_w), var_style
+                    )
+                    table.add_row(idx_cell, target_cell, var_cell, key=str(i))
+                if 0 <= self._selected_index < len(self._rows):
+                    table.move_cursor(row=self._selected_index, animate=False)
         finally:
             self._suppress_table_events = False
 
@@ -694,7 +697,11 @@ class FunnelPane(Container):
         if not self.is_mounted or preview is None:
             return
         req_seq = getattr(preview, "request_seq", 0)
-        if isinstance(req_seq, int) and req_seq < self._preview_seq:
+        if (
+            isinstance(req_seq, int)
+            and not isinstance(req_seq, bool)
+            and req_seq < self._preview_seq
+        ):
             return
         self._last_preview = preview
         self._sync_layout_chrome()
@@ -1960,7 +1967,7 @@ class PatchEditorPanel(
         for chip in self.query("#patch_tabs .tab-chip"):
             chip.styles.padding = (0, 0) if narrow else None
         for btn in self.query("#patch_funnel_button"):
-            btn.styles.margin = (0, 0, 0, 0)
+            btn.styles.margin = (0, 0, 0, 0) if narrow else (0, 0, 0, 1)
 
     def _update_staged_filter_button(self) -> None:
         """Sync ``#patch_staged_filter_button`` label (live total staged count) and active class."""

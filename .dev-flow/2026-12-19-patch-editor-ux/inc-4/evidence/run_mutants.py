@@ -33,7 +33,7 @@ ANCHORS = [
         "R-PUX4-002",
         "tui/changes/io.py",
         '    return {\n        "type": "string",\n        "address": address_text,\n        "value": placeholder,\n        "funnel_var": entry.funnel_var,\n        "funnel_mode": "text",\n        "funnel_default": entry.funnel_default_value(),\n    }',
-        '    return {\n        "type": "string",\n        "address": address_text,\n        "value": placeholder,\n        **wire_symbol,\n        "funnel_var": entry.funnel_var,\n        "funnel_mode": "text",\n        "funnel_default": entry.funnel_default_value(),\n        "symbol": entry.symbol or "FORCED_SYM",\n    }',
+        '    return {\n        "type": "string",\n        "address": address_text,\n        "value": placeholder,\n        "symbol": entry.symbol or "FORCED_SYM",\n        "funnel_var": entry.funnel_var,\n        "funnel_mode": "text",\n        "funnel_default": entry.funnel_default_value(),\n    }',
     ),
     (
         "R-PUX4-003",
@@ -80,13 +80,13 @@ ANCHORS = [
     (
         "R-PUX4-010",
         "tui/flow_screens.py",
-        "            defaults_set = candidate_defaults.get(var_name, set())\n            if len(defaults_set) == 1:",
+        "            defaults_set = candidate_defaults.get(var_name, set())\n            if len(defaults_set) == 1 and var_name not in bare_vars:",
         "            defaults_set = candidate_defaults.get(var_name, set())\n            if len(defaults_set) >= 1:",
     ),
     (
         "R-PUX4-011",
         "tui/flow_screens.py",
-        '        if not name:\n            self._show_wiring_notice(\n                "Del var refused: enter the variable name to remove."\n            )\n            return False',
+        '        if not name:\n            self._show_wiring_notice(\n                "Drop var refused: enter the variable name to remove."\n            )\n            return False',
         '        if not name:\n            if self._funnel:\n                del self._funnel[0]\n                self._refresh_funnel_list()\n            return True',
     ),
     (

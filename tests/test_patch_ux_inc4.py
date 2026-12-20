@@ -567,7 +567,7 @@ def test_pux4_001_funnel_button_and_studio_layout_fit_80x24_and_120x34(
         if size == WIDE_SIZE:
             assert init_lbl == "Funnel", init_lbl
         else:
-            assert init_lbl in ("Fun", "Funnel"), init_lbl
+            assert init_lbl == "Fun", init_lbl
 
         # Stage a >96-char symbol entry AND an 85-byte block entry to stress layout height/width
         svc = app._change_service
@@ -590,7 +590,7 @@ def test_pux4_001_funnel_button_and_studio_layout_fit_80x24_and_120x34(
         if size == WIDE_SIZE:
             assert open_lbl == "Back to Sheet", open_lbl
         else:
-            assert open_lbl in ("Sheet", "Back to Sheet"), open_lbl
+            assert open_lbl == "Sheet", open_lbl
 
         # Trigger a failing long-reason guard on the 85-byte entry to stress guard/preview wrapping
         table = need(pane, "#patch_funnel_entries_table", DataTable)
@@ -609,7 +609,7 @@ def test_pux4_001_funnel_button_and_studio_layout_fit_80x24_and_120x34(
         _assert_tabs_fit_with_funnel(panel, f"{tag} resized-{other[0]}x{other[1]}")
         _assert_funnel_pane_fit(panel, f"{tag} resized-{other[0]}x{other[1]}")
         if other == NARROW_SIZE:
-            assert _label_text(fb).strip() in ("Sheet", "Back to Sheet")
+            assert _label_text(fb).strip() == "Sheet"
         else:
             assert _label_text(fb).strip() == "Back to Sheet"
 
@@ -1649,7 +1649,7 @@ def test_pux4_007_pilot_bind_clear_live_json_ledger_badge_verdict_and_undo_redo(
         assert _label_text(fb).strip() == "Funnel (1)", _label_text(fb)
         await pilot.resize_terminal(*NARROW_SIZE)
         await settle(pilot, 4)
-        assert _label_text(fb).strip() in ("Fun(1)", "Funnel (1)"), _label_text(fb)
+        assert _label_text(fb).strip() == "Fun(1)", _label_text(fb)
         await pilot.resize_terminal(*WIDE_SIZE)
         await settle(pilot, 4)
 
@@ -2076,14 +2076,14 @@ def test_pux4_010_pilot_detect_missing_defaults_checkblock_note_and_empty_states
 
 
 # --------------------------------------------------------------------------- #
-# R-PUX4-011 — Flow Builder Del var control, refusals, 80x24 & 120x34 layout
+# R-PUX4-011 — Flow Builder Drop var control, refusals, 80x24 & 120x34 layout
 # --------------------------------------------------------------------------- #
 
 
 def test_pux4_011_pilot_del_var_removes_declared_and_refuses_blank_or_unknown(
     tmp_path: Path,
 ) -> None:
-    """R-PUX4-011/1: #flow_funnel_remove ('Del var') removes declared variable, decrements
+    """R-PUX4-011/1: #flow_funnel_remove ('Drop var') removes declared variable, decrements
     Variables (N), refreshes #flow_funnel_list, marks dirty, and refuses blank or unknown names."""
     project = _make_project(tmp_path, {"base.s19": _BASE_S19_16})
 
@@ -2097,7 +2097,7 @@ def test_pux4_011_pilot_del_var_removes_declared_and_refuses_blank_or_unknown(
         await settle(pilot, 3)
 
         del_btn = need(flow_panel, "#flow_funnel_remove", Button)
-        assert _label_text(del_btn).strip() == "Del var", _label_text(del_btn)
+        assert _label_text(del_btn).strip() == "Drop var", _label_text(del_btn)
         assert flow_panel.is_dirty is False
 
         # Blank name refused -> table untouched, not dirtied
@@ -2134,7 +2134,7 @@ def test_pux4_011_flow_funnel_editor_layout_and_focus_order_80x24_and_120x34(
     tmp_path: Path, size: tuple[int, int]
 ) -> None:
     """R-PUX4-011/2: At 80x24 and 120x34, #flow_funnel_editor shows #flow_funnel_name,
-    #flow_funnel_value (usable width), #flow_funnel_add, #flow_funnel_remove ('Del var'), and
+    #flow_funnel_value (usable width), #flow_funnel_add, #flow_funnel_remove ('Drop var'), and
     #flow_funnel_detect ('Detect') with zero clipping/overlap and exact keyboard focus order."""
     project = _make_project(tmp_path, {"base.s19": _BASE_S19_16})
 
@@ -2157,7 +2157,7 @@ def test_pux4_011_flow_funnel_editor_layout_and_focus_order_80x24_and_120x34(
             "flow_funnel_detect",
         ]
         widgets = [need(flow_panel, f"#{wid}") for wid in expected_ids]
-        assert _label_text(need(flow_panel, "#flow_funnel_remove", Button)).strip() == "Del var"
+        assert _label_text(need(flow_panel, "#flow_funnel_remove", Button)).strip() == "Drop var"
         assert _label_text(need(flow_panel, "#flow_funnel_detect", Button)).strip() == "Detect"
 
         for w in widgets:
@@ -2429,3 +2429,292 @@ def test_pux4_012_pilot_detect_blocks_symlinks_traversal_oversize_and_deep_json(
         _assert_sanitized_clean(notice, label="hostile_detect_notice")
 
     _drive(tmp_path, body, size=WIDE_SIZE, screen="flow", project_dir=project)
+
+
+# --------------------------------------------------------------------------- #
+# E5 Hardening Regression Tests (F-17..F-24)
+# --------------------------------------------------------------------------- #
+
+
+def _e5_v2_doc(entries: list[dict]) -> str:
+    return json.dumps(
+        {
+            "format": FORMAT_ID,
+            "version": FORMAT_VERSION,
+            "kind": "change",
+            "encoding": "utf-8",
+            "value_mode": "text",
+            "entries": entries,
+        },
+        indent=2,
+    )
+
+
+def test_pux4_e5_f17_f18_symbol_drift_retention_non_int_tag_and_stale_meta() -> None:
+    """R-PUX4-003/4, R-PUX4-008/3, R-PUX4-012/4: Non-int/bool tag_address or tag_length in
+    a2l_context never raises in _parse_entry (F-18); _refresh_funnel_issues retains prior
+    symbol-fault CHG-FUNNEL-CONTRACT across rederive_for_save with a2l_context=None (F-17);
+    concrete entries with orphan funnel_mode/funnel_default emit CHG-FUNNEL-STALE-META and
+    clear on edit (F-17, F-24)."""
+    from s19_app.tui.changes.io import CHG_FUNNEL_CONTRACT, CHG_FUNNEL_STALE_META
+
+    # Non-int tag_address / tag_length on resolved hex Funnel entry -> CHG-SYMBOL-VALUE, no crash
+    hex_payload = _e5_v2_doc(
+        [
+            {
+                "type": "bytes",
+                "address": "0x1000",
+                "bytes": "${BOOST}",
+                "symbol": "BadTag",
+                "funnel_var": "BOOST",
+                "funnel_mode": "hex",
+                "funnel_default": "DE AD",
+            }
+        ]
+    )
+    bad_a2l = {"tags": [{"name": "BadTag", "address": "0x2000", "length": "bad"}]}
+    parsed = parse_change_document(hex_payload, a2l_context=bad_a2l, preserve_funnel=True)
+    assert parsed.entries == []
+    assert any(iss.code == "CHG-SYMBOL-VALUE" for iss in parsed.issues), parsed.issues
+
+    # Bool tag_address=True must NOT match integer address 1!
+    bool_payload = _e5_v2_doc(
+        [
+            {
+                "type": "bytes",
+                "address": "0x1",
+                "bytes": "${FLAG}",
+                "symbol": "BoolTag",
+                "funnel_var": "FLAG",
+                "funnel_mode": "hex",
+                "funnel_default": "AA",
+            }
+        ]
+    )
+    bool_a2l = {"tags": [{"name": "BoolTag", "address": True, "length": 1}]}
+    parsed_bool = parse_change_document(bool_payload, a2l_context=bool_a2l, preserve_funnel=True)
+    assert parsed_bool.entries == []
+    assert any(iss.code == "CHG-SYMBOL-VALUE" for iss in parsed_bool.issues), parsed_bool.issues
+
+    # F-17: rederive_for_save must NOT erase previously recorded symbol-drift CHG-FUNNEL-CONTRACT
+    svc = ChangeService()
+    svc.document.entries = [
+        ChangeEntry("bytes", 0x1000, (0xDE, 0xAD), symbol="DriftSym", funnel_var="BOOST", funnel_mode="hex")
+    ]
+    drift_a2l = {"tags": [{"name": "DriftSym", "address": 0x2000, "length": 2}]}
+    val_res = svc.validate([(0x1000, 0x1100)], a2l_context=drift_a2l)
+    assert val_res.ok is False
+    assert any(iss.code == CHG_FUNNEL_CONTRACT for iss in svc.document.issues), svc.document.issues
+    # Mutating an unrelated entry or refreshing without a2l_context must retain the fault on 0x1000
+    svc.add_entry("0x1020", "", "11")
+    svc.remove_entry("0x1020")
+    assert any(iss.code == CHG_FUNNEL_CONTRACT for iss in svc.document.issues), (
+        f"Prior symbol-fault CHG-FUNNEL-CONTRACT was erased: {svc.document.issues}"
+    )
+
+    # F-24 + F-17: orphan funnel_mode/funnel_default without funnel_var emits CHG-FUNNEL-STALE-META and clears on edit
+    stale_doc = _e5_v2_doc(
+        [
+            {
+                "type": "bytes",
+                "address": "0x1000",
+                "bytes": "11 22",
+                "funnel_mode": "hex",
+                "funnel_default": "DE AD",
+            }
+        ]
+    )
+    svc2 = ChangeService()
+    assert svc2.load_text(stale_doc).ok is True
+    assert any(iss.code == CHG_FUNNEL_STALE_META for iss in svc2.document.issues), (
+        svc2.document.issues
+    )
+    svc2.edit_entry("0x1000", "", "33 44")
+    assert not any(iss.code == CHG_FUNNEL_STALE_META for iss in svc2.document.issues), (
+        svc2.document.issues
+    )
+
+
+def test_pux4_e5_f19_f21_unbound_literal_string_and_unresolved_zero_projection() -> None:
+    """R-PUX4-003/5, R-PUX4-008/4: validate_funnel_bindings does not reject an unrelated
+    unbound literal string '${OTHER}' (F-19); ChangeDocument.concrete_entries() excludes
+    funnel_unresolved entries and ChangeService.rows() exposes empty encoded_bytes=() while
+    positional remove_entry_at still deletes the bare placeholder row cleanly (F-21);
+    edit_entry and text-mode bind report cleared bindings / omitted symbols in messages (F-24)."""
+    # F-19: Entry 0 bound to BOOST + Entry 1 unbound literal string "${OTHER}" must validate cleanly
+    svc = ChangeService()
+    svc.add_entry("0x1000", "", "DE AD")
+    svc.add_entry("0x1010", "${OTHER}", "")
+    assert svc.bind_funnel_var(0, "BOOST", "hex").ok is True
+    issues = svc.validate_funnel_bindings()
+    assert issues == [], f"Unbound literal string broke validate_funnel_bindings: {issues}"
+
+    # F-24: text-mode bind on symbol-bearing entry notes symbol omission in result message
+    svc_sym = ChangeService()
+    svc_sym.document.entries = [ChangeEntry("bytes", 0x1000, tuple(b"ABCD"), symbol="A_SYM")]
+    bind_res = svc_sym.bind_funnel_var(0, "SYM_TXT", "text")
+    assert bind_res.ok is True
+    assert "symbol" in bind_res.message.lower() or "A_SYM" in bind_res.message, bind_res.message
+
+    # F-21: Bare placeholder exposes concrete_entries()==[] and row.encoded_bytes==()
+    bare_doc = _e5_v2_doc([{"type": "bytes", "address": "0x1000", "bytes": "${BARE_ONLY}"}])
+    svc_bare = ChangeService()
+    svc_bare.load_text(bare_doc)
+    assert len(svc_bare.document.entries) == 1
+    assert svc_bare.document.concrete_entries() == []
+    rows = svc_bare.rows([(0x1000, 0x1100)])
+    assert len(rows) == 1
+    assert rows[0].funnel_unresolved is True
+    assert rows[0].encoded_bytes == (), (
+        f"Unresolved placeholder exposed fabricated bytes: {rows[0].encoded_bytes}"
+    )
+    removed = svc_bare.remove_entry_at(0, expected=(rows[0].address, rows[0].encoded_bytes))
+    assert removed.funnel_var == "BARE_ONLY"
+    assert svc_bare.document.entries == []
+
+
+def test_pux4_e5_f20_f24_row_gt0_draft_preservation_and_wide_button_margin(
+    tmp_path: Path,
+) -> None:
+    """R-PUX4-001/4, R-PUX4-007/4: FunnelPane.set_entries(force_sync_inputs=False) preserves
+    in-progress #patch_funnel_var_input on row > 0 without async RowHighlighted clobber (F-20),
+    and #patch_funnel_button keeps >=1-col left gap from #patch_whole_bytes_button at 120x34 (F-24)."""
+    fx = _build_pux4_fixture(tmp_path / "fx")
+
+    async def body(app, pilot, panel, sheet):
+        svc = app._change_service
+        svc.add_entry("0x1000", "", "11 22")
+        svc.add_entry("0x1010", "", "33 44")
+        svc.add_entry("0x1020", "", "55 66")
+        app._refresh_patch_history_view()
+        await settle(pilot, 3)
+
+        wb = need(panel, "#patch_whole_bytes_button", Button)
+        fb = need(panel, "#patch_funnel_button", Button)
+        assert fb.region.x >= wb.region.x + wb.region.width + 1, (
+            f"Expected >=1-col gap between Whole Bytes {wb.region} and Funnel {fb.region}"
+        )
+
+        pane = await _open_funnel_studio(pilot, panel)
+        table = need(pane, "#patch_funnel_entries_table", DataTable)
+        table.move_cursor(row=2, animate=False)
+        await settle(pilot, 4)
+
+        var_inp = need(pane, "#patch_funnel_var_input", Input)
+        var_inp.value = "MY_DRAFT"
+        await settle(pilot, 2)
+
+        pane.set_entries(svc.rows(app.current_file.ranges), force_sync_inputs=False)
+        await settle(pilot, 5)
+        assert pane._selected_index == 2
+        assert var_inp.value == "MY_DRAFT", (
+            f"Async RowHighlighted wiped draft on row > 0: {var_inp.value!r}"
+        )
+
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=fx["a2l"], image=fx["s19_a"])
+
+
+def test_pux4_e5_f23_detect_shared_checkblock_mixed_bare_preserve_input_and_caps(
+    tmp_path: Path,
+) -> None:
+    """R-PUX4-010/3: Flow Detect emits CheckBlock notice when PatchBlock and CheckBlock share
+    the same file, treats mixed defaulted + bare occurrences as ambiguous without silent
+    auto-add, preserves non-empty operator input in #flow_funnel_name/#flow_funnel_value, and
+    caps total attempted refs with an explicit notice (F-23)."""
+    project = _make_project(
+        tmp_path,
+        {
+            "base.s19": _BASE_S19_16,
+            "shared.json": _e5_v2_doc(
+                [{"type": "bytes", "address": "0x1000", "bytes": "${SHARED_VAR}"}]
+            ),
+            "mix_a.json": _e5_v2_doc(
+                [
+                    {
+                        "type": "bytes",
+                        "address": "0x1000",
+                        "bytes": "${MIXED_VAR}",
+                        "funnel_var": "MIXED_VAR",
+                        "funnel_mode": "hex",
+                        "funnel_default": "DE AD",
+                    }
+                ]
+            ),
+            "mix_b.json": _e5_v2_doc(
+                [{"type": "bytes", "address": "0x1010", "bytes": "${MIXED_VAR}"}]
+            ),
+        },
+    )
+
+    async def body(app, pilot, panel, sheet):
+        flow_panel = app.query_one("#flow_panel", FlowBuilderPanel)
+        # 1) Shared PatchBlock + CheckBlock on same file still emits CheckBlock note + preserves typing
+        flow_panel.set_blocks(
+            Flow(
+                name="shared_chk",
+                blocks=[
+                    SourceBlock("base.s19"),
+                    PatchBlock("shared.json"),
+                    CheckBlock("shared.json"),
+                    WriteOutBlock("out.s19"),
+                ],
+            ),
+            "shared_chk",
+        )
+        flow_panel.query_one("#flow_funnel_toggle", Button).press()
+        await settle(pilot, 3)
+
+        name_inp = need(flow_panel, "#flow_funnel_name", Input)
+        val_inp = need(flow_panel, "#flow_funnel_value", Input)
+        name_inp.value = "KEEP_ME"
+        val_inp.value = "99"
+        await settle(pilot, 2)
+
+        need(flow_panel, "#flow_funnel_detect", Button).press()
+        await settle(pilot, 3)
+        notice = _plain(flow_panel.query_one("#flow_wiring_notice", Static))
+        assert "CheckBlock" in notice or "PatchBlock" in notice, (
+            f"Shared file omitted CheckBlock runtime notice: {notice!r}"
+        )
+        assert name_inp.value == "KEEP_ME" and val_inp.value == "99", (
+            f"Detect clobbered operator typing: name={name_inp.value!r}, val={val_inp.value!r}"
+        )
+
+        # 2) Mixed defaulted + bare MIXED_VAR must NOT silently auto-add
+        name_inp.value = ""
+        val_inp.value = ""
+        flow_panel.set_blocks(
+            Flow(
+                name="mixed_var",
+                blocks=[
+                    SourceBlock("base.s19"),
+                    PatchBlock("mix_a.json"),
+                    PatchBlock("mix_b.json"),
+                    WriteOutBlock("out.s19"),
+                ],
+            ),
+            "mixed_var",
+        )
+        await settle(pilot, 2)
+        need(flow_panel, "#flow_funnel_detect", Button).press()
+        await settle(pilot, 3)
+        assert "MIXED_VAR" not in dict(flow_panel._funnel), (
+            f"Mixed defaulted+bare var was silently auto-added: {flow_panel._funnel}"
+        )
+        assert name_inp.value == "MIXED_VAR", name_inp.value
+
+        # 3) >64 missing/unreadable block refs stop at scan cap with visible notice
+        many_blocks = [SourceBlock("base.s19")] + [
+            PatchBlock(f"missing_{i:03d}.json") for i in range(70)
+        ]
+        flow_panel.set_blocks(Flow(name="many_missing", blocks=many_blocks), "many_missing")
+        await settle(pilot, 2)
+        need(flow_panel, "#flow_funnel_detect", Button).press()
+        await settle(pilot, 3)
+        cap_notice = _plain(flow_panel.query_one("#flow_wiring_notice", Static))
+        assert "64" in cap_notice or "cap" in cap_notice.lower() or "limit" in cap_notice.lower(), (
+            f"Expected scan-cap notice on 70 refs, got: {cap_notice!r}"
+        )
+
+    _drive(tmp_path, body, size=WIDE_SIZE, screen="flow", project_dir=project)
+

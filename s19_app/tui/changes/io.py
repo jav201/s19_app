@@ -1183,18 +1183,32 @@ def _parse_entry(
                         tag_name = str(resolved_tag.get("name") or symbol)
                         tag_address = resolved_tag.get("address")
                         tag_length = resolved_tag.get("length")
-                        length_drift = (
+                        addr_ok = (
+                            isinstance(tag_address, int)
+                            and not isinstance(tag_address, bool)
+                        )
+                        len_ok = (
                             isinstance(tag_length, int)
                             and not isinstance(tag_length, bool)
-                            and tag_length != len(entry.encoded_bytes)
                         )
-                        if tag_address != address or length_drift:
+                        length_drift = (tag_length is not None) and (
+                            not len_ok or tag_length != len(entry.encoded_bytes)
+                        )
+                        if not addr_ok or tag_address != address or length_drift:
+                            addr_repr = (
+                                f"0x{tag_address:X}"
+                                if addr_ok
+                                else repr(tag_address)
+                            )
+                            len_repr = (
+                                str(tag_length) if len_ok else repr(tag_length)
+                            )
                             issues.append(
                                 _issue(
                                     CHG_SYMBOL_VALUE,
                                     f"the symbol {tag_name!r} resolves to "
-                                    f"address 0x{int(tag_address):X} length "
-                                    f"{int(tag_length)}, which drifts from the "
+                                    f"address {addr_repr} length "
+                                    f"{len_repr}, which drifts from the "
                                     f"declared address 0x{address:X} / "
                                     f"{len(entry.encoded_bytes)} encoded bytes "
                                     f"— the entry was skipped",
@@ -1330,17 +1344,23 @@ def _parse_entry(
         tag_name = str(resolved_tag.get("name") or symbol)
         tag_address = resolved_tag.get("address")
         tag_length = resolved_tag.get("length")
-        length_drift = (
-            isinstance(tag_length, int)
-            and not isinstance(tag_length, bool)
-            and tag_length != len(entry.encoded_bytes)
+        addr_ok = (
+            isinstance(tag_address, int) and not isinstance(tag_address, bool)
         )
-        if tag_address != address or length_drift:
+        len_ok = (
+            isinstance(tag_length, int) and not isinstance(tag_length, bool)
+        )
+        length_drift = (tag_length is not None) and (
+            not len_ok or tag_length != len(entry.encoded_bytes)
+        )
+        if not addr_ok or tag_address != address or length_drift:
+            addr_repr = f"0x{tag_address:X}" if addr_ok else repr(tag_address)
+            len_repr = str(tag_length) if len_ok else repr(tag_length)
             issues.append(
                 _issue(
                     CHG_SYMBOL_VALUE,
                     f"the symbol {tag_name!r} resolves to address "
-                    f"0x{int(tag_address):X} length {int(tag_length)}, which "
+                    f"{addr_repr} length {len_repr}, which "
                     f"drifts from the declared address 0x{address:X} / "
                     f"{len(entry.encoded_bytes)} encoded bytes — the entry was "
                     f"skipped",
@@ -1349,7 +1369,9 @@ def _parse_entry(
             )
             return None
         entry.symbol = tag_name
-    if preserve_funnel and "funnel_var" in element:
+    if preserve_funnel and any(
+        k in element for k in ("funnel_var", "funnel_mode", "funnel_default")
+    ):
         issues.append(
             _issue(
                 CHG_FUNNEL_STALE_META,

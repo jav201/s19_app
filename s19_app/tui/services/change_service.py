@@ -70,6 +70,7 @@ from ..changes.io import (
     CHG_FUNNEL_DEFAULT_MISSING,
     CHG_FUNNEL_DUPLICATE,
     CHG_FUNNEL_QUOTA,
+    CHG_FUNNEL_STALE_META,
     _encode_entry,
     parse_change_document,
 )
@@ -1543,6 +1544,7 @@ class ChangeService:
             if equal_index is None:
                 equal_index = index
         self._push_history()
+        cleared_var: Optional[str] = None
         if equal_index is None:
             self.document.entries.append(
                 ChangeEntry("bytes", start, tuple(encoded.data), symbol=name)
@@ -1555,6 +1557,8 @@ class ChangeService:
                 and not old.funnel_unresolved
                 and (3 * len(encoded.data) - 1) <= FUNNEL_VALUE_MAX_LEN
             )
+            if old.funnel_var is not None and not keep_funnel:
+                cleared_var = old.funnel_var
             self.document.entries[equal_index] = ChangeEntry(
                 "bytes",
                 start,
@@ -1565,10 +1569,16 @@ class ChangeService:
                 funnel_unresolved=False,
             )
         self._refresh_funnel_issues(_ignore_missing_a2l=True)
+        cleared_note = (
+            f" Funnel binding ${{{cleared_var}}} cleared."
+            if cleared_var is not None
+            else ""
+        )
         return ChangeActionResult(
             message=(
                 f"Patch Editor: {name_echo(name)} staged as "
                 f"{name_echo(shown)} ({len(encoded.data)} B at 0x{start:X})."
+                f"{cleared_note}"
             ),
             issues=[],
             ok=True,
@@ -1716,7 +1726,10 @@ class ChangeService:
                 raise ValueError(
                     "expected snapshot bytes must be a byte sequence"
                 )
-            if (entry.address, tuple(entry.encoded_bytes)) != (
+            expected_bytes = (
+                () if entry.funnel_unresolved else tuple(entry.encoded_bytes)
+            )
+            if (entry.address, expected_bytes) != (
                 exp_addr,
                 tuple(exp_bytes),
             ):
@@ -2371,7 +2384,7 @@ class ChangeService:
                             )
             except (ValueError, UnicodeError) as exc:
                 roundtrip_ok = False
-                roundtrip_reason = str(exc)
+                roundtrip_reason = _sanitize_raw_token(str(exc), 120)
 
         if norm_mode == "hex":
             wire_preview: dict[str, object] = {
@@ -2509,10 +2522,15 @@ class ChangeService:
         self._refresh_funnel_issues(a2l_context=a2l_context)
         self._applied_addresses = None
         self.end_check_run()
+        symbol_note = (
+            f" (A2L symbol {_sanitize_raw_token(entry.symbol, 48)} omitted on text wire)"
+            if mode == "text" and entry.symbol is not None
+            else ""
+        )
         return ChangeActionResult(
             message=(
                 f"Funnel bound ${{{bound.funnel_var}}} ({bound.funnel_mode}) "
-                f"at 0x{bound.address:X}."
+                f"at 0x{bound.address:X}{symbol_note}."
             ),
             issues=list(self.document.issues),
             ok=True,
@@ -2681,26 +2699,43 @@ class ChangeService:
             )
 
         if seen_vars and not structural_error:
-            try:
-                serialized = serialize_change_document(self.document).decode(
-                    "ascii"
-                )
-                substituted, missing = substitute_funnel(
-                    serialized, self.funnel_defaults()
-                )
-                if missing:
-                    findings.append(
-                        ValidationIssue(
-                            code=CHG_FUNNEL_CONTRACT,
-                            severity=ValidationSeverity.ERROR,
-                            message=(
-                                f"Funnel round-trip left unsubstituted "
-                                f"placeholder(s): {', '.join(missing[:5])}"
-                            ),
-                            artifact="changes",
-                        )
+            # Probe each bound entry in isolation so unrelated unbound literal
+            # string entries carrying "${OTHER}" never trip a false error (F-19/S-10).
+            for entry in self.document.entries:
+                if entry.funnel_var is None or entry.funnel_unresolved:
+                    continue
+                default_val = entry.funnel_default_value()
+                if default_val is None:
+                    continue
+                try:
+                    single_doc = ChangeDocument(
+                        format=self.document.format,
+                        version=self.document.version,
+                        kind=self.document.kind,
+                        encoding=self.document.encoding,
+                        value_mode=self.document.value_mode,
+                        entries=[entry],
                     )
-                else:
+                    serialized = serialize_change_document(single_doc).decode(
+                        "ascii"
+                    )
+                    substituted, missing = substitute_funnel(
+                        serialized, ((entry.funnel_var, default_val),)
+                    )
+                    if missing:
+                        findings.append(
+                            ValidationIssue(
+                                code=CHG_FUNNEL_CONTRACT,
+                                severity=ValidationSeverity.ERROR,
+                                message=(
+                                    f"Funnel round-trip left unsubstituted "
+                                    f"placeholder(s): {', '.join(missing[:5])}"
+                                ),
+                                artifact="changes",
+                                address=entry.address,
+                            )
+                        )
+                        continue
                     parsed = parse_change_document(
                         substituted,
                         a2l_context=a2l_context,
@@ -2716,12 +2751,6 @@ class ChangeService:
                             and issue.code == CHG_SYMBOL_UNRESOLVED
                         ):
                             continue
-                        if (
-                            issue.address is not None
-                            and issue.address not in bound_addresses
-                            and issue.code == CHG_SYMBOL_UNRESOLVED
-                        ):
-                            continue
                         findings.append(
                             ValidationIssue(
                                 code=CHG_FUNNEL_CONTRACT,
@@ -2731,18 +2760,22 @@ class ChangeService:
                                     f"[{issue.code}] {issue.message}"
                                 ),
                                 artifact="changes",
-                                address=issue.address,
+                                address=issue.address or entry.address,
                             )
                         )
-            except (ValueError, UnicodeError) as exc:
-                findings.append(
-                    ValidationIssue(
-                        code=CHG_FUNNEL_CONTRACT,
-                        severity=ValidationSeverity.ERROR,
-                        message=f"Funnel round-trip failed: {exc}",
-                        artifact="changes",
+                except (ValueError, UnicodeError) as exc:
+                    findings.append(
+                        ValidationIssue(
+                            code=CHG_FUNNEL_CONTRACT,
+                            severity=ValidationSeverity.ERROR,
+                            message=(
+                                "Funnel round-trip failed: "
+                                f"{_sanitize_raw_token(str(exc), 120)}"
+                            ),
+                            artifact="changes",
+                            address=entry.address,
+                        )
                     )
-                )
         return findings
 
     def _refresh_funnel_issues(
@@ -2750,19 +2783,57 @@ class ChangeService:
         a2l_context: Optional[dict] = None,
         *,
         _ignore_missing_a2l: bool = False,
+        clear_stale_meta: bool = True,
     ) -> list[ValidationIssue]:
-        """Strip stale recomputable ``CHG-FUNNEL-*`` issues and append fresh findings."""
+        """Strip stale recomputable ``CHG-FUNNEL-*`` issues and append fresh findings.
+
+        When ``a2l_context is None`` and ``_ignore_missing_a2l=True`` (F-17),
+        preserve previously recorded A2L symbol/drift ``CHG-FUNNEL-CONTRACT``
+        findings for bound entries that still carry a symbol at the same
+        address so ``rederive_for_save`` or unrelated mutations never silently
+        erase an existing symbol fault. Load paths pass
+        ``clear_stale_meta=False`` so load-time ``CHG-FUNNEL-STALE-META``
+        warnings stay visible until an entry mutation clears them.
+        """
+        drop_codes = (
+            _FUNNEL_RECOMPUTED_CODES | {CHG_FUNNEL_STALE_META}
+            if clear_stale_meta
+            else _FUNNEL_RECOMPUTED_CODES
+        )
         retained = [
             issue
             for issue in self.document.issues
-            if issue.code not in _FUNNEL_RECOMPUTED_CODES
+            if issue.code not in drop_codes
         ]
+        prior_symbol_faults: list[ValidationIssue] = []
+        if a2l_context is None and _ignore_missing_a2l:
+            bound_symbol_addrs = {
+                e.address
+                for e in self.document.entries
+                if e.funnel_var is not None and e.symbol is not None
+            }
+            for issue in self.document.issues:
+                if (
+                    issue.code == CHG_FUNNEL_CONTRACT
+                    and issue.address in bound_symbol_addrs
+                    and (
+                        "[CHG-SYMBOL-UNRESOLVED]" in issue.message
+                        or "[CHG-SYMBOL-VALUE]" in issue.message
+                    )
+                ):
+                    prior_symbol_faults.append(issue)
         fresh = self.validate_funnel_bindings(
             a2l_context=a2l_context,
             _ignore_missing_a2l=_ignore_missing_a2l,
         )
-        self.document.issues = retained + fresh
-        return fresh
+        fresh_keys = {(i.code, i.address, i.message) for i in fresh}
+        preserved = [
+            i
+            for i in prior_symbol_faults
+            if (i.code, i.address, i.message) not in fresh_keys
+        ]
+        self.document.issues = retained + preserved + fresh
+        return preserved + fresh
 
     # ------------------------------------------------------------------
     # Document lifecycle — load / validate / save (LLR-003.4)
@@ -2822,7 +2893,9 @@ class ChangeService:
         self._push_history()
         self.document = document
         if self.document.entries:
-            self._refresh_funnel_issues(a2l_context=a2l_context)
+            self._refresh_funnel_issues(
+                a2l_context=a2l_context, clear_stale_meta=False
+            )
         self.last_summary = None
         # HLR-157: a fresh document has no apply — the journal stays (it
         # describes the IMAGE and the next apply/save still owes the old
@@ -2903,7 +2976,9 @@ class ChangeService:
         self._push_history()
         self.document = document
         if self.document.entries:
-            self._refresh_funnel_issues(a2l_context=a2l_context)
+            self._refresh_funnel_issues(
+                a2l_context=a2l_context, clear_stale_meta=False
+            )
         if (
             preserve_source_path
             and not self.document.has_errors
@@ -4501,10 +4576,12 @@ class ChangeService:
                         else GLYPH_NO_RESULT
                     ),
                     # LLR-080.3: the card's span origin + "after" bytes, raw.
-                    # `address_text` is formatted and `value_text` is elided,
-                    # so neither can serve — the card needs the ints.
+                    # Unresolved bare placeholders expose () instead of
+                    # internal placeholder zeros (F-21).
                     address=entry.address,
-                    encoded_bytes=entry.encoded_bytes,
+                    encoded_bytes=(
+                        () if entry.funnel_unresolved else entry.encoded_bytes
+                    ),
                     symbol=entry.symbol,
                     funnel_var=entry.funnel_var,
                     funnel_mode=entry.funnel_mode,
