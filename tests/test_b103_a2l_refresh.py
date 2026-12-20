@@ -1241,7 +1241,11 @@ def test_r019_issues_refresh(tmp_path: Path, case: str) -> None:
         await pilot.pause()
         if case.endswith("/3"):
             _unload(app, "a2l")
-            await pilot.pause()
+            await wait_until(
+                pilot,
+                lambda: app.current_a2l_path is None and len(_issues(app)) == 1,
+                "Issues view did not settle after A2L unload",
+            )
             assert _issues(app) == [("", "MAC_PARSE_ERROR", "error")]
         else:
             await _load_a2l(app, pilot, f.new)
