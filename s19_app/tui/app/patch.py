@@ -1,14 +1,12 @@
 """s19_app.tui.app.patch — S19TuiApp mixin: patch (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Callable, List, Mapping, Optional
 from textual import work
 from textual.widgets import DataTable, Input, Select, Static, TextArea
 from ...compare import DIFF_KIND_DOMAIN
-from ...utils import safe_text
 from ..a2l_definition import (
     Definition,
     Encoded,
@@ -17,7 +15,11 @@ from ..a2l_definition import (
     describe_in_context,
 )
 from ..definition_sheet import StagedOverlay, name_echo
-from ..patch_raw_packer import DEFAULT_RAW_MAX_BYTES, TYPEOVER_KINDS
+from ..patch_raw_packer import (
+    DEFAULT_RAW_MAX_BYTES,
+    TYPEOVER_KINDS,
+    _sanitize_raw_token,
+)
 from ..changes import MemoryStatus, STATUS_VERIFIED, VerifyResult
 from ..changes.io import (
     SYMBOL_NO_A2L_CONTEXT_TEXT,
@@ -75,19 +77,6 @@ STEP_GAP_S = 0.1
 
 #: Maximum UTF-8 byte size admitted into ChangeSetJsonScreen open or confirm (R-PUX2-011).
 _MAX_JSON_EDIT_BYTES = 1_048_576
-
-_ANSI_STRING_RE = re.compile(
-    r"(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])(?:[^\x1b\x9c]|\x1b(?!\\))*(?:\x1b\\|\x9c|\Z)"
-)
-_ANSI_OSC_RE = re.compile(
-    r"(?:\x1b\]|\x9d)(?:[^\x07\x1b\x9c]|\x1b(?!\\))*(?:\x07|\x1b\\|\x9c|\Z)"
-)
-_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]")
-_ANSI_ESC_SEQ_RE = re.compile(r"\x1b[ -/]*[0-~]")
-_UNICODE_BIDI_RE = re.compile(
-    r"[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\U000e0000-\U000e007f]"
-)
-_STATUS_LINE_SEP_RE = re.compile(r"[\r\n\x0b\x0c\x1c-\x1e\x85\u2028\u2029]")
 
 #: The Patch Editor's routable action set (LLR-003.2) — the eight v2
 #: actions of increment E3a extended by ``execute_scope`` at E6 (the stated
@@ -466,22 +455,8 @@ class PatchMixin:
         self._refresh_patch_history_view()
 
     def _sanitize_status_token(self, raw: object, limit: int = 256) -> str:
-        """Strip 7-bit/8-bit ANSI/C1/OSC/DCS/ESC escapes, C0/C1 controls, and Unicode bidi/tag/line-sep controls, clipping <= ``limit`` chars (R-PUX1-014, R-PUX2-012, R-PUX3-012)."""
-        text = "" if raw is None else str(raw)
-        if len(text) > 4096:
-            text = text[:4096]
-        text = _ANSI_STRING_RE.sub("", text)
-        text = _ANSI_OSC_RE.sub("", text)
-        text = _ANSI_CSI_RE.sub("", text)
-        text = _ANSI_ESC_SEQ_RE.sub("", text)
-        text = _UNICODE_BIDI_RE.sub("", text)
-        text = _STATUS_LINE_SEP_RE.sub(" ", text)
-        cleaned = safe_text(text).plain
-        if limit <= 0:
-            return ""
-        if len(cleaned) > limit:
-            return cleaned[: limit - 1] + "…"
-        return cleaned
+        """Delegate to the single shared sanitizer (R-PUX1-014, R-PUX2-012, R-PUX3-012, F-16)."""
+        return _sanitize_raw_token(raw, limit=limit)
 
     def _sync_patch_json_verdict(
         self,
@@ -687,7 +662,13 @@ class PatchMixin:
                 f"Patch Editor: invalid whole-bytes parameters for {clean_sym} — nothing staged."
             )
             return
-        raw_written = tuple(event.written_bytes or ())
+        raw_wb = event.written_bytes
+        if not isinstance(raw_wb, (tuple, list, bytes, bytearray)):
+            self.set_status(
+                f"Patch Editor: invalid whole-bytes payload for {clean_sym} — nothing staged."
+            )
+            return
+        raw_written = tuple(raw_wb)
         if (
             not raw_written
             or offset + len(raw_written) > span
@@ -715,7 +696,10 @@ class PatchMixin:
             )
             return
         if defn.refusal is not None:
-            reason = self._sanitize_status_token(defn.refusal.message, 128)
+            if getattr(defn.refusal, "code", None) == "A2L-DEF-NAME":
+                reason = f"{clean_sym}: no tag of that name in the A2L"
+            else:
+                reason = self._sanitize_status_token(defn.refusal.message, 128)
             self.set_status(
                 f"Patch Editor: {clean_sym} cannot be edited ({reason})."
             )
@@ -759,7 +743,19 @@ class PatchMixin:
             merged[offset + i] = b
 
         panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
-        if all(b is not None for b in merged):
+        has_missing_image = any(
+            source_map is None or (defn.address + i) not in source_map
+            for i in range(defn.byte_length)
+        )
+        has_partial_existing = any(
+            low >= defn.address
+            and high <= defn.address + defn.byte_length
+            and (low, high) != (defn.address, defn.address + defn.byte_length)
+            for low, high in (e.addressed_range for e in service.document.entries)
+        )
+        if all(b is not None for b in merged) and not (
+            has_missing_image and has_partial_existing
+        ):
             encoded = Encoded(defn.address, bytes(int(b) for b in merged if b is not None), ())
             result = service.stage_record(defn.name, encoded, len(written))
             self._report_change_result(result)
@@ -768,8 +764,9 @@ class PatchMixin:
             if result.ok:
                 panel.note_staged(defn.name, advance=False)
                 panel.hide_save_prompt()
-                panel.clear_raw_payload_input()
             self._refresh_patch_history_view()
+            if result.ok:
+                panel.clear_raw_payload_input()
             return
 
         # Partial/no-image honesty (F-2, R-PUX3-010): stage ONLY written_bytes as valid address-form entry.
@@ -811,7 +808,6 @@ class PatchMixin:
             return
         panel.note_staged(defn.name, advance=False)
         panel.hide_save_prompt()
-        panel.clear_raw_payload_input()
         self.set_status(
             self._sanitize_status_token(
                 f"Patch Editor: staged {len(written)} B address slice at {addr_text} "
@@ -819,6 +815,7 @@ class PatchMixin:
             )
         )
         self._refresh_patch_history_view()
+        panel.clear_raw_payload_input()
 
     def on_array_bench_sheet_record_stage_requested(self, event) -> None:
         """

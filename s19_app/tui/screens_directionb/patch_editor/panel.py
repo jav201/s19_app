@@ -1571,7 +1571,13 @@ class PatchEditorPanel(
         raw_panes = self.query("#patch_raw_target_pane")
         raw_pane = raw_panes.first(RawTargetPane) if raw_panes else None
         if target_raw:
-            if self._has_a2l_loaded():
+            sheet = getattr(self, "_sheet", None)
+            has_selected_row = (
+                self._has_a2l_loaded()
+                and sheet is not None
+                and sheet._row() is not None
+            )
+            if has_selected_row:
                 if not self._prefill_raw_target_from_selection(focus=True):
                     return
             elif raw_pane is not None:
@@ -1592,6 +1598,12 @@ class PatchEditorPanel(
         self._raw_focus_armed = False
         self._sync_raw_target_mode()
         self.call_after_refresh(self._focus_sheet_body_or_panel)
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> Optional[bool]:
+        """Allow Escape to propagate cleanly whenever Whole Bytes / Raw Target is closed (F-11)."""
+        if action == "close_raw_target_if_open":
+            return bool(self._is_panel_active() and self._raw_target_active())
+        return super().check_action(action, parameters)
 
     def action_close_raw_target_if_open(self) -> None:
         """Panel-level Escape fallback: close active Whole Bytes even if focus moved to bottom controls."""

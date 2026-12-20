@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import math
 import re
 import struct
+import unicodedata
 from typing import Mapping, Optional, Sequence, Tuple
 
 from rich.text import Text
@@ -137,7 +138,7 @@ class TypeOverResult:
 
 
 def _sanitize_raw_token(raw: object, limit: int = 96) -> str:
-    """Strip ECMA-48 escapes, bidi/zero-width/BOM/tag/C0/C1 controls in linear time and clip <= limit."""
+    """Strip ECMA-48 escapes, bidi/zero-width/BOM/tag/Cc/Cf/Cs/Zl/Zp controls in linear time and clip <= limit."""
     if limit <= 0:
         return ""
     text = "" if raw is None else str(raw)
@@ -147,8 +148,13 @@ def _sanitize_raw_token(raw: object, limit: int = 96) -> str:
     text = _ECMA_OSC_RE.sub("", text)
     text = _ECMA_CSI_RE.sub("", text)
     text = _ECMA_ESC_RE.sub("", text)
-    text = _INVISIBLE_UNICODE_RE.sub("", text)
     text = _LINE_SEP_RE.sub(" ", text)
+    text = _INVISIBLE_UNICODE_RE.sub("", text)
+    text = "".join(
+        ch
+        for ch in text
+        if unicodedata.category(ch) not in ("Cc", "Cf", "Cs", "Zl", "Zp")
+    )
     clean = safe_text(text).plain
     if len(clean) > limit:
         return "…" if limit == 1 else clean[: limit - 1] + "…"
@@ -160,17 +166,17 @@ def _scrub(text: str, limit: int = 96) -> str:
 
 
 def _is_forbidden_utf_char(ch: str) -> bool:
-    """True when ``ch`` is a control, surrogate, line separator, bidi, zero-width/BOM, or tag char."""
+    """True when ``ch`` is a control, format, surrogate, line/paragraph separator, bidi, zero-width/BOM, or tag char."""
     code = ord(ch)
     if code < 0x20 or 0x7F <= code <= 0x9F or 0xD800 <= code <= 0xDFFF:
         return True
-    if code in (0x061C, 0x200E, 0x200F, 0x2028, 0x2029, 0x2060, 0xFEFF):
+    if code in (0x061C, 0x180E, 0x200E, 0x200F, 0x2028, 0x2029, 0x2060, 0xFEFF):
         return True
     if 0x200B <= code <= 0x200D or 0x202A <= code <= 0x202E or 0x2066 <= code <= 0x2069:
         return True
     if 0xE0000 <= code <= 0xE007F:
         return True
-    return False
+    return unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp")
 
 
 def placeholder_for_kind(kind: str) -> str:
@@ -522,6 +528,8 @@ def _pack_typeover_bool(
         cleaned = body.replace("_", "")
         if not cleaned:
             return None, f"Invalid bool/binary value: {_sanitize_raw_token(s, 24)}"
+        if len(toks) > 1 and len(cleaned) % 8 != 0:
+            return None, "Each multi-token binary group must be a multiple of 8 bits"
         chunks.append(cleaned)
     bits = "".join(chunks)
     if not bits:
@@ -675,6 +683,7 @@ def build_byte_map(
     else:
         win_start = max(0, min((clamped_off // cols) * cols, span - cols))
         win_end = min(span, win_start + cols)
+    truncated_left = win_start > 0
     truncated_right = win_end < span
 
     off_row = Text()
@@ -685,6 +694,11 @@ def build_byte_map(
     img_row.append("IMG ", style=CYAN)
     now_row.append("NOW ", style=CYAN)
     chr_row.append("CHR ", style=CYAN)
+    if truncated_left:
+        off_row.append("… ", style=DGRAY)
+        img_row.append("… ", style=DGRAY)
+        now_row.append("… ", style=DGRAY)
+        chr_row.append("… ", style=DGRAY)
 
     for idx in range(win_start, win_end):
         if idx > win_start:
@@ -873,7 +887,7 @@ def pack_typeover(
     remaining = span_length - offset
     if kind_str == "hex":
         written, val_err = _pack_raw_bytes(value_text, max_bytes=remaining)
-        if val_err is not None and "cap" in val_err:
+        if val_err is not None and val_err.startswith("Payload exceeds "):
             val_err = f"Hex payload exceeds remaining {remaining} B from offset +{offset}"
     elif kind_str == "int":
         written, val_err = _pack_typeover_int(
@@ -910,7 +924,19 @@ def pack_typeover(
     merged_tuple = tuple(merged_list)
     changed_tuple = tuple(changed_list)
 
-    if all(b is not None for b in merged_tuple):
+    has_missing_image = any(b is None for b in img_tuple)
+    has_partial_existing = bool(
+        existing_ranges
+        and any(
+            low >= address
+            and high <= address + span_length
+            and (low, high) != (address, address + span_length)
+            for low, high in existing_ranges
+        )
+    )
+    if all(b is not None for b in merged_tuple) and not (
+        has_missing_image and has_partial_existing
+    ):
         partial_stage = False
         stage_address = address
         stage_bytes = tuple(int(b) for b in merged_tuple if b is not None)

@@ -318,6 +318,14 @@ def _is_yellow_hex(hex_color: str | None) -> bool:
     return s >= 0.25 and 0.10 <= h <= 0.24
 
 
+def _is_red_hex(hex_color: str | None) -> bool:
+    if not hex_color or not hex_color.startswith("#") or len(hex_color) != 7:
+        return False
+    r, g, b = _hex_rgb(hex_color)
+    _, s, _ = colorsys.rgb_to_hsv(r, g, b)
+    return s >= 0.25 and r > g and r > b
+
+
 def _strip_fg_colours(app, widget) -> list[str]:
     return [run.fg for run in span_colours(app, widget) if run.source == "strip" and run.fg]
 
@@ -592,17 +600,25 @@ def test_pux3_001_resize_resyncs_whole_bytes_button_and_compact_pills(
         _assert_tabs_fit(panel, "120x34 open")
         _assert_raw_pane_fit(panel, "120x34 open")
 
-        # Shrink to 80x24
+        # Shrink to 80x24 -> strictly compact labels (F-16)
         await pilot.resize_terminal(NARROW_SIZE[0], NARROW_SIZE[1])
         await settle(pilot, 6)
-        assert _label_text(wb_btn).strip() in ("Sheet", "Back to Sheet"), _label_text(wb_btn)
+        assert _label_text(wb_btn).strip() == "Sheet", _label_text(wb_btn)
+        assert _plain(need(panel, "#patch_raw_pill_ascii")).strip() == "ASC"
+        assert _plain(need(panel, "#patch_raw_pill_utf")).strip() == "UTF"
+        assert _plain(need(panel, "#patch_raw_pill_stage")).strip() == "Stage"
+        assert _plain(need(panel, "#patch_raw_pill_back")).strip() == "Back"
         _assert_tabs_fit(panel, "resized 120x34->80x24")
         _assert_raw_pane_fit(panel, "resized 120x34->80x24")
 
-        # Expand back to 120x34
+        # Expand back to 120x34 -> strictly full labels (F-16)
         await pilot.resize_terminal(WIDE_SIZE[0], WIDE_SIZE[1])
         await settle(pilot, 6)
         assert _label_text(wb_btn).strip() == "Back to Sheet", _label_text(wb_btn)
+        assert _plain(need(panel, "#patch_raw_pill_ascii")).strip() == "ASCII"
+        assert _plain(need(panel, "#patch_raw_pill_utf")).strip() == "UTF-8"
+        assert _plain(need(panel, "#patch_raw_pill_stage")).strip() == "Stage Overwrite"
+        assert _plain(need(panel, "#patch_raw_pill_back")).strip() == "Back to Sheet"
         _assert_tabs_fit(panel, "resized 80x24->120x34")
         _assert_raw_pane_fit(panel, "resized 80x24->120x34")
 
@@ -681,6 +697,10 @@ def test_pux3_002_open_prefill_focus_and_all_three_exit_paths(
         await _wait_for(pilot, lambda: sw.current == "patch_sheet", "Alt+R closes Whole Bytes")
         await settle(pilot, 4)
         assert getattr(app.focused, "id", None) == "patch_sheet_body", app.focused
+        # F-11: While Whole Bytes is closed, Escape action must be disabled via check_action so Escape propagates
+        assert panel.check_action("close_raw_target_if_open", ()) is False, (
+            "close_raw_target_if_open must return False from check_action when Whole Bytes is closed (F-11)"
+        )
 
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
 
@@ -932,8 +952,8 @@ def test_pux3_004_pure_bool_tokens_bitstrings_and_ambiguous_refusal() -> None:
     assert r_16.ok and _res_written(r_16) == (0xA5, 0x0F)
     assert _res_merged(r_16) == (0x10, 0x11, 0xA5, 0x0F, 0x14, 0x15, 0x16, 0x17)
 
-    # Ambiguous 9-bit and 10-bit multi-byte bitstrings + overflow + invalid syntax REFUSED
-    for bad in ("0b101010101", "0b1010101010", "0b" + "1" * 72, "maybe", "2"):
+    # Ambiguous 9-bit, 10-bit, non-byte-aligned multi-token, overflow, and invalid syntax REFUSED (F-16)
+    for bad in ("0b101010101", "0b1010101010", "0b1 0b0101010", "0b" + "1" * 72, "maybe", "2"):
         r_bad = pack_typeover("A_CAL_BLK8", ADDR_BLK8, 8, base8, bad, kind="bool", offset_text="0")
         assert r_bad.ok is False and r_bad.error, f"must refuse bool input {bad!r}"
 
@@ -1321,6 +1341,10 @@ def test_pux3_008_pure_offset_syntax_overflow_noop_and_256b_cap() -> None:
     r_big = pack_typeover("BIG", ADDR_OVERSIZE, 257, (0x00,) * 257, "AA", kind="hex", offset_text="0")
     assert r_big.ok is False and r_big.error
 
+    # F-16: Hex token containing substring "cap" must report invalid hex, NOT overflow
+    r_cap = pack_typeover("A_CAL_STR", ADDR_STR, 8, base, "cap", kind="hex", offset_text="0")
+    assert r_cap.ok is False and r_cap.error and "exceeds" not in r_cap.error.lower(), r_cap.error
+
 
 def test_pux3_008_pilot_invalid_noop_and_oversize_symbol_refused_without_undo(
     tmp_path: Path, pux3_fixture: dict, monkeypatch
@@ -1368,6 +1392,10 @@ def test_pux3_008_pilot_invalid_noop_and_oversize_symbol_refused_without_undo(
             await pilot.press("enter")
             await settle(pilot, 3)
             assert verdict.region.height == 1, f"{tag}: verdict not single-line: {verdict.region}"
+            vtxt = _plain(verdict)
+            assert "✗" in vtxt and "✓" not in vtxt, f"{tag}: expected error verdict with ✗, got {vtxt!r}"
+            fg = _strip_fg_colours(app, verdict)
+            assert any(_is_red_hex(c) for c in fg), f"{tag}: error verdict must paint red, got {fg}"
             assert len(svc.document.entries) == 0, f"{tag}: invalid input staged an entry"
             assert svc.history_depths()["back"] == undo_before, f"{tag}: invalid input pushed Undo"
 
@@ -1693,6 +1721,23 @@ def test_pux3_010_pilot_no_image_disjoint_slices_overlap_refusal_and_json_reload
         assert _entries_snapshot(svc) == before, "partial overlap in no-image mode must refuse fail-closed"
         assert svc.history_depths()["back"] == undo_before
 
+        # 3b. F-13: Filling the remaining disjoint gaps (+2 "CD" and final gap +6 "ZW") MUST NOT self-collide!
+        for off_s, txt_s, want_addr, want_bytes, want_len in (
+            ("2", "CD", ADDR_STR + 2, (0x43, 0x44), 3),
+            ("6", "ZW", ADDR_STR + 6, (0x5A, 0x57), 4),
+        ):
+            off_inp.value = off_s
+            val_inp.focus()
+            val_inp.value = txt_s
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(
+                pilot, lambda n=want_len: len(svc.document.entries) == n, f"stage disjoint gap +{off_s}"
+            )
+            last_e = svc.document.entries[-1]
+            assert last_e.address == want_addr and tuple(last_e.encoded_bytes) == want_bytes
+            assert last_e.symbol is None
+
         # 4. Save JSON and reload with A2L context -> 0 errors (specifically 0 CHG-SYMBOL-VALUE!)
         saved_json = tmp_path / "no_image_slices.json"
         saved_json.write_bytes(serialize_change_document(svc.document))
@@ -1706,6 +1751,8 @@ def test_pux3_010_pilot_no_image_disjoint_slices_overlap_refusal_and_json_reload
             assert [(e.address, tuple(e.encoded_bytes), e.symbol) for e in doc.entries] == [
                 (ADDR_STR, (0x48, 0x49), None),
                 (ADDR_STR + 4, (0x58, 0x59), None),
+                (ADDR_STR + 2, (0x43, 0x44), None),
+                (ADDR_STR + 6, (0x5A, 0x57), None),
             ], label
 
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=None)
@@ -1832,6 +1879,38 @@ def test_pux3_011_ledger_enter_clears_active_symbol_context_and_reloads_detached
         )
         assert len(svc.document.entries) == 1
 
+        # F-15: With A2L loaded and zero-match filter (no selected row), Alt+R falls back cleanly to detached mode
+        await pilot.press("escape")
+        await settle(pilot, 4)
+        filt = need(panel, "#patch_param_filter", Input)
+        filt.value = "__NO_MATCH_ZZZ__"
+        await settle(pilot, 6)
+        assert not sheet.rows
+        await pilot.press("alt+r")
+        await settle(pilot, 4)
+        assert need(panel, "#patch_sheet_switcher").current == "patch_raw_target_pane"
+        assert getattr(pane, "_symbol_ctx", "SET") is None
+        assert win.border_title == "RAW TARGET PACKER"
+
+        # F-12: Unloading A2L while Symbol Type-Over holds typed ASCII "12" MUST clear stale addr & value inputs
+        await pilot.press("escape")
+        await settle(pilot, 4)
+        filt.value = ""
+        await _wait_for(pilot, lambda: len(sheet.rows) > 0, "filter cleared")
+        await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+        await _open_whole_bytes(pilot, panel)
+        need(pane, "#patch_raw_value_input", Input).value = "12"
+        await settle(pilot, 3)
+        app._apply_unload("a2l")
+        await settle(pilot, 5)
+        assert getattr(pane, "_symbol_ctx", "SET") is None
+        assert need(pane, "#patch_raw_addr_input", Input).value == "", (
+            f"F-12: A2L unload leaked stale symbol address: {need(pane, '#patch_raw_addr_input', Input).value!r}"
+        )
+        assert need(pane, "#patch_raw_value_input", Input).value == "", (
+            f"F-12: A2L unload leaked stale ASCII payload into raw hex: {need(pane, '#patch_raw_value_input', Input).value!r}"
+        )
+
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
 
 
@@ -1853,6 +1932,12 @@ def test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos() -> 
     cleaned = sanitize(HOSTILE_SYMBOL_RAW)
     _assert_sanitized_clean(cleaned, label="_sanitize_raw_token(HOSTILE_SYMBOL_RAW)")
     assert cleaned.strip() == "[red]PWN[/red]", cleaned
+
+    # F-16: Invisible format/control Unicode categories (U+00AD, U+2061, U+180E, U+FFF9) stripped & refused in UTF
+    for bad_ch in ("\u00ad", "\u2061", "\u206a", "\u180e", "\ufff9"):
+        assert bad_ch not in sanitize(f"A{bad_ch}B"), f"F-16: {bad_ch!r} leaked in _sanitize_raw_token"
+        r_inv = pack_typeover("A_CAL_STR", ADDR_STR, 8, tuple(b"ABCDEFGH"), f"A{bad_ch}B", kind="utf")
+        assert r_inv.ok is False and r_inv.error, f"F-16: UTF mode must refuse {bad_ch!r}"
     assert "pwn" not in cleaned.replace("PWN", ""), cleaned
 
     for tag, raw, expect in (

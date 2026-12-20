@@ -38,8 +38,8 @@ ANCHORS = [
     (
         "R-PUX3-003",
         "tui/patch_raw_packer.py",
-        '    if kind_str == "hex":\n        written, val_err = _pack_raw_bytes(value_text, max_bytes=remaining)\n        if val_err is not None and "cap" in val_err:\n            val_err = f"Hex payload exceeds remaining {remaining} B from offset +{offset}"',
-        '    if kind_str == "hex":\n        written, val_err = _pack_raw_bytes(value_text, max_bytes=remaining)\n        if written is not None:\n            written = written + (0,) * max(0, remaining - len(written))\n        if val_err is not None and "cap" in val_err:\n            val_err = f"Hex payload exceeds remaining {remaining} B from offset +{offset}"',
+        '    if kind_str == "hex":\n        written, val_err = _pack_raw_bytes(value_text, max_bytes=remaining)\n        if val_err is not None and val_err.startswith("Payload exceeds "):\n            val_err = f"Hex payload exceeds remaining {remaining} B from offset +{offset}"',
+        '    if kind_str == "hex":\n        written, val_err = _pack_raw_bytes(value_text, max_bytes=remaining)\n        if written is not None:\n            written = written + (0,) * max(0, remaining - len(written))\n        if val_err is not None and val_err.startswith("Payload exceeds "):\n            val_err = f"Hex payload exceeds remaining {remaining} B from offset +{offset}"',
     ),
     (
         "R-PUX3-004",
@@ -80,7 +80,7 @@ ANCHORS = [
     (
         "R-PUX3-010",
         "tui/patch_raw_packer.py",
-        "    if all(b is not None for b in merged_tuple):\n        partial_stage = False\n        stage_address = address\n        stage_bytes = tuple(int(b) for b in merged_tuple if b is not None)\n        symbol_for_stage: Optional[str] = raw_symbol\n    else:\n        partial_stage = True\n        stage_address = address + offset\n        stage_bytes = written\n        symbol_for_stage = None",
+        "    if all(b is not None for b in merged_tuple) and not (\n        has_missing_image and has_partial_existing\n    ):\n        partial_stage = False\n        stage_address = address\n        stage_bytes = tuple(int(b) for b in merged_tuple if b is not None)\n        symbol_for_stage: Optional[str] = raw_symbol\n    else:\n        partial_stage = True\n        stage_address = address + offset\n        stage_bytes = written\n        symbol_for_stage = None",
         "    partial_stage = False\n    stage_address = address\n    stage_bytes = tuple(0 if b is None else int(b) for b in merged_tuple)\n    symbol_for_stage: Optional[str] = raw_symbol",
     ),
     (
@@ -92,8 +92,8 @@ ANCHORS = [
     (
         "R-PUX3-012",
         "tui/patch_raw_packer.py",
-        '    text = _ECMA_STRING_RE.sub("", text)\n    text = _ECMA_OSC_RE.sub("", text)\n    text = _ECMA_CSI_RE.sub("", text)\n    text = _ECMA_ESC_RE.sub("", text)\n    text = _INVISIBLE_UNICODE_RE.sub("", text)\n    text = _LINE_SEP_RE.sub(" ", text)\n    clean = safe_text(text).plain\n    if len(clean) > limit:\n        return "…" if limit == 1 else clean[: limit - 1] + "…"\n    return clean',
-        "    return text",
+        '    text = _ECMA_STRING_RE.sub("", text)\n    text = _ECMA_OSC_RE.sub("", text)\n    text = _ECMA_CSI_RE.sub("", text)\n    text = _ECMA_ESC_RE.sub("", text)\n    text = _LINE_SEP_RE.sub(" ", text)\n    text = _INVISIBLE_UNICODE_RE.sub("", text)',
+        "    pass",
     ),
 ]
 

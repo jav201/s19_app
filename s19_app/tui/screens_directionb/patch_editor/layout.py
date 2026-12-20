@@ -262,6 +262,7 @@ class RawTargetPane(Container):
         self._byte_order: str = RAW_ENDIANS[0]
         self._mem_map: Optional[Mapping[int, int]] = None
         self._symbol_ctx: Optional[dict] = None
+        self._submit_attempted: bool = False
 
     @property
     def is_symbol_mode(self) -> bool:
@@ -443,6 +444,7 @@ class RawTargetPane(Container):
         }
         self._typeover_kind = default_kind
         self._byte_order = bo
+        self._submit_attempted = False
         if not self.is_mounted:
             return
         self._apply_mode_visibility()
@@ -487,6 +489,7 @@ class RawTargetPane(Container):
 
     def clear_payload_input(self) -> None:
         """Clear #patch_raw_value_input after a successful stage and repaint."""
+        self._submit_attempted = False
         if not self.is_mounted:
             return
         val_inp = self.query_one("#patch_raw_value_input", Input)
@@ -495,10 +498,24 @@ class RawTargetPane(Container):
         self._refresh_preview()
 
     def clear_symbol_context(self) -> None:
-        """Exit Symbol Type-Over mode and restore detached S19-only Raw Target mode (R-PUX3-011)."""
+        """Exit Symbol Type-Over mode and restore detached S19-only Raw Target mode (R-PUX3-011, F-12)."""
+        was_symbol = self._symbol_ctx is not None
         self._symbol_ctx = None
+        self._submit_attempted = False
         if not self.is_mounted:
             return
+        if was_symbol:
+            # F-12: clear symbol address, payload, and offset so detached RAW TARGET PACKER
+            # never silently reinterprets an unloaded symbol's ASCII input as raw hex bytes.
+            addr_inp = self.query_one("#patch_raw_addr_input", Input)
+            val_inp = self.query_one("#patch_raw_value_input", Input)
+            off_inp = self.query_one("#patch_raw_offset_input", Input)
+            with addr_inp.prevent(Input.Changed):
+                addr_inp.value = ""
+            with val_inp.prevent(Input.Changed):
+                val_inp.value = ""
+            with off_inp.prevent(Input.Changed):
+                off_inp.value = "0"
         self._apply_mode_visibility()
         self._refresh_preview()
 
@@ -507,6 +524,7 @@ class RawTargetPane(Container):
         if self._symbol_ctx is None or kind not in TYPEOVER_KINDS:
             return
         self._typeover_kind = kind
+        self._submit_attempted = False
         if self.is_mounted:
             self.query_one("#patch_raw_value_input", Input).placeholder = (
                 placeholder_for_typeover_kind(kind)
@@ -570,8 +588,9 @@ class RawTargetPane(Container):
         # Line 1: "Hex <h> · Int <i> · Bin <b>" -> fixed chrome = 18 cells
         avail1 = max(24, budget - 18)
         hex_cap = max(8, avail1 * 36 // 100)
-        int_cap = max(8, avail1 * 24 // 100)
         hex_s = _clip_to_cells(readout.hex_text, hex_cap)
+        spare_hex = max(0, hex_cap - cell_len(hex_s))
+        int_cap = max(8, avail1 * 24 // 100 + spare_hex)
         int_s = _clip_to_cells(readout.int_text, int_cap)
         bin_cap = max(8, avail1 - cell_len(hex_s) - cell_len(int_s))
         bin_s = _clip_to_cells(readout.bool_bin_text, bin_cap)
@@ -686,8 +705,12 @@ class RawTargetPane(Container):
                     else result.bytes_hex[:27] + "…"
                 )
                 verdict.append(preview_hex, style=VALUE)
-            elif not val_text and not (result.error or "").startswith(
-                ("Offset", "Invalid offset", "Overlaps")
+            elif (
+                not val_text
+                and not self._submit_attempted
+                and not (result.error or "").startswith(
+                    ("Offset", "Invalid offset", "Overlaps")
+                )
             ):
                 avail = max(1, result.span_length - result.offset)
                 verdict.append(
@@ -770,11 +793,13 @@ class RawTargetPane(Container):
         return raw_res
 
     def submit_current(self) -> bool:
-        """Validate and submit the active Whole-Bytes Type-Over or detached raw target (F-1, F-2)."""
+        """Validate and submit the active Whole-Bytes Type-Over or detached raw target (F-1, F-2, F-14)."""
+        self._submit_attempted = True
         result = self._refresh_preview()
         if self._symbol_ctx is not None:
             if not isinstance(result, TypeOverResult) or not result.ok:
                 return False
+            self._submit_attempted = False
             self.post_message(
                 self.SymbolTypeOverSubmitted(
                     symbol=self._symbol_ctx["symbol"],
@@ -787,6 +812,7 @@ class RawTargetPane(Container):
             )
             return True
         if isinstance(result, RawPackResult) and result.ok and result.address is not None:
+            self._submit_attempted = False
             self.post_message(
                 self.RawTargetSubmitted(
                     address=result.address,
@@ -805,6 +831,7 @@ class RawTargetPane(Container):
             "patch_raw_offset_input",
         ):
             event.stop()
+            self._submit_attempted = False
             self._refresh_preview()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
