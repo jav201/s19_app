@@ -22,6 +22,7 @@ without ever leaving a gap in the sequence.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, replace
 from typing import Dict, Mapping, NamedTuple, Optional, Sequence, Tuple
 
@@ -740,6 +741,104 @@ def section_body_text(window_key: str) -> str:
     )
 
 
+_ANSI_OSC_RE = re.compile(r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)")
+_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-9:;<=>?]*[ -/]*[@-~]")
+_FENCED_CODE_RE = re.compile(r"(?m)^[ \t]*```[^\n]*\n(.*?)\n[ \t]*```[ \t]*$", re.DOTALL)
+_INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
+
+
+def _scrub_help_text(raw: str, *, keep_tab: bool = True) -> str:
+    """Strip 7-bit/8-bit OSC and CSI sequences and C0/DEL/C1 controls (C-17)."""
+    cleaned = str(raw).replace("\r\n", "\n")
+    cleaned = _ANSI_OSC_RE.sub("", cleaned)
+    cleaned = _ANSI_CSI_RE.sub("", cleaned)
+    out = []
+    for ch in cleaned:
+        code = ord(ch)
+        if ch == "\n" or (keep_tab and ch == "\t"):
+            out.append(ch)
+        elif code < 32 or code == 127 or 0x80 <= code <= 0x9F:
+            continue
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _append_inline_badges(out: Text, chunk: str, badge_style: Style) -> None:
+    """Append ``chunk`` literally while rendering inline `` `token` `` spans with ``badge_style``."""
+    pos = 0
+    for match in _INLINE_CODE_RE.finditer(chunk):
+        if match.start() > pos:
+            out.append(chunk[pos : match.start()])
+        out.append(match.group(1), badge_style)
+        pos = match.end()
+    if pos < len(chunk):
+        out.append(chunk[pos:])
+
+
+def format_help_markdown_text(
+    raw: str,
+    *,
+    badge_style: Optional[Style] = None,
+    code_style: Optional[Style] = None,
+) -> Text:
+    """Format help copy into a Rich ``Text`` with styled inline key/code badges and C-17 safety.
+
+    Fenced code blocks are parsed first (stripping fence lines and leaving inner backticks
+    verbatim); outside fences, inline backtick-delimited spans render with ``badge_style``
+    and surrounding text appends literally (never via ``Text.from_markup``).
+    """
+    b_style = badge_style if badge_style is not None else Style(bold=True)
+    c_style = code_style if code_style is not None else Style()
+    cleaned = _scrub_help_text(raw, keep_tab=True)
+    out = Text()
+    pos = 0
+    for match in _FENCED_CODE_RE.finditer(cleaned):
+        if match.start() > pos:
+            _append_inline_badges(out, cleaned[pos : match.start()], b_style)
+        out.append(match.group(1), c_style)
+        pos = match.end()
+    if pos < len(cleaned):
+        _append_inline_badges(out, cleaned[pos:], b_style)
+    return out
+
+
+def format_window_help_body(
+    window_key: str,
+    *,
+    badge_style: Optional[Style] = None,
+    code_style: Optional[Style] = None,
+) -> Text:
+    """Return the styled ``Text`` body for ``window_key`` while keeping ``section_body_text`` verbatim."""
+    return format_help_markdown_text(
+        section_body_text(window_key),
+        badge_style=badge_style,
+        code_style=code_style,
+    )
+
+
+def format_window_keys_text(
+    raw: str,
+    *,
+    badge_style: Optional[Style] = None,
+) -> Text:
+    """Format ``key — label`` lines with styled key tokens while preserving plain text parity."""
+    b_style = badge_style if badge_style is not None else Style(bold=True)
+    cleaned = _scrub_help_text(raw, keep_tab=False)
+    out = Text()
+    lines = cleaned.split("\n")
+    for idx, line in enumerate(lines):
+        if idx:
+            out.append("\n")
+        if " — " in line:
+            key_part, desc_part = line.split(" — ", 1)
+            out.append(key_part, b_style)
+            out.append(" — " + desc_part)
+        else:
+            out.append(line)
+    return out
+
+
 def open_window_help(app, window_key: str) -> bool:
     """Push the per-window usage-help modal (LLR-140.1's one seam).
 
@@ -793,6 +892,7 @@ class WindowHelpScreen(ModalScreen[None]):
 
     BINDINGS = [
         Binding("escape", "close_window_help", "Close", show=False),
+        Binding("f1", "open_all_keys", "All keys", show=False),
         # batch-97 Inc-7 fix round (ux UX-F1): the body scrolls while Close
         # keeps the focus, so these keys work the moment the modal opens.
         Binding("up", "scroll_help('scroll_up')", "Scroll up", show=False),
@@ -812,16 +912,32 @@ class WindowHelpScreen(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         section = WINDOW_HELP_SECTIONS[self.section_key]
+        tv = getattr(self.app, "theme_variables", None) or {}
+        key_fg = tv.get("footer-key-foreground") or tv.get("accent") or None
+        key_bg = tv.get("bg-base") or None
+        code_fg = tv.get("accent-calm") or tv.get("accent") or None
+        badge_style = Style(color=key_fg, bgcolor=key_bg, bold=True)
+        code_style = Style(color=code_fg) if code_fg else Style()
         body = [
             Static(
-                section_body_text(self.section_key),
+                format_window_help_body(
+                    self.section_key,
+                    badge_style=badge_style,
+                    code_style=code_style,
+                ),
                 id="window_help_body",
                 markup=False,
             )
         ]
         keys_text = window_keys_text(self.app, self.section_key)
         if keys_text:
-            body.append(Static(keys_text, id="window_help_keys", markup=False))
+            body.append(
+                Static(
+                    format_window_keys_text(keys_text, badge_style=badge_style),
+                    id="window_help_keys",
+                    markup=False,
+                )
+            )
         yield Container(
             Label(str(section["title"]), classes="modal-title"),
             # batch-97 Inc-7: the steps and keys scroll inside the dialog, so a
@@ -830,9 +946,15 @@ class WindowHelpScreen(ModalScreen[None]):
             VerticalScroll(*body, id="window_help_scroll"),
             Container(
                 Button(
+                    "All keys  F1",
+                    id="window_help_all_keys",
+                    compact=True,
+                ),
+                Button(
                     "Close  esc",
                     id="window_help_close",
                     classes="modal-confirm",
+                    compact=True,
                 ),
                 id="window_help_buttons",
                 classes="modal-buttons",
@@ -848,12 +970,28 @@ class WindowHelpScreen(ModalScreen[None]):
         """Run one of the help body's own scroll actions (``action_<name>``)."""
         getattr(self.query_one("#window_help_scroll", VerticalScroll), f"action_{action}")()
 
+    def action_open_all_keys(self) -> None:
+        """Dismiss window help and toggle Textual's full live keymap HelpPanel (R-TB1.17)."""
+        app = self.app
+        self.dismiss(None)
+
+        def _toggle_help_panel() -> None:
+            if app.screen.query("HelpPanel"):
+                app.action_hide_help_panel()
+            else:
+                app.action_show_help_panel()
+
+        app.call_after_refresh(_toggle_help_panel)
+
     def action_close_window_help(self) -> None:
         logger.info("WindowHelpScreen dismissed by escape.")
         self.dismiss(None)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "window_help_close":
+        if event.button.id == "window_help_all_keys":
+            logger.info("WindowHelpScreen switched to full HelpPanel via All keys button.")
+            self.action_open_all_keys()
+        elif event.button.id == "window_help_close":
             logger.info("WindowHelpScreen dismissed by close.")
             self.dismiss(None)
 
@@ -916,6 +1054,9 @@ class WindowSection(Container):
         self._window_help_key = window_key
 
     def action_show_window_usage_help(self) -> None:
+        if self.app.screen.query("HelpPanel"):
+            self.app.action_hide_help_panel()
+            return
         open_window_help(self.app, self._window_help_key)
 
 

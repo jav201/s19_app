@@ -806,19 +806,16 @@ def test_r_u1_11_css_append_only_c7_c17_and_zero_new_attrs() -> None:
     """R-U1.11: styles.tcss appends strictly after Inc 1 (648d4f1d6) with 0 raw hexes;
     top_menu.py stays C-7 pure and scrubs 7-bit/8-bit CSI, OSC, C0/DEL/C1 in compact 80-col
     mode; navigation.py adds 0 new self.* attributes."""
-    # 1) CSS append-only vs Inc 1 commit 648d4f1d6 + 0 raw hex literals in Inc 2 block
+    # 1) Option A supersession (B1 Inc 1 R-TB1.6): semantic rendered-color parity + 0 raw hexes
+    # across styles.tcss replaces the legacy byte-prefix lock.
+    from tests.test_tui_b1_shell_tokens import (
+        find_raw_hex_literals_in_css,
+        test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks,
+    )
+
     styles_text = (REPO_ROOT / "s19_app" / "tui" / "styles.tcss").read_text(encoding="utf-8")
-    inc1_prefix = subprocess.run(
-        ["git", "show", "648d4f1d6:s19_app/tui/styles.tcss"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.replace("\r\n", "\n").rstrip()
-    cur_norm = styles_text.replace("\r\n", "\n")
-    assert cur_norm.startswith(inc1_prefix), "styles.tcss must append strictly after Inc 1 prefix"
-    appended = cur_norm[len(inc1_prefix):]
-    assert not re.search(r"#[0-9a-fA-F]{6}\b", appended), f"new raw hex in Inc 2 CSS: {appended}"
+    assert find_raw_hex_literals_in_css(styles_text) == [], "raw hex in styles.tcss"
+    test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks()
 
     # 2) top_menu.py C-7 purity (no engine/service imports, no raw hex literals)
     tm_src = (REPO_ROOT / "s19_app" / "tui" / "top_menu.py").read_text(encoding="utf-8")

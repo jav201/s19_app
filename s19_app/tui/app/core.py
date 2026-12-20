@@ -15,10 +15,12 @@ from textual.screen import Screen
 from textual.containers import Container, Horizontal
 from textual.timer import Timer
 from textual.reactive import reactive
+from textual.theme import Theme
 from textual.widget import Widget
 from textual.widgets import Button, Header, HelpPanel, Input, ListView, ProgressBar
 from ..changes.model import ChangeDocument
 from ..command_bar import CommandBar
+from ..insight_style import CALM_DARK_THEME_NAME
 from ..models import LoadedFile, ProjectVariantSet
 from ..rail import Rail, RailEntry, RAIL_ENTRIES
 from ..top_menu import TopDropdown, TopMenuBar
@@ -142,6 +144,62 @@ RAIL_ENTRIES_B94: tuple[RailEntry, ...] = (
     + (RailEntry("flow_execution", "▶", ">", "Flow Execution"),)
     + RAIL_ENTRIES[8:]
 )
+
+
+#: Canonical Calm Dark Textual ``Theme`` (TUI Design 0.8.0 Batch 1 Inc 1,
+#: R-TB1.1 / R-TB1.5). Literal hex arguments and literal ``variables`` mapping
+#: satisfy ``tui_lint`` ``TUI-COL-05`` while matching ``insight_style.calm_dark_tokens()``
+#: 1:1 plus Textual 8.2.8 native cursor, placeholder, unfocused-border, and KeyBar
+#: key-cap (``footer-key-foreground`` ``#7dd3fc``, distinct from ``$accent-calm``
+#: window descriptions) variables.
+def build_calm_dark_theme() -> Theme:
+    """Build the canonical Calm Dark Textual Theme with literal hex tokens."""
+    return Theme(
+        name="calm-dark",
+        dark=True,
+        primary="#91abec",
+        secondary="#7dd3fc",
+        accent="#91abec",
+        foreground="#e9e9e9",
+        background="#0a0e1b",
+        surface="#0f1525",
+        panel="#131a2c",
+        warning="#e8ad3d",
+        error="#fd8383",
+        success="#54efae",
+        variables={
+            "accent-calm": "#91abec",
+            "bg-base": "#0a0e1b",
+            "bg-panel": "#0f1525",
+            "fg-base": "#e9e9e9",
+            "rule": "#1b233a",
+            "odd-row": "#131a2c",
+            "crc-family": "#e66332",
+            "waiting-human": "#e8ad3d",
+            "text-muted": "#969aad",
+            "ok": "#54efae",
+            "info": "#7dd3fc",
+            "warn": "#f6ff8f",
+            "err": "#fd8383",
+            "purple": "#b565f3",
+            "mac-warn": "#d9a35b",
+            "band-low": "#5fb98a",
+            "band-high": "#e06c75",
+            "btn-surface": "#1a2340",
+            "block-cursor-background": "#1b233a",
+            "block-cursor-foreground": "#e9e9e9",
+            "block-cursor-text-style": "bold",
+            "block-cursor-blurred-background": "#1b233a",
+            "block-cursor-blurred-foreground": "#e9e9e9",
+            "block-cursor-blurred-text-style": "none",
+            "text-disabled": "#969aad",
+            "border-blurred": "#1b233a",
+            "footer-key-foreground": "#7dd3fc",
+        },
+    )
+
+
+CALM_DARK_THEME: Theme = build_calm_dark_theme()
 
 
 class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, PatchMixin, ChecksDiffMixin, SavePlanMixin, ProjectLoadMixin, FileLoadMixin, LoadedStateMixin, WorkspaceViewMixin, ProjectsMixin, NavigationMixin, A2lViewMixin, MacViewMixin, IssuesChecksMixin, HexViewMixin, ShellMixin, App):
@@ -298,8 +356,25 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
     validation_issue_filter_mode: str = "all"
     validation_issues_page_size: int = 200
 
+    def _init_app_theme(self, theme_name: str = CALM_DARK_THEME_NAME) -> str:
+        """Register ``CALM_DARK_THEME`` and activate ``theme_name`` before CSS parse."""
+        self.register_theme(CALM_DARK_THEME)
+        if (
+            not isinstance(theme_name, str)
+            or not theme_name
+            or theme_name.strip() != theme_name
+            or theme_name not in self.available_themes
+        ):
+            safe = ascii(theme_name)
+            if len(safe) > 64:
+                safe = safe[:61] + "..."
+            raise ValueError(f"Unknown or invalid theme: {safe}")
+        self.theme = theme_name
+        return self.theme
+
     def __init__(self, base_dir: Optional[Path] = None, load_path: Optional[Path] = None):
         super().__init__()
+        self._init_app_theme()
         self.base_dir = base_dir or Path.cwd()
         self.logger = setup_logging(self.base_dir)
         self.workarea = ensure_workarea(self.base_dir)

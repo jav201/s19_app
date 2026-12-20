@@ -39,7 +39,7 @@ GLOBAL_TEXTS = (
 #: The `.db-screen-title` pair and the accent (styles.tcss token block).
 TAG_FG, TAG_BG, ACCENT = "#0a0e1b", "#91abec", "#91abec"
 #: Colours that must never paint in the key bar (waiting, CRC, Textual's warning).
-RESERVED = {"#e8ad3d", "#c9562b", "#f6ff8f"}
+RESERVED = {"#e8ad3d", "#e66332", "#f6ff8f"}
 #: The `main` container height at 118x54 (P-68) and at 220x60 (Inc-8's RED run
 #: on 9793fcd, `evidence/inc-8/red.txt`).
 MAIN_CONTAINER_ROWS = {(118, 54): 42, (220, 60): 48}
@@ -257,7 +257,7 @@ def test_tc_b97_66_help_keys_block_is_generated_from_the_table(tmp_path: Path) -
 
     readings = asyncio.run(_drive())
     for key, (body, block, tokens) in readings.items():
-        assert body == wh.section_body_text(key), f"{key}: the steps body changed"
+        assert body == wh.format_window_help_body(key).plain, f"{key}: the steps body changed"
         expected = {f"{t.key_display} — {t.label}" for t in tokens}
         if not expected:
             assert block is None, f"{key}: a keys block with no entries"

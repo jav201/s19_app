@@ -112,23 +112,48 @@ class LoadedArtifactsPanel(Container):
 
     def __init__(self) -> None:
         super().__init__(id="loaded_panel")
+        self._rendered_key: Optional[tuple] = None
+
+    def _snapshot_key(
+        self, loaded: Optional["LoadedFile"], project: str
+    ) -> tuple:
+        """Compute an equality key for the exact rendered slot rows (idempotent startup)."""
+        slot_tuples = tuple(
+            (
+                artifact,
+                self._slot_kind(loaded, artifact, kind),
+                *self._slot_state(loaded, artifact),
+            )
+            for artifact, kind in self._SLOTS
+        )
+        return (project, slot_tuples, loaded is not None)
 
     def compose(self) -> ComposeResult:
-        """Yield the panel title and the re-mount target container.
+        """Yield the panel title and the synchronously populated slots container.
 
         Returns:
-            ComposeResult: the ``Loaded`` title label and the empty
-            ``#loaded_slots`` container that ``render_slots`` fills.
+            ComposeResult: the ``Loaded`` title label and ``#loaded_slots``
+            holding the 5 initial all-absent direct ``Horizontal`` rows so
+            every startup widget has positive area at ``t=0`` (R-TB1.13).
 
         Dependencies:
             Used by:
                 - Textual mount pipeline
         """
+        rows: List[Widget] = [self._build_project_row(self._PROJECT_ABSENT)]
+        for artifact, kind in self._SLOTS:
+            rows.append(self._build_slot_row(artifact, kind, False, "", ""))
+        rows.append(self._build_unload_all_row(False))
+        self._rendered_key = (
+            self._PROJECT_ABSENT,
+            tuple((artifact, kind, False, "", "") for artifact, kind in self._SLOTS),
+            False,
+        )
         yield Label("Loaded", id="loaded_title", markup=False)
-        yield Container(id="loaded_slots")
+        yield Container(*rows, id="loaded_slots")
 
     def on_mount(self) -> None:
-        """Render the initial all-absent slots once the tree is mounted.
+        """Skip redundant async re-mount on empty startup; refresh only if A2L is pre-attached.
 
         Returns:
             None
@@ -137,7 +162,21 @@ class LoadedArtifactsPanel(Container):
             Used by:
                 - Textual mount pipeline
         """
-        self.render_slots(None)
+        if getattr(self.app, "current_a2l_path", None) is not None:
+            self.render_slots(None)
+
+    def _slot_kind(
+        self, loaded: Optional["LoadedFile"], artifact: str, default_kind: str
+    ) -> str:
+        """Return the displayed kind token (`HEX` for Intel HEX primary images, else `default_kind`)."""
+        if (
+            artifact == "primary"
+            and loaded is not None
+            and getattr(loaded, "file_type", None) == "hex"
+            and bool(getattr(loaded, "ranges", None))
+        ):
+            return "HEX"
+        return default_kind
 
     def render_slots(
         self, loaded: Optional["LoadedFile"], project: str = _PROJECT_ABSENT
@@ -187,6 +226,10 @@ class LoadedArtifactsPanel(Container):
         except Exception:
             # Tree not mounted yet (headless render before compose).
             return
+        key = self._snapshot_key(loaded, project)
+        if key == self._rendered_key and len(slots.children) == 5:
+            return
+        self._rendered_key = key
         slots.remove_children()
         rows: List[Widget] = []
         # LLR-120.2 -- the project row. FIRST, above the artifact slots: the
@@ -202,7 +245,8 @@ class LoadedArtifactsPanel(Container):
         rows.append(self._build_project_row(project))
         for artifact, kind in self._SLOTS:
             present, name, summary = self._slot_state(loaded, artifact)
-            rows.append(self._build_slot_row(artifact, kind, present, name, summary))
+            display_kind = self._slot_kind(loaded, artifact, kind)
+            rows.append(self._build_slot_row(artifact, display_kind, present, name, summary))
         rows.append(self._build_unload_all_row(loaded is not None))
         slots.mount(*rows)
 

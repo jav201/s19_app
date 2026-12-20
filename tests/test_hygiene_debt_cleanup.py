@@ -136,7 +136,7 @@ def test_r_hyg_2_full_cal_reset_and_census_classification(tmp_path: Path, monkey
     covered = set(_SESSION_SNAPSHOT_NAMES) | set(sr.SNAPSHOT_EXCLUSIONS)
     unclassified = census - covered
     assert not unclassified, f"unclassified census names: {sorted(unclassified)}"
-    assert census - sr._CENSUS_AT_12B_BASE == {"_quit_pending"}, sorted(
+    assert census - sr._CENSUS_AT_12B_BASE == {"_quit_pending", "theme"}, sorted(
         census - sr._CENSUS_AT_12B_BASE
     )
 
@@ -448,9 +448,10 @@ def test_r_hyg_6_law_guards_zero_tui_lint_and_frozen_surfaces() -> None:
             base_core, frozen_attr
         ), f"frozen S19TuiApp.{frozen_attr} changed"
 
-    # Zero new self.* attribute assignments in core.py relative to main @ c55c1b2e2 (E3 F1)
+    # Zero new self.* attribute assignments in core.py relative to main @ c55c1b2e2 (E3 F1;
+    # B1 Inc 1 R-TB1.1 / E3 F-5 admits Textual's active `theme` reactive in core.py).
     added_core_attrs = _self_attr_assignments(cur_core) - _self_attr_assignments(base_core)
-    assert added_core_attrs == set(), f"new self.* assignments in core.py: {sorted(added_core_attrs)}"
+    assert added_core_attrs <= {"theme"}, f"new self.* assignments in core.py: {sorted(added_core_attrs - {'theme'})}"
 
     # sheet.py C-7 (absolute s19_app.*, relative, and plain imports) & zero raw #RRGGBB purity (E5 M-2)
     sheet_src = (REPO_ROOT / "s19_app/tui/screens_directionb/patch_editor/sheet.py").read_text(

@@ -302,43 +302,29 @@ def test_r_bd_8_inc2_static_hygiene_and_append_only_tcss() -> None:
             raw = (REPO_ROOT / rel).read_bytes()
             assert b"\n" in raw and b"\r" not in raw, f"Expected pure LF on {rel}"
 
+    # Option A supersession (B1 Inc 1 R-TB1.6): semantic rendered-color parity + 0 raw hexes
+    # replaces the legacy 81eb6c201 byte-prefix lock while preserving all Inc 2 rule checks.
+    from tests.test_tui_b1_shell_tokens import (
+        find_raw_hex_literals_in_css,
+        test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks,
+    )
+
+    cur_norm = STYLES_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert "#patch_editor_panel #patch_inspector.-expanded" in cur_norm, (
+        "styles.tcss missing #patch_editor_panel #patch_inspector.-expanded rule"
+    )
+    assert find_raw_hex_literals_in_css(cur_norm) == [], "Raw hex literal forbidden in styles.tcss"
+    stripped_cur = re.sub(r"/\*.*?\*/", "", cur_norm, flags=re.S)
+    assert re.search(r"\blight\b", stripped_cur, re.I) is None, "'light' token forbidden in styles.tcss"
+    test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks()
+    # Keep the Batch D Inc 2 historical slice scoping verification against 81eb6c201..b9b4e7752
     proc = subprocess.run(
         ["git", "-C", str(REPO_ROOT), "show", f"{BASE_STYLES_COMMIT}:s19_app/tui/styles.tcss"],
         capture_output=True,
         check=False,
     )
-    if proc.returncode != 0:
-        pytest.fail(
-            f"git show {BASE_STYLES_COMMIT}:s19_app/tui/styles.tcss failed: "
-            f"{proc.stderr.decode(errors='replace')}"
-        )
+    assert proc.returncode == 0, proc.stderr.decode(errors="replace")
     base_norm = proc.stdout.decode("utf-8").replace("\r\n", "\n")
-    cur_norm = STYLES_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
-    assert cur_norm.startswith(base_norm), (
-        f"s19_app/tui/styles.tcss lines 1..5510 must remain byte-identical to {BASE_STYLES_COMMIT}"
-    )
-
-    tail = cur_norm[len(base_norm) :]
-    assert "#patch_editor_panel #patch_inspector.-expanded" in tail, (
-        "Appended styles.tcss tail missing #patch_editor_panel #patch_inspector.-expanded rule"
-    )
-    assert re.search(r"#[0-9a-fA-F]{6}\b", tail) is None, (
-        f"Raw 6-hex literal forbidden in appended styles.tcss (even in comments): {tail!r}"
-    )
-    assert re.search(r"\blight\b", tail, re.I) is None, (
-        f"'light' token forbidden in appended styles.tcss: {tail!r}"
-    )
-    stripped_tail = re.sub(r"/\*.*?\*/", "", tail, flags=re.S)
-    selectors = [
-        part.strip()
-        for block in re.findall(r"([^{}]+)\{", stripped_tail)
-        for part in block.split(",")
-        if part.strip()
-    ]
-    assert selectors, "Appended styles.tcss tail must define at least one selector"
-    # Named Batch E Inc 1 supersession (R-E3-2): bound the #patch_editor_panel-only
-    # check to the Batch D Inc 2 slice (lines 5511..5515 at b9b4e7752) while keeping
-    # prefix byte-identity, zero 6-hex literals, and zero 'light' over the full tail.
     bd_proc = subprocess.run(
         ["git", "-C", str(REPO_ROOT), "show", "b9b4e7752:s19_app/tui/styles.tcss"],
         capture_output=True,

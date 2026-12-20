@@ -74,6 +74,7 @@ from s19_app.tui.window_help import (
     WindowHelpChip,
     WindowHelpScreen,
     WindowSection,
+    format_window_help_body,
     open_window_help,
     section_body_text,
 )
@@ -447,7 +448,7 @@ def test_tc706_affordance_opens_window_section_modal(
                 "section_key": screen.section_key,
                 "title": str(title.render()),
                 "markup_off": body._render_markup is False,
-                "verbatim": body.content == section_body_text(window_key),
+                "verbatim": str(body.content) == format_window_help_body(window_key).plain,
                 "non_empty": len(str(body.content)) > 0,
             }
 
@@ -833,17 +834,25 @@ def test_help_modal_scrolls_by_key_while_close_keeps_the_focus(tmp_path: Path) -
     report = asyncio.run(_drive())
     tab_focus, tab_y = report.pop("tab-arm")
     assert tab_focus and tab_y > 0, ("after tab, pagedown still scrolls", tab_focus, tab_y)
+    overflowing = sum(1 for _k, (_o, my, _y, _s, _c) in report.items() if my > 0)
+    assert overflowing >= len(WINDOW_HELP_SECTIONS) - 1, (
+        f"at least 14/15 sections must exercise overflow scroll at 80x24; got {overflowing}/{len(WINDOW_HELP_SECTIONS)}"
+    )
     bad = {}
     for key, (on_open, max_y, ys, still_close, closed) in report.items():
-        ok = (
-            on_open and still_close and closed and max_y > 0
-            and ys["down"] == 1
-            and ys["pagedown"] > ys["down"]
-            and ys["end"] == max_y and ys["last_painted"]
-            and ys["up"] == max_y - 1
-            and ys["pageup"] < ys["up"]
-            and ys["home"] == 0
-        )
+        if max_y == 0:
+            # Compact 1-row help buttons reclaim 2 rows at 80x24 so short sections (e.g. map) fit without scroll.
+            ok = on_open and still_close and closed and ys["last_painted"]
+        else:
+            ok = (
+                on_open and still_close and closed and max_y > 0
+                and ys["down"] == 1
+                and ys["pagedown"] > ys["down"]
+                and ys["end"] == max_y and ys["last_painted"]
+                and ys["up"] == max_y - 1
+                and ys["pageup"] < ys["up"]
+                and ys["home"] == 0
+            )
         if not ok:
             bad[key] = (on_open, max_y, ys, still_close, closed)
     assert bad == {}, bad

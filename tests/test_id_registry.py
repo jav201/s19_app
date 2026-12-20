@@ -329,7 +329,9 @@ from tools.id_registry import (
 # 443 -> 444, measured with scanned_test_files().
 # batch-2026-12-17-validation-hardening inc-4: +1 (tests/test_vh_inc4_validation_policy.py);
 # 444 -> 445, measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 445
+# batch-2026-12-16-tui-b1-shell-tokens: +1 (tests/test_tui_b1_shell_tokens.py);
+# 445 -> 446 after merging origin/main, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 446
 
 """Test modules scanned, including this one.
 

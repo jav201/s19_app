@@ -554,18 +554,16 @@ def test_r_u2_6_css_append_only_c7_zero_hex_and_tui_lint() -> None:
     assert set(WINDOW_KEYS) == set(S19TuiApp.SCREEN_CONTAINER_IDS) | {"split_join"}
     assert len(S19TuiApp.SCREEN_CONTAINER_IDS) == 12
 
-    # styles.tcss append-only + zero raw hex in appended tail
-    base_css = subprocess.check_output(
-        ["git", "show", "a2188388c:s19_app/tui/styles.tcss"],
-        cwd=str(REPO_ROOT),
-        text=True,
+    # Option A supersession (B1 Inc 1 R-TB1.6): semantic rendered-color parity + 0 raw hexes
+    # across styles.tcss replaces the legacy byte-prefix lock.
+    from tests.test_tui_b1_shell_tokens import (
+        find_raw_hex_literals_in_css,
+        test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks,
     )
+
     cur_css = (REPO_ROOT / "s19_app/tui/styles.tcss").read_text(encoding="utf-8")
-    assert cur_css.startswith(base_css), "styles.tcss modified prior to line 5379 (must be append-only)"
-    tail_css = cur_css[len(base_css) :]
-    assert tail_css.strip(), "expected appended Inc 1 CSS block"
-    tail_hex = re.findall(r"#[0-9a-fA-F]{6}\b", tail_css)
-    assert tail_hex == [], f"raw hex literals in appended styles.tcss tail: {tail_hex}"
+    assert find_raw_hex_literals_in_css(cur_css) == [], "raw hex literals in styles.tcss"
+    test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks()
 
     # Zero new self.* attribute assignments in compose_screens.py relative to a2188388c
     base_cs = subprocess.check_output(

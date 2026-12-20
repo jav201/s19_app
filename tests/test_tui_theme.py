@@ -76,22 +76,28 @@ def _strip_comments(text: str) -> str:
 
 
 def test_tc_012_exactly_one_accent_hue_variable() -> None:
-    """TC-012: the stylesheet declares exactly one accent hue variable.
+    """TC-012: the Calm Dark theme declares exactly one custom accent hue variable.
 
-    The Calm Dark color budget (C-6) is one accent hue. The accent is declared
-    as the custom variable ``$accent-calm``; no second accent variable may be
-    declared.
+    The Calm Dark color budget (C-6) is one accent hue (``$accent-calm``).
+    Since TUI Design 0.8.0 B1 Inc 1 (R-TB1.1), custom theme variables live in
+    ``CALM_DARK_THEME.variables`` / ``insight_style.calm_dark_tokens()`` (zero
+    shadowing top-level ``$var:`` declarations in ``styles.tcss``).
     """
+    from s19_app.tui.app.core import CALM_DARK_THEME
 
     code = _strip_comments(_stylesheet_text())
+    shadow_decls = re.findall(r"(?m)^\s*\$([\w-]+)\s*:", code)
+    assert shadow_decls == [], (
+        f"TC-012 / R-TB1.1: styles.tcss must not shadow theme variables with top-level declarations: {shadow_decls}"
+    )
 
-    # A variable *declaration* is `$name: value;` at the start of a statement.
-    declarations = re.findall(r"(?m)^\s*\$([\w-]+)\s*:", code)
-    accent_decls = [name for name in declarations if "accent" in name.lower()]
+    tokens = insight_style.calm_dark_tokens()
+    accent_decls = [name for name in tokens if "accent" in name.lower()]
+    theme_accents = [name for name in CALM_DARK_THEME.variables if "accent" in name.lower()]
 
-    assert accent_decls == ["accent-calm"], (
+    assert accent_decls == ["accent-calm"] and theme_accents == ["accent-calm"], (
         f"TC-012: expected exactly one accent hue variable ($accent-calm), "
-        f"found accent declarations: {accent_decls}"
+        f"found tokens={accent_decls} theme={theme_accents}"
     )
 
 

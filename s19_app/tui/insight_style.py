@@ -129,19 +129,56 @@ MAGENTA = "#f586da"
 #: flow screens paint this ONLY on elements that wait for a human (an
 #: external step's card, its pending lines, its Confirm). Every other accent
 #: on those panels lies >= 20° from this hue (P-40). Mirrored in
-#: ``styles.tcss`` as ``$waiting-human``.
+#: ``CALM_DARK_THEME.variables`` as ``$waiting-human``.
 WAITING_HUMAN = "#e8ad3d"
-#: CRC family role (batch-97 LLR-146.6): the CRC block card. 23.0° from
-#: WAITING_HUMAN, so a CRC card never reads as a waiting one (the prototype's
-#: amber sat 19.5° away and was rejected). Mirrored in ``styles.tcss``
+#: CRC family role (batch-97 LLR-146.6, AA-lifted in TUI Design 0.8.0 B1 Inc 1
+#: R-TB1.3): the CRC block card. Keeps the 16.3 deg hue (23.0 deg from
+#: WAITING_HUMAN) while lifting contrast to >= 4.5:1 across all three Calm Dark
+#: surface depths (5.68 / 5.37 / 5.11). Mirrored in ``CALM_DARK_THEME.variables``
 #: as ``$crc-family``.
-CRC_FAMILY = "#c9562b"
+CRC_FAMILY = "#e66332"
+
+#: MAC out-of-range / medium entropy band amber accent.
+MAC_WARN = "#d9a35b"
+#: Low entropy band muted green accent.
+BAND_LOW = "#5fb98a"
+#: High entropy band / only-A coral-red accent.
+BAND_HIGH = "#e06c75"
+#: Elevated button surface fill (e.g. ``#sje_export``).
+BTN_SURFACE = "#1a2340"
+
+#: Canonical Textual Theme name registered by ``S19TuiApp``.
+CALM_DARK_THEME_NAME = "calm-dark"
 
 #: Navy "depth stack" — four steps from app background to panel border.
 DEPTH_BG = "#0a0e1b"
 DEPTH_PANEL = "#0f1525"
 DEPTH_ODD_ROW = "#131a2c"
 DEPTH_BORDER = "#1b233a"
+
+
+def calm_dark_tokens() -> dict[str, str]:
+    """Return a fresh dict of the 18 canonical Calm Dark theme variables."""
+    return {
+        "accent-calm": HILITE,
+        "bg-base": DEPTH_BG,
+        "bg-panel": DEPTH_PANEL,
+        "fg-base": VALUE,
+        "rule": DEPTH_BORDER,
+        "odd-row": DEPTH_ODD_ROW,
+        "crc-family": CRC_FAMILY,
+        "waiting-human": WAITING_HUMAN,
+        "text-muted": DGRAY,
+        "ok": GREEN,
+        "info": CYAN,
+        "warn": YELLOW,
+        "err": RED,
+        "purple": PURPLE,
+        "mac-warn": MAC_WARN,
+        "band-low": BAND_LOW,
+        "band-high": BAND_HIGH,
+        "btn-surface": BTN_SURFACE,
+    }
 
 #: Binary (1024-based) size units for :func:`human_bytes`, ascending.
 _SIZE_UNITS = ("KiB", "MiB", "GiB", "TiB", "PiB")

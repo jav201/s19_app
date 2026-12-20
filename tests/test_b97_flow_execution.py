@@ -2048,167 +2048,42 @@ def test_tc_b97_flow_execution_css_section_is_scoped() -> None:
     assert selectors, "the section holds rules"
     unscoped = [s for s in selectors if not s.startswith(("#fx_panel", "#screen_flow_execution"))]
     assert unscoped == [], unscoped
-    try:
-        old = subprocess.run(
-            ["git", "show", "b514b07:s19_app/tui/styles.tcss"], cwd=REPO_ROOT, capture_output=True, check=True,
-        ).stdout.decode("utf-8").replace("\r\n", "\n")
-    except (subprocess.CalledProcessError, FileNotFoundError) as exc:
-        pytest.skip(f"git or commit b514b07 unavailable — byte-equality arm cannot run: {exc}")
-
-    def block(text: str, head: str) -> str:
-        start = text.index(head)
-        return text[start:text.index("}", start) + 1]
-
-    # batch-97 Inc-8 gate fold (named supersession, operator decision at the
-    # Inc-8 gate 2026-10-23, LED-…97.37): the one shipped rule Inc-8 edits is
-    # `.map-region-scroll`'s floor (2 -> 1) and its comment; every other byte
-    # of the b514b07 sheet is still a prefix.
-    map_old = re.search(r" \* remaining height; the scrollbar renders.*?min-height: 2;\n\}", old, re.S)
-    map_new = re.search(r" \* remaining height; the scrollbar renders.*?min-height: 1;\n\}", sheet, re.S)
-    assert map_old and map_new, "the .map-region-scroll block is located in both sheets"
-    old = old.replace(map_old.group(0), map_new.group(0))
-
-    # batch-100 named supersessions (fix round 2, R-2): three later
-    # increments edit the b514b07 sheet mid-file. Each edit is applied to
-    # `old` and located exactly once, so every other b514b07 byte stays
-    # guarded. The product CSS is untouched.
-    def supersede(text: str, before: str, after: str, why: str) -> str:
-        assert text.count(before) == 1, why
-        return text.replace(before, after)
-
-    def inserted(head: str, last_rule: str, why: str) -> str:
-        found = re.findall(re.escape(head) + r".*?" + re.escape(last_rule) + r" \{[^}]*\}\n\n", sheet, re.S)
-        assert len(found) == 1, why
-        return found[0]
-
-    # 741cc07 (batch-100 Inc 9b, HLR-173, ruling Q9 — the unified Load
-    # dialog retires the Load-project screen): `#load_dialog` leaves the
-    # shared `.modal-dialog` rule, `#project_list` leaves the list rule, and
-    # two Load-dialog blocks are inserted.
-    old = supersede(old, ".modal-dialog,\n#load_dialog {", ".modal-dialog {", "741cc07 .modal-dialog")
-    old = supersede(old, "#project_list, #variant_list {", "#variant_list {", "741cc07 #variant_list")
-    box = inserted("/* Load dialog (batch-100 increment 9b, HLR-173)", "#load_box", "741cc07 #load_box block")
-    old = supersede(old, "\n.modal-title {", "\n" + box + ".modal-title {", "741cc07 #load_box anchor")
-    panes = inserted("/* --- Load dialog panes / list / preview (batch-100 increment 9b)", "#load_reason", "741cc07 panes block")
-    old = supersede(old, "/* --- Save-project per-variant", panes + "/* --- Save-project per-variant", "741cc07 panes anchor")
-    # 53d08d5 (batch-100 Inc 11, HLR-175): the Save project dialog block is
-    # inserted before the report viewer section.
-    save = inserted("/* --- Save project dialog (batch-100 increment 11, HLR-175)", "#save_summary Static", "53d08d5 save block")
-    old = supersede(old, "/* --- Report viewer modal", save + "/* --- Report viewer modal", "53d08d5 save anchor")
-    # d7b427d (batch-100 Inc 12a, LLR-176.1, ruling Q9 — at most one busy
-    # rule): the `#status_text.-busy` tint is inserted in the status bar.
-    busy = inserted("/* Inc 12a (S-g, ruling Q9)", "#workspace_status_bar #status_text.-busy", "d7b427d busy block")
-    old = supersede(old, "/* Right-aligned so the context reads", busy + "/* Right-aligned so the context reads", "d7b427d busy anchor")
-    # 7a3e536 (batch-102 Inc 4, US-102-04 — the bulk A2L include modal): the
-    # `#bulk_param_*` rules are inserted at the end of the Calm Dark modal
-    # block, between the changeset JSON editor and the Legend modal section.
-    # The E5 tc033 correction re-themed the two dim colours inside this
-    # inserted block to $fg-base; those bytes are not b514b07 bytes.
-    bulk = inserted("/* --- Bulk-add popup (batch-102 Inc 4", "#bulk_param_summary", "7a3e536 bulk block")
-    old = supersede(old, "/* --- Legend modal (batch-18, LLR-023.1)", bulk + "/* --- Legend modal (batch-18, LLR-023.1)", "7a3e536 bulk anchor")
-    # dc55e56 (batch-102 Inc 3, the shared A2L picker in the Check Editor):
-    # the picker's status line joins the check editor's nowrap/ellipsis
-    # selector list.
-    old = supersede(
-        old,
-        "#check_apply_hint,\n#check_editor_panel .ce-hint {",
-        "#check_apply_hint,\n#check_param_status,\n#check_editor_panel .ce-hint {",
-        "dc55e56 #check_param_status nowrap",
+    # Option A supersession (B1 Inc 1 R-TB1.6, E5 F-3): replace byte-exact b514b07 prefix
+    # lock with semantic rendered-color parity, zero raw-hex check, exact layout preservation
+    # on shared hex-free rules (`.flow-name-strip`, `.patch-docked-row`, `.modal-hint`), and
+    # presence of the Flow Builder section.
+    from tests.test_tui_b1_shell_tokens import (
+        find_raw_hex_literals_in_css,
+        test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks,
     )
-    # dc55e56 (batch-102 Inc 3, cont.): the picker's count line and the
-    # pagination page read-out are inserted between #check_full_name_line
-    # and the controls row.
-    picker = inserted("/* The picker's separate count line", "#check_param_page_label", "dc55e56 picker blocks")
-    old = supersede(old, "#check_param_controls,\n#check_mem_controls,", picker + "#check_param_controls,\n#check_mem_controls,", "dc55e56 picker anchor")
-    # db1a8f7 (batch-102 Inc 5, US-102-05 — the Patch Editor A2L picker):
-    # #patch_win_a2l joins the tab-window height rule, and the patch-scoped
-    # picker rules block is inserted before the JSON/paste panes rule.
-    old = supersede(
-        old,
-        "#patch_editor_panel #patch_win_checks {\n    height: 100%;",
-        "#patch_editor_panel #patch_win_checks,\n#patch_editor_panel #patch_win_a2l {\n    height: 100%;",
-        "db1a8f7 #patch_win_a2l heights",
-    )
-    pe_picker = inserted("/* --- Patch A2L tab (batch-102 Inc 5", "#patch_editor_panel #patch_param_controls,\n#patch_editor_panel #patch_param_use_row", "db1a8f7 patch picker block")
-    old = supersede(old, "#patch_editor_panel #patch_json_view,", pe_picker + "#patch_editor_panel #patch_json_view,", "db1a8f7 patch picker anchor")
-    # 894bb3db (batch-103 Inc 8, group P: the staging sheet over LANDS IN; R-TUI-063.1, .3,
-    # R-PE-DEF.1.1, .2, .74, R-PE.41): one named supersession per in-place edit of a b514b07
-    # rule (E4 integration, ruling RR-5; reconciled with evidence-e4/impl-p/css_law_probe.py).
-    # Each `before` is the exact old text, located exactly once; the `startswith` assertion
-    # below is not edited. The `.ce-row` / `.ce-label` re-scope (#patch_win_a2l ->
-    # #patch_filter_row) lies inside db1a8f7's inserted block, read from the sheet: no entry.
-    old = supersede(
-        old,
-        "#patch_editor_panel #patch_main {\n    height: 1fr;\n    min-height: 12;\n}\n",
-        "/* batch-103 Inc 8: the STAGING SHEET window takes every row the other\n"
-        " * regions leave, never fewer than 12 (R-PE-DEF.1.1, .74); it scrolls with\n"
-        " * the panel below that. */\n"
-        "#patch_editor_panel #patch_sheet_win {\n    height: 1fr;\n    min-height: 12;\n    padding: 0;\n"
-        "    border: round $rule;\n    border-title-color: #969aad;      /* insight_style.DGRAY */\n"
-        "    border-subtitle-color: #969aad;   /* insight_style.DGRAY */\n}\n",
-        "894bb3db Inc 8 R-TUI-063.1 #patch_main -> #patch_sheet_win",
-    )
-    old = supersede(
-        old,
-        "#patch_editor_panel #patch_win_script {\n    width: 3fr;\n    height: 100%;\n    padding: 0;\n"
-        "    border: round $rule;\n    border-title-color: #969aad;      /* insight_style.DGRAY */\n"
-        "    border-subtitle-color: #969aad;   /* insight_style.DGRAY */\n}\n",
-        "/* batch-103 Inc 8: the ledger is the Patch script tab, with no border of\n"
-        " * its own; its subtitle rides the landing pane (R-PE.41). */\n"
-        "#patch_editor_panel #patch_win_script {\n    height: 100%;\n    padding: 0;\n}\n",
-        "894bb3db Inc 8 R-PE.41 borderless #patch_win_script",
-    )
-    old = supersede(
-        old,
-        "/* The 45-cell floor keeps the pane's 41 content cells, so the execute row\n"
-        " * and the strip's 8-byte rows fit at 120-133 columns too, where the rail\n"
-        " * widens; the ledger then pays (its table scrolls sideways there). */\n"
-        "#patch_editor_panel #patch_inspector {\n    width: 2fr;\n    min-width: 45;\n    height: 100%;\n"
-        "    padding: 0 1;\n    border: round $rule;\n    border-title-color: #969aad;      /* insight_style.DGRAY */\n}\n",
-        "/* batch-103 Inc 8: LANDS IN, the landing pane, spans the panel in 9 rows\n"
-        " * (R-PE-DEF.1.1): the chips and 6 content rows inside its border. */\n"
-        "#patch_editor_panel #patch_inspector {\n    width: 100%;\n    height: 9;\n    padding: 0 1;\n"
-        "    border: round $rule;\n    border-title-color: #969aad;      /* insight_style.DGRAY */\n"
-        "    border-subtitle-color: #969aad;   /* insight_style.DGRAY */\n}\n",
-        "894bb3db Inc 8 R-PE-DEF.1.1 #patch_inspector 9-row LANDS IN",
-    )
-    old = supersede(
-        old,
-        "#patch_editor_panel #patch_win_script:focus-within,\n",
-        "#patch_editor_panel #patch_sheet_win:focus-within,\n",
-        "894bb3db Inc 8 R-PE-DEF.4 focus rule follows the sheet window",
-    )
-    old = supersede(
-        old,
-        "#patch_editor_panel #patch_win_checks,\n#patch_editor_panel #patch_win_a2l {\n    height: 100%;",
-        "#patch_editor_panel #patch_win_checks {\n    height: 100%;",
-        "894bb3db Inc 8 R-TUI-063.3 #patch_win_a2l leaves the tab-window height rule",
-    )
-    inc8 = inserted("/* --- Filter row and bench state (batch-103 Inc 8", "#patch_editor_panel.-bench #patch_inspector", "894bb3db Inc 8 block")
-    old = supersede(old, "/* batch-97 flow_builder", inc8 + "/* batch-97 flow_builder", "894bb3db Inc 8 anchor")
 
-    # batch-103 Inc 7 (D-2 A, E3A-10; E5 F-X7-1): the exact A2L regime
-    # block replaces the old two-pane rules, through the last list-mode rule.
-    old_a2l = old[old.index("#a2l_panes {"):old.index("/* --- MAC View")]
-    inc7 = sheet[sheet.index("/* --- A2L Explorer body regimes (batch-103 Inc 7"):sheet.index("/* --- MAC View")]
-    old = supersede(old, old_a2l, inc7, "batch-103 Inc 7 exact A2L regime block")
-
-    # batch-103 Inc 10 (I-10.4, R-PE-EXPORT.1/.9, E2-3/.5): the exact
-    # save-back dock block replaces the former two prompt rows and grid.
-    old_saveback = old[
-        old.index("#patch_editor_panel #patch_history_strip,"):
-        old.index("#patch_editor_panel #patch_win_checks_body")
-    ]
-    inc10 = sheet[
-        sheet.index("#patch_editor_panel #patch_history_strip,"):
-        sheet.index("#patch_editor_panel #patch_win_checks_body")
-    ]
-    old = supersede(old, old_saveback, inc10, "batch-103 Inc 10 exact export dock block")
-    assert sheet.startswith(old.rstrip()), "every rule shipped at b514b07 is byte-equal; Inc-6 only appends"
-    for head in (".flow-name-strip {", ".modal-hint", ".patch-docked-row, .patch-docked-group", ".sev-ok", ".sev-warning", ".sev-error", ".sev-neutral"):
-        assert block(sheet, head) == block(old, head), head
-    builder = old[old.index("/* batch-97 flow_builder"):]
-    assert builder in sheet, "the flow_builder section is byte-equal"
+    assert find_raw_hex_literals_in_css(sheet) == []
+    test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks()
+    assert (
+        ".flow-name-strip {\n"
+        "    text-style: bold;\n"
+        "    width: auto;\n"
+        "    padding: 0 1;\n"
+        "    margin-bottom: 1;\n"
+        "}\n"
+    ) in sheet, ".flow-name-strip layout block changed"
+    assert (
+        ".patch-docked-row,\n"
+        ".patch-docked-group {\n"
+        "    width: 100%;\n"
+        "    height: auto;\n"
+        "    padding: 0 1;\n"
+        "}\n"
+    ) in sheet, ".patch-docked-row/.patch-docked-group layout block changed"
+    assert (
+        ".modal-hint {\n"
+        "    color: $text-muted;\n"
+        "    padding: 0 1;\n"
+        "}\n"
+    ) in sheet, ".modal-hint rule changed"
+    for head in (".sev-ok", ".sev-warning", ".sev-error", ".sev-neutral"):
+        assert head in sheet, head
+    assert "/* batch-97 flow_builder" in sheet, "the flow_builder section is present"
 
 
 # --------------------------------------------------------------------------- #

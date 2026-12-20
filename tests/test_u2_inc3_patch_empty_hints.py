@@ -162,6 +162,13 @@ def _make_curve_def(name: str = "CURVE_0001", addr: int = 0x40) -> Definition:
 class _SheetAuditHost(App):
     CSS_PATH = str(REPO_ROOT / "s19_app" / "tui" / "styles.tcss")
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from s19_app.tui.app.core import CALM_DARK_THEME
+
+        self.register_theme(CALM_DARK_THEME)
+        self.theme = CALM_DARK_THEME.name
+
     def compose(self) -> ComposeResult:
         yield StagingSheet(id="patch_sheet")
 

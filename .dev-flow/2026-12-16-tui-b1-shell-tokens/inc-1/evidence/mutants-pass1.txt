@@ -1,0 +1,22 @@
+mutant-run: 7 mutant(s)
+R-TB1.1: KILLED
+    5 failed, 2 passed, 1 warning in 0.98s
+
+R-TB1.2: KILLED
+    1 failed, 6 passed in 6.69s
+
+R-TB1.3: KILLED
+    4 failed, 3 passed in 1.93s
+
+R-TB1.4: KILLED
+    3 failed, 4 passed in 6.76s
+
+R-TB1.5: KILLED
+    1 failed, 6 passed in 4.97s
+
+R-TB1.6: KILLED
+    1 failed, 6 passed in 6.56s
+
+R-TB1.7: KILLED
+    1 failed, 6 passed in 6.55s
+
