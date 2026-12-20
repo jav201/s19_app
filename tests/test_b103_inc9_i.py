@@ -15,7 +15,9 @@ import pytest
 
 from tests.support.b103_inc9_w import SIZE, WIDE, defc_dir, need, run  # noqa: F401  (defc_dir is a fixture used by name)
 
-SUBTITLE = "enter edit · ↑↓ row · arrays open the bench"
+#: Superseded by R-PUX3-001: the Staging Sheet subtitle advertises the discoverable
+#: Whole-Bytes shortcut (`Alt+R whole bytes`) while preserving Inc 8's prefix.
+SUBTITLE = "enter edit · ↑↓ row · Alt+R whole bytes"
 INC8_SUBTITLE = "enter edit · ↑↓ row"
 
 

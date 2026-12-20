@@ -138,16 +138,26 @@ _PAYLOADS = (
 
 
 async def _show_patch_json(app: S19TuiApp, pilot: object, *, room: bool = False) -> None:
-    """Show the Patch Editor with its JSON tab open.
+    """Show the Patch Editor with its JSON tab and Paste Import drawer open.
 
     batch-97 Inc-4 (named supersession, HLR-144): the paste buffer and its
     docked rows live on the inspector's JSON tab, so every observation of them
-    opens that tab first, as the operator does. Growth arms give the fixed-nine
-    landing pane a taller test region; merely enlarging the terminal cannot do so.
+    opens that tab first, as the operator does.
+    R-PUX2-001 / R-PUX2-005 (inc-2 supersession): the Paste Import drawer
+    (``#patch_win_json_body``) starts collapsed on the JSON tab so
+    ``#patch_json_view`` is primary; press ``#patch_paste_toggle_button``
+    (Import Paste) to expand it before asserting paste-buffer geometry, gauge,
+    or render invariants. Growth arms give the fixed-nine landing pane a taller
+    test region; merely enlarging the terminal cannot do so.
     """
     app.action_show_screen("patch")
     await pilot.pause()
     await show_tab(pilot, "patch_tab_json")
+    # R-PUX2-001 / R-PUX2-005: expand the collapsed Paste Import drawer so
+    # #patch_paste_text and #patch_paste_gauge are visible and laid out.
+    app.query_one("#patch_paste_toggle_button", Button).press()
+    await pilot.pause()
+    await pilot.pause()
     if room:
         app.query_one("#patch_inspector").styles.height = 60
         await pilot.pause()

@@ -220,7 +220,11 @@ async def paste_doc(pilot, app, entries) -> None:
     """Fill the paste buffer and press Parse pasted (no OS clipboard)."""
     p = panel(app)
     p.query_one("#patch_paste_text", TextArea).load_text(projects.change_document_bytes(entries).decode("utf-8"))
-    p.query_one("#patch_paste_parse_button", Button).press()
+    # inc-2 (R-PUX2-006): #patch_paste_parse_button starts disabled while blank
+    # and re-enables asynchronously on TextArea.Changed.
+    parse_btn = p.query_one("#patch_paste_parse_button", Button)
+    await settled(pilot, lambda: not parse_btn.disabled, "Parse pasted enabled")
+    parse_btn.press()
     await settled(
         pilot,
         lambda: doc_name(app) is None and ledger_rows(app) == len(entries),

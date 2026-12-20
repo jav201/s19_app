@@ -170,6 +170,9 @@ def test_tc_b94_09_widget_census(tmp_path: Path, size) -> None:
             await show_tab(pilot, "patch_tab_script")
             table = app.query_one("#patch_doc_entries_table", DataTable).region
             await show_tab(pilot, "patch_tab_json")
+            # inc-2 (R-PUX2-001, R-PUX2-005): #patch_win_json_body starts collapsed;
+            # reveal it via Import Paste before measuring #patch_paste_text's floor.
+            await _press_button(app, pilot, "#patch_paste_toggle_button")
             editor = app.query_one("#patch_paste_text", TextArea).region
             return len(editors), len(tables), table.height, editor.height, home.height
 

@@ -1122,7 +1122,9 @@ def _control_label(screen, widget) -> str:
     from textual.widgets import Button, Label as _Label
 
     if isinstance(widget, Button):
-        label = _strip_glyph(str(widget.label)).split(":", 1)[0].strip()
+        label = _re.sub(
+            r"\s*\(\d+\)$", "", _strip_glyph(str(widget.label)).split(":", 1)[0].strip()
+        )
         if not label:
             label = _COMPACT_GLYPH_NAMES.get(str(widget.label), "")
         return label

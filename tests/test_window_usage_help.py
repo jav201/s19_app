@@ -219,13 +219,14 @@ _ALL_SECTION_KEYS = frozenset(
 #: batch-2026-12-08-patch-v2-and-nav-n1 Inc 2 (R-PE-V2.14): +6 V2 workbench steps, Patch 51 -> 57.
 #: batch-2026-12-08-patch-v2-and-nav-n1 Inc 3 (R-NAV-N1.6): +1 N1 top menubar step, Workspace 5 -> 6.
 #: batch-2026-12-09-u1-shell-focus-nav Inc 4 (R-U1.21): +mac (5), +issues (5), +diff (5).
+#: batch-2026-12-19-patch-editor-ux (US-PUX1..US-PUX4): +8 Patch steps (57 -> 65), +2 Flow steps (63 -> 65).
 _PINNED_STEP_COUNTS = {
-    "patch": 57,
+    "patch": 65,
     "checks": 6,
     "crc_designer": 6,
     "reports": 6,
     "map": 4,
-    "flow": 63,
+    "flow": 65,
     "a2l": 5,
     "workspace": 6,
     "split_join_export": 8,
@@ -900,7 +901,7 @@ def test_r_pe_v2_46_patch_help_reconciles_live_bindings_and_renders_unclipped(tm
     from s19_app.tui.screens_directionb.patch_editor.sheet import StagingSheet
 
     steps = WINDOW_HELP_SECTIONS["patch"]["steps"]
-    assert len(steps) == 57, len(steps)
+    assert len(steps) == 65, len(steps)
     body = section_body_text("patch")
 
     # 1) Every live Alt+* / Ctrl+* binding on patch_editor widgets is documented
@@ -960,7 +961,7 @@ def test_r_pe_v2_46_patch_help_reconciles_live_bindings_and_renders_unclipped(tm
     from tests.test_b101_help_legend_docs import _key_defects
     assert _key_defects(WINDOW_HELP_SECTIONS) == []
     label_lines = [s for s in steps if " — " in s]
-    assert len(label_lines) == 56, len(label_lines)
+    assert len(label_lines) == 64, len(label_lines)
     for idx, step in enumerate(steps, 1):
         stripped = re.sub(r"`[^`]*`", "", step)
         assert not re.search(r"\*[^*\n]+\*", stripped), (idx, step)

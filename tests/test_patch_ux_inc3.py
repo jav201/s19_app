@@ -1919,11 +1919,14 @@ def test_pux3_011_ledger_enter_clears_active_symbol_context_and_reloads_detached
 # --------------------------------------------------------------------------- #
 
 
+@pytest.mark.serial_timing
 def test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos() -> None:
     """R-PUX3-012/1: Pure _sanitize_raw_token, format_five_bases, pack_typeover, and
     pack_raw_target strip ANSI/C1/OSC/DCS/PM/APC/SOS/bidi/line-sep/zero-width/tag controls in
     linear time, scrub hostile firmware bytes, refuse controls/bidi in text modes, and refuse
     5000-digit int/hex/offset DoS inputs."""
+    from tests.support.timing import report_margin
+
     sanitize = _require_prp("_sanitize_raw_token")
     format_five_bases = _require_prp("format_five_bases")
     pack_typeover = _require_prp("pack_typeover")
@@ -1961,7 +1964,9 @@ def test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos() -> 
     t0 = time.perf_counter()
     adv = sanitize("\x1bP" + ("A" * 5000) + "\x1b]0;" + ("B" * 5000))
     elapsed = time.perf_counter() - t0
-    assert elapsed < 0.5, f"sanitizer took too long ({elapsed:.3f}s) on adversarial escapes"
+    assert elapsed < report_margin("R-PUX3-012 sanitizer ReDoS", elapsed, 0.5), (
+        f"sanitizer took too long ({elapsed:.3f}s) on adversarial escapes"
+    )
     _assert_sanitized_clean(adv, label="adversarial ReDoS")
 
     # 2. Hostile firmware image bytes scrubbed in format_five_bases
@@ -1991,7 +1996,10 @@ def test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos() -> 
     ):
         r_dos = pack_typeover("A_CAL_STR", ADDR_STR, 8, base8, huge, kind=kind, offset_text=off)
         assert r_dos.ok is False and r_dos.error
-    assert (time.perf_counter() - t1) < 0.5, "5000-digit int/hex/offset DoS check ran too slowly"
+    elapsed_dos = time.perf_counter() - t1
+    assert elapsed_dos < report_margin("R-PUX3-012 5000-digit DoS", elapsed_dos, 0.5), (
+        "5000-digit int/hex/offset DoS check ran too slowly"
+    )
 
 
 def test_pux3_012_pilot_hostile_symbol_firmware_bytes_and_inputs_render_literally(

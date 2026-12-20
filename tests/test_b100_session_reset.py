@@ -931,6 +931,12 @@ def test_at_b100_03_project_load_over_unsaved_work_saves_only_p2(
             # pre-load non-empty assertion the post-load empty assertion
             # would pass even if the buffer had never held the draft.
             assert await pilot.click("#patch_tab_json"), "click missed #patch_tab_json"
+            await pilot.pause()
+            # R-PUX2-001 / R-PUX2-005: the Paste Import drawer (#patch_win_json_body)
+            # starts collapsed on the JSON tab; expand it via Import Paste first.
+            assert await _click_visible(pilot, "#patch_paste_toggle_button"), (
+                "click missed #patch_paste_toggle_button"
+            )
             await _wait_for(
                 pilot,
                 lambda: app.query_one("#patch_paste_text", TextArea).region.width > 0,
@@ -1044,10 +1050,11 @@ def test_tc_b100_10_reset_leaves_the_patch_editor_clean_for_the_next_load(
             buffer = app.query_one("#patch_paste_text", TextArea)
             assert buffer.text == "", repr(buffer.text)
             # The prevented message is what repaints the gauge and heading;
-            # the clear repaints them itself, so the heading no longer names
-            # the shipped example the fresh session started with.
+            # the clear repaints them itself. Under R-PUX2-001 / R-PUX2-006
+            # (DUMMY_CHANGESET_TEXT removed), a blank paste buffer renders
+            # "PASTE BUFFER · empty" (never "example").
             heading = str(app.query_one("#patch_paste_heading", Static).render())
-            assert "editable" in heading, heading
+            assert "empty" in heading and "example" not in heading, heading
             await load_change_file(app, pilot, panel, calib_hotfix(app.base_dir))
             assert not isinstance(app.screen, LoadGuardScreen), (
                 "a clean session raised the dirty-load question"

@@ -844,7 +844,11 @@ def test_tc_b97_69_dimmed_entries_follow_their_condition(tmp_path: Path) -> None
             out["file_backed"] = dims(app, "^z Undo", "^y Redo")
             text = calib_hotfix(tmp_path / "src").read_text(encoding="utf-8")
             panel.query_one("#patch_paste_text", TextArea).load_text(text)
-            panel.query_one("#patch_paste_parse_button", Button).press()
+            # inc-2 (R-PUX2-006): #patch_paste_parse_button starts disabled while
+            # blank and re-enables asynchronously on TextArea.Changed.
+            parse_btn = panel.query_one("#patch_paste_parse_button", Button)
+            await settled(pilot, lambda: not parse_btn.disabled, "Parse pasted enabled")
+            parse_btn.press()
             await settled(pilot, lambda: app._change_service.document.source_path is None, "pasted document", 200)
             await settled(
                 pilot, lambda: dims(app, "^z Undo", "^y Redo") == (False, False),
@@ -1577,7 +1581,11 @@ def test_at_b97_26_keys_only_help_and_hidden_view(tmp_path: Path) -> None:
                 await pilot.press("enter")
                 await settle(pilot, 2)
             panel.query_one("#patch_paste_text", TextArea).load_text(two.read_text(encoding="utf-8"))
-            panel.query_one("#patch_paste_parse_button").focus()
+            # inc-2 (R-PUX2-006): #patch_paste_parse_button starts disabled while
+            # blank and re-enables asynchronously on TextArea.Changed.
+            parse_btn = panel.query_one("#patch_paste_parse_button")
+            await settled(pilot, lambda: not parse_btn.disabled, "Parse pasted enabled")
+            parse_btn.focus()
             await pilot.press("enter")
             await settled(pilot, lambda: app._change_service.document.source_path is None, "pasted document", 200)
             await settled(pilot, lambda: undo_dims(app) == (False, False), "undo / redo lit", attempts=REPAINT_PAUSES)

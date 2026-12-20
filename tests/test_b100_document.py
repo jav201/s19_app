@@ -1979,13 +1979,19 @@ async def _at_paste_and_parse(pilot, app, text: str) -> None:
     delivers a paste (bracketed paste: ``events.Paste`` to the app, which
     forwards it to the focused buffer), then click Parse pasted."""
     from textual import events
-    from textual.widgets import TextArea
+    from textual.widgets import Button, TextArea
 
     await pilot.press("6")
     await projects.wait_for(
         pilot, lambda: len(app.query("#patch_paste_parse_button")) > 0, "the Patch Editor"
     )
     await show_tab(pilot, "patch_tab_json")
+    # inc-2 (R-PUX2-001, R-PUX2-005): #patch_win_json_body starts collapsed;
+    # click Import Paste to reveal #patch_paste_text before pasting.
+    if app.query_one("#patch_paste_text").region.area == 0:
+        assert await click_visible(pilot, "#patch_paste_toggle_button"), (
+            "click missed #patch_paste_toggle_button"
+        )
     await projects.wait_for(
         pilot,
         lambda: app.query_one("#patch_paste_text").region.area > 0,
@@ -1998,6 +2004,10 @@ async def _at_paste_and_parse(pilot, app, text: str) -> None:
     app.post_message(events.Paste(text))
     buffer = app.query_one("#patch_paste_text", TextArea)
     await projects.wait_for(pilot, lambda: buffer.text == text, "the pasted text in the buffer")
+    # inc-2 (R-PUX2-006): #patch_paste_parse_button starts disabled while blank
+    # and re-enables asynchronously on TextArea.Changed.
+    parse_btn = app.query_one("#patch_paste_parse_button", Button)
+    await projects.wait_for(pilot, lambda: not parse_btn.disabled, "Parse pasted enabled")
     assert await click_visible(pilot, "#patch_paste_parse_button"), "click missed Parse pasted"
     await show_tab(pilot, "patch_tab_script")
     await projects.wait_until(
