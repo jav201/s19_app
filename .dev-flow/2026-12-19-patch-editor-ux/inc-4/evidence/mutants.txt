@@ -1,0 +1,37 @@
+mutant-run: 12 mutant(s)
+R-PUX4-001: KILLED
+    3 failed, 7 passed in 8.60s
+
+R-PUX4-002: KILLED
+    2 failed, 4 passed in 22.07s
+
+R-PUX4-003: KILLED
+    1 failed, 7 passed in 15.91s
+
+R-PUX4-004: KILLED
+    2 failed, 7 passed in 15.64s
+
+R-PUX4-005: KILLED
+    1 failed, 10 passed in 17.14s
+
+R-PUX4-006: KILLED
+    1 failed, 21 passed in 60.90s (0:01:00)
+
+R-PUX4-007: KILLED
+    1 failed, 19 passed in 52.73s
+
+R-PUX4-008: KILLED
+    1 failed, 26 passed in 65.16s (0:01:05)
+
+R-PUX4-009: KILLED
+    1 failed, 20 passed in 48.29s
+
+R-PUX4-010: KILLED
+    1 failed, 23 passed in 56.82s
+
+R-PUX4-011: KILLED
+    1 failed, 26 passed in 67.88s (0:01:07)
+
+R-PUX4-012: KILLED
+    1 failed, 17 passed in 41.69s
+

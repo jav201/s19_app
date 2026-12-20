@@ -5,8 +5,10 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Callable, List, Mapping, Optional
 from textual import work
+from textual.css.query import NoMatches
 from textual.widgets import DataTable, Input, Select, Static, TextArea
 from ...compare import DIFF_KIND_DOMAIN
+from ..flow_screens import FlowBuilderPanel
 from ..a2l_definition import (
     Definition,
     Encoded,
@@ -271,7 +273,9 @@ class PatchMixin:
                 self._prefill_patch_change_files()
                 self.set_status("Patch Editor: file list refreshed.")
             elif event.action == "validate_doc":
-                result = service.validate(loaded_ranges)
+                result = service.validate(
+                    loaded_ranges, a2l_context=self.current_a2l_data
+                )
                 self._report_change_result(result)
                 verdict_result = result
             elif event.action == "apply_doc":
@@ -282,6 +286,7 @@ class PatchMixin:
                     mac_records,
                     a2l_tags,
                     variant_id=variant_id,
+                    a2l_context=self.current_a2l_data,
                 )
                 counts = summary.counts
                 skipped = (
@@ -532,7 +537,9 @@ class PatchMixin:
         loaded = self.current_file
         loaded_ranges = loaded.ranges if loaded is not None else None
         panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
-        result = service.validate(loaded_ranges)
+        result = service.validate(
+            loaded_ranges, a2l_context=self.current_a2l_data
+        )
         doc_view = self._patch_document_view()
         panel.refresh_entries(
             service.rows(loaded_ranges),
@@ -622,6 +629,136 @@ class PatchMixin:
         cleaned = self._sanitize_status_token(event.text)
         if cleaned:
             self.set_status(cleaned)
+
+    def on_patch_editor_panel_funnel_preview_requested(
+        self, event: PatchEditorPanel.FunnelPreviewRequested
+    ) -> None:
+        """Evaluate O(1) Funnel contract guards and push sanitized preview to FunnelPane (R-PUX4-005/.006)."""
+        preview = self._change_service.evaluate_funnel_contract(
+            event.index,
+            event.var_name,
+            event.mode,
+            a2l_context=self.current_a2l_data,
+            request_seq=event.request_seq,
+        )
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        panel.apply_funnel_contract_preview(preview)
+
+    def on_patch_editor_panel_funnel_auto_name_requested(
+        self, event: PatchEditorPanel.FunnelAutoNameRequested
+    ) -> None:
+        """Suggest a deterministic collision-free Funnel variable name and sync FunnelPane (R-PUX4-005)."""
+        service = self._change_service
+        if not (0 <= event.index < len(service.document.entries)):
+            return
+        suggested = service.suggest_funnel_var_name(event.index)
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        panel.set_funnel_suggested_var_name(suggested)
+
+    def on_patch_editor_panel_funnel_bind_requested(
+        self, event: PatchEditorPanel.FunnelBindRequested
+    ) -> None:
+        """Validate and commit a Funnel variable binding with Undo snapshot and full UI sync (R-PUX4-007)."""
+        if self._refuse_if_busy():
+            return
+        service = self._change_service
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        result = service.bind_funnel_var(
+            event.index,
+            event.var_name,
+            event.mode,
+            a2l_context=self.current_a2l_data,
+            expected=(event.address, event.entry_type),
+        )
+        if not result.ok:
+            self.set_status(self._sanitize_status_token(result.message))
+            preview = service.evaluate_funnel_contract(
+                event.index,
+                event.var_name,
+                event.mode,
+                a2l_context=self.current_a2l_data,
+                request_seq=panel.funnel_preview_seq,
+            )
+            panel.apply_funnel_contract_preview(preview)
+            return
+        panel.note_unstaged()
+        self._refresh_patch_history_view()
+        panel.sync_funnel_pane(force_sync_inputs=True)
+        self.set_status(self._sanitize_status_token(result.message))
+
+    def on_patch_editor_panel_funnel_unbind_requested(
+        self, event: PatchEditorPanel.FunnelUnbindRequested
+    ) -> None:
+        """Clear a resolved Funnel variable binding back to concrete bytes/value (R-PUX4-007)."""
+        if self._refuse_if_busy():
+            return
+        service = self._change_service
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        result = service.unbind_funnel_var(
+            event.index,
+            expected=(event.address, event.entry_type),
+        )
+        if not result.ok:
+            self.set_status(self._sanitize_status_token(result.message))
+            return
+        panel.note_unstaged()
+        self._refresh_patch_history_view()
+        panel.sync_funnel_pane(force_sync_inputs=True)
+        self.set_status(self._sanitize_status_token(result.message))
+
+    def on_patch_editor_panel_funnel_send_to_flow_requested(
+        self, event: PatchEditorPanel.FunnelSendToFlowRequested
+    ) -> None:
+        """Validate Funnel bindings, atomically merge defaults into Flow Builder, and switch screen (R-PUX4-009)."""
+        if self._refuse_if_busy():
+            return
+        service = self._change_service
+        funnel_issues = service.validate_funnel_bindings(
+            a2l_context=self.current_a2l_data
+        )
+        errors = [
+            issue for issue in funnel_issues if issue.severity.value == "error"
+        ]
+        if errors:
+            first = errors[0]
+            self.set_status(
+                self._sanitize_status_token(
+                    f"Send to Flow refused: [{first.code}] {first.message}"
+                )
+            )
+            return
+        defaults = service.funnel_defaults()
+        if not defaults:
+            self.set_status(
+                "Send to Flow refused: bind at least one Funnel variable first."
+            )
+            return
+        try:
+            flow_panel = self.query_one("#flow_panel", FlowBuilderPanel)
+        except NoMatches:
+            self.set_status(
+                "Send to Flow refused: Flow Builder panel is not available."
+            )
+            return
+        added, updated, err = flow_panel.merge_funnel_vars(
+            defaults, open_editor=True
+        )
+        if err is not None:
+            self.set_status(
+                self._sanitize_status_token(f"Send to Flow refused: {err}")
+            )
+            return
+        self.action_show_screen("flow")
+        names = [name for name, _val in defaults]
+        shown = ", ".join(names[:5]) + (
+            f" (+{len(names) - 5} more)" if len(names) > 5 else ""
+        )
+        self.set_status(
+            self._sanitize_status_token(
+                f"Sent {len(defaults)} Funnel variable(s) to Flow Builder "
+                f"({added} added, {updated} updated): {shown}."
+            )
+        )
 
     def on_patch_editor_panel_whole_bytes_stage_requested(
         self, event: PatchEditorPanel.WholeBytesStageRequested
@@ -1501,7 +1638,9 @@ class PatchMixin:
                 "Patch Editor: edited JSON exceeds 1 MiB limit — document unchanged."
             )
             return
-        parsed = parse_change_document(edited, a2l_context=self.current_a2l_data)
+        parsed = parse_change_document(
+            edited, a2l_context=self.current_a2l_data, preserve_funnel=True
+        )
         panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
         if parsed.has_errors:
             error_count = sum(

@@ -72,7 +72,9 @@ hardened :func:`s19_app.tui.workspace.import_external_ref` (atomic claim,
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import stat
 import sys
 import time
@@ -117,6 +119,7 @@ from .insight_style import (
     YELLOW,
 )
 from .os_clipboard_input import OsClipboardInput
+from .patch_raw_packer import _sanitize_raw_token
 from .services import flow_persistence_service as fps
 from .services.flow_model import (
     A2BBlock,
@@ -144,7 +147,10 @@ from .services.flow_model import (
     FLOW_STATUS_ISSUES,
     FLOW_STATUS_OK,
     FLOW_STATUS_PAUSED,
+    FUNNEL_MAX_ENTRIES,
     FUNNEL_NAME_RE,
+    FUNNEL_PLACEHOLDER_RE,
+    FUNNEL_VALUE_MAX_LEN,
     REPORT_FMT_BOTH,
     REPORT_FMT_HTML,
     REPORT_FMT_MD,
@@ -170,8 +176,141 @@ from .services.flow_model import (
 )
 from ..utils import safe_text
 from ..validation import ValidationIssue
-from .changes.model import DISPOSITION_APPLIED
+from .changes.io import READ_SIZE_CAP_BYTES
+from .changes.model import (
+    DISPOSITION_APPLIED,
+    is_safe_funnel_value,
+    validate_funnel_value,
+)
 from .workspace import PROJECT_EXTERNAL_SUBDIR, _is_reparse_point
+
+_DETECT_MAX_FILES = 64
+_DETECT_MAX_BYTES = 2 * 1024 * 1024
+_DETECT_NAME_CAP = 5
+_DETECT_PLACEHOLDER_EXACT_RE = re.compile(r"^\$\{([A-Z0-9_]{1,32})\}$")
+_DETECT_HEX_TOKEN_RE = re.compile(r"^[0-9A-Fa-f]{2}$")
+
+
+def _format_funnel_var_list(
+    names: Sequence[str], cap: int = _DETECT_NAME_CAP
+) -> str:
+    """Format up to ``cap`` sanitized Funnel variable names plus ``(+N more)``."""
+    cleaned = [_sanitize_raw_token(n, 32) for n in names]
+    if len(cleaned) <= cap:
+        return ", ".join(cleaned)
+    return ", ".join(cleaned[:cap]) + f" (+{len(cleaned) - cap} more)"
+
+
+def _safe_read_project_json_text(
+    project_dir: Path, rel_ref: str, *, max_bytes: int
+) -> Tuple[Optional[str], Optional[Path], Optional[str]]:
+    """Containment-checked, O_NOFOLLOW, fstat-matched, size-bounded reader for Flow Detect (F-5)."""
+    if not isinstance(rel_ref, str) or not rel_ref.strip():
+        return None, None, "empty reference"
+    if "\x00" in rel_ref:
+        return None, None, "NUL character in path"
+    if (
+        PureWindowsPath(rel_ref).is_absolute()
+        or PurePosixPath(rel_ref).is_absolute()
+        or bool(PureWindowsPath(rel_ref).drive)
+        or rel_ref.startswith(("/", "\\"))
+    ):
+        return None, None, "absolute or drive path refused"
+    raw_parts = rel_ref.replace("\\", "/").split("/")
+    parts: List[str] = []
+    for comp in raw_parts:
+        if comp in ("", "."):
+            continue
+        if comp == "..":
+            return None, None, "path traversal refused"
+        if comp != comp.rstrip(" ."):
+            return None, None, "unsafe trailing dot/space path component"
+        parts.append(comp)
+    if not parts:
+        return None, None, "empty path"
+
+    root = Path(project_dir)
+    try:
+        root_lstat = os.lstat(root)
+    except OSError:
+        return None, None, "project directory unavailable"
+    if (
+        not stat.S_ISDIR(root_lstat.st_mode)
+        or stat.S_ISLNK(root_lstat.st_mode)
+        or _is_reparse_point(root)
+    ):
+        return None, None, "unsafe project root"
+    try:
+        root_resolved = root.resolve(strict=True)
+    except OSError:
+        return None, None, "project directory unresolved"
+
+    current = root
+    leaf_lstat: Optional[os.stat_result] = None
+    for idx, part in enumerate(parts):
+        current = current / part
+        try:
+            st = os.lstat(current)
+        except OSError:
+            return None, None, "file not found or unreadable"
+        if stat.S_ISLNK(st.st_mode) or _is_reparse_point(current):
+            return None, None, "symlink or reparse point refused"
+        if idx < len(parts) - 1:
+            if not stat.S_ISDIR(st.st_mode):
+                return None, None, "non-directory intermediate component"
+        else:
+            if not stat.S_ISREG(st.st_mode):
+                return None, None, "not a regular file"
+            leaf_lstat = st
+
+    try:
+        resolved = current.resolve(strict=True)
+        resolved.relative_to(root_resolved)
+    except (OSError, ValueError):
+        return None, None, "path escapes active project"
+
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    fd = -1
+    try:
+        fd = os.open(str(current), flags)
+        fst = os.fstat(fd)
+        if not stat.S_ISREG(fst.st_mode):
+            return None, None, "not a regular file"
+        if leaf_lstat is not None and (fst.st_dev, fst.st_ino) != (
+            leaf_lstat.st_dev,
+            leaf_lstat.st_ino,
+        ):
+            return None, None, "file identity changed during open"
+        if fst.st_size > max_bytes:
+            return None, None, "file exceeds 2 MiB detect cap"
+        chunks: List[bytes] = []
+        total = 0
+        limit = max_bytes + 1
+        while total < limit:
+            chunk = os.read(fd, min(65536, limit - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        if total > max_bytes:
+            return None, None, "file exceeds 2 MiB detect cap"
+        raw_bytes = b"".join(chunks)
+    except OSError:
+        return None, None, "file open/read failed"
+    finally:
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        return None, None, "file is not valid UTF-8"
+    return text, resolved, None
 
 
 #: The five resolution sources a file-bearing card annotation paints
@@ -1324,6 +1463,16 @@ class FlowBuilderPanel(ScrollableContainer):
               ``S19TuiApp.on_flow_builder_panel_run_requested``
     """
 
+    DEFAULT_CSS = """
+    FlowBuilderPanel.-narrow-funnel #flow_funnel_name {
+        width: 12;
+        margin-right: 1;
+    }
+    FlowBuilderPanel #flow_funnel_detect {
+        margin-right: 0;
+    }
+    """
+
     #: The kind chips' options (label, ``kind`` value), one chip per entry in
     #: palette order. SOURCE is surfaced as "Load" (LLR-088.7 / D1) but keeps
     #: the ``BLOCK_SOURCE`` ("source") discriminator so batch-53 persistence is
@@ -1624,6 +1773,8 @@ class FlowBuilderPanel(ScrollableContainer):
             yield Label("value", classes="flow-field-label")
             yield OsClipboardInput(placeholder="the value to substitute", id="flow_funnel_value", compact=True)
             yield FlowChip("+ Add var", id="flow_funnel_add")
+            yield FlowChip("Del var", id="flow_funnel_remove")
+            yield FlowChip("Detect", id="flow_funnel_detect")
         yield Static("", id="flow_funnel_list", markup=False)
         yield Static("", id="flow_wiring_notice", markup=False)
         with Horizontal(id="flow_run_row"):
@@ -1865,6 +2016,14 @@ class FlowBuilderPanel(ScrollableContainer):
         if rail <= 0 or ribbon <= 0 or (rail, ribbon) == self._layout_key:
             return
         self._layout_key = (rail, ribbon)
+        panel_w = self.content_region.width or ribbon
+        narrow_funnel = 0 < panel_w < 96
+        self.set_class(narrow_funnel, "-narrow-funnel")
+        name_inp = self.query_one("#flow_funnel_name", Input)
+        name_inp.styles.width = 12 if narrow_funnel else None
+        detect_btns = self.query("#flow_funnel_detect")
+        if detect_btns:
+            detect_btns.first(Button).styles.margin = (0, 0, 0, 0)
         self._refresh_blocks()
         for line, path in zip(self.query(".flow-wrote-path"), self._wrote_paths):
             line.update(safe_text(self._wrote_line(path)))
@@ -1882,15 +2041,17 @@ class FlowBuilderPanel(ScrollableContainer):
     # -- funnel (batch-96 B1) -------------------------------------------------
 
     def _funnel_list_text(self) -> Text:
-        """One ``NAME = value`` line per declared variable (markup-safe)."""
+        """One ``NAME = value`` line per declared variable (sanitized + markup-safe, F-10)."""
         if not self._funnel:
             return safe_text(
                 "no variables — ${NAME} placeholders in change docs pass through unchanged"
             )
         text = Text()
         for name, value in self._funnel:
-            text.append(safe_text(f"${{{name}}} = "))
-            text.append(safe_text(value))
+            clean_name = _sanitize_raw_token(name, 48)
+            clean_value = _sanitize_raw_token(value, FUNNEL_VALUE_MAX_LEN)
+            text.append(safe_text(f"${{{clean_name}}} = "))
+            text.append(safe_text(clean_value))
             text.append("\n")
         return text
 
@@ -1901,24 +2062,25 @@ class FlowBuilderPanel(ScrollableContainer):
         toggle.label = f"Variables ({len(self._funnel)})"
 
     def _add_funnel_entry(self) -> None:
-        """Declare (or update) one funnel variable from the editor row.
-
-        The name must match the EXACT placeholder charset ``[A-Z0-9_]`` and
-        the value must be non-empty; a refusal paints the wiring notice and
-        adds nothing. Re-declaring a name UPDATES its value (table
-        semantics — one value per name).
-        """
-        name = self.query_one("#flow_funnel_name", Input).value.strip()
+        """Declare (or update) one funnel variable from the editor row (F-4, F-8, F-9)."""
+        raw_name = self.query_one("#flow_funnel_name", Input).value
+        name = raw_name.strip(" ") if isinstance(raw_name, str) else ""
         value = self.query_one("#flow_funnel_value", Input).value
-        if not FUNNEL_NAME_RE.match(name):
+        if not FUNNEL_NAME_RE.fullmatch(name):
             self._show_wiring_notice(
                 "Variable refused: the name must be a placeholder "
-                "[A-Z0-9_] (e.g. BOOST) - no lower case, no spaces."
+                "[A-Z0-9_]{1,32} (e.g. BOOST) - no lower case, no spaces."
             )
             return
-        if not value.strip():
+        val_err = validate_funnel_value(value)
+        if val_err is not None:
+            self._show_wiring_notice(f"Variable refused: {val_err}.")
+            return
+        existing_names = {n for n, _v in self._funnel}
+        if name not in existing_names and len(existing_names) >= FUNNEL_MAX_ENTRIES:
             self._show_wiring_notice(
-                "Variable refused: the value cannot be empty."
+                f"Variable refused: Flow already declares {FUNNEL_MAX_ENTRIES} "
+                "variables (limit reached)."
             )
             return
         table = [(n, v) for n, v in self._funnel if n != name]
@@ -1929,6 +2091,309 @@ class FlowBuilderPanel(ScrollableContainer):
         self._show_wiring_notice("")
         self._refresh_funnel_list()
         self._mark_dirty()
+
+    def merge_funnel_vars(
+        self,
+        pairs: Sequence[Tuple[str, str]],
+        *,
+        open_editor: bool = True,
+    ) -> Tuple[int, int, Optional[str]]:
+        """Atomically validate and merge ``(name, value)`` pairs into ``self._funnel`` (R-PUX4-009)."""
+        if not pairs:
+            return 0, 0, "No Funnel variables to merge."
+        seen_in_batch: set[str] = set()
+        normalized: List[Tuple[str, str]] = []
+        for item in pairs:
+            if not isinstance(item, (tuple, list)) or len(item) != 2:
+                return 0, 0, "Invalid Funnel variable pair."
+            name, value = item
+            if not isinstance(name, str) or FUNNEL_NAME_RE.fullmatch(name) is None:
+                return (
+                    0,
+                    0,
+                    f"Invalid Funnel variable name: {_sanitize_raw_token(name, 32)!r}.",
+                )
+            if name in seen_in_batch:
+                return (
+                    0,
+                    0,
+                    f"Duplicate Funnel variable {name!r} in sync payload.",
+                )
+            val_err = validate_funnel_value(value)
+            if val_err is not None:
+                return 0, 0, f"Invalid value for ${{{name}}}: {val_err}."
+            seen_in_batch.add(name)
+            normalized.append((name, value))
+
+        existing_map = {n: idx for idx, (n, _v) in enumerate(self._funnel)}
+        new_count = sum(1 for n, _v in normalized if n not in existing_map)
+        projected = len(existing_map) + new_count
+        if projected > FUNNEL_MAX_ENTRIES:
+            return (
+                0,
+                0,
+                f"Flow variable quota exceeded ({projected}/{FUNNEL_MAX_ENTRIES}).",
+            )
+
+        table = list(self._funnel)
+        added_names: List[str] = []
+        updated_names: List[str] = []
+        changed = False
+        for name, value in normalized:
+            if name in existing_map:
+                idx = existing_map[name]
+                if table[idx][1] != value:
+                    table[idx] = (name, value)
+                    updated_names.append(name)
+                    changed = True
+            else:
+                existing_map[name] = len(table)
+                table.append((name, value))
+                added_names.append(name)
+                changed = True
+        self._funnel = table
+
+        if self.is_mounted:
+            if open_editor:
+                self.query_one("#flow_funnel_editor").display = True
+                self.query_one("#flow_funnel_list").display = True
+            self._refresh_funnel_list()
+            if changed:
+                self._mark_dirty()
+            parts: List[str] = []
+            if added_names:
+                parts.append(f"added {_format_funnel_var_list(added_names)}")
+            if updated_names:
+                parts.append(f"updated {_format_funnel_var_list(updated_names)}")
+            if not parts:
+                parts.append(
+                    f"already up to date ({_format_funnel_var_list([n for n, _v in normalized])})"
+                )
+            self._show_wiring_notice(
+                f"Funnel synced from Patch Editor: {'; '.join(parts)}."
+            )
+        elif changed:
+            self._dirty = True
+        return len(added_names), len(updated_names), None
+
+    def _remove_funnel_entry(self) -> bool:
+        """Remove one declared variable named in ``#flow_funnel_name`` (R-PUX4-011)."""
+        raw_name = self.query_one("#flow_funnel_name", Input).value
+        name = raw_name.strip() if isinstance(raw_name, str) else ""
+        if not name:
+            self._show_wiring_notice(
+                "Del var refused: enter the variable name to remove."
+            )
+            return False
+        idx = next(
+            (i for i, (n, _v) in enumerate(self._funnel) if n == name),
+            None,
+        )
+        if idx is None:
+            self._show_wiring_notice(
+                f"Del var refused: {_sanitize_raw_token(name, 32)!r} is not declared."
+            )
+            return False
+        del self._funnel[idx]
+        self.query_one("#flow_funnel_name", Input).value = ""
+        self.query_one("#flow_funnel_value", Input).value = ""
+        self._refresh_funnel_list()
+        self._mark_dirty()
+        self._show_wiring_notice(
+            f"Removed variable ${{{_sanitize_raw_token(name, 32)}}}."
+        )
+        return True
+
+    def _detect_funnel_entries(self) -> Tuple[int, Tuple[str, ...]]:
+        """Scan containment-checked Patch/Check JSON refs for ``${VAR}`` placeholders (F-5, F-6, R-PUX4-010)."""
+        project_dir = self._resolve_base()
+        if project_dir is None:
+            self._show_wiring_notice(
+                "Detect: no active project — load or save a project first."
+            )
+            return 0, ()
+
+        ref_items: List[Tuple[str, bool]] = []
+        for block in self._blocks:
+            if isinstance(block, PatchBlock):
+                ref_items.append((block.change_doc_ref, False))
+            elif isinstance(block, CheckBlock):
+                ref_items.append((block.check_doc_ref, True))
+
+        if not ref_items:
+            self._show_wiring_notice(
+                "Detect: no Patch or Check blocks in this flow."
+            )
+            return 0, ()
+
+        max_bytes = min(READ_SIZE_CAP_BYTES, _DETECT_MAX_BYTES)
+        seen_paths: set[Path] = set()
+        found_order: List[str] = []
+        found_seen: set[str] = set()
+        candidate_defaults: Dict[str, set[str]] = {}
+        skipped_files = 0
+        check_block_vars_found = False
+
+        for rel_ref, is_check in ref_items:
+            if len(seen_paths) >= _DETECT_MAX_FILES:
+                break
+            text, resolved, read_err = _safe_read_project_json_text(
+                project_dir, rel_ref, max_bytes=max_bytes
+            )
+            if read_err is not None or text is None or resolved is None:
+                skipped_files += 1
+                continue
+            if resolved in seen_paths:
+                continue
+            seen_paths.add(resolved)
+
+            try:
+                parsed = json.loads(text)
+            except (
+                json.JSONDecodeError,
+                RecursionError,
+                ValueError,
+                MemoryError,
+            ):
+                skipped_files += 1
+                continue
+
+            raw_matches = [
+                m
+                for m in FUNNEL_PLACEHOLDER_RE.findall(text)
+                if FUNNEL_NAME_RE.fullmatch(m) is not None
+            ]
+            if is_check and raw_matches:
+                check_block_vars_found = True
+            for var_name in raw_matches:
+                if var_name not in found_seen:
+                    found_seen.add(var_name)
+                    found_order.append(var_name)
+
+            if isinstance(parsed, dict) and isinstance(
+                parsed.get("entries"), list
+            ):
+                doc_value_mode = parsed.get("value_mode")
+                for elem in parsed["entries"]:
+                    if not isinstance(elem, dict):
+                        continue
+                    etype = elem.get("type")
+                    if etype == "bytes":
+                        wire = elem.get("bytes")
+                        expected_mode = "hex"
+                    elif etype == "string":
+                        wire = elem.get("value")
+                        expected_mode = "text"
+                    else:
+                        continue
+                    if not isinstance(wire, str):
+                        continue
+                    m_exact = _DETECT_PLACEHOLDER_EXACT_RE.fullmatch(wire)
+                    if m_exact is None:
+                        continue
+                    var_name = m_exact.group(1)
+                    w_var = elem.get("funnel_var")
+                    w_mode = elem.get("funnel_mode")
+                    w_default = elem.get("funnel_default")
+                    if (
+                        not isinstance(w_var, str)
+                        or w_var != var_name
+                        or not isinstance(w_mode, str)
+                        or w_mode != expected_mode
+                        or not isinstance(w_default, str)
+                        or not is_safe_funnel_value(w_default)
+                    ):
+                        continue
+                    if expected_mode == "hex":
+                        tokens = w_default.split()
+                        if not tokens or not all(
+                            _DETECT_HEX_TOKEN_RE.fullmatch(tok) for tok in tokens
+                        ):
+                            continue
+                        canonical = " ".join(tok.upper() for tok in tokens)
+                        if len(canonical) > FUNNEL_VALUE_MAX_LEN:
+                            continue
+                        candidate_defaults.setdefault(var_name, set()).add(
+                            canonical
+                        )
+                    else:
+                        if (
+                            doc_value_mode != "text"
+                            or elem.get("symbol") is not None
+                        ):
+                            continue
+                        candidate_defaults.setdefault(var_name, set()).add(
+                            w_default
+                        )
+
+        declared = {n for n, _v in self._funnel}
+        added_names: List[str] = []
+        missing_names: List[str] = []
+        conflict_names: List[str] = []
+        quota_skipped: List[str] = []
+
+        for var_name in found_order:
+            if var_name in declared:
+                continue
+            defaults_set = candidate_defaults.get(var_name, set())
+            if len(defaults_set) == 1:
+                if len(self._funnel) < FUNNEL_MAX_ENTRIES:
+                    self._funnel.append((var_name, next(iter(defaults_set))))
+                    declared.add(var_name)
+                    added_names.append(var_name)
+                else:
+                    quota_skipped.append(var_name)
+            elif len(defaults_set) > 1:
+                conflict_names.append(var_name)
+                missing_names.append(var_name)
+            else:
+                missing_names.append(var_name)
+
+        if added_names:
+            self._refresh_funnel_list()
+            self._mark_dirty()
+
+        if missing_names:
+            self.query_one("#flow_funnel_name", Input).value = missing_names[0]
+            self.query_one("#flow_funnel_value", Input).value = ""
+
+        parts: List[str] = []
+        if not found_order:
+            parts.append("no ${VAR} placeholders found")
+        else:
+            if added_names:
+                parts.append(
+                    f"auto-added {_format_funnel_var_list(added_names)}"
+                )
+            if conflict_names:
+                parts.append(
+                    f"conflicting defaults for {_format_funnel_var_list(conflict_names)} (enter value)"
+                )
+            plain_missing = [
+                n for n in missing_names if n not in set(conflict_names)
+            ]
+            if plain_missing:
+                parts.append(
+                    f"enter value for {_format_funnel_var_list(plain_missing)}"
+                )
+            if quota_skipped:
+                parts.append(
+                    f"quota {FUNNEL_MAX_ENTRIES} reached for {_format_funnel_var_list(quota_skipped)}"
+                )
+            if not parts:
+                parts.append("all detected variables are already declared")
+        if skipped_files:
+            parts.append(
+                f"skipped {skipped_files} unsafe/unreadable file"
+                f"{'' if skipped_files == 1 else 's'}"
+            )
+        if check_block_vars_found:
+            parts.append(
+                "Note: CheckBlock placeholders detected — runtime Funnel "
+                "substitution applies to PatchBlock only"
+            )
+        self._show_wiring_notice("Detect: " + "; ".join(parts) + ".")
+        return len(added_names), tuple(missing_names)
 
     # -- block copy/paste (batch-96 B2) ---------------------------------------
 
@@ -2115,10 +2580,11 @@ class FlowBuilderPanel(ScrollableContainer):
     # -- wiring -------------------------------------------------------------
 
     def _show_wiring_notice(self, message: str) -> None:
-        """Paint/clear the wiring refusal line (markup-safe; empty hides it)."""
+        """Paint/clear the wiring refusal line (sanitized + markup-safe; empty hides it, F-10)."""
         notice = self.query_one("#flow_wiring_notice", Static)
         if message:
-            notice.update(safe_text(message))  # SINK: file-derived ref text
+            clean = _sanitize_raw_token(message, limit=512)
+            notice.update(safe_text(clean))  # SINK: file-derived ref text
             notice.display = True
             notice.add_class("sev-warning")
         else:
@@ -2331,6 +2797,10 @@ class FlowBuilderPanel(ScrollableContainer):
             self.query_one("#flow_funnel_list").display = editor.display
         elif event.button.id == "flow_funnel_add":
             self._add_funnel_entry()
+        elif event.button.id == "flow_funnel_remove":
+            self._remove_funnel_entry()
+        elif event.button.id == "flow_funnel_detect":
+            self._detect_funnel_entries()
         elif event.button.id == "flow_copy":
             self._copy_block()
         elif event.button.id == "flow_paste":

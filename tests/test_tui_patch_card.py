@@ -67,6 +67,14 @@ class _Row:
         self.address = address
         self.encoded_bytes = encoded_bytes
         self.symbol = None
+        self.funnel_var = None
+        self.funnel_mode = None
+        self.funnel_default = None
+        self.funnel_unresolved = False
+        self.funnel_var = None
+        self.funnel_mode = None
+        self.funnel_default = None
+        self.funnel_unresolved = False
 
 
 def _fully_visible(app: S19TuiApp, w: object) -> bool:

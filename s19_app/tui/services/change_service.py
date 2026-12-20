@@ -65,11 +65,41 @@ from ..a2l_definition import (
     encode_definition,
 )
 from ..changes.check import run_check_document
-from ..changes.io import parse_change_document
-from ..changes.model import CHECK_AGGREGATE_KEYS
+from ..changes.io import (
+    CHG_FUNNEL_CONTRACT,
+    CHG_FUNNEL_DEFAULT_MISSING,
+    CHG_FUNNEL_DUPLICATE,
+    CHG_FUNNEL_QUOTA,
+    _encode_entry,
+    parse_change_document,
+)
+from ..changes.model import (
+    CHECK_AGGREGATE_KEYS,
+    FUNNEL_MODES,
+    is_safe_funnel_value,
+    validate_funnel_value,
+)
 from ..color_policy import css_class_for_severity
 from ..definition_sheet import StagedOverlay, name_echo
+from ..patch_raw_packer import _sanitize_raw_token
 from ..workspace import PlacementResult
+from .cdfx_import_service import validate_patch_document_against_a2l
+from .flow_model import (
+    FUNNEL_MAX_ENTRIES,
+    FUNNEL_NAME_RE,
+    FUNNEL_VALUE_MAX_LEN,
+    substitute_funnel,
+)
+
+#: Funnel issue codes recomputed live by :meth:`ChangeService._refresh_funnel_issues`.
+_FUNNEL_RECOMPUTED_CODES: frozenset[str] = frozenset(
+    {
+        CHG_FUNNEL_DEFAULT_MISSING,
+        CHG_FUNNEL_DUPLICATE,
+        CHG_FUNNEL_QUOTA,
+        CHG_FUNNEL_CONTRACT,
+    }
+)
 
 #: The two v2 entry kinds (LLR-001.2 wire field ``type``).
 ENTRY_KIND_STRING = "string"
@@ -455,6 +485,37 @@ class ChangeEntryRow:
     address: int = 0
     encoded_bytes: Tuple[int, ...] = ()
     symbol: Optional[str] = None
+    funnel_var: Optional[str] = None
+    funnel_mode: Optional[str] = None
+    funnel_default: Optional[str] = None
+    funnel_unresolved: bool = False
+
+
+@dataclass(slots=True)
+class FunnelContractPreview:
+    """Pure Textual-free preview of a candidate Funnel variable binding (US-PUX4)."""
+
+    ok: bool
+    request_seq: int
+    index: int
+    var_name: str
+    mode: str
+    default_value: Optional[str]
+    emit_preview_line: str
+    default_preview_line: str
+    symbol_caution: str
+    all_defaults: Tuple[Tuple[str, str], ...]
+    name_ok: bool
+    name_reason: str
+    unique_ok: bool
+    unique_reason: str
+    quota_ok: bool
+    quota_reason: str
+    quota_used: int
+    quota_limit: int
+    roundtrip_ok: bool
+    roundtrip_reason: str
+    error: Optional[str]
 
 
 @dataclass(slots=True)
@@ -1488,9 +1549,22 @@ class ChangeService:
             )
         else:
             old = self.document.entries[equal_index]
-            self.document.entries[equal_index] = ChangeEntry(
-                "bytes", start, tuple(encoded.data), symbol=old.symbol
+            keep_funnel = (
+                old.funnel_var is not None
+                and old.funnel_mode == "hex"
+                and not old.funnel_unresolved
+                and (3 * len(encoded.data) - 1) <= FUNNEL_VALUE_MAX_LEN
             )
+            self.document.entries[equal_index] = ChangeEntry(
+                "bytes",
+                start,
+                tuple(encoded.data),
+                symbol=old.symbol,
+                funnel_var=old.funnel_var if keep_funnel else None,
+                funnel_mode="hex" if keep_funnel else None,
+                funnel_unresolved=False,
+            )
+        self._refresh_funnel_issues(_ignore_missing_a2l=True)
         return ChangeActionResult(
             message=(
                 f"Patch Editor: {name_echo(name)} staged as "
@@ -1528,11 +1602,32 @@ class ChangeService:
         """
         address = parse_address(address_text)
         index = self._entry_index(address)
+        old = self.document.entries[index]
         entry = self._build_entry(address, value_text, bytes_text)
+        if (
+            old.funnel_var is not None
+            and old.funnel_mode == "hex"
+            and not old.funnel_unresolved
+            and entry.entry_type == ENTRY_KIND_BYTES
+            and len(entry.encoded_bytes) == len(old.encoded_bytes)
+            and (3 * len(entry.encoded_bytes) - 1) <= FUNNEL_VALUE_MAX_LEN
+        ):
+            entry = ChangeEntry(
+                ENTRY_KIND_BYTES,
+                entry.address,
+                entry.encoded_bytes,
+                value=None,
+                status=entry.status,
+                symbol=old.symbol,
+                funnel_var=old.funnel_var,
+                funnel_mode="hex",
+                funnel_unresolved=False,
+            )
         # US-068a / LLR-068a.1: snapshot the pre-mutation document (after the
         # index lookup + build, so a KeyError / invalid input pushes nothing).
         self._push_history()
         self.document.entries[index] = entry
+        self._refresh_funnel_issues(_ignore_missing_a2l=True)
         # HLR-157: the edited entry's bytes were never applied — the next
         # save re-derives the image and names it as not applied before save.
         self._applied_addresses = None
@@ -1563,6 +1658,7 @@ class ChangeService:
         # index lookup, so a KeyError on an absent address pushes nothing).
         self._push_history()
         del self.document.entries[index]
+        self._refresh_funnel_issues(_ignore_missing_a2l=True)
         # HLR-157: the removed entry must not linger as "applied before the
         # save" — the next save re-derives the image without it.
         self._applied_addresses = None
@@ -1630,6 +1726,7 @@ class ChangeService:
                 )
         self._push_history()
         removed = self.document.entries.pop(index)
+        self._refresh_funnel_issues(_ignore_missing_a2l=True)
         self._applied_addresses = None
         self.end_check_run()
         return removed
@@ -1707,6 +1804,7 @@ class ChangeService:
             for i, entry in enumerate(self.document.entries)
             if i not in matched_set
         ]
+        self._refresh_funnel_issues(_ignore_missing_a2l=True)
         self._applied_addresses = None
         self.end_check_run()
         return removed
@@ -1827,15 +1925,64 @@ class ChangeService:
             }
         )
         envelope_text = f'{header[:-1]}, "entries": [{text}]}}'
-        probe = parse_change_document(envelope_text, a2l_context=a2l_context)
+        probe = parse_change_document(
+            envelope_text, a2l_context=a2l_context, preserve_funnel=True
+        )
         if probe.has_errors or len(probe.entries) != 1:
             return ChangeActionResult(
                 message="Patch Editor: entry edit rejected - see findings.",
                 issues=list(probe.issues),
                 ok=False,
             )
+        new_entry = probe.entries[0]
+        if new_entry.funnel_var is not None:
+            other_vars = {
+                e.funnel_var: e.address
+                for i, e in enumerate(self.document.entries)
+                if i != index and e.funnel_var is not None
+            }
+            if new_entry.funnel_var in other_vars:
+                dup_issue = ValidationIssue(
+                    code=CHG_FUNNEL_DUPLICATE,
+                    severity=ValidationSeverity.ERROR,
+                    message=(
+                        f"Funnel variable {new_entry.funnel_var!r} is already "
+                        f"bound at address 0x{other_vars[new_entry.funnel_var]:X}"
+                    ),
+                    artifact="changes",
+                    address=new_entry.address,
+                )
+                return ChangeActionResult(
+                    message=(
+                        "Patch Editor: entry edit rejected - duplicate Funnel "
+                        "variable."
+                    ),
+                    issues=[dup_issue],
+                    ok=False,
+                )
+            if len(other_vars) + 1 > FUNNEL_MAX_ENTRIES:
+                quota_issue = ValidationIssue(
+                    code=CHG_FUNNEL_QUOTA,
+                    severity=ValidationSeverity.ERROR,
+                    message=(
+                        f"Document would bind {len(other_vars) + 1} Funnel "
+                        f"variables, over the {FUNNEL_MAX_ENTRIES}-variable "
+                        f"Flow limit"
+                    ),
+                    artifact="changes",
+                    address=new_entry.address,
+                )
+                return ChangeActionResult(
+                    message=(
+                        "Patch Editor: entry edit rejected - Funnel variable "
+                        "quota exceeded."
+                    ),
+                    issues=[quota_issue],
+                    ok=False,
+                )
         self._push_history()
-        self.document.entries[index] = probe.entries[0]
+        self.document.entries[index] = new_entry
+        self._refresh_funnel_issues(a2l_context=a2l_context)
         # HLR-157: same invalidation as edit_entry — the replaced entry's
         # bytes were never applied.
         self._applied_addresses = None
@@ -1844,6 +1991,778 @@ class ChangeService:
             issues=[],
             ok=True,
         )
+
+    # ------------------------------------------------------------------
+    # Funnel variable contract & binding orchestration (US-PUX4)
+    # ------------------------------------------------------------------
+
+    def suggest_funnel_var_name(self, index: int) -> str:
+        """Deterministically suggest a sanitized ``[A-Z0-9_]{1,32}`` Funnel var name (R-PUX4-005)."""
+        if (
+            isinstance(index, bool)
+            or not isinstance(index, int)
+            or not (0 <= index < len(self.document.entries))
+        ):
+            raise IndexError(f"entry index {index!r} out of range")
+        entry = self.document.entries[index]
+        base = ""
+        if isinstance(entry.symbol, str) and entry.symbol.strip():
+            sanitized = _sanitize_raw_token(entry.symbol, limit=128)
+            base = re.sub(r"[^A-Z0-9]+", "_", sanitized.upper()).strip("_")
+        if not base:
+            base = f"PATCH_{entry.address:X}"
+        base = base[:32].rstrip("_") or f"PATCH_{entry.address:X}"[:32]
+        other_vars = {
+            e.funnel_var
+            for i, e in enumerate(self.document.entries)
+            if i != index and e.funnel_var
+        }
+        if base not in other_vars:
+            return base
+        counter = 2
+        while True:
+            suffix = f"_{counter}"
+            max_base = 32 - len(suffix)
+            clipped = base[:max_base].rstrip("_") or "V"
+            candidate = f"{clipped}{suffix}"
+            if candidate not in other_vars:
+                return candidate
+            counter += 1
+
+    def funnel_defaults(self) -> Tuple[Tuple[str, str], ...]:
+        """Return document-order ``(funnel_var, canonical_default)`` pairs for resolved bindings."""
+        pairs: List[Tuple[str, str]] = []
+        for entry in self.document.entries:
+            if entry.funnel_var is None or entry.funnel_unresolved:
+                continue
+            val = entry.funnel_default_value()
+            if val is not None:
+                pairs.append((entry.funnel_var, val))
+        return tuple(pairs)
+
+    def missing_funnel_defaults(self) -> Tuple[str, ...]:
+        """Return variable names of entries with unresolved bare placeholders."""
+        return tuple(
+            entry.funnel_var
+            for entry in self.document.entries
+            if entry.funnel_var is not None and entry.funnel_unresolved
+        )
+
+    def evaluate_funnel_contract(
+        self,
+        index: int,
+        var_name: str,
+        mode: str,
+        a2l_context: Optional[dict] = None,
+        *,
+        request_seq: int = 0,
+    ) -> FunnelContractPreview:
+        """Pure O(1) single-entry 4-guard Funnel contract evaluator (R-PUX4-005/.006/.012)."""
+        current_defaults = self.funnel_defaults()
+        raw_var = var_name if isinstance(var_name, str) else ""
+        norm_mode = mode if isinstance(mode, str) else "hex"
+        if (
+            isinstance(index, bool)
+            or not isinstance(index, int)
+            or not (0 <= index < len(self.document.entries))
+        ):
+            return FunnelContractPreview(
+                ok=False,
+                request_seq=request_seq,
+                index=-1,
+                var_name=_sanitize_raw_token(raw_var, 32),
+                mode=norm_mode,
+                default_value=None,
+                emit_preview_line="",
+                default_preview_line="",
+                symbol_caution="",
+                all_defaults=current_defaults,
+                name_ok=False,
+                name_reason="No entry selected",
+                unique_ok=False,
+                unique_reason="No entry selected",
+                quota_ok=False,
+                quota_reason="No entry selected",
+                quota_used=len(current_defaults),
+                quota_limit=FUNNEL_MAX_ENTRIES,
+                roundtrip_ok=False,
+                roundtrip_reason="Entry index out of range",
+                error="No staged entry selected",
+            )
+
+        entry = self.document.entries[index]
+        other_vars = {
+            e.funnel_var
+            for i, e in enumerate(self.document.entries)
+            if i != index and e.funnel_var
+        }
+
+        # Guard 1: Name grammar (strict fullmatch blocks trailing newline).
+        if not raw_var:
+            name_ok = False
+            name_reason = "Enter variable name [A-Z0-9_]{1,32}"
+        elif FUNNEL_NAME_RE.fullmatch(raw_var) is None:
+            name_ok = False
+            name_reason = "Name must match [A-Z0-9_]{1,32} (uppercase/digits/_)"
+        else:
+            name_ok = True
+            name_reason = "OK"
+
+        # Guard 2: Cross-entry uniqueness (excluding self).
+        if not raw_var:
+            unique_ok = False
+            unique_reason = "Enter variable name"
+        elif raw_var in other_vars:
+            unique_ok = False
+            unique_reason = (
+                f"${{{_sanitize_raw_token(raw_var, 32)}}} already bound on another entry"
+            )
+        else:
+            unique_ok = True
+            unique_reason = "Unique in document"
+
+        # Guard 3: 32-variable quota (self-rebind never double-counted).
+        quota_used = len(other_vars) + 1
+        quota_ok = quota_used <= FUNNEL_MAX_ENTRIES
+        quota_reason = (
+            f"{quota_used}/{FUNNEL_MAX_ENTRIES}"
+            if quota_ok
+            else f"Quota exceeded ({quota_used}/{FUNNEL_MAX_ENTRIES})"
+        )
+
+        display_var = (
+            raw_var if name_ok else (_sanitize_raw_token(raw_var, 32) or "VAR")
+        )
+
+        # Refuse fail-closed on unresolved bare placeholder (F-3).
+        if entry.funnel_unresolved:
+            reason = (
+                "Unresolved placeholder — edit concrete bytes before binding"
+            )
+            emit_line = json.dumps(
+                _encode_entry(entry), separators=(",", ":"), ensure_ascii=True
+            )
+            return FunnelContractPreview(
+                ok=False,
+                request_seq=request_seq,
+                index=index,
+                var_name=raw_var,
+                mode=norm_mode,
+                default_value=None,
+                emit_preview_line=emit_line,
+                default_preview_line=f"${{{display_var}}} = (no default)",
+                symbol_caution="",
+                all_defaults=current_defaults,
+                name_ok=name_ok,
+                name_reason=name_reason,
+                unique_ok=unique_ok,
+                unique_reason=unique_reason,
+                quota_ok=quota_ok,
+                quota_reason=quota_reason,
+                quota_used=quota_used,
+                quota_limit=FUNNEL_MAX_ENTRIES,
+                roundtrip_ok=False,
+                roundtrip_reason=reason,
+                error=reason,
+            )
+
+        if norm_mode not in FUNNEL_MODES:
+            reason = f"Unsupported emit mode: {_sanitize_raw_token(norm_mode, 16)}"
+            return FunnelContractPreview(
+                ok=False,
+                request_seq=request_seq,
+                index=index,
+                var_name=raw_var,
+                mode=norm_mode,
+                default_value=None,
+                emit_preview_line="",
+                default_preview_line="",
+                symbol_caution="",
+                all_defaults=current_defaults,
+                name_ok=name_ok,
+                name_reason=name_reason,
+                unique_ok=unique_ok,
+                unique_reason=unique_reason,
+                quota_ok=quota_ok,
+                quota_reason=quota_reason,
+                quota_used=quota_used,
+                quota_limit=FUNNEL_MAX_ENTRIES,
+                roundtrip_ok=False,
+                roundtrip_reason=reason,
+                error=reason,
+            )
+
+        # Guard 4: Default derivation + single-entry strict round-trip probe.
+        roundtrip_ok = True
+        roundtrip_reason = "Round-trip verified"
+        default_value: Optional[str] = None
+        symbol_caution = ""
+        candidate_text: Optional[str] = None
+
+        if norm_mode == "hex":
+            hex_default = " ".join(f"{b:02X}" for b in entry.encoded_bytes)
+            if len(hex_default) > FUNNEL_VALUE_MAX_LEN:
+                roundtrip_ok = False
+                roundtrip_reason = (
+                    f"Hex default ({len(entry.encoded_bytes)} B / "
+                    f"{len(hex_default)} chars) exceeds "
+                    f"{FUNNEL_VALUE_MAX_LEN}-char (85 B) Flow limit"
+                )
+            else:
+                default_value = hex_default
+        else:
+            if entry.symbol is not None:
+                symbol_caution = (
+                    f"Note: text mode omits A2L symbol "
+                    f"{_sanitize_raw_token(entry.symbol, 48)} on wire"
+                )
+            if self.document.value_mode != "text":
+                roundtrip_ok = False
+                roundtrip_reason = (
+                    "Text mode requires value_mode='text' (not 'codes')"
+                )
+            else:
+                if (
+                    entry.entry_type == ENTRY_KIND_STRING
+                    and isinstance(entry.value, str)
+                ):
+                    candidate_text = entry.value
+                else:
+                    try:
+                        candidate_text = bytes(entry.encoded_bytes).decode(
+                            "utf-8"
+                        )
+                    except UnicodeDecodeError:
+                        candidate_text = None
+                        roundtrip_ok = False
+                        roundtrip_reason = (
+                            "Bytes are not valid UTF-8 for text mode"
+                        )
+                if candidate_text is not None:
+                    try:
+                        reencoded = candidate_text.encode(
+                            self.document.encoding
+                        )
+                    except (UnicodeEncodeError, LookupError) as exc:
+                        reencoded = None
+                        roundtrip_ok = False
+                        roundtrip_reason = (
+                            f"Text cannot encode under "
+                            f"{self.document.encoding!r}: {type(exc).__name__}"
+                        )
+                    if (
+                        reencoded is not None
+                        and tuple(reencoded) != entry.encoded_bytes
+                    ):
+                        roundtrip_ok = False
+                        roundtrip_reason = (
+                            f"Text re-encoding under {self.document.encoding!r} "
+                            "does not match staged bytes"
+                        )
+                    if roundtrip_ok:
+                        val_err = validate_funnel_value(candidate_text)
+                        if val_err is not None:
+                            roundtrip_ok = False
+                            roundtrip_reason = val_err
+                        else:
+                            default_value = candidate_text
+
+        if roundtrip_ok and default_value is not None:
+            probe_var = raw_var if name_ok else "PROBE_VAR"
+            try:
+                if norm_mode == "hex":
+                    candidate_entry = ChangeEntry(
+                        entry_type=ENTRY_KIND_BYTES,
+                        address=entry.address,
+                        encoded_bytes=entry.encoded_bytes,
+                        value=None,
+                        symbol=entry.symbol,
+                        funnel_var=probe_var,
+                        funnel_mode="hex",
+                        funnel_unresolved=False,
+                    )
+                else:
+                    candidate_entry = ChangeEntry(
+                        entry_type=ENTRY_KIND_STRING,
+                        address=entry.address,
+                        encoded_bytes=entry.encoded_bytes,
+                        value=default_value,
+                        symbol=None,
+                        funnel_var=probe_var,
+                        funnel_mode="text",
+                        funnel_unresolved=False,
+                    )
+                probe_doc = ChangeDocument(
+                    format=self.document.format,
+                    version=self.document.version,
+                    kind=self.document.kind,
+                    encoding=self.document.encoding,
+                    value_mode=self.document.value_mode,
+                    entries=[candidate_entry],
+                )
+                serialized = serialize_change_document(probe_doc).decode(
+                    "ascii"
+                )
+                substituted, missing = substitute_funnel(
+                    serialized, [(probe_var, default_value)]
+                )
+                if missing:
+                    roundtrip_ok = False
+                    roundtrip_reason = (
+                        f"Unsubstituted placeholder(s): {', '.join(missing)}"
+                    )
+                else:
+                    parsed = parse_change_document(
+                        substituted,
+                        a2l_context=a2l_context,
+                        preserve_funnel=False,
+                    )
+                    if parsed.has_errors:
+                        first_err = next(
+                            (
+                                i
+                                for i in parsed.issues
+                                if i.severity is ValidationSeverity.ERROR
+                            ),
+                            parsed.issues[0],
+                        )
+                        roundtrip_ok = False
+                        msg_clean = first_err.message
+                        if entry.symbol is not None:
+                            msg_clean = msg_clean.replace(
+                                repr(entry.symbol),
+                                repr(_sanitize_raw_token(entry.symbol, 48)),
+                            )
+                        roundtrip_reason = _sanitize_raw_token(
+                            f"[{first_err.code}] {msg_clean}", 120
+                        )
+                    elif (
+                        len(parsed.entries) != 1
+                        or parsed.entries[0].encoded_bytes
+                        != entry.encoded_bytes
+                        or parsed.entries[0].address != entry.address
+                    ):
+                        roundtrip_ok = False
+                        roundtrip_reason = (
+                            "Strict round-trip parse did not match staged bytes"
+                        )
+                    elif a2l_context and norm_mode == "hex":
+                        a2l_issues = validate_patch_document_against_a2l(
+                            parsed, a2l_context, strict_limits=True
+                        )
+                        a2l_err = next(
+                            (
+                                i
+                                for i in a2l_issues
+                                if i.severity is ValidationSeverity.ERROR
+                            ),
+                            None,
+                        )
+                        if a2l_err is not None:
+                            roundtrip_ok = False
+                            a2l_msg = a2l_err.message
+                            if entry.symbol is not None:
+                                a2l_msg = a2l_msg.replace(
+                                    repr(entry.symbol),
+                                    repr(_sanitize_raw_token(entry.symbol, 48)),
+                                )
+                            roundtrip_reason = _sanitize_raw_token(
+                                f"[{a2l_err.code}] {a2l_msg}", 120
+                            )
+            except (ValueError, UnicodeError) as exc:
+                roundtrip_ok = False
+                roundtrip_reason = str(exc)
+
+        if norm_mode == "hex":
+            wire_preview: dict[str, object] = {
+                "type": "bytes",
+                "address": f"0x{entry.address:X}",
+                "bytes": f"${{{display_var}}}",
+            }
+            if entry.symbol is not None:
+                wire_preview["symbol"] = entry.symbol
+        else:
+            wire_preview = {
+                "type": "string",
+                "address": f"0x{entry.address:X}",
+                "value": f"${{{display_var}}}",
+            }
+        emit_preview_line = json.dumps(
+            wire_preview, separators=(",", ":"), ensure_ascii=True
+        )
+        default_preview_line = (
+            f"${{{display_var}}} = {default_value}"
+            if default_value is not None
+            else f"${{{display_var}}} = (unavailable)"
+        )
+
+        ok = bool(name_ok and unique_ok and quota_ok and roundtrip_ok)
+        error: Optional[str] = None
+        if not ok:
+            for passed, reason in (
+                (name_ok, name_reason),
+                (unique_ok, unique_reason),
+                (quota_ok, quota_reason),
+                (roundtrip_ok, roundtrip_reason),
+            ):
+                if not passed:
+                    error = reason
+                    break
+
+        return FunnelContractPreview(
+            ok=ok,
+            request_seq=request_seq,
+            index=index,
+            var_name=raw_var,
+            mode=norm_mode,
+            default_value=default_value,
+            emit_preview_line=emit_preview_line,
+            default_preview_line=default_preview_line,
+            symbol_caution=symbol_caution,
+            all_defaults=current_defaults,
+            name_ok=name_ok,
+            name_reason=name_reason,
+            unique_ok=unique_ok,
+            unique_reason=unique_reason,
+            quota_ok=quota_ok,
+            quota_reason=quota_reason,
+            quota_used=quota_used,
+            quota_limit=FUNNEL_MAX_ENTRIES,
+            roundtrip_ok=roundtrip_ok,
+            roundtrip_reason=roundtrip_reason,
+            error=error,
+        )
+
+    def bind_funnel_var(
+        self,
+        index: int,
+        var_name: str,
+        mode: str,
+        a2l_context: Optional[dict] = None,
+        *,
+        expected: Optional[Tuple[int, str]] = None,
+    ) -> ChangeActionResult:
+        """Commit a validated Funnel binding on ``entries[index]`` with Undo snapshot (R-PUX4-007)."""
+        if (
+            isinstance(index, bool)
+            or not isinstance(index, int)
+            or not (0 <= index < len(self.document.entries))
+        ):
+            return ChangeActionResult(
+                message="Funnel bind refused: entry index out of range.",
+                issues=[],
+                ok=False,
+            )
+        entry = self.document.entries[index]
+        if expected is not None:
+            if (
+                not isinstance(expected, tuple)
+                or len(expected) != 2
+                or (entry.address, entry.entry_type) != expected
+            ):
+                return ChangeActionResult(
+                    message=(
+                        "Funnel bind refused: selected entry changed before "
+                        "commit."
+                    ),
+                    issues=[],
+                    ok=False,
+                )
+        preview = self.evaluate_funnel_contract(
+            index, var_name, mode, a2l_context=a2l_context
+        )
+        if not preview.ok or preview.default_value is None:
+            return ChangeActionResult(
+                message=(
+                    f"Funnel bind refused: "
+                    f"{preview.error or 'contract check failed'}"
+                ),
+                issues=[],
+                ok=False,
+            )
+        if mode == "hex":
+            bound = ChangeEntry(
+                entry_type=ENTRY_KIND_BYTES,
+                address=entry.address,
+                encoded_bytes=entry.encoded_bytes,
+                value=None,
+                status=entry.status,
+                symbol=entry.symbol,
+                funnel_var=preview.var_name,
+                funnel_mode="hex",
+                funnel_unresolved=False,
+            )
+        else:
+            bound = ChangeEntry(
+                entry_type=ENTRY_KIND_STRING,
+                address=entry.address,
+                encoded_bytes=entry.encoded_bytes,
+                value=preview.default_value,
+                status=entry.status,
+                symbol=None,
+                funnel_var=preview.var_name,
+                funnel_mode="text",
+                funnel_unresolved=False,
+            )
+        self._push_history()
+        self.document.entries[index] = bound
+        self._refresh_funnel_issues(a2l_context=a2l_context)
+        self._applied_addresses = None
+        self.end_check_run()
+        return ChangeActionResult(
+            message=(
+                f"Funnel bound ${{{bound.funnel_var}}} ({bound.funnel_mode}) "
+                f"at 0x{bound.address:X}."
+            ),
+            issues=list(self.document.issues),
+            ok=True,
+        )
+
+    def unbind_funnel_var(
+        self,
+        index: int,
+        *,
+        expected: Optional[Tuple[int, str]] = None,
+    ) -> ChangeActionResult:
+        """Clear a resolved Funnel binding back to concrete bytes/value with Undo snapshot (R-PUX4-007)."""
+        if (
+            isinstance(index, bool)
+            or not isinstance(index, int)
+            or not (0 <= index < len(self.document.entries))
+        ):
+            return ChangeActionResult(
+                message="Funnel clear refused: entry index out of range.",
+                issues=[],
+                ok=False,
+            )
+        entry = self.document.entries[index]
+        if expected is not None:
+            if (
+                not isinstance(expected, tuple)
+                or len(expected) != 2
+                or (entry.address, entry.entry_type) != expected
+            ):
+                return ChangeActionResult(
+                    message=(
+                        "Funnel clear refused: selected entry changed before "
+                        "commit."
+                    ),
+                    issues=[],
+                    ok=False,
+                )
+        if entry.funnel_var is None:
+            return ChangeActionResult(
+                message=(
+                    "Funnel clear refused: entry has no Funnel variable "
+                    "binding."
+                ),
+                issues=[],
+                ok=False,
+            )
+        if entry.funnel_unresolved:
+            return ChangeActionResult(
+                message=(
+                    f"Funnel clear refused: ${{{entry.funnel_var}}} has no "
+                    "concrete default bytes — edit concrete bytes or remove "
+                    "the entry instead."
+                ),
+                issues=[],
+                ok=False,
+            )
+        old_var = entry.funnel_var
+        unbound = ChangeEntry(
+            entry_type=entry.entry_type,
+            address=entry.address,
+            encoded_bytes=entry.encoded_bytes,
+            value=entry.value,
+            status=entry.status,
+            symbol=entry.symbol,
+            funnel_var=None,
+            funnel_mode=None,
+            funnel_unresolved=False,
+        )
+        self._push_history()
+        self.document.entries[index] = unbound
+        self._refresh_funnel_issues(_ignore_missing_a2l=True)
+        self._applied_addresses = None
+        self.end_check_run()
+        return ChangeActionResult(
+            message=(
+                f"Funnel binding ${{{old_var}}} cleared at "
+                f"0x{unbound.address:X}."
+            ),
+            issues=list(self.document.issues),
+            ok=True,
+        )
+
+    def validate_funnel_bindings(
+        self,
+        a2l_context: Optional[dict] = None,
+        *,
+        _ignore_missing_a2l: bool = False,
+    ) -> list[ValidationIssue]:
+        """Validate all Funnel bindings in ``self.document`` (R-PUX4-008, R-PUX4-012)."""
+        findings: list[ValidationIssue] = []
+        seen_vars: Dict[str, int] = {}
+        bound_addresses: set[int] = set()
+        structural_error = False
+
+        for entry in self.document.entries:
+            if entry.funnel_var is None:
+                continue
+            bound_addresses.add(entry.address)
+            if entry.funnel_unresolved:
+                structural_error = True
+                findings.append(
+                    ValidationIssue(
+                        code=CHG_FUNNEL_DEFAULT_MISSING,
+                        severity=ValidationSeverity.ERROR,
+                        message=(
+                            f"Funnel placeholder ${{{entry.funnel_var}}} at "
+                            f"address 0x{entry.address:X} has no "
+                            f"funnel_default — edit concrete bytes before "
+                            f"binding or applying"
+                        ),
+                        artifact="changes",
+                        address=entry.address,
+                    )
+                )
+            else:
+                default_val = entry.funnel_default_value()
+                if (
+                    FUNNEL_NAME_RE.fullmatch(entry.funnel_var) is None
+                    or entry.funnel_mode not in FUNNEL_MODES
+                    or default_val is None
+                    or not is_safe_funnel_value(default_val)
+                ):
+                    structural_error = True
+                    findings.append(
+                        ValidationIssue(
+                            code=CHG_FUNNEL_CONTRACT,
+                            severity=ValidationSeverity.ERROR,
+                            message=(
+                                f"Funnel binding at address 0x{entry.address:X} "
+                                "fails contract safety checks"
+                            ),
+                            artifact="changes",
+                            address=entry.address,
+                        )
+                    )
+            if entry.funnel_var in seen_vars:
+                structural_error = True
+                findings.append(
+                    ValidationIssue(
+                        code=CHG_FUNNEL_DUPLICATE,
+                        severity=ValidationSeverity.ERROR,
+                        message=(
+                            f"Funnel variable {entry.funnel_var!r} is bound "
+                            f"more than once (0x{seen_vars[entry.funnel_var]:X} "
+                            f"and 0x{entry.address:X})"
+                        ),
+                        artifact="changes",
+                        address=entry.address,
+                    )
+                )
+            else:
+                seen_vars[entry.funnel_var] = entry.address
+
+        if len(seen_vars) > FUNNEL_MAX_ENTRIES:
+            structural_error = True
+            findings.append(
+                ValidationIssue(
+                    code=CHG_FUNNEL_QUOTA,
+                    severity=ValidationSeverity.ERROR,
+                    message=(
+                        f"Document binds {len(seen_vars)} Funnel variables, "
+                        f"over the {FUNNEL_MAX_ENTRIES}-variable Flow limit"
+                    ),
+                    artifact="changes",
+                )
+            )
+
+        if seen_vars and not structural_error:
+            try:
+                serialized = serialize_change_document(self.document).decode(
+                    "ascii"
+                )
+                substituted, missing = substitute_funnel(
+                    serialized, self.funnel_defaults()
+                )
+                if missing:
+                    findings.append(
+                        ValidationIssue(
+                            code=CHG_FUNNEL_CONTRACT,
+                            severity=ValidationSeverity.ERROR,
+                            message=(
+                                f"Funnel round-trip left unsubstituted "
+                                f"placeholder(s): {', '.join(missing[:5])}"
+                            ),
+                            artifact="changes",
+                        )
+                    )
+                else:
+                    parsed = parse_change_document(
+                        substituted,
+                        a2l_context=a2l_context,
+                        preserve_funnel=False,
+                    )
+                    for issue in parsed.issues:
+                        if issue.severity is not ValidationSeverity.ERROR:
+                            continue
+                        if issue.code == CHG_COLLISION:
+                            continue
+                        if (
+                            _ignore_missing_a2l
+                            and issue.code == CHG_SYMBOL_UNRESOLVED
+                        ):
+                            continue
+                        if (
+                            issue.address is not None
+                            and issue.address not in bound_addresses
+                            and issue.code == CHG_SYMBOL_UNRESOLVED
+                        ):
+                            continue
+                        findings.append(
+                            ValidationIssue(
+                                code=CHG_FUNNEL_CONTRACT,
+                                severity=ValidationSeverity.ERROR,
+                                message=(
+                                    f"Funnel round-trip failed: "
+                                    f"[{issue.code}] {issue.message}"
+                                ),
+                                artifact="changes",
+                                address=issue.address,
+                            )
+                        )
+            except (ValueError, UnicodeError) as exc:
+                findings.append(
+                    ValidationIssue(
+                        code=CHG_FUNNEL_CONTRACT,
+                        severity=ValidationSeverity.ERROR,
+                        message=f"Funnel round-trip failed: {exc}",
+                        artifact="changes",
+                    )
+                )
+        return findings
+
+    def _refresh_funnel_issues(
+        self,
+        a2l_context: Optional[dict] = None,
+        *,
+        _ignore_missing_a2l: bool = False,
+    ) -> list[ValidationIssue]:
+        """Strip stale recomputable ``CHG-FUNNEL-*`` issues and append fresh findings."""
+        retained = [
+            issue
+            for issue in self.document.issues
+            if issue.code not in _FUNNEL_RECOMPUTED_CODES
+        ]
+        fresh = self.validate_funnel_bindings(
+            a2l_context=a2l_context,
+            _ignore_missing_a2l=_ignore_missing_a2l,
+        )
+        self.document.issues = retained + fresh
+        return fresh
 
     # ------------------------------------------------------------------
     # Document lifecycle — load / validate / save (LLR-003.4)
@@ -1893,12 +2812,17 @@ class ChangeService:
                 - app.py ``load_doc`` action routing
         """
         document = read_change_document(
-            path_text.strip(), base_dir, a2l_context=a2l_context
+            path_text.strip(),
+            base_dir,
+            a2l_context=a2l_context,
+            preserve_funnel=True,
         )
         # US-068a / LLR-068a.1: snapshot the outgoing document before the
         # replace, so an undo can restore the pre-load change-set.
         self._push_history()
         self.document = document
+        if self.document.entries:
+            self._refresh_funnel_issues(a2l_context=a2l_context)
         self.last_summary = None
         # HLR-157: a fresh document has no apply — the journal stays (it
         # describes the IMAGE and the next apply/save still owes the old
@@ -1906,17 +2830,17 @@ class ChangeService:
         self._applied_addresses = None
         error_count = sum(
             1
-            for issue in document.issues
+            for issue in self.document.issues
             if issue.severity is ValidationSeverity.ERROR
         )
         return ChangeActionResult(
             message=(
-                f"Loaded {document.kind}: {len(document.entries)} entr"
-                f"{'y' if len(document.entries) == 1 else 'ies'}, "
+                f"Loaded {self.document.kind}: {len(self.document.entries)} entr"
+                f"{'y' if len(self.document.entries) == 1 else 'ies'}, "
                 f"{error_count} error(s)"
             ),
-            issues=list(document.issues),
-            ok=not document.has_errors,
+            issues=list(self.document.issues),
+            ok=not self.document.has_errors,
         )
 
     def load_text(
@@ -1970,20 +2894,24 @@ class ChangeService:
             Used by:
                 - app.py ``parse_paste`` and ``_apply_changeset_json_edit``
         """
-        document = parse_change_document(text, a2l_context=a2l_context)
+        document = parse_change_document(
+            text, a2l_context=a2l_context, preserve_funnel=True
+        )
         outgoing = self.document
         # US-068a / LLR-068a.1: snapshot the outgoing document before the
         # replace, so an undo can restore the pre-paste / pre-edit change-set.
         self._push_history()
+        self.document = document
+        if self.document.entries:
+            self._refresh_funnel_issues(a2l_context=a2l_context)
         if (
             preserve_source_path
-            and not document.has_errors
-            and document.kind == outgoing.kind
+            and not self.document.has_errors
+            and self.document.kind == outgoing.kind
         ):
-            document.source_path = outgoing.source_path
+            self.document.source_path = outgoing.source_path
         else:
-            document.source_path = None
-        self.document = document
+            self.document.source_path = None
         self.last_summary = None
         # HLR-157: same invalidation as load — fresh document, no apply.
         self._applied_addresses = None
@@ -1991,61 +2919,40 @@ class ChangeService:
         self.end_check_run()
         error_count = sum(
             1
-            for issue in document.issues
+            for issue in self.document.issues
             if issue.severity is ValidationSeverity.ERROR
         )
         return ChangeActionResult(
             message=(
-                f"Loaded {document.kind}: {len(document.entries)} entr"
-                f"{'y' if len(document.entries) == 1 else 'ies'}, "
+                f"Loaded {self.document.kind}: {len(self.document.entries)} entr"
+                f"{'y' if len(self.document.entries) == 1 else 'ies'}, "
                 f"{error_count} error(s)"
             ),
-            issues=list(document.issues),
-            ok=not document.has_errors,
+            issues=list(self.document.issues),
+            ok=not self.document.has_errors,
         )
 
     def validate(
-        self, ranges: Optional[Sequence[Tuple[int, int]]]
+        self,
+        ranges: Optional[Sequence[Tuple[int, int]]],
+        a2l_context: Optional[dict] = None,
     ) -> ChangeActionResult:
         """
         Summary:
-            Re-validate the owned document: recompute the intra-document
-            collision findings over the current entries and stamp each
-            entry's image-containment status (LLR-003.4 validate; the
-            LLR-002.8 clean-re-validate path that clears stale collision
-            faults).
-
-        Args:
-            ranges (Optional[Sequence[Tuple[int, int]]]): The loaded image's
-                contiguous ``(start, end)`` ranges; ``None`` = no image
-                (every entry ``unvalidated-no-image``).
-
-        Returns:
-            ChangeActionResult: ``ok`` is ``True`` when no ERROR-severity
-            finding remains; ``message`` reports entry / error / warning
-            counts; ``issues`` is the refreshed full finding list.
-
-        Data Flow:
-            - Keep the read-time structural / metadata / per-entry findings
-              (they describe the source file and cannot be edited away);
-              drop prior ``CHG-COLLISION`` findings and recompute them from
-              the current entries (entry mutation can create or fix
-              collisions).
-            - Stamp containment via ``classify_containment``.
-
-        Dependencies:
-            Uses:
-                - collision_issues / classify_containment
-            Used by:
-                - app.py ``validate_doc`` action routing
+            Re-validate the owned document: recompute intra-document
+            collision and Funnel integrity findings over the current entries
+            and stamp each entry's image-containment status.
         """
         retained = [
             issue
             for issue in self.document.issues
             if issue.code != CHG_COLLISION
+            and issue.code not in _FUNNEL_RECOMPUTED_CODES
         ]
-        self.document.issues = retained + collision_issues(
-            self.document.entries
+        self.document.issues = (
+            retained
+            + collision_issues(self.document.entries)
+            + self.validate_funnel_bindings(a2l_context=a2l_context)
         )
         classify_containment(self.document, ranges)
         error_count = sum(
@@ -2273,6 +3180,7 @@ class ChangeService:
         a2l_tags: Optional[Sequence[dict]],
         *,
         variant_id: Optional[str] = None,
+        a2l_context: Optional[dict] = None,
     ) -> ChangeSummary:
         """
         Summary:
@@ -2331,9 +3239,12 @@ class ChangeService:
             issue
             for issue in self.document.issues
             if issue.code != CHG_COLLISION
+            and issue.code not in _FUNNEL_RECOMPUTED_CODES
         ]
-        self.document.issues = retained + collision_issues(
-            self.document.entries
+        self.document.issues = (
+            retained
+            + collision_issues(self.document.entries)
+            + self.validate_funnel_bindings(a2l_context=a2l_context)
         )
         summary = apply_change_document(
             self.document,
@@ -2592,9 +3503,12 @@ class ChangeService:
             issue
             for issue in self.document.issues
             if issue.code != CHG_COLLISION
+            and issue.code not in _FUNNEL_RECOMPUTED_CODES
         ]
-        self.document.issues = retained + collision_issues(
-            self.document.entries
+        self.document.issues = (
+            retained
+            + collision_issues(self.document.entries)
+            + self.validate_funnel_bindings(_ignore_missing_a2l=True)
         )
         prior = self.last_summary
         summary = apply_change_document(
@@ -3550,7 +4464,7 @@ class ChangeService:
         rendered: list[ChangeEntryRow] = []
         for index, entry in enumerate(self.document.entries):
             if entry.entry_type == ENTRY_KIND_STRING:
-                value_text = (
+                base_value_text = (
                     entry.value
                     if isinstance(entry.value, str)
                     else f"{len(entry.encoded_bytes)} code(s)"
@@ -3562,7 +4476,15 @@ class ChangeService:
                 )
                 if len(entry.encoded_bytes) > _ROW_BYTES_PREVIEW:
                     preview += f" .. ({len(entry.encoded_bytes)} bytes)"
-                value_text = preview
+                base_value_text = preview
+            funnel_default = entry.funnel_default_value()
+            if entry.funnel_var is not None:
+                if entry.funnel_unresolved:
+                    value_text = f"${{{entry.funnel_var}}} (no default)"
+                else:
+                    value_text = f"${{{entry.funnel_var}}} = {base_value_text}"
+            else:
+                value_text = base_value_text
             status_text = entry.status.value
             if entry.address in fault_addresses:
                 status_text += " / fault"
@@ -3584,6 +4506,10 @@ class ChangeService:
                     address=entry.address,
                     encoded_bytes=entry.encoded_bytes,
                     symbol=entry.symbol,
+                    funnel_var=entry.funnel_var,
+                    funnel_mode=entry.funnel_mode,
+                    funnel_default=funnel_default,
+                    funnel_unresolved=entry.funnel_unresolved,
                 )
             )
         return rendered
