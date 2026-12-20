@@ -66,43 +66,217 @@ def _hex_byte_style(value: int) -> str:
     return VALUE
 
 
-def build_mem_map_s19(s19: S19File) -> Dict[int, int]:
-    """Build an address->byte map from S19 data records."""
+def build_mem_map_s19(
+    s19: S19File,
+    *,
+    include_invalid: bool = True,
+) -> Dict[int, int]:
+    """
+    Summary:
+        Build a last-writer-wins address-to-byte map from an S19 file where
+        checksum-valid bytes always dominate corrupt-checksum bytes.
+
+    Args:
+        s19 (S19File): Parsed S19 file (or legacy ``SimpleNamespace(records=...)``
+            test double).
+        include_invalid (bool): When ``True`` (default), addresses written only
+            by invalid-checksum data records are preserved for diagnostic
+            display; when ``False``, only checksum-valid bytes are included.
+
+    Returns:
+        Dict[int, int]: Mapping from absolute byte address to byte value
+            (``0..255``).
+
+    Raises:
+        None: Delegates to ``S19File.get_memory_map`` or falls back cleanly on
+            minimal record-list stubs.
+
+    Data Flow:
+        - Delegate directly to ``s19.get_memory_map(include_invalid=include_invalid)``
+          when ``s19`` exposes a callable ``get_memory_map`` method.
+        - On legacy stubs lacking ``get_memory_map``, apply checksum-valid data
+          records last-writer-wins, snapshot ``valid_addrs``, and when
+          ``include_invalid=True`` apply invalid data records last-writer-wins
+          only at addresses absent from ``valid_addrs``.
+
+    Dependencies:
+        Uses:
+            - ``S19File.get_memory_map``
+            - ``_is_data_record``
+        Used by:
+            - ``s19_app.folio_plugin.engine.load_image_snapshot``
+            - ``s19_app.tui.app`` and hex-view renderers
+
+    Example:
+        >>> from types import SimpleNamespace
+        >>> stub = SimpleNamespace(records=[SimpleNamespace(type="S1", address=0x1000, data=[0xAA])])
+        >>> build_mem_map_s19(stub)
+        {4096: 170}
+    """
+    get_memory_map = getattr(s19, "get_memory_map", None)
+    if callable(get_memory_map):
+        return get_memory_map(include_invalid=include_invalid)
+
     mem_map: Dict[int, int] = {}
-    for record in s19.records:
+    invalid_records = []
+    for record in getattr(s19, "records", ()):
         if not _is_data_record(record):
             continue
+        if not getattr(record, "valid", True):
+            if include_invalid:
+                invalid_records.append(record)
+            continue
+        base = record.address
         for offset, value in enumerate(record.data):
-            mem_map[record.address + offset] = value
+            mem_map[base + offset] = value
+
+    if include_invalid and invalid_records:
+        valid_addrs = set(mem_map.keys())
+        for record in invalid_records:
+            base = record.address
+            for offset, value in enumerate(record.data):
+                addr = base + offset
+                if addr not in valid_addrs:
+                    mem_map[addr] = value
+
     return mem_map
 
 
-def build_range_validity_s19(s19: S19File, ranges: List[Tuple[int, int]]) -> List[bool]:
-    """Mark each address range as valid/invalid based on record validity."""
-    address_valid: Dict[int, bool] = {}
-    for record in s19.records:
-        if not _is_data_record(record):
-            continue
-        for offset in range(len(record.data)):
-            addr = record.address + offset
-            current = address_valid.get(addr, True)
-            address_valid[addr] = current and record.valid
+def build_range_validity_s19(
+    s19: S19File,
+    ranges: List[Tuple[int, int]],
+) -> List[bool]:
+    """
+    Summary:
+        Mark each half-open S19 address range as ``False`` if and only if it
+        intersects an invalid-checksum byte address using O(log I) binary search.
 
-    validity = []
+    Args:
+        s19 (S19File): Parsed S19 file (or legacy ``SimpleNamespace(records=...)``
+            stub).
+        ranges (List[Tuple[int, int]]): Half-open ``(start, end)`` address
+            ranges in byte units.
+
+    Returns:
+        List[bool]: Per-range validity flags aligned 1:1 with ``ranges``.
+
+    Raises:
+        None: Empty or inverted ranges (``end <= start``) evaluate to ``True``.
+
+    Data Flow:
+        - Read ``s19.invalid_addresses`` when present; otherwise collect
+          addresses from invalid ``S1``/``S2``/``S3`` records.
+        - Sort invalid addresses once and test each ``[start, end)`` interval
+          via ``bisect.bisect_left``.
+
+    Dependencies:
+        Uses:
+            - ``bisect.bisect_left``
+            - ``_is_data_record``
+        Used by:
+            - ``s19_app.tui.app`` memory-map and report services
+
+    Example:
+        >>> from types import SimpleNamespace
+        >>> stub = SimpleNamespace(invalid_addresses={0x1002})
+        >>> build_range_validity_s19(stub, [(0x1000, 0x1002), (0x1002, 0x1003)])
+        [True, False]
+    """
+    if hasattr(s19, "invalid_addresses"):
+        invalid_addrs = s19.invalid_addresses
+    else:
+        invalid_addrs = set()
+        for record in getattr(s19, "records", ()):
+            if _is_data_record(record) and not getattr(record, "valid", True):
+                base = record.address
+                invalid_addrs.update(range(base, base + len(record.data)))
+
+    invalid_sorted = sorted(invalid_addrs)
+    if not invalid_sorted:
+        return [True for _ in ranges]
+
+    validity: List[bool] = []
     for start, end in ranges:
-        is_valid = True
-        for addr in range(start, end):
-            if addr in address_valid and not address_valid[addr]:
-                is_valid = False
-                break
-        validity.append(is_valid)
+        if end <= start:
+            validity.append(True)
+            continue
+        idx = bisect.bisect_left(invalid_sorted, start)
+        validity.append(not (idx < len(invalid_sorted) and invalid_sorted[idx] < end))
     return validity
 
 
-def build_range_validity_hex(hex_file: IntelHexFile, ranges: List[Tuple[int, int]]) -> List[bool]:
-    """Mark all HEX ranges invalid if any HEX parsing errors exist."""
-    has_errors = len(hex_file.get_errors()) > 0
-    return [not has_errors for _ in ranges]
+def build_range_validity_hex(
+    hex_file: IntelHexFile,
+    ranges: List[Tuple[int, int]],
+) -> List[bool]:
+    """
+    Summary:
+        Mark only Intel HEX address ranges intersecting invalid-checksum byte
+        addresses as ``False`` without blanketing unrelated valid ranges.
+
+    Args:
+        hex_file (IntelHexFile): Parsed Intel HEX file (or legacy test double
+            exposing ``records`` or ``get_errors``).
+        ranges (List[Tuple[int, int]]): Half-open ``(start, end)`` address
+            ranges in byte units.
+
+    Returns:
+        List[bool]: Per-range validity flags aligned 1:1 with ``ranges``.
+
+    Raises:
+        None: Empty or inverted ranges (``end <= start``) evaluate to ``True``.
+
+    Data Flow:
+        - Prefer ``hex_file.invalid_addresses`` when present.
+        - Otherwise, if ``hex_file.records`` is present, collect addresses from
+          invalid type ``0x00`` records using ``resolved_base`` (falling back
+          to ``address``).
+        - Otherwise fall back to ``[not bool(hex_file.get_errors()) for _ in ranges]``
+          for minimal legacy test doubles.
+        - Sort invalid addresses once and test each ``[start, end)`` range via
+          ``bisect.bisect_left``.
+
+    Dependencies:
+        Uses:
+            - ``bisect.bisect_left``
+        Used by:
+            - ``s19_app.tui.app`` memory-map and report services
+
+    Example:
+        >>> from types import SimpleNamespace
+        >>> stub = SimpleNamespace(get_errors=lambda: [{"error": "bad"}])
+        >>> build_range_validity_hex(stub, [(0x1000, 0x1002), (0x2000, 0x2002)])
+        [False, False]
+    """
+    if hasattr(hex_file, "invalid_addresses"):
+        invalid_addrs = hex_file.invalid_addresses
+    elif hasattr(hex_file, "records"):
+        invalid_addrs = set()
+        for rec in hex_file.records:
+            if (
+                getattr(rec, "record_type", None) == 0x00
+                and not getattr(rec, "valid", True)
+            ):
+                base = getattr(rec, "resolved_base", None)
+                if base is None:
+                    base = rec.address
+                invalid_addrs.update(range(base, base + len(rec.data)))
+    else:
+        has_errors = bool(hex_file.get_errors())
+        return [not has_errors for _ in ranges]
+
+    invalid_sorted = sorted(invalid_addrs)
+    if not invalid_sorted:
+        return [True for _ in ranges]
+
+    validity: List[bool] = []
+    for start, end in ranges:
+        if end <= start:
+            validity.append(True)
+            continue
+        idx = bisect.bisect_left(invalid_sorted, start)
+        validity.append(not (idx < len(invalid_sorted) and invalid_sorted[idx] < end))
+    return validity
 
 
 def build_row_bases(mem_map: Dict[int, int]) -> List[int]:

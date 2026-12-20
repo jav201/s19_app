@@ -11,6 +11,7 @@ from ...render.hexview import adaptive_hex_bytes_per_row
 from ..models import LoadedFile
 from ..insight_style import CYAN
 from ...validation import ValidationIssue, ValidationReport, ValidationSeverity
+from ...validation.engine import firmware_findings_to_issues
 from ..services.validation_service import build_mac_coverage_strip, build_validation_report
 from . import deps
 from .shared import (
@@ -21,6 +22,13 @@ from .shared import (
     _INTEGRITY_NOTICE_CODES,
     precompute_mac_datatable_payload,
 )
+
+
+_HLR154_CODE_NORMALIZATION: dict[str, str] = {
+    "S19_NO_TERMINATOR": "S19-NO-TERMINATOR",
+    "S19_COUNT_MISMATCH": "S19-COUNT-MISMATCH",
+    "HEX_NO_EOF": "HEX-NO-EOF",
+}
 
 
 def _build_a2l_name_index(a2l_data: Optional[dict]) -> dict[str, list[dict]]:
@@ -488,6 +496,7 @@ class MacViewMixin:
             self._mac_view_cache_key = cache_key
             self._build_mac_view_cache()
 
+    # code-wire: S19TuiApp._compute_mac_view_payload
     def _compute_mac_view_payload(
         self,
         loaded: Optional[LoadedFile],
@@ -615,33 +624,73 @@ class MacViewMixin:
         issues: list[ValidationIssue] = []
         if loaded is not None:
             validate_started = time.perf_counter()
-            overlap_set = set()
-            if primary_file is not None and primary_file.file_type == "s19":
+            conflict_overlaps: set[int] = set()
+            fw_issues: list[ValidationIssue] = []
+            if primary_file is not None and primary_file.file_type in {"s19", "hex"}:
                 try:
-                    overlap_set = set(S19File(str(primary_file.path)).get_overlap_addresses())
+                    if primary_file.file_type == "s19":
+                        loader: Any = S19File(str(primary_file.path))
+                    else:
+                        loader = deps.IntelHexFile(str(primary_file.path))
+                    conflict_getter = getattr(
+                        loader, "get_conflict_overlap_addresses", None
+                    )
+                    if callable(conflict_getter):
+                        conflict_overlaps = set(conflict_getter())
+                    else:
+                        conflict_overlaps = set(loader.get_overlap_addresses())
+                    findings_getter = getattr(loader, "get_validation_findings", None)
+                    if callable(findings_getter):
+                        fw_issues = firmware_findings_to_issues(
+                            findings_getter(),
+                            artifact=primary_file.file_type,
+                        )
+                        for fw_issue in fw_issues:
+                            normalized = _HLR154_CODE_NORMALIZATION.get(fw_issue.code)
+                            if normalized is not None:
+                                fw_issue.code = normalized
                 except Exception as exc:
                     self.logger.warning(
-                        "Failed to compute overlap set for %s: %s",
+                        "Failed to compute validation findings/overlap set for %s: %s",
                         primary_file.path,
                         exc,
                     )
-                    overlap_set = set()
+                    conflict_overlaps = set()
+                    fw_issues = []
             report, issues, coverage_line = build_validation_report(
                 records=records,
                 primary_file=primary_file,
                 a2l_data=a2l_data,
                 a2l_enriched_tags=a2l_enriched_tags,
                 dedupe_issues=self._deduplicate_issues,
-                overlapped_addresses=overlap_set,
+                overlapped_addresses=conflict_overlaps,
             )
+            merged_issues: list[ValidationIssue] = list(fw_issues) + list(issues)
+            covered_codes: set[str] = {issue.code for issue in merged_issues}
+            if (
+                "S19_TRAILING_RECORDS" in covered_codes
+                or "S19_TRAILING_DATA" in covered_codes
+            ):
+                covered_codes.add("S19-AFTER-TERMINATOR")
+            if (
+                "HEX_TRAILING_RECORDS" in covered_codes
+                or "HEX_TRAILING_DATA" in covered_codes
+            ):
+                covered_codes.add("HEX-AFTER-EOF")
             # HLR-154 / UX-C7: an integrity notice on the loaded image is an
             # ERROR issue naming the code, so the Issues panel reports a
-            # truncated or inconsistent image — not only the loader-facts
-            # counter.
+            # truncated or inconsistent image — including when loader
+            # re-inspection fails (fallback).
             for err in getattr(loaded, "errors", None) or []:
                 code = load_notice_code(err)
-                if code in _INTEGRITY_NOTICE_CODES:
-                    issues.append(
+                if code in _INTEGRITY_NOTICE_CODES and code not in covered_codes:
+                    raw_ln = err.get("line_number")
+                    line_no = (
+                        int(raw_ln)
+                        if isinstance(raw_ln, int) and not isinstance(raw_ln, bool)
+                        else None
+                    )
+                    merged_issues.append(
                         ValidationIssue(
                             code=code,
                             severity=ValidationSeverity.ERROR,
@@ -649,9 +698,12 @@ class MacViewMixin:
                             artifact=str(
                                 getattr(loaded, "file_type", None) or "load"
                             ),
-                            line_number=err.get("line_number"),
+                            line_number=line_no,
                         )
                     )
+            issues = self._deduplicate_issues(merged_issues)
+            if report is not None:
+                report.issues = list(issues)
             self.logger.info(
                 "MAC validation computed: records=%d issues=%d elapsed_seconds=%.3f",
                 len(records or []),

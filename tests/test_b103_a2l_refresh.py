@@ -581,8 +581,11 @@ def test_r005_unload_publication(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
         monkeypatch.setattr(app, "set_status", status_event)
         _unload(app, kind)
-        await pilot.pause()
-        await pilot.pause()
+        await wait_until(
+            pilot,
+            lambda: any(event[0] == "UNLOADED" for event in timeline),
+            lambda: f"unload status not emitted: {timeline}",
+        )
         assert [e[0] for e in events if e[0] != "UI"] == ["F"]
         unload_label = {"primary": "primary image", "mac": "MAC", "a2l": "A2L", "all": "all artifacts"}[kind]
         assert [event[0] for event in timeline] == ["CLEAR", "F", "UNLOADED"]

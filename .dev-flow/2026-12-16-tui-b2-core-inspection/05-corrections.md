@@ -12,3 +12,7 @@ No product or test failures remained at Batch END (`inc-1` through `inc-6` all s
    - Sibling `dock: bottom` bars overlay on the same row unless separated with explicit `margin-bottom: 1` (applied on `#a2l_list_buttons` and `#a2l_curve_desc_buttons` above `.modal-keybar`).
    - `.modal-confirm` App CSS overrides default `Button:focus` when `compact=True`; explicit `:focus` contrast rules (`$fg-base` on `$bg-base` / `$bg-base` on `$fg-base`, 15.85:1) are locked on Batch 2 primary modal buttons and active filter pills.
    - `MessagePump._message_handler` dispatches handlers on `type(self)` rather than instance attributes; `_EmptySpyApp(S19TuiApp)` subclasses `S19TuiApp` with an explicit absolute `CSS_PATH` to test bubbling isolation.
+6. **Merge with `origin/main` #220..#228 via `feat/tui-b1-shell-tokens` (2026-12-20):**
+   - `REQUIREMENTS.md`: #227 added `S2.11` and `S3.5`. Batch 2 sections renumbered to `S2.12` (MAC View), `S2.13` (A2L Explorer) and `S3.6` (Issues Report). Requirement ids `R-TB2.*` and `US-TB2-*` unchanged.
+   - `tests/test_id_registry.py`: `EXPECTED_SCANNED_TEST_FILES` 446 + 1 = 447.
+   - `tests/test_tui_b2_core_inspection.py::test_r_tb2_5_live_tables_and_fixed_columns_wcag_aa`: #227 (`R-VH-021`, `A2L_DUPLICATE_SYMBOL`) matches A2L duplicate names case-sensitively per module. The fixture duplicate changed from `CAL_DUP` / `cal_dup` to an exact `CAL_DUP` / `CAL_DUP` pair, so the red duplicate-tag oracle of `R-TB2.5` still holds. No source change.

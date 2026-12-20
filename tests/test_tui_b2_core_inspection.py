@@ -373,7 +373,8 @@ def test_r_tb2_5_live_tables_and_fixed_columns_wcag_aa(tmp_path: Path) -> None:
         "      ECU_ADDRESS 0x0004\n"
         "      LENGTH 2\n"
         "    /end CHARACTERISTIC\n"
-        "    /begin CHARACTERISTIC cal_dup\n"
+        # Exact-name duplicate: #227 (R-VH-021) matches A2L duplicates case-sensitively per module.
+        "    /begin CHARACTERISTIC CAL_DUP\n"
         "      ECU_ADDRESS 0x0008\n"
         "      LENGTH 2\n"
         "    /end CHARACTERISTIC\n"

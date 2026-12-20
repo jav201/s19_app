@@ -321,9 +321,19 @@ from tools.id_registry import (
 # 439 -> 440, measured with scanned_test_files().
 # batch-2026-12-15-folio-s19-plugin inc-3: +1 (tests/test_folio_plugin_screen.py);
 # 440 -> 441, measured with scanned_test_files().
-# batch-2026-12-16-tui-b2-core-inspection inc-1: +1 (tests/test_tui_b2_core_inspection.py);
+# batch-2026-12-17-validation-hardening inc-1: +1 (tests/test_vh_inc1_s19_hex_cli.py);
+# 441 -> 442, measured with scanned_test_files().
+# batch-2026-12-17-validation-hardening inc-2: +1 (tests/test_vh_inc2_plugin_hexview.py);
 # 442 -> 443, measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 443
+# batch-2026-12-17-validation-hardening inc-3: +1 (tests/test_vh_inc3_a2l_geometry.py);
+# 443 -> 444, measured with scanned_test_files().
+# batch-2026-12-17-validation-hardening inc-4: +1 (tests/test_vh_inc4_validation_policy.py);
+# 444 -> 445, measured with scanned_test_files().
+# batch-2026-12-16-tui-b1-shell-tokens: +1 (tests/test_tui_b1_shell_tokens.py);
+# 445 -> 446 after merging origin/main, measured with scanned_test_files().
+# batch-2026-12-16-tui-b2-core-inspection inc-1: +1 (tests/test_tui_b2_core_inspection.py);
+# 446 -> 447 after merging feat/tui-b1-shell-tokens, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 447
 
 """Test modules scanned, including this one.
 

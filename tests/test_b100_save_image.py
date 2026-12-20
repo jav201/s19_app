@@ -929,7 +929,10 @@ def test_f2_unreadable_source_refuses_and_the_app_keeps_running(
                 app.load_a2l_from_path(folder / "firmware.a2l")
                 await settle_workers(pilot)
                 await _wait_for(
-                    pilot, lambda: app.current_a2l_path is not None, "the A2L"
+                    pilot,
+                    lambda: app.current_a2l_path is not None
+                    and app._running_session_action() is None,
+                    "the A2L",
                 )
                 _add(app, PATCH_ADDRESS, PATCH_BYTES)
                 _apply(app)
@@ -1184,7 +1187,10 @@ def test_tc_b100_59_fresh_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
             app.load_a2l_from_path(folder / "firmware.a2l")
             await settle_workers(pilot)
             await _wait_for(
-                pilot, lambda: app.current_a2l_path is not None, "the A2L load"
+                pilot,
+                lambda: app.current_a2l_path is not None
+                and app._running_session_action() is None,
+                "the A2L load",
             )
             before = _tree_digests(app.workarea)
             await _save(pilot, app, "P1")
@@ -1237,7 +1243,12 @@ def test_tc_b100_59_files_row(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
             await _load_image(pilot, app, folder / "firmware.s19")
             app.load_a2l_from_path(folder / "firmware.a2l")
             await settle_workers(pilot)
-            await _wait_for(pilot, lambda: app.current_a2l_path is not None, "the A2L load")
+            await _wait_for(
+                pilot,
+                lambda: app.current_a2l_path is not None
+                and app._running_session_action() is None,
+                "the A2L load",
+            )
             await _save(pilot, app, "P1")
             await _wait_for(
                 pilot, lambda: _status_text(app).startswith("Saved project to"), "the save"
@@ -2409,7 +2420,12 @@ async def _load_companion_8b(pilot, app: S19TuiApp, path: Path) -> None:
     if path.suffix.lower() == ".a2l":
         app.load_a2l_from_path(path)
         await settle_workers(pilot)
-        await _wait_for(pilot, lambda: app.current_a2l_path is not None, "the A2L load")
+        await _wait_for(
+            pilot,
+            lambda: app.current_a2l_path is not None
+            and app._running_session_action() is None,
+            "the A2L load",
+        )
     else:
         app._load_path_from_user_input(path)
         await _wait_for(

@@ -1,0 +1,373 @@
+~/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+FFFF..FFFFFFFFFFFFFFFFFFFFFFFFFFFFF.FFFFFFFFFF                           [100%]
+=================================== FAILURES ===================================
+_____ test_r_vh_020_1_strips_7bit_and_8bit_csi_osc_dcs_apc_pm_sos_and_esc ______
+tests/test_vh_inc4_validation_policy.py:340: in test_r_vh_020_1_strips_7bit_and_8bit_csi_osc_dcs_apc_pm_sos_and_esc
+    assert _scrub_issue_message(t1_raw) == "SYMOK"
+E   AssertionError: assert ']0;title\x9b...2eSYM\u2028OK' == 'SYMOK'
+E     
+E     - SYMOK
+E     + ]0;title31m‮SYM
+E     
+E     + OK
+________________ test_r_vh_020_2_strips_c0_del_and_c1_controls _________________
+tests/test_vh_inc4_validation_policy.py:382: in test_r_vh_020_2_strips_c0_del_and_c1_controls
+    assert _scrub_issue_message(raw) == "HEADMIDTAIL"
+E   AssertionError: assert 'HEADMID\x80\...9\x9a\x9cTAIL' == 'HEADMIDTAIL'
+E     
+E     - HEADMIDTAIL
+E     + HEADMID
+E     
+E     + TAIL
+____________ test_r_vh_020_3_strips_unicode_ls_ps_and_bidi_controls ____________
+tests/test_vh_inc4_validation_policy.py:401: in test_r_vh_020_3_strips_unicode_ls_ps_and_bidi_controls
+    assert _scrub_issue_message(bidi_and_seps) == "ABCDEFGHIJKLMNO"
+E   AssertionError: assert 'A\u061cB\u20...u2028N\u2029O' == 'ABCDEFGHIJKLMNO'
+E     
+E     - ABCDEFGHIJKLMNO
+E     + A؜B‎C‏D‪E‫F‬G‭H‮I⁦J⁧K⁨L⁩M
+E     
+E     + N
+E     
+E     + O
+_________ test_r_vh_020_4_preserves_500_char_cap_and_truncation_marker _________
+tests/test_vh_inc4_validation_policy.py:430: in test_r_vh_020_4_preserves_500_char_cap_and_truncation_marker
+    assert _scrub_issue_message(padded) == "Z" * 500
+E   AssertionError: assert ']0;hidden\u2...Z…[truncated]' == 'ZZZZZZZZZZZZ...ZZZZZZZZZZZZZ'
+E     
+E     - ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+E     + ]0;hidden‮]0;hidden‮]0;hidden‮]0;hidden‮]0;hidden‮]0;hidden‮]0;hidden‮]0...
+E     
+E     ...Full output truncated, use '-vv' to show
+______ test_r_vh_021_1_disjoint_bitmask_clean_across_all_four_byte_orders ______
+tests/test_vh_inc4_validation_policy.py:485: in test_r_vh_021_1_disjoint_bitmask_clean_across_all_four_byte_orders
+    assert callable(bitmask_fn), "expected _bitmask_byte_bits helper in s19_app.validation.rules"
+E   AssertionError: expected _bitmask_byte_bits helper in s19_app.validation.rules
+E   assert False
+E    +  where False = callable(None)
+______ test_r_vh_021_2_malformed_bitmask_and_odd_word_swapped_fail_closed ______
+tests/test_vh_inc4_validation_policy.py:539: in test_r_vh_021_2_malformed_bitmask_and_odd_word_swapped_fail_closed
+    assert callable(bitmask_fn), "expected _bitmask_byte_bits helper in s19_app.validation.rules"
+E   AssertionError: expected _bitmask_byte_bits helper in s19_app.validation.rules
+E   assert False
+E    +  where False = callable(None)
+_____________ test_r_vh_021_3_shared_bitmask_rw_warning_vs_ro_info _____________
+tests/test_vh_inc4_validation_policy.py:600: in test_r_vh_021_3_shared_bitmask_rw_warning_vs_ro_info
+    assert len(ov) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+_____ test_r_vh_021_4_exact_alias_symbol_link_ro_and_cal_meas_mirror_info ______
+tests/test_vh_inc4_validation_policy.py:694: in test_r_vh_021_4_exact_alias_symbol_link_ro_and_cal_meas_mirror_info
+    assert len(ov) == 1, f"expected 1 alias issue for ({a['name']}, {b['name']}), got {ov}"
+E   AssertionError: expected 1 alias issue for (CAL_LINK_A, CAL_LINK_B), got []
+E   assert 0 == 1
+E    +  where 0 = len([])
+__________ test_r_vh_021_5_exact_two_writable_emits_cal_exact_warning __________
+tests/test_vh_inc4_validation_policy.py:713: in test_r_vh_021_5_exact_two_writable_emits_cal_exact_warning
+    assert len(ov) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_r_vh_021_6_subview_via_axis_pts_ref_and_symbol_link_exact_and_struct_prefix _
+tests/test_vh_inc4_validation_policy.py:772: in test_r_vh_021_6_subview_via_axis_pts_ref_and_symbol_link_exact_and_struct_prefix
+    assert len(ov) == 1, f"expected 1 A2L_SUBVIEW for ({a['name']}, {b['name']}), got {ov}"
+E   AssertionError: expected 1 A2L_SUBVIEW for (CURVE_EXACT, AX_EXACT), got []
+E   assert 0 == 1
+E    +  where 0 = len([])
+__ test_r_vh_021_7_partial_ro_meas_warning_vs_writable_partial_conflict_error __
+tests/test_vh_inc4_validation_policy.py:828: in test_r_vh_021_7_partial_ro_meas_warning_vs_writable_partial_conflict_error
+    assert len(ov) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_r_vh_021_8_virtual_zero_addr_invalid_addr_and_unknown_size_exempt_from_overlaps _
+tests/test_vh_inc4_validation_policy.py:913: in test_r_vh_021_8_virtual_zero_addr_invalid_addr_and_unknown_size_exempt_from_overlaps
+    assert {i.symbol for i in zero_issues} == {"ZERO_A", "ZERO_B"}
+E   AssertionError: assert set() == {'ZERO_A', 'ZERO_B'}
+E     
+E     Extra items in the right set:
+E     'ZERO_B'
+E     'ZERO_A'
+E     Use -v to get more diff
+________ test_r_vh_021_9_distinct_module_and_address_extension_isolated ________
+tests/test_vh_inc4_validation_policy.py:957: in test_r_vh_021_9_distinct_module_and_address_extension_isolated
+    assert len(ov) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_r_vh_021_10_overlap_findings_capped_deterministically_and_shared_end_stable _
+tests/test_vh_inc4_validation_policy.py:976: in test_r_vh_021_10_overlap_findings_capped_deterministically_and_shared_end_stable
+    assert len(run1) == 3
+E   assert 0 == 3
+E    +  where 0 = len([])
+__________ test_r_vh_022_1_zero_segments_single_info_no_unmapped_spam __________
+tests/test_vh_inc4_validation_policy.py:1027: in test_r_vh_022_1_zero_segments_single_info_no_unmapped_spam
+    assert len(no_seg) == 1, f"expected exactly 1 A2L_NO_MEMORY_SEGMENTS (for M0 only), got {no_seg}"
+E   AssertionError: expected exactly 1 A2L_NO_MEMORY_SEGMENTS (for M0 only), got []
+E   assert 0 == 1
+E    +  where 0 = len([])
+_________ test_r_vh_022_2_unmapped_addr_warning_with_declared_segments _________
+tests/test_vh_inc4_validation_policy.py:1046: in test_r_vh_022_2_unmapped_addr_warning_with_declared_segments
+    assert {i.symbol for i in unmapped} == {"OUT_SEG", "WRONG_EXT"}
+E   AssertionError: assert set() == {'OUT_SEG', 'WRONG_EXT'}
+E     
+E     Extra items in the right set:
+E     'OUT_SEG'
+E     'WRONG_EXT'
+E     Use -v to get more diff
+__ test_r_vh_022_3_segment_overflow_error_on_straddle_and_nested_segment_safe __
+tests/test_vh_inc4_validation_policy.py:1069: in test_r_vh_022_3_segment_overflow_error_on_straddle_and_nested_segment_safe
+    assert len(ovf) == 1, f"expected only STRADDLE_END overflow, got {ovf}"
+E   AssertionError: expected only STRADDLE_END overflow, got []
+E   assert 0 == 1
+E    +  where 0 = len([])
+______ test_r_vh_022_4_segment_overlap_warning_and_mirror_offset_sentinel ______
+tests/test_vh_inc4_validation_policy.py:1089: in test_r_vh_022_4_segment_overlap_warning_and_mirror_offset_sentinel
+    assert len(_issues_by_code(res_none, "A2L_SEGMENT_OVERLAP")) == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = len([])
+E    +    where [] = _issues_by_code([], 'A2L_SEGMENT_OVERLAP')
+___________ test_r_vh_022_5_unknown_size_warning_carries_size_reason ___________
+tests/test_vh_inc4_validation_policy.py:1152: in test_r_vh_022_5_unknown_size_warning_carries_size_reason
+    assert len(unk) == 1, f"expected 1 A2L_UNKNOWN_SIZE (non-virtual only), got {unk}"
+E   AssertionError: expected 1 A2L_UNKNOWN_SIZE (non-virtual only), got []
+E   assert 0 == 1
+E    +  where 0 = len([])
+_______ test_r_vh_022_6_unresolved_include_warning_with_line_and_target ________
+tests/test_vh_inc4_validation_policy.py:1190: in test_r_vh_022_6_unresolved_include_warning_with_line_and_target
+    assert len(inc_issues) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+___________________ test_r_vh_022_7_inverted_limits_warning ____________________
+tests/test_vh_inc4_validation_policy.py:1232: in test_r_vh_022_7_inverted_limits_warning
+    assert {i.symbol for i in inv} == {"M_INV", "C_INV", "AX_INV"}
+E   AssertionError: assert set() == {'AX_INV', 'C_INV', 'M_INV'}
+E     
+E     Extra items in the right set:
+E     'M_INV'
+E     'C_INV'
+E     'AX_INV'
+E     Use -v to get more diff
+___ test_r_vh_022_8_duplicate_definition_per_module_and_unified_compu_tables ___
+tests/test_vh_inc4_validation_policy.py:1296: in test_r_vh_022_8_duplicate_definition_per_module_and_unified_compu_tables
+    assert dup_names == {"CM_DUP", "RL_DUP", "TAB_UNIFIED", "TAB_RANGE_DUP", "SEG_DUP"}, (
+E   AssertionError: unexpected duplicate definition symbols: set() ([])
+E   assert set() == {'CM_DUP', 'R...'TAB_UNIFIED'}
+E     
+E     Extra items in the right set:
+E     'TAB_UNIFIED'
+E     'SEG_DUP'
+E     'RL_DUP'
+E     'CM_DUP'
+E     'TAB_RANGE_DUP'
+E     Use -v to get more diff
+___________ test_r_val_31_1_same_module_exact_duplicate_emits_error ____________
+tests/test_vh_inc4_validation_policy.py:1323: in test_r_val_31_1_same_module_exact_duplicate_emits_error
+    assert "RPM" in dups[0].message
+E   assert 'RPM' in "A2L symbol 'rpm' is defined multiple times."
+E    +  where "A2L symbol 'rpm' is defined multiple times." = ValidationIssue(code='A2L_DUPLICATE_SYMBOL', severity=<ValidationSeverity.ERROR: 'error'>, message="A2L symbol 'rpm' i...fined multiple times.", artifact='a2l', symbol='RPM', address=None, line_number=None, related_artifacts=[], details={}).message
+________ test_r_val_31_2_same_module_different_case_no_duplicate_error _________
+tests/test_vh_inc4_validation_policy.py:1341: in test_r_val_31_2_same_module_different_case_no_duplicate_error
+    assert dups == [], f"distinct-case identifiers must not emit A2L_DUPLICATE_SYMBOL: {dups}"
+E   AssertionError: distinct-case identifiers must not emit A2L_DUPLICATE_SYMBOL: [ValidationIssue(code='A2L_DUPLICATE_SYMBOL', severity=<ValidationSeverity.ERROR: 'error'>, message="A2L symbol 'rpm' is defined multiple times.", artifact='a2l', symbol='RPM', address=None, line_number=None, related_artifacts=[], details={})]
+E   assert [ValidationIs..., details={})] == []
+E     
+E     Left contains one more item: ValidationIssue(code='A2L_DUPLICATE_SYMBOL', severity=<ValidationSeverity.ERROR: 'error'>, message="A2L symbol 'rpm' i...fined multiple times.", artifact='a2l', symbol='RPM', address=None, line_number=None, related_artifacts=[], details={})
+E     Use -v to get more diff
+__________ test_r_val_31_3_cross_module_same_name_no_duplicate_error ___________
+tests/test_vh_inc4_validation_policy.py:1362: in test_r_val_31_3_cross_module_same_name_no_duplicate_error
+    assert dups == [], f"cross-module same names must not emit A2L_DUPLICATE_SYMBOL: {dups}"
+E   AssertionError: cross-module same names must not emit A2L_DUPLICATE_SYMBOL: [ValidationIssue(code='A2L_DUPLICATE_SYMBOL', severity=<ValidationSeverity.ERROR: 'error'>, message="A2L symbol 'rpm' is defined multiple times.", artifact='a2l', symbol='RPM', address=None, line_number=None, related_artifacts=[], details={})]
+E   assert [ValidationIs..., details={})] == []
+E     
+E     Left contains one more item: ValidationIssue(code='A2L_DUPLICATE_SYMBOL', severity=<ValidationSeverity.ERROR: 'error'>, message="A2L symbol 'rpm' i...fined multiple times.", artifact='a2l', symbol='RPM', address=None, line_number=None, related_artifacts=[], details={})
+E     Use -v to get more diff
+___________ test_r_val_31_4_axis_pts_same_name_duplicate_emits_error ___________
+tests/test_vh_inc4_validation_policy.py:1386: in test_r_val_31_4_axis_pts_same_name_duplicate_emits_error
+    assert {i.symbol for i in dups} == {"AX_DUP", "SHARED_NAME"}
+E   AssertionError: assert set() == {'AX_DUP', 'SHARED_NAME'}
+E     
+E     Extra items in the right set:
+E     'AX_DUP'
+E     'SHARED_NAME'
+E     Use -v to get more diff
+_______ test_r_val_33_1_inline_broken_ref_and_hostile_bracket_preserved ________
+tests/test_vh_inc4_validation_policy.py:1418: in test_r_val_33_1_inline_broken_ref_and_hostile_bracket_preserved
+    assert set(by_sym) == {hostile_ref, "MISSING_LOC", "MISSING_IN", "MISSING_OUT"}
+E   AssertionError: assert {'MAP_Model[b...'MISSING_OUT'} == {'MAP_Model[b...'MISSING_OUT'}
+E     
+E     Extra items in the right set:
+E     'MISSING_LOC'
+E     Use -v to get more diff
+________ test_r_val_33_2_child_block_broken_ref_detected_including_meta ________
+tests/test_vh_inc4_validation_policy.py:1450: in test_r_val_33_2_child_block_broken_ref_detected_including_meta
+    assert {i.symbol for i in broken} == {
+E   AssertionError: assert set() == {'MISSING_BOD...MISSING_META'}
+E     
+E     Extra items in the right set:
+E     'MISSING_LOC_CHILD'
+E     'MISSING_DEF'
+E     'MISSING_META'
+E     'MISSING_BODY'
+E     Use -v to get more diff
+____ test_r_val_33_3_axis_pts_blob_instance_refs_accepted_no_false_positive ____
+tests/test_vh_inc4_validation_policy.py:1495: in test_r_val_33_3_axis_pts_blob_instance_refs_accepted_no_false_positive
+    assert [i.symbol for i in broken] == ["GHOST_SYM"], (
+E   AssertionError: only GHOST_SYM should be flagged; AXIS_PTS/BLOB/INSTANCE must resolve: []
+E   assert [] == ['GHOST_SYM']
+E     
+E     Right contains one more item: 'GHOST_SYM'
+E     Use -v to get more diff
+_________ test_r_val_33_4_case_sensitive_and_module_scoped_resolution __________
+tests/test_vh_inc4_validation_policy.py:1527: in test_r_val_33_4_case_sensitive_and_module_scoped_resolution
+    assert sorted(i.symbol or "" for i in broken) == ["BLOB_M0", "INST_M1", "SPEED_M1", "rpm"]
+E   AssertionError: assert [] == ['BLOB_M0', '...ED_M1', 'rpm']
+E     
+E     Right contains 4 more items, first extra item: 'BLOB_M0'
+E     Use -v to get more diff
+___ test_r_val_33_5_no_input_quantity_and_no_compu_method_sentinels_ignored ____
+tests/test_vh_inc4_validation_policy.py:1549: in test_r_val_33_5_no_input_quantity_and_no_compu_method_sentinels_ignored
+    assert broken == []
+E   assert [ValidationIs..., details={})] == []
+E     
+E     Left contains 2 more items, first extra item: ValidationIssue(code='A2L_BROKEN_REFERENCE', severity=<ValidationSeverity.WARNING: 'warning'>, message="GROUP referenc...NTITY'.", artifact='a2l', symbol='NO_INPUT_QUANTITY', address=None, line_number=None, related_artifacts=[], details={})
+E     Use -v to get more diff
+____ test_r_val_33_6_empty_tags_arg_unions_a2l_data_tags_no_false_positives ____
+tests/test_vh_inc4_validation_policy.py:1571: in test_r_val_33_6_empty_tags_arg_unions_a2l_data_tags_no_false_positives
+    assert [i.symbol for i in broken] == ["TRULY_MISSING"]
+E   AssertionError: assert [] == ['TRULY_MISSING']
+E     
+E     Right contains one more item: 'TRULY_MISSING'
+E     Use -v to get more diff
+_ test_r_vh_023_1_ram_virtual_and_zero_addr_skip_out_of_range_preserving_zero_coverage _
+tests/test_vh_inc4_validation_policy.py:1595: in test_r_vh_023_1_ram_virtual_and_zero_addr_skip_out_of_range_preserving_zero_coverage
+    assert _issues_by_code(report.issues, "CROSS_A2L_S19_OUT_OF_RANGE") == []
+E   assert [ValidationIs..., details={})] == []
+E     
+E     Left contains 3 more items, first extra item: ValidationIssue(code='CROSS_A2L_S19_OUT_OF_RANGE', severity=<ValidationSeverity.WARNING: 'warning'>, message="A2L symb...artifact='cross', symbol='M_RAM_LO', address=536870912, line_number=None, related_artifacts=['a2l', 's19'], details={})
+E     Use -v to get more diff
+___ test_r_vh_023_3_full_span_mid_byte_overlap_detected_with_exact_hit_addr ____
+tests/test_vh_inc4_validation_policy.py:1640: in test_r_vh_023_3_full_span_mid_byte_overlap_detected_with_exact_hit_addr
+    assert callable(span_fn), "expected _span_first_overlap helper in s19_app.validation.engine"
+E   AssertionError: expected _span_first_overlap helper in s19_app.validation.engine
+E   assert False
+E    +  where False = callable(None)
+_________ test_r_vh_023_4_calibration_offset_effective_address_checked _________
+tests/test_vh_inc4_validation_policy.py:1696: in test_r_vh_023_4_calibration_offset_effective_address_checked
+    assert rep_in.coverage.a2l_in_s19 == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = CoverageMetrics(mac_total=0, mac_in_s19=0, a2l_total=1, a2l_in_s19=0, a2l_mac_intersection=0, a2l_mac_address_matches=0).a2l_in_s19
+E    +    where CoverageMetrics(mac_total=0, mac_in_s19=0, a2l_total=1, a2l_in_s19=0, a2l_mac_intersection=0, a2l_mac_address_matches=0) = ValidationReport(issues=[ValidationIssue(code='CROSS_A2L_S19_OUT_OF_RANGE', severity=<ValidationSeverity.WARNING: 'war...verageMetrics(mac_total=0, mac_in_s19=0, a2l_total=1, a2l_in_s19=0, a2l_mac_intersection=0, a2l_mac_address_matches=0)).coverage
+___ test_r_vh_023_5_identical_overlaps_do_not_trigger_conflict_overlap_issue ___
+tests/test_vh_inc4_validation_policy.py:1721: in test_r_vh_023_5_identical_overlaps_do_not_trigger_conflict_overlap_issue
+    rep_ident = validate_artifact_consistency(
+E   TypeError: validate_artifact_consistency() got an unexpected keyword argument 'identical_overlapped_addresses'
+_ test_r_vh_023_6_empty_coverage_metrics_determinism_and_sort_slice_preserved __
+tests/test_vh_inc4_validation_policy.py:1749: in test_r_vh_023_6_empty_coverage_metrics_determinism_and_sort_slice_preserved
+    empty = validate_artifact_consistency(
+E   TypeError: validate_artifact_consistency() got an unexpected keyword argument 'identical_overlapped_addresses'
+__ test_r_vh_024_1_firmware_findings_to_issues_maps_tiers_sanitizes_and_caps ___
+tests/test_vh_inc4_validation_policy.py:1818: in test_r_vh_024_1_firmware_findings_to_issues_maps_tiers_sanitizes_and_caps
+    assert callable(conv), "expected firmware_findings_to_issues in s19_app.validation.engine"
+E   AssertionError: expected firmware_findings_to_issues in s19_app.validation.engine
+E   assert False
+E    +  where False = callable(None)
+___ test_r_vh_024_2_validate_artifact_consistency_forwards_firmware_findings ___
+tests/test_vh_inc4_validation_policy.py:1931: in test_r_vh_024_2_validate_artifact_consistency_forwards_firmware_findings
+    report = validate_artifact_consistency(
+E   TypeError: validate_artifact_consistency() got an unexpected keyword argument 'firmware_findings'
+_ test_r_vh_024_3_mac_view_s19_forwards_findings_normalizes_hlr154_and_suppresses_trailing_dup _
+tests/test_vh_inc4_validation_policy.py:1988: in test_r_vh_024_3_mac_view_s19_forwards_findings_normalizes_hlr154_and_suppresses_trailing_dup
+    assert payload_a["report"].issues == issues_a
+E   AssertionError: assert [ValidationIs..., details={})] == [ValidationIs..., details={})]
+E     
+E     Right contains one more item: ValidationIssue(code='S19-NO-TERMINATOR', severity=<ValidationSeverity.ERROR: 'error'>, message='S19-NO-TERMINATOR: no...image may be truncated', artifact='s19', symbol=None, address=None, line_number=None, related_artifacts=[], details={})
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+ERROR    s19_app.core:core.py:474 S19 conflicting byte overlaps: path=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_3_mac_view_s19_f0/case_a.s19 count=1
+ERROR    s19_app.core:core.py:487 S19 [S19_OVERLAP_CONFLICT] Conflicting byte overwrite at 0x00001000: values 0xAA, 0xBB from 2 writers (lines 2 (S1), 3 (S1)).
+WARNING  s19_app.core:core.py:498 S19 identical byte overlaps: path=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_3_mac_view_s19_f0/case_a.s19 count=2
+WARNING  s19_app.core:core.py:511 S19 [S19_OVERLAP_IDENTICAL] Identical byte overwrite at 0x00001001: value 0x01 written 2 times (lines 2 (S1), 3 (S1)).
+WARNING  s19_app.core:core.py:511 S19 [S19_OVERLAP_IDENTICAL] Identical byte overwrite at 0x00001010: value 0x55 written 2 times (lines 4 (S1), 5 (S1)).
+ERROR    s19_app.core:core.py:474 S19 conflicting byte overlaps: path=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_3_mac_view_s19_f0/case_a.s19 count=1
+ERROR    s19_app.core:core.py:487 S19 [S19_OVERLAP_CONFLICT] Conflicting byte overwrite at 0x00001000: values 0xAA, 0xBB from 2 writers (lines 2 (S1), 3 (S1)).
+WARNING  s19_app.core:core.py:498 S19 identical byte overlaps: path=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_3_mac_view_s19_f0/case_a.s19 count=2
+WARNING  s19_app.core:core.py:511 S19 [S19_OVERLAP_IDENTICAL] Identical byte overwrite at 0x00001001: value 0x01 written 2 times (lines 2 (S1), 3 (S1)).
+WARNING  s19_app.core:core.py:511 S19 [S19_OVERLAP_IDENTICAL] Identical byte overwrite at 0x00001010: value 0x55 written 2 times (lines 4 (S1), 5 (S1)).
+__ test_r_vh_024_4_mac_view_hex_wires_conflict_overlaps_and_findings_via_deps __
+tests/test_vh_inc4_validation_policy.py:2096: in test_r_vh_024_4_mac_view_hex_wires_conflict_overlaps_and_findings_via_deps
+    assert len(deps_calls) == 1 and Path(deps_calls[0]) == hex_path, (
+E   AssertionError: mac_view must instantiate IntelHexFile strictly via deps.IntelHexFile
+E   assert (0 == 1)
+E    +  where 0 = len([])
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_4_mac_view_hex_w0 workarea=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_4_mac_view_hex_w0/.s19tool/workarea
+ERROR    s19_app.hexfile:core.py:474 HEX conflicting byte overlaps: path=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_4_mac_view_hex_w0/primary.hex count=1
+ERROR    s19_app.hexfile:core.py:487 HEX [HEX_OVERLAP_CONFLICT] Conflicting byte overwrite at 0x00001002: values 0xAA, 0xBB from 2 writers (lines 2 (00), 3 (00)).
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=2 elapsed_seconds=0.000
+__ test_r_vh_024_5_identical_only_hex_overlap_not_passed_as_conflict_overlap ___
+tests/test_vh_inc4_validation_policy.py:2168: in test_r_vh_024_5_identical_only_hex_overlap_not_passed_as_conflict_overlap
+    assert len(ident) == 1
+E   assert 0 == 1
+E    +  where 0 = len([])
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_5_identical_only0 workarea=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_5_identical_only0/.s19tool/workarea
+WARNING  s19_app.hexfile:core.py:498 HEX identical byte overlaps: path=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_5_identical_only0/ident_only.hex count=1
+WARNING  s19_app.hexfile:core.py:511 HEX [HEX_OVERLAP_IDENTICAL] Identical byte overwrite at 0x00001000: value 0x42 written 2 times (lines 1 (00), 2 (00)).
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=1 elapsed_seconds=0.000
+_____ test_r_vh_024_6_loader_exception_preserves_integrity_notice_fallback _____
+tests/test_vh_inc4_validation_policy.py:2201: in test_r_vh_024_6_loader_exception_preserves_integrity_notice_fallback
+    assert s19_payload["report"].issues == s19_payload["issues"]
+E   AssertionError: assert [] == [ValidationIs..., details={})]
+E     
+E     Right contains one more item: ValidationIssue(code='S19-NO-TERMINATOR', severity=<ValidationSeverity.ERROR: 'error'>, message='S19-NO-TERMINATOR: missing S7/S8/S9', artifact='s19', symbol=None, address=None, line_number=4, related_artifacts=[], details={})
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_6_loader_excepti0 workarea=~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_6_loader_excepti0/.s19tool/workarea
+WARNING  s19tui:mac_view.py:622 Failed to compute overlap set for ~/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/scratch/pytest-tmp/pytest-of-<user>/pytest-31/test_r_vh_024_6_loader_excepti0/broken.s19: simulated unreadable image
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=1 elapsed_seconds=0.000
+=========================== short test summary info ============================
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_020_1_strips_7bit_and_8bit_csi_osc_dcs_apc_pm_sos_and_esc
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_020_2_strips_c0_del_and_c1_controls
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_020_3_strips_unicode_ls_ps_and_bidi_controls
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_020_4_preserves_500_char_cap_and_truncation_marker
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_1_disjoint_bitmask_clean_across_all_four_byte_orders
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_2_malformed_bitmask_and_odd_word_swapped_fail_closed
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_3_shared_bitmask_rw_warning_vs_ro_info
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_4_exact_alias_symbol_link_ro_and_cal_meas_mirror_info
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_5_exact_two_writable_emits_cal_exact_warning
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_6_subview_via_axis_pts_ref_and_symbol_link_exact_and_struct_prefix
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_7_partial_ro_meas_warning_vs_writable_partial_conflict_error
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_8_virtual_zero_addr_invalid_addr_and_unknown_size_exempt_from_overlaps
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_9_distinct_module_and_address_extension_isolated
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_021_10_overlap_findings_capped_deterministically_and_shared_end_stable
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_022_1_zero_segments_single_info_no_unmapped_spam
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_022_2_unmapped_addr_warning_with_declared_segments
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_022_3_segment_overflow_error_on_straddle_and_nested_segment_safe
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_022_4_segment_overlap_warning_and_mirror_offset_sentinel
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_022_5_unknown_size_warning_carries_size_reason
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_022_6_unresolved_include_warning_with_line_and_target
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_022_7_inverted_limits_warning
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_022_8_duplicate_definition_per_module_and_unified_compu_tables
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_31_1_same_module_exact_duplicate_emits_error
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_31_2_same_module_different_case_no_duplicate_error
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_31_3_cross_module_same_name_no_duplicate_error
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_31_4_axis_pts_same_name_duplicate_emits_error
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_33_1_inline_broken_ref_and_hostile_bracket_preserved
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_33_2_child_block_broken_ref_detected_including_meta
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_33_3_axis_pts_blob_instance_refs_accepted_no_false_positive
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_33_4_case_sensitive_and_module_scoped_resolution
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_33_5_no_input_quantity_and_no_compu_method_sentinels_ignored
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_val_33_6_empty_tags_arg_unions_a2l_data_tags_no_false_positives
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_023_1_ram_virtual_and_zero_addr_skip_out_of_range_preserving_zero_coverage
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_023_3_full_span_mid_byte_overlap_detected_with_exact_hit_addr
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_023_4_calibration_offset_effective_address_checked
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_023_5_identical_overlaps_do_not_trigger_conflict_overlap_issue
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_023_6_empty_coverage_metrics_determinism_and_sort_slice_preserved
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_024_1_firmware_findings_to_issues_maps_tiers_sanitizes_and_caps
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_024_2_validate_artifact_consistency_forwards_firmware_findings
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_024_3_mac_view_s19_forwards_findings_normalizes_hlr154_and_suppresses_trailing_dup
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_024_4_mac_view_hex_wires_conflict_overlaps_and_findings_via_deps
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_024_5_identical_only_hex_overlap_not_passed_as_conflict_overlap
+FAILED tests/test_vh_inc4_validation_policy.py::test_r_vh_024_6_loader_exception_preserves_integrity_notice_fallback
+43 failed, 3 passed in 0.96s

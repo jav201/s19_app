@@ -151,7 +151,14 @@ _ERROR_CAP = 100
 
 # Byte-order words, any letter case (CTX *byte-order word*).
 _BYTE_ORDER_WORDS = frozenset(
-    ("MSB_FIRST", "MSB_LAST", "BIG_ENDIAN", "LITTLE_ENDIAN")
+    (
+        "MSB_FIRST",
+        "MSB_LAST",
+        "BIG_ENDIAN",
+        "LITTLE_ENDIAN",
+        "MSB_FIRST_MSW_LAST",
+        "MSB_LAST_MSW_FIRST",
+    )
 )
 
 _KIND_FAMILY = frozenset(("CURVE", "MAP", "CUBOID", "CUBE_4", "CUBE_5"))
@@ -195,6 +202,10 @@ def _normalize_byte_order(word: Optional[str]) -> Optional[str]:
         return "big"
     if raw in ("MSB_LAST", "LITTLE_ENDIAN"):
         return "little"
+    if raw == "MSB_FIRST_MSW_LAST":
+        return "msb_first_msw_last"
+    if raw == "MSB_LAST_MSW_FIRST":
+        return "msb_last_msw_first"
     return None
 
 

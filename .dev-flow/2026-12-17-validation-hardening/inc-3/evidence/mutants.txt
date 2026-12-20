@@ -1,0 +1,13 @@
+mutant-run: 6 mutant(s)
+R-VH-014: KILLED
+    2 failed, 47 passed in 0.91s
+R-VH-015: KILLED
+    3 failed, 46 passed in 1.06s
+R-VH-016: KILLED
+    1 failed, 48 passed in 0.92s
+R-VH-017: KILLED
+    1 failed, 48 passed in 0.90s
+R-A2L-036.13: KILLED
+    1 failed, 48 passed in 0.90s
+R-A2L-READ.68: KILLED
+    3 failed, 46 passed in 1.00s

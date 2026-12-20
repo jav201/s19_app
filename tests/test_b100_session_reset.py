@@ -490,12 +490,18 @@ def test_tc_b100_09_load_over_leaves_no_p1_state(tmp_path: Path) -> None:
     assert app._a2l_summary_start == 0, "LEAK a2l_summary_start"
     assert app._a2l_tag_find_query == "", "LEAK a2l_tag_find_query"
     assert app._a2l_tag_find_last_index == -1, "LEAK a2l_tag_find_last_index"
-    # P2's own install writes a FRESH validation report after the reset,
-    # so the honest assertion is that P1's seeded report is gone.
+    # P2's own install writes a FRESH validation report and fresh S19
+    # validation findings (INFO S19_NON_MONOTONIC on prg.s19) after the reset,
+    # so the honest assertion is that P1's seeded report and issue are gone.
     assert app._validation_report != ("p1-validation-report", 5), (
         "LEAK validation_report"
     )
-    assert app._validation_issues == [], "LEAK validation_issues"
+    assert ("p1-issue",) not in app._validation_issues, "LEAK validation_issues"
+    assert all(
+        getattr(issue, "artifact", None) == "s19"
+        and getattr(issue, "code", None) == "S19_NON_MONOTONIC"
+        for issue in app._validation_issues
+    ), f"LEAK validation_issues: {app._validation_issues!r}"
     assert app._mac_row_key_to_address == {}, "LEAK mac_row_key_to_address"
     assert app._a2l_row_key_to_tag == {}, "LEAK a2l_row_key_to_tag"
     assert app._pending_variant_id != "p1-variant", "LEAK pending_variant_id"

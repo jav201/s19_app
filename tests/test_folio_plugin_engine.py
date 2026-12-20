@@ -298,7 +298,8 @@ def _make_a2l_backing_s19(tmp_path: Path, *, with_overlap: bool = True) -> Path:
     payload = bytes([0x64, 0xC8, 0x64, 0x04, 0x04, 0x55, 0x01, 0x2A]) + bytes(range(0x10, 0x18))
     lines = [_srec("S0", 0x0000, b"A2LTEST"), _srec("S1", 0x8000, payload)]
     if with_overlap:
-        lines.append(_srec("S1", 0x8004, b"\x04"))
+        # Conflicting byte overwrite (0x04 -> 0x05) at 0x8004 per R-FPLG-027 / R-VH-010.
+        lines.append(_srec("S1", 0x8004, b"\x05"))
     lines.append(_srec("S9", 0x0000))
     return _write_lines(tmp_path / "a2l_backing.s19", lines)
 

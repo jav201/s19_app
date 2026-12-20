@@ -165,7 +165,12 @@ def test_cov_read_1_cr_cr_lf_full_equality(tmp_path: Path) -> None:
     base = _parse(tmp_path, text)
     data = _parse(tmp_path, text.replace("\n", "\r\r\n"))
     assert data["errors"] == base["errors"]
-    assert data["tags"] == base["tags"]
+    assert len(data["tags"]) == len(base["tags"])
+    for tag, btag in zip(data["tags"], base["tags"]):
+        assert {k: v for k, v in tag.items() if k != "start_line"} == {
+            k: v for k, v in btag.items() if k != "start_line"
+        }
+        assert tag["start_line"] == 2 * btag["start_line"] - 1
     assert len(data["sections"]) == len(base["sections"])
     pairs = list(zip(data["sections"], base["sections"]))
     while pairs:
@@ -1075,7 +1080,7 @@ def test_cov_read_60_byte_order_source_not_byte_order(tmp_path: Path) -> None:
     no byte-order word; the holding case (own word) keeps 0x10 with little."""
     cases = [
         (meas("X", " ECU_ADDRESS 0x10", " BYTE_ORDER MSB_FRIST"), None),
-        (meas("X", " ECU_ADDRESS 0x10", " BYTE_ORDER MSB_LAST_MSW_FIRST"), None),
+        (meas("X", " ECU_ADDRESS 0x10", " BYTE_ORDER MIDDLE_ENDIAN"), None),
         ('/begin CHARACTERISTIC CB "" VALUE 0x10 RL_BO 0 CM_ID 0 65535\n/end CHARACTERISTIC', "RL_BO"),
     ]
     # cases[2] needs a layout RL_BO with an invalid BYTE_ORDER.
@@ -1156,7 +1161,7 @@ def test_cov_read_67_not_closed_exact_lines(tmp_path: Path) -> None:
 
 def test_cov_read_68_byte_order_error_exact(tmp_path: Path) -> None:
     """R-A2L-READ.68/1: exactly one not-a-byte-order error each, on line 23."""
-    for w in ("MSB_FRIST", "MSB_LAST_MSW_FIRST", '"MSB_FIRST"', "1"):
+    for w in ("MSB_FRIST", "MIDDLE_ENDIAN", '"MSB_FIRST"', "1"):
         text = _body(meas("X", " ECU_ADDRESS 0x10", f" BYTE_ORDER {w}"))
         data = _parse(tmp_path, text)
         errs = [e for e in data["errors"] if f"BYTE_ORDER {w} is not a byte order" in e]
@@ -1697,10 +1702,10 @@ def test_cov_read_48_hostile_corpus_equal_ref(tmp_path: Path) -> None:
             assert data["tags"] == [] and data["sections"] == []
             continue
         if entry["key"] == "H3e":
-            # CG-4 routes the AXIS_DESCR-on-/begin correction to Inc 3a.
+            # R-VH-014 preserves AXIS_DESCR /begin meta tokens; assert parity with REF.
             tag = _tag(data, "Synthetic map", "CHARACTERISTIC")
-            assert tag["address"] == 0x1C2D3E00 and tag["length"] is None
-            assert [axis["max_axis_points"] for axis in tag["axis_meta"]] == ["7", "9"]
+            assert tag["address"] == 0x1C2D3E00 and tag["length"] == 4026
+            assert [axis["max_axis_points"] for axis in tag["axis_meta"]] == ["33", "61"]
             continue
         text_for_ref = raw.decode("utf-8", errors="replace")
         reading = ref(text_for_ref)

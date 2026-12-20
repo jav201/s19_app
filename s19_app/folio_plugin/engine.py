@@ -21,8 +21,8 @@ import stat
 from types import MappingProxyType
 from typing import Literal
 
-from ..core import S19File
-from ..hexfile import HexRecord, IntelHexFile
+from ..core import S19File, _format_single_overlap_detail
+from ..hexfile import IntelHexFile
 from ..range_index import RangeIndex, build_sorted_range_index, range_in_sorted_ranges
 from ..render.hexview import _hex_byte_style, build_mem_map_s19
 from .query import (
@@ -124,6 +124,7 @@ _HIT_PREVIEW_MAX_LEN: int = 128
 _CONTEXT_SNIPPET_RADIUS: int = 12
 _A2L_TEXT_MAX_LEN: int = 128
 _PRINTABLE_RUN_RE: re.Pattern[bytes] = re.compile(rb"[\x20-\x7e]+")
+_LINE_REF_RE: re.Pattern[str] = re.compile(r"\blines?\s+\d+", re.IGNORECASE)
 _QUESTION_MARK_BYTE: int = ord("?")
 _SPACE_BYTE: int = 0x20
 
@@ -146,6 +147,8 @@ class SegmentInfo:
     has_overlap: bool
     overlap_count: int
     occupancy_ratio: float
+    has_conflict_overlap: bool = False
+    has_identical_overlap: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,6 +174,11 @@ class ImageSnapshot:
     mem_map: Mapping[int, int]
     contiguous_runs: tuple[ContiguousRun, ...]
     head_sample: tuple[tuple[int, int], ...]
+    conflict_overlap_addresses: frozenset[int] = frozenset()
+    identical_overlap_addresses: frozenset[int] = frozenset()
+    warning_count: int = 0
+    warning_samples: tuple[str, ...] = ()
+    info_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -566,69 +574,145 @@ def _format_error_samples(errors: Sequence[Mapping[str, object]]) -> tuple[str, 
     return tuple(samples)
 
 
-def _replay_hex_records(records: Sequence[HexRecord]) -> tuple[frozenset[int], int]:
+def _format_warning_samples(
+    warnings: Sequence[Mapping[str, object]],
+) -> tuple[str, ...]:
     """
     Summary:
-        Replay Intel HEX records using the exact ``IntelHexFile._load()``
-        address state machine to detect overlapped addresses and out-of-order
-        data records.
+        Build up to ``_ERROR_SAMPLE_CAP`` (5) sanitized single-line ASD-STE100
+        warning summaries from core loader warning dictionaries.
 
     Args:
-        records (Sequence[HexRecord]): Parsed records from ``IntelHexFile.records``.
+        warnings (Sequence[Mapping[str, object]]): Ordered warning entries
+            carrying ``message`` (or ``error``) and optional ``line_number``.
 
     Returns:
-        tuple[frozenset[int], int]: ``(overlap_addresses, out_of_order_count)``.
+        tuple[str, ...]: Up to five non-empty sanitized warning summaries,
+            each bounded to ``_ERROR_TEXT_MAX_LEN`` characters.
 
     Raises:
-        None: Pure in-memory replay over already-parsed ``HexRecord`` entries.
+        None: Non-string fields and hostile escape sequences are sanitized
+            without raising.
 
     Data Flow:
-        - Track ``upper_address``, ``segment_base``, and ``use_segment`` across
-          ``0x02`` (extended segment, 2 bytes), ``0x04`` (extended linear, 2
-          bytes), ``0x00`` (data, regardless of ``rec.valid``), and stop at the
-          first ``0x01`` EOF record.
-        - Record any byte address written two or more times into ``overlaps``.
-        - Count data records whose start address is strictly below the previous
-          data record's start address.
+        - Sanitize each warning message via ``sanitize_query_label`` and drop
+          entries that become empty after sanitization.
+        - Prefix ``L<line_number>: `` only when ``line_number`` is present and
+          the message does not already cite a line number (matching
+          ``r"\\blines?\\s+\\d+"`` case-insensitively).
+        - Stop once ``_ERROR_SAMPLE_CAP`` non-empty summaries are collected.
 
     Dependencies:
         Uses:
-            - ``HexRecord``
+            - ``sanitize_query_label``, ``_LINE_REF_RE``
+            - ``_ERROR_SAMPLE_CAP``, ``_ERROR_TEXT_MAX_LEN``
+        Used by:
+            - ``load_image_snapshot``
+
+    Example:
+        >>> _format_warning_samples([{"line_number": 2, "message": "Wrap at line 2."}])
+        ('Wrap at line 2.',)
+    """
+    samples: list[str] = []
+    for warn in warnings:
+        message = str(warn.get("message") or warn.get("error") or "")
+        clean_msg = sanitize_query_label(message, max_len=_ERROR_TEXT_MAX_LEN)
+        if not clean_msg:
+            continue
+        line_no = warn.get("line_number")
+        if line_no is not None and _LINE_REF_RE.search(clean_msg) is None:
+            cleaned = sanitize_query_label(
+                f"L{line_no}: {clean_msg}",
+                max_len=_ERROR_TEXT_MAX_LEN,
+            )
+        else:
+            cleaned = clean_msg
+        if cleaned:
+            samples.append(cleaned)
+            if len(samples) >= _ERROR_SAMPLE_CAP:
+                break
+    return tuple(samples)
+
+
+def _format_bounded_overlap_samples(
+    loader: S19File | IntelHexFile,
+    sorted_addrs: Sequence[int],
+    *,
+    kind: Literal["conflict", "identical"],
+    limit: int,
+    conflict_code: str,
+    identical_code: str,
+) -> list[str]:
+    """
+    Summary:
+        Format at most ``limit`` sanitized overlap detail summaries in O(limit)
+        time without materializing full overlap detail lists on large images.
+
+    Args:
+        loader (S19File | IntelHexFile): Parsed core image loader.
+        sorted_addrs (Sequence[int]): Sorted target overlap addresses for
+            ``kind``.
+        kind (Literal["conflict", "identical"]): Overlap severity tier to format.
+        limit (int): Maximum number of non-empty samples to return.
+        conflict_code (str): Canonical conflict overlap code.
+        identical_code (str): Canonical identical overlap code.
+
+    Returns:
+        list[str]: Up to ``limit`` sanitized single-line overlap messages.
+
+    Raises:
+        None: Missing state entries are skipped cleanly.
+
+    Data Flow:
+        - Prefer ``loader._overlap_state`` and format only the first ``limit``
+          addresses directly via ``_format_single_overlap_detail``.
+        - Fall back to ``loader.get_overlap_details()`` only if
+          ``_overlap_state`` is absent on a synthetic loader.
+
+    Dependencies:
+        Uses:
+            - ``_format_single_overlap_detail``, ``sanitize_query_label``
+            - ``_ERROR_TEXT_MAX_LEN``
         Used by:
             - ``load_image_snapshot``
     """
-    upper_address = 0
-    segment_base = 0
-    use_segment = False
-    seen: set[int] = set()
-    overlaps: set[int] = set()
-    prev_data_addr: int | None = None
-    out_of_order_count = 0
+    if limit <= 0 or not sorted_addrs:
+        return []
+    samples: list[str] = []
+    overlap_state = getattr(loader, "_overlap_state", None)
+    if isinstance(overlap_state, Mapping):
+        for addr in sorted_addrs:
+            entry = overlap_state.get(addr)
+            if entry is None:
+                continue
+            detail = _format_single_overlap_detail(
+                addr,
+                entry,
+                conflict_code=conflict_code,
+                identical_code=identical_code,
+            )
+            cleaned = sanitize_query_label(
+                str(detail.get("message") or ""),
+                max_len=_ERROR_TEXT_MAX_LEN,
+            )
+            if cleaned:
+                samples.append(cleaned)
+                if len(samples) >= limit:
+                    break
+        return samples
 
-    for rec in records:
-        if rec.record_type == 0x00:
-            base = (segment_base if use_segment else (upper_address << 16)) + rec.address
-            if prev_data_addr is not None and base < prev_data_addr:
-                out_of_order_count += 1
-            prev_data_addr = base
-            for offset in range(len(rec.data)):
-                addr = base + offset
-                if addr in seen:
-                    overlaps.add(addr)
-                else:
-                    seen.add(addr)
-        elif rec.record_type == 0x01:
-            break
-        elif rec.record_type == 0x02:
-            if len(rec.data) == 2:
-                segment_base = ((rec.data[0] << 8) | rec.data[1]) << 4
-                use_segment = True
-        elif rec.record_type == 0x04:
-            if len(rec.data) == 2:
-                upper_address = (rec.data[0] << 8) | rec.data[1]
-                use_segment = False
-
-    return frozenset(overlaps), out_of_order_count
+    for detail in loader.get_overlap_details():
+        if detail.get("kind") != kind:
+            continue
+        cleaned = sanitize_query_label(
+            str(detail.get("message") or ""),
+            max_len=_ERROR_TEXT_MAX_LEN,
+        )
+        if cleaned:
+            samples.append(cleaned)
+            if len(samples) >= limit:
+                break
+    return samples
 
 
 def _build_runs_and_ranges(
@@ -677,23 +761,74 @@ def _build_segments(
     ranges: Sequence[tuple[int, int]],
     total_bytes: int,
     sorted_overlaps: Sequence[int],
+    sorted_conflicts: Sequence[int] = (),
+    sorted_identical: Sequence[int] = (),
 ) -> tuple[SegmentInfo, ...]:
-    """Summarize each contiguous half-open range with overlap counts and byte share ratios."""
+    """
+    Summary:
+        Summarize contiguous half-open memory ranges with overlap counts,
+        occupancy ratios, conflict-overlap flags, identical-only flags, and the
+        union ``has_overlap`` indicator.
+
+    Args:
+        ranges (Sequence[tuple[int, int]]): Sorted contiguous half-open
+            ``(start, end)`` byte intervals.
+        total_bytes (int): Total decoded byte count across all segments.
+        sorted_overlaps (Sequence[int]): Sorted union of overlapped byte
+            addresses.
+        sorted_conflicts (Sequence[int]): Optional sorted addresses with
+            conflicting valid byte overwrites.
+        sorted_identical (Sequence[int]): Optional sorted addresses with
+            identical-only valid byte overwrites.
+
+    Returns:
+        tuple[SegmentInfo, ...]: Immutable per-segment summaries aligned 1:1
+            with ``ranges``.
+
+    Raises:
+        None: Pure binary-search aggregation over sorted integer sequences.
+
+    Data Flow:
+        - Count addresses in ``sorted_overlaps`` within ``[start, end)`` via
+          ``bisect_left``.
+        - Detect conflict and identical overlaps in ``[start, end)`` via
+          ``_has_overlap_in_span`` (``bisect_left``).
+        - Set ``has_overlap`` to the union
+          ``overlap_count > 0 or has_conflict_overlap or has_identical_overlap``.
+
+    Dependencies:
+        Uses:
+            - ``bisect.bisect_left``, ``_has_overlap_in_span``, ``SegmentInfo``
+        Used by:
+            - ``load_image_snapshot``
+
+    Example:
+        >>> segs = _build_segments([(0x1000, 0x1010)], 16, [0x1004], [0x1004])
+        >>> (segs[0].has_overlap, segs[0].has_conflict_overlap, segs[0].has_identical_overlap)
+        (True, True, False)
+    """
     segments: list[SegmentInfo] = []
     for start, end in ranges:
         seg_bytes = end - start
         lo = bisect_left(sorted_overlaps, start)
         hi = bisect_left(sorted_overlaps, end)
-        overlap_count = hi - lo
+        overlap_count = max(0, hi - lo)
+        has_conflict_overlap = _has_overlap_in_span(sorted_conflicts, start, end)
+        has_identical_overlap = _has_overlap_in_span(sorted_identical, start, end)
+        has_overlap = (
+            overlap_count > 0 or has_conflict_overlap or has_identical_overlap
+        )
         occupancy_ratio = (seg_bytes / total_bytes) if total_bytes > 0 else 0.0
         segments.append(
             SegmentInfo(
                 start=start,
                 end=end,
                 byte_count=seg_bytes,
-                has_overlap=overlap_count > 0,
+                has_overlap=has_overlap,
                 overlap_count=overlap_count,
                 occupancy_ratio=occupancy_ratio,
+                has_conflict_overlap=has_conflict_overlap,
+                has_identical_overlap=has_identical_overlap,
             )
         )
     return tuple(segments)
@@ -760,16 +895,21 @@ def load_image_snapshot(
           ``SUPPORTED_HEX_EXTENSIONS`` (case-insensitive).
         - Parse via ``S19File`` or ``IntelHexFile`` (using ``/proc/self/fd``
           when available) and verify post-parse file identity.
-        - Replay Intel HEX records for overlap detection, count valid records,
-          checksum errors, and integrity notices, and sanitize error samples.
+        - Reject binary non-UTF-8 files having zero parsed records with a
+          structured load error.
+        - Consume core validated memory, conflict vs identical overlap sets,
+          out-of-order counts, warning/info counts, and O(cap) bounded error
+          and warning samples without duplicated record replay.
         - Build a read-only ``MappingProxyType`` memory map, contiguous byte
-          runs, segment share ratios, and head sample in one sorted pass.
+          runs, conflict/identical segment flags, and head sample in one pass.
 
     Dependencies:
         Uses:
             - ``_open_regular_file_checked``, ``_verify_regular_file_identity``
             - ``S19File``, ``IntelHexFile``, ``build_mem_map_s19``
-            - ``_replay_hex_records``, ``_build_runs_and_ranges``, ``_build_segments``
+            - ``_format_error_samples``, ``_format_warning_samples``
+            - ``_format_bounded_overlap_samples``
+            - ``_build_runs_and_ranges``, ``_build_segments``
             - ``sanitize_query_label``
         Used by:
             - ``s19_app.folio_plugin.dossier``
@@ -800,29 +940,21 @@ def load_image_snapshot(
             )
 
         try:
+            loader: S19File | IntelHexFile
             if format_name == "S19":
-                s19 = S19File(str(read_path))
+                loader = S19File(str(read_path))
                 identity_err = _verify_regular_file_identity(target, fd, fst)
                 if identity_err is not None:
                     return ImageLoadResult(snapshot=None, error=identity_err)
-                errors = s19.get_errors()
-                record_count = len(s19.records)
-                valid_record_count = sum(1 for r in s19.records if r.valid)
-                out_of_order_count = len(s19.get_out_of_order_records())
-                overlap_addresses = frozenset(s19.get_overlap_addresses())
-                raw_mem_map = build_mem_map_s19(s19)
+                conflict_code = "S19_OVERLAP_CONFLICT"
+                identical_code = "S19_OVERLAP_IDENTICAL"
             else:
-                hex_file = IntelHexFile(str(read_path))
+                loader = IntelHexFile(str(read_path))
                 identity_err = _verify_regular_file_identity(target, fd, fst)
                 if identity_err is not None:
                     return ImageLoadResult(snapshot=None, error=identity_err)
-                errors = hex_file.get_errors()
-                record_count = len(hex_file.records)
-                valid_record_count = sum(1 for r in hex_file.records if r.valid)
-                overlap_addresses, out_of_order_count = _replay_hex_records(
-                    hex_file.records
-                )
-                raw_mem_map = hex_file.memory
+                conflict_code = "HEX_OVERLAP_CONFLICT"
+                identical_code = "HEX_OVERLAP_IDENTICAL"
         except (OSError, UnicodeDecodeError, ValueError) as exc:
             return ImageLoadResult(
                 snapshot=None,
@@ -834,18 +966,86 @@ def load_image_snapshot(
     finally:
         os.close(fd)
 
-    checksum_error_count = sum(1 for err in errors if _is_checksum_error(err))
+    all_errors = loader.get_errors()
+    if len(loader.records) == 0 and any(
+        str(err.get("segment") or "").lower() == "format"
+        and str(err.get("error") or "").startswith("Invalid UTF-8")
+        for err in all_errors
+    ):
+        return ImageLoadResult(
+            snapshot=None,
+            error=sanitize_query_label(
+                f"Failed to load {format_name} image: Invalid UTF-8",
+                max_len=_ERROR_TEXT_MAX_LEN,
+            ),
+        )
+
+    error_tier = [
+        err for err in all_errors if err.get("severity", "error") == "error"
+    ]
+    record_count = len(loader.records)
+    valid_record_count = sum(1 for r in loader.records if r.valid)
+    conflict_addrs_sorted = sorted(loader.get_conflict_overlap_addresses())
+    identical_addrs_sorted = sorted(loader.get_identical_overlap_addresses())
+    conflict_overlap_addresses = frozenset(conflict_addrs_sorted)
+    identical_overlap_addresses = frozenset(identical_addrs_sorted)
+    overlap_addresses = conflict_overlap_addresses | identical_overlap_addresses
+    out_of_order_count = len(loader.get_out_of_order_records())
+
+    if isinstance(loader, S19File):
+        raw_mem_map = build_mem_map_s19(loader, include_invalid=False)
+    else:
+        raw_mem_map = loader.get_validated_memory_map()
+
+    base_warnings = list(getattr(loader, "warnings", ()))
+    warning_count = len(base_warnings) + len(identical_overlap_addresses)
+    info_count = len(getattr(loader, "info_notices", ())) + out_of_order_count
+
+    checksum_error_count = sum(1 for err in error_tier if _is_checksum_error(err))
     integrity_notice_count = sum(
-        1 for err in errors if str(err.get("segment") or "") == "integrity"
+        1 for err in error_tier if str(err.get("segment") or "") == "integrity"
     )
-    error_samples = _format_error_samples(errors)
+
+    error_samples_list = list(_format_error_samples(error_tier))
+    if len(error_samples_list) < _ERROR_SAMPLE_CAP and conflict_addrs_sorted:
+        error_samples_list.extend(
+            _format_bounded_overlap_samples(
+                loader,
+                conflict_addrs_sorted,
+                kind="conflict",
+                limit=_ERROR_SAMPLE_CAP - len(error_samples_list),
+                conflict_code=conflict_code,
+                identical_code=identical_code,
+            )
+        )
+    error_samples = tuple(error_samples_list)
+
+    warning_samples_list = list(_format_warning_samples(base_warnings))
+    if len(warning_samples_list) < _ERROR_SAMPLE_CAP and identical_addrs_sorted:
+        warning_samples_list.extend(
+            _format_bounded_overlap_samples(
+                loader,
+                identical_addrs_sorted,
+                kind="identical",
+                limit=_ERROR_SAMPLE_CAP - len(warning_samples_list),
+                conflict_code=conflict_code,
+                identical_code=identical_code,
+            )
+        )
+    warning_samples = tuple(warning_samples_list)
 
     min_addr, max_addr, ranges, contiguous_runs, head_sample = _build_runs_and_ranges(
         raw_mem_map
     )
     byte_count = len(raw_mem_map)
     sorted_overlaps = sorted(overlap_addresses)
-    segments = _build_segments(ranges, byte_count, sorted_overlaps)
+    segments = _build_segments(
+        ranges,
+        byte_count,
+        sorted_overlaps,
+        conflict_addrs_sorted,
+        identical_addrs_sorted,
+    )
 
     snapshot = ImageSnapshot(
         path=target,
@@ -855,7 +1055,7 @@ def load_image_snapshot(
         valid_record_count=valid_record_count,
         checksum_error_count=checksum_error_count,
         integrity_notice_count=integrity_notice_count,
-        error_count=len(errors),
+        error_count=len(error_tier),
         error_samples=error_samples,
         out_of_order_count=out_of_order_count,
         byte_count=byte_count,
@@ -867,6 +1067,11 @@ def load_image_snapshot(
         mem_map=MappingProxyType(raw_mem_map),
         contiguous_runs=contiguous_runs,
         head_sample=head_sample,
+        conflict_overlap_addresses=conflict_overlap_addresses,
+        identical_overlap_addresses=identical_overlap_addresses,
+        warning_count=warning_count,
+        warning_samples=warning_samples,
+        info_count=info_count,
     )
     return ImageLoadResult(snapshot=snapshot, error=None)
 
@@ -880,7 +1085,7 @@ def load_a2l_index(
     Summary:
         Load an ASAP2 ``.a2l`` file read-only, check the disk A2L cache without
         writing, enrich symbols against ``snapshot.mem_map``, and compute true
-        overlap conflicts against ``snapshot.overlap_addresses``.
+        overlap conflicts against ``snapshot.conflict_overlap_addresses``.
 
     Args:
         a2l_path (Path): Path to the ``.a2l`` description file.
@@ -983,7 +1188,11 @@ def load_a2l_index(
         os.close(fd)
 
     enriched_raw = enrich_a2l_tags_with_values(a2l_data, snapshot.mem_map)
-    sorted_overlaps = sorted(snapshot.overlap_addresses)
+    if snapshot.conflict_overlap_addresses or snapshot.identical_overlap_addresses:
+        conflict_source = snapshot.conflict_overlap_addresses
+    else:
+        conflict_source = snapshot.overlap_addresses
+    sorted_conflicts = sorted(conflict_source)
 
     tags_list: list[A2LEnrichedTag] = []
     for raw_tag in enriched_raw:
@@ -1015,7 +1224,7 @@ def load_a2l_index(
 
         raw_unit = raw_tag.get("unit") or raw_tag.get("compu_method_unit") or ""
         overlap_conflict = (
-            _has_overlap_in_span(sorted_overlaps, address, address + max(1, byte_size))
+            _has_overlap_in_span(sorted_conflicts, address, address + max(1, byte_size))
             if address is not None
             else False
         )
