@@ -201,7 +201,7 @@ def test_at_b94_14_fixture_triage_through_surface(tmp_path: Path) -> None:
             await pilot.pause()
             app.action_show_screen("issues")
 
-            _seed_app_and_show_issues(app, tmp_path, engine_issues + [_FROBNICATE])
+            _seed_app_and_show_issues(app, tmp_path, unrecognized + [_FROBNICATE])
             panel = app.query_one("#validation_issues_groups", GroupedIssuesPanel)
             await wait_until(
                 pilot,

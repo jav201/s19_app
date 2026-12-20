@@ -39,6 +39,7 @@ from s19_app.tui.changes.check import run_check_document  # noqa: E402
 from s19_app.tui.changes.io import parse_change_document  # noqa: E402
 from s19_app.tui.mac import parse_mac_file  # noqa: E402
 from s19_app.validation import validate_artifact_consistency  # noqa: E402
+from s19_app.validation.model import ValidationSeverity  # noqa: E402
 
 GENERATED_FILES = [
     "firmware.s19",
@@ -120,12 +121,14 @@ def test_a2l_zero_issues(case_dir: Path) -> None:
     assert not any(t.get("decode_error") for t in checks)
     assert not any(t.get("value_outside_limits") for t in checks)
 
-    # Batch-101 Inc 11 (R-VAL-032.2): MOD_COMMON / MOD_PAR / AXIS_DESCR are ASAM
-    # block names, so the clean demo's A2L raises no issue at all (base: 102
-    # A2L_UNRECOGNIZED_BLOCK). `== []` replaces the former "all unrecognized"
-    # assertion, which would pass vacuously on an empty list.
+    # Batch-101 Inc 11 (R-VAL-032.2) + validation-hardening inc-4 (R-VH-021):
+    # standard ASAM blocks raise no A2L_UNRECOGNIZED_BLOCK, and VALUE_0001 at
+    # ECU_ADDRESS 0x00000000 emits exactly one INFO A2L_ZERO_ADDRESS (0 errors,
+    # 0 warnings).
     issues = validate_a2l_internal_issues(a2l, tag_checks=checks)
-    assert issues == [], [(issue.code, issue.message) for issue in issues[:5]]
+    assert [(i.severity, i.code, i.symbol) for i in issues] == [
+        (ValidationSeverity.INFO, "A2L_ZERO_ADDRESS", "VALUE_0001")
+    ], [(issue.code, issue.message) for issue in issues[:5]]
 
 
 def test_tab_verb_and_object_census(case_dir: Path) -> None:

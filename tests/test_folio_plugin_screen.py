@@ -291,7 +291,8 @@ def _write_a2l_backing_s19(path: Path, *, with_overlap: bool = True) -> Path:
     )
     lines = [_srec("S0", 0x0000, b"A2LTEST"), _srec("S1", 0x8000, payload)]
     if with_overlap:
-        lines.append(_srec("S1", 0x8004, b"\x04"))
+        # Conflicting byte overwrite (0x04 -> 0x05) at 0x8004 per R-FPLG-027 / R-VH-010.
+        lines.append(_srec("S1", 0x8004, b"\x05"))
     lines.append(_srec("S9", 0x0000))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
@@ -802,10 +803,11 @@ def test_r_fplg_048_header_truthful_crc_na_crc_err_and_parse_warn(
             assert s_warn.snapshot.checksum_error_count == 0
             assert s_warn.snapshot.error_count > 0
             h_warn = _rendered_text(s_warn.query_one("#s19-header", Static))
-            assert "CRC OK" in h_warn.plain
-            warn_colors = _colors_for_substring(h_warn, "CRC OK")
-            assert DARK_CUSTOM_PALETTE["warn"] in warn_colors
-            assert DARK_CUSTOM_PALETTE["ready"] not in warn_colors
+            assert "CRC OK" not in h_warn.plain
+            assert "IMG ERR" in h_warn.plain
+            err_colors = _colors_for_substring(h_warn, "IMG ERR")
+            assert DARK_CUSTOM_PALETTE["alert"] in err_colors
+            assert DARK_CUSTOM_PALETTE["ready"] not in err_colors
 
     asyncio.run(_drive())
 

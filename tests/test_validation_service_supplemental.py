@@ -317,7 +317,7 @@ def test_at_036b_already_covered_symbol_gains_no_second_error(tmp_path: Path) ->
         dup_errors = [
             row
             for row in issue_rows
-            if row[_SYMBOL].casefold() == "dup_rpm"
+            if (row[_SYMBOL] or "").casefold() == "dup_rpm"
             and row[_SEV] == ValidationSeverity.ERROR
         ]
         assert len(dup_errors) == 1, (
@@ -326,7 +326,8 @@ def test_at_036b_already_covered_symbol_gains_no_second_error(tmp_path: Path) ->
         )
         assert dup_errors[0][_CODE] == "A2L_DUPLICATE_SYMBOL"
         assert not any(
-            row[_CODE] == SUPPLEMENTAL_CODE and row[_SYMBOL].casefold() == "dup_rpm"
+            row[_CODE] == SUPPLEMENTAL_CODE
+            and (row[_SYMBOL] or "").casefold() == "dup_rpm"
             for row in issue_rows
         ), "supplemental issue must be suppressed for an already-covered symbol"
 

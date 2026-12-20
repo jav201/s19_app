@@ -223,8 +223,9 @@ def _screen_text(app: S19TuiApp) -> str:
 
 
 def test_at_i11_1_clean_demo_issues_without_standard_blocks(tmp_path: Path, demo_dir: Path) -> None:
-    """The clean demo's Issues report holds real findings only: one WARNINGS group, no INFO group
-    on any page, no unrecognized-block issue, no note about a triage (base: total=364, 102 INFO)."""
+    """The clean demo's Issues report holds real findings only: 262 warnings plus the single
+    INFO A2L_ZERO_ADDRESS on VALUE_0001 at 0x0 (validation-hardening inc-4, R-VH-021), no
+    unrecognized-block issue, no note about a triage (base: total=364, 102 INFO)."""
 
     async def _go() -> None:
         app = S19TuiApp(base_dir=tmp_path)
@@ -232,13 +233,16 @@ def test_at_i11_1_clean_demo_issues_without_standard_blocks(tmp_path: Path, demo
             await _load_demo(pilot, app, demo_dir, CLEAN, "demo_clean")
             await _open_issues(pilot, app)
             assert _summary(app) == (
-                "total=262 | errors=0 | warnings=262 | info=0 | filter=all | page 1/7 rows 1-40/262"
+                "total=263 | errors=0 | warnings=262 | info=1 | filter=all | page 1/7 rows 1-40/263"
             )
             strip = _plain(app.query_one("#issues_severity_strip", Static))
-            assert "Errors 0" in strip and "Warnings 262" in strip and "Info 0" in strip, strip
+            assert "Errors 0" in strip and "Warnings 262" in strip and "Info 1" in strip, strip
             assert [i.code for i in app._validation_issues if i.code == UNRECOGNIZED] == []
             async for n, headers, groups in _pages(pilot, app, 7):
-                assert headers == ["! WARNINGS  (262)"], (n, headers)
+                if n < 7:
+                    assert headers == ["! WARNINGS  (262)"], (n, headers)
+                else:
+                    assert headers == ["! WARNINGS  (262)", "• INFO  (1)"], (n, headers)
                 codes = {r.issue.code for _, rows in groups for r in rows}
                 assert UNRECOGNIZED not in codes, (n, codes)
                 assert "Cambio4" not in _screen_text(app), n
@@ -247,8 +251,10 @@ def test_at_i11_1_clean_demo_issues_without_standard_blocks(tmp_path: Path, demo
 
 
 def test_at_i11_2_faulty_demo_errors_first(tmp_path: Path, demo_dir: Path) -> None:
-    """The faulty demo lists its 8 errors on page 1, before the warnings; no later page
-    shows an ERRORS group (base: 5 error rows on page 1, 3 on page 6)."""
+    """The faulty demo lists its 11 errors on page 1, before the 281 warnings and 1 INFO;
+    no later page shows an ERRORS group (validation-hardening inc-4 surfaces the real
+    A2L_SEGMENT_OVERFLOW, A2L_OVERLAP_CONFLICT, A2L_UNMAPPED_ADDR, A2L_OVERLAP_PARTIAL_MEAS,
+    and A2L_ZERO_ADDRESS findings in firmware_issues.a2l)."""
 
     async def _go() -> None:
         app = S19TuiApp(base_dir=tmp_path)
@@ -256,12 +262,12 @@ def test_at_i11_2_faulty_demo_errors_first(tmp_path: Path, demo_dir: Path) -> No
             await _load_demo(pilot, app, demo_dir, FAULTY, "demo_faulty")
             await _open_issues(pilot, app)
             assert _summary(app) == (
-                "total=285 | errors=8 | warnings=277 | info=0 | filter=all | page 1/8 rows 1-40/285"
+                "total=293 | errors=11 | warnings=281 | info=1 | filter=all | page 1/8 rows 1-40/293"
             )
             async for n, headers, groups in _pages(pilot, app, 8):
                 if n == 1:
-                    assert headers == ["✗ ERRORS  (8)", "! WARNINGS  (277)"], headers
-                    assert [len(rows) for _, rows in groups] == [8, 32], [len(r) for _, r in groups]
+                    assert headers == ["✗ ERRORS  (11)", "! WARNINGS  (281)"], headers
+                    assert [len(rows) for _, rows in groups] == [11, 29], [len(r) for _, r in groups]
                 else:
                     assert not any("ERRORS" in h for h in headers), (n, headers)
 
@@ -269,8 +275,8 @@ def test_at_i11_2_faulty_demo_errors_first(tmp_path: Path, demo_dir: Path) -> No
 
 
 def test_at_i11_3_warnings_filter_lists_warnings_only(tmp_path: Path, demo_dir: Path) -> None:
-    """The Warnings button on the faulty demo lists 277 warnings over 7 pages, no INFO and
-    no ERRORS group on any page (base: rows 1-40/379)."""
+    """The Warnings button on the faulty demo lists 281 warnings over 8 pages, no INFO and
+    no ERRORS group on any page (validation-hardening inc-4)."""
 
     async def _go() -> None:
         app = S19TuiApp(base_dir=tmp_path)
@@ -284,8 +290,8 @@ def test_at_i11_3_warnings_filter_lists_warnings_only(tmp_path: Path, demo_dir: 
                 lambda: "filter=warning" in _summary(app) and len(_headers(app)) > 0,
                 lambda: f"filter not applied: {_summary(app)!r}",
             )
-            assert _summary(app).endswith("filter=warning | page 1/7 rows 1-40/277"), _summary(app)
-            async for n, headers, _groups in _pages(pilot, app, 7):
+            assert _summary(app).endswith("filter=warning | page 1/8 rows 1-40/281"), _summary(app)
+            async for n, headers, _groups in _pages(pilot, app, 8):
                 assert not any("INFO" in h or "ERRORS" in h for h in headers), (n, headers)
 
     asyncio.run(_go())

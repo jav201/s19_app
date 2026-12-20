@@ -178,9 +178,10 @@ class EntriesMixin:
             raw_panes.first(RawTargetPane).set_mem_map(self._mem_map)
         if not isinstance(document, _Unset):
             self._show_document(document)
-        # The Status column is sized to the longest status (D21 input): only a
-        # change of that width needs a layout pass (resize / show run their own).
-        if self._layout is not None and self._layout.status != max(
+        # The Status column is sized to the longest status (D21 input): schedule
+        # a layout pass when status width changes, or when _layout is still None
+        # (e.g. an early on_show pass ran before child geometry settled).
+        if self._layout is None or self._layout.status != max(
             7, min(self._status_longest(), 20)
         ):
             self.call_after_refresh(self._apply_layout)

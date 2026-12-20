@@ -1,0 +1,235 @@
+s19_app.__file__ = /tmp/s19-app-inc2-base-lkx0QX/s19_app/__init__.py
+~/miniforge3/envs/deskenv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- ~/miniforge3/envs/deskenv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/s19-app-inc2-base-lkx0QX
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.9, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 30 items
+
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_hex_uses_core_overlap_and_validated_memory FAILED [  3%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_s19_uses_core_overlap_and_validated_memory FAILED [  6%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_conflict_vs_identical_separated_on_snapshot_and_segments FAILED [ 10%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_error_and_warning_samples_and_counts_populated FAILED [ 13%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_binary_non_utf8_zero_record_returns_structured_error FAILED [ 16%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_zero_duplicate_replay_and_bounded_overlap_extraction FAILED [ 20%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_a2l_tag_overlap_conflict_ignores_identical_only FAILED [ 23%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_clean_and_identical_only_show_crc_ok_ready FAILED [ 26%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_crc_error_shows_crc_err_alert FAILED [ 30%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_zero_record_shows_crc_na FAILED [ 33%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_non_crc_parse_integrity_or_conflict_shows_img_err FAILED [ 36%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_conflict_alert_vs_identical_warn_and_segment_cues FAILED [ 40%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_out_of_order_rendered_dim_never_warn FAILED [ 43%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_warning_sample_shown_when_zero_errors_and_filtered FAILED [ 46%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_clean_header_crc_ok_ready FAILED [ 50%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_parse_or_integrity_error_header_img_err FAILED [ 53%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_conflict_overlap_header_alert_badge FAILED [ 56%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_identical_overlap_and_warning_header_warn_badge FAILED [ 60%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_out_of_order_header_dim_info_badge FAILED [ 63%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_error_sample_surfaced_in_alert_status_strip FAILED [ 66%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_multiple_error_samples_show_remaining_count FAILED [ 70%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_warning_sample_surfaced_in_warn_when_zero_errors FAILED [ 73%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_single_sibling_a2l_autoload_preserves_diagnostic FAILED [ 76%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_hostile_sample_sanitized_and_empty_filtered FAILED [ 80%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_s19_mem_map_valid_dominates_corrupt FAILED [ 83%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_s19_mem_map_valid_only_and_legacy_stub FAILED [ 86%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_s19_range_validity_per_range_bisect FAILED [ 90%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_hex_range_validity_marks_only_corrupt_range_false FAILED [ 93%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_hex_non_data_error_keeps_valid_ranges_true FAILED [ 96%]
+tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_hex_legacy_stub_fallback FAILED [100%]
+
+=================================== FAILURES ===================================
+E   AssertionError: assert {134217744: 1...34217760: 204} == {134217744: 1...134217745: 17}
+      
+      Omitting 2 identical items, use -vv to show
+      Left contains 1 more item:
+      {134217760: 204}
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        {...
+      
+      ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+ERROR    s19_app.hexfile:core.py:474 HEX conflicting byte overlaps: path=/proc/self/fd/13 count=1
+ERROR    s19_app.hexfile:core.py:487 HEX [HEX_OVERLAP_CONFLICT] Conflicting byte overwrite at 0x08000010: values 0xAA, 0xBB from 2 writers (lines 2 (00), 4 (00)).
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:398: AssertionError: assert {134217744: 1...34217760: 204} == {134217744: 1...134217745: 17}
+E   AssertionError: assert {4096: 187, 4...238, 2048: 66} == {2048: 66, 40...187, 4097: 17}
+      
+      Omitting 3 identical items, use -vv to show
+      Left contains 1 more item:
+      {8192: 238}
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        {...
+      
+      ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+ERROR    s19_app.core:core.py:474 S19 conflicting byte overlaps: path=/proc/self/fd/13 count=1
+ERROR    s19_app.core:core.py:487 S19 [S19_OVERLAP_CONFLICT] Conflicting byte overwrite at 0x00001000: values 0xAA, 0xBB from 2 writers (lines 2 (S1), 5 (S1)).
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:431: AssertionError: assert {4096: 187, 4...238, 2048: 66} == {2048: 66, 40...187, 4097: 17}
+E   TypeError: _build_segments() got an unexpected keyword argument 'sorted_conflicts'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:448: TypeError: _build_segments() got an unexpected keyword argument 'sorted_conflicts'
+E   AttributeError: module 's19_app.folio_plugin.engine' has no attribute '_format_warning_samples'. Did you mean: '_format_error_samples'?
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:552: AttributeError: module 's19_app.folio_plugin.engine' has no attribute '_format_warning_samples'. Did you mean: '_format_error_samples'?
+E   AssertionError: assert ImageSnapshot(path=PosixPath('/tmp/pytest-of-<user>/pytest-5191/test_r_vh_010_binary_non_utf8_0/binary_garbage.s19'), file_size=8, format_name='S19', record_count=0, valid_record_count=0, checksum_error_count=0, integrity_notice_count=1, error_count=2, error_samples=('L1: Invalid UTF-8: not valid UTF-8 text', 'S19-NO-TERMINATOR: no S7/S8/S9 terminator record; the image may be truncated'), out_of_order_count=0, byte_count=0, min_addr=None, max_addr=None, ranges=(), segments=(), overlap_addresses=frozenset(), mem_map=mappingproxy({}), contiguous_runs=(), head_sample=()) is None
+     +  where ImageSnapshot(path=PosixPath('/tmp/pytest-of-<user>/pytest-5191/test_r_vh_010_binary_non_utf8_0/binary_garbage.s19'), file_size=8, format_name='S19', record_count=0, valid_record_count=0, checksum_error_count=0, integrity_notice_count=1, error_count=2, error_samples=('L1: Invalid UTF-8: not valid UTF-8 text', 'S19-NO-TERMINATOR: no S7/S8/S9 terminator record; the image may be truncated'), out_of_order_count=0, byte_count=0, min_addr=None, max_addr=None, ranges=(), segments=(), overlap_addresses=frozenset(), mem_map=mappingproxy({}), contiguous_runs=(), head_sample=()) = ImageLoadResult(snapshot=ImageSnapshot(path=PosixPath('/tmp/pytest-of-<user>/pytest-5191/test_r_vh_010_binary_non_utf8_0/binary_garbage.s19'), file_size=8, format_name='S19', record_count=0, valid_record_count=0, checksum_error_count=0, integrity_notice_count=1, error_count=2, error_samples=('L1: Invalid UTF-8: not valid UTF-8 text', 'S19-NO-TERMINATOR: no S7/S8/S9 terminator record; the image may be truncated'), out_of_order_count=0, byte_count=0, min_addr=None, max_addr=None, ranges=(), segments=(), overlap_addresses=frozenset(), mem_map=mappingproxy({}), contiguous_runs=(), head_sample=()), error=None).snapshot
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:640: AssertionError: assert ImageSnapshot(path=PosixPath('/tmp/pytest-of-<user>/pytest-5191/test_r_vh_010_binary_non_utf8_0/binary_garbage.s19'), file_size=8, format_name='S19', record_count=0, valid_record_count=0, checksum_error_count=0, integrity_notice_count=1, error_count=2, error_samples=('L1: Invalid UTF-8: not valid UTF-8 text', 'S19-NO-TERMINATOR: no S7/S8/S9 terminator record; the image may be truncated'), out_of_order_count=0, byte_count=0, min_addr=None, max_addr=None, ranges=(), segments=(), overlap_addresses=frozenset(), mem_map=mappingproxy({}), contiguous_runs=(), head_sample=()) is None
+E   AssertionError: _replay_hex_records must be deleted from engine.py
+    assert not True
+     +  where True = hasattr(<module 's19_app.folio_plugin.engine' from '/tmp/s19-app-inc2-base-lkx0QX/s19_app/folio_plugin/engine.py'>, '_replay_hex_records')
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:678: AssertionError: _replay_hex_records must be deleted from engine.py
+E   AssertionError: assert True is False
+     +  where True = A2LEnrichedTag(name='Cal_OverlapWord', section='CHARACTERISTIC', address=32771, byte_size=2, decode_type='UWORD', raw_available=True, raw_value='1028', physical_value='1028', unit='', conversion_status='identity_fallback', value_outside_limits=False, overlap_conflict=True).overlap_conflict
+------------------------------ Captured log call -------------------------------
+WARNING  s19_app.core:core.py:498 S19 identical byte overlaps: path=/proc/self/fd/13 count=1
+WARNING  s19_app.core:core.py:511 S19 [S19_OVERLAP_IDENTICAL] Identical byte overwrite at 0x00008004: value 0x04 written 2 times (lines 2 (S1), 3 (S1)).
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:751: AssertionError: assert True is False
+E   AttributeError: module 's19_app.folio_plugin.dossier' has no attribute 'compute_snapshot_status_badge'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:804: AttributeError: module 's19_app.folio_plugin.dossier' has no attribute 'compute_snapshot_status_badge'
+E   AttributeError: module 's19_app.folio_plugin.dossier' has no attribute 'compute_snapshot_status_badge'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:856: AttributeError: module 's19_app.folio_plugin.dossier' has no attribute 'compute_snapshot_status_badge'
+E   AttributeError: module 's19_app.folio_plugin.dossier' has no attribute 'compute_snapshot_status_badge'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:876: AttributeError: module 's19_app.folio_plugin.dossier' has no attribute 'compute_snapshot_status_badge'
+E   AssertionError: assert 'IMG ERR' in 'S19 · 3 rec · CRC OK\n1 parse err\n2 B · 0x1000..0x1001\n! L3: Invalid S-record format: CORRUPT_LINE\nSegments (1)\n0x1000..0x1001      2 B ████████████████\nHead Sample @ 0x1000\nAA BB                                           ..'
+     +  where 'S19 · 3 rec · CRC OK\n1 parse err\n2 B · 0x1000..0x1001\n! L3: Invalid S-record format: CORRUPT_LINE\nSegments (1)\n0x1000..0x1001      2 B ████████████████\nHead Sample @ 0x1000\nAA BB                                           ..' = <text 'S19 · 3 rec · CRC OK\n1 parse err\n2 B · 0x1000..0x1001\n! L3: Invalid S-record format: CORRUPT_LINE\nSegments (1)\n0x1000..0x1001      2 B ████████████████\nHead Sample @ 0x1000\nAA BB                                           ..' [Span(0, 3, Style(color=Color('#e87a24', ColorType.TRUECOLOR, triplet=ColorTriplet(red=232, green=122, blue=36)))), Span(3, 6, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(6, 11, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(11, 14, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(14, 20, Style(color=Color('#f0a500', ColorType.TRUECOLOR, triplet=ColorTriplet(red=240, green=165, blue=0)))), Span(21, 32, Style(color=Color('#e5484d', ColorType.TRUECOLOR, triplet=ColorTriplet(red=229, green=72, blue=77)))), Span(33, 36, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(36, 39, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(39, 53, Style(color...pan(98, 110, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(111, 125, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(125, 126, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(126, 134, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(134, 135, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(135, 151, Style(color=Color('#42a5d6', ColorType.TRUECOLOR, triplet=ColorTriplet(red=66, green=165, blue=214)))), Span(152, 172, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(173, 220, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(220, 221, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(221, 223, Style(color=Color('#42a5d6', ColorType.TRUECOLOR, triplet=ColorTriplet(red=66, green=165, blue=214))))] ''>.plain
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:919: AssertionError: assert 'IMG ERR' in 'S19 · 3 rec · CRC OK\n1 parse err\n2 B · 0x1000..0x1001\n! L3: Invalid S-record format: CORRUPT_LINE\nSegments (1)\n0x1000..0x1001      2 B ████████████████\nHead Sample @ 0x1000\nAA BB                                           ..'
+E   TypeError: SegmentInfo.__init__() got an unexpected keyword argument 'has_conflict_overlap'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:973: TypeError: SegmentInfo.__init__() got an unexpected keyword argument 'has_conflict_overlap'
+E   AssertionError: assert '#8E949E' in {'#F0A500'}
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1099: AssertionError: assert '#8E949E' in {'#F0A500'}
+E   AssertionError: assert '1 dup ovl' in 'S19 · 3 rec · CRC OK\n1 B · 0x1000..0x1000\nSegments (1)\n0x1000..0x1000      1 B ████████████████ !OVL\nHead Sample @ 0x1000\n0x1000 AA                                               .'
+     +  where 'S19 · 3 rec · CRC OK\n1 B · 0x1000..0x1000\nSegments (1)\n0x1000..0x1000      1 B ████████████████ !OVL\nHead Sample @ 0x1000\n0x1000 AA                                               .' = <text 'S19 · 3 rec · CRC OK\n1 B · 0x1000..0x1000\nSegments (1)\n0x1000..0x1000      1 B ████████████████ !OVL\nHead Sample @ 0x1000\n0x1000 AA                                               .' [Span(0, 3, Style(color=Color('#e87a24', ColorType.TRUECOLOR, triplet=ColorTriplet(red=232, green=122, blue=36)))), Span(3, 6, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(6, 11, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(11, 14, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(14, 20, Style(color=Color('#43b581', ColorType.TRUECOLOR, triplet=ColorTriplet(red=67, green=181, blue=129)))), Span(21, 24, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(24, 27, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(27, 41, Style(color=Color('#42a5d6', ColorType.TRUECOLOR, triplet=ColorTriplet(red=66, green=165, blue=214)))), Span(42, 54, Style(color=Color('#8e949e', ColorType.TRUECOLOR, tripl...=239)))), Span(69, 70, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(70, 78, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(78, 79, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(79, 95, Style(color=Color('#f0a500', ColorType.TRUECOLOR, triplet=ColorTriplet(red=240, green=165, blue=0)))), Span(95, 100, Style(color=Color('#e5484d', ColorType.TRUECOLOR, triplet=ColorTriplet(red=229, green=72, blue=77)))), Span(101, 121, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(122, 129, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(129, 176, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(176, 178, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(178, 179, Style(color=Color('#42a5d6', ColorType.TRUECOLOR, triplet=ColorTriplet(red=66, green=165, blue=214))))] ''>.plain
+------------------------------ Captured log call -------------------------------
+WARNING  s19_app.core:core.py:498 S19 identical byte overlaps: path=/proc/self/fd/13 count=1
+WARNING  s19_app.core:core.py:511 S19 [S19_OVERLAP_IDENTICAL] Identical byte overwrite at 0x00001000: value 0xAA written 2 times (lines 1 (S1), 2 (S1)).
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1119: AssertionError: assert '1 dup ovl' in 'S19 · 3 rec · CRC OK\n1 B · 0x1000..0x1000\nSegments (1)\n0x1000..0x1000      1 B ████████████████ !OVL\nHead Sample @ 0x1000\n0x1000 AA                                               .'
+E   AttributeError: module 's19_app.folio_plugin.dossier' has no attribute 'compute_snapshot_status_badge'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1209: AttributeError: module 's19_app.folio_plugin.dossier' has no attribute 'compute_snapshot_status_badge'
+E   AssertionError: assert ('CRC OK', 'warn', 1, 0) == ('IMG ERR', 'alert', 1, 0)
+      
+      At index 0 diff: 'CRC OK' != 'IMG ERR'
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        (
+      -     'IMG ERR',
+      +     'CRC OK',...
+      
+      ...Full output truncated, use '-vv' to show
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1248: AssertionError: assert ('CRC OK', 'warn', 1, 0) == ('IMG ERR', 'alert', 1, 0)
+E   AssertionError: assert ('CRC OK', 'ready', 0, 0) == ('IMG ERR', 'alert', 0, 0)
+      
+      At index 0 diff: 'CRC OK' != 'IMG ERR'
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        (
+      -     'IMG ERR',
+      -     'alert',...
+      
+      ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+ERROR    s19_app.core:core.py:474 S19 conflicting byte overlaps: path=/proc/self/fd/16 count=1
+ERROR    s19_app.core:core.py:487 S19 [S19_OVERLAP_CONFLICT] Conflicting byte overwrite at 0x00001000: values 0xAA, 0xBB from 2 writers (lines 1 (S1), 2 (S1)).
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1318: AssertionError: assert ('CRC OK', 'ready', 0, 0) == ('IMG ERR', 'alert', 0, 0)
+E   AssertionError: assert '1 dup ovl' in 'S19 INSPECTOR · hdr_warn.s19 · S19 · 5 rec · CRC OK · 1 B · A2L: none'
+     +  where 'S19 INSPECTOR · hdr_warn.s19 · S19 · 5 rec · CRC OK · 1 B · A2L: none' = <text 'S19 INSPECTOR · hdr_warn.s19 · S19 · 5 rec · CRC OK · 1 B · A2L: none' [Span(0, 13, Style(color=Color('#e87a24', ColorType.TRUECOLOR, triplet=ColorTriplet(red=232, green=122, blue=36)), bold=True)), Span(13, 16, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(16, 28, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(28, 31, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(31, 34, Style(color=Color('#e87a24', ColorType.TRUECOLOR, triplet=ColorTriplet(red=232, green=122, blue=36)))), Span(34, 37, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(37, 42, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(42, 45, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(45, 51, Style(color=Color('#43b581', ColorType.TRUECOLOR, triplet=ColorTriplet(red=67, green=181, blue=129)))), Span(51, 54, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(54, 57, Style(color=Color('#42a5d6', ColorType.TRUECOLOR, triplet=ColorTriplet(red=66, green=165, blue=214)))), Span(57, 60, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(60, 69, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158))))] ''>.plain
+------------------------------ Captured log call -------------------------------
+WARNING  s19_app.core:core.py:498 S19 identical byte overlaps: path=/proc/self/fd/16 count=1
+WARNING  s19_app.core:core.py:511 S19 [S19_OVERLAP_IDENTICAL] Identical byte overwrite at 0x00001000: value 0xAA written 2 times (lines 1 (S1), 2 (S1)).
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1364: AssertionError: assert '1 dup ovl' in 'S19 INSPECTOR · hdr_warn.s19 · S19 · 5 rec · CRC OK · 1 B · A2L: none'
+E   AssertionError: assert '2 out-of-order' in 'S19 INSPECTOR · hdr_ooo.s19 · S19 · 4 rec · CRC OK · 3 B · A2L: none'
+     +  where 'S19 INSPECTOR · hdr_ooo.s19 · S19 · 4 rec · CRC OK · 3 B · A2L: none' = <text 'S19 INSPECTOR · hdr_ooo.s19 · S19 · 4 rec · CRC OK · 3 B · A2L: none' [Span(0, 13, Style(color=Color('#e87a24', ColorType.TRUECOLOR, triplet=ColorTriplet(red=232, green=122, blue=36)), bold=True)), Span(13, 16, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(16, 27, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(27, 30, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(30, 33, Style(color=Color('#e87a24', ColorType.TRUECOLOR, triplet=ColorTriplet(red=232, green=122, blue=36)))), Span(33, 36, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(36, 41, Style(color=Color('#eaecef', ColorType.TRUECOLOR, triplet=ColorTriplet(red=234, green=236, blue=239)))), Span(41, 44, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(44, 50, Style(color=Color('#43b581', ColorType.TRUECOLOR, triplet=ColorTriplet(red=67, green=181, blue=129)))), Span(50, 53, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(53, 56, Style(color=Color('#42a5d6', ColorType.TRUECOLOR, triplet=ColorTriplet(red=66, green=165, blue=214)))), Span(56, 59, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158)))), Span(59, 68, Style(color=Color('#8e949e', ColorType.TRUECOLOR, triplet=ColorTriplet(red=142, green=148, blue=158))))] ''>.plain
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1415: AssertionError: assert '2 out-of-order' in 'S19 INSPECTOR · hdr_ooo.s19 · S19 · 4 rec · CRC OK · 3 B · A2L: none'
+E   AttributeError: 'S19InspectorScreen' object has no attribute '_build_load_diagnostic_status'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1466: AttributeError: 'S19InspectorScreen' object has no attribute '_build_load_diagnostic_status'
+E   AttributeError: 'S19InspectorScreen' object has no attribute '_build_load_diagnostic_status'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1534: AttributeError: 'S19InspectorScreen' object has no attribute '_build_load_diagnostic_status'
+E   AttributeError: 'ImageSnapshot' object has no attribute 'warning_samples'
+------------------------------ Captured log call -------------------------------
+WARNING  s19_app.core:core.py:498 S19 identical byte overlaps: path=/proc/self/fd/16 count=1
+WARNING  s19_app.core:core.py:511 S19 [S19_OVERLAP_IDENTICAL] Identical byte overwrite at 0x00001000: value 0xAA written 2 times (lines 1 (S1), 2 (S1)).
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1606: AttributeError: 'ImageSnapshot' object has no attribute 'warning_samples'
+E   AssertionError: assert False
+     +  where False = <built-in method startswith of str object at 0x7573073f0120>('! ')
+     +    where <built-in method startswith of str object at 0x7573073f0120> = 'A2L attached: ecu_cal.a2l (2 sym)'.startswith
+     +      where 'A2L attached: ecu_cal.a2l (2 sym)' = <text 'A2L attached: ecu_cal.a2l (2 sym)' [] Style(color=Color('#43b581', ColorType.TRUECOLOR, triplet=ColorTriplet(red=67, green=181, blue=129)))>.plain
+------------------------------ Captured log call -------------------------------
+ERROR    s19_app.core:core.py:474 S19 conflicting byte overlaps: path=/proc/self/fd/16 count=1
+ERROR    s19_app.core:core.py:487 S19 [S19_OVERLAP_CONFLICT] Conflicting byte overwrite at 0x00008004: values 0x04, 0x05 from 2 writers (lines 2 (S1), 3 (S1)).
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1670: AssertionError: assert False
+E   AttributeError: 'S19InspectorScreen' object has no attribute '_build_load_diagnostic_status'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1717: AttributeError: 'S19InspectorScreen' object has no attribute '_build_load_diagnostic_status'
+E   AssertionError: assert {4096: 255, 8192: 238} == {4096: 170, 8192: 238}
+      
+      Omitting 1 identical items, use -vv to show
+      Differing items:
+      {4096: 255} != {4096: 170}
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        {...
+      
+      ...Full output truncated, use '-vv' to show
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1805: AssertionError: assert {4096: 255, 8192: 238} == {4096: 170, 8192: 238}
+E   TypeError: build_mem_map_s19() got an unexpected keyword argument 'include_invalid'
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1835: TypeError: build_mem_map_s19() got an unexpected keyword argument 'include_invalid'
+E   AttributeError: 'types.SimpleNamespace' object has no attribute 'records'
+/tmp/s19-app-inc2-base-lkx0QX/s19_app/render/hexview.py:74: AttributeError: 'types.SimpleNamespace' object has no attribute 'records'
+E   AssertionError: assert [False, False, False] == [True, False, True]
+      
+      At index 0 diff: False != True
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        [
+      -     True,
+            False,...
+      
+      ...Full output truncated, use '-vv' to show
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1914: AssertionError: assert [False, False, False] == [True, False, True]
+E   assert [False] == [True]
+      
+      At index 0 diff: False != True
+      
+      Full diff: (-: missing in left side, +: extra in left side)
+        [
+      -     True,
+      +     False,
+        ]
+/tmp/s19-app-inc2-base-lkx0QX/tests/test_vh_inc2_plugin_hexview.py:1952: assert [False] == [True]
+E   AttributeError: 'types.SimpleNamespace' object has no attribute 'get_errors'
+/tmp/s19-app-inc2-base-lkx0QX/s19_app/render/hexview.py:95: AttributeError: 'types.SimpleNamespace' object has no attribute 'get_errors'
+=========================== short test summary info ============================
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_hex_uses_core_overlap_and_validated_memory
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_s19_uses_core_overlap_and_validated_memory
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_conflict_vs_identical_separated_on_snapshot_and_segments
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_error_and_warning_samples_and_counts_populated
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_binary_non_utf8_zero_record_returns_structured_error
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_zero_duplicate_replay_and_bounded_overlap_extraction
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_010_a2l_tag_overlap_conflict_ignores_identical_only
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_clean_and_identical_only_show_crc_ok_ready
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_crc_error_shows_crc_err_alert
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_zero_record_shows_crc_na
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_non_crc_parse_integrity_or_conflict_shows_img_err
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_conflict_alert_vs_identical_warn_and_segment_cues
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_out_of_order_rendered_dim_never_warn
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_fplg_033_warning_sample_shown_when_zero_errors_and_filtered
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_clean_header_crc_ok_ready
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_parse_or_integrity_error_header_img_err
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_conflict_overlap_header_alert_badge
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_identical_overlap_and_warning_header_warn_badge
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_011_out_of_order_header_dim_info_badge
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_error_sample_surfaced_in_alert_status_strip
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_multiple_error_samples_show_remaining_count
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_warning_sample_surfaced_in_warn_when_zero_errors
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_single_sibling_a2l_autoload_preserves_diagnostic
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_012_hostile_sample_sanitized_and_empty_filtered
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_s19_mem_map_valid_dominates_corrupt
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_s19_mem_map_valid_only_and_legacy_stub
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_s19_range_validity_per_range_bisect
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_hex_range_validity_marks_only_corrupt_range_false
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_hex_non_data_error_keeps_valid_ranges_true
+FAILED tests/test_vh_inc2_plugin_hexview.py::test_r_vh_013_hex_legacy_stub_fallback
+============================== 30 failed in 0.94s ==============================

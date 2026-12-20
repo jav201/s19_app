@@ -30,15 +30,18 @@ from typing import Callable, Iterable, Iterator, Mapping, NamedTuple, Optional, 
 from .a2l import (
     DATATYPE_SIZES,
     MAX_A2L_DECODE_BYTES,
+    _a2l_number,
     _apply_compu_method,
     _byte_order_from_section_lines,
     _decode_scalar,
     _flatten_body_tokens,
     _invert_physical_to_raw,
+    _normalize_byte_order,
     _resolve_record_layout,
     _split_line_respecting_quotes,
     _strip_a2l_comments,
     _to_float,
+    _tokenize_quoted_lines,
     _walk_record_layout_components,
     encode_physical_to_raw_bytes,
     parse_begin_meta,
@@ -380,6 +383,78 @@ _FIX_SHIFT_BOUND = 62
 #: The largest point count the model reads (R-A2L-DEF.142).
 _MAX_AXIS_POINTS = 1_048_576
 
+#: ASAP2 1.7 word-swapped byte orders refused for direct scalar/array read/write (R-A2L-READ.68).
+_WORD_SWAPPED_BYTE_ORDERS = frozenset({"msb_first_msw_last", "msb_last_msw_first"})
+_VALID_BYTE_ORDERS = frozenset(
+    {"big", "little", "msb_first_msw_last", "msb_last_msw_first"}
+)
+
+
+def _is_virtual_object(tag: Optional[dict], section: Optional[dict]) -> bool:
+    """True when ``tag`` or ``section`` marks a VIRTUAL / VIRTUAL_CHARACTERISTIC object."""
+    if tag is not None and tag.get("virtual") is True:
+        return True
+    if section is not None:
+        for child in section.get("children") or ():
+            if child.get("name") in ("VIRTUAL", "VIRTUAL_CHARACTERISTIC"):
+                return True
+    return False
+
+
+def _has_bit_operation(tag: Optional[dict], section: Optional[dict]) -> bool:
+    """True when ``tag`` or ``section`` declares a BIT_OPERATION block."""
+    if tag is not None and bool(tag.get("bit_operation")):
+        return True
+    if section is not None:
+        for child in section.get("children") or ():
+            if child.get("name") == "BIT_OPERATION":
+                return True
+    return False
+
+
+def _read_address_extension_from_node(node: Optional[dict]) -> int:
+    """Read unquoted ``ECU_ADDRESS_EXTENSION`` / ``ADDRESS_EXTENSION`` directly from a section node."""
+    if node is None:
+        return 0
+    meta = node.get("meta") or ""
+    lines = node.get("lines") or ()
+    if "ADDRESS_EXTENSION" not in meta and not any(
+        "ADDRESS_EXTENSION" in line for line in lines
+    ):
+        return 0
+    toks = _tokenize_quoted_lines(([meta] if meta else []) + list(lines))
+    for i, (tok, tok_q) in enumerate(toks):
+        if (
+            not tok_q
+            and tok in ("ECU_ADDRESS_EXTENSION", "ADDRESS_EXTENSION")
+            and i + 1 < len(toks)
+            and not toks[i + 1][1]
+        ):
+            val = _a2l_number(toks[i + 1][0])
+            if val is not None:
+                return val
+    return 0
+
+
+def _read_byte_order_from_section(section: Optional[dict]) -> Optional[str]:
+    """Read unquoted ``BYTE_ORDER`` across ``meta`` and ``lines`` of a section node."""
+    if section is None:
+        return None
+    meta = section.get("meta") or ""
+    lines = section.get("lines") or ()
+    if "BYTE_ORDER" not in meta and not any("BYTE_ORDER" in line for line in lines):
+        return None
+    toks = _tokenize_quoted_lines(([meta] if meta else []) + list(lines))
+    for i, (tok, tok_q) in enumerate(toks):
+        if (
+            not tok_q
+            and tok == "BYTE_ORDER"
+            and i + 1 < len(toks)
+            and not toks[i + 1][1]
+        ):
+            return _normalize_byte_order(toks[i + 1][0])
+    return None
+
 
 def _clean(text: Optional[str]) -> Optional[str]:
     """Replace every control character (U+0000-U+001F, U+007F, U+0080-U+009F)
@@ -600,9 +675,11 @@ def _raw_text(stored: int | float) -> str:
     return str(stored)
 
 
-def _decode_binary16(raw: bytes, byte_order: str) -> float:
+def _decode_binary16(raw: bytes, byte_order: str) -> Optional[float]:
     """IEEE 754 binary16 via ``struct`` ``e`` (``_decode_scalar`` gives ``None``
-    for FLOAT16_IEEE, BL-I2-7)."""
+    for FLOAT16_IEEE, BL-I2-7); refuses unsupported byte orders cleanly."""
+    if byte_order not in ("big", "little"):
+        return None
     prefix = ">" if byte_order == "big" else "<"
     (half,) = struct.unpack(f"{prefix}e", raw)
     return float(half)
@@ -655,6 +732,8 @@ class _DescribeMaps:
     mod_common_of: dict = field(default_factory=dict)
     span_entries: list = field(default_factory=list)
     tag_consumed: dict = field(default_factory=dict)
+    entry_scopes: dict[int, tuple[int, int]] = field(default_factory=dict)
+    module_counter: int = -1
     order: int = 0
     ds_index: int = 0
     section_scans: Optional[dict] = None
@@ -682,6 +761,7 @@ def describe_definition(name: str, a2l_data: dict) -> Definition:
     return describe_definitions([name], a2l_data)[name]
 
 
+# code-wire: describe_definitions
 def describe_definitions(names: Iterable[str], a2l_data: dict) -> dict[str, Definition]:
     """Build the definitions of ``names`` in one walk of ``a2l_data``.
 
@@ -776,21 +856,35 @@ def describe_definitions(names: Iterable[str], a2l_data: dict) -> dict[str, Defi
     index = _build_occupancy_index(
         span_entries, is_array_entry, definitions_by_position, entry_cache
     )
+    entry_scopes = walked.entry_scopes
     result: dict[str, Definition] = {}
     for name in requested:
         definition = definitions[name]
-        if definition.address is None:
+        if definition.address is None or (
+            definition.refusal is not None
+            and definition.refusal.code == "A2L-DEF-VIRTUAL"
+        ):
             result[name] = definition
             continue
         own_position = index.position_by_object.get(
             (definition.name, definition.section)
         )
-        result[name] = replace(
-            definition,
-            shared_with=_shared_with(
+        if entry_scopes and own_position is not None:
+            own_scope = entry_scopes.get(own_position, (0, 0))
+            shared = _shared_with(
+                definition,
+                index,
+                own_position,
+                mask_of,
+                materialize,
+                entry_scopes=entry_scopes,
+                own_scope=own_scope,
+            )
+        else:
+            shared = _shared_with(
                 definition, index, own_position, mask_of, materialize
-            ),
-        )
+            )
+        result[name] = replace(definition, shared_with=shared)
 
     release_in_slices(
         definitions,
@@ -803,6 +897,7 @@ def describe_definitions(names: Iterable[str], a2l_data: dict) -> dict[str, Defi
         requested_set,
         mod_common_of,
         tag_consumed,
+        entry_scopes,
         *(f for f in index if isinstance(f, (list, dict))),
     )  # private containers only; R-A2L-REFRESH.050
     return result
@@ -829,14 +924,22 @@ def _walk_describe_maps(a2l_data: dict) -> _DescribeMaps:
     return walked
 
 
+# code-wire: _walk_nodes
 def _walk_nodes(
-    nodes: Iterable[dict], mod_common: Optional[dict], walked: _DescribeMaps, a2l_data: dict
+    nodes: Iterable[dict],
+    mod_common: Optional[dict],
+    walked: _DescribeMaps,
+    a2l_data: dict,
+    module_index: int = -1,
 ) -> None:
+    eff_mod = module_index if module_index >= 0 else 0
     for node in nodes:
         walked.order += 1
         position = walked.order
         node_name = node.get("name")
         if node_name == "MODULE":
+            walked.module_counter += 1
+            child_mod_idx = walked.module_counter
             child_common = next(
                 (
                     child
@@ -845,22 +948,33 @@ def _walk_nodes(
                 ),
                 None,
             )
-            _walk_nodes(node.get("children") or [], child_common, walked, a2l_data)
+            _walk_nodes(
+                node.get("children") or [],
+                child_common,
+                walked,
+                a2l_data,
+                child_mod_idx,
+            )
             continue
         parsed = parse_begin_meta(node.get("meta", "") or "")
         if node_name in ("MEASUREMENT", "CHARACTERISTIC"):
-            _walk_object_node(node, node_name, parsed, position, mod_common, walked)
+            _walk_object_node(
+                node, node_name, parsed, position, mod_common, walked, eff_mod
+            )
         elif node_name == "COMPU_METHOD":
             walked.compu_methods_by_name.setdefault(parsed[0], node)
         elif node_name in ("COMPU_VTAB", "COMPU_VTAB_RANGE"):
             walked.compu_tables_by_name.setdefault(parsed[0], node)
         elif node_name in ("BLOB", "INSTANCE"):
-            _walk_declared_span(node_name, position, walked, a2l_data)
+            _walk_declared_span(node, node_name, position, walked, a2l_data, eff_mod)
         elif node_name == "AXIS_PTS":
-            _walk_axis_pts_node(node, position, mod_common, walked, a2l_data)
-        _walk_nodes(node.get("children") or [], mod_common, walked, a2l_data)
+            _walk_axis_pts_node(node, position, mod_common, walked, a2l_data, eff_mod)
+        _walk_nodes(
+            node.get("children") or [], mod_common, walked, a2l_data, module_index
+        )
 
 
+# code-wire: _walk_object_node
 def _walk_object_node(
     node: dict,
     node_name: str,
@@ -868,6 +982,7 @@ def _walk_object_node(
     position: int,
     mod_common: Optional[dict],
     walked: _DescribeMaps,
+    module_index: int = 0,
 ) -> None:
     walked.object_sections_by_name.setdefault(parsed[0], []).append(node)
     walked.mod_common_of[id(node)] = mod_common
@@ -879,6 +994,8 @@ def _walk_object_node(
         return
     tag = tags[idx]
     walked.tag_consumed[parsed[0]] = idx + 1
+    if _is_virtual_object(tag, node):
+        return
     address = tag.get("address")
     if address is not None:
         walked.span_entries.append(
@@ -891,10 +1008,24 @@ def _walk_object_node(
                 tag.get("effective_byte_order") or "little",
             )
         )
+        raw_ext = tag.get("address_extension")
+        if isinstance(raw_ext, int) and not isinstance(raw_ext, bool):
+            addr_ext = raw_ext
+        else:
+            addr_ext = _read_address_extension_from_node(node)
+        eff_mod = module_index if module_index >= 0 else 0
+        if eff_mod != 0 or addr_ext != 0:
+            walked.entry_scopes[position] = (eff_mod, addr_ext)
 
 
+# code-wire: _walk_declared_span
 def _walk_declared_span(
-    node_name: str, position: int, walked: _DescribeMaps, a2l_data: dict
+    node: dict,
+    node_name: str,
+    position: int,
+    walked: _DescribeMaps,
+    a2l_data: dict,
+    module_index: int = 0,
 ) -> None:
     declared_spans = a2l_data.get("declared_spans") or []
     if walked.ds_index >= len(declared_spans):
@@ -906,14 +1037,20 @@ def _walk_declared_span(
         walked.span_entries.append(
             (position, span.get("name"), node_name, address, span.get("length"), "little")
         )
+        addr_ext = _read_address_extension_from_node(node)
+        eff_mod = module_index if module_index >= 0 else 0
+        if eff_mod != 0 or addr_ext != 0:
+            walked.entry_scopes[position] = (eff_mod, addr_ext)
 
 
+# code-wire: _walk_axis_pts_node
 def _walk_axis_pts_node(
     node: dict,
     position: int,
     mod_common: Optional[dict],
     walked: _DescribeMaps,
     a2l_data: dict,
+    module_index: int = 0,
 ) -> None:
     tokens = _flatten_body_tokens([node.get("meta", "") or ""] + (node.get("lines") or []))
     header = tuple(tokens[:10])
@@ -928,6 +1065,10 @@ def _walk_axis_pts_node(
             walked.span_entries.append(
                 (position, ref, "AXIS_PTS", address, None, "little", node, header, layout_section)
             )
+            addr_ext = _read_address_extension_from_node(node)
+            eff_mod = module_index if module_index >= 0 else 0
+            if eff_mod != 0 or addr_ext != 0:
+                walked.entry_scopes[position] = (eff_mod, addr_ext)
     walked.mod_common_of[id(node)] = mod_common
 
 
@@ -1176,10 +1317,12 @@ def _freeze_maps(walked: _DescribeMaps) -> Mapping:
             "compu_tables_by_name": MappingProxyType(walked.compu_tables_by_name),
             "axis_pts_by_name": MappingProxyType(walked.axis_pts_by_name),
             "mod_common_of": MappingProxyType(walked.mod_common_of),
+            "entry_scopes": MappingProxyType(walked.entry_scopes),
         }
     )
 
 
+# code-wire: build_describe_context
 def build_describe_context(a2l_data: dict, names: Sequence[str]) -> DescribeContext:
     """Build the read-only context ``describe_in_context`` answers from: one
     section walk, the final span table of every entry, the occupancy index
@@ -1235,6 +1378,7 @@ def _described_in_context(
     return described[name]
 
 
+# code-wire: describe_in_context
 def describe_in_context(
     names: Iterable[str], context: DescribeContext
 ) -> dict[str, Definition]:
@@ -1258,6 +1402,7 @@ def describe_in_context(
     described: dict[str, Definition] = {}
     index = context._index
     table = context._span_table
+    entry_scopes = context._maps.get("entry_scopes")
 
     def mask_of(other_name: str) -> Optional[int]:
         return _clean_mask(_described_in_context(other_name, described, context, maps))
@@ -1267,16 +1412,32 @@ def describe_in_context(
         if name in result:
             continue
         definition = _described_in_context(name, described, context, maps)
-        if definition.address is not None:
+        if definition.address is not None and not (
+            definition.refusal is not None
+            and definition.refusal.code == "A2L-DEF-VIRTUAL"
+        ):
             own_position = index.position_by_object.get((definition.name, definition.section))
-            shared = _shared_with(
-                definition, index, own_position, mask_of, lambda entry: table[entry[0]]
-            )
+            if entry_scopes and own_position is not None:
+                own_scope = entry_scopes.get(own_position, (0, 0))
+                shared = _shared_with(
+                    definition,
+                    index,
+                    own_position,
+                    mask_of,
+                    lambda entry: table[entry[0]],
+                    entry_scopes=entry_scopes,
+                    own_scope=own_scope,
+                )
+            else:
+                shared = _shared_with(
+                    definition, index, own_position, mask_of, lambda entry: table[entry[0]]
+                )
             definition = replace(definition, shared_with=shared)
         result[name] = definition
     return result
 
 
+# code-wire: _describe_one
 def _describe_one(
     name: str,
     tags_by_name: dict[str, list[dict]],
@@ -1378,7 +1539,12 @@ def _describe_one(
     # ---- the refusal order -------------------------------------------------
     refusal: Optional[Refusal] = None
     value_145 = False
-    if kind is None:
+    if _is_virtual_object(tag, section):
+        refusal = Refusal(
+            "A2L-DEF-VIRTUAL",
+            f"{name_echo}: virtual object has no direct ECU memory bytes",
+        )
+    elif kind is None:
         refusal = Refusal(
             "A2L-DEF-KIND",
             f"{name_echo}: the system has no definition for a {kind_text} object",
@@ -1425,6 +1591,18 @@ def _describe_one(
 
     if refusal is None:
         refusal = conv_refusal
+
+    if refusal is None and _has_bit_operation(tag, section):
+        refusal = Refusal(
+            "A2L-DEF-BITOP",
+            f"{name_echo}: BIT_OPERATION is not supported for direct read/write",
+        )
+
+    if refusal is None and byte_order in _WORD_SWAPPED_BYTE_ORDERS:
+        refusal = Refusal(
+            "A2L-DEF-BYTEORDER",
+            f"{name_echo}: byte order {byte_order.upper()} is not supported for direct read/write",
+        )
 
     mask_number: Optional[int] = None
     if kind in ("number", "enum") and mask_word is not None:
@@ -1658,11 +1836,13 @@ def _axis_byte_order(
     reads = maps["reads"]
     if key in reads:
         return reads[key]
-    order = _byte_order_from_section_lines(axis_object_section.get("lines") or [])
+    order = _read_byte_order_from_section(axis_object_section)
     if order is None and axis_object_layout_section is not None:
         order = _byte_order_from_section_lines(
             axis_object_layout_section.get("lines") or []
         )
+        if order is None:
+            order = axis_object_layout_section.get("byte_order")
     if order is None:
         mod_common = _module_common(axis_object_section, maps)
         order = mod_common["byte_order"] if mod_common else None
@@ -1809,10 +1989,17 @@ def _scan_object_section(section: dict) -> tuple:
     the ``_read_matrix_dim`` result and the ``_read_object_lines`` unit (the
     first ``PHYS_UNIT`` / ``UNIT`` word of the record, ``None`` when there is
     none, ``_UNIT_UNREAD`` when the section needs the flatten lex)."""
-    line_words = _object_line_words(section)
     meta = section.get("meta", "") or ""
+    lines = section.get("lines") or ()
+    if (
+        "UNIT" not in meta
+        and "MATRIX_DIM" not in meta
+        and not any("UNIT" in line or "MATRIX_DIM" in line for line in lines)
+    ):
+        return (id(section), None, None)
+    line_words = _object_line_words(section)
     unit = _UNIT_UNREAD
-    if _lexes_alike(meta, section.get("lines") or []):
+    if _lexes_alike(meta, lines):
         tokens = _split_line_respecting_quotes(meta)
         for words in line_words:
             tokens.extend(words)
@@ -2134,7 +2321,7 @@ def _build_mod_common_form(mc_section: dict) -> Mapping:
             "alignment": MappingProxyType(
                 {cls: tuple(entry) for cls, entry in alignment.items()}
             ),
-            "byte_order": _byte_order_from_section_lines(lines),
+            "byte_order": _read_byte_order_from_section(mc_section),
         }
     )
 
@@ -2598,6 +2785,7 @@ def _read_axis(
     )
 
 
+# code-wire: _describe_array
 def _describe_array(tag: dict, section: Optional[dict], a2l_data: dict, base: Definition, maps: dict) -> Definition:
     """Build an array, curve or map in the array refusal order (R-A2L-DEF.64
     … .104, .141 … .145, .147, .148, cited .7.1, .7.2)."""
@@ -2616,7 +2804,24 @@ def _describe_array(tag: dict, section: Optional[dict], a2l_data: dict, base: De
     axes_list: list[AxisDefinition] = []
     shape_refusal: Optional[Refusal] = None
 
-    if matrix is not None and matrix[1] is None:
+    if _is_virtual_object(tag, section):
+        if base.section == "MEASUREMENT":
+            header_dt = tag.get("datatype")
+            if header_dt in DATATYPE_SIZES:
+                datatype = header_dt
+        elif base.section == "CHARACTERISTIC":
+            record_layout_name = tag.get("record_layout_name") or tag.get("deposit")
+            layout = _read_record_layout(record_layout_name, a2l_data, name_echo, maps)
+            if isinstance(layout, Mapping):
+                fnc = _find_component(layout, "FNC_VALUES")
+                if fnc is not None:
+                    datatype = fnc[2] if len(fnc) > 2 else None
+                    index_mode = fnc[3] if len(fnc) > 3 else None
+        refusal = Refusal(
+            "A2L-DEF-VIRTUAL",
+            f"{name_echo}: virtual object has no direct ECU memory bytes",
+        )
+    elif matrix is not None and matrix[1] is None:
         refusal = Refusal(
             "A2L-DEF-MATRIX",
             f"{name_echo}: MATRIX_DIM {_dims_text(matrix_words)} is not 1 to 3 whole numbers of at least 1",
@@ -2820,7 +3025,26 @@ def _describe_array(tag: dict, section: Optional[dict], a2l_data: dict, base: De
         )
         if conv_refusal is not None:
             refusal = conv_refusal
-        elif base.bit_mask_text is not None:
+        elif _has_bit_operation(tag, section):
+            refusal = Refusal(
+                "A2L-DEF-BITOP",
+                f"{name_echo}: BIT_OPERATION is not supported for direct read/write",
+            )
+        elif base.byte_order in _WORD_SWAPPED_BYTE_ORDERS:
+            refusal = Refusal(
+                "A2L-DEF-BYTEORDER",
+                f"{name_echo}: byte order {base.byte_order.upper()} is not supported for direct read/write",
+            )
+        else:
+            for axis in axes_list:
+                axis_bo = axis.points.byte_order
+                if axis_bo in _WORD_SWAPPED_BYTE_ORDERS:
+                    refusal = Refusal(
+                        "A2L-DEF-BYTEORDER",
+                        f"{name_echo}: byte order {axis_bo.upper()} is not supported for direct read/write",
+                    )
+                    break
+        if refusal is None and base.bit_mask_text is not None:
             bit_mask = _parse_bit_mask(base.bit_mask_text)
             if bit_mask is None or not _check_bit_mask(bit_mask, datatype):
                 refusal = Refusal(
@@ -3686,6 +3910,11 @@ def _read_stored_value(
     raw = bytes(values)
     if definition.kind == "text":
         return raw
+    if definition.byte_order not in ("big", "little"):
+        return Refusal(
+            "A2L-DEF-BYTEORDER",
+            f"{name_echo}: byte order {_echo(str(definition.byte_order)).upper()} is not supported for direct read/write",
+        )
     if definition.bit_mask is not None:
         word = int.from_bytes(raw, definition.byte_order)
         return (word & definition.bit_mask) >> _mask_shift(definition.bit_mask)
@@ -4350,6 +4579,11 @@ def _merge_bit_mask(
             f"{name_echo}: {_number_text(missing)} of its "
             f"{_number_text(definition.byte_length)} bytes are not in the image",
         )
+    if definition.byte_order not in ("big", "little"):
+        return Refusal(
+            "A2L-DEF-BYTEORDER",
+            f"{name_echo}: byte order {_echo(str(definition.byte_order)).upper()} is not supported for direct read/write",
+        )
     word = int.from_bytes(bytes(values), definition.byte_order)
     mask = definition.bit_mask
     shift = _mask_shift(mask)
@@ -4421,6 +4655,7 @@ def _agrees_at_display_precision(
     return False
 
 
+# code-wire: _selected_bits
 def _selected_bits(
     address: int,
     byte_length: int,
@@ -4429,18 +4664,39 @@ def _selected_bits(
 ) -> dict[int, int]:
     """The bits an object selects (CTX *bits an object selects*): address →
     the bits of that byte the mask selects; 0xFF of every byte when the mask is
-    ``None`` (R-A2L-DEF.138)."""
-    if bit_mask is None:
-        return {address + i: 0xFF for i in range(byte_length)}
+    ``None`` or fails closed across all four ASAP2 1.7 byte orders
+    (R-A2L-DEF.138, R-A2L-READ.68)."""
+    if byte_length <= 0:
+        return {}
+    fail_closed_len = min(byte_length, MAX_A2L_DECODE_BYTES)
+    if (
+        bit_mask is None
+        or isinstance(bit_mask, bool)
+        or bit_mask <= 0
+        or byte_length > 8
+        or bit_mask.bit_length() > 8 * byte_length
+        or byte_order not in _VALID_BYTE_ORDERS
+        or (
+            byte_order in _WORD_SWAPPED_BYTE_ORDERS
+            and byte_length > 1
+            and byte_length % 2 != 0
+        )
+    ):
+        return {address + i: 0xFF for i in range(fail_closed_len)}
     bits: dict[int, int] = {}
-    for i in range(byte_length):
-        if byte_order == "big":
-            shift = 8 * (byte_length - 1 - i)
+    for v in range(byte_length):
+        byte_mask = (bit_mask >> (8 * v)) & 0xFF
+        if not byte_mask:
+            continue
+        if byte_order == "little":
+            offset = v
+        elif byte_order == "big":
+            offset = byte_length - 1 - v
+        elif byte_order == "msb_first_msw_last":
+            offset = 0 if byte_length == 1 else (v ^ 1)
         else:
-            shift = 8 * i
-        byte_mask = (bit_mask >> shift) & 0xFF
-        if byte_mask:
-            bits[address + i] = byte_mask
+            offset = 0 if byte_length == 1 else ((byte_length - 1 - v) ^ 1)
+        bits[address + offset] = byte_mask
     return bits
 
 
@@ -4865,21 +5121,26 @@ def _tighten_occupancy(
         node //= 2
 
 
+# code-wire: _shared_with
 def _shared_with(
     definition: Definition,
     index: _OccupancyIndex,
     own_position: Optional[int],
     mask_of: Callable[[str], Optional[int]],
     materialize: Callable[[tuple], tuple],
+    *,
+    entry_scopes: Optional[Mapping[int, tuple[int, int]]] = None,
+    own_scope: Optional[tuple[int, int]] = None,
 ) -> Optional[str]:
     """The name of the first index-selected other entry whose final span
     overlaps the definition's span (or whose declared address lies inside it
     when that entry has no readable final length), unless the pair's clean
-    masks select no common bit (R-A2L-DEF.138).  Candidates advance in
-    section-walk position order through the central occupancy index; self is
-    excluded only by position before materialization, an exempt or
-    non-overlapping candidate advances to the next position, and no complete
-    alias collection or sort ever occurs.
+    masks select no common bit (R-A2L-DEF.138) or their ``(module_index,
+    address_extension)`` scopes differ (R-VH-015).  Candidates advance in
+    section-walk position order through the central occupancy index; self and
+    out-of-scope entries are excluded by position before materialization, an
+    exempt or non-overlapping candidate advances to the next position, and no
+    complete alias collection or sort ever occurs.
 
     Args:
         definition (Definition): The query definition.
@@ -4890,6 +5151,11 @@ def _shared_with(
             candidate name (the request-local fail-closed lookup).
         materialize (Callable[[tuple], tuple]): The position-cached lazy
             final-span conversion of a candidate entry.
+        entry_scopes (Optional[Mapping[int, tuple[int, int]]]): Keyword-only
+            mapping of non-default ``position -> (module_index, address_extension)``.
+        own_scope (Optional[tuple[int, int]]): Keyword-only scope tuple of
+            ``definition``; when provided with non-empty ``entry_scopes``,
+            candidates outside ``own_scope`` are skipped before materialization.
 
     Returns:
         Optional[str]: The first non-exempt overlapping entry's name, else
@@ -4898,25 +5164,13 @@ def _shared_with(
 
     Raises:
         None.
-
-    Data Flow:
-        - Select candidates lazily through ``_occupancy_candidates``.
-        - Materialize each selected candidate through the position cache and
-          tighten its indexed upper end to the final span.
-        - Return the first candidate that overlaps and is not mask-exempt.
-
-    Dependencies:
-        Uses:
-            - ``_occupancy_candidates``: the pruned position-order selector.
-            - ``_tighten_occupancy``: the final-span upper-end tightening.
-            - ``_entry_overlaps``: the inclusive final-span overlap predicate.
-            - ``_pair_exempt``: the clean-mask exemption.
-        Used by:
-            - ``describe_definitions``: every addressed result of a request.
     """
     if definition.address is None:
         return None
+    scope_filter = bool(entry_scopes) and own_scope is not None
     for entry in _occupancy_candidates(index, definition, own_position):
+        if scope_filter and entry_scopes.get(entry[0], (0, 0)) != own_scope:
+            continue
         original = entry
         entry = materialize(entry)
         _tighten_occupancy(index, original, entry)

@@ -28,6 +28,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # sha256(token) -> token length. Accounts, LAN addresses and host names of the
 # operator's machines (redacted 2026-11-13), and the operator's first name
 # (redacted 2026-11-20).
+_FIRST_NAME_DIGEST = "0e1e847b6d1dfa0382c082a9850febd05bebad869f61e8c39e12992f9b87c0ff"
+# Canonical public legal / package attribution files where the operator's legal
+# name is intentionally declared (PR #221). All login-account, host-name and
+# LAN-address digests remain forbidden in these files too; the first-name digest
+# remains forbidden in every other tracked file.
+_ATTRIBUTION_ALLOWED_PATHS: frozenset[str] = frozenset({"NOTICE", "pyproject.toml"})
+
 FORBIDDEN_DIGESTS: dict[str, int] = {
     "1cdf92120cc9fd75e8fd07d7459b21227030acc96c19c8777dce130ad859ce71": 8,
     "c4bae0a25aacc7b82c55e64d64c816cd8e31a24a671cc1b1caf38f499835f3ad": 7,
@@ -36,11 +43,22 @@ FORBIDDEN_DIGESTS: dict[str, int] = {
     "4a41fa5f84749be160db00f6a73370cfbcc4da931fa0053ed46b5d757cd46867": 14,
     "fbc3db768e89dbab8da11350faa84d0061545b7c653858f3fa6595302934c8df": 11,
     "037e406699771565d701ea9f793e936cc900e5c9620e1dcf6da0b7832ec5a07e": 11,
-    "0e1e847b6d1dfa0382c082a9850febd05bebad869f61e8c39e12992f9b87c0ff": 6,
+    _FIRST_NAME_DIGEST: 6,
     # The login account of the Linux machine that ran the 2026-12 batches
     # (redacted 2026-12-13, CI-green inc-4 E5 F-2: 69 records held it).
     "2989ed6e4e2e5225116b5453c9da403b174ae3655297ddd0acf95e698fa6a4fd": 14,
 }
+
+
+def _digests_for_path(
+    rel: str, digests: dict[str, int] = FORBIDDEN_DIGESTS
+) -> dict[str, int]:
+    """Return the digest table applied to ``rel``: only the exact root legal /
+    package attribution files omit ``_FIRST_NAME_DIGEST``; every other digest
+    and every other path stays strictly enforced."""
+    if rel in _ATTRIBUTION_ALLOWED_PATHS:
+        return {k: v for k, v in digests.items() if k != _FIRST_NAME_DIGEST}
+    return digests
 
 _WORD = re.compile(rb"[A-Za-z0-9_.-]+")
 _UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
@@ -114,7 +132,11 @@ def test_no_tracked_file_holds_a_private_token() -> None:
         path = REPO_ROOT / rel
         if not path.is_file():
             continue
-        hits.extend(find_forbidden_tokens(rel, text_bytes(path.read_bytes()), FORBIDDEN_DIGESTS))
+        hits.extend(
+            find_forbidden_tokens(
+                rel, text_bytes(path.read_bytes()), _digests_for_path(rel)
+            )
+        )
     assert not hits, (
         "private account / host / LAN-address token in tracked files "
         f"(write ~, <user>, <host> instead): {sorted(set(hits))[:20]}"
@@ -174,3 +196,31 @@ def test_a_utf16_record_is_read_through_its_byte_order_mark(encoding: str) -> No
     data = bom + "clean line\r\nC:\\Users\\zqfaketok\\x\r\n".encode(encoding)
     assert find_forbidden_tokens("w.txt", data, digests) == []
     assert find_forbidden_tokens("w.txt", text_bytes(data), digests) == ["w.txt:2"]
+
+
+def test_first_name_allowlist_is_scoped_to_attribution_files_only() -> None:
+    """Negative control (PR #221): only root ``NOTICE`` and ``pyproject.toml``
+    exempt ``_FIRST_NAME_DIGEST``; all machine/login/host/LAN digests stay
+    enforced even in those files, and the first-name digest stays enforced in
+    every other tracked path (including nested files with the same basename)."""
+    assert _FIRST_NAME_DIGEST in FORBIDDEN_DIGESTS
+    expected_non_name = {
+        k: v for k, v in FORBIDDEN_DIGESTS.items() if k != _FIRST_NAME_DIGEST
+    }
+    for allowed in ("NOTICE", "pyproject.toml"):
+        scoped = _digests_for_path(allowed)
+        assert _FIRST_NAME_DIGEST not in scoped
+        assert scoped == expected_non_name
+
+    for disallowed in ("README.md", "LICENSE", "docs/NOTICE", "sub/pyproject.toml", ".dev-flow/run.log"):
+        assert _digests_for_path(disallowed) == FORBIDDEN_DIGESTS
+
+    # Even inside NOTICE, a login/host/LAN token is still caught.
+    fake_login = b"zqfaketok"
+    digests = {
+        _FIRST_NAME_DIGEST: 6,
+        hashlib.sha256(fake_login).hexdigest(): len(fake_login),
+    }
+    assert find_forbidden_tokens(
+        "NOTICE", b"Copyright 2026\n/home/zqfaketok/src\n", _digests_for_path("NOTICE", digests)
+    ) == ["NOTICE:2"]
