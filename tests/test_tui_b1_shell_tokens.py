@@ -1358,7 +1358,11 @@ def test_r_tb1_15_loaded_panel_narrow_2x2_grid_keeps_all_four_slots_visible(tmp_
                 app.load_selected_file(hex_path)
                 await pilot.pause(0.15)
             slots = app.query_one("#loaded_slots")
-            body_child = app.query_one("#workspace_panes" if load_hex else "#empty_state_panel")
+            body_child = (
+                app.query_one("#workspace_panes")
+                if load_hex
+                else app.query_one("#empty_state_panel")
+            )
             rows = list(app.query("#loaded_slots > Horizontal"))
             painted = "\n".join(painted_rows(app, slots))
             return {
