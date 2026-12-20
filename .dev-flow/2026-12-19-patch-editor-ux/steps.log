@@ -40,3 +40,9 @@
 2026-12-20T04:26:15Z · dev-flow E3 inc-3 Design review · checks 1 ran · 1 pass · 0 fail · findings 10 · major 9 · ruled 10 · after E2 · PASS · model gemini-pro
 2026-12-20T04:27:07Z · dev-flow E4 inc-3 Build · checks 4 ran · 4 pass · 0 fail · tests 26 · skipped 0 · expected 0 · links 4 · gaps 0 · cases 25 · mutants 12 · killed 12 · ruled 0 · after E2 · PASS · model gemini-pro
 2026-12-20T04:28:00Z · dev-flow E5 inc-3 Validate · checks 6 ran · 6 pass · 0 fail · tests 26 · skipped 0 · expected 0 · us 1 · req 12 · ears 12 · slice 27 · warnings 0 · links 5 · gaps 0 · sections 5 · evidence 8 · cases 25 · findings 9 · major 5 · ruled 9 · after E4 · PASS · model gemini-pro
+2026-12-20T15:17:44Z · dev-flow E1 inc-4 Requirements · checks 4 ran · 4 pass · 0 fail · increments 4 · stories 4 · us 1 · req 12 · ears 12 · slice 32 · warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · PASS · model gemini-pro
+2026-12-20T15:17:51Z · dev-flow E2 inc-4 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 32 · examples 36 · req 12 · extract 11 · after E1 · PASS · model gemini-pro
+2026-12-20T15:26:18Z · dev-flow E1 inc-4 Requirements · checks 4 ran · 3 pass · 1 fail · increments 4 · stories 4 · us 1 · req 12 · ears 12 · slice 40 · warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · FAIL · model gemini-pro
+2026-12-20T15:26:33Z · dev-flow E1 inc-4 Requirements · checks 4 ran · 4 pass · 0 fail · increments 4 · stories 4 · us 1 · req 12 · ears 12 · slice 40 · warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · PASS · model gemini-pro
+2026-12-20T15:26:34Z · dev-flow E2 inc-4 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 40 · examples 44 · req 12 · extract 11 · after E1 · PASS · model gemini-pro
+2026-12-20T15:26:34Z · dev-flow E3 inc-4 Design review · checks 1 ran · 1 pass · 0 fail · findings 16 · major 14 · ruled 16 · after E2 · PASS · model gemini-pro
