@@ -1,0 +1,65 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: /home/javiergranados/Github/_parallel/s19-patch-ux
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+created: 4/4 workers
+4 workers [26 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_patch_ux_inc3.py::test_pux3_003_pure_hex_and_int_typeover_zero_padding_and_sign_guards 
+tests/test_patch_ux_inc3.py::test_pux3_002_refuses_measurement_bitmask_and_refused_symbols 
+tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[80x24] 
+tests/test_patch_ux_inc3.py::test_pux3_001_resize_resyncs_whole_bytes_button_and_compact_pills 
+[gw3] [  3%] PASSED tests/test_patch_ux_inc3.py::test_pux3_003_pure_hex_and_int_typeover_zero_padding_and_sign_guards 
+tests/test_patch_ux_inc3.py::test_pux3_003_pilot_hex_and_int_overwrite_end_to_end 
+[gw2] [  7%] PASSED tests/test_patch_ux_inc3.py::test_pux3_002_refuses_measurement_bitmask_and_refused_symbols 
+tests/test_patch_ux_inc3.py::test_pux3_002_resolve_typeover_layout_pure_mapping 
+[gw2] [ 11%] PASSED tests/test_patch_ux_inc3.py::test_pux3_002_resolve_typeover_layout_pure_mapping 
+tests/test_patch_ux_inc3.py::test_pux3_004_pilot_bool_overwrite_preserves_untouched_tail 
+[gw1] [ 15%] PASSED tests/test_patch_ux_inc3.py::test_pux3_001_resize_resyncs_whole_bytes_button_and_compact_pills 
+tests/test_patch_ux_inc3.py::test_pux3_002_open_prefill_focus_and_all_three_exit_paths 
+[gw0] [ 19%] PASSED tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[80x24] 
+tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[120x34] 
+[gw3] [ 23%] PASSED tests/test_patch_ux_inc3.py::test_pux3_003_pilot_hex_and_int_overwrite_end_to_end 
+tests/test_patch_ux_inc3.py::test_pux3_004_pure_bool_tokens_bitstrings_and_ambiguous_refusal 
+[gw3] [ 26%] PASSED tests/test_patch_ux_inc3.py::test_pux3_004_pure_bool_tokens_bitstrings_and_ambiguous_refusal 
+tests/test_patch_ux_inc3.py::test_pux3_006_pilot_utf8_multibyte_stage_and_overflow_refusal 
+[gw2] [ 30%] PASSED tests/test_patch_ux_inc3.py::test_pux3_004_pilot_bool_overwrite_preserves_untouched_tail 
+tests/test_patch_ux_inc3.py::test_pux3_005_pure_ascii_exact_bytes_spaces_and_non_ascii_refusal 
+[gw2] [ 34%] PASSED tests/test_patch_ux_inc3.py::test_pux3_005_pure_ascii_exact_bytes_spaces_and_non_ascii_refusal 
+tests/test_patch_ux_inc3.py::test_pux3_007_pilot_mode_pills_alt_t_alt_e_byte_map_and_five_base_80x24 
+[gw1] [ 38%] PASSED tests/test_patch_ux_inc3.py::test_pux3_002_open_prefill_focus_and_all_three_exit_paths 
+tests/test_patch_ux_inc3.py::test_pux3_005_pilot_ascii_overwrite_spaces_and_non_ascii_rejection 
+[gw0] [ 42%] PASSED tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[120x34] 
+tests/test_patch_ux_inc3.py::test_pux3_006_pure_utf8_multibyte_fit_and_byte_length_overflow_refusal 
+[gw0] [ 46%] PASSED tests/test_patch_ux_inc3.py::test_pux3_006_pure_utf8_multibyte_fit_and_byte_length_overflow_refusal 
+tests/test_patch_ux_inc3.py::test_pux3_009_single_dispatch_sequential_compose_undo_and_json_sync 
+[gw3] [ 50%] PASSED tests/test_patch_ux_inc3.py::test_pux3_006_pilot_utf8_multibyte_stage_and_overflow_refusal 
+tests/test_patch_ux_inc3.py::test_pux3_007_pure_five_bases_and_four_row_byte_map 
+[gw3] [ 53%] PASSED tests/test_patch_ux_inc3.py::test_pux3_007_pure_five_bases_and_four_row_byte_map 
+tests/test_patch_ux_inc3.py::test_pux3_010_pure_no_image_partial_slice_and_overlap_refusal 
+[gw3] [ 57%] PASSED tests/test_patch_ux_inc3.py::test_pux3_010_pure_no_image_partial_slice_and_overlap_refusal 
+tests/test_patch_ux_inc3.py::test_pux3_010_pilot_no_image_disjoint_slices_overlap_refusal_and_json_reload 
+[gw1] [ 61%] PASSED tests/test_patch_ux_inc3.py::test_pux3_005_pilot_ascii_overwrite_spaces_and_non_ascii_rejection 
+tests/test_patch_ux_inc3.py::test_pux3_008_pilot_invalid_noop_and_oversize_symbol_refused_without_undo 
+[gw3] [ 65%] PASSED tests/test_patch_ux_inc3.py::test_pux3_010_pilot_no_image_disjoint_slices_overlap_refusal_and_json_reload 
+tests/test_patch_ux_inc3.py::test_pux3_011_detached_s19_only_auto_open_fit_tab_cycles_and_hidden_symbol_widgets 
+[gw0] [ 69%] PASSED tests/test_patch_ux_inc3.py::test_pux3_009_single_dispatch_sequential_compose_undo_and_json_sync 
+tests/test_patch_ux_inc3.py::test_pux3_009_image_reload_while_open_merges_live_new_tail_and_long_symbol 
+[gw2] [ 73%] PASSED tests/test_patch_ux_inc3.py::test_pux3_007_pilot_mode_pills_alt_t_alt_e_byte_map_and_five_base_80x24 
+tests/test_patch_ux_inc3.py::test_pux3_008_pure_offset_syntax_overflow_noop_and_256b_cap 
+[gw2] [ 76%] PASSED tests/test_patch_ux_inc3.py::test_pux3_008_pure_offset_syntax_overflow_noop_and_256b_cap 
+[gw3] [ 80%] PASSED tests/test_patch_ux_inc3.py::test_pux3_011_detached_s19_only_auto_open_fit_tab_cycles_and_hidden_symbol_widgets 
+tests/test_patch_ux_inc3.py::test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos 
+[gw3] [ 84%] PASSED tests/test_patch_ux_inc3.py::test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos 
+[gw1] [ 88%] PASSED tests/test_patch_ux_inc3.py::test_pux3_008_pilot_invalid_noop_and_oversize_symbol_refused_without_undo 
+tests/test_patch_ux_inc3.py::test_pux3_011_ledger_enter_clears_active_symbol_context_and_reloads_detached 
+[gw0] [ 92%] PASSED tests/test_patch_ux_inc3.py::test_pux3_009_image_reload_while_open_merges_live_new_tail_and_long_symbol 
+tests/test_patch_ux_inc3.py::test_pux3_012_pilot_hostile_symbol_firmware_bytes_and_inputs_render_literally 
+[gw1] [ 96%] PASSED tests/test_patch_ux_inc3.py::test_pux3_011_ledger_enter_clears_active_symbol_context_and_reloads_detached 
+[gw0] [100%] PASSED tests/test_patch_ux_inc3.py::test_pux3_012_pilot_hostile_symbol_firmware_bytes_and_inputs_render_literally 
+
+============================= 26 passed in 41.60s ==============================

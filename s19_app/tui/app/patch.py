@@ -11,11 +11,13 @@ from ...compare import DIFF_KIND_DOMAIN
 from ...utils import safe_text
 from ..a2l_definition import (
     Definition,
+    Encoded,
     Refusal,
     describe_definition,
     describe_in_context,
 )
-from ..definition_sheet import name_echo
+from ..definition_sheet import StagedOverlay, name_echo
+from ..patch_raw_packer import DEFAULT_RAW_MAX_BYTES, TYPEOVER_KINDS
 from ..changes import MemoryStatus, STATUS_VERIFIED, VerifyResult
 from ..changes.io import (
     SYMBOL_NO_A2L_CONTEXT_TEXT,
@@ -75,14 +77,17 @@ STEP_GAP_S = 0.1
 _MAX_JSON_EDIT_BYTES = 1_048_576
 
 _ANSI_STRING_RE = re.compile(
-    r"(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])[\s\S]*?(?:\x1b\\|\x9c|\Z)"
+    r"(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])(?:[^\x1b\x9c]|\x1b(?!\\))*(?:\x1b\\|\x9c|\Z)"
 )
 _ANSI_OSC_RE = re.compile(
     r"(?:\x1b\]|\x9d)(?:[^\x07\x1b\x9c]|\x1b(?!\\))*(?:\x07|\x1b\\|\x9c|\Z)"
 )
 _ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]")
-_ANSI_ESC_SEQ_RE = re.compile(r"\x1b[ -/]*[@-~]")
-_UNICODE_BIDI_RE = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+_ANSI_ESC_SEQ_RE = re.compile(r"\x1b[ -/]*[0-~]")
+_UNICODE_BIDI_RE = re.compile(
+    r"[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\U000e0000-\U000e007f]"
+)
+_STATUS_LINE_SEP_RE = re.compile(r"[\r\n\x0b\x0c\x1c-\x1e\x85\u2028\u2029]")
 
 #: The Patch Editor's routable action set (LLR-003.2) — the eight v2
 #: actions of increment E3a extended by ``execute_scope`` at E6 (the stated
@@ -461,13 +466,16 @@ class PatchMixin:
         self._refresh_patch_history_view()
 
     def _sanitize_status_token(self, raw: object, limit: int = 256) -> str:
-        """Strip 7-bit/8-bit ANSI/C1/OSC/DCS/ESC escapes, C0/C1 controls, and Unicode bidi controls, clipping <= ``limit`` chars (R-PUX1-014, R-PUX2-012)."""
+        """Strip 7-bit/8-bit ANSI/C1/OSC/DCS/ESC escapes, C0/C1 controls, and Unicode bidi/tag/line-sep controls, clipping <= ``limit`` chars (R-PUX1-014, R-PUX2-012, R-PUX3-012)."""
         text = "" if raw is None else str(raw)
+        if len(text) > 4096:
+            text = text[:4096]
         text = _ANSI_STRING_RE.sub("", text)
         text = _ANSI_OSC_RE.sub("", text)
         text = _ANSI_CSI_RE.sub("", text)
         text = _ANSI_ESC_SEQ_RE.sub("", text)
         text = _UNICODE_BIDI_RE.sub("", text)
+        text = _STATUS_LINE_SEP_RE.sub(" ", text)
         cleaned = safe_text(text).plain
         if limit <= 0:
             return ""
@@ -639,6 +647,178 @@ class PatchMixin:
         cleaned = self._sanitize_status_token(event.text)
         if cleaned:
             self.set_status(cleaned)
+
+    def on_patch_editor_panel_whole_bytes_stage_requested(
+        self, event: PatchEditorPanel.WholeBytesStageRequested
+    ) -> None:
+        """Validate live A2L symbol, merge against live overlay, and stage whole-bytes overwrite (F-2, R-PUX3-009/.010/.012)."""
+        if self._refuse_if_busy():
+            return
+        a2l_data = self.current_a2l_data
+        if not a2l_data:
+            self.set_status(
+                "Patch Editor: no A2L is loaded — whole-bytes overwrite refused."
+            )
+            return
+        raw_sym = event.symbol
+        if not isinstance(raw_sym, str) or not raw_sym:
+            self.set_status(
+                "Patch Editor: missing A2L symbol — whole-bytes overwrite refused."
+            )
+            return
+        clean_sym = self._sanitize_status_token(raw_sym, 64)
+        addr = event.address
+        span = event.span_length
+        offset = event.offset
+        if (
+            isinstance(addr, bool)
+            or not isinstance(addr, int)
+            or addr < 0
+            or isinstance(span, bool)
+            or not isinstance(span, int)
+            or not (1 <= span <= DEFAULT_RAW_MAX_BYTES)
+            or addr + span > 0x1_0000_0000
+            or isinstance(offset, bool)
+            or not isinstance(offset, int)
+            or not (0 <= offset < span)
+            or event.kind not in TYPEOVER_KINDS
+        ):
+            self.set_status(
+                f"Patch Editor: invalid whole-bytes parameters for {clean_sym} — nothing staged."
+            )
+            return
+        raw_written = tuple(event.written_bytes or ())
+        if (
+            not raw_written
+            or offset + len(raw_written) > span
+            or addr + offset + len(raw_written) > 0x1_0000_0000
+            or any(
+                isinstance(b, bool) or not isinstance(b, int) or not (0 <= b <= 255)
+                for b in raw_written
+            )
+        ):
+            self.set_status(
+                f"Patch Editor: invalid whole-bytes payload for {clean_sym} — nothing staged."
+            )
+            return
+        written = tuple(int(b) for b in raw_written)
+
+        defn = describe_definition(raw_sym, a2l_data)
+        if str(getattr(defn, "section", "") or "").upper() == "MEASUREMENT":
+            self.set_status(
+                f"Patch Editor: {clean_sym} is a read-only MEASUREMENT — nothing staged."
+            )
+            return
+        if defn.bit_mask is not None:
+            self.set_status(
+                f"Patch Editor: {clean_sym} is bit-masked — nothing staged."
+            )
+            return
+        if defn.refusal is not None:
+            reason = self._sanitize_status_token(defn.refusal.message, 128)
+            self.set_status(
+                f"Patch Editor: {clean_sym} cannot be edited ({reason})."
+            )
+            return
+        if (
+            defn.address is None
+            or defn.byte_length is None
+            or defn.byte_length > DEFAULT_RAW_MAX_BYTES
+            or defn.address + defn.byte_length > 0x1_0000_0000
+        ):
+            self.set_status(
+                f"Patch Editor: {clean_sym} has an unsupported address or span — nothing staged."
+            )
+            return
+        if defn.address != addr or defn.byte_length != span:
+            self.set_status(
+                f"Patch Editor: {clean_sym} changed in A2L — reopen Whole-Bytes to reload."
+            )
+            return
+
+        service = self._change_service
+        source_map = self._strip_source_map(self.current_file)
+        doc_entries = [
+            (entry.address, entry.encoded_bytes)
+            for entry in service.document.entries
+        ]
+        overlay = StagedOverlay(source_map, doc_entries)
+        live_base = [overlay.get(defn.address + i) for i in range(defn.byte_length)]
+
+        if all(
+            live_base[offset + i] is not None and live_base[offset + i] == b
+            for i, b in enumerate(written)
+        ):
+            self.set_status(
+                f"Patch Editor: {clean_sym} already holds those bytes at offset +{offset} — nothing staged."
+            )
+            return
+
+        merged = list(live_base)
+        for i, b in enumerate(written):
+            merged[offset + i] = b
+
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        if all(b is not None for b in merged):
+            encoded = Encoded(defn.address, bytes(int(b) for b in merged if b is not None), ())
+            result = service.stage_record(defn.name, encoded, len(written))
+            self._report_change_result(result)
+            for notice in result.notices:
+                self.set_status(self._sanitize_status_token(notice))
+            if result.ok:
+                panel.note_staged(defn.name, advance=False)
+                panel.hide_save_prompt()
+                panel.clear_raw_payload_input()
+            self._refresh_patch_history_view()
+            return
+
+        # Partial/no-image honesty (F-2, R-PUX3-010): stage ONLY written_bytes as valid address-form entry.
+        start = defn.address + offset
+        end = start + len(written)
+        exact_addr_match = False
+        for entry in service.document.entries:
+            low, high = entry.addressed_range
+            if high <= start or low >= end:
+                continue
+            if (
+                (low, high) == (start, end)
+                and entry.symbol is None
+                and not exact_addr_match
+            ):
+                exact_addr_match = True
+                continue
+            self.set_status(
+                self._sanitize_status_token(
+                    f"Patch Editor: slice 0x{start:X}..0x{end - 1:X} overlaps staged entry "
+                    f"at 0x{entry.address:X} — unstage that entry first."
+                )
+            )
+            return
+
+        addr_text = f"0x{start:X}"
+        bytes_text = " ".join(f"{b:02X}" for b in written)
+        try:
+            if exact_addr_match:
+                service.edit_entry(addr_text, "", bytes_text)
+            else:
+                service.add_entry(addr_text, "", bytes_text)
+        except (ValueError, KeyError) as exc:
+            self.set_status(
+                self._sanitize_status_token(
+                    f"Patch Editor: whole-bytes stage refused ({exc})."
+                )
+            )
+            return
+        panel.note_staged(defn.name, advance=False)
+        panel.hide_save_prompt()
+        panel.clear_raw_payload_input()
+        self.set_status(
+            self._sanitize_status_token(
+                f"Patch Editor: staged {len(written)} B address slice at {addr_text} "
+                f"({clean_sym}+{offset}, no image loaded)."
+            )
+        )
+        self._refresh_patch_history_view()
 
     def on_array_bench_sheet_record_stage_requested(self, event) -> None:
         """

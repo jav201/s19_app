@@ -1,0 +1,2484 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/pux3-red-kSSJne
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+created: 4/4 workers
+4 workers [26 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_patch_ux_inc3.py::test_pux3_002_refuses_measurement_bitmask_and_refused_symbols 
+tests/test_patch_ux_inc3.py::test_pux3_003_pure_hex_and_int_typeover_zero_padding_and_sign_guards 
+tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[80x24] 
+tests/test_patch_ux_inc3.py::test_pux3_001_resize_resyncs_whole_bytes_button_and_compact_pills 
+[gw3] [  3%] FAILED tests/test_patch_ux_inc3.py::test_pux3_003_pure_hex_and_int_typeover_zero_padding_and_sign_guards 
+tests/test_patch_ux_inc3.py::test_pux3_003_pilot_hex_and_int_overwrite_end_to_end 
+[gw3] [  7%] FAILED tests/test_patch_ux_inc3.py::test_pux3_003_pilot_hex_and_int_overwrite_end_to_end 
+tests/test_patch_ux_inc3.py::test_pux3_004_pure_bool_tokens_bitstrings_and_ambiguous_refusal 
+[gw2] [ 11%] FAILED tests/test_patch_ux_inc3.py::test_pux3_002_refuses_measurement_bitmask_and_refused_symbols 
+tests/test_patch_ux_inc3.py::test_pux3_002_resolve_typeover_layout_pure_mapping 
+[gw2] [ 15%] FAILED tests/test_patch_ux_inc3.py::test_pux3_002_resolve_typeover_layout_pure_mapping 
+tests/test_patch_ux_inc3.py::test_pux3_005_pure_ascii_exact_bytes_spaces_and_non_ascii_refusal 
+[gw3] [ 19%] FAILED tests/test_patch_ux_inc3.py::test_pux3_004_pure_bool_tokens_bitstrings_and_ambiguous_refusal 
+tests/test_patch_ux_inc3.py::test_pux3_004_pilot_bool_overwrite_preserves_untouched_tail 
+[gw0] [ 23%] FAILED tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[80x24] 
+tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[120x34] 
+[gw2] [ 26%] FAILED tests/test_patch_ux_inc3.py::test_pux3_005_pure_ascii_exact_bytes_spaces_and_non_ascii_refusal 
+tests/test_patch_ux_inc3.py::test_pux3_005_pilot_ascii_overwrite_spaces_and_non_ascii_rejection 
+[gw1] [ 30%] FAILED tests/test_patch_ux_inc3.py::test_pux3_001_resize_resyncs_whole_bytes_button_and_compact_pills 
+tests/test_patch_ux_inc3.py::test_pux3_002_open_prefill_focus_and_all_three_exit_paths 
+[gw2] [ 34%] FAILED tests/test_patch_ux_inc3.py::test_pux3_005_pilot_ascii_overwrite_spaces_and_non_ascii_rejection 
+tests/test_patch_ux_inc3.py::test_pux3_007_pure_five_bases_and_four_row_byte_map 
+[gw2] [ 38%] FAILED tests/test_patch_ux_inc3.py::test_pux3_007_pure_five_bases_and_four_row_byte_map 
+tests/test_patch_ux_inc3.py::test_pux3_008_pure_offset_syntax_overflow_noop_and_256b_cap 
+[gw0] [ 42%] FAILED tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[120x34] 
+tests/test_patch_ux_inc3.py::test_pux3_006_pilot_utf8_multibyte_stage_and_overflow_refusal 
+[gw3] [ 46%] FAILED tests/test_patch_ux_inc3.py::test_pux3_004_pilot_bool_overwrite_preserves_untouched_tail 
+tests/test_patch_ux_inc3.py::test_pux3_006_pure_utf8_multibyte_fit_and_byte_length_overflow_refusal 
+[gw2] [ 50%] FAILED tests/test_patch_ux_inc3.py::test_pux3_008_pure_offset_syntax_overflow_noop_and_256b_cap 
+tests/test_patch_ux_inc3.py::test_pux3_008_pilot_invalid_noop_and_oversize_symbol_refused_without_undo 
+[gw3] [ 53%] FAILED tests/test_patch_ux_inc3.py::test_pux3_006_pure_utf8_multibyte_fit_and_byte_length_overflow_refusal 
+tests/test_patch_ux_inc3.py::test_pux3_009_image_reload_while_open_merges_live_new_tail_and_long_symbol 
+[gw1] [ 57%] FAILED tests/test_patch_ux_inc3.py::test_pux3_002_open_prefill_focus_and_all_three_exit_paths 
+tests/test_patch_ux_inc3.py::test_pux3_007_pilot_mode_pills_alt_t_alt_e_byte_map_and_five_base_80x24 
+[gw1] [ 61%] FAILED tests/test_patch_ux_inc3.py::test_pux3_007_pilot_mode_pills_alt_t_alt_e_byte_map_and_five_base_80x24 
+tests/test_patch_ux_inc3.py::test_pux3_011_detached_s19_only_auto_open_fit_tab_cycles_and_hidden_symbol_widgets 
+[gw0] [ 65%] FAILED tests/test_patch_ux_inc3.py::test_pux3_006_pilot_utf8_multibyte_stage_and_overflow_refusal 
+tests/test_patch_ux_inc3.py::test_pux3_009_single_dispatch_sequential_compose_undo_and_json_sync 
+[gw3] [ 69%] FAILED tests/test_patch_ux_inc3.py::test_pux3_009_image_reload_while_open_merges_live_new_tail_and_long_symbol 
+tests/test_patch_ux_inc3.py::test_pux3_010_pilot_no_image_disjoint_slices_overlap_refusal_and_json_reload 
+[gw1] [ 73%] FAILED tests/test_patch_ux_inc3.py::test_pux3_011_detached_s19_only_auto_open_fit_tab_cycles_and_hidden_symbol_widgets 
+tests/test_patch_ux_inc3.py::test_pux3_011_ledger_enter_clears_active_symbol_context_and_reloads_detached 
+[gw2] [ 76%] FAILED tests/test_patch_ux_inc3.py::test_pux3_008_pilot_invalid_noop_and_oversize_symbol_refused_without_undo 
+tests/test_patch_ux_inc3.py::test_pux3_010_pure_no_image_partial_slice_and_overlap_refusal 
+[gw2] [ 80%] FAILED tests/test_patch_ux_inc3.py::test_pux3_010_pure_no_image_partial_slice_and_overlap_refusal 
+[gw3] [ 84%] FAILED tests/test_patch_ux_inc3.py::test_pux3_010_pilot_no_image_disjoint_slices_overlap_refusal_and_json_reload 
+tests/test_patch_ux_inc3.py::test_pux3_012_pilot_hostile_symbol_firmware_bytes_and_inputs_render_literally 
+[gw0] [ 88%] FAILED tests/test_patch_ux_inc3.py::test_pux3_009_single_dispatch_sequential_compose_undo_and_json_sync 
+tests/test_patch_ux_inc3.py::test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos 
+[gw0] [ 92%] FAILED tests/test_patch_ux_inc3.py::test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos 
+[gw1] [ 96%] FAILED tests/test_patch_ux_inc3.py::test_pux3_011_ledger_enter_clears_active_symbol_context_and_reloads_detached 
+[gw3] [100%] FAILED tests/test_patch_ux_inc3.py::test_pux3_012_pilot_hostile_symbol_firmware_bytes_and_inputs_render_literally 
+
+=================================== FAILURES ===================================
+_____ test_pux3_003_pure_hex_and_int_typeover_zero_padding_and_sign_guards _____
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+    def test_pux3_003_pure_hex_and_int_typeover_zero_padding_and_sign_guards() -> None:
+        """R-PUX3-003/1: Pure pack_typeover hex at offset 0 and +2 preserves prefix/tail with zero
+        padding, LE/BE int encodes exact bytes, signed accepts negative, unsigned refuses negative,
+        and scalar width overflow is refused without silent widening."""
+>       pack_typeover = _require_prp("pack_typeover")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:749: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'pack_typeover'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol 'pack_typeover'
+E       assert False
+E        +  where False = hasattr(prp, 'pack_typeover')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+_____________ test_pux3_003_pilot_hex_and_int_overwrite_end_to_end _____________
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_003_pilot_hex_and_in0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_003_pilot_hex_and_int_overwrite_end_to_end(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-003/2: Pilot end-to-end hex partial at +2, unsigned LE/BE int, negative unsigned
+        and overflow refusal, and signed SWORD negative overwrite."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            pane = need(panel, "#patch_raw_target_pane")
+            val_inp = need(pane, "#patch_raw_value_input", Input)
+            off_inp = need(pane, "#patch_raw_offset_input", Input)
+    
+            # 1. Hex at offset +2 on 8-byte A_CAL_BLK8 ([0x10..0x17])
+            await _select_sheet_row(pilot, sheet, "A_CAL_BLK8")
+            await _open_whole_bytes(pilot, panel)
+            off_inp.value = "2"
+            val_inp.focus()
+            val_inp.value = "DE AD"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "stage hex partial on A_CAL_BLK8")
+            e_blk = svc.document.entries[0]
+            assert e_blk.address == ADDR_BLK8 and e_blk.symbol == "A_CAL_BLK8"
+            assert tuple(e_blk.encoded_bytes) == (0x10, 0x11, 0xDE, 0xAD, 0x14, 0x15, 0x16, 0x17)
+            await pilot.press("escape")
+            await settle(pilot, 3)
+    
+            # 2. Unsigned U16 LE: refuse negative "-5" and overflow "70000", then stage "500" -> F4 01
+            await _select_sheet_row(pilot, sheet, "A_CAL_U16_LE")
+            await _open_whole_bytes(pilot, panel)
+            for bad in ("-5", "70000"):
+                val_inp.focus()
+                val_inp.value = bad
+                await settle(pilot, 3)
+                await pilot.press("enter")
+                await settle(pilot, 3)
+                assert len(svc.document.entries) == 1, f"invalid unsigned int {bad!r} must not stage"
+            val_inp.value = "500"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 2, "stage LE int 500")
+            assert tuple(svc.document.entries[-1].encoded_bytes) == tuple(struct.pack("<H", 500))
+            await pilot.press("escape")
+            await settle(pilot, 3)
+    
+            # 3. Unsigned U16 BE: stage "513" -> 02 01
+            await _select_sheet_row(pilot, sheet, "A_CAL_U16_BE")
+            await _open_whole_bytes(pilot, panel)
+            val_inp.focus()
+            val_inp.value = "513"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 3, "stage BE int 513")
+            assert tuple(svc.document.entries[-1].encoded_bytes) == tuple(struct.pack(">H", 513))
+            await pilot.press("escape")
+            await settle(pilot, 3)
+    
+            # 4. Signed S16 LE: stage "-5" -> FB FF
+            await _select_sheet_row(pilot, sheet, "A_CAL_S16_LE")
+            await _open_whole_bytes(pilot, panel)
+            val_inp.focus()
+            val_inp.value = "-5"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 4, "stage signed SWORD -5")
+            assert tuple(svc.document.entries[-1].encoded_bytes) == tuple(struct.pack("<h", -5))
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:887: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:830: in body
+    off_inp = need(pane, "#patch_raw_offset_input", Input)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = RawTargetPane(id='patch_raw_target_pane')
+selector = '#patch_raw_offset_input'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_raw_offset_input: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+________ test_pux3_002_refuses_measurement_bitmask_and_refused_symbols _________
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_002_refuses_measurem0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_fixture.a2l')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7994f55e4ad0>
+
+    def test_pux3_002_refuses_measurement_bitmask_and_refused_symbols(
+        tmp_path: Path, pux3_fixture: dict, monkeypatch
+    ) -> None:
+        """R-PUX3-002/2: Opening Whole Bytes on read-only MEASUREMENT, BIT_MASK, or refused symbols
+        refuses cleanly with a sanitized status message and keeps StagingSheet active."""
+        statuses = record_statuses(monkeypatch)
+    
+        async def body(app, pilot, panel, sheet):
+            # Verify fixture preconditions against committed A2L model
+            a2l = app.current_file.a2l_data
+            assert model.describe_definition("A_MEAS_RO", a2l).section == "MEASUREMENT"
+            assert model.describe_definition("A_CAL_BITMASK", a2l).bit_mask == 0x00F0
+            assert model.describe_definition("A_CAL_REFUSED", a2l).refusal is not None
+    
+            sw = need(panel, "#patch_sheet_switcher")
+            wb_btn = need(panel, "#patch_whole_bytes_button", Button)
+            for sym in ("A_MEAS_RO", "A_CAL_BITMASK", "A_CAL_REFUSED"):
+                await _select_sheet_row(pilot, sheet, sym)
+                for trigger in ("alt+r", "button"):
+                    mark = len(statuses)
+                    if trigger == "alt+r":
+                        await pilot.press("alt+r")
+                    else:
+                        wb_btn.press()
+                    await settle(pilot, 4)
+                    assert sw.current == "patch_sheet", (
+                        f"{sym} via {trigger} must NOT open Whole Bytes pane"
+                    )
+                    assert len(app._change_service.document.entries) == 0
+                    assert statuses[mark:], f"{sym} via {trigger} must emit refusal status"
+                    for msg in statuses[mark:]:
+                        _assert_sanitized_clean(msg, label=f"{sym} refusal status")
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:713: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:695: in body
+    wb_btn = need(panel, "#patch_whole_bytes_button", Button)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PatchEditorPanel(id='patch_editor_panel')
+selector = '#patch_whole_bytes_button'
+kind = <class 'textual.widgets._button.Button'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_whole_bytes_button: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+______________ test_pux3_002_resolve_typeover_layout_pure_mapping ______________
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+    def test_pux3_002_resolve_typeover_layout_pure_mapping() -> None:
+        """R-PUX3-002/3: Pure resolve_typeover_layout maps ASCII, signed/unsigned scalars,
+        multi-element arrays, floats, and unknown types accurately."""
+>       resolve_layout = _require_prp("resolve_typeover_layout")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:719: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'resolve_typeover_layout'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol 'resolve_typeover_layout'
+E       assert False
+E        +  where False = hasattr(prp, 'resolve_typeover_layout')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+_______ test_pux3_004_pure_bool_tokens_bitstrings_and_ambiguous_refusal ________
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+    def test_pux3_004_pure_bool_tokens_bitstrings_and_ambiguous_refusal() -> None:
+        """R-PUX3-004/1: Pure pack_typeover in bool mode encodes tokens and MSB-first bitstrings
+        with zero forced padding, preserves prefix/tail at non-zero offsets, and refuses ambiguous
+        non-8-bit multi-byte bitstrings."""
+>       pack_typeover = _require_prp("pack_typeover")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:899: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'pack_typeover'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol 'pack_typeover'
+E       assert False
+E        +  where False = hasattr(prp, 'pack_typeover')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+_ test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[80x24] _
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_fixture.a2l')}
+size = (80, 24)
+
+    @pytest.mark.parametrize("size", [NARROW_SIZE, WIDE_SIZE], ids=["80x24", "120x34"])
+    def test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34(
+        tmp_path: Path, pux3_fixture: dict, size: tuple[int, int]
+    ) -> None:
+        """R-PUX3-001/1: #patch_whole_bytes_button fits inside #patch_tabs with zero overflow/overlap,
+        StagingSheet subtitle advertises Alt+R whole bytes, button label switches to Back to Sheet
+        (or Sheet at 80x24), #patch_raw_target_pane has 0 Button widgets and max_scroll_y == 0 in
+        both Symbol Type-Over and detached modes."""
+    
+        async def body_a2l(app, pilot, panel, sheet):
+            tag = f"a2l-{size[0]}x{size[1]}"
+            _assert_tabs_fit(panel, f"{tag} sheet")
+            wb_btn = need(panel, "#patch_whole_bytes_button", Button)
+            win = need(panel, "#patch_sheet_win")
+            assert win.border_title == "STAGING SHEET", win.border_title
+            sub = win.border_subtitle or ""
+            assert sub.startswith("enter edit · ↑↓ row"), f"StagingSheet subtitle prefix drifted: {sub!r}"
+            assert "alt+r whole bytes" in sub.lower(), f"StagingSheet subtitle missing Alt+R hint: {sub!r}"
+    
+            lbl_sheet = _label_text(wb_btn).strip()
+            if size == WIDE_SIZE:
+                assert lbl_sheet == "Whole Bytes", lbl_sheet
+            else:
+                assert lbl_sheet in ("Bytes", "Whole Bytes"), lbl_sheet
+    
+            # Open Symbol Type-Over via button click
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel, via_button=True)
+    
+            assert win.border_title == "WHOLE-BYTES TYPE-OVER", win.border_title
+            assert "●" not in (win.border_subtitle or ""), win.border_subtitle
+            lbl_raw = _label_text(wb_btn).strip()
+            if size == WIDE_SIZE:
+                assert lbl_raw == "Back to Sheet", lbl_raw
+            else:
+                assert lbl_raw in ("Sheet", "Back to Sheet"), lbl_raw
+            _assert_tabs_fit(panel, f"{tag} symbol-typeover")
+            _assert_raw_pane_fit(panel, f"{tag} symbol-typeover")
+    
+            # Clicking Back to Sheet restores StagingSheet & label
+            wb_btn.press()
+            await _wait_for(
+                pilot,
+                lambda: need(panel, "#patch_sheet_switcher").current == "patch_sheet",
+                "Back to Sheet button closes Whole Bytes",
+            )
+            await settle(pilot, 3)
+            assert _label_text(wb_btn).strip() == lbl_sheet
+    
+>       _drive(tmp_path / "a2l", body_a2l, size=size, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:561: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:523: in body_a2l
+    _assert_tabs_fit(panel, f"{tag} sheet")
+tests/test_patch_ux_inc3.py:416: in _assert_tabs_fit
+    wb = need(panel, "#patch_whole_bytes_button", Button)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PatchEditorPanel(id='patch_editor_panel', classes='-compact-height -narrow-filter')
+selector = '#patch_whole_bytes_button'
+kind = <class 'textual.widgets._button.Button'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_whole_bytes_button: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+______ test_pux3_005_pure_ascii_exact_bytes_spaces_and_non_ascii_refusal _______
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+    def test_pux3_005_pure_ascii_exact_bytes_spaces_and_non_ascii_refusal() -> None:
+        """R-PUX3-005/1: Pure pack_typeover in ascii mode writes exact 7-bit ASCII with zero NUL
+        padding, preserves leading/trailing spaces without .strip(), preserves prefix/tail at
+        non-zero offsets, and refuses non-ASCII directing to UTF-8."""
+>       pack_typeover = _require_prp("pack_typeover")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:992: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'pack_typeover'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol 'pack_typeover'
+E       assert False
+E        +  where False = hasattr(prp, 'pack_typeover')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+______ test_pux3_001_resize_resyncs_whole_bytes_button_and_compact_pills _______
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_001_resize_resyncs_w0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_001_resize_resyncs_whole_bytes_button_and_compact_pills(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-001/2: Resizing 120x34 -> 80x24 -> 120x34 while Whole Bytes is active re-syncs
+        #patch_whole_bytes_button label and compact pills with zero clipping or vertical scroll."""
+    
+        async def body(app, pilot, panel, sheet):
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel, via_button=True)
+            wb_btn = need(panel, "#patch_whole_bytes_button", Button)
+            assert _label_text(wb_btn).strip() == "Back to Sheet"
+            _assert_tabs_fit(panel, "120x34 open")
+            _assert_raw_pane_fit(panel, "120x34 open")
+    
+            # Shrink to 80x24
+            await pilot.resize_terminal(NARROW_SIZE[0], NARROW_SIZE[1])
+            await settle(pilot, 6)
+            assert _label_text(wb_btn).strip() in ("Sheet", "Back to Sheet"), _label_text(wb_btn)
+            _assert_tabs_fit(panel, "resized 120x34->80x24")
+            _assert_raw_pane_fit(panel, "resized 120x34->80x24")
+    
+            # Expand back to 120x34
+            await pilot.resize_terminal(WIDE_SIZE[0], WIDE_SIZE[1])
+            await settle(pilot, 6)
+            assert _label_text(wb_btn).strip() == "Back to Sheet", _label_text(wb_btn)
+            _assert_tabs_fit(panel, "resized 80x24->120x34")
+            _assert_raw_pane_fit(panel, "resized 80x24->120x34")
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:601: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:581: in body
+    await _open_whole_bytes(pilot, panel, via_button=True)
+tests/test_patch_ux_inc3.py:373: in _open_whole_bytes
+    need(panel, "#patch_whole_bytes_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PatchEditorPanel(id='patch_editor_panel')
+selector = '#patch_whole_bytes_button'
+kind = <class 'textual.widgets._button.Button'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_whole_bytes_button: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+______ test_pux3_005_pilot_ascii_overwrite_spaces_and_non_ascii_rejection ______
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_005_pilot_ascii_overwrite_spaces_and_non_ascii_rejection(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-005/2: Pilot ASCII mode refuses 'café' directing to UTF-8 and stages ' HI ' at
+        offset +1 preserving prefix 'A' and tail 'FGH' with zero NUL padding."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            pane = need(panel, "#patch_raw_target_pane")
+            val_inp = need(pane, "#patch_raw_value_input", Input)
+            off_inp = need(pane, "#patch_raw_offset_input", Input)
+            verdict = need(pane, "#patch_raw_verdict")
+    
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel)
+            assert getattr(pane, "_typeover_kind", None) == "ascii"
+    
+            # Non-ASCII rejected with UTF-8 guidance
+            val_inp.focus()
+            val_inp.value = "café"
+            await settle(pilot, 3)
+            v_non = _plain(verdict)
+            assert "utf" in v_non.lower(), f"ASCII non-ASCII verdict must mention UTF-8: {v_non!r}"
+            await pilot.press("enter")
+            await settle(pilot, 3)
+            assert len(svc.document.entries) == 0
+    
+            # Significant leading/trailing spaces at offset +1 preserved verbatim
+            off_inp.value = "1"
+            val_inp.focus()
+            val_inp.value = " HI "
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "stage ASCII ' HI ' at +1")
+            assert tuple(svc.document.entries[0].encoded_bytes) == tuple(b"A HI FGH")
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:1052: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:1026: in body
+    off_inp = need(pane, "#patch_raw_offset_input", Input)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = RawTargetPane(id='patch_raw_target_pane')
+selector = '#patch_raw_offset_input'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_raw_offset_input: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.002 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.021s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_005_pilot_ascii_over0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.399 has_mac=False precomputed=True
+_____________ test_pux3_007_pure_five_bases_and_four_row_byte_map ______________
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+    def test_pux3_007_pure_five_bases_and_four_row_byte_map() -> None:
+        """R-PUX3-007/1: Pure format_five_bases covers LE/BE/signed/multi-byte/partial spans;
+        build_byte_map builds aligned 4-row OFF/IMG/NOW/CHR with hex offsets 00..FF, window
+        ellipsis past 16 bytes, and bold green/yellow change highlights."""
+>       format_five_bases = _require_prp("format_five_bases")
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:1135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'format_five_bases'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol 'format_five_bases'
+E       assert False
+E        +  where False = hasattr(prp, 'format_five_bases')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+_ test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[120x34] _
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_fixture.a2l')}
+size = (120, 34)
+
+    @pytest.mark.parametrize("size", [NARROW_SIZE, WIDE_SIZE], ids=["80x24", "120x34"])
+    def test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34(
+        tmp_path: Path, pux3_fixture: dict, size: tuple[int, int]
+    ) -> None:
+        """R-PUX3-001/1: #patch_whole_bytes_button fits inside #patch_tabs with zero overflow/overlap,
+        StagingSheet subtitle advertises Alt+R whole bytes, button label switches to Back to Sheet
+        (or Sheet at 80x24), #patch_raw_target_pane has 0 Button widgets and max_scroll_y == 0 in
+        both Symbol Type-Over and detached modes."""
+    
+        async def body_a2l(app, pilot, panel, sheet):
+            tag = f"a2l-{size[0]}x{size[1]}"
+            _assert_tabs_fit(panel, f"{tag} sheet")
+            wb_btn = need(panel, "#patch_whole_bytes_button", Button)
+            win = need(panel, "#patch_sheet_win")
+            assert win.border_title == "STAGING SHEET", win.border_title
+            sub = win.border_subtitle or ""
+            assert sub.startswith("enter edit · ↑↓ row"), f"StagingSheet subtitle prefix drifted: {sub!r}"
+            assert "alt+r whole bytes" in sub.lower(), f"StagingSheet subtitle missing Alt+R hint: {sub!r}"
+    
+            lbl_sheet = _label_text(wb_btn).strip()
+            if size == WIDE_SIZE:
+                assert lbl_sheet == "Whole Bytes", lbl_sheet
+            else:
+                assert lbl_sheet in ("Bytes", "Whole Bytes"), lbl_sheet
+    
+            # Open Symbol Type-Over via button click
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel, via_button=True)
+    
+            assert win.border_title == "WHOLE-BYTES TYPE-OVER", win.border_title
+            assert "●" not in (win.border_subtitle or ""), win.border_subtitle
+            lbl_raw = _label_text(wb_btn).strip()
+            if size == WIDE_SIZE:
+                assert lbl_raw == "Back to Sheet", lbl_raw
+            else:
+                assert lbl_raw in ("Sheet", "Back to Sheet"), lbl_raw
+            _assert_tabs_fit(panel, f"{tag} symbol-typeover")
+            _assert_raw_pane_fit(panel, f"{tag} symbol-typeover")
+    
+            # Clicking Back to Sheet restores StagingSheet & label
+            wb_btn.press()
+            await _wait_for(
+                pilot,
+                lambda: need(panel, "#patch_sheet_switcher").current == "patch_sheet",
+                "Back to Sheet button closes Whole Bytes",
+            )
+            await settle(pilot, 3)
+            assert _label_text(wb_btn).strip() == lbl_sheet
+    
+>       _drive(tmp_path / "a2l", body_a2l, size=size, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:561: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:523: in body_a2l
+    _assert_tabs_fit(panel, f"{tag} sheet")
+tests/test_patch_ux_inc3.py:416: in _assert_tabs_fit
+    wb = need(panel, "#patch_whole_bytes_button", Button)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PatchEditorPanel(id='patch_editor_panel')
+selector = '#patch_whole_bytes_button'
+kind = <class 'textual.widgets._button.Button'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_whole_bytes_button: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.002 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.021s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_001_whole_bytes_butt1/a2l/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.409 has_mac=False precomputed=True
+_________ test_pux3_004_pilot_bool_overwrite_preserves_untouched_tail __________
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_004_pilot_bool_overwrite_preserves_untouched_tail(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-004/2: Pilot Bool pill selection stages 0b10100101 at +1 and true at +3 while
+        preserving every untouched byte and refusing ambiguous 9-bit bitstring."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            pane = need(panel, "#patch_raw_target_pane")
+            mode_bar = need(pane, "#patch_raw_mode_bar")
+            val_inp = need(pane, "#patch_raw_value_input", Input)
+            off_inp = need(pane, "#patch_raw_offset_input", Input)
+    
+            await _select_sheet_row(pilot, sheet, "A_CAL_BLK8")
+            await _open_whole_bytes(pilot, panel)
+            await _click_pill(pilot, mode_bar, "Bool")
+            assert getattr(pane, "_typeover_kind", None) == "bool"
+    
+            # Ambiguous 9-bit bitstring refused
+            off_inp.value = "1"
+            val_inp.focus()
+            val_inp.value = "0b101010101"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await settle(pilot, 3)
+            assert len(svc.document.entries) == 0
+    
+            # Valid 8-bit bitstring at +1
+            val_inp.value = "0b10100101"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "stage bool bitstring")
+            assert tuple(svc.document.entries[0].encoded_bytes) == (0x10, 0xA5, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17)
+    
+            # Follow up with "true" at +3 (zero forced padding across remaining tail)
+            off_inp.value = "3"
+            val_inp.focus()
+            val_inp.value = "true"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(
+                pilot,
+                lambda: tuple(svc.document.entries[0].encoded_bytes)[3] == 0x01,
+                "stage bool true at +3",
+            )
+            assert tuple(svc.document.entries[0].encoded_bytes) == (0x10, 0xA5, 0x12, 0x01, 0x14, 0x15, 0x16, 0x17)
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:980: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:944: in body
+    off_inp = need(pane, "#patch_raw_offset_input", Input)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = RawTargetPane(id='patch_raw_target_pane')
+selector = '#patch_raw_offset_input'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_raw_offset_input: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.002 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.020s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_004_pilot_bool_overw0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.408 has_mac=False precomputed=True
+_________ test_pux3_008_pure_offset_syntax_overflow_noop_and_256b_cap __________
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+    def test_pux3_008_pure_offset_syntax_overflow_noop_and_256b_cap() -> None:
+        """R-PUX3-008/1: Pure parse_raw_offset and pack_typeover reject out-of-range/negative/
+        non-ASCII/overlong offsets, empty/bad syntax, overflow, no-op identical bytes, and >256 B spans."""
+>       parse_raw_offset = _require_prp("parse_raw_offset")
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:1279: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'parse_raw_offset'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol 'parse_raw_offset'
+E       assert False
+E        +  where False = hasattr(prp, 'parse_raw_offset')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+____ test_pux3_006_pure_utf8_multibyte_fit_and_byte_length_overflow_refusal ____
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+    def test_pux3_006_pure_utf8_multibyte_fit_and_byte_length_overflow_refusal() -> None:
+        """R-PUX3-006/1: Pure pack_typeover in utf mode encodes multibyte UTF-8 with zero padding,
+        preserves untouched bytes at offset 0 and non-zero offsets, and refuses UTF-8 byte-length
+        overflow even when len(chars) <= remaining."""
+>       pack_typeover = _require_prp("pack_typeover")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:1064: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'pack_typeover'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol 'pack_typeover'
+E       assert False
+E        +  where False = hasattr(prp, 'pack_typeover')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+__________ test_pux3_002_open_prefill_focus_and_all_three_exit_paths ___________
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_002_open_prefill_focus_and_all_three_exit_paths(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-002/1: Opening via button and Alt+R prefills symbol, canonical 0x address, span,
+        byte order, and live image/staged bytes, focuses #patch_raw_value_input, and exits cleanly
+        to #patch_sheet_body via Escape, Back pill click, and Alt+R."""
+    
+        async def body(app, pilot, panel, sheet):
+            pane = need(panel, "#patch_raw_target_pane")
+            sw = need(panel, "#patch_sheet_switcher")
+    
+            # 1. Open A_CAL_STR via #patch_whole_bytes_button -> prefills ASCII, 0x1000, 8 B, image bytes
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel, via_button=True)
+    
+            ctx_bar = need(panel, "#patch_raw_context_bar")
+            assert is_displayed(ctx_bar), "#patch_raw_context_bar must be visible in Symbol Type-Over mode"
+            ctx_txt = " ".join(_plain(w).strip() for w in ctx_bar.query(Static) if is_displayed(w))
+            assert "A_CAL_STR" in ctx_txt, f"context bar missing symbol name: {ctx_txt!r}"
+            assert f"0x{ADDR_STR:X}".lower() in ctx_txt.lower(), f"context bar missing address: {ctx_txt!r}"
+            assert "8" in ctx_txt, f"context bar missing span length: {ctx_txt!r}"
+            assert need(pane, "#patch_raw_addr_input", Input).value.lower() == f"0x{ADDR_STR:x}"
+            assert need(pane, "#patch_raw_value_input", Input).value == ""
+            assert need(pane, "#patch_raw_offset_input", Input).value == "0"
+            assert getattr(pane, "_typeover_kind", None) == "ascii"
+            assert getattr(app.focused, "id", None) == "patch_raw_value_input", app.focused
+            preview_txt = _plain(need(pane, "#patch_raw_mem_preview"))
+            assert "41 42 43 44 45 46 47 48" in preview_txt, preview_txt
+    
+            # Exit path 1: Escape -> returns focus to #patch_sheet_body
+            await pilot.press("escape")
+            await _wait_for(pilot, lambda: sw.current == "patch_sheet", "Escape closes Whole Bytes")
+            await settle(pilot, 4)
+            assert getattr(app.focused, "id", None) == "patch_sheet_body", app.focused
+    
+            # 2. Pre-stage A_CAL_U16_BE with custom bytes (0x02, 0x58 = 600) so prefill shows staged overlay
+            app._change_service.document.entries.append(
+                ChangeEntry("bytes", ADDR_U16_BE, (0x02, 0x58), symbol="A_CAL_U16_BE")
+            )
+            app._refresh_patch_history_view()
+            await settle(pilot, 3)
+    
+            await _select_sheet_row(pilot, sheet, "A_CAL_U16_BE")
+            await _open_whole_bytes(pilot, panel, via_button=False)  # Alt+R
+            assert getattr(pane, "_typeover_kind", None) == "int"
+            assert getattr(pane, "_byte_order", None) == "big"
+            assert need(pane, "#patch_raw_addr_input", Input).value.lower() == f"0x{ADDR_U16_BE:x}"
+            assert getattr(app.focused, "id", None) == "patch_raw_value_input", app.focused
+            be_preview = _plain(need(pane, "#patch_raw_mem_preview"))
+            assert "01 F4" in be_preview and "02 58" in be_preview, (
+                f"prefill Byte Map must reflect IMG (01 F4) and staged NOW (02 58): {be_preview!r}"
+            )
+    
+            # Exit path 2: Back to Sheet pill click -> returns focus to #patch_sheet_body
+            await _click_pill(pilot, ctx_bar, "Back to Sheet", "Back")
+            await _wait_for(pilot, lambda: sw.current == "patch_sheet", "Back pill closes Whole Bytes")
+            await settle(pilot, 4)
+            assert getattr(app.focused, "id", None) == "patch_sheet_body", app.focused
+    
+            # 3. Open via Alt+R again and exit via Alt+R (Exit path 3)
+            await _select_sheet_row(pilot, sheet, "A_CAL_S16_LE")
+            await _open_whole_bytes(pilot, panel, via_button=False)
+            assert getattr(app.focused, "id", None) == "patch_raw_value_input", app.focused
+            await pilot.press("alt+r")
+            await _wait_for(pilot, lambda: sw.current == "patch_sheet", "Alt+R closes Whole Bytes")
+            await settle(pilot, 4)
+            assert getattr(app.focused, "id", None) == "patch_sheet_body", app.focused
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:677: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:622: in body
+    await _open_whole_bytes(pilot, panel, via_button=True)
+tests/test_patch_ux_inc3.py:373: in _open_whole_bytes
+    need(panel, "#patch_whole_bytes_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PatchEditorPanel(id='patch_editor_panel')
+selector = '#patch_whole_bytes_button'
+kind = <class 'textual.widgets._button.Button'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_whole_bytes_button: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.002 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.040
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.021s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.007
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_002_open_prefill_foc0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.407 has_mac=False precomputed=True
+___ test_pux3_007_pilot_mode_pills_alt_t_alt_e_byte_map_and_five_base_80x24 ____
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_007_pilot_mode_pills0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_007_pilot_mode_pills_alt_t_alt_e_byte_map_and_five_base_80x24(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-007/2: At 80x24, clickable mode pills fit without clipping, switch all 5 modes
+        and LE/BE, Alt+T cycles all 5 TYPEOVER_KINDS, Alt+E flips byte order updating the 4-row
+        Byte Map and 2-row 5-representation readout live."""
+>       typeover_kinds = tuple(_require_prp("TYPEOVER_KINDS"))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:1193: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'TYPEOVER_KINDS'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol 'TYPEOVER_KINDS'
+E       assert False
+E        +  where False = hasattr(prp, 'TYPEOVER_KINDS')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+________ test_pux3_006_pilot_utf8_multibyte_stage_and_overflow_refusal _________
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_006_pilot_utf8_multibyte_stage_and_overflow_refusal(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-006/2: Pilot UTF-8 pill refuses 'ééé' (6 B > 5 B remaining at +3) and stages 'é'
+        at +3 preserving prefix 'ABC' and tail 'FGH'."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            pane = need(panel, "#patch_raw_target_pane")
+            mode_bar = need(pane, "#patch_raw_mode_bar")
+            val_inp = need(pane, "#patch_raw_value_input", Input)
+            off_inp = need(pane, "#patch_raw_offset_input", Input)
+    
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel)
+            await _click_pill(pilot, mode_bar, "UTF-8", "UTF")
+            assert getattr(pane, "_typeover_kind", None) == "utf"
+    
+            # Overflow: 3 chars, 6 UTF-8 bytes at offset +3 (remaining 5 B) -> refused!
+            off_inp.value = "3"
+            val_inp.focus()
+            val_inp.value = "ééé"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await settle(pilot, 3)
+            assert len(svc.document.entries) == 0
+    
+            # Valid 2-byte UTF-8 'é' at offset +3 -> C3 A9 preserving ABC and FGH
+            val_inp.value = "é"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "stage UTF-8 'é' at +3")
+            assert tuple(svc.document.entries[0].encoded_bytes) == tuple(b"ABC\xc3\xa9FGH")
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:1123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:1100: in body
+    off_inp = need(pane, "#patch_raw_offset_input", Input)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = RawTargetPane(id='patch_raw_target_pane')
+selector = '#patch_raw_offset_input'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_raw_offset_input: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.003 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.022s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.007
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_006_pilot_utf8_multi0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.285 has_mac=False precomputed=True
+__ test_pux3_009_image_reload_while_open_merges_live_new_tail_and_long_symbol __
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_009_image_reload_while_open_merges_live_new_tail_and_long_symbol(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-009/2: Replacing the loaded S19 image while Whole Bytes stays open refreshes live
+        base bytes and merges against the NEW image tail (no stale snapshot), and staging a >96-char
+        canonical A2L symbol preserves its full canonical name."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            pane = need(panel, "#patch_raw_target_pane")
+            val_inp = need(pane, "#patch_raw_value_input", Input)
+            off_inp = need(pane, "#patch_raw_offset_input", Input)
+            preview = need(pane, "#patch_raw_mem_preview")
+    
+            # 1. Open Whole Bytes on A_CAL_STR with Image A (b"ABCDEFGH")
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel)
+            assert "41 42 43 44 45 46 47 48" in _plain(preview)
+    
+            # Replace S19 image with Image B (b"12345678") while Whole Bytes stays OPEN!
+            app.load_from_path(pux3_fixture["s19_b"])
+            await _wait_for(
+                pilot,
+                lambda: app.current_file is not None
+                and app.current_file.path.name == pux3_fixture["s19_b"].name
+                and not app._busy.runs,
+                "S19 image_b reload while Whole Bytes open",
+            )
+            await settle(pilot, 4)
+            assert "31 32 33 34 35 36 37 38" in _plain(preview), (
+                f"Byte Map kept stale pre-reload Image A bytes: {_plain(preview)!r}"
+            )
+    
+            # Stage "HI" at +0 -> MUST merge against Image B tail ("345678"), NOT stale "CDEFGH"!
+            off_inp.value = "0"
+            val_inp.focus()
+            val_inp.value = "HI"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "stage after image reload")
+            assert tuple(svc.document.entries[0].encoded_bytes) == tuple(b"HI345678"), (
+                f"stale pre-reload tail merged: {bytes(svc.document.entries[0].encoded_bytes)!r}"
+            )
+            assert svc.document.entries[0].symbol == "A_CAL_STR"
+    
+            # 2. >96-char canonical symbol name preserved verbatim in staged entry (F-6)
+            await pilot.press("escape")
+            await settle(pilot, 3)
+            await _select_sheet_row(pilot, sheet, LONG_SYMBOL_NAME)
+            await _open_whole_bytes(pilot, panel)
+    
+            ctx_bar = need(pane, "#patch_raw_context_bar")
+            ctx_txt = " ".join(_plain(w).strip() for w in ctx_bar.query(Static) if is_displayed(w))
+            assert "…" in ctx_txt, f"long >96-char symbol display should clip with ellipsis: {ctx_txt!r}"
+    
+            val_inp.focus()
+            val_inp.value = "ZZ"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 2, "stage >96-char symbol")
+            long_entry = svc.document.entries[-1]
+            assert long_entry.symbol == LONG_SYMBOL_NAME, (
+                f"canonical >96-char symbol was truncated: len={len(long_entry.symbol or '')}"
+            )
+            assert tuple(long_entry.encoded_bytes) == tuple(b"ZZWLONG!")
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:1572: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:1517: in body
+    off_inp = need(pane, "#patch_raw_offset_input", Input)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = RawTargetPane(id='patch_raw_target_pane')
+selector = '#patch_raw_offset_input'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_raw_offset_input: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.002 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.040
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.021s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.007
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_009_image_reload_whi0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.421 has_mac=False precomputed=True
+_ test_pux3_011_detached_s19_only_auto_open_fit_tab_cycles_and_hidden_symbol_widgets _
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_detached_s19_onl0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_011_detached_s19_only_auto_open_fit_tab_cycles_and_hidden_symbol_widgets(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-011/1: Detached S19-only auto-open at 80x24 preserves RAW TARGET PACKER title
+        (no '●'), hides symbol-only controls (#patch_raw_context_bar, #patch_raw_offset_input,
+        #patch_raw_five_base), keeps max_scroll_y == 0, stages via single-Tab Address->Bytes->Enter,
+        cycles all 6 RAW_KINDS via Alt+T, and flips LE/BE via Alt+E."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            win = need(panel, "#patch_sheet_win")
+            pane = need(panel, "#patch_raw_target_pane")
+            wb_btn = need(panel, "#patch_whole_bytes_button", Button)
+    
+            assert need(panel, "#patch_sheet_switcher").current == "patch_raw_target_pane"
+            assert win.border_title == "RAW TARGET PACKER", win.border_title
+            assert "●" not in (win.border_subtitle or ""), win.border_subtitle
+            assert _label_text(wb_btn).strip() in ("Sheet", "Back to Sheet")
+            _assert_raw_pane_fit(panel, "detached S19-only 80x24")
+    
+            # Symbol-only widgets hidden; detached address row visible & enabled
+            assert not is_displayed(need(pane, "#patch_raw_context_bar"))
+            assert not is_displayed(need(pane, "#patch_raw_offset_input"))
+            assert not is_displayed(need(pane, "#patch_raw_five_base"))
+            assert is_displayed(need(pane, "#patch_raw_addr_row"))
+            assert need(pane, "#patch_raw_addr_input", Input).disabled is False
+    
+            # Alt+T cycles all 6 RAW_KINDS and wraps cleanly
+            cycle = [pane._kind]
+            for _ in range(6):
+                await pilot.press("alt+t")
+                await settle(pilot, 2)
+                cycle.append(pane._kind)
+            assert cycle == ["raw", "u8", "u16", "u32", "f32", "utf8", "raw"], cycle
+    
+            # Single-Tab Address -> Bytes -> Enter stages cleanly
+            addr_inp = need(pane, "#patch_raw_addr_input", Input)
+            addr_inp.focus()
+            await settle(pilot, 2)
+            await pilot.press(*list("0x1000"), "tab")
+            await settle(pilot, 2)
+            assert getattr(app.focused, "id", None) == "patch_raw_value_input", (
+                f"single Tab from Address must focus #patch_raw_value_input, got {app.focused}"
+            )
+            await pilot.press(*list("DE AD BE EF"), "enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "detached raw stage")
+            assert svc.document.entries[0].address == 0x1000
+            assert tuple(svc.document.entries[0].encoded_bytes) == (0xDE, 0xAD, 0xBE, 0xEF)
+    
+            # Alt+E flips LE <-> BE on u16 payload
+            await pilot.press("alt+t", "alt+t")  # raw -> u8 -> u16
+            need(pane, "#patch_raw_value_input", Input).value = "500"
+            await settle(pilot, 3)
+            v_le = _plain(need(pane, "#patch_raw_verdict"))
+            await pilot.press("alt+e")
+            await settle(pilot, 3)
+            v_be = _plain(need(pane, "#patch_raw_verdict"))
+            assert "F4 01" in v_le and "01 F4" in v_be, (v_le, v_be)
+    
+>       _drive(tmp_path, body, size=NARROW_SIZE, a2l=None, image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:1764: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:1717: in body
+    wb_btn = need(panel, "#patch_whole_bytes_button", Button)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PatchEditorPanel(id='patch_editor_panel', classes='-compact-height -narrow-filter')
+selector = '#patch_whole_bytes_button'
+kind = <class 'textual.widgets._button.Button'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_whole_bytes_button: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_detached_s19_onl0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_detached_s19_onl0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_detached_s19_onl0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_detached_s19_onl0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_detached_s19_onl0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.031s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_detached_s19_onl0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.248 has_mac=False precomputed=True
+__ test_pux3_008_pilot_invalid_noop_and_oversize_symbol_refused_without_undo ___
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_fixture.a2l')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7994f5b57f50>
+
+    def test_pux3_008_pilot_invalid_noop_and_oversize_symbol_refused_without_undo(
+        tmp_path: Path, pux3_fixture: dict, monkeypatch
+    ) -> None:
+        """R-PUX3-008/2: Pilot refuses >256-byte symbol opening, bad offset, empty payload,
+        overflow, bad syntax, and no-op identical writes with single-line error verdict without
+        mutating entries or Undo history."""
+        statuses = record_statuses(monkeypatch)
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            sw = need(panel, "#patch_sheet_switcher")
+    
+            # 1. >256-byte symbol A_CAL_OVERSIZE (300 B) refused on open
+            await _select_sheet_row(pilot, sheet, "A_CAL_OVERSIZE")
+            mark = len(statuses)
+            await pilot.press("alt+r")
+            await settle(pilot, 4)
+            assert sw.current == "patch_sheet", ">256 B symbol must be refused without switching pane"
+            assert statuses[mark:], ">256 B refusal must report status"
+            assert len(svc.document.entries) == 0 and svc.history_depths()["back"] == 0
+    
+            # 2. Open A_CAL_STR and try all 5 invalid/no-op classes -> 0 entries, 0 Undo push
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel)
+            pane = need(panel, "#patch_raw_target_pane")
+            mode_bar = need(pane, "#patch_raw_mode_bar")
+            val_inp = need(pane, "#patch_raw_value_input", Input)
+            off_inp = need(pane, "#patch_raw_offset_input", Input)
+            verdict = need(pane, "#patch_raw_verdict")
+    
+            undo_before = svc.history_depths()["back"]
+            for tag, pill_labels, off, val in (
+                ("bad_offset", ("ASCII", "ASC"), "99", "HI"),
+                ("empty_payload", ("ASCII", "ASC"), "0", ""),
+                ("overflow", ("ASCII", "ASC"), "5", "TOOLONG"),
+                ("noop_identical", ("ASCII", "ASC"), "0", "AB"),
+                ("bad_syntax_hex", ("Hex",), "0", "ZZ"),
+            ):
+                await _click_pill(pilot, mode_bar, *pill_labels)
+                off_inp.value = off
+                val_inp.focus()
+                val_inp.value = val
+                await settle(pilot, 3)
+                await pilot.press("enter")
+                await settle(pilot, 3)
+                assert verdict.region.height == 1, f"{tag}: verdict not single-line: {verdict.region}"
+                assert len(svc.document.entries) == 0, f"{tag}: invalid input staged an entry"
+                assert svc.history_depths()["back"] == undo_before, f"{tag}: invalid input pushed Undo"
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:1360: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+app = S19TuiApp(title='Hex Edit Tool', classes={'-dark-mode'}, pseudo_classes={'dark', 'focus'})
+pilot = <Pilot app=S19TuiApp(title='Hex Edit Tool', classes={'-dark-mode'}, pseudo_classes={'dark', 'focus'})>
+panel = PatchEditorPanel(id='patch_editor_panel', classes='-bench')
+sheet = ArrayBenchSheet(id='patch_sheet')
+
+    async def body(app, pilot, panel, sheet):
+        svc = app._change_service
+        sw = need(panel, "#patch_sheet_switcher")
+    
+        # 1. >256-byte symbol A_CAL_OVERSIZE (300 B) refused on open
+        await _select_sheet_row(pilot, sheet, "A_CAL_OVERSIZE")
+        mark = len(statuses)
+        await pilot.press("alt+r")
+        await settle(pilot, 4)
+>       assert sw.current == "patch_sheet", ">256 B symbol must be refused without switching pane"
+E       AssertionError: >256 B symbol must be refused without switching pane
+E       assert 'patch_raw_target_pane' == 'patch_sheet'
+E         
+E         - patch_sheet
+E         + patch_raw_target_pane
+
+tests/test_patch_ux_inc3.py:1328: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.003 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.022s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.007
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw2/test_pux3_008_pilot_invalid_no0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.410 has_mac=False precomputed=True
+________ test_pux3_010_pure_no_image_partial_slice_and_overlap_refusal _________
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+    def test_pux3_010_pure_no_image_partial_slice_and_overlap_refusal() -> None:
+        """R-PUX3-010/1: Pure pack_typeover without image displays '--', fabricates zero 0x00,
+        emits address-form partial slices (symbol_for_stage=None), allows disjoint and exact-span
+        updates, and refuses partially overlapping sub-slices fail-closed."""
+>       pack_typeover = _require_prp("pack_typeover")
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:1584: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = 'pack_typeover'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol 'pack_typeover'
+E       assert False
+E        +  where False = hasattr(prp, 'pack_typeover')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+_ test_pux3_010_pilot_no_image_disjoint_slices_overlap_refusal_and_json_reload _
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_010_pilot_no_image_d0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_010_pilot_no_image_disjoint_slices_overlap_refusal_and_json_reload(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-010/2: Pilot with A2L and no S19 image displays '--' without fabricating 0x00,
+        stages disjoint +0 and +4 address-form slices (symbol=None), refuses partially overlapping
+        +3 slice fail-closed, and passes JSON save + reload with A2L context with 0 CHG-SYMBOL-VALUE errors."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            pane = need(panel, "#patch_raw_target_pane")
+            val_inp = need(pane, "#patch_raw_value_input", Input)
+            off_inp = need(pane, "#patch_raw_offset_input", Input)
+            preview = need(pane, "#patch_raw_mem_preview")
+    
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel)
+            assert "--" in _plain(preview), f"missing image bytes must display '--': {_plain(preview)!r}"
+    
+            # 1. Stage +0 "HI" -> 2-byte address-form entry at ADDR_STR, symbol=None (zero 0x00!)
+            off_inp.value = "0"
+            val_inp.focus()
+            val_inp.value = "HI"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "stage no-image +0 slice")
+            e0 = svc.document.entries[0]
+            assert e0.address == ADDR_STR and tuple(e0.encoded_bytes) == (0x48, 0x49)
+            assert e0.symbol is None, f"partial no-image slice must stage as address-form (symbol=None), got {e0.symbol!r}"
+    
+            # 2. Stage disjoint +4 "XY" -> succeeds as second address-form entry at ADDR_STR + 4
+            off_inp.value = "4"
+            val_inp.focus()
+            val_inp.value = "XY"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 2, "stage no-image disjoint +4 slice")
+            e1 = svc.document.entries[1]
+            assert e1.address == ADDR_STR + 4 and tuple(e1.encoded_bytes) == (0x58, 0x59)
+            assert e1.symbol is None
+    
+            # 3. Partially overlapping +3 "QQ" (ADDR_STR+3..ADDR_STR+5 overlaps ADDR_STR+4..ADDR_STR+6) -> REFUSED!
+            before = _entries_snapshot(svc)
+            undo_before = svc.history_depths()["back"]
+            off_inp.value = "3"
+            val_inp.focus()
+            val_inp.value = "QQ"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await settle(pilot, 4)
+            assert _entries_snapshot(svc) == before, "partial overlap in no-image mode must refuse fail-closed"
+            assert svc.history_depths()["back"] == undo_before
+    
+            # 4. Save JSON and reload with A2L context -> 0 errors (specifically 0 CHG-SYMBOL-VALUE!)
+            saved_json = tmp_path / "no_image_slices.json"
+            saved_json.write_bytes(serialize_change_document(svc.document))
+            a2l_data = app.current_a2l_data
+            reloaded_text = parse_change_document(saved_json.read_text(encoding="utf-8"), a2l_context=a2l_data)
+            reloaded_file = read_change_document(str(saved_json), tmp_path, a2l_context=a2l_data)
+            for label, doc in (("parse_change_document", reloaded_text), ("read_change_document", reloaded_file)):
+                codes = [iss.code for iss in doc.issues]
+                assert not doc.has_errors, f"{label} with A2L failed: {doc.issues}"
+                assert "CHG-SYMBOL-VALUE" not in codes, (label, codes)
+                assert [(e.address, tuple(e.encoded_bytes), e.symbol) for e in doc.entries] == [
+                    (ADDR_STR, (0x48, 0x49), None),
+                    (ADDR_STR + 4, (0x58, 0x59), None),
+                ], label
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=None)
+
+tests/test_patch_ux_inc3.py:1697: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:1641: in body
+    off_inp = need(pane, "#patch_raw_offset_input", Input)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = RawTargetPane(id='patch_raw_target_pane')
+selector = '#patch_raw_offset_input'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_raw_offset_input: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_010_pilot_no_image_d0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_010_pilot_no_image_d0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_010_pilot_no_image_d0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_010_pilot_no_image_d0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_010_pilot_no_image_d0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_010_pilot_no_image_d0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.003 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_010_pilot_no_image_d0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.038
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_010_pilot_no_image_d0/.s19tool/workarea/temp/pux3_fixture.a2l
+_____ test_pux3_009_single_dispatch_sequential_compose_undo_and_json_sync ______
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_fixture.a2l')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x787746cd8b50>
+
+    def test_pux3_009_single_dispatch_sequential_compose_undo_and_json_sync(
+        tmp_path: Path, pux3_fixture: dict, monkeypatch
+    ) -> None:
+        """R-PUX3-009/1: Staging via Enter in value input, Enter in offset input, and Stage pill
+        each dispatch exactly once (killing F-1 double-dispatch), compose sequential overwrites
+        preserving canonical A2L symbol linkage, push 1 Undo snapshot each, sync StagingSheet,
+        ledger, live JSON view, reset JSON verdict to unvalidated, and restore cleanly on Undo."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            # Spy on all mutating ChangeService methods to prove single-dispatch (F-1)
+            mut_calls: list[str] = []
+            for meth_name in ("stage_record", "add_entry", "edit_entry"):
+                orig = getattr(svc, meth_name)
+    
+                def _wrap(fn, name):
+                    def _inner(*a, **kw):
+                        mut_calls.append(name)
+                        return fn(*a, **kw)
+    
+                    return _inner
+    
+                monkeypatch.setattr(svc, meth_name, _wrap(orig, meth_name))
+    
+            # Validate empty JSON doc first so #patch_json_verdict starts green valid
+            await _show_tab(panel, pilot, "patch_tab_json", "patch_win_json")
+            need(panel, "#patch_json_validate_refresh_button", Button).press()
+            await _wait_for(
+                pilot,
+                lambda: "✓" in _plain(need(panel, "#patch_json_verdict")),
+                "initial empty JSON doc validates green",
+            )
+    
+            # Open Whole Bytes on A_CAL_STR (b"ABCDEFGH")
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel)
+            pane = need(panel, "#patch_raw_target_pane")
+            mode_bar = need(pane, "#patch_raw_mode_bar")
+            val_inp = need(pane, "#patch_raw_value_input", Input)
+            off_inp = need(pane, "#patch_raw_offset_input", Input)
+            assert type(off_inp).__name__ == "OsClipboardInput", type(off_inp).__name__
+    
+            # Overwrite #1: +0 "HI" via Enter in #patch_raw_value_input -> b"HICDEFGH"
+            mut_calls.clear()
+            undo_0 = svc.history_depths()["back"]
+            off_inp.value = "0"
+            val_inp.focus()
+            val_inp.value = "HI"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(pilot, lambda: len(svc.document.entries) == 1, "stage overwrite #1")
+            await settle(pilot, 4)
+    
+            assert len(mut_calls) == 1, f"F-1 single-dispatch violated on Enter in value: {mut_calls}"
+            assert svc.history_depths()["back"] == undo_0 + 1
+            assert svc.document.entries[0].symbol == "A_CAL_STR"
+            assert tuple(svc.document.entries[0].encoded_bytes) == tuple(b"HICDEFGH")
+            assert val_inp.value == "", "successful stage must clear payload input"
+    
+            # Live JSON view updated + JSON validation verdict reset to unvalidated!
+            live_view = json.loads(need(panel, "#patch_json_view", TextArea).text)
+            expected_doc = json.loads(serialize_change_document(svc.document).decode("utf-8"))
+            assert live_view == expected_doc
+            v_txt = _plain(need(panel, "#patch_json_verdict"))
+            assert "unvalidated" in v_txt.lower() and "✓" not in v_txt, v_txt
+    
+            # Byte Map base refreshed synchronously to HICDEFGH without leaving Whole Bytes
+            assert "48 49 43 44 45 46 47 48" in _plain(need(pane, "#patch_raw_mem_preview"))
+    
+            # Overwrite #2: +4 "XY" via Enter in #patch_raw_offset_input (F-10) -> b"HICDXYGH"
+            mut_calls.clear()
+            undo_1 = svc.history_depths()["back"]
+            val_inp.value = "XY"
+            off_inp.focus()
+            off_inp.value = "4"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await _wait_for(
+                pilot,
+                lambda: tuple(svc.document.entries[0].encoded_bytes) == tuple(b"HICDXYGH"),
+                "stage overwrite #2 via Enter in offset input",
+            )
+            await settle(pilot, 4)
+            assert len(mut_calls) == 1, f"F-1 single-dispatch violated on Enter in offset: {mut_calls}"
+            assert len(svc.document.entries) == 1 and svc.document.entries[0].symbol == "A_CAL_STR"
+            assert svc.history_depths()["back"] == undo_1 + 1
+    
+            # Overwrite #3: +2 "ZZ" via clicking Stage Overwrite pill -> b"HIZZXYGH"
+            mut_calls.clear()
+            undo_2 = svc.history_depths()["back"]
+            off_inp.value = "2"
+            val_inp.value = "ZZ"
+            await settle(pilot, 3)
+            await _click_pill(pilot, mode_bar, "Stage Overwrite", "Stage")
+            await _wait_for(
+                pilot,
+                lambda: tuple(svc.document.entries[0].encoded_bytes) == tuple(b"HIZZXYGH"),
+                "stage overwrite #3 via Stage pill",
+            )
+            await settle(pilot, 4)
+            assert len(mut_calls) == 1, f"F-1 single-dispatch violated on Stage pill: {mut_calls}"
+            assert svc.history_depths()["back"] == undo_2 + 1
+    
+            # Verify Patch script ledger reflects the staged entry
+            await _show_tab(panel, pilot, "patch_tab_script", "patch_win_script")
+            ledger = need(panel, "#patch_doc_entries_table", DataTable)
+            assert ledger.row_count == 1
+    
+            # Undo #1 while Whole Bytes stays OPEN -> live Byte Map syncs back to HICDXYGH
+            need(panel, "#patch_undo_button", Button).press()
+            await _wait_for(
+                pilot,
+                lambda: tuple(svc.document.entries[0].encoded_bytes) == tuple(b"HICDXYGH"),
+                "Undo while Whole Bytes open restores HICDXYGH",
+            )
+            await settle(pilot, 4)
+            assert "48 49 43 44 58 59 47 48" in _plain(need(pane, "#patch_raw_mem_preview"))
+    
+            # Exit to StagingSheet -> Ctrl+Z restores HICDEFGH -> Ctrl+Z restores empty doc
+            await pilot.press("escape")
+            await settle(pilot, 4)
+            assert getattr(app.focused, "id", None) == "patch_sheet_body"
+            await pilot.press("ctrl+z")
+            await _wait_for(
+                pilot,
+                lambda: tuple(svc.document.entries[0].encoded_bytes) == tuple(b"HICDEFGH"),
+                "Ctrl+Z restores HICDEFGH",
+            )
+            await pilot.press("ctrl+z")
+            await _wait_for(
+                pilot,
+                lambda: len(svc.document.entries) == 0,
+                "second Ctrl+Z restores empty document",
+            )
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:1503: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:1407: in body
+    off_inp = need(pane, "#patch_raw_offset_input", Input)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = RawTargetPane(id='patch_raw_target_pane')
+selector = '#patch_raw_offset_input'
+kind = <class 'textual.widgets._input.Input'>
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_raw_offset_input: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.002 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.038
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.024s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw0/test_pux3_009_single_dispatch_0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.425 has_mac=False precomputed=True
+____ test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos ____
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+    def test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos() -> None:
+        """R-PUX3-012/1: Pure _sanitize_raw_token, format_five_bases, pack_typeover, and
+        pack_raw_target strip ANSI/C1/OSC/DCS/PM/APC/SOS/bidi/line-sep/zero-width/tag controls in
+        linear time, scrub hostile firmware bytes, refuse controls/bidi in text modes, and refuse
+        5000-digit int/hex/offset DoS inputs."""
+>       sanitize = _require_prp("_sanitize_raw_token")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_patch_ux_inc3.py:1834: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = '_sanitize_raw_token'
+
+    def _require_prp(name: str):
+>       assert hasattr(prp, name), f"s19_app.tui.patch_raw_packer missing inc-3 symbol {name!r}"
+E       AssertionError: s19_app.tui.patch_raw_packer missing inc-3 symbol '_sanitize_raw_token'
+E       assert False
+E        +  where False = hasattr(prp, '_sanitize_raw_token')
+
+tests/test_patch_ux_inc3.py:244: AssertionError
+_ test_pux3_011_ledger_enter_clears_active_symbol_context_and_reloads_detached _
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_011_ledger_enter_clears_active_symbol_context_and_reloads_detached(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-011/2: Pressing Enter on a Patch script ledger row while Symbol Type-Over was
+        active clears _symbol_ctx, hides symbol-only widgets, restores RAW TARGET PACKER, and
+        reloads the ledger entry cleanly into detached raw mode."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            win = need(panel, "#patch_sheet_win")
+            pane = need(panel, "#patch_raw_target_pane")
+    
+            # Seed a staged entry first
+            svc.add_entry("0x1000", "", "CA FE BA BE")
+            app._refresh_patch_history_view()
+            await settle(pilot, 3)
+    
+            # Open Symbol Type-Over on A_CAL_STR so _symbol_ctx is active
+            await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+            await _open_whole_bytes(pilot, panel)
+            assert win.border_title == "WHOLE-BYTES TYPE-OVER"
+            assert getattr(pane, "_symbol_ctx", None) is not None
+            assert is_displayed(need(pane, "#patch_raw_five_base"))
+            assert not is_displayed(need(pane, "#patch_raw_addr_row"))
+    
+            # Switch to Script tab and press Enter on ledger row 0 -> MUST exit Symbol Type-Over into detached mode!
+            await _show_tab(panel, pilot, "patch_tab_script", "patch_win_script")
+            table = need(panel, "#patch_doc_entries_table", DataTable)
+            table.focus()
+            await settle(pilot, 2)
+            await pilot.press("enter")
+            await settle(pilot, 5)
+    
+            assert getattr(pane, "_symbol_ctx", "STILL_SET") is None, "ledger Enter must clear _symbol_ctx"
+            assert win.border_title == "RAW TARGET PACKER", win.border_title
+            assert is_displayed(need(pane, "#patch_raw_addr_row"))
+            assert not is_displayed(need(pane, "#patch_raw_context_bar"))
+            assert not is_displayed(need(pane, "#patch_raw_offset_input"))
+            assert not is_displayed(need(pane, "#patch_raw_five_base"))
+            assert need(pane, "#patch_raw_addr_input", Input).value.lower() == "0x1000"
+            assert need(pane, "#patch_raw_value_input", Input).value == "CA FE BA BE"
+            assert getattr(app.focused, "id", None) == "patch_raw_value_input", app.focused
+    
+            # Editing reloaded detached bytes and pressing Enter replaces entry in place
+            need(pane, "#patch_raw_value_input", Input).value = "DE AD BE EF"
+            await settle(pilot, 2)
+            await pilot.press("enter")
+            await _wait_for(
+                pilot,
+                lambda: tuple(svc.document.entries[0].encoded_bytes) == (0xDE, 0xAD, 0xBE, 0xEF),
+                "detached edit after ledger reload updates entry",
+            )
+            assert len(svc.document.entries) == 1
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:1821: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+app = S19TuiApp(title='Hex Edit Tool', classes={'-dark-mode'}, pseudo_classes={'focus', 'dark'})
+pilot = <Pilot app=S19TuiApp(title='Hex Edit Tool', classes={'-dark-mode'}, pseudo_classes={'focus', 'dark'})>
+panel = PatchEditorPanel(id='patch_editor_panel')
+sheet = ArrayBenchSheet(id='patch_sheet')
+
+    async def body(app, pilot, panel, sheet):
+        svc = app._change_service
+        win = need(panel, "#patch_sheet_win")
+        pane = need(panel, "#patch_raw_target_pane")
+    
+        # Seed a staged entry first
+        svc.add_entry("0x1000", "", "CA FE BA BE")
+        app._refresh_patch_history_view()
+        await settle(pilot, 3)
+    
+        # Open Symbol Type-Over on A_CAL_STR so _symbol_ctx is active
+        await _select_sheet_row(pilot, sheet, "A_CAL_STR")
+        await _open_whole_bytes(pilot, panel)
+>       assert win.border_title == "WHOLE-BYTES TYPE-OVER"
+E       AssertionError: assert 'RAW TARGET PACKER' == 'WHOLE-BYTES TYPE-OVER'
+E         
+E         - WHOLE-BYTES TYPE-OVER
+E         + RAW TARGET PACKER
+
+tests/test_patch_ux_inc3.py:1787: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.003 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.022s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.007
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw1/test_pux3_011_ledger_enter_cle0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.418 has_mac=False precomputed=True
+_ test_pux3_012_pilot_hostile_symbol_firmware_bytes_and_inputs_render_literally _
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0')
+pux3_fixture = {'s19_a': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19'), 's19_b': Po..._image_b.s19'), 'a2l': PosixPath('/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_fixture.a2l')}
+
+    def test_pux3_012_pilot_hostile_symbol_firmware_bytes_and_inputs_render_literally(
+        tmp_path: Path, pux3_fixture: dict
+    ) -> None:
+        """R-PUX3-012/2: Pilot renders hostile firmware bytes, hostile symbol names (ANSI/C1/DCS/
+        bidi/line-sep/tag/Rich markup), and hostile typed offset/value payloads literally on
+        single-line context/verdict/readout bars with constant border title and zero crashes."""
+    
+        async def body(app, pilot, panel, sheet):
+            svc = app._change_service
+            win = need(panel, "#patch_sheet_win")
+            pane = need(panel, "#patch_raw_target_pane")
+            mode_bar = need(pane, "#patch_raw_mode_bar")
+            ctx_bar = need(pane, "#patch_raw_context_bar")
+            val_inp = need(pane, "#patch_raw_value_input", Input)
+            off_inp = need(pane, "#patch_raw_offset_input", Input)
+            verdict = need(pane, "#patch_raw_verdict")
+            preview = need(pane, "#patch_raw_mem_preview")
+            five = need(pane, "#patch_raw_five_base")
+    
+            # 1. Hostile firmware image bytes from real S19 (A_CAL_HOSTILE_BYTES)
+            await _select_sheet_row(pilot, sheet, "A_CAL_HOSTILE_BYTES")
+            await _open_whole_bytes(pilot, panel)
+            _assert_sanitized_clean(_plain(preview), label="hostile fw Byte Map")
+            _assert_sanitized_clean(_plain(five), label="hostile fw 5-base readout")
+            assert "pwn" not in _plain(five).lower() and "[2J" not in _plain(five)
+    
+            # 2. Hostile symbol name loaded into context bar -> single line, literal markup, constant title
+            assert hasattr(pane, "load_symbol_context"), "RawTargetPane missing load_symbol_context"
+            pane.load_symbol_context(
+                HOSTILE_SYMBOL_RAW,
+                ADDR_STR,
+                8,
+                "UBYTE",
+                "ASCII",
+                "text",
+                "little",
+                tuple(b"ABCDEFGH"),
+                image_bytes=tuple(b"ABCDEFGH"),
+            )
+            await settle(pilot, 3)
+    
+            assert win.border_title == "WHOLE-BYTES TYPE-OVER", (
+                f"border_title must stay constant, got {win.border_title!r}"
+            )
+            assert ctx_bar.region.height == 1, f"#patch_raw_context_bar must stay single-line: {ctx_bar.region}"
+            ctx_painted = painted_rows(app, ctx_bar)
+            assert len(ctx_painted) == 1, ctx_painted
+            _assert_sanitized_clean(ctx_painted[0], label="hostile symbol painted context bar")
+            assert "[red]PWN[/red]" in ctx_painted[0], (
+                f"Rich markup in symbol name must render literally on screen: {ctx_painted[0]!r}"
+            )
+            assert "pwn" not in ctx_painted[0].lower().replace("[red]pwn[/red]", ""), ctx_painted[0]
+    
+            # 3. Hostile typed offset & payload (markup, escapes, bidi, 5000-digit DoS) -> refused cleanly
+            off_inp.value = "[red]BAD[/red]"
+            val_inp.focus()
+            val_inp.value = "HI"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await settle(pilot, 3)
+            assert verdict.region.height == 1
+            v_off = painted_rows(app, verdict)[0]
+            _assert_sanitized_clean(v_off, label="hostile offset verdict")
+            assert len(svc.document.entries) == 0
+    
+            off_inp.value = "0"
+            await _click_pill(pilot, mode_bar, "UTF-8", "UTF")
+            val_inp.value = "A\u202eB"
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await settle(pilot, 3)
+            assert verdict.region.height == 1
+            _assert_sanitized_clean(_plain(verdict), label="hostile bidi utf verdict")
+            assert len(svc.document.entries) == 0
+    
+            await _click_pill(pilot, mode_bar, "Int")
+            val_inp.value = "9" * 5000
+            await settle(pilot, 3)
+            await pilot.press("enter")
+            await settle(pilot, 3)
+            assert verdict.region.height == 1
+            _assert_sanitized_clean(_plain(verdict), label="hostile 5000-digit int verdict")
+            assert len(svc.document.entries) == 0
+    
+>       _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux3_fixture["a2l"], image=pux3_fixture["s19_a"])
+
+tests/test_patch_ux_inc3.py:1982: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_patch_ux_inc3.py:504: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:502: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc3.py:1910: in body
+    ctx_bar = need(pane, "#patch_raw_context_bar")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = RawTargetPane(id='patch_raw_target_pane')
+selector = '#patch_raw_context_bar', kind = None
+
+    def need(root, selector: str, kind=None):
+        """The one widget ``selector`` names, or a named assertion failure."""
+        found = list(root.query(selector))
+>       assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+               ^^^^^^^^^^^^^^^
+E       AssertionError: #patch_raw_context_bar: expected exactly 1 widget, found 0
+
+tests/support/b103_inc8_p.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0 workarea=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=2820 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=10934 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=13
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.002 sections=1 tags=13 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/pux3_fixture0/pux3_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux3_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_image_a.s19 size_bytes=2184 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux3_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_fixture.a2l size_bytes=2820
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux3_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_image_a.s19 addresses=768 range_count=1 range_bytes=768 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux3_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux3_image_a.s19 elapsed=0.024s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux3_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_fixture.a2l a2l_generation=2 image_generation=1 mem_size=768 names=13
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=13
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=15 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=15
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=48
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux3_image_a.s19 precomputed=True elapsed=0.002s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux3_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=15 total=15 elapsed=0.007
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=13 total=13 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux3_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5401/popen-gw3/test_pux3_012_pilot_hostile_sy0/.s19tool/workarea/temp/pux3_image_a.s19 file_type=s19 elapsed_seconds=0.451 has_mac=False precomputed=True
+=========================== short test summary info ============================
+FAILED tests/test_patch_ux_inc3.py::test_pux3_003_pure_hex_and_int_typeover_zero_padding_and_sign_guards
+FAILED tests/test_patch_ux_inc3.py::test_pux3_003_pilot_hex_and_int_overwrite_end_to_end
+FAILED tests/test_patch_ux_inc3.py::test_pux3_002_refuses_measurement_bitmask_and_refused_symbols
+FAILED tests/test_patch_ux_inc3.py::test_pux3_002_resolve_typeover_layout_pure_mapping
+FAILED tests/test_patch_ux_inc3.py::test_pux3_004_pure_bool_tokens_bitstrings_and_ambiguous_refusal
+FAILED tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[80x24]
+FAILED tests/test_patch_ux_inc3.py::test_pux3_005_pure_ascii_exact_bytes_spaces_and_non_ascii_refusal
+FAILED tests/test_patch_ux_inc3.py::test_pux3_001_resize_resyncs_whole_bytes_button_and_compact_pills
+FAILED tests/test_patch_ux_inc3.py::test_pux3_005_pilot_ascii_overwrite_spaces_and_non_ascii_rejection
+FAILED tests/test_patch_ux_inc3.py::test_pux3_007_pure_five_bases_and_four_row_byte_map
+FAILED tests/test_patch_ux_inc3.py::test_pux3_001_whole_bytes_button_subtitle_and_layout_fit_80x24_and_120x34[120x34]
+FAILED tests/test_patch_ux_inc3.py::test_pux3_004_pilot_bool_overwrite_preserves_untouched_tail
+FAILED tests/test_patch_ux_inc3.py::test_pux3_008_pure_offset_syntax_overflow_noop_and_256b_cap
+FAILED tests/test_patch_ux_inc3.py::test_pux3_006_pure_utf8_multibyte_fit_and_byte_length_overflow_refusal
+FAILED tests/test_patch_ux_inc3.py::test_pux3_002_open_prefill_focus_and_all_three_exit_paths
+FAILED tests/test_patch_ux_inc3.py::test_pux3_007_pilot_mode_pills_alt_t_alt_e_byte_map_and_five_base_80x24
+FAILED tests/test_patch_ux_inc3.py::test_pux3_006_pilot_utf8_multibyte_stage_and_overflow_refusal
+FAILED tests/test_patch_ux_inc3.py::test_pux3_009_image_reload_while_open_merges_live_new_tail_and_long_symbol
+FAILED tests/test_patch_ux_inc3.py::test_pux3_011_detached_s19_only_auto_open_fit_tab_cycles_and_hidden_symbol_widgets
+FAILED tests/test_patch_ux_inc3.py::test_pux3_008_pilot_invalid_noop_and_oversize_symbol_refused_without_undo
+FAILED tests/test_patch_ux_inc3.py::test_pux3_010_pure_no_image_partial_slice_and_overlap_refusal
+FAILED tests/test_patch_ux_inc3.py::test_pux3_010_pilot_no_image_disjoint_slices_overlap_refusal_and_json_reload
+FAILED tests/test_patch_ux_inc3.py::test_pux3_009_single_dispatch_sequential_compose_undo_and_json_sync
+FAILED tests/test_patch_ux_inc3.py::test_pux3_012_pure_sanitizer_linear_escapes_bidi_tags_firmware_and_dos
+FAILED tests/test_patch_ux_inc3.py::test_pux3_011_ledger_enter_clears_active_symbol_context_and_reloads_detached
+FAILED tests/test_patch_ux_inc3.py::test_pux3_012_pilot_hostile_symbol_firmware_bytes_and_inputs_render_literally
+============================= 26 failed in 16.97s ==============================

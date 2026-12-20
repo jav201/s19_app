@@ -14,8 +14,10 @@ from textual.widget import Widget
 from textual.widgets import Button, ContentSwitcher, DataTable, Input, Select, Static, TextArea
 from ...a2l_definition import describe_definitions, describe_in_context
 from ...a2l_parameter_picker import A2LParameterPicker, PAGE_SIZE
+from ...definition_sheet import StagedOverlay
 from ...insight_style import CYAN, DGRAY, GREEN, PURPLE, RED, YELLOW, label_value
 from ...os_clipboard_input import _CLIPBOARD_READ_CAP_CHARS
+from ...patch_raw_packer import DEFAULT_RAW_MAX_BYTES, _sanitize_raw_token
 from ....utils import safe_text
 from ..shared import CheckLayout
 from .shared import PatchLayout, _Unset, _UNSET
@@ -283,10 +285,24 @@ class PatchEditorPanel(
         min-width: 4;
         margin-left: 1;
     }
+    PatchEditorPanel #patch_whole_bytes_button {
+        min-width: 4;
+        margin-left: 1;
+        margin-right: 0;
+    }
+    PatchEditorPanel #patch_whole_bytes_button.-raw-active {
+        background: $accent;
+        color: $text;
+        text-style: bold;
+    }
     PatchEditorPanel.-narrow-filter #patch_ledger_jump_button,
-    PatchEditorPanel.-narrow-filter #patch_ledger_delete_button {
+    PatchEditorPanel.-narrow-filter #patch_ledger_delete_button,
+    PatchEditorPanel.-narrow-filter #patch_whole_bytes_button {
         margin-left: 0;
         padding: 0;
+    }
+    PatchEditorPanel.-narrow-filter #patch_whole_bytes_button {
+        margin-right: 0;
     }
     PatchEditorPanel #patch_json_verdict {
         height: 1;
@@ -304,6 +320,7 @@ class PatchEditorPanel(
         Binding("alt+r", "toggle_raw_target", "Raw target", show=False),
         Binding("alt+g", "toggle_staged_only", "Staged only", show=False),
         Binding("delete", "delete_ledger_entry", "Unstage entry", show=False),
+        Binding("escape", "close_raw_target_if_open", "Close Whole Bytes", show=False),
     ]
 
     #: Class-level defaults keep ``PatchEditorPanel.__new__`` unit tests safe (F-9, F-11).
@@ -318,6 +335,7 @@ class PatchEditorPanel(
     _staged_only: bool = False
     _narrow_filter: bool = False
     _paste_import_visible: bool = False
+    _last_a2l_source: object = None
 
     # Layout rules for the v2 widget ids live in styles.tcss, in the one
     # scoped section ``/* batch-97 patch_editor */`` (D23).
@@ -567,6 +585,27 @@ class PatchEditorPanel(
             super().__init__()
             self.text = text
 
+    class WholeBytesStageRequested(Message):
+        """Whole-Bytes Type-Over stage request forwarded to ``app/patch.py`` for live merge (F-2)."""
+
+        def __init__(
+            self,
+            *,
+            symbol: str,
+            address: int,
+            span_length: int,
+            offset: int,
+            written_bytes: Tuple[int, ...],
+            kind: str,
+        ) -> None:
+            super().__init__()
+            self.symbol = symbol
+            self.address = address
+            self.span_length = span_length
+            self.offset = offset
+            self.written_bytes = tuple(written_bytes)
+            self.kind = kind
+
     def __init__(self) -> None:
         super().__init__(id="patch_editor_panel")
         #: The A2L parameter picker (batch-102 Inc 5, US-102-05): the shared
@@ -650,6 +689,7 @@ class PatchEditorPanel(
         self._narrow_filter: bool = False
         self._paste_import_visible: bool = False
         self._picker_compose_wrapped: bool = False
+        self._last_a2l_source: object = None
 
     def compose(self) -> ComposeResult:
         """Compose panel with lifecycle stepper, staged-only filter chip, and ledger row controls."""
@@ -697,6 +737,12 @@ class PatchEditorPanel(
                     compact=True,
                     disabled=True,
                 )
+                yield Button(
+                    "Whole Bytes",
+                    id="patch_whole_bytes_button",
+                    classes="patch-chip",
+                    compact=True,
+                )
             else:
                 yield child
 
@@ -715,6 +761,10 @@ class PatchEditorPanel(
         if button_id == "patch_ledger_delete_button":
             event.stop()
             self.action_delete_ledger_entry(from_button=True)
+            return
+        if button_id == "patch_whole_bytes_button":
+            event.stop()
+            self.action_toggle_raw_target(from_button=True)
             return
         if button_id == "patch_json_validate_refresh_button":
             event.stop()
@@ -774,10 +824,13 @@ class PatchEditorPanel(
         return getattr(self, "_mem_map", None) is not None and not self._has_a2l_loaded()
 
     def _raw_addr_focus_target(self) -> Optional[Widget]:
-        """Return #patch_raw_addr_input when raw target mode is active, armed, and focusable."""
+        """Return active raw input (#patch_raw_value_input in symbol mode, else #patch_raw_addr_input)."""
         if not (self._raw_target_active() and self._raw_focus_armed):
             return None
-        raw_matches = self.query("#patch_raw_addr_input")
+        raw_panes = self.query("#patch_raw_target_pane")
+        symbol_mode = bool(raw_panes and raw_panes.first(RawTargetPane).is_symbol_mode)
+        selector = "#patch_raw_value_input" if symbol_mode else "#patch_raw_addr_input"
+        raw_matches = self.query(selector)
         if raw_matches and self._is_focus_candidate(raw_matches.first()):
             return raw_matches.first()
         return None
@@ -876,6 +929,7 @@ class PatchEditorPanel(
         self.set_class(narrow, "-narrow-filter")
         self._apply_narrow_filter_styles(narrow)
         self._update_staged_filter_button()
+        self._sync_whole_bytes_button()
         self._sync_json_control_labels()
         self.refresh_lifecycle_stepper()
 
@@ -1197,6 +1251,9 @@ class PatchEditorPanel(
             return None
 
         if self._raw_target_active():
+            raw_panes = self.query("#patch_raw_target_pane")
+            if raw_panes:
+                raw_panes.first(RawTargetPane).clear_symbol_context()
             self._raw_target_manual = True
             self._raw_target_override = False
             self._raw_focus_armed = False
@@ -1232,6 +1289,195 @@ class PatchEditorPanel(
                 )
         return target
 
+    def _sync_whole_bytes_button(self) -> None:
+        """Sync #patch_whole_bytes_button label and active class across normal and narrow widths."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        btns = self.query("#patch_whole_bytes_button")
+        if not btns:
+            return
+        active = self._raw_target_active()
+        if self._narrow_filter:
+            label = "Sheet" if active else "Bytes"
+        else:
+            label = "Back to Sheet" if active else "Whole Bytes"
+        btn = btns.first(Button)
+        if str(btn.label) != label:
+            btn.label = label
+            btn.refresh(layout=True)
+            if btn.parent is not None:
+                btn.parent.refresh(layout=True)
+        btn.set_class(active, "-raw-active")
+
+    def _overlay_bytes_for_span(
+        self, address: int, span_length: int
+    ) -> Tuple[
+        Tuple[Optional[int], ...],
+        Tuple[Optional[int], ...],
+        Tuple[Tuple[int, int], ...],
+    ]:
+        """Compute live base_bytes (image+staged), raw image_bytes, and existing ranges for a span."""
+        entries = self._sheet_entries(self._entry_rows)
+        overlay = StagedOverlay(self._mem_map, entries)
+        base_bytes = tuple(overlay.get(address + i) for i in range(span_length))
+        image_bytes = (
+            tuple(self._mem_map.get(address + i) for i in range(span_length))
+            if self._mem_map is not None
+            else tuple(None for _ in range(span_length))
+        )
+        ranges = tuple(
+            (addr, addr + len(data))
+            for addr, data in entries
+            if len(data) > 0
+        )
+        return base_bytes, image_bytes, ranges
+
+    def _prefill_raw_target_from_selection(self, *, focus: bool = True) -> bool:
+        """Prefill RawTargetPane from the selected editable StagingSheet A2L symbol (R-PUX3-002/.008)."""
+        sheet = getattr(self, "_sheet", None)
+        row = sheet._row() if sheet is not None else None
+        if row is None:
+            self.post_message(
+                self.StatusMessageRequested(
+                    "Patch Editor: select an A2L parameter to open Whole-Bytes Type-Over."
+                )
+            )
+            return False
+        defn = getattr(row, "definition", None)
+        if defn is None:
+            self.post_message(
+                self.StatusMessageRequested(
+                    "Patch Editor: selected parameter has no A2L definition."
+                )
+            )
+            return False
+        raw_name = getattr(defn, "name", None) or getattr(row, "name", "")
+        clean_sym = _sanitize_raw_token(raw_name, 64)
+        section = str(getattr(defn, "section", "") or "").upper()
+        if section == "MEASUREMENT":
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} is a read-only MEASUREMENT — whole-bytes overwrite refused."
+                )
+            )
+            return False
+        if getattr(defn, "bit_mask", None) is not None:
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} is bit-masked — whole-bytes overwrite refused."
+                )
+            )
+            return False
+        refusal = getattr(defn, "refusal", None)
+        if refusal is not None:
+            reason = _sanitize_raw_token(getattr(refusal, "message", str(refusal)), 96)
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} cannot be edited ({reason})."
+                )
+            )
+            return False
+        address = getattr(defn, "address", None)
+        span_length = getattr(defn, "byte_length", None)
+        if (
+            isinstance(address, bool)
+            or not isinstance(address, int)
+            or address < 0
+            or isinstance(span_length, bool)
+            or not isinstance(span_length, int)
+            or span_length <= 0
+            or address + span_length > 0x1_0000_0000
+        ):
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} has no valid address or byte span."
+                )
+            )
+            return False
+        if span_length > DEFAULT_RAW_MAX_BYTES:
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} ({span_length} B) exceeds the "
+                    f"{DEFAULT_RAW_MAX_BYTES} B whole-bytes cap."
+                )
+            )
+            return False
+        byte_order = str(getattr(defn, "byte_order", "little") or "little").lower()
+        if byte_order not in ("little", "big"):
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} uses unsupported byte order "
+                    f"({_sanitize_raw_token(byte_order, 24)})."
+                )
+            )
+            return False
+        raw_panes = self.query("#patch_raw_target_pane")
+        if not raw_panes:
+            return False
+        base_bytes, image_bytes, existing_ranges = self._overlay_bytes_for_span(
+            address, span_length
+        )
+        raw_panes.first(RawTargetPane).load_symbol_context(
+            symbol=str(raw_name),
+            address=address,
+            span_length=span_length,
+            datatype=str(getattr(defn, "datatype", "") or ""),
+            char_type=str(getattr(defn, "char_type", "") or ""),
+            row_kind=str(getattr(row, "kind", "") or getattr(defn, "kind", "") or ""),
+            byte_order=byte_order,
+            base_bytes=base_bytes,
+            image_bytes=image_bytes,
+            existing_ranges=existing_ranges,
+            focus=focus,
+        )
+        return True
+
+    def _sync_raw_target_symbol_context(self, *, clear_input: bool = False) -> None:
+        """Refresh active RawTargetPane symbol base/image bytes directly from live map + entries (F-5)."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if not raw_panes:
+            return
+        raw_pane = raw_panes.first(RawTargetPane)
+        ctx = raw_pane.symbol_context
+        if ctx is None:
+            return
+        base_bytes, image_bytes, existing_ranges = self._overlay_bytes_for_span(
+            int(ctx["address"]), int(ctx["span_length"])
+        )
+        raw_pane.update_symbol_bytes(
+            base_bytes,
+            image_bytes,
+            existing_ranges,
+            clear_input=clear_input,
+        )
+
+    def clear_raw_payload_input(self) -> None:
+        """Clear RawTargetPane's #patch_raw_value_input after a successful whole-bytes stage."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes:
+            raw_panes.first(RawTargetPane).clear_payload_input()
+
+    def _focus_raw_addr_input(self) -> None:
+        if not self._is_panel_active() or not self._raw_target_active():
+            return
+        raw_inputs = self.query("#patch_raw_addr_input")
+        if raw_inputs and self._is_focus_candidate(raw_inputs.first()):
+            raw_inputs.first(Input).focus()
+
+    def _focus_sheet_body_or_panel(self) -> None:
+        if not self._is_panel_active() or self._raw_target_active():
+            return
+        if getattr(self, "_sheet", None) is not None and self._sheet.rows:
+            bodies = self.query("#patch_sheet_body")
+            if bodies and self._is_focus_candidate(bodies.first()):
+                bodies.first().focus()
+                return
+        self.focus()
+
     def _sync_raw_target_mode(self) -> None:
         """Drive Adaptive Top Target ContentSwitcher between StagingSheet and RawTargetPane."""
         if not self.is_mounted:
@@ -1252,21 +1498,29 @@ class PatchEditorPanel(
                 ):
                     rehome = True
             switcher.current = target
+        raw_panes = self.query("#patch_raw_target_pane")
+        raw_pane = raw_panes.first(RawTargetPane) if raw_panes else None
+        if raw_pane is not None:
+            raw_pane.set_mem_map(self._mem_map)
+        symbol_mode = bool(active and raw_pane is not None and raw_pane.is_symbol_mode)
         wins = self.query("#patch_sheet_win")
         if wins:
             win = wins.first(Container)
             if active:
-                win.border_title = "RAW TARGET PACKER"
-                win.border_subtitle = "Alt+T type · Alt+E endian · Enter stage · Alt+R sheet"
+                if symbol_mode:
+                    win.border_title = "WHOLE-BYTES TYPE-OVER"
+                    win.border_subtitle = "Alt+T type · Alt+E endian · Enter stage · Esc sheet"
+                else:
+                    win.border_title = "RAW TARGET PACKER"
+                    win.border_subtitle = "Alt+T type · Alt+E endian · Enter stage · Alt+R sheet"
             else:
                 win.border_title = "STAGING SHEET"
-                win.border_subtitle = "enter edit · ↑↓ row · arrays open the bench"
-        raw_panes = self.query("#patch_raw_target_pane")
-        if raw_panes:
-            raw_panes.first(RawTargetPane).set_mem_map(self._mem_map)
+                win.border_subtitle = "enter edit · ↑↓ row · Alt+R whole bytes"
+        self._sync_whole_bytes_button()
         if rehome:
             if active:
-                raw_inputs = self.query("#patch_raw_addr_input")
+                focus_sel = "#patch_raw_value_input" if symbol_mode else "#patch_raw_addr_input"
+                raw_inputs = self.query(focus_sel)
                 if raw_inputs:
                     raw_inputs.first(Input).focus()
                     return
@@ -1309,27 +1563,87 @@ class PatchEditorPanel(
             return
         self.request_action("save_doc")
 
-    def action_toggle_raw_target(self) -> None:
-        """Panel-local Alt+R: toggle top canvas between Raw Target Packer and Staging Sheet."""
+    def action_toggle_raw_target(self, from_button: bool = False) -> None:
+        """Panel-local Alt+R or Whole Bytes button: toggle top canvas between Staging Sheet and Whole-Bytes / Raw Target."""
         if not self._is_panel_active():
             return
         target_raw = not self._raw_target_active()
-        self._raw_target_manual = True
-        self._raw_target_override = target_raw
-        self._raw_focus_armed = target_raw
-        self._sync_raw_target_mode()
+        raw_panes = self.query("#patch_raw_target_pane")
+        raw_pane = raw_panes.first(RawTargetPane) if raw_panes else None
         if target_raw:
-            raw_inputs = self.query("#patch_raw_addr_input")
-            if raw_inputs:
-                raw_inputs.first(Input).focus()
-                return
-        else:
-            if self._sheet.rows:
-                bodies = self.query("#patch_sheet_body")
-                if bodies:
-                    bodies.first().focus()
+            if self._has_a2l_loaded():
+                if not self._prefill_raw_target_from_selection(focus=True):
                     return
-            self.focus()
+            elif raw_pane is not None:
+                raw_pane.clear_symbol_context()
+            self._raw_target_manual = True
+            self._raw_target_override = True
+            self._raw_focus_armed = True
+            self._sync_raw_target_mode()
+            if raw_pane is not None and raw_pane.is_symbol_mode:
+                self.call_after_refresh(raw_pane._focus_value_input)
+            else:
+                self.call_after_refresh(self._focus_raw_addr_input)
+            return
+        if raw_pane is not None:
+            raw_pane.clear_symbol_context()
+        self._raw_target_manual = True
+        self._raw_target_override = False
+        self._raw_focus_armed = False
+        self._sync_raw_target_mode()
+        self.call_after_refresh(self._focus_sheet_body_or_panel)
+
+    def action_close_raw_target_if_open(self) -> None:
+        """Panel-level Escape fallback: close active Whole Bytes even if focus moved to bottom controls."""
+        if not self._is_panel_active() or not self._raw_target_active():
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes:
+            raw_panes.first(RawTargetPane).clear_symbol_context()
+        self._raw_target_manual = True
+        self._raw_target_override = False
+        self._raw_focus_armed = False
+        self._sync_raw_target_mode()
+        self.call_after_refresh(self._focus_sheet_body_or_panel)
+
+    def on_raw_target_pane_raw_target_closed(
+        self, event: RawTargetPane.RawTargetClosed
+    ) -> None:
+        """Exit Whole-Bytes / Raw Target cleanly back to StagingSheet on Escape or Back click."""
+        event.stop()
+        if not self._is_panel_active():
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes:
+            raw_panes.first(RawTargetPane).clear_symbol_context()
+        self._raw_target_manual = True
+        self._raw_target_override = False
+        self._raw_focus_armed = False
+        self._sync_raw_target_mode()
+        self.call_after_refresh(self._focus_sheet_body_or_panel)
+
+    def on_raw_target_pane_raw_target_mode_changed(
+        self, event: RawTargetPane.RawTargetModeChanged
+    ) -> None:
+        """Re-sync border title, subtitle, and Whole Bytes button when RawTargetPane changes mode (F-7)."""
+        event.stop()
+        self._sync_raw_target_mode()
+
+    def on_raw_target_pane_symbol_type_over_submitted(
+        self, event: RawTargetPane.SymbolTypeOverSubmitted
+    ) -> None:
+        """Route Whole-Bytes Type-Over submission once to app/patch.py (zero MRO collision, F-1/F-2)."""
+        event.stop()
+        self.post_message(
+            self.WholeBytesStageRequested(
+                symbol=event.symbol,
+                address=event.address,
+                span_length=event.span_length,
+                offset=event.offset,
+                written_bytes=event.written_bytes,
+                kind=event.kind,
+            )
+        )
 
     def hide_save_prompt(self) -> None:
         """Keep post-save-back focus off raw text Inputs so global single-key shortcuts stay reachable."""
@@ -1523,6 +1837,10 @@ class PatchEditorPanel(
         if mem_map is None and getattr(self, "_is_mounted", False):
             self.hide_save_prompt()
             self.hide_before_after_prompt()
+            raw_panes = self.query("#patch_raw_target_pane")
+            if raw_panes and not self._raw_target_active():
+                raw_panes.first(RawTargetPane).clear_symbol_context()
+        self._sync_raw_target_symbol_context()
         self._sync_raw_target_mode()
         self.refresh_lifecycle_stepper()
         self._reset_json_verdict_unvalidated()
@@ -1559,11 +1877,15 @@ class PatchEditorPanel(
                 self._reset_json_verdict_unvalidated(len(rows))
             if prev_map is None and self._mem_map is not None:
                 self._raw_focus_armed = not self._is_panel_active()
-            elif self._mem_map is None:
+            elif prev_map is not None and self._mem_map is None:
                 self._raw_focus_armed = False
                 self._raw_target_manual = False
                 self._raw_target_override = False
+                raw_panes = self.query("#patch_raw_target_pane")
+                if raw_panes:
+                    raw_panes.first(RawTargetPane).clear_symbol_context()
             self._sync_raw_target_mode()
+        self._sync_raw_target_symbol_context()
         self._update_staged_filter_button()
         self._update_ledger_action_buttons()
         if sheet:
@@ -1572,6 +1894,40 @@ class PatchEditorPanel(
             if self._staged_only:
                 self._sync_staged_sheet_view()
         self.refresh_lifecycle_stepper()
+
+    def set_a2l_parameters(
+        self,
+        rows: Sequence[dict],
+        signature: object = None,
+        *,
+        a2l_data=None,
+        prepared_definitions=None,
+        describe_context=None,
+    ) -> None:
+        """Populate picker and clear any stale Whole-Bytes symbol context on A2L unload/swap (F-5)."""
+        prev_source = self._a2l_picker.definitions_source
+        super().set_a2l_parameters(
+            rows,
+            signature,
+            a2l_data=a2l_data,
+            prepared_definitions=prepared_definitions,
+            describe_context=describe_context,
+        )
+        curr_source = self._a2l_picker.definitions_source
+        if curr_source is None or (prev_source is not None and curr_source is not prev_source):
+            self._clear_symbol_context_on_a2l_change()
+
+    def _clear_symbol_context_on_a2l_change(self) -> None:
+        if not getattr(self, "_is_mounted", False):
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes and raw_panes.first(RawTargetPane).is_symbol_mode:
+            raw_panes.first(RawTargetPane).clear_symbol_context()
+            if self._has_a2l_loaded():
+                self._raw_target_manual = False
+                self._raw_target_override = False
+                self._raw_focus_armed = False
+            self._sync_raw_target_mode()
 
     def _on_a2l_parameter_picker_view_changed(
         self, event: A2LParameterPicker.ViewChanged
@@ -1588,12 +1944,17 @@ class PatchEditorPanel(
             super()._on_a2l_parameter_picker_view_changed(event)
             self._update_staged_filter_button()
             self._update_ledger_action_buttons()
+        curr_source = self._a2l_picker.definitions_source
+        prev_source = self._last_a2l_source
         has_a2l = self._has_a2l_loaded()
+        if not has_a2l or (prev_source is not None and curr_source is not prev_source):
+            self._clear_symbol_context_on_a2l_change()
         if has_a2l and not self._had_a2l:
             self._raw_target_manual = False
             self._raw_target_override = False
             self._raw_focus_armed = False
         self._had_a2l = has_a2l
+        self._last_a2l_source = curr_source
         self._sync_raw_target_mode()
 
     def refresh_sheet_document(self) -> None:
@@ -1601,6 +1962,7 @@ class PatchEditorPanel(
         the last refresh kept (R-PE-BENCH.98, .106)."""
         self._sheet.set_entry_records(self._sheet_entry_records(self._entry_rows))
         self._sheet.set_document(self._sheet_entries(self._entry_rows), self._mem_map)
+        self._sync_raw_target_symbol_context()
         self._update_staged_filter_button()
         self._update_ledger_action_buttons()
         if self._staged_only:
