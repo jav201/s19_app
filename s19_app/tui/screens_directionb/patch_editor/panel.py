@@ -28,15 +28,21 @@ from .entries import EntriesMixin
 from .actions import ActionsMixin
 from .checks import ChecksMixin
 
-_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+_ANSI_DCS_RE = re.compile(r"\x1b[PX^_][\s\S]*?(?:\x1b\\|\Z)")
+_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|\Z)")
 _ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_ANSI_C1_CSI_RE = re.compile(r"\x9b[0-?]*[ -/]*[@-~]")
+_UNICODE_BIDI_RE = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 
 def _sanitize_panel_token(raw: object, limit: int = 256) -> str:
-    """Strip ANSI CSI/OSC escapes and C0/C1 controls and clip strictly to <= ``limit`` chars."""
+    """Strip ANSI/C1/OSC/DCS escapes, C0/C1 controls, and Unicode bidi controls, clipping <= ``limit`` chars."""
     text = "" if raw is None else str(raw)
+    text = _ANSI_DCS_RE.sub("", text)
     text = _ANSI_OSC_RE.sub("", text)
     text = _ANSI_CSI_RE.sub("", text)
+    text = _ANSI_C1_CSI_RE.sub("", text)
+    text = _UNICODE_BIDI_RE.sub("", text)
     cleaned = safe_text(text).plain
     if limit <= 0:
         return ""
@@ -305,6 +311,11 @@ class PatchEditorPanel(
         margin-left: 0;
         padding: 0;
     }
+    PatchEditorPanel #patch_json_verdict {
+        height: 1;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+    }
     """
 
     #: Panel-local Commit Pipeline, Raw Target, Staged-Only & Ledger Delete bindings (R-PE-V2.24, R-PUX1-002/.009/.010).
@@ -329,6 +340,7 @@ class PatchEditorPanel(
     _last_stepper_width: int = 0
     _staged_only: bool = False
     _narrow_filter: bool = False
+    _paste_import_visible: bool = False
 
     # Layout rules for the v2 widget ids live in styles.tcss, in the one
     # scoped section ``/* batch-97 patch_editor */`` (D23).
@@ -441,6 +453,9 @@ class PatchEditorPanel(
             Used by:
                 - ``S19TuiApp.on_patch_editor_panel_before_after_report_requested``
         """
+
+    class ValidateRefreshJsonRequested(Message):
+        """The operator activated "Validate & Refresh" in the JSON tab (R-PUX2-003, R-PUX2-004)."""
 
     class EditJsonRequested(Message):
         """The operator activated the "Edit JSON" control (US-064b).
@@ -656,6 +671,7 @@ class PatchEditorPanel(
         self._last_stepper_width: int = 0
         self._staged_only: bool = False
         self._narrow_filter: bool = False
+        self._paste_import_visible: bool = False
         self._picker_compose_wrapped: bool = False
 
     def compose(self) -> ComposeResult:
@@ -708,7 +724,7 @@ class PatchEditorPanel(
                 yield child
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        """Route staged-only filter and ledger Jump/Unstage buttons; delegate all others once."""
+        """Route staged-only filter, ledger Jump/Unstage, and JSON tab buttons; delegate all others once."""
         event.prevent_default()
         button_id = event.button.id or ""
         if button_id == "patch_staged_filter_button":
@@ -722,6 +738,20 @@ class PatchEditorPanel(
         if button_id == "patch_ledger_delete_button":
             event.stop()
             self.action_delete_ledger_entry(from_button=True)
+            return
+        if button_id == "patch_json_validate_refresh_button":
+            event.stop()
+            self.post_message(self.ValidateRefreshJsonRequested())
+            return
+        if button_id == "patch_paste_toggle_button":
+            event.stop()
+            self.set_paste_import_visible(
+                not self._paste_import_visible, focus_editor=True
+            )
+            return
+        if button_id == "patch_edit_json_button":
+            event.stop()
+            self.post_message(self.EditJsonRequested(paste_text=""))
             return
         super().on_button_pressed(event)
 
@@ -869,6 +899,7 @@ class PatchEditorPanel(
         self.set_class(narrow, "-narrow-filter")
         self._apply_narrow_filter_styles(narrow)
         self._update_staged_filter_button()
+        self._sync_json_control_labels()
         self.refresh_lifecycle_stepper()
 
     def _apply_narrow_filter_styles(self, narrow: bool) -> None:
@@ -1478,15 +1509,30 @@ class PatchEditorPanel(
             label_value("Scope", self._SCOPE_LABELS[self._execute_scope])
         )
 
+    @staticmethod
+    def _same_mem_map(
+        prev: Optional[Mapping[int, int]], curr: Optional[Mapping[int, int]]
+    ) -> bool:
+        """Return True when two memory-map references describe the same image snapshot."""
+        if prev is curr:
+            return True
+        if prev is None or curr is None:
+            return False
+        if getattr(prev, "_live", prev) is not getattr(curr, "_live", curr):
+            return False
+        return getattr(prev, "_journal", None) == getattr(curr, "_journal", None)
+
     def set_image_mem_map(self, mem_map: Optional[Mapping[int, int]]) -> None:
-        """Replace the retained image map (batch-102 Inc 5, E3 ruling 4).
+        """Replace the retained image map (batch-102 Inc 5, E3 ruling 4; R-PUX2-002).
 
         The app pushes ``None`` here when the primary image is unloaded, so
         a later ``Use parameter`` seeds Bytes from no map and paints the
         ``image bytes unavailable`` line instead of the unloaded image's
         stale bytes. Tolerates a not-yet-mounted tree (headless unit path).
         batch-103 Inc 8 (R-PE-DEF.18, .62): the staging sheet rebuilds its
-        rows over the new map and the current entries.
+        rows over the new map and the current entries. Also resets
+        ``#patch_json_verdict`` to unvalidated so equal-payload image changes
+        never retain a stale valid verdict.
         """
         self._mem_map = mem_map
         self._applied_in_ram = False
@@ -1497,11 +1543,16 @@ class PatchEditorPanel(
             self._raw_target_override = False
         self._sheet.set_entry_records(self._sheet_entry_records(self._entry_rows))
         self._sheet.set_document(self._sheet_entries(self._entry_rows), mem_map)
-        if mem_map is None and self.is_mounted:
+        if mem_map is None and getattr(self, "_is_mounted", False):
             self.hide_save_prompt()
             self.hide_before_after_prompt()
         self._sync_raw_target_mode()
         self.refresh_lifecycle_stepper()
+        self._reset_json_verdict_unvalidated()
+
+    def set_mem_map(self, mem_map: Optional[Mapping[int, int]]) -> None:
+        """Alias of :meth:`set_image_mem_map` preserving the graph contract (R-PUX2-002)."""
+        self.set_image_mem_map(mem_map)
 
     def refresh_entries(
         self,
@@ -1527,6 +1578,8 @@ class PatchEditorPanel(
             self._applied_in_ram = False
             self._written_to_disk = False
         if not isinstance(mem_map, _Unset):
+            if not self._same_mem_map(prev_map, self._mem_map):
+                self._reset_json_verdict_unvalidated(len(rows))
             if prev_map is None and self._mem_map is not None:
                 self._raw_focus_armed = not self._is_panel_active()
             elif self._mem_map is None:
@@ -1659,8 +1712,10 @@ class PatchEditorPanel(
         self.refresh_entries([])
         # LLR-075.3: the scope line never mounts blank.
         self._refresh_scope_line()
-        # LLR-079.4: the buffer mounts NON-empty (`DUMMY_CHANGESET_TEXT`).
+        # LLR-079.4 / R-PUX2-001: the paste buffer mounts empty (collapsed drawer).
         self._refresh_paste_gauge()
+        self._sync_json_control_labels()
+        self._reset_json_verdict_unvalidated(0)
         self._set_window_subtitle("patch_win_checks", self._NO_RUN_SUBTITLE)
         self._refresh_json_stamp()
         self._sync_responsive_chrome()

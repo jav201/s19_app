@@ -1920,26 +1920,34 @@ class ChangeService:
         )
 
     def load_text(
-        self, text: str, a2l_context: Optional[dict] = None
+        self,
+        text: str,
+        a2l_context: Optional[dict] = None,
+        *,
+        preserve_source_path: bool = False,
     ) -> ChangeActionResult:
         """
         Summary:
-            Parse a pasted v2 change/check document (raw JSON text) into the
-            owned document, replacing it (LLR-014.2 paste seam) — the
-            string-input sibling of :meth:`load`, feeding the SAME existing
-            apply / containment / verify / save-back path with NO new write
-            surface. A malformed paste comes back as a document carrying the
-            collected findings (``MF-JSON-PARSE`` on a JSON-decode failure);
-            the parser never raises.
+            Parse a pasted or modal-edited v2 change/check document (raw JSON
+            text) into the owned document, replacing it (LLR-014.2 paste seam,
+            R-PUX2-007, R-PUX2-009) — the string-input sibling of :meth:`load`,
+            feeding the SAME existing apply / containment / verify / save-back
+            path with NO new write surface. A malformed paste comes back as a
+            document carrying the collected findings (``MF-JSON-PARSE`` on a
+            JSON-decode failure); the parser never raises.
 
         Args:
-            text (str): The raw change-document text pasted into the Patch
-                Editor paste field — parsed through
+            text (str): The raw change-document text — parsed through
                 ``changes.io.parse_change_document`` (collect-don't-abort).
             a2l_context (Optional[dict]): The declared A2L context for
                 change-5 symbol resolution (batch-95 LLR-141) — forwarded to
                 the parser; ``None`` refuses every symbol entry named (no
                 implicit A2L).
+            preserve_source_path (bool): Keyword-only. When ``True``, retains
+                the outgoing document's ``source_path`` ONLY when the parsed
+                document has no errors and keeps the same ``kind`` (never
+                writing to disk; clearing ``source_path`` when ``kind``
+                changes). Defaults to ``False``.
 
         Returns:
             ChangeActionResult: ``ok`` is ``True`` when the document parsed
@@ -1948,25 +1956,39 @@ class ChangeService:
 
         Data Flow:
             - Delegate to ``parse_change_document`` (collect-don't-abort) and
-              **replace** the owned document so the table and the
-              declaration-fault rendering reflect the paste.
-            - Reset ``last_summary`` — a fresh document has no apply yet
-              (parity with :meth:`load`).
+              snapshot outgoing ``self.document`` via ``_push_history()``.
+            - Retain outgoing ``source_path`` only under the strict
+              ``preserve_source_path`` + error-free + matching-kind guard.
+            - Replace ``self.document``, reset ``last_summary`` and
+              ``_applied_addresses``, and invalidate any active check run via
+              ``end_check_run()``.
 
         Dependencies:
             Uses:
                 - parse_change_document
+                - _push_history / end_check_run
             Used by:
-                - app.py ``parse_paste`` action routing (LLR-014.2)
+                - app.py ``parse_paste`` and ``_apply_changeset_json_edit``
         """
         document = parse_change_document(text, a2l_context=a2l_context)
+        outgoing = self.document
         # US-068a / LLR-068a.1: snapshot the outgoing document before the
-        # replace, so an undo can restore the pre-paste change-set.
+        # replace, so an undo can restore the pre-paste / pre-edit change-set.
         self._push_history()
+        if (
+            preserve_source_path
+            and not document.has_errors
+            and document.kind == outgoing.kind
+        ):
+            document.source_path = outgoing.source_path
+        else:
+            document.source_path = None
         self.document = document
         self.last_summary = None
         # HLR-157: same invalidation as load — fresh document, no apply.
         self._applied_addresses = None
+        # R-PUX2-007 / R-PUX2-009: invalidate any active check run on replace.
+        self.end_check_run()
         error_count = sum(
             1
             for issue in document.issues

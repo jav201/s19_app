@@ -71,8 +71,14 @@ if TYPE_CHECKING:
 #: Gap between the record stage's refresh steps: one bench cue tick (F-9b-4).
 STEP_GAP_S = 0.1
 
-_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+#: Maximum UTF-8 byte size admitted into ChangeSetJsonScreen open or confirm (R-PUX2-011).
+_MAX_JSON_EDIT_BYTES = 1_048_576
+
+_ANSI_DCS_RE = re.compile(r"\x1b[PX^_][\s\S]*?(?:\x1b\\|\Z)")
+_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|\Z)")
 _ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_ANSI_C1_CSI_RE = re.compile(r"\x9b[0-?]*[ -/]*[@-~]")
+_UNICODE_BIDI_RE = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 #: The Patch Editor's routable action set (LLR-003.2) — the eight v2
 #: actions of increment E3a extended by ``execute_scope`` at E6 (the stated
@@ -195,6 +201,7 @@ class PatchMixin:
         mac_records = loaded.mac_records if loaded is not None else None
         a2l_tags = self._compute_a2l_enriched_tags() or None
         panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        verdict_result: Optional[ChangeActionResult] = None
         try:
             if event.action not in PATCH_ACTIONS_V2:
                 self.set_status(
@@ -228,11 +235,18 @@ class PatchMixin:
                 self._patch_editor_load(panel, event.path_text)
                 return
             elif event.action == "parse_paste":
+                if not event.paste_text.strip():
+                    self.set_status(
+                        "Patch Editor: paste buffer is empty — nothing parsed."
+                    )
+                    return
                 # LLR-061.1 clear-on-context; Inc 6 hides the save-back
                 # prompt too — a parsed paste replaces the document, so the
                 # old apply's prompt and control must not survive it.
                 self._hide_replaced_document_controls(panel)
-                result = service.load_text(event.paste_text, a2l_context=self.current_a2l_data)
+                result = service.load_text(
+                    event.paste_text, a2l_context=self.current_a2l_data
+                )
                 self._report_change_result(result)
                 # batch-97 Inc-4 gate (ux H1, LLR-144.6 amended): a parsed
                 # paste is a draft no file holds — unsaved work, so the stamp
@@ -241,6 +255,8 @@ class PatchMixin:
                 if result.ok:
                     panel.mark_pasted()
                     self._parsed_paste_text = event.paste_text
+                    panel.set_paste_import_visible(False)
+                verdict_result = result
                 self._refresh_patch_checks_tab(panel)
             elif event.action == "refresh_doc":
                 # batch-94 (annotation 6 / HLR-008 / LLR-008.2): Refresh
@@ -254,7 +270,9 @@ class PatchMixin:
                 self._prefill_patch_change_files()
                 self.set_status("Patch Editor: file list refreshed.")
             elif event.action == "validate_doc":
-                self._report_change_result(service.validate(loaded_ranges))
+                result = service.validate(loaded_ranges)
+                self._report_change_result(result)
+                verdict_result = result
             elif event.action == "apply_doc":
                 variant_id = loaded.path.stem if loaded is not None else None
                 summary = service.apply(
@@ -356,12 +374,12 @@ class PatchMixin:
         # batch-97 Inc-8 (PC-23): the key bar dims Undo / Redo by the
         # document's source, which this refresh may have changed.
         self.refresh_bindings()
-        panel.refresh_issues(service.issue_lines())
-        # US-064b / R-TUI-053.5 A-01 guard (STAYS): the JSON popup opens ONLY
-        # for a paste-authored / empty document — disable Edit-JSON whenever
-        # the document is file-backed (``source_path is not None``) so a stale
-        # buffer can never Confirm-clobber a loaded document.
-        panel.set_edit_json_enabled(service.document.source_path is None)
+        panel.refresh_issues(
+            [self._sanitize_status_token(line) for line in service.issue_lines()]
+        )
+        # R-PUX2-008: live-seeded Edit JSON stays enabled for both draft and
+        # file-backed documents (superseding legacy R-TUI-053.5 A-01 guard).
+        panel.set_edit_json_enabled(True)
         # R-TUI-057.8 (D10-23): Undo/Redo stay enabled for EVERY document —
         # the old LLR-068a.4 file-backed guard is dropped. batch-48 LLR-081.3:
         # the same call renders the history strip (writer census, site 1 of 3).
@@ -369,6 +387,8 @@ class PatchMixin:
         # R-TUI-058.6 (D10-23): the per-entry JSON edit stays enabled for EVERY
         # document — the old LLR-068b.4 file-backed guard is dropped.
         panel.set_entry_edit_json_enabled(True)
+        if verdict_result is not None:
+            self._sync_patch_json_verdict(panel, verdict_result)
 
     def on_staging_sheet_stage_requested(
         self, event: "StagingSheet.StageRequested"
@@ -432,16 +452,89 @@ class PatchMixin:
         self._refresh_patch_history_view()
 
     def _sanitize_status_token(self, raw: object, limit: int = 256) -> str:
-        """Strip ANSI CSI/OSC escapes and C0/C1 controls and clip strictly to <= ``limit`` chars (R-PUX1-014)."""
+        """Strip ANSI/C1/OSC/DCS escapes, C0/C1 controls, and Unicode bidi controls, clipping <= ``limit`` chars (R-PUX1-014, R-PUX2-012)."""
         text = "" if raw is None else str(raw)
+        text = _ANSI_DCS_RE.sub("", text)
         text = _ANSI_OSC_RE.sub("", text)
         text = _ANSI_CSI_RE.sub("", text)
+        text = _ANSI_C1_CSI_RE.sub("", text)
+        text = _UNICODE_BIDI_RE.sub("", text)
         cleaned = safe_text(text).plain
         if limit <= 0:
             return ""
         if len(cleaned) > limit:
             return cleaned[: limit - 1] + "…"
         return cleaned
+
+    def _sync_patch_json_verdict(
+        self,
+        panel: PatchEditorPanel,
+        result: ChangeActionResult,
+        *,
+        entry_count: Optional[int] = None,
+    ) -> None:
+        """Format and paint ``#patch_json_verdict`` from ``result`` (R-PUX2-003, R-PUX2-004, R-PUX2-012)."""
+        errors = [
+            issue for issue in result.issues if issue.severity.value == "error"
+        ]
+        warnings = [
+            issue for issue in result.issues if issue.severity.value == "warning"
+        ]
+        error_count = len(errors)
+        warning_count = len(warnings)
+        count = (
+            len(self._change_service.document.entries)
+            if entry_count is None
+            else int(entry_count)
+        )
+        if result.ok and error_count == 0:
+            noun = "entry" if count == 1 else "entries"
+            panel.set_json_verdict(
+                True,
+                f"✓ Valid · {count} {noun} · 0 errors",
+                error_count=0,
+                warning_count=warning_count,
+            )
+            return
+        effective_errors = error_count if error_count > 0 else 1
+        first = errors[0] if errors else (result.issues[0] if result.issues else None)
+        if first is not None:
+            detail = self._sanitize_status_token(
+                f"[{first.code}] {first.message}" if first.code else first.message
+            )
+        else:
+            detail = self._sanitize_status_token(result.message)
+        panel.set_json_verdict(
+            False,
+            detail,
+            error_count=effective_errors,
+            warning_count=warning_count,
+        )
+
+    def on_patch_editor_panel_validate_refresh_json_requested(
+        self, event: PatchEditorPanel.ValidateRefreshJsonRequested
+    ) -> None:
+        """Validate collisions/containment and force-refresh the JSON tab (R-PUX2-003, R-PUX2-004, R-PUX2-012)."""
+        if self._refuse_if_busy():
+            return
+        service = self._change_service
+        loaded = self.current_file
+        loaded_ranges = loaded.ranges if loaded is not None else None
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        result = service.validate(loaded_ranges)
+        doc_view = self._patch_document_view()
+        panel.refresh_entries(
+            service.rows(loaded_ranges),
+            mem_map=self._strip_source_map(loaded),
+            document=doc_view,
+        )
+        panel.force_refresh_document(doc_view)
+        panel.refresh_issues(
+            [self._sanitize_status_token(line) for line in service.issue_lines()]
+        )
+        self._refresh_patch_checks_tab(panel)
+        self._sync_patch_json_verdict(panel, result)
+        self.set_status(self._sanitize_status_token(result.message))
 
     def on_staging_sheet_unstage_requested(
         self, event: "StagingSheet.UnstageRequested"
@@ -935,7 +1028,9 @@ class PatchMixin:
         # batch-97 Inc-8 (PC-23): the key bar dims Undo / Redo by the
         # document's source, which this refresh may have changed.
         self.refresh_bindings()
-        panel.refresh_issues(service.issue_lines())
+        panel.refresh_issues(
+            [self._sanitize_status_token(line) for line in service.issue_lines()]
+        )
         # batch-40 S1: a history move (undo/redo) restores a change-set whose
         # entries no longer match the pre-move check run, so the stale Checks
         # panel must not persist. ``undo``/``redo`` reset ``last_check_result``
@@ -952,7 +1047,7 @@ class PatchMixin:
         # so its grouped list + aggregate strip clear in step with the Patch
         # panel — no stale rows (the batch-38 Inc-4 F1 stale-panel shape).
         self.update_checks_view()
-        panel.set_edit_json_enabled(service.document.source_path is None)
+        panel.set_edit_json_enabled(True)
         # batch-48 LLR-081.3 (writer census, site 2 of 3): THE site that moves
         # the history. `undo`/`redo` shift a snapshot between the two stacks, so
         # the depths this pushes are the whole point of the strip — an omission
@@ -1119,66 +1214,62 @@ class PatchMixin:
     ) -> None:
         """
         Summary:
-            Open the full-size JSON popup (:class:`ChangeSetJsonScreen`) over
-            the paste buffer (US-064b / LLR-064b.1), seeded from the message's
-            ``paste_text``. Re-checks the R-TUI-053.5 A-01 disable-guard
-            defensively — even though ``#patch_edit_json_button`` is disabled
-            for a file-backed document, this handler refuses to push the popup
-            whenever ``ChangeService.document.source_path is not None`` so a
-            stale-buffer Confirm can never ``load_text``-REPLACE (clobber) the
-            loaded document. The popup's Confirm result is applied by
-            :meth:`_apply_changeset_json_edit`.
+            Open the full-size JSON popup (:class:`ChangeSetJsonScreen`) seeded
+            from the live serialized active change document (R-PUX2-008,
+            R-PUX2-011) for both draft and file-backed documents (never from
+            ``#patch_paste_text`` or ``DUMMY_CHANGESET_TEXT``). Refuses when
+            busy, when a ``ChangeSetJsonScreen`` is already on
+            ``screen_stack``, or when the serialized UTF-8 payload exceeds the
+            1 MiB cap.
 
         Args:
-            event (PatchEditorPanel.EditJsonRequested): Carries the current
-                ``#patch_paste_text`` buffer to seed the popup editor.
+            event (PatchEditorPanel.EditJsonRequested): Trigger posted by
+                ``#patch_edit_json_button``.
 
         Returns:
             None
-
-        Data Flow:
-            - ``source_path is not None`` → status-line refusal, no push
-              (A-01 guard, R-TUI-053.5).
-            - else → ``push_screen(ChangeSetJsonScreen(seed),
-              _apply_changeset_json_edit)``.
-
-        Dependencies:
-            Uses:
-                - ``ChangeSetJsonScreen`` / ``_apply_changeset_json_edit``
-            Used by:
-                - Textual message dispatch for ``PatchEditorPanel``
         """
         if self._refuse_if_busy():
             return
-        if self._change_service.document.source_path is not None:
+        if any(
+            isinstance(screen, ChangeSetJsonScreen)
+            for screen in self.screen_stack
+        ):
+            return
+        raw = serialize_change_document(self._change_service.document)
+        if len(raw) > _MAX_JSON_EDIT_BYTES:
             self.set_status(
-                "Patch Editor: Edit JSON is available only for a pasted "
-                "change-set, not a file-loaded document."
+                "Patch Editor: active JSON exceeds 1 MiB limit — Edit JSON refused."
+            )
+            return
+        try:
+            seed = raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            reason = self._sanitize_status_token(str(exc))
+            self.set_status(
+                f"Patch Editor: could not decode active JSON ({reason}) — Edit JSON refused."
             )
             return
         self.push_screen(
-            ChangeSetJsonScreen(event.paste_text),
+            ChangeSetJsonScreen(seed),
             self._apply_changeset_json_edit,
         )
 
     def _apply_changeset_json_edit(self, edited: Optional[str]) -> None:
         """
         Summary:
-            Apply the JSON popup's Confirm result (US-064b / LLR-064b.2,
-            amended by batch-94 LLR-004.1/.2): write the edited text back to
-            ``#patch_paste_text`` and route it through the EXISTING
-            ``parse_paste`` → ``ChangeService.load_text`` seam by posting the
-            panel's ``ActionRequested(parse_paste)`` — the SAME message the
-            inline "Parse pasted" button posts — so no new parse/apply path
-            is introduced and the collect-don't-abort re-render (entries
-            table / issue lines / Edit-JSON enable-sync) happens through the
-            one action handler. Batch-94 amendment (HLR-004 invalid arm):
-            when the edited text does NOT parse clean, the confirm surfaces
-            the collected issues and LEAVES the bound document and the
-            entries table untouched — an invalid edit can never clobber the
-            table (the parse_paste arm keeps its replace-on-confirm shape
-            for the inline paste button; the popup's re-point to the guard
-            is what LLR-004.2 pins). Cancel (``None``) is a no-op.
+            Apply the JSON popup's Confirm result directly to the active change
+            document (R-PUX2-009, R-PUX2-010, R-PUX2-011, R-PUX2-012): refuse
+            fail-closed when busy or when the UTF-8 payload exceeds 1 MiB;
+            pre-validate via ``parse_change_document`` and on errors surface
+            sanitized issues in status, ``#patch_doc_issues``, and
+            ``#patch_json_verdict`` without touching the document,
+            ``source_path``, Undo history, or ``#patch_paste_text``; on clean
+            parse load via ``ChangeService.load_text(..., preserve_source_path=had_source)``
+            (preserving ``source_path`` only for matching ``kind`` and never
+            writing to disk), clear stale export prompts and paste tracking,
+            mark dirty, refresh via ``_refresh_patch_history_view()``, and
+            report sanitized status. Cancel (``None``) is a no-op.
 
         Args:
             edited (Optional[str]): The edited JSON on Confirm, or ``None`` on
@@ -1186,51 +1277,75 @@ class PatchMixin:
 
         Returns:
             None
-
-        Data Flow:
-            - ``None`` → return (Cancel; document unchanged).
-            - Invalid text → ``_report_change_result`` with the parse's
-              collected issues; the document/table are NOT touched.
-            - Valid text → set ``#patch_paste_text`` to ``edited`` and post
-              ``PatchEditorPanel.ActionRequested(action="parse_paste",
-              paste_text=edited)`` to re-use the existing paste apply arm.
-
-        Dependencies:
-            Uses:
-                - ``parse_change_document`` (the batch-94 validity pre-check)
-                - ``PatchEditorPanel.ActionRequested`` / ``load_text`` seam
-            Used by:
-                - ``on_patch_editor_panel_edit_json_requested`` (push callback)
         """
         if self._refuse_if_busy():
             return
         if edited is None:
             return
-        # batch-94 (LLR-004.2): the validity pre-check decides whether the
-        # confirm may touch the bound document at all.
-        parsed = parse_change_document(edited, a2l_context=self.current_a2l_data)
-        if parsed.has_errors:
-            from ..services.change_service import ChangeActionResult
-
-            self._report_change_result(
-                ChangeActionResult(
-                    message=(
-                        f"Edit JSON refused: {parsed.kind} text carries "
-                        f"{sum(1 for i in parsed.issues if i.severity.value == 'error')} "
-                        "error(s) — the document is unchanged."
-                    ),
-                    issues=list(parsed.issues),
-                    ok=False,
-                )
+        try:
+            encoded_bytes = edited.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            reason = self._sanitize_status_token(str(exc))
+            self.set_status(
+                f"Patch Editor: edited JSON is not valid UTF-8 ({reason}) — document unchanged."
             )
             return
-        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
-        self.query_one("#patch_paste_text", TextArea).text = edited
-        panel.post_message(
-            PatchEditorPanel.ActionRequested(
-                action="parse_paste", paste_text=edited
+        if len(encoded_bytes) > _MAX_JSON_EDIT_BYTES:
+            self.set_status(
+                "Patch Editor: edited JSON exceeds 1 MiB limit — document unchanged."
             )
+            return
+        parsed = parse_change_document(edited, a2l_context=self.current_a2l_data)
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        if parsed.has_errors:
+            error_count = sum(
+                1 for i in parsed.issues if i.severity.value == "error"
+            )
+            err_res = ChangeActionResult(
+                message=(
+                    f"Edit JSON refused: {parsed.kind} text carries "
+                    f"{error_count} error(s) — the document is unchanged."
+                ),
+                issues=list(parsed.issues),
+                ok=False,
+            )
+            self._report_change_result(err_res)
+            panel.refresh_issues(
+                [
+                    self._sanitize_status_token(
+                        f"[{issue.code}] {issue.severity.value}: {issue.message}"
+                    )
+                    for issue in parsed.issues
+                ]
+            )
+            self._sync_patch_json_verdict(panel, err_res)
+            return
+        service = self._change_service
+        had_source = service.document.source_path is not None
+        self._hide_replaced_document_controls(panel)
+        self._parsed_paste_text = None
+        result = service.load_text(
+            edited,
+            a2l_context=self.current_a2l_data,
+            preserve_source_path=had_source,
         )
+        panel.mark_pasted()
+        panel._applied_in_ram = False
+        panel._written_to_disk = False
+        panel.refresh_lifecycle_stepper()
+        self._refresh_patch_history_view()
+        for issue in result.issues:
+            self.set_status(
+                self._sanitize_status_token(
+                    f"[{issue.code}] {issue.severity.value}: {issue.message}"
+                )
+            )
+        status_msg = self._sanitize_status_token(result.message)
+        if service.document.source_path is not None:
+            status_msg = self._sanitize_status_token(
+                f"{status_msg} (in memory only — Save to write)"
+            )
+        self.set_status(status_msg)
 
     def on_patch_editor_panel_entry_edit_json_requested(
         self, event: PatchEditorPanel.EntryEditJsonRequested
@@ -1526,10 +1641,12 @@ class PatchMixin:
                 - ``on_patch_editor_panel_action_requested``
                 - ``on_patch_editor_panel_save_back_decision``
         """
-        self.set_status(result.message)
+        self.set_status(self._sanitize_status_token(result.message))
         for issue in result.issues:
             self.set_status(
-                f"[{issue.code}] {issue.severity.value}: {issue.message}"
+                self._sanitize_status_token(
+                    f"[{issue.code}] {issue.severity.value}: {issue.message}"
+                )
             )
 
     def _trigger_execute_scope(self, scope: str) -> None:
@@ -1910,10 +2027,19 @@ class PatchMixin:
         # batch-97 Inc-8 (PC-23): the key bar dims Undo / Redo by the
         # document's source, which this refresh may have changed.
         self.refresh_bindings()
-        panel.refresh_issues(service.issue_lines())
-        # US-064b / R-TUI-053.5 A-01 guard (STAYS): a file-backed document
-        # disables Edit-JSON (no clobber path).
-        panel.set_edit_json_enabled(service.document.source_path is None)
+        panel.refresh_issues(
+            [self._sanitize_status_token(line) for line in service.issue_lines()]
+        )
+        # R-PUX2-002: reset JSON verdict to unvalidated even on equal-payload reload.
+        entry_count = len(service.document.entries)
+        noun = "entry" if entry_count == 1 else "entries"
+        panel.set_json_verdict(
+            None,
+            f"Unvalidated · {entry_count} {noun} · click Validate & Refresh",
+        )
+        # R-PUX2-008: live-seeded Edit JSON stays enabled for both draft and
+        # file-backed documents (superseding legacy R-TUI-053.5 A-01 guard).
+        panel.set_edit_json_enabled(True)
         # R-TUI-057.8 (D10-23): Undo/Redo stay enabled for every document,
         # with the history-strip render (batch-48 LLR-081.3 writer census).
         panel.set_undo_redo_enabled(service.history_depths())

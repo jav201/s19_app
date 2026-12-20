@@ -1,0 +1,1557 @@
+BASE_COMMIT=daec73db5
+CWD=/tmp/s19_base_daec73db5.QYh5Lf
+s19_app.__file__ = /tmp/s19_base_daec73db5.QYh5Lf/s19_app/__init__.py
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/s19_base_daec73db5.QYh5Lf
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+created: 4/4 workers
+4 workers [23 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_patch_ux_inc2.py::test_pux2_004_validate_refresh_collision_and_parse_errors_show_red_verdict_without_mutation 
+tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[80x24] 
+tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clock 
+tests/test_patch_ux_inc2.py::test_pux2_002_staged_mutations_history_and_load_update_json_view_and_reset_verdict 
+[gw0] [  4%] FAILED tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[80x24] 
+tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[120x34] 
+[gw1] [  8%] FAILED tests/test_patch_ux_inc2.py::test_pux2_002_staged_mutations_history_and_load_update_json_view_and_reset_verdict 
+tests/test_patch_ux_inc2.py::test_pux2_002_equal_payload_reload_and_image_replacement_reset_verdict 
+[gw2] [ 13%] FAILED tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clock 
+tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_with_warning_shows_warning_count 
+[gw3] [ 17%] FAILED tests/test_patch_ux_inc2.py::test_pux2_004_validate_refresh_collision_and_parse_errors_show_red_verdict_without_mutation 
+tests/test_patch_ux_inc2.py::test_pux2_005_import_paste_toggle_cycles_focus_and_80x24_fit 
+[gw0] [ 21%] FAILED tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[120x34] 
+tests/test_patch_ux_inc2.py::test_pux2_005_inactive_panel_no_focus_steal_and_resize_keeps_hide_label 
+[gw3] [ 26%] FAILED tests/test_patch_ux_inc2.py::test_pux2_005_import_paste_toggle_cycles_focus_and_80x24_fit 
+tests/test_patch_ux_inc2.py::test_pux2_007_malformed_paste_keeps_drawer_open_with_error_verdict_and_undo_recovery 
+[gw1] [ 30%] FAILED tests/test_patch_ux_inc2.py::test_pux2_002_equal_payload_reload_and_image_replacement_reset_verdict 
+tests/test_patch_ux_inc2.py::test_pux2_006_blank_paste_disables_button_and_refuses_direct_parse_without_mutation 
+[gw2] [ 34%] FAILED tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_with_warning_shows_warning_count 
+tests/test_patch_ux_inc2.py::test_pux2_007_valid_paste_loads_document_collapses_drawer_and_records_undo 
+[gw0] [ 39%] FAILED tests/test_patch_ux_inc2.py::test_pux2_005_inactive_panel_no_focus_steal_and_resize_keeps_hide_label 
+tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_seeds_live_draft_ignoring_dirty_paste_buffer 
+[gw2] [ 43%] FAILED tests/test_patch_ux_inc2.py::test_pux2_007_valid_paste_loads_document_collapses_drawer_and_records_undo 
+tests/test_patch_ux_inc2.py::test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_undo 
+[gw3] [ 47%] FAILED tests/test_patch_ux_inc2.py::test_pux2_007_malformed_paste_keeps_drawer_open_with_error_verdict_and_undo_recovery 
+tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_stays_enabled_and_live_seeded_on_file_backed_doc_after_actions 
+[gw1] [ 52%] FAILED tests/test_patch_ux_inc2.py::test_pux2_006_blank_paste_disables_button_and_refuses_direct_parse_without_mutation 
+tests/test_patch_ux_inc2.py::test_pux2_008_duplicate_edit_json_request_pushes_single_modal 
+[gw3] [ 56%] FAILED tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_stays_enabled_and_live_seeded_on_file_backed_doc_after_actions 
+tests/test_patch_ux_inc2.py::test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged 
+[gw2] [ 60%] FAILED tests/test_patch_ux_inc2.py::test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_undo 
+tests/test_patch_ux_inc2.py::test_pux2_009_change_service_load_text_preserve_source_path_contract 
+[gw0] [ 65%] FAILED tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_seeds_live_draft_ignoring_dirty_paste_buffer 
+tests/test_patch_ux_inc2.py::test_pux2_009_confirm_kind_change_clears_source_path_without_disk_write 
+[gw1] [ 69%] FAILED tests/test_patch_ux_inc2.py::test_pux2_008_duplicate_edit_json_request_pushes_single_modal 
+tests/test_patch_ux_inc2.py::test_pux2_010_cancel_and_escape_leave_doc_dirty_and_paste_unchanged 
+[gw2] [ 73%] FAILED tests/test_patch_ux_inc2.py::test_pux2_009_change_service_load_text_preserve_source_path_contract 
+tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_accepts_exact_boundary_and_refuses_overflow 
+[gw0] [ 78%] FAILED tests/test_patch_ux_inc2.py::test_pux2_009_confirm_kind_change_clears_source_path_without_disk_write 
+tests/test_patch_ux_inc2.py::test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edit_routes 
+[gw1] [ 82%] FAILED tests/test_patch_ux_inc2.py::test_pux2_010_cancel_and_escape_leave_doc_dirty_and_paste_unchanged 
+[gw3] [ 86%] FAILED tests/test_patch_ux_inc2.py::test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged 
+tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib 
+[gw2] [ 91%] FAILED tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_accepts_exact_boundary_and_refuses_overflow 
+[gw0] [ 95%] FAILED tests/test_patch_ux_inc2.py::test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edit_routes 
+[gw3] [100%] FAILED tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib 
+
+=================================== FAILURES ===================================
+___ test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[80x24] ___
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:493: in test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit
+    _drive(tmp_path, body, size=size, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:465: in body
+    assert paste_ta.text == "", f"paste buffer must start empty, got {paste_ta.text[:80]!r}"
+E   AssertionError: paste buffer must start empty, got '{\n  "format": "s19app-changeset",\n  "version": "2.0",\n  "kind": "change",\n  "enc'
+E   assert '{\n  "format...ABC"}\n  ]\n}' == ''
+E     
+E     + {
+E     +   "format": "s19app-changeset",
+E     +   "version": "2.0",
+E     +   "kind": "change",
+E     +   "encoding": "utf-8",
+E     +   "value_mode": "text",...
+E     
+E     ...Full output truncated, use '-vv' to show
+_ test_pux2_002_staged_mutations_history_and_load_update_json_view_and_reset_verdict _
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:581: in test_pux2_002_staged_mutations_history_and_load_update_json_view_and_reset_verdict
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:533: in body
+    await _validate_now(panel, pilot)
+tests/test_patch_ux_inc2.py:515: in _validate_now
+    need(panel, "#patch_json_validate_refresh_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_json_validate_refresh_button: expected exactly 1 widget, found 0
+_ test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clock _
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:712: in test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clock
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:671: in body
+    verdict = need(panel, "#patch_json_verdict")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_json_verdict: expected exactly 1 widget, found 0
+_ test_pux2_004_validate_refresh_collision_and_parse_errors_show_red_verdict_without_mutation _
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:849: in test_pux2_004_validate_refresh_collision_and_parse_errors_show_red_verdict_without_mutation
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:787: in body
+    need(panel, "#patch_json_validate_refresh_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_json_validate_refresh_button: expected exactly 1 widget, found 0
+__ test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[120x34] ___
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:493: in test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit
+    _drive(tmp_path, body, size=size, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:465: in body
+    assert paste_ta.text == "", f"paste buffer must start empty, got {paste_ta.text[:80]!r}"
+E   AssertionError: paste buffer must start empty, got '{\n  "format": "s19app-changeset",\n  "version": "2.0",\n  "kind": "change",\n  "enc'
+E   assert '{\n  "format...ABC"}\n  ]\n}' == ''
+E     
+E     + {
+E     +   "format": "s19app-changeset",
+E     +   "version": "2.0",
+E     +   "kind": "change",
+E     +   "encoding": "utf-8",
+E     +   "value_mode": "text",...
+E     
+E     ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.016s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.008s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_001_initial_empty_pa1/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.365 has_mac=False precomputed=True
+_________ test_pux2_005_import_paste_toggle_cycles_focus_and_80x24_fit _________
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:916: in test_pux2_005_import_paste_toggle_cycles_focus_and_80x24_fit
+    _drive(tmp_path, body, size=NARROW_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:874: in body
+    toggle_btn = need(panel, "#patch_paste_toggle_button", Button)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_paste_toggle_button: expected exactly 1 widget, found 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.038
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.026s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_005_import_paste_tog0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.374 has_mac=False precomputed=True
+____ test_pux2_002_equal_payload_reload_and_image_replacement_reset_verdict ____
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:635: in test_pux2_002_equal_payload_reload_and_image_replacement_reset_verdict
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:601: in body
+    need(panel, "#patch_json_validate_refresh_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_json_validate_refresh_button: expected exactly 1 widget, found 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.040
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.006s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.008s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_002_equal_payload_re0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.372 has_mac=False precomputed=True
+__ test_pux2_003_validate_refresh_valid_doc_with_warning_shows_warning_count ___
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:755: in test_pux2_003_validate_refresh_valid_doc_with_warning_shows_warning_count
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:741: in body
+    need(panel, "#patch_json_validate_refresh_button", Button).press()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_json_validate_refresh_button: expected exactly 1 widget, found 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.040
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.022s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_003_validate_refresh1/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.396 has_mac=False precomputed=True
+___ test_pux2_005_inactive_panel_no_focus_steal_and_resize_keeps_hide_label ____
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:959: in test_pux2_005_inactive_panel_no_focus_steal_and_resize_keeps_hide_label
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:929: in body
+    toggle_btn = need(panel, "#patch_paste_toggle_button", Button)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_paste_toggle_button: expected exactly 1 widget, found 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.022s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_005_inactive_panel_n0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.390 has_mac=False precomputed=True
+__ test_pux2_007_valid_paste_loads_document_collapses_drawer_and_records_undo __
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1102: in test_pux2_007_valid_paste_loads_document_collapses_drawer_and_records_undo
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1065: in body
+    toggle_btn = need(panel, "#patch_paste_toggle_button", Button)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_paste_toggle_button: expected exactly 1 widget, found 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.042
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.023s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_007_valid_paste_load0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.249 has_mac=False precomputed=True
+_ test_pux2_007_malformed_paste_keeps_drawer_open_with_error_verdict_and_undo_recovery _
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1157: in test_pux2_007_malformed_paste_keeps_drawer_open_with_error_verdict_and_undo_recovery
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1119: in body
+    toggle_btn = need(panel, "#patch_paste_toggle_button", Button)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_paste_toggle_button: expected exactly 1 widget, found 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.042
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.023s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_007_malformed_paste_0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.405 has_mac=False precomputed=True
+_ test_pux2_006_blank_paste_disables_button_and_refuses_direct_parse_without_mutation _
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1023: in test_pux2_006_blank_paste_disables_button_and_refuses_direct_parse_without_mutation
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:989: in body
+    assert _entries_snapshot(svc) == before_entries, f"blank {blank!r} mutated active entries"
+E   AssertionError: blank '' mutated active entries
+E   assert [] == [('bytes', 40...AL_SCALAR_A')]
+E     
+E     Right contains one more item: ('bytes', 4096, (176, 4), 'A_CAL_SCALAR_A')
+E     
+E     Full diff: (-: missing in left side, +: extra in left side)
+E     + []
+E     - [
+E     -     (...
+E     
+E     ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.041
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.023s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_006_blank_paste_disa0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.252 has_mac=False precomputed=True
+_ test_pux2_008_edit_json_stays_enabled_and_live_seeded_on_file_backed_doc_after_actions _
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1260: in test_pux2_008_edit_json_stays_enabled_and_live_seeded_on_file_backed_doc_after_actions
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1219: in body
+    assert edit_btn.disabled is False, "Edit JSON must stay enabled after loading a file-backed .json"
+E   AssertionError: Edit JSON must stay enabled after loading a file-backed .json
+E   assert True is False
+E    +  where True = Button(id='patch_edit_json_button', classes='-style-default patch-chip').disabled
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.044
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.023s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_008_edit_json_stays_0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.417 has_mac=False precomputed=True
+_ test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_undo _
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1380: in test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_undo
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1335: in body
+    assert edit_btn.disabled is False, "Edit JSON must be enabled on file-backed .json document"
+E   AssertionError: Edit JSON must be enabled on file-backed .json document
+E   assert True is False
+E    +  where True = Button(id='patch_edit_json_button', classes='patch-chip -style-default').disabled
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.040
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.021s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_009_confirm_valid_ed0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.256 has_mac=False precomputed=True
+_____ test_pux2_008_edit_json_seeds_live_draft_ignoring_dirty_paste_buffer _____
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1197: in test_pux2_008_edit_json_seeds_live_draft_ignoring_dirty_paste_buffer
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1188: in body
+    assert json.loads(modal_text) == json.loads(expected_seed), (
+E   AssertionError: Edit JSON modal was not seeded from live document: got '{"decoy": "stale_paste_buffer"}'
+E   assert {'decoy': 'st...paste_buffer'} == {'format': 's... 'utf-8', ...}
+E     
+E     Left contains 1 more item:
+E     {'decoy': 'stale_paste_buffer'}
+E     Right contains 6 more items:
+E     {'encoding': 'utf-8',
+E      'entries': [{'address': '0x1000',
+E                   'bytes': 'B0 04',...
+E     
+E     ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.001 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.043
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.022s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_008_edit_json_seeds_0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.252 has_mac=False precomputed=True
+________ test_pux2_008_duplicate_edit_json_request_pushes_single_modal _________
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1288: in test_pux2_008_duplicate_edit_json_request_pushes_single_modal
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1277: in body
+    assert len(modals_1) == 1, f"expected 1 ChangeSetJsonScreen after double-fire, got {len(modals_1)}"
+E   AssertionError: expected 1 ChangeSetJsonScreen after double-fire, got 2
+E   assert 2 == 1
+E    +  where 2 = len([ChangeSetJsonScreen(), ChangeSetJsonScreen()])
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.042
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.022s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_008_duplicate_edit_j0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.256 has_mac=False precomputed=True
+_____ test_pux2_009_change_service_load_text_preserve_source_path_contract _____
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1441: in test_pux2_009_change_service_load_text_preserve_source_path_contract
+    assert "preserve_source_path" in sig.parameters, (
+E   AssertionError: ChangeService.load_text must accept keyword parameter preserve_source_path
+E   assert 'preserve_source_path' in mappingproxy(OrderedDict([('text', <Parameter "text: 'str'">), ('a2l_context', <Parameter "a2l_context: 'Optional[dict]' = None">)]))
+E    +  where mappingproxy(OrderedDict([('text', <Parameter "text: 'str'">), ('a2l_context', <Parameter "a2l_context: 'Optional[dict]' = None">)])) = <Signature (text: 'str', a2l_context: 'Optional[dict]' = None) -> 'ChangeActionResult'>.parameters
+___ test_pux2_009_confirm_kind_change_clears_source_path_without_disk_write ____
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1433: in test_pux2_009_confirm_kind_change_clears_source_path_without_disk_write
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1406: in body
+    assert edit_btn.disabled is False, "Edit JSON must be enabled on file-backed .json for kind change"
+E   AssertionError: Edit JSON must be enabled on file-backed .json for kind change
+E   assert True is False
+E    +  where True = Button(id='patch_edit_json_button', classes='patch-chip -style-default').disabled
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.043
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.023s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_009_confirm_kind_cha0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.267 has_mac=False precomputed=True
+_____ test_pux2_010_cancel_and_escape_leave_doc_dirty_and_paste_unchanged ______
+[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1593: in test_pux2_010_cancel_and_escape_leave_doc_dirty_and_paste_unchanged
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1568: in body
+    assert edit_btn.disabled is False, f"{mode}: Edit JSON must be enabled on file-backed doc"
+E   AssertionError: cancel_button: Edit JSON must be enabled on file-backed doc
+E   assert True is False
+E    +  where True = Button(id='patch_edit_json_button', classes='patch-chip -style-default').disabled
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.001 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.042
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.021s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw1/test_pux2_010_cancel_and_escap0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.408 has_mac=False precomputed=True
+____ test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged ____
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1536: in test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1511: in body
+    assert edit_btn.disabled is False, f"{tag}: Edit JSON must be enabled on file-backed doc"
+E   AssertionError: syntax: Edit JSON must be enabled on file-backed doc
+E   assert True is False
+E    +  where True = Button(id='patch_edit_json_button', classes='-style-default patch-chip').disabled
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.045
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.011s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.008s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_010_invalid_json_con0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.252 has_mac=False precomputed=True
+__ test_pux2_011_one_mib_utf8_cap_accepts_exact_boundary_and_refuses_overflow __
+[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1697: in test_pux2_011_one_mib_utf8_cap_accepts_exact_boundary_and_refuses_overflow
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1694: in body
+    assert svc.history_depths()["back"] == undo_before_refuse, f"{label}: oversized confirm pushed Undo"
+E   AssertionError: ascii_1MiB+1: oversized confirm pushed Undo
+E   assert 3 == 2
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.039
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.011s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.007
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.013s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw2/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.428 has_mac=False precomputed=True
+_ test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edit_routes _
+[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1829: in test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edit_routes
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1732: in body
+    verdict = need(panel, "#patch_json_verdict")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/support/b103_inc8_p.py:57: in need
+    assert len(found) == 1, f"{selector}: expected exactly 1 widget, found {len(found)}"
+           ^^^^^^^^^^^^^^^
+E   AssertionError: #patch_json_verdict: expected exactly 1 widget, found 0
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.045
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.021s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw0/test_pux2_012_hostile_payloads0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.253 has_mac=False precomputed=True
+____________ test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib _____________
+[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+tests/test_patch_ux_inc2.py:1631: in test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib
+    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+tests/test_patch_ux_inc2.py:438: in _drive
+    return asyncio.run(_run())
+           ^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:436: in _run
+    return await body(app, pilot, panel, sheet)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch_ux_inc2.py:1624: in body
+    assert not any(isinstance(s, ChangeSetJsonScreen) for s in app.screen_stack), (
+E   AssertionError: Edit JSON must refuse pushing ChangeSetJsonScreen when live doc exceeds 1 MiB
+E   assert not True
+E    +  where True = any(<generator object test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib.<locals>.body.<locals>.<genexpr> at 0x75ef91039e00>)
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0 workarea=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=1188 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=5303 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=6
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.002 sections=1 tags=6 errors=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l elapsed_seconds=0.041
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/pux2_fixture0/pux2_image_a.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux2_image_a.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_image_a.s19 size_bytes=744 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux2_image_a.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l size_bytes=1188
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux2_image_a.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_image_a.s19 addresses=256 range_count=1 range_bytes=256 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux2_image_a.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux2_image_a.s19 elapsed=0.022s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux2_image_a.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_fixture.a2l a2l_generation=2 image_generation=1 mem_size=256 names=6
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=6
+INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=7 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=7
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=16
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=pux2_image_a.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=pux2_image_a.s19 precomputed=True
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=7 total=7 elapsed=0.006
+INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=6 total=6 elapsed=0.001
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux2_image_a.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-5354/popen-gw3/test_pux2_011_one_mib_utf8_cap0/.s19tool/workarea/temp/pux2_image_a.s19 file_type=s19 elapsed_seconds=0.259 has_mac=False precomputed=True
+=========================== short test summary info ============================
+FAILED tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[80x24]
+FAILED tests/test_patch_ux_inc2.py::test_pux2_002_staged_mutations_history_and_load_update_json_view_and_reset_verdict
+FAILED tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clock
+FAILED tests/test_patch_ux_inc2.py::test_pux2_004_validate_refresh_collision_and_parse_errors_show_red_verdict_without_mutation
+FAILED tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[120x34]
+FAILED tests/test_patch_ux_inc2.py::test_pux2_005_import_paste_toggle_cycles_focus_and_80x24_fit
+FAILED tests/test_patch_ux_inc2.py::test_pux2_002_equal_payload_reload_and_image_replacement_reset_verdict
+FAILED tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_with_warning_shows_warning_count
+FAILED tests/test_patch_ux_inc2.py::test_pux2_005_inactive_panel_no_focus_steal_and_resize_keeps_hide_label
+FAILED tests/test_patch_ux_inc2.py::test_pux2_007_valid_paste_loads_document_collapses_drawer_and_records_undo
+FAILED tests/test_patch_ux_inc2.py::test_pux2_007_malformed_paste_keeps_drawer_open_with_error_verdict_and_undo_recovery
+FAILED tests/test_patch_ux_inc2.py::test_pux2_006_blank_paste_disables_button_and_refuses_direct_parse_without_mutation
+FAILED tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_stays_enabled_and_live_seeded_on_file_backed_doc_after_actions
+FAILED tests/test_patch_ux_inc2.py::test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_undo
+FAILED tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_seeds_live_draft_ignoring_dirty_paste_buffer
+FAILED tests/test_patch_ux_inc2.py::test_pux2_008_duplicate_edit_json_request_pushes_single_modal
+FAILED tests/test_patch_ux_inc2.py::test_pux2_009_change_service_load_text_preserve_source_path_contract
+FAILED tests/test_patch_ux_inc2.py::test_pux2_009_confirm_kind_change_clears_source_path_without_disk_write
+FAILED tests/test_patch_ux_inc2.py::test_pux2_010_cancel_and_escape_leave_doc_dirty_and_paste_unchanged
+FAILED tests/test_patch_ux_inc2.py::test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged
+FAILED tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_accepts_exact_boundary_and_refuses_overflow
+FAILED tests/test_patch_ux_inc2.py::test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edit_routes
+FAILED tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib
+============================= 23 failed in 27.00s ==============================

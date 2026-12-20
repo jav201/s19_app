@@ -1,16 +1,40 @@
 """s19_app.tui.screens_directionb.patch_editor.document - DocumentMixin (methods moved verbatim from patch_editor.py at 2dbd7d5a)."""
 from __future__ import annotations
 
+import re
+from typing import Optional
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Container, Horizontal, VerticalScroll
 from textual.widgets import Button, Static, TextArea
-from ...changes.io import DUMMY_CHANGESET_TEXT
-from ...insight_style import DGRAY, LABEL, cap_gauge_style
+from ....utils import safe_text
+from ...insight_style import DGRAY, GREEN, LABEL, RED, cap_gauge_style
 from ...json_highlight import JsonHighlightTextArea
 from .. import deps
 from ..shared import cap_json_lines
 from .shared import json_stamp_text
+
+_ANSI_DCS_RE = re.compile(r"\x1b[PX^_][\s\S]*?(?:\x1b\\|\Z)")
+_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|\Z)")
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_ANSI_C1_CSI_RE = re.compile(r"\x9b[0-?]*[ -/]*[@-~]")
+_UNICODE_BIDI_RE = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def _sanitize_json_token(raw: object, limit: int = 256) -> str:
+    """Strip ANSI/C1/OSC/DCS escapes, C0/C1 controls, and Unicode bidi controls, clipping <= ``limit`` chars (R-PUX2-012)."""
+    text = "" if raw is None else str(raw)
+    text = _ANSI_DCS_RE.sub("", text)
+    text = _ANSI_OSC_RE.sub("", text)
+    text = _ANSI_CSI_RE.sub("", text)
+    text = _ANSI_C1_CSI_RE.sub("", text)
+    text = _UNICODE_BIDI_RE.sub("", text)
+    cleaned = safe_text(text).plain
+    if limit <= 0:
+        return ""
+    if len(cleaned) > limit:
+        return cleaned[: limit - 1] + "…"
+    return cleaned
 
 
 class ReadOnlyJsonView(TextArea):
@@ -44,6 +68,21 @@ class DocumentMixin:
             )
         )
 
+    def _reset_json_verdict_unvalidated(
+        self, entry_count: Optional[int] = None
+    ) -> None:
+        """Paint the default unvalidated single-line verdict for ``entry_count`` entries."""
+        count = (
+            len(getattr(self, "_entry_rows", ()))
+            if entry_count is None
+            else int(entry_count)
+        )
+        noun = "entry" if count == 1 else "entries"
+        self.set_json_verdict(
+            None,
+            f"Unvalidated · {count} {noun} · click Validate & Refresh",
+        )
+
     def _show_document(self, document: "PatchDocumentView") -> None:
         """The D1 document path: identity always, the view only on a new payload.
 
@@ -51,7 +90,8 @@ class DocumentMixin:
         the one shown leaves the view (text, cursor, scroll), the retained time
         and the stamp untouched; the ribbon is repainted either way (a Save can
         name a draft). A new payload reloads the view with the capped text,
-        takes the time from :func:`_json_clock` and recomposes the stamp.
+        takes the time from :func:`_json_clock`, recomposes the stamp, and
+        resets ``#patch_json_verdict`` to unvalidated (R-PUX2-002).
         """
         self._identity = (document.name, document.kind)
         self._refresh_ribbon()
@@ -63,6 +103,134 @@ class DocumentMixin:
             cap_json_lines(document.json_text.rstrip("\n"))
         )
         self._refresh_json_stamp()
+        self._reset_json_verdict_unvalidated(document.entry_count)
+
+    def force_refresh_document(self, document: "PatchDocumentView") -> None:
+        """Force-refresh JSON view timestamp and content on Validate & Refresh (R-PUX2-003, R-PUX2-004).
+
+        Always records a fresh ``deps._json_clock()`` timestamp in
+        ``_json_shown`` and repaints ``#patch_json_stamp``, even when
+        ``document.json_text`` equals the previously shown text. Preserves
+        ``scroll_y`` when the serialized payload is unchanged; reloads
+        ``#patch_json_view`` when the payload changed or the view was not yet
+        populated.
+        """
+        self._identity = (document.name, document.kind)
+        if getattr(self, "_is_mounted", False) and self.query("#patch_identity_ribbon"):
+            self._refresh_ribbon()
+        shown = self._json_shown
+        same_payload = shown is not None and shown[2] == document.json_text
+        self._json_shown = (
+            document.entry_count,
+            deps._json_clock(),
+            document.json_text,
+        )
+        if getattr(self, "_is_mounted", False):
+            views = self.query("#patch_json_view")
+            if views:
+                view = views.first(TextArea)
+                capped = cap_json_lines(document.json_text.rstrip("\n"))
+                if not same_payload or view.text != capped:
+                    prev_scroll_y = view.scroll_y
+                    view.load_text(capped)
+                    if same_payload:
+                        view.scroll_y = prev_scroll_y
+            self._refresh_json_stamp()
+
+    def set_json_verdict(
+        self,
+        valid: Optional[bool],
+        summary: str,
+        error_count: int = 0,
+        warning_count: int = 0,
+    ) -> None:
+        """Render the single-line inline JSON validation verdict literally (R-PUX2-002..004, R-PUX2-012)."""
+        clean_summary = _sanitize_json_token(summary)
+        if valid is True:
+            if clean_summary.startswith("✓"):
+                body = clean_summary
+            elif clean_summary.startswith("Valid"):
+                body = f"✓ {clean_summary}"
+            elif clean_summary:
+                body = f"✓ Valid · {clean_summary}"
+            else:
+                body = "✓ Valid"
+            if warning_count > 0 and "warning" not in body.lower():
+                w_noun = "warning" if warning_count == 1 else "warnings"
+                body = f"{body} · {warning_count} {w_noun}"
+            style = GREEN
+        elif valid is False:
+            if clean_summary.startswith("✗"):
+                body = clean_summary
+            elif error_count > 0:
+                e_noun = "error" if error_count == 1 else "errors"
+                body = (
+                    f"✗ {error_count} {e_noun} · {clean_summary}"
+                    if clean_summary
+                    else f"✗ {error_count} {e_noun}"
+                )
+            else:
+                body = f"✗ {clean_summary}" if clean_summary else "✗ Invalid"
+            style = RED
+        else:
+            body = clean_summary
+            style = DGRAY
+        rendered = Text(
+            _sanitize_json_token(body),
+            style=style,
+            no_wrap=True,
+            overflow="ellipsis",
+        )
+        if not getattr(self, "_is_mounted", False):
+            return
+        holders = self.query("#patch_json_verdict")
+        if not holders:
+            return
+        holders.first(Static).update(rendered)
+
+    def _sync_json_control_labels(self) -> None:
+        """Synchronize the Paste Import toggle chip label with ``_paste_import_visible`` (R-PUX2-001, R-PUX2-005)."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        btns = self.query("#patch_paste_toggle_button")
+        if not btns:
+            return
+        btn = btns.first(Button)
+        label = "Hide Paste" if self._paste_import_visible else "Import Paste"
+        if str(btn.label) != label:
+            btn.label = label
+            btn.refresh(layout=True)
+            if btn.parent is not None:
+                btn.parent.refresh(layout=True)
+
+    def set_paste_import_visible(
+        self, visible: bool, focus_editor: bool = False
+    ) -> bool:
+        """Show or hide the Paste Import drawer and synchronize controls (R-PUX2-001, R-PUX2-005, R-PUX2-007)."""
+        self._paste_import_visible = bool(visible)
+        if getattr(self, "_is_mounted", False):
+            bodies = self.query("#patch_win_json_body")
+            body = bodies.first() if bodies else None
+            had_focus = False
+            if not self._paste_import_visible and body is not None and self._is_panel_active():
+                try:
+                    focused = self.screen.focused
+                except Exception:
+                    focused = None
+                if focused is not None:
+                    had_focus = any(anc is body for anc in focused.ancestors_with_self)
+            if body is not None:
+                body.set_class(not self._paste_import_visible, "hidden")
+            self._sync_json_control_labels()
+            if self._paste_import_visible and focus_editor and self._is_panel_active():
+                editors = self.query("#patch_paste_text")
+                if editors:
+                    editors.first(TextArea).focus()
+            elif had_focus:
+                toggles = self.query("#patch_paste_toggle_button")
+                if toggles:
+                    toggles.first(Button).focus()
+        return self._paste_import_visible
 
     def on_text_area_changed(self, event: TextArea.Changed) -> None:
         """Keep the paste-cap gauge in step with the buffer (LLR-079.4).
@@ -134,20 +302,23 @@ class DocumentMixin:
                   :meth:`clear_paste_buffer`
 
         The same pass names the buffer in ``#patch_paste_heading``:
-        ``example`` while it equals ``DUMMY_CHANGESET_TEXT``, else
-        ``editable``.
+        ``empty`` when blank/whitespace-only, else ``editable`` (never
+        ``example``), and disables ``#patch_paste_parse_button`` while blank
+        (R-PUX2-001, R-PUX2-006).
         """
         buffer = self.query_one("#patch_paste_text", TextArea)
         self.query_one("#patch_paste_gauge", Static).update(
             self._paste_gauge_text(len(buffer.text))
         )
-        # batch-97 Inc-4 gate (ux Obs 5): the heading says when the buffer
-        # still holds the shipped example rather than the operator's text.
+        has_content = bool(buffer.text.strip())
         self.query_one("#patch_paste_heading", Static).update(
-            "PASTE BUFFER · example"
-            if buffer.text == DUMMY_CHANGESET_TEXT
-            else "PASTE BUFFER · editable"
+            "PASTE BUFFER · editable"
+            if has_content
+            else "PASTE BUFFER · empty"
         )
+        parse_btns = self.query("#patch_paste_parse_button")
+        if parse_btns:
+            parse_btns.first(Button).disabled = not has_content
 
     def clear_paste_buffer(self) -> None:
         """Empty ``#patch_paste_text`` without marking the panel dirty.
@@ -178,24 +349,21 @@ class DocumentMixin:
         self._refresh_dirty_indicator()
 
     def set_edit_json_enabled(self, enabled: bool) -> None:
-        """Toggle the "Edit JSON" control's enabled state (US-064b, A-01 guard).
+        """Toggle the "Edit JSON" control's enabled state (R-PUX2-008).
 
         Summary:
-            Enable or disable ``#patch_edit_json_button`` so the JSON popup
-            opens ONLY for a paste-authored / empty document — the LLR-064b.4
-            data-loss guard. The app calls this after every action with
-            ``enabled = document.source_path is None``: a file-backed document
-            (``source_path is not None``) disables the control so its stale
-            ``DUMMY_CHANGESET_TEXT`` buffer can never be Confirmed to
-            ``load_text``-REPLACE the loaded document.
+            Enable or disable ``#patch_edit_json_button``. Live-seeded Edit JSON
+            (R-PUX2-008) keeps this control enabled for both draft and
+            file-backed documents; callers pass ``True`` across all sync sites.
 
         Args:
-            enabled (bool): ``True`` to enable the control (paste-authored /
-                empty document); ``False`` to disable it (file-backed).
+            enabled (bool): ``True`` to enable the control; ``False`` to
+                disable it.
 
         Dependencies:
             Used by:
-                - ``S19TuiApp`` Patch Editor action / change-file handlers
+                - ``S19TuiApp`` Patch Editor action / change-file / history
+                  handlers
         """
         self.query_one("#patch_edit_json_button", Button).disabled = not enabled
 
@@ -311,15 +479,20 @@ class DocumentMixin:
         return text
 
     def _compose_json_view(self) -> ComposeResult:
-        """Compose helper: the JSON tab's heading, stamp and read-only view."""
+        """Compose helper: the JSON tab's heading, stamp, verdict and read-only live view."""
         yield Static(
-            "LOADED DOCUMENT · read-only",
+            "LOADED DOCUMENT · live JSON",
             id="patch_json_heading",
             classes="nowrap-heading",
             markup=False,
         )
         yield Static(
             "", id="patch_json_stamp", classes="nowrap-heading", markup=False
+        )
+        yield Static(
+            "Unvalidated · 0 entries · click Validate & Refresh",
+            id="patch_json_verdict",
+            markup=False,
         )
         # D3: literal by construction (no markup parser, C-17),
         # focusable and scrolled by the arrow keys (LLR-144.10).
@@ -331,13 +504,13 @@ class DocumentMixin:
         )
 
     def _compose_paste_buffer(self) -> ComposeResult:
-        """Compose helper: the paste buffer, its dock spacer and its controls."""
-        with VerticalScroll(id="patch_win_json_body") as json_body:
+        """Compose helper: the collapsible Paste Import drawer, spacer and JSON tab controls."""
+        with VerticalScroll(id="patch_win_json_body", classes="hidden") as json_body:
             json_body.can_focus = False
             with Container(id="patch_paste_row"):
                 with Horizontal(id="patch_paste_head"):
                     yield Static(
-                        "PASTE BUFFER · example",
+                        "PASTE BUFFER · empty",
                         id="patch_paste_heading",
                         classes="nowrap-heading",
                         markup=False,
@@ -351,9 +524,9 @@ class DocumentMixin:
                         classes="patch-field-label",
                     )
                 # batch-48 (LLR-079.1): capped, JSON-coloured,
-                # no markup path (C-17 / LLR-079.3).
+                # no markup path (C-17 / LLR-079.3); starts empty (R-PUX2-001).
                 yield JsonHighlightTextArea(
-                    DUMMY_CHANGESET_TEXT, id="patch_paste_text"
+                    "", id="patch_paste_text"
                 )
         spacer = Container(id="patch_win_json_dock_spacer")
         spacer.display = False
@@ -363,12 +536,21 @@ class DocumentMixin:
             classes="patch-docked-row patch-chip-apply",
         ):
             yield Button(
+                "Validate & Refresh",
+                id="patch_json_validate_refresh_button",
+                classes="patch-chip",
+            )
+            yield Button(
+                "Edit JSON", id="patch_edit_json_button", classes="patch-chip"
+            )
+            yield Button(
+                "Import Paste",
+                id="patch_paste_toggle_button",
+                classes="patch-chip",
+            )
+            yield Button(
                 "Parse pasted",
                 id="patch_paste_parse_button",
                 classes="patch-chip",
-            )
-            # US-064b: the full-size JSON popup over the paste
-            # buffer; disabled for a file-backed document.
-            yield Button(
-                "Edit JSON", id="patch_edit_json_button", classes="patch-chip"
+                disabled=True,
             )
