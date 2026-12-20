@@ -62,8 +62,8 @@ ANCHORS = [
     (
         "R-PUX2-007",
         "tui/app/patch.py",
-        "                if result.ok:\n                    panel.mark_pasted()\n                    self._parsed_paste_text = event.paste_text\n                    panel.set_paste_import_visible(False)",
-        "                if result.ok:\n                    panel.mark_pasted()\n                    self._parsed_paste_text = event.paste_text",
+        "                if result.ok:\n                    self._parsed_paste_text = event.paste_text\n                    panel.set_paste_import_visible(False)\n                    reset_verdict_after = True",
+        "                if result.ok:\n                    self._parsed_paste_text = event.paste_text\n                    reset_verdict_after = True",
     ),
     (
         "R-PUX2-008",
@@ -92,7 +92,7 @@ ANCHORS = [
     (
         "R-PUX2-012",
         "tui/screens_directionb/patch_editor/document.py",
-        '    text = _ANSI_DCS_RE.sub("", text)\n    text = _ANSI_OSC_RE.sub("", text)\n    text = _ANSI_CSI_RE.sub("", text)\n    text = _ANSI_C1_CSI_RE.sub("", text)\n    text = _UNICODE_BIDI_RE.sub("", text)\n    cleaned = safe_text(text).plain\n    if limit <= 0:\n        return ""\n    if len(cleaned) > limit:\n        return cleaned[: limit - 1] + "…"\n    return cleaned',
+        '    text = _ANSI_STRING_RE.sub("", text)\n    text = _ANSI_OSC_RE.sub("", text)\n    text = _ANSI_CSI_RE.sub("", text)\n    text = _ANSI_ESC_SEQ_RE.sub("", text)\n    text = _UNICODE_BIDI_RE.sub("", text)\n    cleaned = safe_text(text).plain\n    if limit <= 0:\n        return ""\n    if len(cleaned) > limit:\n        return cleaned[: limit - 1] + "…"\n    return cleaned',
         "    return text",
     ),
 ]

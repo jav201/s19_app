@@ -16,7 +16,7 @@ from ..a2l_definition import (
     describe_in_context,
 )
 from ..definition_sheet import name_echo
-from ..changes import STATUS_VERIFIED, VerifyResult
+from ..changes import MemoryStatus, STATUS_VERIFIED, VerifyResult
 from ..changes.io import (
     SYMBOL_NO_A2L_CONTEXT_TEXT,
     parse_change_document,
@@ -74,10 +74,14 @@ STEP_GAP_S = 0.1
 #: Maximum UTF-8 byte size admitted into ChangeSetJsonScreen open or confirm (R-PUX2-011).
 _MAX_JSON_EDIT_BYTES = 1_048_576
 
-_ANSI_DCS_RE = re.compile(r"\x1b[PX^_][\s\S]*?(?:\x1b\\|\Z)")
-_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|\Z)")
-_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-_ANSI_C1_CSI_RE = re.compile(r"\x9b[0-?]*[ -/]*[@-~]")
+_ANSI_STRING_RE = re.compile(
+    r"(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])[\s\S]*?(?:\x1b\\|\x9c|\Z)"
+)
+_ANSI_OSC_RE = re.compile(
+    r"(?:\x1b\]|\x9d)(?:[^\x07\x1b\x9c]|\x1b(?!\\))*(?:\x07|\x1b\\|\x9c|\Z)"
+)
+_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]")
+_ANSI_ESC_SEQ_RE = re.compile(r"\x1b[ -/]*[@-~]")
 _UNICODE_BIDI_RE = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 #: The Patch Editor's routable action set (LLR-003.2) — the eight v2
@@ -202,6 +206,7 @@ class PatchMixin:
         a2l_tags = self._compute_a2l_enriched_tags() or None
         panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
         verdict_result: Optional[ChangeActionResult] = None
+        reset_verdict_after = False
         try:
             if event.action not in PATCH_ACTIONS_V2:
                 self.set_status(
@@ -244,19 +249,21 @@ class PatchMixin:
                 # prompt too — a parsed paste replaces the document, so the
                 # old apply's prompt and control must not survive it.
                 self._hide_replaced_document_controls(panel)
+                self._parsed_paste_text = None
                 result = service.load_text(
                     event.paste_text, a2l_context=self.current_a2l_data
                 )
                 self._report_change_result(result)
                 # batch-97 Inc-4 gate (ux H1, LLR-144.6 amended): a parsed
-                # paste is a draft no file holds — unsaved work, so the stamp
-                # reads `unsaved changes` beside the ribbon's `draft` and a
-                # Load asks first (was w4 `mark_loaded`, batch-94 LLR-005.1).
+                # paste replaces the owned document as unsaved work even when
+                # malformed (F-14), so mark dirty unconditionally.
+                panel.mark_pasted()
                 if result.ok:
-                    panel.mark_pasted()
                     self._parsed_paste_text = event.paste_text
                     panel.set_paste_import_visible(False)
-                verdict_result = result
+                    reset_verdict_after = True
+                else:
+                    verdict_result = result
                 self._refresh_patch_checks_tab(panel)
             elif event.action == "refresh_doc":
                 # batch-94 (annotation 6 / HLR-008 / LLR-008.2): Refresh
@@ -389,6 +396,8 @@ class PatchMixin:
         panel.set_entry_edit_json_enabled(True)
         if verdict_result is not None:
             self._sync_patch_json_verdict(panel, verdict_result)
+        elif reset_verdict_after:
+            panel._reset_json_verdict_unvalidated(len(service.document.entries))
 
     def on_staging_sheet_stage_requested(
         self, event: "StagingSheet.StageRequested"
@@ -452,12 +461,12 @@ class PatchMixin:
         self._refresh_patch_history_view()
 
     def _sanitize_status_token(self, raw: object, limit: int = 256) -> str:
-        """Strip ANSI/C1/OSC/DCS escapes, C0/C1 controls, and Unicode bidi controls, clipping <= ``limit`` chars (R-PUX1-014, R-PUX2-012)."""
+        """Strip 7-bit/8-bit ANSI/C1/OSC/DCS/ESC escapes, C0/C1 controls, and Unicode bidi controls, clipping <= ``limit`` chars (R-PUX1-014, R-PUX2-012)."""
         text = "" if raw is None else str(raw)
-        text = _ANSI_DCS_RE.sub("", text)
+        text = _ANSI_STRING_RE.sub("", text)
         text = _ANSI_OSC_RE.sub("", text)
         text = _ANSI_CSI_RE.sub("", text)
-        text = _ANSI_C1_CSI_RE.sub("", text)
+        text = _ANSI_ESC_SEQ_RE.sub("", text)
         text = _UNICODE_BIDI_RE.sub("", text)
         cleaned = safe_text(text).plain
         if limit <= 0:
@@ -482,19 +491,38 @@ class PatchMixin:
         ]
         error_count = len(errors)
         warning_count = len(warnings)
-        count = (
-            len(self._change_service.document.entries)
-            if entry_count is None
-            else int(entry_count)
-        )
+        entries = self._change_service.document.entries
+        count = len(entries) if entry_count is None else int(entry_count)
         if result.ok and error_count == 0:
             noun = "entry" if count == 1 else "entries"
-            panel.set_json_verdict(
-                True,
-                f"✓ Valid · {count} {noun} · 0 errors",
-                error_count=0,
-                warning_count=warning_count,
+            outside_count = sum(
+                1
+                for entry in entries
+                if entry.status in (MemoryStatus.OUTSIDE, MemoryStatus.PARTIAL)
             )
+            if self.current_file is None and count > 0:
+                panel.set_json_verdict(
+                    None,
+                    f"Unchecked (no image) · {count} {noun} · 0 errors",
+                    error_count=0,
+                    warning_count=warning_count,
+                )
+            elif outside_count > 0:
+                panel.set_json_verdict(
+                    True,
+                    f"! Valid · {count} {noun} · {outside_count} outside image (skipped on apply)",
+                    error_count=0,
+                    warning_count=warning_count,
+                    caution=True,
+                )
+            else:
+                panel.set_json_verdict(
+                    True,
+                    f"✓ Valid · {count} {noun} · 0 errors",
+                    error_count=0,
+                    warning_count=warning_count,
+                    caution=False,
+                )
             return
         effective_errors = error_count if error_count > 0 else 1
         first = errors[0] if errors else (result.issues[0] if result.issues else None)
@@ -1047,6 +1075,7 @@ class PatchMixin:
         # so its grouped list + aggregate strip clear in step with the Patch
         # panel — no stale rows (the batch-38 Inc-4 F1 stale-panel shape).
         self.update_checks_view()
+        panel._reset_json_verdict_unvalidated(len(service.document.entries))
         panel.set_edit_json_enabled(True)
         # batch-48 LLR-081.3 (writer census, site 2 of 3): THE site that moves
         # the history. `undo`/`redo` shift a snapshot between the two stacks, so

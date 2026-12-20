@@ -86,14 +86,15 @@ examples: (T-PUX2-003a) Validate & Refresh called twice with monkeypatched deps.
 
 DocumentMixin.set_json_verdict
 req: R-PUX2-002, R-PUX2-003, R-PUX2-004, R-PUX2-012
-in: DocumentMixin self; Optional[bool] valid; str summary; int error_count = 0; int warning_count = 0
+in: DocumentMixin self; Optional[bool] valid; str summary; int error_count = 0; int warning_count = 0; bool caution = False
 out: None
-func: sanitizes summary locally via _sanitize_json_token (stripping ANSI CSI, C1 CSI, OSC terminated/unclosed, DCS/PM/APC/SOS, C0/C1 controls via safe_text, and Unicode bidi overrides/isolates, clipping strictly to <= 256 chars — zero circular import from panel.py); renders literal single-line Rich Text (GREEN for valid=True appending warning count when warning_count > 0, RED for valid=False, DGRAY for valid=None unvalidated) into #patch_json_verdict
+func: sanitizes summary locally via _sanitize_json_token (stripping 7-bit and 8-bit ANSI/C1 CSI, OSC including embedded ESC and 8-bit ST, DCS/SOS/PM/APC, 2-byte ESC sequences, C0/C1 controls via safe_text, and Unicode bidi overrides/isolates, clipping strictly to <= 256 chars — also imported by panel.py to eliminate duplication); renders literal single-line Rich Text (GREEN for valid=True with caution=False, YELLOW for valid=True with caution=True such as outside-image entries, RED for valid=False, DGRAY for valid=None unvalidated/unchecked; appends warning count via word-boundary regex when warning_count > 0) into #patch_json_verdict
 module: s19_app/tui/screens_directionb/patch_editor/document.py
 modify: [Data: JSON view state] (replace)
 examples: (T-PUX2-003v) valid=True, 2 entries, 0 errors, 1 warning -> paints green "✓ Valid · 2 entries · 0 errors · 1 warning"
+examples: (T-PUX2-003c) valid=True, caution=True, 1 outside image -> paints yellow "! Valid · 12 entries · 1 outside image (skipped on apply)"
 examples: (T-PUX2-004v) valid=False, 1 error with detail -> paints red "✗ 1 error · ..."
-examples: (T-PUX2-012v) summary containing "\x1b[31m\x9b32m\u202e[red]PWN[/red]\x07" + 300 chars -> strips ANSI/C1/bidi/controls, renders "[red]PWN[/red]" literally, clips <= 256 chars
+examples: (T-PUX2-012v) summary containing 7-bit/8-bit CSI/OSC/DCS/ST/bidi + "[red]PWN[/red]" + 300 chars -> strips all escapes/bidi/controls, renders "[red]PWN[/red]" literally, clips <= 256 chars
 
 DocumentMixin.set_paste_import_visible
 req: R-PUX2-001, R-PUX2-005, R-PUX2-007
@@ -153,7 +154,7 @@ PatchMixin.on_patch_editor_panel_action_requested
 req: R-PUX2-003, R-PUX2-004, R-PUX2-006, R-PUX2-007, R-PUX2-008
 in: PatchMixin self; PatchEditorPanel.ActionRequested event
 out: None
-func: on blank/whitespace parse_paste refuses fail-closed with early return leaving service.document and Undo unchanged and reporting non-fatal status; on non-blank parse_paste loads via service.load_text (preserving collect-don't-abort + Undo recovery), marks dirty and collapses drawer via panel.set_paste_import_visible(False) on ok while keeping drawer open on errors; at tail keeps panel.set_edit_json_enabled(True) (all 3 sites updated) and applies deferred panel.set_json_verdict(...) strictly AFTER panel.refresh_entries(..., document=...) for validate_doc and parse_paste so _show_document never clobbers the verdict
+func: on blank/whitespace parse_paste refuses fail-closed with early return leaving service.document and Undo unchanged and reporting non-fatal status; on non-blank parse_paste clears _parsed_paste_text, loads via service.load_text (preserving collect-don't-abort + Undo recovery), marks panel dirty unconditionally, collapses drawer and resets verdict to unvalidated (awaiting image containment validation) on ok while keeping drawer open with error verdict on errors; at tail keeps panel.set_edit_json_enabled(True) (all 3 sites updated) and applies deferred verdict strictly AFTER panel.refresh_entries(..., document=...) for validate_doc and parse_paste so _show_document never clobbers the verdict
 module: s19_app/tui/app/patch.py
 modify: [Data: active ChangeDocument] (replace); [Data: undo/redo history stacks] (append)
 examples: (T-PUX2-006c, root on_patch_editor_panel_action_requested) parse_paste with "   \n" -> early return, document and Undo unchanged, non-fatal status
@@ -201,7 +202,7 @@ PatchMixin._patch_refresh_tail
 req: R-PUX2-002, R-PUX2-008
 in: PatchMixin self; PatchEditorPanel panel
 out: None
-func: shared history and unstage refresh tail called by _refresh_patch_history_view; refreshes ledger, sheet, live JSON view, issues, checks, and keeps Edit JSON enabled (panel.set_edit_json_enabled(True)) after stage, unstage, delete, undo, redo, and Edit JSON confirm
+func: shared history, unstage, and Edit JSON confirm refresh tail called by _refresh_patch_history_view; refreshes ledger, sheet, live JSON view, issues, checks, explicitly resets #patch_json_verdict to unvalidated even when canonical JSON payload is unchanged (clearing stale green or red verdicts across equal-payload Edit JSON confirm and Undo/Redo), and keeps Edit JSON enabled (panel.set_edit_json_enabled(True))
 module: s19_app/tui/app/patch.py
 examples: (T-PUX2-002c) after Ctrl+Z undo of Edit JSON confirm -> #patch_json_view shows restored prior JSON and Edit JSON stays enabled
 

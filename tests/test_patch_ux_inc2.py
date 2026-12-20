@@ -244,8 +244,16 @@ def _is_green_hex(hex_color: str | None) -> bool:
     if not hex_color or not hex_color.startswith("#") or len(hex_color) != 7:
         return False
     r, g, b = _hex_rgb(hex_color)
-    _, s, _ = colorsys.rgb_to_hsv(r, g, b)
-    return s >= 0.25 and g > r and g > b
+    h, s, _ = colorsys.rgb_to_hsv(r, g, b)
+    return s >= 0.25 and 0.28 <= h <= 0.50
+
+
+def _is_yellow_hex(hex_color: str | None) -> bool:
+    if not hex_color or not hex_color.startswith("#") or len(hex_color) != 7:
+        return False
+    r, g, b = _hex_rgb(hex_color)
+    h, s, _ = colorsys.rgb_to_hsv(r, g, b)
+    return s >= 0.25 and 0.10 <= h <= 0.24
 
 
 def _is_red_hex(hex_color: str | None) -> bool:
@@ -587,6 +595,13 @@ def test_pux2_002_staged_mutations_history_and_load_update_json_view_and_reset_v
         await settle(pilot, 3)
         _assert_live_and_unvalidated(app, panel, "ledger delete")
 
+        # 7. Validate -> valid, then RAW ADD_ENTRY (exercises DocumentMixin._show_document directly)
+        await _validate_now(panel, pilot)
+        panel.post_message(panel.ActionRequested("add_entry", f"0x{ADDR_SCALAR_C:X}", "", "DE AD"))
+        await _wait_for(pilot, lambda: len(app._change_service.document.entries) == 1, "add_entry adds entry")
+        await settle(pilot, 3)
+        _assert_live_and_unvalidated(app, panel, "add_entry")
+
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
 
 
@@ -641,6 +656,41 @@ def test_pux2_002_equal_payload_reload_and_image_replacement_reset_verdict(
         )
         assert json.loads(need(panel, "#patch_json_view", TextArea).text) == json.loads(json_before_img)
 
+        # Equal-payload Edit JSON confirm MUST reset valid verdict to unvalidated (F-12)
+        need(panel, "#patch_json_validate_refresh_button", Button).press()
+        await _wait_for(pilot, lambda: "✓" in _verdict_text(panel), "valid verdict before equal confirm")
+        need(panel, "#patch_edit_json_button", Button).press()
+        await _wait_for(pilot, lambda: _json_popup_ready(app), "equal confirm modal opens")
+        app.screen.query_one("#changeset_json_confirm", Button).press()
+        await _wait_for(pilot, lambda: not isinstance(app.screen, ChangeSetJsonScreen), "equal confirm closes")
+        await settle(pilot, 4)
+        verdict_after_equal_confirm = _verdict_text(panel)
+        assert "unvalidated" in verdict_after_equal_confirm.lower() and "✓" not in verdict_after_equal_confirm, (
+            f"equal-payload Edit JSON confirm kept stale valid verdict: {verdict_after_equal_confirm!r}"
+        )
+
+        # Equal-payload Ctrl+Z Undo MUST also reset valid verdict to unvalidated (F-12)
+        need(panel, "#patch_json_validate_refresh_button", Button).press()
+        await _wait_for(pilot, lambda: "✓" in _verdict_text(panel), "valid verdict before equal undo")
+        need(panel, "#patch_sheet_body").focus()
+        await settle(pilot, 2)
+        await pilot.press("ctrl+z")
+        await settle(pilot, 4)
+        verdict_after_equal_undo = _verdict_text(panel)
+        assert "unvalidated" in verdict_after_equal_undo.lower() and "✓" not in verdict_after_equal_undo, (
+            f"equal-payload Ctrl+Z Undo kept stale valid verdict: {verdict_after_equal_undo!r}"
+        )
+
+        # Unloading image via set_image_mem_map(None) MUST reset valid verdict (F-12)
+        need(panel, "#patch_json_validate_refresh_button", Button).press()
+        await _wait_for(pilot, lambda: "✓" in _verdict_text(panel), "valid verdict before unload")
+        panel.set_image_mem_map(None)
+        await settle(pilot, 3)
+        verdict_after_unload = _verdict_text(panel)
+        assert "unvalidated" in verdict_after_unload.lower() and "✓" not in verdict_after_unload, (
+            f"set_image_mem_map(None) kept stale valid verdict: {verdict_after_unload!r}"
+        )
+
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
 
 
@@ -661,43 +711,45 @@ def test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clo
 
     async def body(app, pilot, panel, sheet):
         svc = app._change_service
-        # Seed 12 non-overlapping entries (11 inside image + 1 outside) so JSON view is scrollable
+        # 1. Seed 11 non-overlapping all-INSIDE entries so JSON view is scrollable
         entries = [
             ChangeEntry("bytes", 0x1000 + i * 4, (0x10 + i, 0x20 + i))
             for i in range(11)
         ]
-        entries.append(ChangeEntry("bytes", ADDR_OUTSIDE, (0xAA, 0xBB)))
         svc.document.entries = entries
         app._refresh_patch_history_view()
         await settle(pilot, 3)
 
-        # Reset entry statuses to UNVALIDATED_NO_IMAGE to prove Validate & Refresh runs containment
+        # Reset entry statuses to UNVALIDATED_NO_IMAGE and plant a stale issue line
         for e in svc.document.entries:
             e.status = MemoryStatus.UNVALIDATED_NO_IMAGE
+        panel.refresh_issues(["STALE_ISSUE_SHOULD_CLEAR"])
 
         await _show_tab(panel, pilot, "patch_tab_json", "patch_win_json")
         view = need(panel, "#patch_json_view", TextArea)
         verdict = need(panel, "#patch_json_verdict")
         assert view.max_scroll_y > 0, f"precondition: JSON view should be scrollable, max_scroll_y={view.max_scroll_y}"
 
-        # First Validate & Refresh
+        # First Validate & Refresh (all INSIDE -> green ✓ Valid, stale issue cleared)
         mark1 = len(statuses)
         need(panel, "#patch_json_validate_refresh_button", Button).press()
         await _wait_for(pilot, lambda: "✓" in _verdict_text(panel), "first Validate & Refresh valid verdict")
         await settle(pilot, 3)
 
-        assert all(e.status is MemoryStatus.INSIDE for e in svc.document.entries[:11]), (
-            f"in-image entries were not classified INSIDE: {[e.status for e in svc.document.entries[:11]]}"
-        )
-        assert svc.document.entries[11].status is MemoryStatus.OUTSIDE, (
-            f"out-of-image entry not classified OUTSIDE: {svc.document.entries[11].status}"
+        assert all(e.status is MemoryStatus.INSIDE for e in svc.document.entries), (
+            f"in-image entries were not classified INSIDE: {[e.status for e in svc.document.entries]}"
         )
         assert verdict.region.height == 1, f"#patch_json_verdict must be 1 line tall, got {verdict.region}"
         vtxt = _verdict_text(panel)
         assert "✓" in vtxt and "valid" in vtxt.lower(), vtxt
         assert f"{len(entries)} entries" in vtxt.lower(), vtxt
+        assert "0 errors" in vtxt.lower(), vtxt
         fg_colours = _strip_fg_colours(app, verdict)
-        assert any(_is_green_hex(c) for c in fg_colours), f"valid verdict must paint green, got {fg_colours}"
+        assert any(_is_green_hex(c) for c in fg_colours), f"all-in-image verdict must paint green, got {fg_colours}"
+        assert not any(_is_yellow_hex(c) for c in fg_colours), f"all-in-image verdict must not paint yellow, got {fg_colours}"
+        assert "STALE_ISSUE_SHOULD_CLEAR" not in _issues_text(panel), (
+            f"Validate & Refresh did not refresh/clear stale issues: {_issues_text(panel)!r}"
+        )
         assert statuses[mark1:], "Validate & Refresh must report a status message"
         assert json.loads(view.text) == json.loads(_live_json(svc))
 
@@ -717,6 +769,42 @@ def test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clo
         assert stamp_2 != stamp_1, f"equal-payload Validate & Refresh did not update timestamp: {stamp_1!r} == {stamp_2!r}"
         assert view.scroll_y == y_before, f"equal-payload Validate & Refresh lost scroll_y: {y_before} -> {view.scroll_y}"
         assert json.loads(view.text) == json.loads(_live_json(svc))
+
+        # 2. Append 1 OUTSIDE-image entry -> MUST paint YELLOW caution verdict naming outside count, NOT green ✓ (F-11)
+        svc.document.entries.append(ChangeEntry("bytes", ADDR_OUTSIDE, (0xAA, 0xBB)))
+        need(panel, "#patch_json_validate_refresh_button", Button).press()
+        await _wait_for(pilot, lambda: "outside" in _verdict_text(panel).lower(), "outside-image caution verdict")
+        await settle(pilot, 3)
+
+        assert all(e.status is MemoryStatus.INSIDE for e in svc.document.entries[:11])
+        assert svc.document.entries[11].status is MemoryStatus.OUTSIDE, (
+            f"out-of-image entry not classified OUTSIDE: {svc.document.entries[11].status}"
+        )
+        assert verdict.region.height == 1
+        v_out = _verdict_text(panel)
+        assert "1 outside image" in v_out.lower(), f"expected outside-image count in caution verdict: {v_out!r}"
+        assert "✓" not in v_out and "!" in v_out, f"outside-image verdict must show caution !, not ✓: {v_out!r}"
+        fg_out = _strip_fg_colours(app, verdict)
+        assert any(_is_yellow_hex(c) for c in fg_out), f"outside-image caution verdict must paint yellow, got {fg_out}"
+        assert not any(_is_green_hex(c) for c in fg_out), f"outside-image verdict must NOT paint green, got {fg_out}"
+
+        # 3. Unload image -> Validate & Refresh on non-empty doc MUST report unchecked no-image verdict, NOT ✓ (F-11)
+        app.current_file = None
+        panel.set_image_mem_map(None)
+        await settle(pilot, 3)
+        need(panel, "#patch_json_validate_refresh_button", Button).press()
+        await _wait_for(pilot, lambda: "no image" in _verdict_text(panel).lower(), "no-image unchecked verdict")
+        await settle(pilot, 3)
+
+        assert all(e.status is MemoryStatus.UNVALIDATED_NO_IMAGE for e in svc.document.entries)
+        assert verdict.region.height == 1
+        v_noimg = _verdict_text(panel)
+        assert "no image" in v_noimg.lower() and "✓" not in v_noimg and "✗" not in v_noimg, (
+            f"no-image verdict must be unchecked neutral, got: {v_noimg!r}"
+        )
+        fg_noimg = _strip_fg_colours(app, verdict)
+        assert not any(_is_green_hex(c) for c in fg_noimg), f"no-image verdict must not paint green: {fg_noimg}"
+        assert not any(_is_red_hex(c) for c in fg_noimg), f"no-image verdict must not paint red: {fg_noimg}"
 
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
 
@@ -760,6 +848,13 @@ def test_pux2_003_validate_refresh_valid_doc_with_warning_shows_warning_count(
         fg_colours = _strip_fg_colours(app, verdict)
         assert any(_is_green_hex(c) for c in fg_colours), f"valid-with-warning verdict must paint green: {fg_colours}"
         assert "value outside tag physical limits" in _issues_text(panel), _issues_text(panel)
+
+        # F-15: summary text containing the word 'warning' without a numeric count must still append warning_count
+        panel.set_json_verdict(True, "Valid · warning check complete", error_count=0, warning_count=2)
+        await settle(pilot, 2)
+        assert "2 warnings" in _verdict_text(panel).lower(), (
+            f"word 'warning' in summary suppressed warning_count: {_verdict_text(panel)!r}"
+        )
 
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
 
@@ -947,7 +1042,9 @@ def test_pux2_005_inactive_panel_no_focus_steal_and_resize_keeps_hide_label(
         assert set_vis(True, focus_editor=True) is True
         await settle(pilot, 3)
         assert app.focused is not paste_ta, "inactive panel stole focus to #patch_paste_text"
-        assert app.focused is focused_before or not is_displayed(panel)
+        assert app.focused is focused_before, (
+            f"inactive panel changed focus from {focused_before!r} to {app.focused!r}"
+        )
         assert not drawer.has_class("hidden")
         assert _label_text(toggle_btn).strip() == "Hide Paste"
 
@@ -1097,12 +1194,18 @@ def test_pux2_007_valid_paste_loads_document_collapses_drawer_and_records_undo(
         assert drawer.has_class("hidden") and drawer.region.area == 0, "clean paste must collapse drawer"
         assert _label_text(toggle_btn).strip() == "Import Paste"
 
-        # Live JSON view + valid verdict (not clobbered by _show_document!)
+        # Live JSON view + unvalidated verdict awaiting containment validation (F-11)
         assert json.loads(need(panel, "#patch_json_view", TextArea).text) == json.loads(_live_json(svc))
         vtxt = _verdict_text(panel)
-        assert "✓" in vtxt and "valid" in vtxt.lower(), f"clean paste verdict was clobbered or wrong: {vtxt!r}"
+        assert "unvalidated" in vtxt.lower() and "✓" not in vtxt, (
+            f"clean paste must reset verdict to unvalidated before containment check: {vtxt!r}"
+        )
 
-        # Ledger & Staging Sheet updated
+        # Ledger & Staging Sheet updated (inspect sheet.rows directly — F-16)
+        staged_sheet_names = {r.name for r in sheet.rows if r.is_staged}
+        assert "A_CAL_SCALAR_B" in staged_sheet_names and "A_CAL_SCALAR_A" not in staged_sheet_names, (
+            f"StagingSheet did not reflect pasted entry: {staged_sheet_names!r}"
+        )
         await _show_tab(panel, pilot, "patch_tab_script", "patch_win_script")
         ledger_rows = "\n".join(painted_rows(app, need(panel, "#patch_doc_entries_table", DataTable)))
         assert f"0x{ADDR_SCALAR_B:X}".lower() in ledger_rows.lower(), ledger_rows
@@ -1162,6 +1265,16 @@ def test_pux2_007_malformed_paste_keeps_drawer_open_with_error_verdict_and_undo_
         )
         await settle(pilot, 3)
         assert json.loads(need(panel, "#patch_json_view", TextArea).text) == json.loads(_live_json(svc))
+
+        # F-14: Malformed direct parse_paste over a clean state MUST mark panel dirty and clear stale _parsed_paste_text
+        panel.mark_saved()
+        assert panel._dirty is False
+        app._parsed_paste_text = "stale_prior_paste"
+        panel.post_message(panel.ActionRequested("parse_paste", "", "", "", paste_text="{broken_direct"))
+        await _wait_for(pilot, lambda: svc.document.has_errors, "direct malformed paste sets errors")
+        await settle(pilot, 3)
+        assert panel._dirty is True, "malformed parse_paste must mark panel dirty (F-14)"
+        assert app._parsed_paste_text is None, "malformed parse_paste must clear stale _parsed_paste_text (F-14)"
 
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
 
@@ -1369,6 +1482,10 @@ def test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_un
         assert need(panel, "#patch_edit_json_button", Button).disabled is False
         assert json.loads(need(panel, "#patch_json_view", TextArea).text) == json.loads(_live_json(svc))
         assert "Staged (2)" in _label_text(need(panel, "#patch_staged_filter_button", Button))
+        staged_after_confirm = {r.name for r in sheet.rows if r.is_staged}
+        assert {"A_CAL_SCALAR_A", "A_CAL_SCALAR_B"}.issubset(staged_after_confirm), (
+            f"StagingSheet did not reflect confirmed entries: {staged_after_confirm!r}"
+        )
         confirm_statuses = " ".join(statuses[mark:]).lower()
         assert confirm_statuses and ("save" in confirm_statuses or "memory" in confirm_statuses), statuses[mark:]
 
@@ -1385,6 +1502,10 @@ def test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_un
         await settle(pilot, 3)
         assert json.loads(need(panel, "#patch_json_view", TextArea).text) == json.loads(_live_json(svc))
         assert "Staged (1)" in _label_text(need(panel, "#patch_staged_filter_button", Button))
+        staged_after_undo = {r.name for r in sheet.rows if r.is_staged}
+        assert "A_CAL_SCALAR_A" in staged_after_undo and "A_CAL_SCALAR_B" not in staged_after_undo, (
+            f"StagingSheet did not revert after Undo: {staged_after_undo!r}"
+        )
 
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
 
@@ -1514,7 +1635,10 @@ def test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged(
         await _show_tab(panel, pilot, "patch_tab_json", "patch_win_json")
 
         schema_bad = _doc_json([{"type": "bytes", "address": f"0x{ADDR_SCALAR_B:X}", "bytes": "ZZ"}])
-        for tag, bad_payload in (("syntax", "{not valid json"), ("schema", schema_bad)):
+        for tag, bad_payload, expect_code in (
+            ("syntax", "{not valid json", "MF-JSON-PARSE"),
+            ("schema", schema_bad, "CHG-BYTES-SYNTAX"),
+        ):
             mark = len(statuses)
             edit_btn = need(panel, "#patch_edit_json_button", Button)
             assert edit_btn.disabled is False, f"{tag}: Edit JSON must be enabled on file-backed doc"
@@ -1537,10 +1661,22 @@ def test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged(
             assert need(panel, "#patch_paste_text", TextArea).text == sentinel_paste, (
                 f"{tag}: invalid confirm overwrote #patch_paste_text"
             )
-            assert _issues_text(panel).strip(), f"{tag}: collected issues not surfaced in #patch_doc_issues"
+            issues_txt = _issues_text(panel)
+            assert expect_code in issues_txt, f"{tag}: expected {expect_code!r} in #patch_doc_issues, got {issues_txt!r}"
             vtxt = _verdict_text(panel)
             assert "✗" in vtxt and "✓" not in vtxt, f"{tag}: error verdict missing: {vtxt!r}"
             assert statuses[mark:], f"{tag}: status message not emitted on invalid confirm"
+
+        # F-12: Re-opening Edit JSON and confirming unchanged valid JSON MUST clear the stale red '✗' verdict
+        need(panel, "#patch_edit_json_button", Button).press()
+        await _wait_for(pilot, lambda: _json_popup_ready(app), "valid re-confirm modal opens")
+        app.screen.query_one("#changeset_json_confirm", Button).press()
+        await _wait_for(pilot, lambda: not isinstance(app.screen, ChangeSetJsonScreen), "valid re-confirm closes")
+        await settle(pilot, 4)
+        v_cleared = _verdict_text(panel)
+        assert "unvalidated" in v_cleared.lower() and "✗" not in v_cleared, (
+            f"equal-payload valid confirm kept stale red error verdict: {v_cleared!r}"
+        )
 
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
 
@@ -1743,16 +1879,44 @@ def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edi
         await _show_tab(panel, pilot, "patch_tab_json", "patch_win_json")
         verdict = need(panel, "#patch_json_verdict")
 
-        # --- Route 0: Raw unescaped ValidationIssue through Validate & Refresh ---
-        # (Parser diagnostics in changes/io.py use repr() on untrusted symbols; seeding a
-        # raw ValidationIssue exercises every ANSI CSI, C1 CSI, OSC, unclosed OSC, DCS,
-        # bidi, C0/C1, Rich markup, and 256-char clip path in both document.py and patch.py.)
+        # --- Route 0: Direct raw-string sanitizer + ValidationIssue through Validate & Refresh ---
+        # ValidationIssue.__post_init__ pre-sanitizes some escapes, so we verify BOTH:
+        # (a) direct raw ingress into panel.set_json_verdict / app._sanitize_status_token (no masking), and
+        # (b) end-to-end Validate & Refresh over seeded ValidationIssue objects.
         svc = app._change_service
-        for tag, raw_msg, expect_substr, forbid_substr in (
-            ("raw_escapes", payload_escapes_markup, "[red]PWN[/red]_SAFE", "pwn"),
-            ("raw_unclosed_osc", payload_unclosed_osc, "HEAD_OK", "unclosed_tail"),
-            ("raw_long", payload_long, "Q" * 20, "Q" * 257),
+        for tag, raw_msg, expect_substr, forbid_list in (
+            ("raw_escapes", payload_escapes_markup, "[red]PWN[/red]_SAFE", ("pwn",)),
+            ("raw_unclosed_osc", payload_unclosed_osc, "HEAD_OK", ("unclosed_tail",)),
+            ("raw_long", payload_long, "Q" * 20, ("Q" * 257,)),
+            ("c1_osc", "A\x9d0;pwn\x9cB", "AB", ("pwn", "0;")),
+            ("c1_dcs", "A\x90q#0;2\x9cB", "AB", ("q#0;2",)),
+            ("c1_pm_apc_sos", "A\x9eSEC\x9c\x9fAPC\x9c\x98SOS\x9cB", "AB", ("SEC", "APC", "SOS")),
+            ("osc_c1_st", "HEAD\x1b]0;pwn\x9cTAIL", "HEADTAIL", ("pwn", "0;")),
+            ("osc_with_csi", "HEAD\x1b]0;pwn\x1b[31mSAFE\x07END", "HEADEND", ("pwn", "SAFE", "]0;")),
+            ("esc_charset", "A\x1b(B\x1bcZ", "AZ", ("(B", "cZ")),
         ):
+            # (a) Direct raw ingress into panel.set_json_verdict & app._sanitize_status_token
+            panel.set_json_verdict(False, raw_msg, error_count=1)
+            await settle(pilot, 2)
+            v_dir = _verdict_text(panel)
+            s_dir = app._sanitize_status_token(raw_msg)
+            assert verdict.region.height == 1 and len(painted_rows(app, verdict)) == 1
+            _assert_sanitized(v_dir, label=f"{tag} direct verdict")
+            _assert_sanitized(s_dir, label=f"{tag} direct status")
+            assert expect_substr in v_dir, f"{tag} direct expected {expect_substr!r} in {v_dir!r}"
+            assert expect_substr in s_dir, f"{tag} direct status expected {expect_substr!r} in {s_dir!r}"
+            if tag == "raw_escapes":
+                assert "pwn" not in v_dir.lower().replace("[red]pwn[/red]", ""), v_dir
+                assert "[red]PWN[/red]" in painted_rows(app, verdict)[0], painted_rows(app, verdict)
+            else:
+                for forbid_substr in forbid_list:
+                    assert forbid_substr not in v_dir, f"{tag} direct leaked {forbid_substr!r}: {v_dir!r}"
+                    assert forbid_substr not in s_dir, f"{tag} direct status leaked {forbid_substr!r}: {s_dir!r}"
+            if tag == "raw_long":
+                assert "…" in v_dir and len(v_dir) <= 256, f"{tag} direct len={len(v_dir)}: {v_dir!r}"
+                assert "…" in s_dir and len(s_dir) <= 256, f"{tag} direct status len={len(s_dir)}: {s_dir!r}"
+
+            # (b) End-to-end Validate & Refresh over ValidationIssue
             svc.document.issues = [
                 ValidationIssue(
                     code="CHG-HOSTILE",
@@ -1767,12 +1931,18 @@ def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edi
             v_raw = _verdict_text(panel)
             assert verdict.region.height == 1 and len(painted_rows(app, verdict)) == 1
             _assert_sanitized(v_raw, label=f"{tag} verdict")
-            assert expect_substr in v_raw, f"{tag} expected {expect_substr!r} in {v_raw!r}"
+            if tag == "osc_with_csi":
+                assert "HEAD" in v_raw and "END" in v_raw and "pwn" not in v_raw.lower(), v_raw
+            elif tag == "esc_charset":
+                assert "A" in v_raw and "Z" in v_raw and "cZ" not in v_raw, v_raw
+            else:
+                assert expect_substr in v_raw, f"{tag} expected {expect_substr!r} in {v_raw!r}"
             if tag == "raw_escapes":
                 assert "pwn" not in v_raw.lower().replace("[red]pwn[/red]", ""), v_raw
                 assert "[red]PWN[/red]" in painted_rows(app, verdict)[0], painted_rows(app, verdict)
-            else:
-                assert forbid_substr not in v_raw, f"{tag} leaked {forbid_substr!r}: {v_raw!r}"
+            elif tag not in ("osc_with_csi", "esc_charset"):
+                for forbid_substr in forbid_list:
+                    assert forbid_substr not in v_raw, f"{tag} leaked {forbid_substr!r}: {v_raw!r}"
             if tag == "raw_long":
                 assert "…" in v_raw and len(v_raw) <= 256, f"{tag} len={len(v_raw)}: {v_raw!r}"
             for msg in statuses[mark:]:
@@ -1825,7 +1995,7 @@ def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edi
         assert verdict.region.height == 1
         _assert_no_raw_controls(v3, label="paste_1c verdict")
         assert "Q" * 20 in v3 and "…" in v3, f"expected clipped prefix + ellipsis in verdict: {v3!r}"
-        assert "Q" * 257 not in v3, f"long summary exceeded 256-char cap: len={len(v3)}"
+        assert len(v3) <= 256 and "Q" * 257 not in v3, f"long summary exceeded 256-char cap: len={len(v3)}"
         for msg in statuses[mark:]:
             _assert_no_raw_controls(msg, label="paste_1c status")
             assert "Q" * 257 not in msg, f"status exceeded 256-char token cap: len={len(msg)}"
@@ -1841,7 +2011,7 @@ def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edi
         assert verdict.region.height == 1
         _assert_no_raw_controls(v_file, label="disk_file verdict")
         assert "[red]PWN[/red]_SAFE" in v_file, f"disk file verdict lost literal markup: {v_file!r}"
-        assert "…" in v_file and "Q" * 257 not in v_file, f"disk file verdict not clipped <=256: {v_file!r}"
+        assert "…" in v_file and len(v_file) <= 256 and "Q" * 257 not in v_file, f"disk file verdict not clipped <=256: len={len(v_file)} {v_file!r}"
         for msg in statuses[mark:]:
             _assert_no_raw_controls(msg, label="disk_file status")
             assert "Q" * 257 not in msg
@@ -1868,7 +2038,7 @@ def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edi
         assert verdict.region.height == 1
         _assert_no_raw_controls(v_edit, label="edit_json verdict")
         assert "[red]PWN[/red]_SAFE" in v_edit, f"edit_json verdict lost literal markup: {v_edit!r}"
-        assert "…" in v_edit and "Q" * 257 not in v_edit, f"edit_json verdict not clipped <=256: {v_edit!r}"
+        assert "…" in v_edit and len(v_edit) <= 256 and "Q" * 257 not in v_edit, f"edit_json verdict not clipped <=256: len={len(v_edit)} {v_edit!r}"
         assert statuses[mark:], "hostile edit_json invalid confirm must emit status"
         for msg in statuses[mark:]:
             _assert_no_raw_controls(msg, label="edit_json status")

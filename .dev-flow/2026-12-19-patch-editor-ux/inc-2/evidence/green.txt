@@ -1,4 +1,3 @@
-s19_app.__file__ = /home/javiergranados/Github/_parallel/s19-patch-ux/s19_app/__init__.py
 ============================= test session starts ==============================
 platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/s19env/bin/python
 cachedir: .pytest_cache
@@ -11,50 +10,50 @@ created: 4/4 workers
 scheduling tests via LoadScheduling
 
 tests/test_patch_ux_inc2.py::test_pux2_004_validate_refresh_collision_and_parse_errors_show_red_verdict_without_mutation 
-tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[80x24] 
 tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clock 
 tests/test_patch_ux_inc2.py::test_pux2_002_staged_mutations_history_and_load_update_json_view_and_reset_verdict 
+tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[80x24] 
 [gw0] [  4%] PASSED tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[80x24] 
 tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[120x34] 
-[gw2] [  8%] PASSED tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clock 
-tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_with_warning_shows_warning_count 
-[gw3] [ 13%] PASSED tests/test_patch_ux_inc2.py::test_pux2_004_validate_refresh_collision_and_parse_errors_show_red_verdict_without_mutation 
+[gw3] [  8%] PASSED tests/test_patch_ux_inc2.py::test_pux2_004_validate_refresh_collision_and_parse_errors_show_red_verdict_without_mutation 
 tests/test_patch_ux_inc2.py::test_pux2_005_import_paste_toggle_cycles_focus_and_80x24_fit 
+[gw2] [ 13%] PASSED tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_updates_containment_verdict_and_clock 
+tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_with_warning_shows_warning_count 
 [gw0] [ 17%] PASSED tests/test_patch_ux_inc2.py::test_pux2_001_initial_empty_paste_collapsed_drawer_and_layout_fit[120x34] 
 tests/test_patch_ux_inc2.py::test_pux2_005_inactive_panel_no_focus_steal_and_resize_keeps_hide_label 
 [gw2] [ 21%] PASSED tests/test_patch_ux_inc2.py::test_pux2_003_validate_refresh_valid_doc_with_warning_shows_warning_count 
-tests/test_patch_ux_inc2.py::test_pux2_006_blank_paste_disables_button_and_refuses_direct_parse_without_mutation 
-[gw3] [ 26%] PASSED tests/test_patch_ux_inc2.py::test_pux2_005_import_paste_toggle_cycles_focus_and_80x24_fit 
 tests/test_patch_ux_inc2.py::test_pux2_007_valid_paste_loads_document_collapses_drawer_and_records_undo 
+[gw3] [ 26%] PASSED tests/test_patch_ux_inc2.py::test_pux2_005_import_paste_toggle_cycles_focus_and_80x24_fit 
+tests/test_patch_ux_inc2.py::test_pux2_006_blank_paste_disables_button_and_refuses_direct_parse_without_mutation 
 [gw1] [ 30%] PASSED tests/test_patch_ux_inc2.py::test_pux2_002_staged_mutations_history_and_load_update_json_view_and_reset_verdict 
 tests/test_patch_ux_inc2.py::test_pux2_002_equal_payload_reload_and_image_replacement_reset_verdict 
 [gw0] [ 34%] PASSED tests/test_patch_ux_inc2.py::test_pux2_005_inactive_panel_no_focus_steal_and_resize_keeps_hide_label 
 tests/test_patch_ux_inc2.py::test_pux2_007_malformed_paste_keeps_drawer_open_with_error_verdict_and_undo_recovery 
-[gw2] [ 39%] PASSED tests/test_patch_ux_inc2.py::test_pux2_006_blank_paste_disables_button_and_refuses_direct_parse_without_mutation 
+[gw2] [ 39%] PASSED tests/test_patch_ux_inc2.py::test_pux2_007_valid_paste_loads_document_collapses_drawer_and_records_undo 
 tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_seeds_live_draft_ignoring_dirty_paste_buffer 
-[gw3] [ 43%] PASSED tests/test_patch_ux_inc2.py::test_pux2_007_valid_paste_loads_document_collapses_drawer_and_records_undo 
+[gw3] [ 43%] PASSED tests/test_patch_ux_inc2.py::test_pux2_006_blank_paste_disables_button_and_refuses_direct_parse_without_mutation 
 tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_stays_enabled_and_live_seeded_on_file_backed_doc_after_actions 
 [gw1] [ 47%] PASSED tests/test_patch_ux_inc2.py::test_pux2_002_equal_payload_reload_and_image_replacement_reset_verdict 
 tests/test_patch_ux_inc2.py::test_pux2_008_duplicate_edit_json_request_pushes_single_modal 
 [gw0] [ 52%] PASSED tests/test_patch_ux_inc2.py::test_pux2_007_malformed_paste_keeps_drawer_open_with_error_verdict_and_undo_recovery 
 tests/test_patch_ux_inc2.py::test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_undo 
-[gw1] [ 56%] PASSED tests/test_patch_ux_inc2.py::test_pux2_008_duplicate_edit_json_request_pushes_single_modal 
-tests/test_patch_ux_inc2.py::test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged 
-[gw2] [ 60%] PASSED tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_seeds_live_draft_ignoring_dirty_paste_buffer 
+[gw2] [ 56%] PASSED tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_seeds_live_draft_ignoring_dirty_paste_buffer 
 tests/test_patch_ux_inc2.py::test_pux2_009_confirm_kind_change_clears_source_path_without_disk_write 
+[gw1] [ 60%] PASSED tests/test_patch_ux_inc2.py::test_pux2_008_duplicate_edit_json_request_pushes_single_modal 
+tests/test_patch_ux_inc2.py::test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged 
 [gw3] [ 65%] PASSED tests/test_patch_ux_inc2.py::test_pux2_008_edit_json_stays_enabled_and_live_seeded_on_file_backed_doc_after_actions 
 tests/test_patch_ux_inc2.py::test_pux2_009_change_service_load_text_preserve_source_path_contract 
 [gw3] [ 69%] PASSED tests/test_patch_ux_inc2.py::test_pux2_009_change_service_load_text_preserve_source_path_contract 
 tests/test_patch_ux_inc2.py::test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edit_routes 
-[gw1] [ 73%] PASSED tests/test_patch_ux_inc2.py::test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged 
-tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib 
-[gw0] [ 78%] PASSED tests/test_patch_ux_inc2.py::test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_undo 
+[gw0] [ 73%] PASSED tests/test_patch_ux_inc2.py::test_pux2_009_confirm_valid_edit_preserves_path_cleans_state_and_supports_undo 
 tests/test_patch_ux_inc2.py::test_pux2_010_cancel_and_escape_leave_doc_dirty_and_paste_unchanged 
-[gw2] [ 82%] PASSED tests/test_patch_ux_inc2.py::test_pux2_009_confirm_kind_change_clears_source_path_without_disk_write 
+[gw2] [ 78%] PASSED tests/test_patch_ux_inc2.py::test_pux2_009_confirm_kind_change_clears_source_path_without_disk_write 
+tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib 
+[gw1] [ 82%] PASSED tests/test_patch_ux_inc2.py::test_pux2_010_invalid_json_confirm_leaves_doc_undo_and_paste_unchanged 
 tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_accepts_exact_boundary_and_refuses_overflow 
-[gw1] [ 86%] PASSED tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib 
-[gw3] [ 91%] PASSED tests/test_patch_ux_inc2.py::test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edit_routes 
-[gw0] [ 95%] PASSED tests/test_patch_ux_inc2.py::test_pux2_010_cancel_and_escape_leave_doc_dirty_and_paste_unchanged 
-[gw2] [100%] PASSED tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_accepts_exact_boundary_and_refuses_overflow 
+[gw2] [ 86%] PASSED tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_open_refusal_over_1mib 
+[gw0] [ 91%] PASSED tests/test_patch_ux_inc2.py::test_pux2_010_cancel_and_escape_leave_doc_dirty_and_paste_unchanged 
+[gw3] [ 95%] PASSED tests/test_patch_ux_inc2.py::test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edit_routes 
+[gw1] [100%] PASSED tests/test_patch_ux_inc2.py::test_pux2_011_one_mib_utf8_cap_accepts_exact_boundary_and_refuses_overflow 
 
-============================= 23 passed in 34.13s ==============================
+============================= 23 passed in 37.36s ==============================

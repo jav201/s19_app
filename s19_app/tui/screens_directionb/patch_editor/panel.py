@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import bisect
-import re
 from typing import List, Mapping, Optional, Sequence, Tuple, Union
 from rich.cells import cell_len
 from rich.text import Text
@@ -23,32 +22,10 @@ from .shared import PatchLayout, _Unset, _UNSET
 from .bench_sheet import ArrayBenchSheet
 from .layout import LayoutMixin, RawTargetPane
 from .a2l_picker import A2lPickerMixin
-from .document import DocumentMixin
+from .document import DocumentMixin, _sanitize_json_token as _sanitize_panel_token
 from .entries import EntriesMixin
 from .actions import ActionsMixin
 from .checks import ChecksMixin
-
-_ANSI_DCS_RE = re.compile(r"\x1b[PX^_][\s\S]*?(?:\x1b\\|\Z)")
-_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|\Z)")
-_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-_ANSI_C1_CSI_RE = re.compile(r"\x9b[0-?]*[ -/]*[@-~]")
-_UNICODE_BIDI_RE = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
-
-
-def _sanitize_panel_token(raw: object, limit: int = 256) -> str:
-    """Strip ANSI/C1/OSC/DCS escapes, C0/C1 controls, and Unicode bidi controls, clipping <= ``limit`` chars."""
-    text = "" if raw is None else str(raw)
-    text = _ANSI_DCS_RE.sub("", text)
-    text = _ANSI_OSC_RE.sub("", text)
-    text = _ANSI_CSI_RE.sub("", text)
-    text = _ANSI_C1_CSI_RE.sub("", text)
-    text = _UNICODE_BIDI_RE.sub("", text)
-    cleaned = safe_text(text).plain
-    if limit <= 0:
-        return ""
-    if len(cleaned) > limit:
-        return cleaned[: limit - 1] + "…"
-    return cleaned
 
 
 class PatchEditorPanel(

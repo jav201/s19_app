@@ -8,26 +8,31 @@ from textual.app import ComposeResult
 from textual.containers import Container, Horizontal, VerticalScroll
 from textual.widgets import Button, Static, TextArea
 from ....utils import safe_text
-from ...insight_style import DGRAY, GREEN, LABEL, RED, cap_gauge_style
+from ...insight_style import DGRAY, GREEN, LABEL, RED, YELLOW, cap_gauge_style
 from ...json_highlight import JsonHighlightTextArea
 from .. import deps
 from ..shared import cap_json_lines
 from .shared import json_stamp_text
 
-_ANSI_DCS_RE = re.compile(r"\x1b[PX^_][\s\S]*?(?:\x1b\\|\Z)")
-_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\|\Z)")
-_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-_ANSI_C1_CSI_RE = re.compile(r"\x9b[0-?]*[ -/]*[@-~]")
+_ANSI_STRING_RE = re.compile(
+    r"(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])[\s\S]*?(?:\x1b\\|\x9c|\Z)"
+)
+_ANSI_OSC_RE = re.compile(
+    r"(?:\x1b\]|\x9d)(?:[^\x07\x1b\x9c]|\x1b(?!\\))*(?:\x07|\x1b\\|\x9c|\Z)"
+)
+_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]")
+_ANSI_ESC_SEQ_RE = re.compile(r"\x1b[ -/]*[@-~]")
 _UNICODE_BIDI_RE = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+_VERDICT_WARN_COUNT_RE = re.compile(r"\b\d+\s+warnings?\b")
 
 
 def _sanitize_json_token(raw: object, limit: int = 256) -> str:
-    """Strip ANSI/C1/OSC/DCS escapes, C0/C1 controls, and Unicode bidi controls, clipping <= ``limit`` chars (R-PUX2-012)."""
+    """Strip 7-bit/8-bit ANSI/C1/OSC/DCS/ESC escapes, C0/C1 controls, and Unicode bidi controls, clipping <= ``limit`` chars (R-PUX2-012)."""
     text = "" if raw is None else str(raw)
-    text = _ANSI_DCS_RE.sub("", text)
+    text = _ANSI_STRING_RE.sub("", text)
     text = _ANSI_OSC_RE.sub("", text)
     text = _ANSI_CSI_RE.sub("", text)
-    text = _ANSI_C1_CSI_RE.sub("", text)
+    text = _ANSI_ESC_SEQ_RE.sub("", text)
     text = _UNICODE_BIDI_RE.sub("", text)
     cleaned = safe_text(text).plain
     if limit <= 0:
@@ -143,22 +148,33 @@ class DocumentMixin:
         summary: str,
         error_count: int = 0,
         warning_count: int = 0,
+        *,
+        caution: bool = False,
     ) -> None:
         """Render the single-line inline JSON validation verdict literally (R-PUX2-002..004, R-PUX2-012)."""
         clean_summary = _sanitize_json_token(summary)
         if valid is True:
-            if clean_summary.startswith("✓"):
-                body = clean_summary
-            elif clean_summary.startswith("Valid"):
-                body = f"✓ {clean_summary}"
-            elif clean_summary:
-                body = f"✓ Valid · {clean_summary}"
+            if caution:
+                if clean_summary.startswith("!"):
+                    body = clean_summary
+                elif clean_summary:
+                    body = f"! {clean_summary}"
+                else:
+                    body = "! Valid (caution)"
+                style = YELLOW
             else:
-                body = "✓ Valid"
-            if warning_count > 0 and "warning" not in body.lower():
+                if clean_summary.startswith("✓"):
+                    body = clean_summary
+                elif clean_summary.startswith("Valid"):
+                    body = f"✓ {clean_summary}"
+                elif clean_summary:
+                    body = f"✓ Valid · {clean_summary}"
+                else:
+                    body = "✓ Valid"
+                style = GREEN
+            if warning_count > 0 and not _VERDICT_WARN_COUNT_RE.search(body.lower()):
                 w_noun = "warning" if warning_count == 1 else "warnings"
                 body = f"{body} · {warning_count} {w_noun}"
-            style = GREEN
         elif valid is False:
             if clean_summary.startswith("✗"):
                 body = clean_summary
@@ -174,6 +190,9 @@ class DocumentMixin:
             style = RED
         else:
             body = clean_summary
+            if warning_count > 0 and not _VERDICT_WARN_COUNT_RE.search(body.lower()):
+                w_noun = "warning" if warning_count == 1 else "warnings"
+                body = f"{body} · {warning_count} {w_noun}"
             style = DGRAY
         rendered = Text(
             _sanitize_json_token(body),
