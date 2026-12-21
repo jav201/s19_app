@@ -1,0 +1,30 @@
+{
+  "guards": [
+    {
+      "name": "engine-unchanged",
+      "argv": [
+        "python",
+        "-m",
+        "pytest",
+        "tests/test_engine_unchanged.py",
+        "-q",
+        "--tb=short"
+      ],
+      "form": "pytest",
+      "stream": "stdout"
+    },
+    {
+      "name": "deps-seam-law",
+      "argv": [
+        "python",
+        "-m",
+        "pytest",
+        "tests/test_deps_seam_law.py",
+        "-q",
+        "--tb=short"
+      ],
+      "form": "pytest",
+      "stream": "stdout"
+    }
+  ]
+}
