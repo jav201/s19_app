@@ -158,6 +158,7 @@ def test_fitted_widths_oracle_matches_the_r_pe_def_89_threshold() -> None:
     assert all(fitted_grid_width(view) == view for view in range(30, 400)), [
         (v, fitted_grid_width(v)) for v in range(30, 400) if fitted_grid_width(v) != v
     ]
+    assert fitted_grid_width(24) == 30, fitted_grid_width(24)
 
 
 def hex_of(color) -> str | None:

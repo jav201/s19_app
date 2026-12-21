@@ -369,6 +369,7 @@ class FunnelPane(Container):
         self._last_preview: Optional[object] = None
         self._suppress_input_events: bool = False
         self._suppress_table_events: bool = False
+        self._resize_pending: bool = False
         self._col_widths: Tuple[int, int, int] = (2, 10, 9)
 
     @property
@@ -491,9 +492,12 @@ class FunnelPane(Container):
         if not self.is_mounted:
             return
         # R-PF3-006
-        stack_changed = self._sync_layout_chrome()
-        if stack_changed:
+        self._sync_layout_chrome()
+        if not self._resize_pending:
+            self._resize_pending = True
+
             def _finish_resize() -> None:
+                self._resize_pending = False
                 if not self.is_mounted:
                     return
                 self._sync_layout_chrome()
@@ -502,10 +506,6 @@ class FunnelPane(Container):
                     self.apply_contract_preview(self._last_preview)
 
             self.call_after_refresh(_finish_resize)
-            return
-        self._repaint_table_rows()
-        if self._last_preview is not None:
-            self.apply_contract_preview(self._last_preview)
 
     def _compute_col_widths(self) -> Tuple[int, int, int]:
         # R-PF3-006
@@ -518,8 +518,12 @@ class FunnelPane(Container):
             else 0
         )
         if pane_w > 0:
-            expected_left = pane_w if narrow_stack else max(22, int(pane_w * 0.40) - 1)
-            left_w = min(raw_left_w, expected_left) if raw_left_w > 0 else expected_left
+            if narrow_stack:
+                expected_left = pane_w
+                left_w = raw_left_w if raw_left_w >= pane_w - 4 else expected_left
+            else:
+                expected_left = max(22, int(pane_w * 0.40) - 1)
+                left_w = min(raw_left_w, expected_left) if raw_left_w > 0 else expected_left
         else:
             left_w = raw_left_w if raw_left_w > 0 else 26
         avail = max(14, left_w - 7)
@@ -562,13 +566,29 @@ class FunnelPane(Container):
                     self._mode == mode_name, "-pill-active"
                 )
         new_widths = self._compute_col_widths()
-        if new_widths != self._col_widths:
+        widths_changed = new_widths != self._col_widths
+        if widths_changed:
             self._col_widths = new_widths
             table = self.query_one("#patch_funnel_entries_table", DataTable)
             for col, width in zip(table.ordered_columns, new_widths):
                 col.width = width
                 col.auto_width = False
-        return narrow_stack != was_narrow
+            table.refresh(layout=True)
+        stack_changed = narrow_stack != was_narrow
+        if (stack_changed or widths_changed) and not self._resize_pending:
+            self._resize_pending = True
+
+            def _finish_layout() -> None:
+                self._resize_pending = False
+                if not self.is_mounted:
+                    return
+                self._sync_layout_chrome()
+                self._repaint_table_rows()
+                if self._last_preview is not None:
+                    self.apply_contract_preview(self._last_preview)
+
+            self.call_after_refresh(_finish_layout)
+        return stack_changed
 
     def _entry_target_label(self, row: object) -> str:
         raw_sym = getattr(row, "symbol", None)
@@ -2010,7 +2030,21 @@ class PatchEditorPanel(
                 self.call_after_refresh(self._apply_layout)
 
     def _refresh_pipeline_hints(self) -> None:
-        """Paint #patch_pipeline_hints with Polaris dirty deck or 5-shortcut hints from integer count and author literals only (R-PF3-003, R-PF3-008)."""
+        """Render the Polaris dirty deck or 5-shortcut hint strip in #patch_pipeline_hints.
+
+        Summary:
+            Selects the longest candidate fitting #patch_pipeline_hints using only integer
+            entry counts and author-fixed literals rendered as literal Text (R-PF3-003, R-PF3-008).
+
+        Args:
+            None.
+
+        Dependencies:
+            Uses:
+                - ``_panel_mounted``, ``cell_len``, ``Text``
+            Used by:
+                - ``_sync_workbench_layout``, ``_refresh_dirty_indicator``, ``refresh_entries``
+        """
         if not self._panel_mounted():
             return
         hints_matches = self.query("#patch_pipeline_hints")
@@ -2039,20 +2073,13 @@ class PatchEditorPanel(
             margin = 0
         avail = hints.content_region.width
         panel_w = self.content_region.width
-        if avail <= 0:
-            if panel_w <= 0:
-                chosen = candidates[0]
-            else:
-                avail = max(0, panel_w - 37)
-                chosen = candidates[-1]
-                for cand in candidates:
-                    if cell_len(cand) + margin <= avail:
-                        chosen = cand
-                        break
+        if avail <= 0 and panel_w <= 0:
+            chosen = candidates[0]
         else:
+            budget = avail if avail > 0 else max(0, panel_w - 43)
             chosen = candidates[-1]
             for cand in candidates:
-                if cell_len(cand) + margin <= avail:
+                if cell_len(cand) + margin <= budget:
                     chosen = cand
                     break
         hints.update(Text(chosen, style=style, no_wrap=True, overflow="ellipsis"))
@@ -2073,7 +2100,6 @@ class PatchEditorPanel(
         self._apply_narrow_filter_styles(narrow)
         self._update_staged_filter_button()
         self._sync_workbench_layout()
-        self._refresh_pipeline_hints()
         self.refresh_lifecycle_stepper()
 
     def _panel_mounted(self) -> bool:
@@ -2204,7 +2230,7 @@ class PatchEditorPanel(
         is_non_script = current in _DRAWER_VIEW_NAMES
         drawer_open = is_non_script and (not self._funnel_studio_open) and vp_w >= 118
         drawer_wide = drawer_open and vp_w >= 160
-        drawer_compact = drawer_open and vp_w < 176
+        drawer_compact = drawer_open and vp_w < 190
         overlay_open = is_non_script and 0 < vp_w < 118
         splits = self.query("#patch_workspace_split")
         if splits:
@@ -2217,10 +2243,13 @@ class PatchEditorPanel(
         # R-PF3-002
         self.set_class(0 < vp_h < 34, "-compact-chrome")
         # R-PF3-006
-        self.set_class(
-            bool(self._funnel_studio_open) and 0 < vp_h < 34 and not overlay_open,
-            "-funnel-compact-dock",
+        funnel_compact_dock = (
+            bool(self._funnel_studio_open)
+            and 0 < vp_h < 34
+            and not is_non_script
+            and 0 < vp_w < 102
         )
+        self.set_class(funnel_compact_dock, "-funnel-compact-dock")
         self._drawer_compact = drawer_compact
         # R-PF3-005
         compact_tabs = drawer_compact or self._narrow_filter
@@ -2252,10 +2281,22 @@ class PatchEditorPanel(
                 and any(anc is sheet_win for anc in focused.ancestors_with_self)
             ):
                 self.call_after_refresh(self._focus_active_tab_chip)
-        mode = (drawer_open, drawer_wide, drawer_compact, overlay_open)
+        elif funnel_compact_dock and self._is_panel_active():
+            try:
+                focused = self.screen.focused
+            except (NoScreen, AttributeError):
+                focused = None
+            tab_sw = switchers.first() if switchers else None
+            if focused is None or (
+                tab_sw is not None
+                and any(anc is tab_sw for anc in focused.ancestors_with_self)
+            ):
+                self.call_after_refresh(self._focus_sheet_body_or_panel)
+        mode = (drawer_open, drawer_wide, drawer_compact, overlay_open, funnel_compact_dock)
         if mode != self._last_workbench_mode:
             self._last_workbench_mode = mode
             self.call_after_refresh(self._render_before_after_card)
+            self.call_after_refresh(self._refresh_pipeline_hints)
             if not is_non_script:
                 self.call_after_refresh(self._apply_layout)
 

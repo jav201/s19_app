@@ -1100,6 +1100,20 @@ def _help_lines(key: str, keys_text: str = "") -> dict:
 #: still yields `''` (stays RED).
 _COMPACT_GLYPH_NAMES = {"<": "Prev", ">": "Next"}
 
+#: Variant F (R-PF2-005, R-PF2-007, R-PF3-005): canonical window_help.py names
+#: for compact drawer/narrow button abbreviations, keyed strictly by
+#: (widget.id, compact_label) so any undocumented widget or label stays RED.
+_COMPACT_BUTTON_CANON = {
+    ("patch_tab_script", "Script"): "Patch script",
+    ("patch_tab_inspector", "Insp"): "Inspector",
+    ("patch_tab_checks", "Chk"): "Checks",
+    ("patch_paste_parse_button", "Parse"): "Parse pasted",
+    ("patch_whole_bytes_button", "Bytes"): "Whole Bytes",
+    ("patch_whole_bytes_button", "Sheet"): "Back to Sheet",
+    ("patch_funnel_button", "${VAR}"): "Funnel",
+    ("patch_funnel_button", "Sheet"): "Back to Sheet",
+}
+
 
 #: Widget ids whose derived label is empty because the widget is labelled by
 #: its row kind (the ``new =`` / ``field =`` / ``text =`` ``label — effect``
@@ -1122,6 +1136,10 @@ def _control_label(screen, widget) -> str:
     from textual.widgets import Button, Label as _Label
 
     if isinstance(widget, Button):
+        raw_btn = _re.sub(r"\s*\(\d+\)$", "", str(widget.label).strip())
+        canon = _COMPACT_BUTTON_CANON.get((widget.id, raw_btn))
+        if canon is not None:
+            return canon
         label = _re.sub(
             r"\s*\(\d+\)$", "", _strip_glyph(str(widget.label)).split(":", 1)[0].strip()
         )

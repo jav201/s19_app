@@ -435,7 +435,7 @@ class EntriesMixin:
             )
 
     def _compose_file_row(self) -> ComposeResult:
-        """Compose helper: the change-file row (dropdown, path, Load, Refresh)."""
+        """Compose helper: the change-file row (dropdown, path, Load, Refresh, Import CDFX)."""
         with Horizontal(id="patch_doc_file_row", classes="patch-docked-row"):
             yield Label("File", classes="pe-label")
             with Horizontal(id="patch_doc_file_line1"):

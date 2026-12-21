@@ -1,0 +1,9 @@
+extra-mutant-run: 3 mutant(s)
+R-PF3-001-bubbling: KILLED
+    1 failed in 5.40s
+
+R-PF3-006-compact-dock: KILLED
+    1 failed in 13.73s
+
+R-PF3-006-back-pill: KILLED
+    1 failed in 13.72s

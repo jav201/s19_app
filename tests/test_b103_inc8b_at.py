@@ -658,6 +658,9 @@ def test_at_b103_i8b_7_mask_field_row_shows_the_bit_card(tmp_path: Path, defc) -
 
     lines_118 = run(tmp_path, defc, body, size=SIZE_118)
     assert len(lines_118) == 7, (len(lines_118), lines_118)
+    assert "MASK_FIELD_0001" in lines_118[1], lines_118[1]
+    for idx, label in ((2, "│ bit "), (3, "│ before "), (4, "│ mask "), (5, "│ after ")):
+        assert label in lines_118[idx], (idx, label, lines_118[idx])
     lines = run(tmp_path, defc, body, size=(160, 54))
     card = [EX[f"B.card.MASK_FIELD_0001.line{n}"].rstrip() for n in range(6)]
     assert len(lines) == 1 + len(card), (len(lines), lines)
@@ -759,9 +762,14 @@ def test_at_b103_i8b_10_a_nan_current_value_paints_the_no_position_limits_cell_a
         return plain(need(panel, BODY)).splitlines()[0], selected_line, unselected_line
 
     # Variant F (R-PF1-006): #v2_right_pane widens to 46% (capped at 68), so at 180x54 #v2_left_col
-    # allocates >= 15 cells to Limits for the track form; 118x54 also renders the NaN row without crashing.
-    _, sel_118, unsel_118 = run(tmp_path, erased, body_with_header, size=SIZE_118)
-    assert "DISPLAY_0001" in sel_118 and "DISPLAY_0001" in unsel_118
+    # allocates >= 15 cells to Limits for the track form; 118x54 renders compact Limits without track markers.
+    hdr_118, sel_118, unsel_118 = run(tmp_path, erased, body_with_header, size=SIZE_118)
+    g118 = [i for i, ch in enumerate(hdr_118) if ch == "│"]
+    assert len(g118) == 6 and hdr_118[g118[4] + 1 : g118[5]].strip() == "Limits", hdr_118
+    for ln118 in (sel_118, unsel_118):
+        lim118 = ln118[g118[4] + 1 : g118[5]]
+        assert "DISPLAY_0001" in ln118 and "-40" in lim118 and "150" in lim118, (ln118, lim118)
+        assert not any(g in lim118 for g in "●◆◀▶"), lim118
     header, selected_line, unselected_line = run(tmp_path, erased, body_with_header, size=(180, 54))
     gutters = [i for i, ch in enumerate(header) if ch == "│"]
     assert len(gutters) == 6, (header, "control: six columns, each closed by its gutter")

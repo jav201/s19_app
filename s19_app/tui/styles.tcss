@@ -6546,7 +6546,8 @@ StagingSheet #v2_btns.-narrow-btns .v2-btn {
 
 #patch_editor_panel FunnelPane.-narrow-stack #patch_funnel_left {
     width: 100%;
-    height: 4;
+    height: 1fr;
+    min-height: 4;
     border-right: none;
     border-bottom: solid $rule;
 }
@@ -6557,5 +6558,9 @@ StagingSheet #v2_btns.-narrow-btns .v2-btn {
 
 #patch_editor_panel FunnelPane.-narrow-stack #patch_funnel_right {
     width: 100%;
-    height: 1fr;
+    height: 9;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-compact #patch_tabs .tab-chip {
+    margin-right: 0;
 }
