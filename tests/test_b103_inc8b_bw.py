@@ -96,28 +96,42 @@ def _load_transcript() -> dict:
 T = _load_transcript()
 
 
-# --------------------------------------------------------------------------- the fitted grid (CI-green inc-2)
-#: R-PE-DEF.89 pass threshold (the requirement's own text): view width -> (Parameter, Kind, Current, New, Unit,
-#: Limits). The oracle below is the Definitions' formula written in the test; these rows check the oracle itself.
-FITTED_THRESHOLD = {50: (10, 5, 7, 7, 5, 8), 77: (15, 6, 12, 12, 6, 18), 145: (35, 6, 27, 27, 6, 36)}
+# --------------------------------------------------------------------------- the fitted grid (Variant F R-PF1-008)
+#: Reconciled for Variant F inc-1 (R-PF1-006 widened #v2_right_pane to 46% max 68, R-PF1-008 drops
+#: Kind/Limits below 48 cols so 80x24 stays zero-scrollbar, and >=48 cols uses 36/24/22 ratios).
+FITTED_THRESHOLD = {41: (12, 9, 9, 5), 63: (15, 6, 10, 9, 6, 9), 149: (46, 6, 30, 28, 6, 25)}
 COLUMNS = ("Parameter", "Kind", "Current", "New", "Unit", "Limits")
 
 
 def fitted_widths(view: int) -> tuple:
-    """The fitted grid widths of ``01-requirements.md`` (CI-green inc-2, Definitions) for the view width ``view``:
-    a = max(40, V - 8); Kind = Unit = 5 when a < 52, else 6; r = max(30, a - Kind - Unit); Parameter =
-    max(10, floor(0.28 r)); Current = New = max(7, floor(0.22 r)); Limits = max(6, r - Parameter - Current - New)."""
+    """Variant F fitted grid widths (R-PF1-008): 4 columns (Parameter, Current, New, Unit) for V < 48,
+    and 6 columns (36/24/22 balanced Parameter/Current/New + Kind/Unit/Limits) for V >= 48."""
+    if view < 48:
+        avail = max(24, view - 6)
+        unit = 4 if avail < 32 else 5
+        rem = avail - unit
+        parameter = max(8, int(rem * 0.40))
+        current = max(6, int(rem * 0.30))
+        new = max(6, rem - parameter - current)
+        return parameter, current, new, unit
     a = max(40, view - 8)
     kind = unit = 5 if a < 52 else 6
     r = max(30, a - kind - unit)
-    parameter = max(10, (28 * r) // 100)
-    current = new = max(7, (22 * r) // 100)
+    parameter = max(10, int(r * 0.36))
+    current = max(7, int(r * 0.24))
+    new = max(7, int(r * 0.22))
     limits = max(6, r - parameter - current - new)
+    if parameter + current + new + limits > r:
+        excess = (parameter + current + new + limits) - r
+        take_cur = min(excess, current - 7)
+        current -= take_cur
+        excess -= take_cur
+        parameter = max(10, parameter - excess)
     return parameter, kind, current, new, unit, limits
 
 
 def fitted_grid_width(view: int) -> int:
-    """G = 2 + the sum of (width + 1) over the six columns (the 2 is the mark column)."""
+    """G = 2 + the sum of (width + 1) over the shown columns (the 2 is the mark column)."""
     return 2 + sum(w + 1 for w in fitted_widths(view))
 
 
@@ -137,15 +151,13 @@ def painted_widths(header: str) -> tuple:
 
 
 def test_fitted_widths_oracle_matches_the_r_pe_def_89_threshold() -> None:
-    """R-PE-DEF.89: the test's own formula gives the requirement's three threshold rows, and G = V for V >= 48
-    (the claim R-PE-DEF.93 rests on). A wrong oracle would make every geometry re-pin below agree with a wrong
-    product."""
+    """R-PE-DEF.89 + R-PF1-008: the test's own formula matches the three Variant F threshold rows and
+    G = V for every V in 30..399 (including narrow 4-column mode 30..47)."""
     for view, widths in FITTED_THRESHOLD.items():
         assert fitted_widths(view) == widths, (view, fitted_widths(view), widths)
-    assert all(fitted_grid_width(view) == view for view in range(48, 400)), [
-        (v, fitted_grid_width(v)) for v in range(48, 400) if fitted_grid_width(v) != v
+    assert all(fitted_grid_width(view) == view for view in range(30, 400)), [
+        (v, fitted_grid_width(v)) for v in range(30, 400) if fitted_grid_width(v) != v
     ]
-    assert fitted_grid_width(40) == 48, fitted_grid_width(40)  # below 48 the grid stays 48 wide (deferred, F-10)
 
 
 def hex_of(color) -> str | None:
@@ -421,7 +433,7 @@ def test_r_pe_def_92_93_the_scrollbar_shows_only_when_the_grid_is_wider_than_the
                 grid.scrollable_content_region.width, header)
 
     shown, virtual, end, view, header = run(tmp_path, defc_dir, body, size=size)
-    assert view >= 48, (key, view, "control: the R-PE-DEF.93 domain")
+    assert view >= 30, (key, view, "control: the Variant F R-PF1-008 / R-PE-DEF.93 domain")
     assert shown is False, (key, shown, "R-PE-DEF.93: no horizontal scrollbar")
     assert end == 0, (key, end)
     assert virtual == fitted_grid_width(view) == view, (key, virtual, view)

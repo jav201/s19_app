@@ -1,0 +1,661 @@
+bringing up nodes...
+bringing up nodes...
+
+FFF.FFFFF.FFFFFFFFF.F.                                                   [100%]
+=================================== FAILURES ===================================
+[gw3] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((118, 34), {'clean_dirty_cls': False, 'clean_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'dirty_zero_cls': False, 'dirty_zero_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', ...})
+    assert False is True
+./tests/test_patch_f_inc3.py:173: AssertionError: ((118, 34), {'clean_dirty_cls': False, 'clean_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'dirty_zero_cls': False, 'dirty_zero_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', ...})
+[gw4] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((200, 44), {'clean_dirty_cls': False, 'clean_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'dirty_zero_cls': False, 'dirty_zero_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', ...})
+    assert False is True
+./tests/test_patch_f_inc3.py:173: AssertionError: ((200, 44), {'clean_dirty_cls': False, 'clean_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'dirty_zero_cls': False, 'dirty_zero_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', ...})
+[gw1] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((104, 30), {'compact_chrome': False, 'legend_displayed': True, 'legend_h': 1})
+    assert False is True
+./tests/test_patch_f_inc3.py:111: AssertionError: ((104, 30), {'compact_chrome': False, 'legend_displayed': True, 'legend_h': 1})
+[gw6] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((120, 34), {'lbl0': 'Fun', 'painted0': 'Fun', 'clip0': False, 'lbl2': 'Fun(2)', ...})
+    assert ('Fun' == '${VAR}'
+      
+      - ${VAR}
+      + Fun)
+./tests/test_patch_f_inc3.py:277: AssertionError: ((120, 34), {'lbl0': 'Fun', 'painted0': 'Fun', 'clip0': False, 'lbl2': 'Fun(2)', ...})
+[gw5] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((220, 44), 'patch_entry_address_input', 79, None)
+    assert 79 <= 18
+./tests/test_patch_f_inc3.py:223: AssertionError: ((220, 44), 'patch_entry_address_input', 79, None)
+[gw0] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: {'init_bar_h': 1, 'init_bar_disp': True, 'init_bar_btns': 1, 'btn_parent': 'patch_cdfx_bar', ...}
+    assert (1 == 0)
+./tests/test_patch_f_inc3.py:68: AssertionError: {'init_bar_h': 1, 'init_bar_disp': True, 'init_bar_btns': 1, 'btn_parent': 'patch_cdfx_bar', ...}
+[gw7] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((80, 24), {'mat_has_ellipsis': False, 'mat_has_orig': True, 'staging_clipped': [], 'insp_scroll': 0, ...})
+    assert 4 >= 5
+./tests/test_patch_f_inc3.py:442: AssertionError: ((80, 24), {'mat_has_ellipsis': False, 'mat_has_orig': True, 'staging_clipped': [], 'insp_scroll': 0, ...})
+[gw3] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((120, 34), {'clean_dirty_cls': False, 'clean_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'dirty_zero_cls': False, 'dirty_zero_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', ...})
+    assert False is True
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1 workarea=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.028
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.002 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.045
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.026s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.007
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.008
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw3/test_pf3_003_polaris_dirty_dec1/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.465 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:173: AssertionError: ((120, 34), {'clean_dirty_cls': False, 'clean_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'dirty_zero_cls': False, 'dirty_zero_painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', ...})
+[gw2] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((80, 24), {'clean_dirty_cls': False, 'clean_painted': 'Alt+V/A/W/J · Alt+R Raw', 'dirty_zero_cls': False, 'dirty_zero_painted': 'Alt+V/A/W/J · Alt+R Raw', ...})
+    assert False is True
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0 workarea=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.032
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.002 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.044
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.034s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.007
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.008
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_003_polaris_dirty_dec0/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.337 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:173: AssertionError: ((80, 24), {'clean_dirty_cls': False, 'clean_painted': 'Alt+V/A/W/J · Alt+R Raw', 'dirty_zero_cls': False, 'dirty_zero_painted': 'Alt+V/A/W/J · Alt+R Raw', ...})
+[gw4] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((200, 44), 'patch_entry_address_input', 71, None)
+    assert 71 <= 18
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0 workarea=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.030
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.002 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.045
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.025s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.009
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.009
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.001
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw4/test_pf3_004_ultrawide_input_w0/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.470 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:223: AssertionError: ((200, 44), 'patch_entry_address_input', 71, None)
+[gw5] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((80, 24), {'lbl0': 'Fun', 'painted0': 'Fun', 'clip0': False, 'lbl2': 'Fun(2)', ...})
+    assert ('Fun' == '${VAR}'
+      
+      - ${VAR}
+      + Fun)
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0 workarea=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.029
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.002 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.050
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.024s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.007
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_005_funnel_compact_va0/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.318 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:277: AssertionError: ((80, 24), {'lbl0': 'Fun', 'painted0': 'Fun', 'clip0': False, 'lbl2': 'Fun(2)', ...})
+[gw0] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((80, 24), {'compact_chrome': False, 'legend_displayed': True, 'legend_h': 1})
+    assert False is True
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0 workarea=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.028
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.001 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.048
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.006s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.010
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.020s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.007
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw0/test_pf3_002_legend_auto_hides0/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.324 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:111: AssertionError: ((80, 24), {'compact_chrome': False, 'legend_displayed': True, 'legend_h': 1})
+[gw6] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: {'narrow_stack': False, 'compact_dock': False, 'vertical': False, 'empty_visible_h': 8, ...}
+    assert False is True
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0 workarea=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.029
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.002 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.045
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.025s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.007
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.008
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_006_funnel_narrow_sta0/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.320 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:336: AssertionError: {'narrow_stack': False, 'compact_dock': False, 'vertical': False, 'empty_visible_h': 8, ...}
+[gw1] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: {'raw': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'}
+    assert False
+     +  where False = <built-in method startswith of str object at 0x74a23cb38660>('◆ 5 unsaved')
+     +    where <built-in method startswith of str object at 0x74a23cb38660> = 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'.startswith
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0 workarea=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.033
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.002 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.008
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.008
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.058
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.024s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.007
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw1/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.319 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:478: AssertionError: {'raw': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'}
+[gw2] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: {'raw': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'}
+    assert False
+     +  where False = <built-in method startswith of str object at 0x72c8715563a0>('◆ 5 unsaved')
+     +    where <built-in method startswith of str object at 0x72c8715563a0> = 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'.startswith
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0 workarea=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.032
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.002 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.010
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.011
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.058
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.025s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.007
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw2/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.476 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:478: AssertionError: {'raw': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'}
+[gw7] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: ((104, 30), {'mat_has_ellipsis': False, 'mat_has_orig': True, 'staging_clipped': [], 'insp_scroll': 0, ...})
+    assert 8 >= 10
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1 workarea=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.029
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.002 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.053
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.033s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.007
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.007
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw7/test_pf3_007_four_breakpoint_f1/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.359 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:442: AssertionError: ((104, 30), {'mat_has_ellipsis': False, 'mat_has_orig': True, 'staging_clipped': [], 'insp_scroll': 0, ...})
+[gw5] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: {'raw': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'}
+    assert False
+     +  where False = <built-in method startswith of str object at 0x754a2d231470>('◆ 5 unsaved')
+     +    where <built-in method startswith of str object at 0x754a2d231470> = 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'.startswith
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0 workarea=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.028
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.001 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.049
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.024s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.008
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.008
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.001
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw5/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.502 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:478: AssertionError: {'raw': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'}
+[gw6] linux -- Python 3.11.18 /home/user/miniforge3/envs/s19env/bin/python
+E   AssertionError: {'raw': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'}
+    assert False
+     +  where False = <built-in method startswith of str object at 0x73e1eb2da4c0>('◆ 5 unsaved')
+     +    where <built-in method startswith of str object at 0x73e1eb2da4c0> = 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'.startswith
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0 workarea=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577 copy_seconds=0.028
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=577 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2745 write_seconds=0.000
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=2
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.001 sections=1 tags=2 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.001
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l elapsed_seconds=0.047
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/ecu_demo.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/ecu_demo.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=ecu_demo.s19 elapsed=0.000s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 size_bytes=114 copy_seconds=0.000
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=ecu_demo.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=ecu_demo.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l size_bytes=577
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=ecu_demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 addresses=32 range_count=1 range_bytes=32 errors=1
+WARNING  s19tui:loaded_state.py:1009 Load diagnostics: file_type=s19 path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 sample=line=2 segment=validation error=Checksum mismatch: expected 63, found 55
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=ecu_demo.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=ecu_demo.s19 elapsed=0.025s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=ecu_demo.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.a2l a2l_generation=2 image_generation=1 mem_size=32 names=2
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=2
+INFO     s19tui:mac_view.py:707 MAC validation computed: records=0 issues=4 elapsed_seconds=0.000
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=4
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=2
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=ecu_demo.s19 precomputed=True elapsed=0.001s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=ecu_demo.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=4 total=4 elapsed=0.008
+INFO     s19tui:mac_view.py:882 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.009
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=2 total=2 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=ecu_demo.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-user/pytest-499/popen-gw6/test_pf3_008_polaris_hints_hos0/.s19tool/workarea/temp/ecu_demo.s19 file_type=s19 elapsed_seconds=0.341 has_mac=False precomputed=True
+./tests/test_patch_f_inc3.py:478: AssertionError: {'raw': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw', 'painted': 'Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw'}
+=========================== short test summary info ============================
+FAILED tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size1]
+FAILED tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size3]
+FAILED tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size1-True]
+FAILED tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size1-True]
+FAILED tests/test_patch_f_inc3.py::test_pf3_004_ultrawide_input_width_caps[size1]
+FAILED tests/test_patch_f_inc3.py::test_pf3_001_cdfx_bar_hidden_live_button_in_file_row_and_doc_controls
+FAILED tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size0-5]
+FAILED tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size2]
+FAILED tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size0]
+FAILED tests/test_patch_f_inc3.py::test_pf3_004_ultrawide_input_width_caps[size0]
+FAILED tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size0-False]
+FAILED tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size0-True]
+FAILED tests/test_patch_f_inc3.py::test_pf3_006_funnel_narrow_stack_zero_overflow_back_pill_and_resize
+FAILED tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[\x1b[31mEVIL_CSI.json]
+FAILED tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[\x1b]0;EVIL_OSC\x07p.json]
+FAILED tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size1-10]
+FAILED tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[[red]EVIL_MARKUP[/red].json]
+FAILED tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[dir/\u202eEVIL_BIDI.json]
+18 failed, 4 passed in 18.11s

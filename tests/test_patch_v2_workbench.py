@@ -1683,7 +1683,8 @@ def test_r_pe_v2_29_responsive_dock_80x24_and_ribbon_reflow(tmp_path: Path) -> N
     pre118, hints118, hp118, top118, sheet118, post118, no_ov118, rib118, sc118 = asyncio.run(_drive((118, 34)))
     assert pre118 is True and hints118 is True, (pre118, hints118, hp118)
     assert "Alt+V Val" in hp118 and "Alt+A Apply" in hp118 and "Alt+R Raw" in hp118, hp118
-    assert top118 == 1 and sheet118 == 18, (top118, sheet118)
+    # R-PF3-001: hiding #patch_cdfx_bar reclaims 1 vertical row for #patch_sheet_win (19 >= 18).
+    assert top118 == 1 and sheet118 >= 18, (top118, sheet118)
     assert post118 is True and no_ov118 is True, (post118, no_ov118)
     assert sc118 == 0, sc118
     assert rib118.endswith("_TAIL_MARK.json · change"), rib118

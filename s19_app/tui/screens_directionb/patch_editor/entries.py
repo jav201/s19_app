@@ -459,6 +459,13 @@ class EntriesMixin:
                 yield Button(
                     "Refresh", id="patch_doc_refresh_button", classes="patch-chip"
                 )
+                # R-PF3-001
+                yield Button(
+                    "Import CDFX",
+                    id="patch_import_cdfx_button",
+                    compact=True,
+                    classes="patch-chip",
+                )
                 # batch-35 (US-057): the section label stays mounted (census),
                 # its words carried by the ledger's border title.
                 label = Label(

@@ -1,0 +1,24 @@
+mutant-run: 8 mutant(s)
+R-PF3-001: KILLED
+    1 failed in 5.04s
+
+R-PF3-002: KILLED
+    1 failed, 18 deselected in 3.75s
+
+R-PF3-003: KILLED
+    1 failed, 18 deselected in 4.12s
+
+R-PF3-004: KILLED
+    1 failed, 20 deselected in 4.63s
+
+R-PF3-005: KILLED
+    1 failed, 20 deselected in 3.82s
+
+R-PF3-006: KILLED
+    1 failed in 5.35s
+
+R-PF3-007: KILLED
+    1 failed, 18 deselected in 5.81s
+
+R-PF3-008: KILLED
+    1 failed, 18 deselected in 3.63s

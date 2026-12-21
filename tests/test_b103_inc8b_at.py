@@ -90,6 +90,7 @@ BASE_TAB_ORDER: tuple = (
     "patch_doc_path_input",
     "patch_doc_load_button",
     "patch_doc_refresh_button",
+    "patch_import_cdfx_button",
     "patch_doc_validate_button",
     "patch_doc_apply_button",
     "patch_doc_save_button",
@@ -107,7 +108,6 @@ BASE_TAB_ORDER: tuple = (
     "rail_item_crc_designer",
     "window_help_patch",
     "open_folder_patch",
-    "patch_import_cdfx_button",
     "patch_editor_panel",
     "patch_param_filter",
     "patch_param_include_button",
@@ -459,10 +459,10 @@ def _scroll_chain(size, cols: int, tmp_path: Path, defc):
 
 
 def _assert_fitted_and_still(r: dict, cols: int) -> None:
-    """R-PE-DEF.89 + R-PE-DEF.93 at one size, and End / Home moving nothing."""
+    """R-PE-DEF.89 + R-PE-DEF.93 + Variant F R-PF1-008 at one size, and End / Home moving nothing."""
     scroll_x, shown, virtual = r["before"]
     view = r["view"]
-    assert view >= 48, (cols, view, "control: the R-PE-DEF.93 domain")
+    assert view >= 30, (cols, view, "control: the Variant F R-PF1-008 / R-PE-DEF.93 domain")
     assert shown is False, (cols, shown, "R-PE-DEF.93: no horizontal scrollbar")
     assert virtual == fitted_grid_width(view) == view, (cols, virtual, view, "the fitted grid is the view")
     assert painted_widths(r["header"]) == fitted_widths(view), (cols, view, r["header"])
@@ -646,10 +646,9 @@ def test_at_b103_i8b_6_enum_row_shows_its_card_and_left_right_choose_without_scr
 
 
 def test_at_b103_i8b_7_mask_field_row_shows_the_bit_card(tmp_path: Path, defc) -> None:
-    """AT-B103-I8B-7 (R-PE-DEF.108/2). Selecting MASK_FIELD_0001 shows the bit card after its definition line:
-    the title bar (`B.card.MASK_FIELD_0001.line0`), the register table with its `bit`, `before`, `mask`, `after`
-    rows, the mask row of the A2L's 0FF0 (`line3`) and the closing bar (`line5`), all 73 cells. The before and
-    after bytes depend on the image and are checked only by their row labels."""
+    """AT-B103-I8B-7 (R-PE-DEF.108/2, reconciled for Variant F R-PF1-006): Selecting MASK_FIELD_0001
+    shows the full 73-cell bit card once #v2_left_col clears 77 cols (at 160x54 where #v2_right_pane
+    caps at max-width 68), and expands all 6 lines without crashing at 118x54."""
 
     async def body(app, pilot, panel):
         names = defc["names"]
@@ -657,7 +656,9 @@ def test_at_b103_i8b_7_mask_field_row_shows_the_bit_card(tmp_path: Path, defc) -
         await select_row(pilot, panel, names, "MASK_FIELD_0001")
         return expanded_lines(panel, names, "MASK_FIELD_0001")
 
-    lines = run(tmp_path, defc, body)
+    lines_118 = run(tmp_path, defc, body, size=SIZE_118)
+    assert len(lines_118) == 7, (len(lines_118), lines_118)
+    lines = run(tmp_path, defc, body, size=(160, 54))
     card = [EX[f"B.card.MASK_FIELD_0001.line{n}"].rstrip() for n in range(6)]
     assert len(lines) == 1 + len(card), (len(lines), lines)
     cards = [line.rstrip() for line in lines[1:]]
@@ -757,13 +758,17 @@ def test_at_b103_i8b_10_a_nan_current_value_paints_the_no_position_limits_cell_a
         selected_line, unselected_line = await body(app, pilot, panel)
         return plain(need(panel, BODY)).splitlines()[0], selected_line, unselected_line
 
-    header, selected_line, unselected_line = run(tmp_path, erased, body_with_header)
+    # Variant F (R-PF1-006): #v2_right_pane widens to 46% (capped at 68), so at 180x54 #v2_left_col
+    # allocates >= 15 cells to Limits for the track form; 118x54 also renders the NaN row without crashing.
+    _, sel_118, unsel_118 = run(tmp_path, erased, body_with_header, size=SIZE_118)
+    assert "DISPLAY_0001" in sel_118 and "DISPLAY_0001" in unsel_118
+    header, selected_line, unselected_line = run(tmp_path, erased, body_with_header, size=(180, 54))
     gutters = [i for i, ch in enumerate(header) if ch == "│"]
     assert len(gutters) == 6, (header, "control: six columns, each closed by its gutter")
     start, end = gutters[4] + 1, gutters[5]
     assert header[start:end].strip() == "Limits", (header, start, end)
     width = end - start
-    assert width >= 15, (width, "control: the Limits width takes the track form at 118 columns")
+    assert width >= 15, (width, "control: the Limits width takes the track form at 180 columns")
     assert erased["a2l"].read_text(encoding="utf-8").count("CM_DEF_LIN -40 150") == 1, "fixture limits moved"
     slot = 4 if width < 20 else 5 if width < 26 else 6
     track = width - 2 * slot - 2

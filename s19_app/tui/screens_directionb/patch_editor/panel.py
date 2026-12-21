@@ -490,19 +490,38 @@ class FunnelPane(Container):
     def on_resize(self, event: events.Resize) -> None:
         if not self.is_mounted:
             return
-        self._sync_layout_chrome()
+        # R-PF3-006
+        stack_changed = self._sync_layout_chrome()
+        if stack_changed:
+            def _finish_resize() -> None:
+                if not self.is_mounted:
+                    return
+                self._sync_layout_chrome()
+                self._repaint_table_rows()
+                if self._last_preview is not None:
+                    self.apply_contract_preview(self._last_preview)
+
+            self.call_after_refresh(_finish_resize)
+            return
         self._repaint_table_rows()
         if self._last_preview is not None:
             self.apply_contract_preview(self._last_preview)
 
     def _compute_col_widths(self) -> Tuple[int, int, int]:
+        # R-PF3-006
+        pane_w = self.content_region.width or self.size.width
+        narrow_stack = self.has_class("-narrow-stack")
         left_matches = self.query("#patch_funnel_left")
-        left_w = (
+        raw_left_w = (
             left_matches.first().content_region.width
             if left_matches and left_matches.first().content_region.width > 0
-            else 26
+            else 0
         )
-        # 3 columns x 2 cell padding + 1 vertical scrollbar = 7 cells overhead
+        if pane_w > 0:
+            expected_left = pane_w if narrow_stack else max(22, int(pane_w * 0.40) - 1)
+            left_w = min(raw_left_w, expected_left) if raw_left_w > 0 else expected_left
+        else:
+            left_w = raw_left_w if raw_left_w > 0 else 26
         avail = max(14, left_w - 7)
         idx_w = 2
         rem = avail - idx_w
@@ -510,14 +529,18 @@ class FunnelPane(Container):
         var_w = max(6, rem - target_w)
         return (idx_w, target_w, var_w)
 
-    def _sync_layout_chrome(self) -> None:
+    def _sync_layout_chrome(self) -> bool:
         if not self.is_mounted:
-            return
+            return False
         w = self.content_region.width or self.size.width
         compact = 0 < w < 92
+        # R-PF3-006
+        narrow_stack = 0 < w < 96
+        was_narrow = self.has_class("-narrow-stack")
         self.set_class(compact, "-compact-pills")
+        self.set_class(narrow_stack, "-narrow-stack")
         labels = {
-            "patch_funnel_pill_back": "Back" if compact else "Back to Sheet",
+            "patch_funnel_pill_back": "\u2190 Sheet" if narrow_stack else "\u2190 Back to Sheet (Esc)",
             "patch_funnel_pill_auto": "Auto",
             "patch_funnel_pill_hex": "Hex" if compact else "Hex (bytes)",
             "patch_funnel_pill_text": "Text" if compact else "Text (value)",
@@ -545,6 +568,7 @@ class FunnelPane(Container):
             for col, width in zip(table.ordered_columns, new_widths):
                 col.width = width
                 col.auto_width = False
+        return narrow_stack != was_narrow
 
     def _entry_target_label(self, row: object) -> str:
         raw_sym = getattr(row, "symbol", None)
@@ -1808,8 +1832,11 @@ class PatchEditorPanel(
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Route staged-only filter, ledger Jump/Unstage, Whole Bytes, Funnel, and JSON tab buttons."""
-        event.prevent_default()
         button_id = event.button.id or ""
+        # R-PF3-001
+        if button_id == "patch_import_cdfx_button":
+            return
+        event.prevent_default()
         if button_id == "patch_staged_filter_button":
             event.stop()
             self.action_toggle_staged_only(from_button=True)
@@ -1982,9 +2009,57 @@ class PatchEditorPanel(
             if self.is_mounted:
                 self.call_after_refresh(self._apply_layout)
 
+    def _refresh_pipeline_hints(self) -> None:
+        """Paint #patch_pipeline_hints with Polaris dirty deck or 5-shortcut hints from integer count and author literals only (R-PF3-003, R-PF3-008)."""
+        if not self._panel_mounted():
+            return
+        hints_matches = self.query("#patch_pipeline_hints")
+        if not hints_matches:
+            return
+        hints = hints_matches.first(Static)
+        dirty = bool(getattr(self, "_dirty", False))
+        hints.set_class(dirty, "-f-dirty")
+        n = int(len(getattr(self, "_entry_rows", ())))
+        if dirty:
+            head = f"\u25c6 {n} unsaved" if n > 0 else "\u25c6 unsaved"
+            candidates = (
+                f"{head} \u00b7 Alt+J Save \u00b7 Alt+V Val \u00b7 Alt+A Apply \u00b7 Alt+W Write \u00b7 Alt+R Raw",
+                f"{head} \u00b7 Alt+J Save \u00b7 Alt+V/A/W \u00b7 Alt+R Raw",
+                f"{head} \u00b7 Alt+J Save",
+                f"\u25c6 {n} \u00b7 Alt+J" if n > 0 else "\u25c6 unsaved",
+            )
+            style = f"bold {YELLOW}"
+            margin = 1
+        else:
+            candidates = (
+                "Alt+V Val \u00b7 Alt+A Apply \u00b7 Alt+W Write \u00b7 Alt+J Save \u00b7 Alt+R Raw",
+                "Alt+V/A/W/J \u00b7 Alt+R Raw",
+            )
+            style = DGRAY
+            margin = 0
+        avail = hints.content_region.width
+        panel_w = self.content_region.width
+        if avail <= 0:
+            if panel_w <= 0:
+                chosen = candidates[0]
+            else:
+                avail = max(0, panel_w - 37)
+                chosen = candidates[-1]
+                for cand in candidates:
+                    if cell_len(cand) + margin <= avail:
+                        chosen = cand
+                        break
+        else:
+            chosen = candidates[-1]
+            for cand in candidates:
+                if cell_len(cand) + margin <= avail:
+                    chosen = cand
+                    break
+        hints.update(Text(chosen, style=style, no_wrap=True, overflow="ellipsis"))
+
     def _sync_responsive_chrome(self) -> None:
-        """Sync 80x24 bottom-dock classes, pipeline key hints, and lifecycle stepper (R-PE-V2.29)."""
-        if not self.is_mounted:
+        """Sync 80x24 bottom-dock classes, pipeline key hints, and lifecycle stepper (R-PE-V2.29, R-PF3-002, R-PF3-003)."""
+        if not self._panel_mounted():
             return
         h = self.content_region.height
         w = self.content_region.width
@@ -1992,20 +2067,13 @@ class PatchEditorPanel(
         saveback = self.query("#patch_saveback_row")
         export_open = bool(saveback) and not saveback.first().has_class("hidden")
         self.set_class(export_open, "-export-open")
-        hints = self.query("#patch_pipeline_hints")
-        if hints:
-            hint_str = (
-                "Alt+V Val · Alt+A Apply · Alt+W Write · Alt+J Save · Alt+R Raw"
-                if (w == 0 or w >= 106)
-                else "Alt+V/A/W/J · Alt+R Raw"
-            )
-            hints.first(Static).update(Text(hint_str, style=DGRAY))
         narrow = 0 < w < 92
         self._narrow_filter = narrow
         self.set_class(narrow, "-narrow-filter")
         self._apply_narrow_filter_styles(narrow)
         self._update_staged_filter_button()
         self._sync_workbench_layout()
+        self._refresh_pipeline_hints()
         self.refresh_lifecycle_stepper()
 
     def _panel_mounted(self) -> bool:
@@ -2146,12 +2214,21 @@ class PatchEditorPanel(
             split.set_class(drawer_compact, "-drawer-compact")
         self.set_class(overlay_open, "-overlay-open")
         self.set_class(0 < vp_h < 45, "-compact-inputs")
+        # R-PF3-002
+        self.set_class(0 < vp_h < 34, "-compact-chrome")
+        # R-PF3-006
+        self.set_class(
+            bool(self._funnel_studio_open) and 0 < vp_h < 34 and not overlay_open,
+            "-funnel-compact-dock",
+        )
         self._drawer_compact = drawer_compact
+        # R-PF3-005
+        compact_tabs = drawer_compact or self._narrow_filter
         for tab_id, full_label, _pane, _title in self._TABS:
             chips = self.query(f"#{tab_id}")
             if chips:
                 chip = chips.first(Button)
-                want = _COMPACT_TAB_LABELS[tab_id] if drawer_compact else full_label
+                want = _COMPACT_TAB_LABELS[tab_id] if compact_tabs else full_label
                 if str(chip.label) != want:
                     chip.label = want
                     chip.refresh(layout=True)
@@ -2162,6 +2239,7 @@ class PatchEditorPanel(
         self._sync_json_control_labels()
         self._refresh_drawer_breadcrumb()
         self._refresh_doc_tally()
+        self._refresh_pipeline_hints()
         if overlay_open and self._is_panel_active():
             try:
                 focused = self.screen.focused
@@ -2590,8 +2668,8 @@ class PatchEditorPanel(
         btn.set_class(active, "-raw-active")
 
     def _sync_funnel_button(self) -> None:
-        """Sync #patch_funnel_button label (bound count / Back to Sheet) and active class (R-PUX4-001)."""
-        if not getattr(self, "_is_mounted", False):
+        """Sync #patch_funnel_button literal Text label (${VAR} / Funnel / Sheet) and active class (R-PUX4-001, R-PF3-005)."""
+        if not self._panel_mounted():
             return
         btns = self.query("#patch_funnel_button")
         if not btns:
@@ -2607,15 +2685,16 @@ class PatchEditorPanel(
             label = "Sheet" if compact else "Back to Sheet"
         elif bound_count > 0:
             label = (
-                f"Fun({bound_count})"
+                f"${{VAR}}({bound_count})"
                 if compact
                 else f"Funnel ({bound_count})"
             )
         else:
-            label = "Fun" if compact else "Funnel"
+            label = "${VAR}" if compact else "Funnel"
         btn = btns.first(Button)
         if str(btn.label) != label:
-            btn.label = label
+            # R-PF3-005
+            btn.label = Text(label)
             btn.refresh(layout=True)
             if btn.parent is not None:
                 btn.parent.refresh(layout=True)
@@ -3414,6 +3493,7 @@ class PatchEditorPanel(
                 self._sync_staged_sheet_view()
         self.refresh_lifecycle_stepper()
         self._refresh_drawer_breadcrumb()
+        self._refresh_pipeline_hints()
 
     def set_a2l_parameters(
         self,
@@ -3559,9 +3639,10 @@ class PatchEditorPanel(
 
     def _refresh_dirty_indicator(self) -> None:
         """The ledger's dirty marker (:meth:`ActionsMixin._refresh_dirty_indicator`),
-        then the landing pane's copy of the ledger subtitle (R-PE.41)."""
+        the landing pane subtitle (R-PE.41), and the Polaris dirty deck (R-PF3-003, R-PF3-008)."""
         super()._refresh_dirty_indicator()
         self._refresh_inspector_subtitle()
+        self._refresh_pipeline_hints()
 
     def on_resize(self, event: events.Resize) -> None:
         self.call_after_refresh(self._sync_responsive_chrome)
