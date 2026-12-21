@@ -232,8 +232,9 @@ def test_r_tui_023_8_start_layout_without_width_restyle(monkeypatch, tmp_path, s
 
     shell, body, calls, restyles = _drive(monkeypatch, tmp_path, size, scen)
     narrow = {"width-narrow"} if size[0] < 120 else set()
+    compact = {"width-compact"} if size[0] < 104 else set()
     assert shell == narrow
-    assert body == narrow | {"density-comfortable"}
+    assert body == narrow | compact | {"density-comfortable"}
     assert calls >= 1, "the first Resize never reached _apply_width_regime (vacuous)"
     assert restyles == 0, f"{restyles} width-layout workspace restyles from construction to idle"
 
@@ -283,19 +284,21 @@ def test_r_tui_023_9_crossing_resize_makes_one_restyle(monkeypatch, tmp_path, st
 
     calls, restyles, shell, body, left, rail = _drive(monkeypatch, tmp_path, start, scen)
     narrow = {"width-narrow"} if end[0] < 120 else set()
+    compact = {"width-compact"} if end[0] < 104 else set()
     assert calls >= 1, "resize never reached _apply_width_regime (vacuous)"
     assert restyles == 1, f"{restyles} width-layout restyles"
-    assert shell == narrow and body == narrow | {"density-comfortable"}
+    assert shell == narrow and body == narrow | compact | {"density-comfortable"}
     assert left == ((24.0, False) if end[0] < 120 else (22.0, True)), left  # R-TUI-029.2 (24 %) / .1 (22 cells)
     if end == (80, 24):
         # Reconciled for Navigation N1 (R-NAV-N1.7): visible left rail is retired (display: none).
         assert rail == 0
 
 
-NO_CROSS = [((118, 54), [(100, 54), (119, 54)]), ((160, 54), [(220, 54), (120, 54)])]
+# Batch 2 (R-TB2): width-compact activates at width < 104, so stay on one side of both 104 and 120.
+NO_CROSS = [((118, 54), [(104, 54), (119, 54)]), ((160, 54), [(220, 54), (120, 54)])]
 
 
-@pytest.mark.parametrize("start,steps", NO_CROSS, ids=["118-100-119", "160-220-120"])
+@pytest.mark.parametrize("start,steps", NO_CROSS, ids=["118-104-119", "160-220-120"])
 def test_r_tui_023_10_non_crossing_resize_makes_no_restyle(monkeypatch, tmp_path, start, steps):
     """R-TUI-023.10: resizes that stay on one side of 120 make 0 width-layout restyles."""
 
