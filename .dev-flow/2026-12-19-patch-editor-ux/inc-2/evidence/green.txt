@@ -1,7 +1,7 @@
 ============================= test session starts ==============================
-platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/s19env/bin/python
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <python>
 cachedir: .pytest_cache
-rootdir: /home/javiergranados/Github/_parallel/s19-patch-ux
+rootdir: <repo>
 configfile: pyproject.toml
 plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
 created: 4/4 workers

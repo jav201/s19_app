@@ -11,7 +11,7 @@ import tempfile
 
 PACKAGE = "s19_app"
 TEST_ARGV = [
-    "/home/javiergranados/miniforge3/envs/s19env/bin/python",
+    sys.executable,
     "-m",
     "pytest",
     "tests/test_patch_ux_inc1.py",

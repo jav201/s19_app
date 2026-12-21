@@ -1,6 +1,6 @@
 {
   "argv": [
-    "/home/javiergranados/miniforge3/envs/s19env/bin/python",
+    "python",
     "-m",
     "pytest",
     "tests/test_patch_ux_inc3.py",

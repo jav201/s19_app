@@ -4,7 +4,7 @@
 - **Selected variant:** **Variant C — Swiss Architectural Ledger (Round 2)**
 - **Operator verdict:** *"Decision: C — I think I like better the variant C."*
 - **Reference prototype:** `prototypes/prototype_patch_ux.py` (Round 2, gitignored)
-- **Visual board:** `/home/javiergranados/.gemini/antigravity-cli/brain/242d030e-8a09-4943-8fdf-43a7440a9c97/patch_ux_decision.html`
+- **Visual board:** `<artifacts>/patch_ux_decision.html`
 - **Verification baseline:** `tui_lint --strict` 0 errors / 0 warnings; `tui_audit --sizes 80x24,120x34 --strict` 12/12 PASS; 18/18 geometry-verified SVGs visually inspected via GdkPixbuf PNG previews.
 
 ## Locked Structural Architecture (Variant C)

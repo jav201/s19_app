@@ -1,10 +1,10 @@
 ============================= test session starts ==============================
-platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/javiergranados/miniforge3/envs/s19env/bin/python
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <python>
 cachedir: .pytest_cache
-rootdir: /home/javiergranados/Github/s19_app
+rootdir: <home>/Github/s19_app
 configfile: pyproject.toml
 plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
-collecting ... S19_APP_UNDER_TEST=/home/javiergranados/Github/s19_app/s19_app/__init__.py
+collecting ... S19_APP_UNDER_TEST=<home>/Github/s19_app/s19_app/__init__.py
 collected 27 items
 
 ::test_pux1_001_staged_filter_button_live_counts_and_text_filter_independence FAILED

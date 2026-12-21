@@ -4,43 +4,43 @@ bringing up nodes...
 FFFFFFFFFFFFFFFFFFFFFFFFFFFF                                             [100%]
 =================================== FAILURES ===================================
 ______ test_pux4_002_serialize_hex_text_unbound_and_unresolved_ascii_safe ______
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:856: in test_pux4_002_serialize_hex_text_unbound_and_unresolved_ascii_safe
     ChangeEntry("bytes", 0x1000, (0xDE, 0xAD), symbol="BoostLim", funnel_var="BOOST", funnel_mode="hex"),
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E   TypeError: ChangeEntry.__init__() got an unexpected keyword argument 'funnel_var'
 _____ test_pux4_003_pilot_live_seeded_edit_json_preserves_funnel_bindings ______
-[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw3] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1020: in test_pux4_003_pilot_live_seeded_edit_json_preserves_funnel_bindings
     ChangeEntry("bytes", ADDR_U16_LE, (0xDE, 0xAD), symbol="A_CAL_U16_LE", funnel_var="BOOST", funnel_mode="hex"),
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E   TypeError: ChangeEntry.__init__() got an unexpected keyword argument 'funnel_var'
 _____ test_pux4_003_roundtrip_parse_read_service_load_and_edit_entry_json ______
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:908: in test_pux4_003_roundtrip_parse_read_service_load_and_edit_entry_json
     ChangeEntry("bytes", 0x1000, (0xDE, 0xAD), symbol="BoostLim", funnel_var="BOOST", funnel_mode="hex"),
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E   TypeError: ChangeEntry.__init__() got an unexpected keyword argument 'funnel_var'
 _ test_pux4_003_bare_cdfx_placeholder_preserved_unresolved_and_blocks_all_mutations _
-[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw3] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1090: in test_pux4_003_bare_cdfx_placeholder_preserved_unresolved_and_blocks_all_mutations
     strict_doc = read_change_document(str(bare_file), tmp_path, a2l_context=a2l_ctx, preserve_funnel=False)
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E   TypeError: read_change_document() got an unexpected keyword argument 'preserve_funnel'
 _ test_pux4_004_flow_execution_applies_overrides_and_preserves_literal_string __
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1155: in test_pux4_004_flow_execution_applies_overrides_and_preserves_literal_string
     ChangeEntry("bytes", 0x1001, (0xDE, 0xAD), funnel_var="BOOST", funnel_mode="hex"),
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E   TypeError: ChangeEntry.__init__() got an unexpected keyword argument 'funnel_var'
 _ test_pux4_004_strict_preserve_funnel_false_refuses_unsubstituted_bytes_even_with_default _
-[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw3] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1206: in test_pux4_004_strict_preserve_funnel_false_refuses_unsubstituted_bytes_even_with_default
     ChangeEntry("bytes", 0x1001, (0xDE, 0xAD), funnel_var="BOOST", funnel_mode="hex"),
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E   TypeError: ChangeEntry.__init__() got an unexpected keyword argument 'funnel_var'
 _______ test_pux4_005_auto_naming_sanitization_collision_and_four_guards _______
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1250: in test_pux4_005_auto_naming_sanitization_collision_and_four_guards
     suggest = _require_attr(svc, "suggest_funnel_var_name")
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -50,7 +50,7 @@ E   AssertionError: <s19_app.tui.services.change_service.ChangeService object at
 E   assert False
 E    +  where False = hasattr(<s19_app.tui.services.change_service.ChangeService object at 0x7c192ca9a9d0>, 'suggest_funnel_var_name')
 _______ test_pux4_006_text_mode_guards_utf8_codec_safety_and_codes_mode ________
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1393: in test_pux4_006_text_mode_guards_utf8_codec_safety_and_codes_mode
     evaluate = _require_attr(svc, "evaluate_funnel_contract")
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -60,7 +60,7 @@ E   AssertionError: <s19_app.tui.services.change_service.ChangeService object at
 E   assert False
 E    +  where False = hasattr(<s19_app.tui.services.change_service.ChangeService object at 0x7c192ca0cad0>, 'evaluate_funnel_contract')
 _ test_pux4_007_service_guarded_bind_stale_refusal_hex_edit_preservation_and_undo _
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1523: in test_pux4_007_service_guarded_bind_stale_refusal_hex_edit_preservation_and_undo
     bind_fn = _require_attr(svc, "bind_funnel_var")
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -70,19 +70,19 @@ E   AssertionError: <s19_app.tui.services.change_service.ChangeService object at
 E   assert False
 E    +  where False = hasattr(<s19_app.tui.services.change_service.ChangeService object at 0x7c192d6e20d0>, 'bind_funnel_var')
 __ test_pux4_001_funnel_button_and_studio_layout_fit_80x24_and_120x34[80x24] ___
-[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw0] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:631: in test_pux4_001_funnel_button_and_studio_layout_fit_80x24_and_120x34
     _drive(tmp_path, body, size=size, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -98,19 +98,19 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #patch_funnel_button: expected exactly 1 widget, found 0
 _____ test_pux4_005_pilot_live_guards_auto_pill_and_stale_request_seq_drop _____
-[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw3] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1375: in test_pux4_005_pilot_live_guards_auto_pill_and_stale_request_seq_drop
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -127,19 +127,19 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #patch_funnel_button: expected exactly 1 widget, found 0
 _ test_pux4_007_pilot_bind_clear_live_json_ledger_badge_verdict_and_undo_redo __
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1690: in test_pux4_007_pilot_bind_clear_live_json_ledger_badge_verdict_and_undo_redo
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -156,19 +156,19 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #patch_funnel_button: expected exactly 1 widget, found 0
 ____ test_pux4_001_mutual_exclusion_refresh_survival_and_keyboard_bindings _____
-[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw1] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:741: in test_pux4_001_mutual_exclusion_refresh_survival_and_keyboard_bindings
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -185,24 +185,24 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #patch_funnel_button: expected exactly 1 widget, found 0
 _____ test_pux4_002_entry_metadata_derived_default_and_construction_guards _____
-[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw1] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:754: in test_pux4_002_entry_metadata_derived_default_and_construction_guards
     hex_e = ChangeEntry(
 E   TypeError: ChangeEntry.__init__() got an unexpected keyword argument 'funnel_var'
 __ test_pux4_001_funnel_button_and_studio_layout_fit_80x24_and_120x34[120x34] __
-[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw0] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:631: in test_pux4_001_funnel_button_and_studio_layout_fit_80x24_and_120x34
     _drive(tmp_path, body, size=size, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -218,35 +218,35 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #patch_funnel_button: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
-INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.004
-INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:deps.py:150 A2L parse cache off: cache folder not private.
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
 INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=8 total=8 elapsed=0.001
-INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.048
-INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/pux4_fixture0/pux4_image_a.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.048
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/pux4_fixture0/pux4_image_a.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux4_image_a.s19 elapsed=0.000s
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.000
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.000
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux4_image_a.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux4_image_a.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
-INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux4_image_a.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux4_image_a.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux4_image_a.s19 elapsed=0.023s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux4_image_a.s19 file_type=s19
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
 INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=8
 INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=9 elapsed_seconds=0.001
 INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=9
@@ -264,21 +264,21 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
 INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux4_image_a.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux4_image_a.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.435 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_001_funnel_button_an1/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.435 has_mac=False precomputed=True
 _ test_pux4_010_pilot_detect_autopopulates_preserves_existing_and_flags_conflicts _
-[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw1] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1999: in test_pux4_010_pilot_detect_autopopulates_preserves_existing_and_flags_conflicts
     _drive(tmp_path, body, size=WIDE_SIZE, screen="flow", project_dir=project)
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -292,23 +292,23 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #flow_funnel_detect: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_010_pilot_detect_aut0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_010_pilot_detect_aut0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_010_pilot_detect_aut0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_010_pilot_detect_aut0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
 ___ test_pux4_006_pilot_mode_switch_updates_preview_and_refuses_binary_text ____
-[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw3] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1505: in test_pux4_006_pilot_mode_switch_updates_preview_and_refuses_binary_text
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -325,35 +325,35 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #patch_funnel_button: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
-INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.003
-INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:deps.py:150 A2L parse cache off: cache folder not private.
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
 INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=8 total=8 elapsed=0.001
-INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.047
-INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/pux4_fixture0/pux4_image_a.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.047
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/pux4_fixture0/pux4_image_a.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux4_image_a.s19 elapsed=0.001s
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.001
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.001
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux4_image_a.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux4_image_a.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
-INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux4_image_a.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux4_image_a.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux4_image_a.s19 elapsed=0.024s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux4_image_a.s19 file_type=s19
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
 INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=8
 INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=9 elapsed_seconds=0.001
 INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=9
@@ -371,21 +371,21 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
 INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux4_image_a.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux4_image_a.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.434 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_006_pilot_mode_switc0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.434 has_mac=False precomputed=True
 _______ test_pux4_008_pilot_validate_refresh_and_alt_v_with_a2l_context ________
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1741: in test_pux4_008_pilot_validate_refresh_and_alt_v_with_a2l_context
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -395,35 +395,35 @@ tests/test_patch_ux_inc4.py:1707: in body
     ChangeEntry("bytes", ADDR_U16_LE, (0x12, 0x34), symbol="A_CAL_U16_LE", funnel_var="BOOST", funnel_mode="hex")
 E   TypeError: ChangeEntry.__init__() got an unexpected keyword argument 'funnel_var'
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
-INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.004
-INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:deps.py:150 A2L parse cache off: cache folder not private.
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
 INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
 INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=8 total=8 elapsed=0.001
-INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.046
-INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/pux4_fixture0/pux4_image_a.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.046
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/pux4_fixture0/pux4_image_a.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux4_image_a.s19 elapsed=0.000s
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.000
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.000
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux4_image_a.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux4_image_a.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
-INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux4_image_a.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux4_image_a.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux4_image_a.s19 elapsed=0.024s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux4_image_a.s19 file_type=s19
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
 INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=8
 INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=9 elapsed_seconds=0.001
 INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=9
@@ -441,21 +441,21 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
 INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux4_image_a.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux4_image_a.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.414 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_008_pilot_validate_r0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.414 has_mac=False precomputed=True
 _ test_pux4_010_pilot_detect_missing_defaults_checkblock_note_and_empty_states _
-[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw1] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:2075: in test_pux4_010_pilot_detect_missing_defaults_checkblock_note_and_empty_states
     _drive(tmp_path, body, size=WIDE_SIZE, screen="flow", project_dir=project)
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -469,23 +469,23 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #flow_funnel_detect: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_010_pilot_detect_mis0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_010_pilot_detect_mis0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_010_pilot_detect_mis0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_010_pilot_detect_mis0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 ___________ test_pux4_009_pilot_send_to_flow_refusals_stay_on_patch ____________
-[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw3] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1871: in test_pux4_009_pilot_send_to_flow_refusals_stay_on_patch
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -502,35 +502,35 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #patch_funnel_button: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
-INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.004
-INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:deps.py:150 A2L parse cache off: cache folder not private.
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
 INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=8 total=8 elapsed=0.001
-INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.042
-INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/pux4_fixture0/pux4_image_a.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.042
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/pux4_fixture0/pux4_image_a.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux4_image_a.s19 elapsed=0.001s
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.001
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.001
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux4_image_a.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux4_image_a.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
-INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux4_image_a.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux4_image_a.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux4_image_a.s19 elapsed=0.025s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux4_image_a.s19 file_type=s19
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
 INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=8
 INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=9 elapsed_seconds=0.001
 INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=9
@@ -548,21 +548,21 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
 INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux4_image_a.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux4_image_a.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.436 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.436 has_mac=False precomputed=True
 ____ test_pux4_008_faulted_and_unresolved_block_apply_and_clear_on_removal _____
-[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw0] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1807: in test_pux4_008_faulted_and_unresolved_block_apply_and_clear_on_removal
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -574,35 +574,35 @@ E   AssertionError: expected CHG-FUNNEL-DEFAULT-MISSING, got [ValidationIssue(co
 E   assert False
 E    +  where False = any(<generator object test_pux4_008_faulted_and_unresolved_block_apply_and_clear_on_removal.<locals>.body.<locals>.<genexpr> at 0x7d75e7562400>)
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
-INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.003
-INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:deps.py:150 A2L parse cache off: cache folder not private.
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
 INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=8 total=8 elapsed=0.001
-INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.043
-INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/pux4_fixture0/pux4_image_a.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.043
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/pux4_fixture0/pux4_image_a.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux4_image_a.s19 elapsed=0.000s
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.000
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.000
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux4_image_a.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux4_image_a.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
-INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux4_image_a.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux4_image_a.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux4_image_a.s19 elapsed=0.022s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux4_image_a.s19 file_type=s19
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
 INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=8
 INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=9 elapsed_seconds=0.001
 INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=9
@@ -620,21 +620,21 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
 INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux4_image_a.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux4_image_a.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.430 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_008_faulted_and_unre0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.430 has_mac=False precomputed=True
 _ test_pux4_009_pilot_send_to_flow_merges_updates_opens_editor_and_hardens_manual_add _
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:1947: in test_pux4_009_pilot_send_to_flow_merges_updates_opens_editor_and_hardens_manual_add
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -648,35 +648,35 @@ E   AssertionError: FlowBuilderPanel(id='flow_panel') missing inc-4 symbol 'merg
 E   assert False
 E    +  where False = hasattr(FlowBuilderPanel(id='flow_panel'), 'merge_funnel_vars')
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
-INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.003
-INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:deps.py:150 A2L parse cache off: cache folder not private.
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
 INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=8 total=8 elapsed=0.001
-INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.043
-INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/pux4_fixture0/pux4_image_a.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.043
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/pux4_fixture0/pux4_image_a.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux4_image_a.s19 elapsed=0.001s
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.001
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.001
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux4_image_a.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux4_image_a.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
-INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux4_image_a.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux4_image_a.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux4_image_a.s19 elapsed=0.023s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux4_image_a.s19 file_type=s19
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
 INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=8
 INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=9 elapsed_seconds=0.001
 INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=9
@@ -694,9 +694,9 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
 INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux4_image_a.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux4_image_a.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.460 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-47/popen-gw2/test_pux4_009_pilot_send_to_fl0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.460 has_mac=False precomputed=True
 __ test_pux4_012_forged_metadata_json_injection_and_trailing_newline_rejected __
-[gw2] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw2] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:2197: in test_pux4_012_forged_metadata_json_injection_and_trailing_newline_rejected
     is_safe = _require_attr(chg_model, "is_safe_funnel_value")
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -706,19 +706,19 @@ E   AssertionError: <module 's19_app.tui.changes.model' from '/tmp/tmp.E8bCGAYqI
 E   assert False
 E    +  where False = hasattr(<module 's19_app.tui.changes.model' from '/tmp/tmp.E8bCGAYqIc/s19_app/tui/changes/model.py'>, 'is_safe_funnel_value')
 _ test_pux4_011_flow_funnel_editor_layout_and_focus_order_80x24_and_120x34[80x24] _
-[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw1] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:2183: in test_pux4_011_flow_funnel_editor_layout_and_focus_order_80x24_and_120x34
     _drive(tmp_path, body, size=size, screen="flow", project_dir=project)
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -735,23 +735,23 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #flow_funnel_remove: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_011_flow_funnel_edit0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_011_flow_funnel_edit0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_011_flow_funnel_edit0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_011_flow_funnel_edit0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 __ test_pux4_011_pilot_del_var_removes_declared_and_refuses_blank_or_unknown ___
-[gw0] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw0] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:2129: in test_pux4_011_pilot_del_var_removes_declared_and_refuses_blank_or_unknown
     _drive(tmp_path, body, size=WIDE_SIZE, screen="flow", project_dir=project)
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -765,23 +765,23 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #flow_funnel_remove: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_011_pilot_del_var_re0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw0/test_pux4_011_pilot_del_var_re0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_011_pilot_del_var_re0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw0/test_pux4_011_pilot_del_var_re0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 _ test_pux4_011_flow_funnel_editor_layout_and_focus_order_80x24_and_120x34[120x34] _
-[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw3] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:2183: in test_pux4_011_flow_funnel_editor_layout_and_focus_order_80x24_and_120x34
     _drive(tmp_path, body, size=size, screen="flow", project_dir=project)
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -798,23 +798,23 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #flow_funnel_remove: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_011_flow_funnel_edit0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_011_flow_funnel_edit0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_011_flow_funnel_edit0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_011_flow_funnel_edit0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 _____ test_pux4_012_pilot_ansi_c1_bidi_markup_sanitized_in_funnel_and_flow _____
-[gw1] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw1] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:2336: in test_pux4_012_pilot_ansi_c1_bidi_markup_sanitized_in_funnel_and_flow
     _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux4_fixture["a2l"], image=pux4_fixture["s19_a"])
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -831,35 +831,35 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #patch_funnel_button: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
-INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.003
-INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:988 A2L copy complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878 copy_seconds=0.003
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:deps.py:150 A2L parse cache off: cache folder not private.
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=8
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
-INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.002 sections=1 tags=8 errors=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 INFO     s19tui:mac_view.py:869 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
 INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=8 total=8 elapsed=0.001
-INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.041
-INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l
-INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/pux4_fixture0/pux4_image_a.s19
-INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l elapsed_seconds=0.041
+INFO     s19tui:file_load.py:1306 A2L loaded: /tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/pux4_fixture0/pux4_image_a.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/pux4_fixture0/pux4_image_a.s19
 INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=pux4_image_a.s19 elapsed=0.000s
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
-INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.000
+INFO     s19tui:file_load.py:681 File copied to temp: path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_image_a.s19 size_bytes=2904 copy_seconds=0.000
 INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=pux4_image_a.s19
 INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=pux4_image_a.s19
-INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
-INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_image_a.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l size_bytes=1878
 INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=pux4_image_a.s19 suffix=.s19
-INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_image_a.s19 addresses=1024 range_count=1 range_bytes=1024 errors=0
 INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=pux4_image_a.s19 branch=s19
 INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=pux4_image_a.s19 elapsed=0.021s
 INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=pux4_image_a.s19 file_type=s19
-INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_fixture.a2l a2l_generation=2 image_generation=1 mem_size=1024 names=8
 INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=8
 INFO     s19tui:mac_view.py:706 MAC validation computed: records=0 issues=9 elapsed_seconds=0.001
 INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=9
@@ -877,21 +877,21 @@ INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
 INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
 INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=pux4_image_a.s19
 INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=pux4_image_a.s19
-INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-javiergranados/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.404 has_mac=False precomputed=True
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-47/popen-gw1/test_pux4_012_pilot_ansi_c1_bi0/.s19tool/workarea/temp/pux4_image_a.s19 file_type=s19 elapsed_seconds=0.404 has_mac=False precomputed=True
 _ test_pux4_012_pilot_detect_blocks_symlinks_traversal_oversize_and_deep_json __
-[gw3] linux -- Python 3.11.18 /home/javiergranados/miniforge3/envs/s19env/bin/python
+[gw3] linux -- Python 3.11.18 <python>
 tests/test_patch_ux_inc4.py:2431: in test_pux4_012_pilot_detect_blocks_symlinks_traversal_oversize_and_deep_json
     _drive(tmp_path, body, size=WIDE_SIZE, screen="flow", project_dir=project)
 tests/test_patch_ux_inc4.py:543: in _drive
     return asyncio.run(_run())
            ^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+<venv>/lib/python3.11/asyncio/runners.py:190: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+<venv>/lib/python3.11/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/home/javiergranados/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+<venv>/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 tests/test_patch_ux_inc4.py:541: in _run
@@ -905,7 +905,7 @@ tests/support/b103_inc8_p.py:57: in need
            ^^^^^^^^^^^^^^^
 E   AssertionError: #flow_funnel_detect: expected exactly 1 widget, found 0
 ------------------------------ Captured log call -------------------------------
-INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_012_pilot_detect_blo0 workarea=/tmp/pytest-of-javiergranados/pytest-47/popen-gw3/test_pux4_012_pilot_detect_blo0/.s19tool/workarea
+INFO     s19tui:core.py:496 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_012_pilot_detect_blo0 workarea=/tmp/pytest-of-<user>/pytest-47/popen-gw3/test_pux4_012_pilot_detect_blo0/.s19tool/workarea
 INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
 INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
 =========================== short test summary info ============================
