@@ -1,0 +1,4 @@
+tui_audit [80x24]: ink=14.3% segments=105 runs/cell=0.055
+tui_audit [120x34]: ink=8.3% segments=128 runs/cell=0.031
+tui_audit: 0 error(s), 0 warning(s) · sizes 2 · rules 7: inspected 7 · none present 0 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+COUNTS {"sizes": 2, "inspected": 7, "none_present": 0, "unplaced": 0, "ignored": 0, "suppressed": 0}

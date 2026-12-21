@@ -1,0 +1,1383 @@
+{
+  "marks": [
+    {
+      "name": "build_calm_dark_theme",
+      "reqs": [
+        "R-TB1.1",
+        "R-TB1.2",
+        "R-TB1.5"
+      ],
+      "file": "s19_app/tui/app/core.py",
+      "line": 155,
+      "def": {
+        "qualname": "build_calm_dark_theme",
+        "line": 156,
+        "params": [],
+        "returns": "Theme"
+      }
+    },
+    {
+      "name": "NavigationMixin._sync_top_menu",
+      "reqs": [
+        "R-TB1.8",
+        "R-TB1.11",
+        "R-TB1.12"
+      ],
+      "file": "s19_app/tui/app/navigation.py",
+      "line": 315,
+      "def": {
+        "qualname": "NavigationMixin._sync_top_menu",
+        "line": 316,
+        "params": [
+          {
+            "name": "rehome_subview",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "NavigationMixin._build_palette_entries",
+      "reqs": [
+        "R-TB1.9",
+        "R-TB1.12"
+      ],
+      "file": "s19_app/tui/app/navigation.py",
+      "line": 591,
+      "def": {
+        "qualname": "NavigationMixin._build_palette_entries",
+        "line": 592,
+        "params": [],
+        "returns": "tuple[PaletteEntry, ...]"
+      }
+    },
+    {
+      "name": "format_palette_row",
+      "reqs": [
+        "R-TB1.9",
+        "R-TB1.12"
+      ],
+      "file": "s19_app/tui/command_bar.py",
+      "line": 113,
+      "def": {
+        "qualname": "format_palette_row",
+        "line": 114,
+        "params": [
+          {
+            "name": "entry",
+            "type": "PaletteEntry",
+            "default": null
+          },
+          {
+            "name": "inner_width",
+            "type": "int",
+            "default": "_PALETTE_ROW_WIDTH"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "CommandBar.set_entries",
+      "reqs": [
+        "R-TB1.9"
+      ],
+      "file": "s19_app/tui/command_bar.py",
+      "line": 254,
+      "def": {
+        "qualname": "CommandBar.set_entries",
+        "line": 255,
+        "params": [
+          {
+            "name": "entries",
+            "type": "tuple[PaletteEntry, ...]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "calm_dark_tokens",
+      "reqs": [
+        "R-TB1.1",
+        "R-TB1.2",
+        "R-TB1.3",
+        "R-TB1.4",
+        "R-TB1.6"
+      ],
+      "file": "s19_app/tui/insight_style.py",
+      "line": 160,
+      "def": {
+        "qualname": "calm_dark_tokens",
+        "line": 161,
+        "params": [],
+        "returns": "dict[str, str]"
+      }
+    },
+    {
+      "name": "LoadedArtifactsPanel.compose",
+      "reqs": [
+        "R-TB1.13",
+        "R-TB1.15"
+      ],
+      "file": "s19_app/tui/screens_directionb/loaded_artifacts.py",
+      "line": 131,
+      "def": {
+        "qualname": "LoadedArtifactsPanel.compose",
+        "line": 132,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "LoadedArtifactsPanel.on_mount",
+      "reqs": [
+        "R-TB1.13"
+      ],
+      "file": "s19_app/tui/screens_directionb/loaded_artifacts.py",
+      "line": 156,
+      "def": {
+        "qualname": "LoadedArtifactsPanel.on_mount",
+        "line": 157,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "LoadedArtifactsPanel._slot_kind",
+      "reqs": [
+        "R-TB1.14"
+      ],
+      "file": "s19_app/tui/screens_directionb/loaded_artifacts.py",
+      "line": 170,
+      "def": {
+        "qualname": "LoadedArtifactsPanel._slot_kind",
+        "line": 171,
+        "params": [
+          {
+            "name": "loaded",
+            "type": "Optional['LoadedFile']",
+            "default": null
+          },
+          {
+            "name": "artifact",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "default_kind",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "LoadedArtifactsPanel.render_slots",
+      "reqs": [
+        "R-TB1.13",
+        "R-TB1.14"
+      ],
+      "file": "s19_app/tui/screens_directionb/loaded_artifacts.py",
+      "line": 184,
+      "def": {
+        "qualname": "LoadedArtifactsPanel.render_slots",
+        "line": 185,
+        "params": [
+          {
+            "name": "loaded",
+            "type": "Optional['LoadedFile']",
+            "default": null
+          },
+          {
+            "name": "project",
+            "type": "str",
+            "default": "_PROJECT_ABSENT"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "format_dropdown_screen_row",
+      "reqs": [
+        "R-TB1.10",
+        "R-TB1.11",
+        "R-TB1.12"
+      ],
+      "file": "s19_app/tui/top_menu.py",
+      "line": 184,
+      "def": {
+        "qualname": "format_dropdown_screen_row",
+        "line": 185,
+        "params": [
+          {
+            "name": "sc",
+            "type": "NavScreen",
+            "default": null
+          },
+          {
+            "name": "is_current",
+            "type": "bool",
+            "default": null
+          },
+          {
+            "name": "badge",
+            "type": "str",
+            "default": "''"
+          },
+          {
+            "name": "inner_width",
+            "type": "int",
+            "default": "_DROPDOWN_ROW_WIDTH"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "format_dropdown_action_row",
+      "reqs": [
+        "R-TB1.10",
+        "R-TB1.11",
+        "R-TB1.12"
+      ],
+      "file": "s19_app/tui/top_menu.py",
+      "line": 239,
+      "def": {
+        "qualname": "format_dropdown_action_row",
+        "line": 240,
+        "params": [
+          {
+            "name": "act",
+            "type": "NavAction",
+            "default": null
+          },
+          {
+            "name": "hint_override",
+            "type": "Optional[str]",
+            "default": "None"
+          },
+          {
+            "name": "inner_width",
+            "type": "int",
+            "default": "_DROPDOWN_ROW_WIDTH"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "TopDropdown.sync_group",
+      "reqs": [
+        "R-TB1.10",
+        "R-TB1.11",
+        "R-TB1.12"
+      ],
+      "file": "s19_app/tui/top_menu.py",
+      "line": 684,
+      "def": {
+        "qualname": "TopDropdown.sync_group",
+        "line": 685,
+        "params": [
+          {
+            "name": "group_id",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "active_screen",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "badges",
+            "type": "Optional[Mapping[str, str]]",
+            "default": "None"
+          },
+          {
+            "name": "action_hints",
+            "type": "Optional[Mapping[str, str]]",
+            "default": "None"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "format_help_markdown_text",
+      "reqs": [
+        "R-TB1.16"
+      ],
+      "file": "s19_app/tui/window_help.py",
+      "line": 779,
+      "def": {
+        "qualname": "format_help_markdown_text",
+        "line": 780,
+        "params": [
+          {
+            "name": "raw",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "badge_style",
+            "type": "Optional[Style]",
+            "default": "None"
+          },
+          {
+            "name": "code_style",
+            "type": "Optional[Style]",
+            "default": "None"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "format_window_help_body",
+      "reqs": [
+        "R-TB1.16"
+      ],
+      "file": "s19_app/tui/window_help.py",
+      "line": 807,
+      "def": {
+        "qualname": "format_window_help_body",
+        "line": 808,
+        "params": [
+          {
+            "name": "window_key",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "badge_style",
+            "type": "Optional[Style]",
+            "default": "None"
+          },
+          {
+            "name": "code_style",
+            "type": "Optional[Style]",
+            "default": "None"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "format_window_keys_text",
+      "reqs": [
+        "R-TB1.16"
+      ],
+      "file": "s19_app/tui/window_help.py",
+      "line": 822,
+      "def": {
+        "qualname": "format_window_keys_text",
+        "line": 823,
+        "params": [
+          {
+            "name": "raw",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "badge_style",
+            "type": "Optional[Style]",
+            "default": "None"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "WindowHelpScreen.compose",
+      "reqs": [
+        "R-TB1.16",
+        "R-TB1.17"
+      ],
+      "file": "s19_app/tui/window_help.py",
+      "line": 916,
+      "def": {
+        "qualname": "WindowHelpScreen.compose",
+        "line": 917,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "WindowHelpScreen.action_open_all_keys",
+      "reqs": [
+        "R-TB1.17"
+      ],
+      "file": "s19_app/tui/window_help.py",
+      "line": 977,
+      "def": {
+        "qualname": "WindowHelpScreen.action_open_all_keys",
+        "line": 978,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "WindowHelpScreen.on_button_pressed",
+      "reqs": [
+        "R-TB1.17"
+      ],
+      "file": "s19_app/tui/window_help.py",
+      "line": 995,
+      "def": {
+        "qualname": "WindowHelpScreen.on_button_pressed",
+        "line": 996,
+        "params": [
+          {
+            "name": "event",
+            "type": "Button.Pressed",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "WindowSection.action_show_window_usage_help",
+      "reqs": [
+        "R-TB1.17"
+      ],
+      "file": "s19_app/tui/window_help.py",
+      "line": 1062,
+      "def": {
+        "qualname": "WindowSection.action_show_window_usage_help",
+        "line": 1063,
+        "params": [],
+        "returns": "None"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "calm_dark_tokens",
+      "reqs": [
+        "R-TB1.1",
+        "R-TB1.2",
+        "R-TB1.3",
+        "R-TB1.4",
+        "R-TB1.6"
+      ],
+      "in": [],
+      "out": {
+        "type": "dict[str, str]",
+        "names": [
+          "tokens"
+        ],
+        "raw": "dict[str, str] tokens"
+      },
+      "module": "s19_app/tui/insight_style.py",
+      "examples": [
+        "(T-1) `calm_dark_tokens()[\"crc-family\"]` -> `\"#e66332\"` (CR `5.68/5.37/5.11` >= 4.5:1, `23.0deg` from `\"#e8ad3d\"`)",
+        "(T-2) `calm_dark_tokens()[\"text-muted\"]` -> `\"#969aad\"` and mounted `.band-constant`/`.issue-related`/`.check-linkage` resolve to `#969aad`",
+        "(T-3) `len(calm_dark_tokens())` -> `18` with exact key set matching `CALM_DARK_THEME.variables` and copy-mutating safety",
+        "(T-8) semantic baseline parity check against `4d9bef86e:s19_app/tui/styles.tcss` -> 100% of pre-existing local `$var` and raw-hex selector rules resolve to identical Calm Dark hex except `#c9562b -> #e66332` and `#6b7280 -> #969aad`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "defines module constants `CRC_FAMILY = \"#e66332\"` (`H=16.33deg`, `S=0.783`, CR `5.68/5.37/5.11` >= 4.5:1 on `#0a0e1b`/`#0f1525`/`#131a2c`, `23.0deg` rounded from `WAITING_HUMAN = \"#e8ad3d\"`), `MAC_WARN = \"#d9a35b\"`, `BAND_LOW = \"#5fb98a\"`, `BAND_HIGH = \"#e06c75\"`, `BTN_SURFACE = \"#1a2340\"`, and `CALM_DARK_THEME_NAME = \"calm-dark\"`; returns a fresh dict of all 18 canonical Calm Dark variable names (`accent-calm`, `bg-base`, `bg-panel`, `fg-base`, `rule`, `odd-row`, `crc-family`, `waiting-human`, `text-muted`, `ok`, `info`, `warn`, `err`, `purple`, `mac-warn`, `band-low`, `band-high`, `btn-surface`) mapped to lowercase `#rrggbb` strings sourced from `insight_style` constants (`text-muted` -> `DGRAY = \"#969aad\"` replacing the 3 sub-AA `#6b7280` rules); zero Textual imports",
+      "volatile": [],
+      "oracle": [],
+      "key": "calm_dark_tokens"
+    },
+    {
+      "name": "build_calm_dark_theme",
+      "reqs": [
+        "R-TB1.1",
+        "R-TB1.2",
+        "R-TB1.5"
+      ],
+      "in": [],
+      "out": {
+        "type": "Theme",
+        "names": [
+          "theme"
+        ],
+        "raw": "Theme theme"
+      },
+      "module": "s19_app/tui/app/core.py",
+      "examples": [
+        "(T-4) `build_calm_dark_theme()` -> `Theme(name=\"calm-dark\", dark=True)` passing `tui_lint --strict` with 0 errors/warnings/unplaced and exact parity with `calm_dark_tokens()`",
+        "(T-5) mounted `S19TuiApp` `ListView` focused item paints `#e9e9e9` on `#1b233a` bold, `DataTable` cursor paints `#e9e9e9` on `#1b233a`, `Input` placeholder paints `#969aad`, unfocused `Input` border paints `#1b233a`, all 13 non-surface foreground tokens clear CR >= 4.5:1 on `#1b233a`, and comment-stripped `styles.tcss` contains 0 raw `#rrggbb` literals"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "constructs the canonical `textual.theme.Theme` using literal `#rrggbb` strings and a literal `variables={...}` dict (so `tui_lint.py` `TUI-COL-05` audits it cleanly with 0 unplaced/errors): `name=\"calm-dark\"`, `dark=True`, `primary=\"#91abec\"`, `secondary=\"#7dd3fc\"`, `accent=\"#91abec\"`, `foreground=\"#e9e9e9\"`, `background=\"#0a0e1b\"`, `surface=\"#0f1525\"`, `panel=\"#131a2c\"`, `warning=\"#e8ad3d\"`, `error=\"#fd8383\"`, `success=\"#54efae\"`, and `variables` containing all 18 Calm Dark tokens plus Textual 8.2.8 native cursor/placeholder/border/key-bar keys (`block-cursor-background=\"#1b233a\"`, `block-cursor-foreground=\"#e9e9e9\"`, `block-cursor-text-style=\"bold\"`, `block-cursor-blurred-background=\"#1b233a\"`, `block-cursor-blurred-foreground=\"#e9e9e9\"`, `block-cursor-blurred-text-style=\"none\"`, `text-disabled=\"#969aad\"`, `border-blurred=\"#1b233a\"`, `footer-key-foreground=\"#7dd3fc\"`); paired with `styles.tcss` removing top-level shadowing `$var: #hex;` declarations (so runtime theme switching actually re-resolves every `$var` in `styles.tcss`), tokenizing all 83 selector raw hexes (61 standard color properties + 22 `border-title-color`/`border-subtitle-color`), and introducing zero `\"light\"` substrings in `styles.tcss`",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_calm_dark_theme"
+    },
+    {
+      "name": "_init_app_theme",
+      "reqs": [
+        "R-TB1.1",
+        "R-TB1.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "theme_name",
+          "default": "CALM_DARK_THEME_NAME"
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "active_theme_name"
+        ],
+        "raw": "str active_theme_name"
+      },
+      "module": "s19_app/tui/app/core.py",
+      "examples": [
+        "(T-6) `app._init_app_theme()` during `S19TuiApp.__init__` (even with `TEXTUAL_THEME=textual-light`) -> `\"calm-dark\"` active before `on_mount` and switching to a probe theme live-updates `$bg-base`",
+        "(T-7) `app._init_app_theme(\"nonexistent-theme\")`, `app._init_app_theme(\"\")`, `app._init_app_theme(\"   \")`, `app._init_app_theme(None)` -> each raises `ValueError` with bounded escaped message",
+        "(T-9) in-repo static raw-hex detector given CSS with a selector `#abcdef` literal -> reports offending line and fails check"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "registers `CALM_DARK_THEME` on `self` inside `S19TuiApp.__init__` right after `super().__init__()` before stylesheet parsing (`TUI-PY-09`); validates `isinstance(theme_name, str)` and `theme_name.strip() == theme_name` and `theme_name in self.available_themes`, raising `ValueError` with a bounded/escaped `repr` (truncated to <= 64 chars) on invalid, empty, whitespace, or unregistered theme names; assigns `self.theme = theme_name` (overriding any `TEXTUAL_THEME` env var deterministically) and returns `self.theme`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_init_app_theme"
+    },
+    {
+      "name": "format_palette_row",
+      "reqs": [
+        "R-TB1.9",
+        "R-TB1.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PaletteEntry",
+          "name": "entry",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "inner_width",
+          "default": "58"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "rendered_row"
+        ],
+        "raw": "Text rendered_row"
+      },
+      "module": "s19_app/tui/command_bar.py",
+      "examples": [
+        "(T-10) `format_palette_row(PaletteEntry(\"Memory Map\", \"show_screen('map')\", shortcut=\"4\", group=\"Inspect\"), inner_width=58).plain` -> starts with `\"Memory Map\"`, includes `\"Inspect\"`, ends with `\"[4]\"` at exact `cell_len == 58` (and empty `shortcut=\"\"` emits no `\"[]\"`)",
+        "(T-11) `format_palette_row(PaletteEntry(\"[bold red]X[/]\\x1b[31m\", \"act\", shortcut=\"k\", group=\"Work\"), inner_width=40)` -> ANSI stripped, `\"[bold red]X[/]\"` preserved literally with no red Rich style and `cell_len <= 40`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure C-7/C-17 helper (zero raw hexes, zero logger/logging/forbidden AST tokens) that scrubs EVERY rendered field (`entry.label`, `entry.group`, `entry.shortcut`) via `_scrub_plain` (7-bit/8-bit CSI, BEL/ST OSC, C0/DEL/C1 controls) and builds a single-line `rich.text.Text` via `Text()` + `.append()` only (never `from_markup`), measuring and clamping cell widths with `rich.cells.cell_len` (`_fit_cells`) so wide/CJK chars or tiny `inner_width` never overflow or wrap; omits `[shortcut]` (never emits `\"[]\"`) when `entry.shortcut == \"\"`; places `label` flush-left, muted `group` and `[shortcut]` right-aligned flush to `inner_width` (58 cells inside `#command_bar_slot { width: 64; }` minus border/padding/scrollbar); used by `CommandBar._render_palette` alongside `OsClipboardInput(..., compact=True)` (1-row input) while `visible_palette_labels()` still returns plain `entry.label`",
+      "volatile": [],
+      "oracle": [],
+      "key": "format_palette_row"
+    },
+    {
+      "name": "CommandBar.set_entries",
+      "reqs": [
+        "R-TB1.9"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CommandBar",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "tuple[PaletteEntry, ...]",
+          "name": "entries",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/command_bar.py",
+      "examples": [
+        "(T-12) unmounted and mounted `bar.set_entries((PaletteEntry(\"Load\", \"load_file\", \"Ctrl+L\", \"File\"),))` -> `bar.visible_palette_labels() == [\"Load\"]` and `bar.visible_palette_actions() == [\"load_file\"]` with zero `NoMatches`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "replaces `self._palette_entries = tuple(entries)`; when `self.is_mounted`, reads `#palette_input.value` and calls `self._render_palette(self._current_filtered_entries(val))` so active filters stay in sync; when unmounted, updates `self._visible_entries = self._palette_entries` cleanly without raising `NoMatches`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CommandBar.set_entries"
+    },
+    {
+      "name": "NavigationMixin._build_palette_entries",
+      "reqs": [
+        "R-TB1.9",
+        "R-TB1.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[PaletteEntry, ...]",
+        "names": [
+          "entries"
+        ],
+        "raw": "tuple[PaletteEntry, ...] entries"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-13) `app._build_palette_entries()` -> `\"focus_palette\"` not in actions, `PaletteEntry(\"Memory Map\", \"show_screen('map')\", \"4\", \"Inspect\")` present, `PaletteEntry(\"Flow Execution\", \"show_screen('flow_execution')\", \"]\", \"Flows\")` present, and `EXTRA_PALETTE_ENTRIES` carry `shortcut=\"\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "walks `self.BINDINGS` plus `self.EXTRA_PALETTE_ENTRIES` with 0 new `self.*` attributes, skipping the self-referential `action == \"focus_palette\"` entry so the open Command Palette never lists itself, keeping exact existing `.label` strings (`\"Page+ (PgDn)\"`, `\"Page- (PgUp)\"`, `\"Quit\"` -> `\"quit\"`), formatting human-readable shortcut tokens (`ctrl+l` -> `Ctrl+L`, `slash` -> `/`, `question_mark` -> `?`, `equals_sign` -> `=`, `right_square_bracket` -> `]`, `plus` -> `+`, `minus` -> `-`, `comma` -> `,`, `period` -> `.`, `pagedown` -> `PgDn`, `pageup` -> `PgUp`), and tagging each entry with its concise group (`Work`, `Inspect`, `Calibrate`, `Flows`, `File`, `Navigate`, `View`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._build_palette_entries"
+    },
+    {
+      "name": "NavigationMixin._sync_top_menu",
+      "reqs": [
+        "R-TB1.8",
+        "R-TB1.11",
+        "R-TB1.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-14) open `#command_palette` at 80x24 and 120x34 -> `#n1_menubar.region.y == 0`, `#workspace_body.region.y == 1`, `#palette_input.region.height == 1`, `#command_palette.region.bottom <= #key_bar.region.y`, clicks outside pass through, and opening `#n1_dropdown` or `#settings_menu` closes `#command_palette` (and vice versa)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes live `action_hints = {\"reports_hub\": f\"{len(REPORT_HUB_IDS)} reports\"}` from `report_hub_service.REPORT_HUB_IDS` and passes `action_hints=action_hints` into `TopDropdown.sync_group`; paired with mutual exclusion across all competing top-level overlays (`#command_palette`, `#n1_dropdown`, `#settings_menu`) in `action_focus_palette`, `_toggle_top_menu_group`, `action_open_settings_menu`, `on_top_menu_bar_help_requested`, and `on_top_menu_bar_folder_requested` (adding 0 new `self.*` attributes); `#command_bar_slot` sits on `layer: overlay; width: 64; max-width: 100%; offset: 0 1;` in `styles.tcss` (with `#command_palette { padding: 0 1; }` and 0 new CSS rules/colors) so opening `#command_palette` causes 0 reflow of `#n1_menubar` or `#workspace_body`, fits above `#key_bar` at 80x24 and 120x34, and leaves clicks outside the 64-col overlay unblocked",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._sync_top_menu"
+    },
+    {
+      "name": "format_dropdown_screen_row",
+      "reqs": [
+        "R-TB1.10",
+        "R-TB1.11",
+        "R-TB1.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "NavScreen",
+          "name": "sc",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "is_current",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "badge",
+          "default": "\"\""
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "inner_width",
+          "default": "38"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "row_text"
+        ],
+        "raw": "Text row_text"
+      },
+      "module": "s19_app/tui/top_menu.py",
+      "examples": [
+        "(T-15) `format_dropdown_screen_row(SCREEN_BY_KEY[\"flow_execution\"], is_current=False, inner_width=38).plain` -> starts with `\"  ▸ Flow Execution\"`, ends with `\"[]]\"` at exact `cell_len == 38`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure C-7/C-17 row builder for `TopDropdown` screen items (`NAV_GROUPS` `flow_execution` updated to `shortcut=\"]\"`); scrubs EVERY field (`sc.glyph`, `sc.label`, `sc.shortcut`, `badge`) via `_scrub_plain`, measures/clamps widths using `rich.cells.cell_len` (`_fit_cells`), uses weight hierarchy only (`bold` on `sc.label`, plain inherited fg on prefix/badge/`[shortcut]` — zero hardcoded fg colors and zero sub-AA `dim` so `:focus` achieves CR 8.47:1 on `#91abec` and unfocused achieves >= 7.98:1), starts with `\"▸ \"` when `is_current`, and right-aligns `f\"[{clean_key}]\"` flush to `inner_width` (38 cells matching `TopDropdown` width 44 minus border 2, padding 2, Button `line-pad` 2 with `.n1-drop-item { padding: 0; text-align: left; text-wrap: nowrap; text-overflow: clip; }`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "format_dropdown_screen_row"
+    },
+    {
+      "name": "format_dropdown_action_row",
+      "reqs": [
+        "R-TB1.10",
+        "R-TB1.11",
+        "R-TB1.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "NavAction",
+          "name": "act",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "hint_override",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "inner_width",
+          "default": "38"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "row_text"
+        ],
+        "raw": "Text row_text"
+      },
+      "module": "s19_app/tui/top_menu.py",
+      "examples": [
+        "(T-16) `format_dropdown_action_row(reports_hub_act, hint_override=\"9 reports\", inner_width=38).plain` -> starts with `\"  ▤ Reports Hub\"`, ends with `\"9 reports\"` at exact `cell_len == 38`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure C-7/C-17 row builder for `TopDropdown` quick-action items (`NAV_GROUP_ACTIONS` `reports_hub` default updated to `\"9 reports\"`); scrubs EVERY field (`act.glyph`, `act.label`, `hint_override or act.hint`) via `_scrub_plain`, measures/clamps with `rich.cells.cell_len`, uses weight hierarchy only (`bold` on `act.label`, plain inherited fg on right-aligned hint so `:focus` achieves CR 8.47:1), places `\"  {glyph} {label}\"` flush-left, and right-aligns hint flush to `inner_width`",
+      "volatile": [],
+      "oracle": [],
+      "key": "format_dropdown_action_row"
+    },
+    {
+      "name": "TopDropdown.sync_group",
+      "reqs": [
+        "R-TB1.10",
+        "R-TB1.11",
+        "R-TB1.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "TopDropdown",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "group_id",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "active_screen",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[str, str]]",
+          "name": "badges",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[str, str]]",
+          "name": "action_hints",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/top_menu.py",
+      "examples": [
+        "(T-17) `dd.sync_group(\"flows\", \"flow\", action_hints={\"reports_hub\": \"9 reports\"})` -> painted compositor strips show `#n1_go_flow` ending with `\"[8]\"`, `#n1_go_flow_execution` ending with `\"[]]\"`, `#n1_act_reports_hub` ending with `\"9 reports\"`, and all `.n1-drop-item` buttons have `text-align: left` and CR >= 4.5:1 when focused"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "updates visible items in `TopDropdown` for `group_id` (and `TopDropdown.compose()` also builds initial labels via `format_dropdown_screen_row`/`format_dropdown_action_row` so `Content.__eq__` never skips span updates), calling `format_dropdown_screen_row` and `format_dropdown_action_row(..., hint_override=(action_hints or {}).get(act.action_id))` with `padding: 0; text-align: left; text-wrap: nowrap; text-overflow: clip;` on `.n1-drop-item` so all 4 menu groups paint flush-left labels and intact right-aligned `[key]`/hints in compositor strips with zero `services` imports in `top_menu.py`",
+      "volatile": [],
+      "oracle": [],
+      "key": "TopDropdown.sync_group"
+    },
+    {
+      "name": "LoadedArtifactsPanel.compose",
+      "reqs": [
+        "R-TB1.13",
+        "R-TB1.15"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LoadedArtifactsPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/loaded_artifacts.py",
+      "examples": [
+        "(T-18) mount `S19TuiApp` at `80x24` and `120x34` with `settle=0.05s` -> 0 displayed widgets have `width <= 0` or `height <= 0` (verified by self-contained in-repo startup geometry guard + `tui_audit.py --sizes 80x24,120x34 --strict`), and at `80x24` all 4 slots (`PROJ`, `S19`, `MAC`, `A2L`) sit inside `#loaded_slots` rows `y=0..1` with `height == 2` and positive workspace pane height below"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "yields `Label(\"Loaded\", id=\"loaded_title\", markup=False)` and `Container(*rows, id=\"loaded_slots\")` synchronously populated with the 5 initial all-absent direct `Horizontal` rows (`_build_project_row(self._PROJECT_ABSENT)`, the 3 `_build_slot_row(artifact, kind, False, \"\", \"\")` rows from `_SLOTS`, and `_build_unload_all_row(False)`) without touching `self.app`, so every displayed startup `Static` has positive layout area (`width > 0` and `height > 0`) at `t=0` / `settle=0.05s` across `80x24` and `120x34` with 0 `TUI-RUN-GEO-01` defects; paired with `#workspace_body.width-narrow #loaded_slots { layout: grid; grid-size: 2; grid-rows: 1; grid-gutter: 0 1; height: 2; overflow-y: auto; }` in `styles.tcss` so all 4 slots (`PROJ`, `S19`/`HEX`, `MAC`, `A2L`) render simultaneously inside 2 rows at `80x24` while remaining direct `Horizontal` children of `#loaded_slots`",
+      "volatile": [],
+      "oracle": [],
+      "key": "LoadedArtifactsPanel.compose"
+    },
+    {
+      "name": "LoadedArtifactsPanel.on_mount",
+      "reqs": [
+        "R-TB1.13"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LoadedArtifactsPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/loaded_artifacts.py",
+      "examples": [
+        "(T-19) default app mount does not recreate `#loaded_slots` children asynchronously, preserving synchronous `region.width > 0` and `region.height > 0` at `settle=0.05s`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "avoids redundant async `remove_children()` + `mount()` churn on empty startup because `compose()` already mounted the 5 all-absent rows synchronously; only calls `self.render_slots(None)` if a pre-populated A2L-only session (`getattr(self.app, \"current_a2l_path\", None) is not None`) is already present on mount",
+      "volatile": [],
+      "oracle": [],
+      "key": "LoadedArtifactsPanel.on_mount"
+    },
+    {
+      "name": "LoadedArtifactsPanel._slot_kind",
+      "reqs": [
+        "R-TB1.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LoadedArtifactsPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[LoadedFile]",
+          "name": "loaded",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "artifact",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "default_kind",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "display_kind"
+        ],
+        "raw": "str display_kind"
+      },
+      "module": "s19_app/tui/screens_directionb/loaded_artifacts.py",
+      "examples": [
+        "(T-20) `_slot_kind(hex_loaded, \"primary\", \"S19\") == \"HEX\"`, `_slot_kind(s19_loaded, \"primary\", \"S19\") == \"S19\"`, `_slot_kind(None, \"primary\", \"S19\") == \"S19\"`, `_slot_kind(hex_loaded, \"mac\", \"MAC\") == \"MAC\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `\"HEX\"` when `artifact == \"primary\"` and `loaded is not None` and `getattr(loaded, \"file_type\", None) == \"hex\"` and `bool(getattr(loaded, \"ranges\", None))`, otherwise returns `default_kind` (`\"S19\"`, `\"MAC\"`, `\"A2L\"`), leaving class constant `_SLOTS` intact",
+      "volatile": [],
+      "oracle": [],
+      "key": "LoadedArtifactsPanel._slot_kind"
+    },
+    {
+      "name": "LoadedArtifactsPanel.render_slots",
+      "reqs": [
+        "R-TB1.13",
+        "R-TB1.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LoadedArtifactsPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[LoadedFile]",
+          "name": "loaded",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "project",
+          "default": "_PROJECT_ABSENT"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/loaded_artifacts.py",
+      "examples": [
+        "(T-21) loading an Intel `.hex` file updates `#loaded_slots` primary `.loaded-kind` to `\"HEX\"` while `panel.query(\".loaded-detail\")` returns exactly 3 cells and `app.query(\"#loaded_slots > Horizontal\")` returns 5 direct rows; loading `.s19` or unloading restores `\"S19\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes an equality snapshot key `(project, ((artifact, display_kind, present, name, summary), ...), loaded is not None)` and skips redundant teardown/remount when `#loaded_slots` already holds the identical 5 rows (preventing `S19TuiApp.on_mount -> update_project_labels -> _refresh_loaded_panel` from re-introducing async `0x0` churn on empty startup); otherwise rebuilds the 5 direct `Horizontal` children of `#loaded_slots` (project row + 3 artifact slots + unload-all footer) using `self._slot_kind(loaded, artifact, kind)` for each slot's `.loaded-kind` cell, keeping exact 3 positional `.loaded-detail` cells (`[primary, mac, a2l]`) and `.loaded-project-detail` separate",
+      "volatile": [],
+      "oracle": [],
+      "key": "LoadedArtifactsPanel.render_slots"
+    },
+    {
+      "name": "format_help_markdown_text",
+      "reqs": [
+        "R-TB1.16"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "raw",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Style]",
+          "name": "badge_style",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Style]",
+          "name": "code_style",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "rendered"
+        ],
+        "raw": "Text rendered"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-22) `format_help_markdown_text(\"Load (`^L`) and [bold red]PWN[/]\\x1b[31m\\x9d0;t\\x07\\x1b]8;;u\\x9c\\x9b2J\\r\\n\")` -> plain text `\"Load (^L) and [bold red]PWN[/]\\n\"` with 0 backticks, 0 ANSI/8-bit-OSC/8-bit-ST/CSI leaks, styled `\"^L\"` span, and 0 red spans"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure C-7/C-17 formatter (F-4; zero raw hexes, never calls `Text.from_markup`) that normalizes `\\r\\n` -> `\\n`, removes 7-bit/8-bit OSC (`(?:\\x1b\\]|\\x9d)[^\\x07\\x1b\\x9c]*(?:\\x07|\\x1b\\\\|\\x9c)`) and 7-bit/8-bit CSI (`(?:\\x1b\\[|\\x9b)[0-9;?]*[ -/]*[@-~]`), then filters all C0/DEL/C1 controls (`< 32`, `127`, `0x80..0x9f`) preserving only `\\n` and `\\t`; parses fenced blocks first via `re.compile(r\"(?m)^[ \\t]*```[^\\n]*\\n(.*?)\\n[ \\t]*```[ \\t]*$\", re.DOTALL)` stripping fence markers and styling body with `code_style or Style()` (leaving any backticks inside fences verbatim); outside fences parses inline `` `([^`\\n]+)` `` spans via `Text.append(token, badge_style or Style(bold=True))` stripping only the literal inline backtick delimiters while appending surrounding text (and unclosed backticks) literally so Rich markup like `[bold red]PWN[/]` never executes as styles",
+      "volatile": [],
+      "oracle": [],
+      "key": "format_help_markdown_text"
+    },
+    {
+      "name": "format_window_help_body",
+      "reqs": [
+        "R-TB1.16"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "window_key",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Style]",
+          "name": "badge_style",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Style]",
+          "name": "code_style",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "rendered"
+        ],
+        "raw": "Text rendered"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-23) for all 15 keys in `WINDOW_HELP_SECTIONS`, `format_window_help_body(key).plain` contains zero literal backticks `` ` ``, preserves all numbered steps and JSON example lines in `changes_file_notation`, and carries styled spans for every section that had inline backtick tokens"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates to `format_help_markdown_text(section_body_text(window_key), badge_style=badge_style, code_style=code_style)`, leaving `WINDOW_HELP_SECTIONS` and plain `section_body_text(window_key)` 100% verbatim unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "format_window_help_body"
+    },
+    {
+      "name": "format_window_keys_text",
+      "reqs": [
+        "R-TB1.16"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "raw",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Style]",
+          "name": "badge_style",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "rendered"
+        ],
+        "raw": "Text rendered"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-24) `format_window_keys_text(\"k — Legend\\n/ — Find\")` -> `.plain == \"k — Legend\\n/ — Find\"` with bold/badge spans on `\"k\"` and `\"/\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure C-7/C-17 formatter (F-4) for `#window_help_keys` that normalizes `\\r\\n` -> `\\n` and applies the same 7-bit/8-bit OSC + CSI + C0/DEL/C1 scrubber (preserving `\\n` only) and on each `key — label` line styles the leading `key` token with `badge_style or Style(bold=True)` and appends `\" — \" + label` literally so `rendered.plain == raw` character-for-character for clean key lines while keys stand out visually",
+      "volatile": [],
+      "oracle": [],
+      "key": "format_window_keys_text"
+    },
+    {
+      "name": "WindowHelpScreen.compose",
+      "reqs": [
+        "R-TB1.16",
+        "R-TB1.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "WindowHelpScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-25) open `WindowHelpScreen` on `\"patch\"` and `\"workspace\"` at `80x24` and `120x34` -> `#window_help_body` paints zero raw backticks with `markup=False`, `#window_help_all_keys.region.height == 1`, `#window_help_close.region.height == 1`, `#window_help_close` holds initial focus and paints `[\"Close\", \"esc\"]`, pressing `tab` wraps focus straight to `#window_help_scroll`, and 0 widgets clip OOB"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "resolves live theme badge colors from `getattr(self.app, \"theme_variables\", None) or {}` (`color=fg or None, bgcolor=bg or None` guarding bare `App` where Calm Dark keys may be absent — F-5: `footer-key-foreground` / `accent` on `bg-base` for `badge_style` yielding CR 11.54:1 AAA, `accent-calm` / `accent` for `code_style` yielding CR 8.01:1 AAA, zero hardcoded hexes in `window_help.py`), renders `#window_help_body` via `Static(format_window_help_body(self.section_key, badge_style=..., code_style=...), id=\"window_help_body\", markup=False)` and `#window_help_keys` via `Static(format_window_keys_text(keys_text, badge_style=...), id=\"window_help_keys\", markup=False)`, and builds `#window_help_buttons` with positional string arguments (NEVER `label=` — AST-banned by `test_tc_b97_66_table_stores_no_labels`, F-5) and mount order `#window_help_all_keys` BEFORE `#window_help_close` (preserving 1-`tab` focus wrap from `#window_help_close` -> `#window_help_scroll`, F-5): `Button(\"All keys  F1\", id=\"window_help_all_keys\", compact=True)` followed by `Button(\"Close  esc\", id=\"window_help_close\", classes=\"modal-confirm\", compact=True)` (keeping `#window_help_close` initial focus in `on_mount`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "WindowHelpScreen.compose"
+    },
+    {
+      "name": "WindowHelpScreen.action_open_all_keys",
+      "reqs": [
+        "R-TB1.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "WindowHelpScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-26) open `WindowHelpScreen(\"workspace\")`, press `f1` (or click `#window_help_all_keys`) -> `WindowHelpScreen` dismisses and `app.screen.query(\"HelpPanel\")` is non-empty; also verify on `ReportViewerScreen` (`t` -> `?` -> `f1` opens `HelpPanel`, then `?` -> `f1` closes it cleanly)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "bound to `Binding(\"f1\", \"open_all_keys\", \"All keys\", show=False)` on `WindowHelpScreen`; captures `app = self.app`, dismisses the modal via `self.dismiss(None)`, and schedules `app.call_after_refresh` to check `app.screen.query(\"HelpPanel\")` (NOT `app.query(\"HelpPanel\")`, which returns `[]` on `ModalScreen` like `ReportViewerScreen` — F-2): if `HelpPanel` is already mounted on `app.screen`, calls `app.action_hide_help_panel()`, else calls `app.action_show_help_panel()`, toggling Textual's full live keymap panel cleanly on both main screens and `ReportViewerScreen` with zero `S19TuiApp.BINDINGS` changes",
+      "volatile": [],
+      "oracle": [],
+      "key": "WindowHelpScreen.action_open_all_keys"
+    },
+    {
+      "name": "WindowHelpScreen.on_button_pressed",
+      "reqs": [
+        "R-TB1.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "WindowHelpScreen",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-27) pressing `#window_help_all_keys` dismisses `WindowHelpScreen` and mounts `HelpPanel`; pressing `#window_help_close` or `escape` dismisses without mounting `HelpPanel`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "handles `#window_help_close` by dismissing `None` and `#window_help_all_keys` by delegating to `self.action_open_all_keys()`",
+      "volatile": [],
+      "oracle": [],
+      "key": "WindowHelpScreen.on_button_pressed"
+    },
+    {
+      "name": "WindowSection.action_show_window_usage_help",
+      "reqs": [
+        "R-TB1.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "WindowSection",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-28) after `?` -> `f1` mounts `HelpPanel` on workspace while focus sits inside `#screen_workspace`, pressing `?` calls `action_hide_help_panel()` and leaves `app.screen.query(\"HelpPanel\")` empty without pushing `WindowHelpScreen`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "prevents a keyboard dead-end after `F1` opens `HelpPanel` on any rail screen (F-2): if `self.app.screen.query(\"HelpPanel\")` is non-empty, calls `self.app.action_hide_help_panel()` and returns so `?` dismisses the full keymap panel in 1 key; otherwise calls `open_window_help(self.app, self._window_help_key)` as before",
+      "volatile": [],
+      "oracle": [],
+      "key": "WindowSection.action_show_window_usage_help"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "CommandBar.set_entries",
+      "callee": "format_palette_row",
+      "sites": [
+        "s19_app/tui/command_bar.py:288"
+      ]
+    },
+    {
+      "caller": "LoadedArtifactsPanel.on_mount",
+      "callee": "LoadedArtifactsPanel.render_slots",
+      "sites": [
+        "s19_app/tui/screens_directionb/loaded_artifacts.py:168"
+      ]
+    },
+    {
+      "caller": "LoadedArtifactsPanel.render_slots",
+      "callee": "LoadedArtifactsPanel._slot_kind",
+      "sites": [
+        "s19_app/tui/screens_directionb/loaded_artifacts.py:124",
+        "s19_app/tui/screens_directionb/loaded_artifacts.py:252"
+      ]
+    },
+    {
+      "caller": "NavigationMixin._sync_top_menu",
+      "callee": "TopDropdown.sync_group",
+      "sites": [
+        "s19_app/tui/app/navigation.py:341"
+      ]
+    },
+    {
+      "caller": "TopDropdown.sync_group",
+      "callee": "format_dropdown_action_row",
+      "sites": [
+        "s19_app/tui/top_menu.py:715"
+      ]
+    },
+    {
+      "caller": "TopDropdown.sync_group",
+      "callee": "format_dropdown_screen_row",
+      "sites": [
+        "s19_app/tui/top_menu.py:708"
+      ]
+    },
+    {
+      "caller": "WindowHelpScreen.compose",
+      "callee": "format_window_help_body",
+      "sites": [
+        "s19_app/tui/window_help.py:927"
+      ]
+    },
+    {
+      "caller": "WindowHelpScreen.compose",
+      "callee": "format_window_keys_text",
+      "sites": [
+        "s19_app/tui/window_help.py:940"
+      ]
+    },
+    {
+      "caller": "WindowHelpScreen.on_button_pressed",
+      "callee": "WindowHelpScreen.action_open_all_keys",
+      "sites": [
+        "s19_app/tui/window_help.py:999"
+      ]
+    },
+    {
+      "caller": "format_window_help_body",
+      "callee": "format_help_markdown_text",
+      "sites": [
+        "s19_app/tui/window_help.py:815"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "LoadedArtifactsPanel.render_slots": [
+      "s19_app/tui/app/loaded_state.py:476"
+    ],
+    "NavigationMixin._sync_top_menu": [
+      "s19_app/tui/app/navigation.py:382",
+      "s19_app/tui/app/navigation.py:448",
+      "s19_app/tui/app/navigation.py:519",
+      "s19_app/tui/app/navigation.py:531",
+      "s19_app/tui/app/navigation.py:544",
+      "s19_app/tui/app/navigation.py:564",
+      "s19_app/tui/app/navigation.py:579",
+      "s19_app/tui/app/navigation.py:583",
+      "s19_app/tui/app/navigation.py:585",
+      "s19_app/tui/app/navigation.py:771",
+      "s19_app/tui/app/navigation.py:884",
+      "s19_app/tui/app/navigation.py:936"
+    ],
+    "LoadedArtifactsPanel.compose": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:582"
+    ],
+    "WindowHelpScreen.compose": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:582"
+    ],
+    "format_dropdown_action_row": [
+      "s19_app/tui/top_menu.py:629"
+    ],
+    "format_dropdown_screen_row": [
+      "s19_app/tui/top_menu.py:621"
+    ],
+    "LoadedArtifactsPanel.on_mount": [
+      "tools/e13/run.py:205"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/core.py",
+      "msg": "`_init_app_theme`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/command_bar.py:113",
+      "msg": "`inner_width`: graph default `58` vs code default `_PALETTE_ROW_WIDTH`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/app/navigation.py:315",
+      "msg": "parameter `rehome_subview: bool` not in graph"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/top_menu.py:184",
+      "msg": "`inner_width`: graph default `38` vs code default `_DROPDOWN_ROW_WIDTH`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/top_menu.py:239",
+      "msg": "`inner_width`: graph default `38` vs code default `_DROPDOWN_ROW_WIDTH`"
+    }
+  ],
+  "parse_failures": []
+}

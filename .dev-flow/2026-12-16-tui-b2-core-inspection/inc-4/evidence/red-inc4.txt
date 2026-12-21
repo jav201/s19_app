@@ -1,0 +1,270 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <HOME>/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: <HOME>/Github/_parallel/s19-tui-b2
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 15 items / 11 deselected / 4 selected
+
+tests/test_tui_b2_core_inspection.py::test_r_tb2_11_compact_hex_and_mac_toolbars FAILED [ 25%]
+tests/test_tui_b2_core_inspection.py::test_r_tb2_12_workspace_validity_glyph_stats_and_focus FAILED [ 50%]
+tests/test_tui_b2_core_inspection.py::test_r_tb2_13_workspace_and_a2l_adaptive_hex_stride FAILED [ 75%]
+tests/test_tui_b2_core_inspection.py::test_r_tb2_14_live_byte_decoder_and_origin_breadcrumb FAILED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_r_tb2_11_compact_hex_and_mac_toolbars __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_11_compact_hex_and_0')
+
+    def test_r_tb2_11_compact_hex_and_mac_toolbars(tmp_path: Path) -> None:
+        """R-TB2.11: Workspace, A2L, and MAC hex/page control bars are 1 row tall with
+        unclipped compact controls across 80x24, 104x24, and 120x34, compact hex inputs
+        carry distinct $odd-row backgrounds, and inner hex titles remain DOM-queryable
+        while hidden."""
+        from textual.widgets import Button, Input
+    
+        s19_path = tmp_path / "tb2_11.s19"
+        s19_path.write_text(
+            "S1130000000102030405060708090A0B0C0D0E0F74\n"
+            "S9030000FC\n",
+            encoding="utf-8",
+        )
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.load_selected_file(s19_path)
+                await pilot.pause(0.2)
+    
+                # 1) Workspace
+                ws_center = app.query_one("#ws_center")
+                hex_ctrl = app.query_one("#hex_controls")
+                goto_btn = app.query_one("#goto_button", Button)
+                search_inp = app.query_one("#search_input", Input)
+                ws_load_btn = app.query_one("#ws_load_project_button", Button)
+                hex_title = app.query_one("#hex_title")
+                ws_data = {
+                    "ctrl_h": hex_ctrl.region.height,
+                    "load_h": ws_load_btn.region.height,
+                    "title_disp": bool(hex_title.display),
+                    "goto_ok": goto_btn.region.right <= ws_center.content_region.right and goto_btn.region.width >= 6,
+                    "inp_bg": search_inp.styles.background.hex.lower(),
+                    "pane_bg": ws_center.styles.background.hex.lower(),
+                }
+    
+                # 2) A2L Explorer
+                app.action_show_screen("a2l")
+                await pilot.pause(0.15)
+                a2l_box = app.query_one("#a2l_hexbox")
+                alt_ctrl = app.query_one("#alt_hex_controls")
+                alt_goto = app.query_one("#alt_goto_button", Button)
+                alt_title = app.query_one("#alt_hex_title")
+                a2l_data = {
+                    "ctrl_h": alt_ctrl.region.height,
+                    "title_disp": bool(alt_title.display),
+                    "goto_ok": alt_goto.region.right <= a2l_box.content_region.right and alt_goto.region.width >= 6,
+                }
+    
+                # 3) MAC View
+                app.action_show_screen("mac")
+                await pilot.pause(0.15)
+                mac_rec = app.query_one("#mac_records_pane")
+                mac_hex = app.query_one("#mac_hex_pane")
+                mac_page = app.query_one("#mac_page_controls")
+                mac_leg = app.query_one("#mac_legend_button", Button)
+                mac_ctrl = app.query_one("#mac_hex_controls")
+                mac_goto = app.query_one("#mac_goto_button", Button)
+                mac_title = app.query_one("#mac_hex_title")
+                mac_data = {
+                    "page_h": mac_page.region.height,
+                    "ctrl_h": mac_ctrl.region.height,
+                    "title_disp": bool(mac_title.display),
+                    "leg_ok": mac_leg.region.right <= mac_rec.content_region.right and mac_leg.region.width >= 6,
+                    "goto_ok": mac_goto.region.right <= mac_hex.content_region.right and mac_goto.region.width >= 6,
+                }
+                return {"size": size, "ws": ws_data, "a2l": a2l_data, "mac": mac_data}
+    
+        for sz in ((80, 24), (104, 24), (120, 34)):
+            res = asyncio.run(_probe(sz))
+>           assert res["ws"]["ctrl_h"] == 1 and res["ws"]["load_h"] == 1, res
+E           AssertionError: {'size': (80, 24), 'ws': {'ctrl_h': 4, 'load_h': 1, 'title_disp': True, 'goto_ok': False, ...}, 'a2l': {'ctrl_h': 4, 'title_disp': True, 'goto_ok': False}, 'mac': {'page_h': 1, 'ctrl_h': 4, 'title_disp': True, 'leg_ok': True, ...}}
+E           assert (4 == 1)
+
+tests/test_tui_b2_core_inspection.py:1081: AssertionError
+____________ test_r_tb2_12_workspace_validity_glyph_stats_and_focus ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_12_workspace_validi0')
+
+    def test_r_tb2_12_workspace_validity_glyph_stats_and_focus(tmp_path: Path) -> None:
+        """R-TB2.12: Invalid ranges render red ✗ (valid ranges keep green ✓), #ws_stats
+        renders floor=True coverage microbar + severity-colored counts, loaded Workspace
+        lands deterministic non-None non-input focus on #files_list, and #a2l_scroll:focus
+        recolors its pre-reserved left border with zero horizontal layout shift."""
+        from rich.text import Text
+        from textual.containers import ScrollableContainer
+        from textual.widgets import Input, ListView, Static
+    
+        from s19_app.render.format import MICROBAR_EMPTY, MICROBAR_FILLED
+        from s19_app.tui.app.workspace_view import build_workspace_stats_text
+        from s19_app.tui.insight_style import GREEN, RED, YELLOW
+        from s19_app.tui.models import LoadedFile
+        from s19_app.tui.screens_directionb import CoverageStats
+    
+        # 1) Pure #ws_stats microbar floor=True + severity colors
+        tiny_stats = CoverageStats(
+            image_span=100, covered_bytes=1, coverage_pct=1.0,
+            valid_count=1, invalid_count=0, gap_count=1, largest_gap=99, total_issues=3,
+        )
+        st_text = build_workspace_stats_text(tiny_stats, error_count=2, warning_count=1)
+        assert isinstance(st_text, Text)
+>       assert f"Coverage: 1.00%  {MICROBAR_FILLED}{MICROBAR_EMPTY * 7}" in st_text.plain, st_text.plain
+E       AssertionError: Coverage: 1.00%
+E         Ranges: 1
+E         Errors: 2
+E         Warnings: 1
+E       assert 'Coverage: 1.00%  █░░░░░░░' in 'Coverage: 1.00%\nRanges: 1\nErrors: 2\nWarnings: 1'
+E        +  where 'Coverage: 1.00%\nRanges: 1\nErrors: 2\nWarnings: 1' = <text 'Coverage: 1.00%\nRanges: 1\nErrors: 2\nWarnings: 1' [] ''>.plain
+
+tests/test_tui_b2_core_inspection.py:1117: AssertionError
+_____________ test_r_tb2_13_workspace_and_a2l_adaptive_hex_stride ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_13_workspace_and_a20')
+
+    def test_r_tb2_13_workspace_and_a2l_adaptive_hex_stride(tmp_path: Path) -> None:
+        """R-TB2.13: Workspace #hex_view and A2L #alt_hex_view adapt cleanly between
+        49-cell 8-byte rows (< 82 interior cols) and 81-cell 16-byte rows (>= 82 cols)
+        across initial load, hidden->visible screen switch, and live terminal resizes."""
+        s19_path = tmp_path / "adapt.s19"
+        s19_path.write_text(
+            "S1130000000102030405060708090A0B0C0D0E0F74\n"
+            "S1130010101112131415161718191A1B1C1D1E1F64\n"
+            "S1130020202122232425262728292A2B2C2D2E2F54\n"
+            "S9030000FC\n",
+            encoding="utf-8",
+        )
+        a2l_path = tmp_path / "adapt.a2l"
+        a2l_path.write_text(
+            "/begin PROJECT Demo\n"
+            "  /begin MODULE M\n"
+            "    /begin CHARACTERISTIC CAL_A\n"
+            "      ECU_ADDRESS 0x0010\n"
+            "      LENGTH 4\n"
+            "    /end CHARACTERISTIC\n"
+            "  /end MODULE\n"
+            "/end PROJECT\n",
+            encoding="utf-8",
+        )
+    
+        def _max_data_w(app: S19TuiApp, view_id: str) -> int:
+            txt = str(app.query_one(view_id).render())
+            rows = [ln for ln in txt.splitlines() if ln.startswith(("  0x", "> 0x"))]
+            return max((cell_len(ln) for ln in rows), default=0)
+    
+        async def _probe() -> dict[str, int]:
+            app = S19TuiApp(base_dir=tmp_path)
+            app.current_a2l_path = a2l_path
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause(0.1)
+                app.load_selected_file(s19_path)
+                await pilot.pause(0.25)
+    
+                # Workspace 120 -> 250 -> 120
+                ws_120 = _max_data_w(app, "#hex_view")
+                await pilot.resize_terminal(250, 40)
+                await pilot.pause(0.25)
+                ws_250 = _max_data_w(app, "#hex_view")
+                await pilot.resize_terminal(120, 34)
+                await pilot.pause(0.25)
+                ws_back_120 = _max_data_w(app, "#hex_view")
+    
+                # Switch to A2L (was hidden during load!) at 120 -> 250 -> 120
+                app.action_show_screen("a2l")
+                await pilot.pause(0.25)
+                a2l_120 = _max_data_w(app, "#alt_hex_view")
+                await pilot.resize_terminal(250, 40)
+                await pilot.pause(0.25)
+                a2l_250 = _max_data_w(app, "#alt_hex_view")
+                await pilot.resize_terminal(120, 34)
+                await pilot.pause(0.25)
+                a2l_back_120 = _max_data_w(app, "#alt_hex_view")
+                return {
+                    "ws_120": ws_120,
+                    "ws_250": ws_250,
+                    "ws_back_120": ws_back_120,
+                    "a2l_120": a2l_120,
+                    "a2l_250": a2l_250,
+                    "a2l_back_120": a2l_back_120,
+                }
+    
+        res = asyncio.run(_probe())
+>       assert res == {
+            "ws_120": 49,
+            "ws_250": 81,
+            "ws_back_120": 49,
+            "a2l_120": 49,
+            "a2l_250": 81,
+            "a2l_back_120": 49,
+        }, res
+E       AssertionError: {'ws_120': 81, 'ws_250': 81, 'ws_back_120': 81, 'a2l_120': 81, ...}
+E       assert {'ws_120': 81...120': 81, ...} == {'ws_120': 49...120': 49, ...}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'ws_back_120': 81} != {'ws_back_120': 49}
+E         {'ws_120': 81} != {'ws_120': 49}
+E         {'a2l_back_120': 81} != {'a2l_back_120': 49}
+E         {'a2l_120': 81} != {'a2l_120': 49}...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_tui_b2_core_inspection.py:1259: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_13_workspace_and_a20 workarea=/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_13_workspace_and_a20/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:1689 Loading file: path=/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_13_workspace_and_a20/adapt.s19 suffix=.s19 project=None
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_13_workspace_and_a20/adapt.a2l size_bytes=161
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=161 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=1224 write_seconds=0.000
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=adapt.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_13_workspace_and_a20/adapt.s19 addresses=48 range_count=1 range_bytes=48 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=adapt.s19 branch=s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=adapt.s19 precomputed=False
+INFO     s19tui:mac_view.py:655 MAC validation computed: records=0 issues=1 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:710 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=1 total=1 elapsed=0.005
+INFO     s19tui:mac_view.py:830 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=1 total=1 elapsed=0.000
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=adapt.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=adapt.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_13_workspace_and_a20/adapt.s19 file_type=s19 elapsed_seconds=0.243 has_mac=False precomputed=False
+____________ test_r_tb2_14_live_byte_decoder_and_origin_breadcrumb _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4452/test_r_tb2_14_live_byte_decode0')
+
+    def test_r_tb2_14_live_byte_decoder_and_origin_breadcrumb(tmp_path: Path) -> None:
+        """R-TB2.14: format_byte_decoder_ribbon decodes u8/u16LE/u32LE/f32/ASCII +
+        markup-safe symbol cleanly across full, sparse, NaN/Inf, negative/bool, and None
+        inputs; resolve_symbol_at_address filters out parse_ok=False MAC records; live
+        Memory Map OpenInHexRequested(0x0010) lights up [ ← Map ] on Workspace, preserves
+        0x00000010 across post-unhide resize, returns to Map on Back, and clears on reload."""
+        from rich.text import Text
+        from textual.widgets import Button, Static
+    
+>       from s19_app.tui.app.workspace_view import (
+            AddressDecoderBar,
+            format_byte_decoder_ribbon,
+            resolve_symbol_at_address,
+        )
+E       ImportError: cannot import name 'AddressDecoderBar' from 's19_app.tui.app.workspace_view' (<HOME>/Github/_parallel/s19-tui-b2/s19_app/tui/app/workspace_view.py)
+
+tests/test_tui_b2_core_inspection.py:1283: ImportError
+=========================== short test summary info ============================
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_11_compact_hex_and_mac_toolbars
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_12_workspace_validity_glyph_stats_and_focus
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_13_workspace_and_a2l_adaptive_hex_stride
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_14_live_byte_decoder_and_origin_breadcrumb
+======================= 4 failed, 11 deselected in 6.53s =======================

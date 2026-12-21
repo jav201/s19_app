@@ -546,7 +546,7 @@ def test_at073_sym_count(tmp_path: Path, size) -> None:
     rows = asyncio.run(_drive())
     assert rows, f"{size}: region rows must render"
     for start, end, text in rows:
-        match = re.search(r"(\d+) (?:const|low|medium|high/rand)", text)
+        match = re.search(r"(\d+) (?:const|low|medium|high/rnd)", text)
         assert match, (
             f"{size}: row missing the fixed-width symbol-count field; "
             f"got {text!r}"
@@ -3218,7 +3218,7 @@ def test_tc659_region_row_fixed_offsets_and_short_labels(tmp_path: Path, size) -
     # the demo fixture forces the widest domain labels through the mapping:
     # constant/padding -> const, high/random -> high/rand (exactly 9).
     bands = {p["band"] for p in parsed}
-    assert {"const", "high/rand"} <= bands, bands
+    assert {"const", "high/rnd"} <= bands, bands
 
 
 def test_tc659_short_label_mapping_is_display_only() -> None:
@@ -3234,7 +3234,7 @@ def test_tc659_short_label_mapping_is_display_only() -> None:
     # exactly the two over-wide labels are mapped (16 and 11 cells)
     assert set(_BAND_SHORT_LABELS) == {"constant/padding", "high/random"}
     assert _BAND_SHORT_LABELS["constant/padding"] == "const"
-    assert _BAND_SHORT_LABELS["high/random"] == "high/rand"
+    assert _BAND_SHORT_LABELS["high/random"] == "high/rnd"
 
 
 # TC-660 — the width-aware microbar drop (HLR-127.3)

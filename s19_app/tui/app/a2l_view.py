@@ -1114,8 +1114,9 @@ class A2lViewMixin:
             f"  ·  showing {len(self._a2l_filtered_tags)} of {len(self._a2l_enriched_tags)}"
         )
         line.append("   paste several names, or alt+p, to filter by a LIST")
-        line.append("\n")
-        line.append(self._a2l_mode_line())
+        if text or self.a2l_tags_filter_mode != "all":
+            line.append("\n")
+            line.append(self._a2l_mode_line())
         return line
 
     def _a2l_list_chips(self) -> tuple[Text, Text]:

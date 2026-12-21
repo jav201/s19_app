@@ -1,6 +1,7 @@
 """s19_app.tui.app.navigation — S19TuiApp mixin: navigation (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
+from bisect import bisect_left
 from typing import Optional
 from textual import events
 from textual.binding import Binding
@@ -21,12 +22,85 @@ from ..open_folder_chip import (
     open_chip_target,
 )
 from ..services.folder_open_service import no_project_reason
+from ..services.report_hub_service import REPORT_HUB_IDS
 from ..window_help import WINDOW_HELP_SECTIONS, open_window_help
 from . import deps
 from .shared import (A2LDetailCard)
 
 
 _PATCH_FIND_INPUT_ID = "patch_param_filter"
+
+_PALETTE_KEY_DISPLAY: dict[str, str] = {
+    "ctrl+d": "Ctrl+D",
+    "ctrl+l": "Ctrl+L",
+    "ctrl+s": "Ctrl+S",
+    "ctrl+z": "Ctrl+Z",
+    "ctrl+y": "Ctrl+Y",
+    "slash": "/",
+    "question_mark": "?",
+    "equals_sign": "=",
+    "right_square_bracket": "]",
+    "plus": "+",
+    "minus": "-",
+    "comma": ",",
+    "period": ".",
+    "pagedown": "PgDn",
+    "pageup": "PgUp",
+}
+
+_PALETTE_GROUP_BY_ACTION: dict[str, str] = {
+    "cycle_density": "View",
+    "load_file": "File",
+    "save_project": "File",
+    "load_project": "File",
+    "select_variant": "File",
+    "unload_all": "File",
+    "refresh_files": "File",
+    "open_workarea": "File",
+    "open_project_folder": "File",
+    "dump_a2l_json": "Inspect",
+    "a2l_describe_tag": "Inspect",
+    "before_after_report": "Flows",
+    "view_reports": "Flows",
+    "open_reports_hub": "Flows",
+    "operations_view": "Work",
+    "open_settings_menu": "Work",
+    "show_legend": "View",
+    "show_help_panel": "View",
+    "focus_find": "Navigate",
+    "focus_goto": "Navigate",
+    "page_next_context": "Navigate",
+    "page_prev_context": "Navigate",
+    "page_down_context": "Navigate",
+    "page_up_context": "Navigate",
+    "hex_page_prev": "Navigate",
+    "hex_page_next": "Navigate",
+    "patch_undo": "Calibrate",
+    "patch_redo": "Calibrate",
+    "open_split_join_export": "Calibrate",
+    "open_cdfx_import": "Calibrate",
+    "open_full_cal_compare": "Inspect",
+    "open_a2l_compare": "Inspect",
+    "open_mac_compare": "Inspect",
+    "confirm_attention": "Flows",
+    "quit": "File",
+}
+
+
+def _format_palette_shortcut(raw_key: str) -> str:
+    """Format a Textual binding key token for concise Command Palette display."""
+    low = raw_key.strip().lower()
+    if low in _PALETTE_KEY_DISPLAY:
+        return _PALETTE_KEY_DISPLAY[low]
+    return raw_key.strip()
+
+
+def _palette_group_for_action(action: str) -> str:
+    """Resolve the concise display group for a palette action id."""
+    if action.startswith("show_screen('") and action.endswith("')"):
+        screen_key = action[len("show_screen('") : -2]
+        return group_for_screen(screen_key).label
+    return _PALETTE_GROUP_BY_ACTION.get(action, "View")
 
 
 class NavigationMixin:
@@ -260,10 +334,16 @@ class NavigationMixin:
                     bar.set_folder_state(state.dimmed, state.tooltip)
                 else:
                     bar.set_folder_state(False, None)
+        action_hints = {"reports_hub": f"{len(REPORT_HUB_IDS)} reports"}
         for dd in self.query("#n1_dropdown"):
             if isinstance(dd, TopDropdown):
                 if open_group:
-                    dd.sync_group(open_group, active, badges=badges)
+                    dd.sync_group(
+                        open_group,
+                        active,
+                        badges=badges,
+                        action_hints=action_hints,
+                    )
                     dd.add_class("-open")
                 else:
                     dd.remove_class("-open")
@@ -275,17 +355,29 @@ class NavigationMixin:
         if rehome_subview and not open_group and not self._load_tree_gone():
             self.call_after_refresh(self._rehome_hidden_focus_after_subview)
 
-    def _toggle_top_menu_group(self, group_id: Optional[str]) -> None:
-        """Open ``group_id``'s floating dropdown or close it if already open."""
-        current = getattr(self, "_n1_open_group", None)
-        next_group = None if (group_id is None or current == group_id) else group_id
-        if next_group:
+    def _close_palette_and_settings_overlays(self, *, close_palette: bool = True, close_settings: bool = True) -> None:
+        """Close competing top-level overlays safely without introducing app attributes (R-TB1.12)."""
+        if close_palette:
             try:
                 bar = self.query_one(CommandBar)
                 if bar.palette_is_open:
                     bar.close_palette()
             except Exception:
                 pass
+        if close_settings:
+            try:
+                sm = self.query_one("#settings_menu")
+                if not sm.has_class("hidden"):
+                    sm.add_class("hidden")
+            except Exception:
+                pass
+
+    def _toggle_top_menu_group(self, group_id: Optional[str]) -> None:
+        """Open ``group_id``'s floating dropdown or close it if already open."""
+        current = getattr(self, "_n1_open_group", None)
+        next_group = None if (group_id is None or current == group_id) else group_id
+        if next_group:
+            self._close_palette_and_settings_overlays(close_palette=True, close_settings=True)
         self._n1_open_group = next_group
         self._sync_top_menu(rehome_subview=not bool(self._n1_open_group))
         if self._n1_open_group:
@@ -309,6 +401,7 @@ class NavigationMixin:
 
     def on_top_menu_bar_help_requested(self, event: TopMenuBar.HelpRequested) -> None:
         self._toggle_top_menu_group(None)
+        self._close_palette_and_settings_overlays(close_palette=True, close_settings=True)
         help_key = self._active_window_help_key()
         if help_key is not None and open_window_help(self, help_key):
             return
@@ -343,6 +436,7 @@ class NavigationMixin:
             >>> # click on #n1_folder with the Flow Builder active
         """
         self._toggle_top_menu_group(None)
+        self._close_palette_and_settings_overlays(close_palette=True, close_settings=True)
         active = getattr(self, "_active_screen_key", "workspace") or "workspace"
         state = self._n1_folder_state(active)
         if state is None:
@@ -530,26 +624,64 @@ class NavigationMixin:
         seen_actions: set[str] = set()
         for binding in self.BINDINGS:
             if isinstance(binding, Binding):
+                key = binding.key_display or binding.key
                 action = binding.action
                 description = binding.description
             else:
+                key = binding[0]
                 action = binding[1]
                 description = binding[2]
-            if action in seen_actions:
+            if action == "focus_palette" or action in seen_actions:
                 continue
             seen_actions.add(action)
+            shortcut = _format_palette_shortcut(key)
             if action == "help_quit":
-                entries.append(PaletteEntry("Quit", "quit"))
+                entries.append(
+                    PaletteEntry(
+                        "Quit",
+                        "quit",
+                        shortcut=shortcut,
+                        group=_palette_group_for_action("quit"),
+                    )
+                )
                 continue
             if action == "page_down_context":
-                entries.append(PaletteEntry("Page+ (PgDn)", action))
+                entries.append(
+                    PaletteEntry(
+                        "Page+ (PgDn)",
+                        action,
+                        shortcut=shortcut,
+                        group=_palette_group_for_action(action),
+                    )
+                )
                 continue
             if action == "page_up_context":
-                entries.append(PaletteEntry("Page- (PgUp)", action))
+                entries.append(
+                    PaletteEntry(
+                        "Page- (PgUp)",
+                        action,
+                        shortcut=shortcut,
+                        group=_palette_group_for_action(action),
+                    )
+                )
                 continue
-            entries.append(PaletteEntry(description, action))
+            entries.append(
+                PaletteEntry(
+                    description,
+                    action,
+                    shortcut=shortcut,
+                    group=_palette_group_for_action(action),
+                )
+            )
         for label, action in self.EXTRA_PALETTE_ENTRIES:
-            entries.append(PaletteEntry(label, action))
+            entries.append(
+                PaletteEntry(
+                    label,
+                    action,
+                    shortcut="",
+                    group=_palette_group_for_action(action),
+                )
+            )
         return tuple(entries)
 
     def action_show_screen(self, screen_key: str) -> None:
@@ -659,6 +791,9 @@ class NavigationMixin:
             # batch-94 Inc-003 (LLR-021.2): the set picker repopulates on
             # entry, the ``_prefill_check_editor`` idiom.
             self._prefill_flow_execution_sets()
+        elif screen_key == "mac":
+            if self.current_file is not None:
+                self.call_after_refresh(self._refresh_mac_hex_for_viewport)
         # E3 A10-01 / D-8 (1): a focused widget sitting in a window the
         # swap just hid is cleared at once (a class test, valid before any
         # layout), so single keys reach the app bindings until the landing.
@@ -915,11 +1050,12 @@ class NavigationMixin:
         self.action_show_screen(event.key)
 
     def action_focus_palette(self) -> None:
-        """Open and focus the unified command palette (``Ctrl+K`` / ``Ctrl+P`` — R-U1.12)."""
+        """Open and focus the unified command palette (``Ctrl+K`` / ``Ctrl+P`` — R-U1.12, R-TB1.12)."""
         if len(self.screen_stack) != 1:
             return
         if getattr(self, "_n1_open_group", None):
             self._toggle_top_menu_group(None)
+        self._close_palette_and_settings_overlays(close_palette=False, close_settings=True)
         self.query_one(CommandBar).open_palette()
 
     def on_command_bar_palette_dismissed(self, event: CommandBar.PaletteDismissed) -> None:
@@ -1659,7 +1795,10 @@ class NavigationMixin:
         self._note_focus_landing(target)
 
     def action_open_settings_menu(self) -> None:
-        """Open the viewer page-size settings menu (resurfaced via the palette)."""
+        """Open the viewer page-size settings menu (resurfaced via the palette; R-TB1.12)."""
+        if getattr(self, "_n1_open_group", None):
+            self._toggle_top_menu_group(None)
+        self._close_palette_and_settings_overlays(close_palette=True, close_settings=False)
         menu = self.query_one("#settings_menu")
         if "hidden" in menu.classes:
             self._update_settings_menu()
@@ -1957,14 +2096,58 @@ class NavigationMixin:
                 - ``on_resize``, which calls this on each resize
         """
         narrow = width < 120
+        compact = width < 104
         shell = self.query_one("#workspace_shell")
+        body = self.query_one("#workspace_body")
         changed = False
-        for widget in (shell, self.query_one("#workspace_body")):
+        for widget in (shell, body):
             if widget.has_class("width-narrow") != narrow:
                 widget.set_class(narrow, "width-narrow", update=False)
                 changed = True
+        if body.has_class("width-compact") != compact:
+            body.set_class(compact, "width-compact", update=False)
+            changed = True
         if changed:
             self.update_styles(shell)
+
+    def _refresh_mac_hex_for_viewport(self, _retries: int = 5) -> None:
+        """Re-render MAC hex view in place when viewport stride changes (R-TB2.4)."""
+        if self._load_tree_gone():
+            return
+        if self.current_file is None or getattr(self, "_active_screen_key", None) != "mac":
+            return
+        try:
+            scr_w = int(self.screen.region.width)
+            app_w = int(self.size.width)
+        except Exception:
+            scr_w = app_w = 0
+        if app_w > 0 and scr_w != app_w and _retries > 0:
+            self.set_timer(
+                0.02,
+                lambda: self.call_after_refresh(self._refresh_mac_hex_for_viewport, _retries - 1),
+            )
+            return
+        target_stride = self._mac_hex_target_stride()
+        try:
+            view = self.query_one("#mac_hex_view")
+            content = str(view.content)
+        except Exception:
+            return
+        for ln in content.splitlines():
+            stripped = ln.lstrip("> ")
+            if stripped.startswith("0x") and "|" in ln:
+                current_stride = 8 if len(ln) <= 52 else 16
+                if current_stride == target_stride:
+                    return
+                break
+        first_addr = getattr(self, "_mac_first_visible_address", None)
+        if isinstance(first_addr, int):
+            rows = self._hex_view_rows()
+            if rows:
+                start = min(bisect_left(rows, first_addr), len(rows) - 1)
+                self.update_mac_hex_view(start_row=start)
+                return
+        self.update_mac_hex_view()
 
     def on_resize(self, event: events.Resize) -> None:
         """Update the width/diff regimes AND recompose the context line.
@@ -1996,6 +2179,8 @@ class NavigationMixin:
         self._apply_width_regime(event.size.width)
         self._apply_diff_regime(event.size.width, event.size.height)
         self.call_after_refresh(self.update_project_labels)
+        if getattr(self, "_active_screen_key", None) == "mac" and self.current_file is not None:
+            self.call_after_refresh(self._refresh_mac_hex_for_viewport)
 
     def action_page_next_context(self) -> None:
         """

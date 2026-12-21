@@ -1,0 +1,178 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_______ test_r_tb2_1_compact_8byte_hex_rendering_markers_and_highlights ________
+
+    def test_r_tb2_1_compact_8byte_hex_rendering_markers_and_highlights() -> None:
+        """R-TB2.1: `render_hex_view_text(..., bytes_per_row=8)` emits exact 49-cell aligned
+        8-byte rows, puts `> ` only on the 8-byte half containing `focus_row_marker_address`,
+        preserves cross-boundary search highlights, MAC overlays, byte-kind styles, and
+        ASCII sanitization without rebuilding `row_bases`."""
+        mem = {0x1000 + i: 0x41 + i for i in range(16)}
+        mem[0x1000] = 0x00  # non-printable / dim byte
+        row_bases = [0x1000]
+    
+>       rendered = hv.render_hex_view_text(
+            mem,
+            focus_address=0x1008,
+            row_bases=row_bases,
+            highlight=(0x1007, 2),  # spans 0x1007 (half 0) -> 0x1008 (half 1)
+            mac_highlight_addresses={0x100A},
+            focus_row_marker_address=0x1008,
+            bytes_per_row=8,
+        )
+E       TypeError: render_hex_view_text() got an unexpected keyword argument 'bytes_per_row'
+
+tests/test_tui_b2_core_inspection.py:31: TypeError
+______________ test_r_tb2_2_adaptive_hex_bytes_per_row_boundaries ______________
+
+    def test_r_tb2_2_adaptive_hex_bytes_per_row_boundaries() -> None:
+        """R-TB2.2: `adaptive_hex_bytes_per_row` returns 8 for `0 < interior < 82` and 16 for
+        `interior >= 82` or unmeasured (`<= 0`)."""
+>       assert hasattr(hv, "adaptive_hex_bytes_per_row"), "adaptive_hex_bytes_per_row missing"
+E       AssertionError: adaptive_hex_bytes_per_row missing
+E       assert False
+E        +  where False = hasattr(hv, 'adaptive_hex_bytes_per_row')
+
+tests/test_tui_b2_core_inspection.py:71: AssertionError
+_______ test_r_tb2_3_mac_compact_vertical_stack_below_104_and_wide_floor _______
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_3_mac_compact_verti0')
+
+    def test_r_tb2_3_mac_compact_vertical_stack_below_104_and_wide_floor(tmp_path: Path) -> None:
+        """R-TB2.3: Below 104 cols (`80x24`), `#workspace_body.width-compact` stacks `#mac_panes`
+        vertically with full-width `#mac_records_pane` and `#mac_hex_pane`, positive-area
+        `#mac_coverage_strip`, and 0 crushed slivers; at `119x30`, `120x30`, and `250x40`,
+        `width-compact` is inactive and the horizontal floor holds untouched."""
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.action_show_screen("mac")
+                await pilot.pause(0.1)
+                body = app.query_one("#workspace_body")
+                panes = app.query_one("#mac_panes")
+                rec = app.query_one("#mac_records_pane")
+                hx = app.query_one("#mac_hex_pane")
+                cov = app.query_one("#mac_coverage_strip")
+                tbl = app.query_one("#mac_records_list")
+                return {
+                    "compact": body.has_class("width-compact"),
+                    "layout": panes.styles.layout.name if panes.styles.layout else "",
+                    "rec_reg": rec.region,
+                    "hex_reg": hx.region,
+                    "cov_reg": cov.region,
+                    "tbl_reg": tbl.region,
+                }
+    
+        narrow = asyncio.run(_probe((80, 24)))
+>       assert narrow["compact"] is True, narrow
+E       AssertionError: {'compact': False, 'layout': 'horizontal', 'rec_reg': Region(x=0, y=1, width=4, height=20), 'hex_reg': Region(x=4, y=1, width=82, height=20), ...}
+E       assert False is True
+
+tests/test_tui_b2_core_inspection.py:113: AssertionError
+____ test_r_tb2_4_mac_hex_view_zero_wrap_across_viewports_and_screen_switch ____
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0')
+
+    def test_r_tb2_4_mac_hex_view_zero_wrap_across_viewports_and_screen_switch(tmp_path: Path) -> None:
+        """R-TB2.4: Loading an S19+MAC pair while on Workspace and switching to MAC renders
+        wrap-free 49-cell 8-byte rows at `80x24` and `120x34` and 81-cell 16-byte rows at
+        `250x40`, while round-tripping MAC -> Patch -> MAC preserves scroll & visible window."""
+        s19_path = tmp_path / "demo.s19"
+        s19_path.write_text(
+            "S1130000000102030405060708090A0B0C0D0E0F74\n"
+            "S1130010101112131415161718191A1B1C1D1E1F64\n"
+            "S9030000FC\n",
+            encoding="utf-8",
+        )
+        mac_path = tmp_path / "demo.mac"
+        mac_path.write_text("SIG_A 0x0000\nSIG_B 0x0010\n", encoding="utf-8")
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                # Load while still on Workspace (so #screen_mac is .hidden at load time, F-1)
+                app.load_selected_file(s19_path)
+                app.load_selected_file(mac_path)
+                await pilot.pause(0.2)
+                app.action_show_screen("mac")
+                await pilot.pause(0.2)
+                scroll = app.query_one("#mac_hex_scroll")
+                view = app.query_one("#mac_hex_view")
+                text = str(view.render())
+                data_lines = [ln for ln in text.splitlines() if "0x0000" in ln]
+                first_addr_before = app._mac_first_visible_address
+    
+                # Round-trip MAC -> Patch -> MAC must preserve window cleanly (F-5)
+                app.action_show_screen("patch")
+                await pilot.pause(0.1)
+                app.action_show_screen("mac")
+                await pilot.pause(0.15)
+                first_addr_after = app._mac_first_visible_address
+    
+                return {
+                    "interior_w": scroll.content_region.width,
+                    "data_lines": data_lines,
+                    "max_line_w": max((cell_len(ln) for ln in data_lines), default=0),
+                    "first_addr_before": first_addr_before,
+                    "first_addr_after": first_addr_after,
+                }
+    
+        r80 = asyncio.run(_probe((80, 24)))
+        assert r80["data_lines"], r80
+>       assert r80["max_line_w"] == 49, f"80x24 MAC hex expected 49-cell 8B rows, got {r80}"
+E       AssertionError: 80x24 MAC hex expected 49-cell 8B rows, got {'interior_w': 78, 'data_lines': ['  0x00000000  00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F  |................|', '  0x00000010  10 11 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F  |................|'], 'max_line_w': 81, 'first_addr_before': 0, 'first_addr_after': 0}
+E       assert 81 == 49
+
+tests/test_tui_b2_core_inspection.py:180: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0 workarea=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:file_load.py:1689 Loading file: path=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0/demo.s19 suffix=.s19 project=None
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=demo.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0/demo.s19 addresses=32 range_count=1 range_bytes=32 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=demo.s19 branch=s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=demo.s19 precomputed=False
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=0 issues=0 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:315 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:817 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.004
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:file_load.py:1689 Loading file: path=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0/demo.mac suffix=.mac project=None
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=demo.mac suffix=.mac
+INFO     s19tui:file_load.py:1496 Load phase boundary: mac_parse_entry path=demo.mac
+INFO     s19tui:file_load.py:1502 Load phase boundary: mac_parse_done path=demo.mac rows=2 diagnostics=2 elapsed=0.000s
+INFO     s19tui:file_load.py:1516 MAC parse summary (mirrored): path=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0/demo.mac rows=2 parse_ok=0 diagnostics=2 valid_addresses=0
+INFO     s19tui:file_load.py:1537 Load phase boundary: mac_a2l_resolve_entry path=demo.mac a2l_path=None
+INFO     s19tui:file_load.py:1543 Load phase boundary: mac_a2l_resolve_done path=demo.mac has_a2l_data=False
+INFO     s19tui:file_load.py:1549 MAC parse summary: path=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0/demo.mac total_records=2 parse_ok=0 diagnostics=2 valid_addresses=0 a2l_path=None elapsed_seconds=0.000
+INFO     s19tui:projects.py:396 Load phase boundary: mac_merge_entry path=demo.mac has_primary=True
+INFO     s19tui:projects.py:403 Load phase boundary: mac_merge_done path=demo.mac file_type=s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19+mac path=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0/demo.mac addresses=32 range_count=1 range_bytes=32 errors=0
+INFO     s19tui:projects.py:425 Load phase boundary: parse_branch_done path=demo.mac branch=mac
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=demo.mac precomputed=False
+INFO     s19tui:a2l_view.py:1408 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:mac_view.py:654 MAC validation computed: records=2 issues=2 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:709 MAC row cache built: records=2 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:347 Load phase boundary: populate_issues_table_done rows=2 total=2 elapsed=0.004
+INFO     s19tui:mac_view.py:868 Load phase boundary: populate_mac_table_done rows=2 total=2 elapsed=0.005
+INFO     s19tui:workspace_view.py:561 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=demo.s19
+INFO     s19tui:workspace_view.py:334 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=demo.mac
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=demo.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=demo.mac
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0/demo.s19 file_type=s19 elapsed_seconds=0.236 has_mac=False precomputed=False
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-4320/test_r_tb2_4_mac_hex_view_zero0/demo.mac file_type=s19 elapsed_seconds=0.192 has_mac=True precomputed=False
+=========================== short test summary info ============================
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_1_compact_8byte_hex_rendering_markers_and_highlights
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_2_adaptive_hex_bytes_per_row_boundaries
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_3_mac_compact_vertical_stack_below_104_and_wide_floor
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_4_mac_hex_view_zero_wrap_across_viewports_and_screen_switch
+4 failed in 4.04s
+EXIT=1

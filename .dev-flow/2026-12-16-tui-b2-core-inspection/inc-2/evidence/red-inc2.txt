@@ -1,0 +1,196 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <HOME>/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: <HOME>/Github/_parallel/s19-tui-b2
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 7 items / 4 deselected / 3 selected
+
+tests/test_tui_b2_core_inspection.py::test_r_tb2_5_severity_and_mac_glyph_wcag_aa_contrast FAILED [ 33%]
+tests/test_tui_b2_core_inspection.py::test_r_tb2_5_live_tables_and_fixed_columns_wcag_aa FAILED [ 66%]
+tests/test_tui_b2_core_inspection.py::test_r_tb2_6_mac_coverage_strip_honest_nonzero_floor FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_r_tb2_5_severity_and_mac_glyph_wcag_aa_contrast _____________
+
+    def test_r_tb2_5_severity_and_mac_glyph_wcag_aa_contrast() -> None:
+        """R-TB2.5: All 5 validation severities and all 4 MAC status glyphs map to Calm Dark
+        tokens achieving >= 4.5:1 WCAG AA contrast across all 4 dark workbench surfaces,
+        while preserving orange3 warning continuity and legend-matching white INFO."""
+        from s19_app.tui.app.mac_view import _mac_status_glyph
+        from s19_app.tui.app.shared import (
+            _MAC_GLYPH_IN_IMAGE,
+            _MAC_GLYPH_OUT_OF_IMAGE,
+            _MAC_GLYPH_PARSE_ERROR,
+            _MAC_GLYPH_UNCHECKED,
+            _SEVERITY_TO_RICH_STYLE,
+            _severity_style,
+        )
+        from s19_app.tui.insight_style import DGRAY, GREEN, RED, VALUE
+        from s19_app.validation import ValidationSeverity
+    
+        # Exact Calm Dark token mapping + orange3 / white legend continuity
+>       assert _SEVERITY_TO_RICH_STYLE[ValidationSeverity.OK] == GREEN
+E       AssertionError: assert 'green' == '#54efae'
+E         
+E         - #54efae
+E         + green
+
+tests/test_tui_b2_core_inspection.py:297: AssertionError
+______________ test_r_tb2_5_live_tables_and_fixed_columns_wcag_aa ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4364/test_r_tb2_5_live_tables_and_f0')
+
+    def test_r_tb2_5_live_tables_and_fixed_columns_wcag_aa(tmp_path: Path) -> None:
+        """R-TB2.5: Live #mac_records_list and #a2l_tags_list (including fixed_columns=2)
+        propagate Calm Dark severity tokens and render fixed columns on dark surface
+        backgrounds so every severity clears WCAG AA >= 4.5:1 on live cells."""
+        from rich.text import Text
+        from textual.widgets import DataTable
+    
+        from s19_app.tui.app.shared import _SEVERITY_TO_RICH_STYLE
+        from s19_app.tui.insight_style import GREEN, RED, VALUE
+        from s19_app.validation import ValidationSeverity
+    
+        s19_path = tmp_path / "demo.s19"
+        s19_path.write_text(
+            "S1130000000102030405060708090A0B0C0D0E0F74\n"
+            "S9030000FC\n",
+            encoding="utf-8",
+        )
+        mac_path = tmp_path / "demo.mac"
+        mac_path.write_text(
+            "IN_IMG = 0x0000\nOUT_IMG = 0x9999\nBAD_LINE_NO_EQUALS\n",
+            encoding="utf-8",
+        )
+        a2l_path = tmp_path / "demo.a2l"
+        a2l_path.write_text(
+            "/begin PROJECT Demo\n"
+            "  /begin MODULE Engine\n"
+            "    /begin CHARACTERISTIC CAL_OK\n"
+            "      ECU_ADDRESS 0x0000\n"
+            "      LENGTH 2\n"
+            "    /end CHARACTERISTIC\n"
+            "    /begin CHARACTERISTIC CAL_OUT\n"
+            "      ECU_ADDRESS 0x9999\n"
+            "      LENGTH 2\n"
+            "    /end CHARACTERISTIC\n"
+            "    /begin CHARACTERISTIC CAL_DUP\n"
+            "      ECU_ADDRESS 0x0004\n"
+            "      LENGTH 2\n"
+            "    /end CHARACTERISTIC\n"
+            "    /begin CHARACTERISTIC cal_dup\n"
+            "      ECU_ADDRESS 0x0008\n"
+            "      LENGTH 2\n"
+            "    /end CHARACTERISTIC\n"
+            "  /end MODULE\n"
+            "/end PROJECT\n",
+            encoding="utf-8",
+        )
+    
+        async def _probe() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            app.current_a2l_path = a2l_path
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause(0.1)
+                app.load_selected_file(s19_path)
+                await pilot.pause(0.2)
+                app.load_selected_file(mac_path)
+                await pilot.pause(0.25)
+    
+                # 1) Live MAC table propagation
+                app.action_show_screen("mac")
+                await pilot.pause(0.2)
+                mac_tbl = app.query_one("#mac_records_list", DataTable)
+                mac_row_styles: list[str] = []
+                mac_glyph_styles: list[str] = []
+                for row_key in mac_tbl.rows:
+                    row = mac_tbl.get_row(row_key)
+                    if isinstance(row[0], Text) and row[0].spans:
+                        mac_glyph_styles.append(str(row[0].spans[0].style))
+                    if len(row) > 4 and isinstance(row[4], Text):
+                        mac_row_styles.append(str(row[4].style))
+    
+                # 2) Live A2L table fixed_columns=2 surface + severity propagation
+                app.action_show_screen("a2l")
+                await pilot.pause(0.2)
+                a2l_tbl = app.query_one("#a2l_tags_list", DataTable)
+                assert a2l_tbl.row_count >= 4, f"expected >= 4 A2L rows, got {a2l_tbl.row_count}"
+                a2l_cell_styles: list[str] = []
+                for row_key in a2l_tbl.rows:
+                    row = a2l_tbl.get_row(row_key)
+                    if row and isinstance(row[0], Text):
+                        a2l_cell_styles.append(str(row[0].style))
+                # Inspect rendered bg of fixed column 0 (row 1 = first data row, below header)
+                # Capture unfocused & focused fixed-column rendered bg hex
+                fixed_bgs: list[str] = []
+                app.set_focus(None)
+                await pilot.pause(0.05)
+                strip_unfoc = a2l_tbl.render_line(1)
+                for seg in strip_unfoc:
+                    if seg.style and seg.style.bgcolor:
+                        fixed_bgs.append(seg.style.bgcolor.get_truecolor().hex)
+                        break
+                a2l_tbl.focus()
+                await pilot.pause(0.05)
+                strip_foc = a2l_tbl.render_line(2)  # non-cursor data row while table focused
+                for seg in strip_foc:
+                    if seg.style and seg.style.bgcolor:
+                        fixed_bgs.append(seg.style.bgcolor.get_truecolor().hex)
+                        break
+    
+                return {
+                    "mac_row_styles": mac_row_styles,
+                    "mac_glyph_styles": mac_glyph_styles,
+                    "a2l_cell_styles": a2l_cell_styles,
+                    "fixed_bgs": fixed_bgs,
+                }
+    
+        res = asyncio.run(_probe())
+        assert GREEN in res["mac_glyph_styles"] or "orange3" in res["mac_glyph_styles"], res
+>       assert RED in res["mac_glyph_styles"], f"parse-error MAC glyph must use RED {RED}: {res}"
+E       AssertionError: parse-error MAC glyph must use RED #fd8383: {'mac_row_styles': ['orange3', 'white', 'red'], 'mac_glyph_styles': ['green', 'orange3', 'red'], 'a2l_cell_styles': ['green', 'white', 'red', 'red'], 'fixed_bgs': ['#1b233a', '#2c495e']}
+E       assert '#fd8383' in ['green', 'orange3', 'red']
+
+tests/test_tui_b2_core_inspection.py:440: AssertionError
+_____________ test_r_tb2_6_mac_coverage_strip_honest_nonzero_floor _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4364/test_r_tb2_6_mac_coverage_stri0')
+
+    def test_r_tb2_6_mac_coverage_strip_honest_nonzero_floor(tmp_path: Path) -> None:
+        """R-TB2.6: `build_mac_coverage_strip` paints >= 1 filled GREEN microbar cell for tiny
+        non-zero coverage (`1 of 100`), keeps zero coverage strictly empty (`0 of 0`, `0 of 100`,
+        `None`, `mac_total == 0`), clamps over-100%, respects `bar_width=0`, and renders live."""
+        from rich.text import Text
+        from textual.widgets import Static
+    
+        from s19_app.render.format import GREEN, MICROBAR_EMPTY, MICROBAR_FILLED
+        from s19_app.tui.services.validation_service import build_mac_coverage_strip
+        from s19_app.validation.model import CoverageMetrics
+    
+        # 1) None -> 0 of 0 empty
+        s_none = build_mac_coverage_strip(None)
+        assert isinstance(s_none, Text)
+        assert f"0 of 0 {MICROBAR_EMPTY * 5}" in s_none.plain
+    
+        # 2) 0 of 0 -> empty
+        s_zero = build_mac_coverage_strip(CoverageMetrics(mac_total=0, mac_in_s19=0))
+        assert f"0 of 0 {MICROBAR_EMPTY * 5}" in s_zero.plain
+    
+        # 3) 0 of 100 -> strictly empty (no false floor on zero)
+        s_zero_of_100 = build_mac_coverage_strip(CoverageMetrics(mac_total=100, mac_in_s19=0))
+        assert f"0 of 100 {MICROBAR_EMPTY * 5}" in s_zero_of_100.plain
+    
+        # 4) 1 of 100 (1%, < half cell) -> >= 1 filled cell in GREEN!
+        s_one_of_100 = build_mac_coverage_strip(CoverageMetrics(mac_total=100, mac_in_s19=1))
+>       assert f"1 of 100 {MICROBAR_FILLED}{MICROBAR_EMPTY * 4}" in s_one_of_100.plain, s_one_of_100.plain
+E       AssertionError: MAC→S19 1 of 100 ░░░░░  ·  A2L↔MAC 0 matches
+E       assert '1 of 100 █░░░░' in 'MAC→S19 1 of 100 ░░░░░  ·  A2L↔MAC 0 matches'
+E        +  where 'MAC→S19 1 of 100 ░░░░░  ·  A2L↔MAC 0 matches' = <text 'MAC→S19 1 of 100 ░░░░░  ·  A2L↔MAC 0 matches' [Span(0, 8, '#c5c7d2'), Span(8, 17, '#e9e9e9'), Span(22, 35, '#c5c7d2'), Span(35, 44, '#e9e9e9')] ''>.plain
+
+tests/test_tui_b2_core_inspection.py:484: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_5_severity_and_mac_glyph_wcag_aa_contrast
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_5_live_tables_and_fixed_columns_wcag_aa
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_6_mac_coverage_strip_honest_nonzero_floor
+======================= 3 failed, 4 deselected in 2.97s ========================

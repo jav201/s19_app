@@ -829,7 +829,7 @@ _CLAIMED_HUES = {
     # insight_style now, painted on the flow cards from Inc-5; foreground cues,
     # so they claim. Both sit inside the RED..YELLOW flank, far from MAGENTA.
     "insight_style.WAITING_HUMAN (flow waiting-human elements)": "#e8ad3d",
-    "insight_style.CRC_FAMILY (flow CRC card)": "#c9562b",
+    "insight_style.CRC_FAMILY (flow CRC card)": "#e66332",
     # batch-97 Inc-4 gate (operator, 2026-10-21): the PATCH family teal on the
     # before/after strip's changed `now` bytes and its `N changed` count
     # (screens_directionb.PATCH_TEAL) — a foreground cue inside the Patch

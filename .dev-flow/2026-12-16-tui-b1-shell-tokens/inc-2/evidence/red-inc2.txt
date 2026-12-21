@@ -1,0 +1,155 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <HOME>/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: <HOME>/Github/_parallel/s19-tui-b1
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 12 items / 7 deselected / 5 selected
+
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_8_command_palette_overlay_zero_reflow_and_bounds FAILED [ 20%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_9_palette_compact_input_hints_self_exclusion_and_set_entries FAILED [ 40%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_10_top_dropdown_left_aligned_with_right_keys_and_focus_contrast FAILED [ 60%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_11_flows_dropdown_shortcut_and_live_report_count FAILED [ 80%]
+tests/test_tui_b1_shell_tokens.py::test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety FAILED [100%]
+
+=================================== FAILURES ===================================
+_________ test_r_tb1_8_command_palette_overlay_zero_reflow_and_bounds __________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4179/test_r_tb1_8_command_palette_o0')
+
+    def test_r_tb1_8_command_palette_overlay_zero_reflow_and_bounds(tmp_path: Path) -> None:
+        """R-TB1.8: Opening `#command_palette` renders on `layer: overlay` below `#n1_menubar`
+        with 0 vertical reflow of menubar or workspace body, fits completely above `#key_bar`
+        at both 80x24 and 120x34, keeps `#palette_input` clickable, and lets clicks outside the
+        64-col overlay pass through to workspace widgets."""
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                menu_before = app.query_one("#n1_menubar").region
+                body_before = app.query_one("#workspace_body").region
+                slot = app.query_one("#command_bar_slot")
+                slot_closed_h = slot.region.height
+    
+                await pilot.press("ctrl+k")
+                await pilot.pause(0.1)
+                menu_open = app.query_one("#n1_menubar").region
+                body_open = app.query_one("#workspace_body").region
+                pal = app.query_one("#command_palette")
+                pal_reg = pal.region
+                keybar_reg = app.query_one("#key_bar").region
+                clicked_inp = await pilot.click("#palette_input")
+                outside_widget = None
+                if size[0] >= 100:
+                    w, _ = app.screen.get_widget_at(90, 5)
+                    outside_widget = w.id or type(w).__name__
+                return {
+                    "layer": slot.styles.layer,
+                    "slot_closed_h": slot_closed_h,
+                    "menu_before": menu_before,
+                    "menu_open": menu_open,
+                    "body_before": body_before,
+                    "body_open": body_open,
+                    "pal_reg": pal_reg,
+                    "keybar_y": keybar_reg.y,
+                    "clicked_inp": clicked_inp,
+                    "outside_widget": outside_widget,
+                }
+    
+        for sz in ((80, 24), (120, 34)):
+            res = asyncio.run(_probe(sz))
+>           assert res["layer"] == "overlay", f"{sz}: #command_bar_slot layer={res['layer']!r}"
+E           AssertionError: (80, 24): #command_bar_slot layer=''
+E           assert '' == 'overlay'
+E             
+E             - overlay
+
+tests/test_tui_b1_shell_tokens.py:782: AssertionError
+___ test_r_tb1_9_palette_compact_input_hints_self_exclusion_and_set_entries ____
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4179/test_r_tb1_9_palette_compact_i0')
+
+    def test_r_tb1_9_palette_compact_input_hints_self_exclusion_and_set_entries(tmp_path: Path) -> None:
+        """R-TB1.9: `#palette_input` is 1 row tall (`compact=True`), `_build_palette_entries()`
+        excludes self-referential `focus_palette` and populates shortcut/group, `format_palette_row`
+        renders label + group + right-aligned `[key]` (omitting `[]` when empty), plain
+        `visible_palette_labels()` stays intact, and `CommandBar.set_entries` works both
+        unmounted and mounted (preserving active filter)."""
+        from rich.cells import cell_len
+        from s19_app.tui import command_bar as cb_mod
+        from s19_app.tui.command_bar import CommandBar, PaletteEntry
+    
+>       assert hasattr(cb_mod, "format_palette_row"), "format_palette_row missing"
+E       AssertionError: format_palette_row missing
+E       assert False
+E        +  where False = hasattr(<module 's19_app.tui.command_bar' from '<HOME>/Github/_parallel/s19-tui-b1/s19_app/tui/command_bar.py'>, 'format_palette_row')
+
+tests/test_tui_b1_shell_tokens.py:811: AssertionError
+__ test_r_tb1_10_top_dropdown_left_aligned_with_right_keys_and_focus_contrast __
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4179/test_r_tb1_10_top_dropdown_lef0')
+
+    def test_r_tb1_10_top_dropdown_left_aligned_with_right_keys_and_focus_contrast(tmp_path: Path) -> None:
+        """R-TB1.10: Every screen and action row across all 4 `TopDropdown` groups renders
+        flush-left with intact right-aligned `[key]`/hint in painted compositor lines (no
+        36-cell clipping) and achieves WCAG AA >= 4.5:1 contrast when focused."""
+        from rich.cells import cell_len
+        from textual.widgets import Button
+        from s19_app.tui import top_menu as tm
+    
+>       assert hasattr(tm, "format_dropdown_screen_row"), "format_dropdown_screen_row missing"
+E       AssertionError: format_dropdown_screen_row missing
+E       assert False
+E        +  where False = hasattr(<module 's19_app.tui.top_menu' from '<HOME>/Github/_parallel/s19-tui-b1/s19_app/tui/top_menu.py'>, 'format_dropdown_screen_row')
+
+tests/test_tui_b1_shell_tokens.py:900: AssertionError
+_________ test_r_tb1_11_flows_dropdown_shortcut_and_live_report_count __________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4179/test_r_tb1_11_flows_dropdown_s0')
+
+    def test_r_tb1_11_flows_dropdown_shortcut_and_live_report_count(tmp_path: Path) -> None:
+        """R-TB1.11: Flows dropdown paints Flow Execution shortcut `[]]` and the live canonical
+        Reports Hub count derived from `REPORT_HUB_IDS` (`9 reports`), while `top_menu.py`
+        retains C-7 purity (zero `services` or `app` imports, zero raw hex)."""
+        from s19_app.tui import top_menu as tm
+        from s19_app.tui.services.report_hub_service import REPORT_HUB_IDS
+    
+        expected_count_str = f"{len(REPORT_HUB_IDS)} reports"
+        assert len(REPORT_HUB_IDS) == 9
+>       assert tm.SCREEN_BY_KEY["flow_execution"].shortcut == "]"
+E       AssertionError: assert '' == ']'
+E         
+E         - ]
+
+tests/test_tui_b1_shell_tokens.py:966: AssertionError
+__________ test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety __________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4179/test_r_tb1_12_overlay_mutual_e0')
+
+    def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -> None:
+        """R-TB1.12: Opening a competing overlay (`#command_palette`, `#n1_dropdown`,
+        `#settings_menu`, `#n1_help`) closes the prior overlay cleanly, and hostile ANSI/OSC/C1/
+        Rich-markup/wide-CJK inputs render literally and never overflow cell width."""
+        from rich.cells import cell_len
+        from s19_app.tui import command_bar as cb_mod
+        from s19_app.tui import top_menu as tm
+        from s19_app.tui.command_bar import CommandBar, PaletteEntry
+    
+        # 1) C-17 markup/ANSI/CJK cell-width safety across all three row formatters
+        hostile = "[bold red]PWN[/]\x1b[31m\x1b]0;title\x07\x9b2J界界界界界界界界界界"
+>       pal_row = cb_mod.format_palette_row(
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+            PaletteEntry(hostile, "act", shortcut="k\x1b[0m", group="[green]G[/]"),
+            inner_width=40,
+        )
+E       AttributeError: module 's19_app.tui.command_bar' has no attribute 'format_palette_row'
+
+tests/test_tui_b1_shell_tokens.py:1010: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_8_command_palette_overlay_zero_reflow_and_bounds
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_9_palette_compact_input_hints_self_exclusion_and_set_entries
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_10_top_dropdown_left_aligned_with_right_keys_and_focus_contrast
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_11_flows_dropdown_shortcut_and_live_report_count
+FAILED tests/test_tui_b1_shell_tokens.py::test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety
+======================= 5 failed, 7 deselected in 1.94s ========================

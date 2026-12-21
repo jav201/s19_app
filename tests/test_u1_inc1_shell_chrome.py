@@ -592,7 +592,8 @@ def test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards(tmp_path: Pat
     assert S19TuiApp._CONTEXT_BAR_INSET == 2, f"expected _CONTEXT_BAR_INSET=2, got {S19TuiApp._CONTEXT_BAR_INSET}"
     assert 136 - bar_w == S19TuiApp._CONTEXT_BAR_INSET, (bar_w, S19TuiApp._CONTEXT_BAR_INSET)
 
-    # Zero new self.<attr> instance attributes in edited source modules vs base aa0c4537b (TC-B100-09)
+    # Zero new self.<attr> instance attributes in edited source modules vs base aa0c4537b (TC-B100-09;
+    # B1 Inc 1 R-TB1.1 / E3 F-5 admits Textual's active `theme` reactive in core.py).
     for rel in ("s19_app/tui/app/core.py", "s19_app/tui/app/shell.py"):
         base_src = subprocess.run(
             ["git", "show", f"aa0c4537b:{rel}"],
@@ -602,23 +603,20 @@ def test_r_u1_6_workspace_136x48_reclaimed_height_inset_and_guards(tmp_path: Pat
             check=True,
         ).stdout
         cur_src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        allowed = {"theme"} if rel == "s19_app/tui/app/core.py" else set()
         added_attrs = _self_attr_assignments(cur_src) - _self_attr_assignments(base_src)
-        assert added_attrs == set(), f"Inc 1 added forbidden self.* attributes in {rel}: {sorted(added_attrs)}"
+        assert added_attrs <= allowed, f"Inc 1 added forbidden self.* attributes in {rel}: {sorted(added_attrs - allowed)}"
 
-    # Base styles.tcss prefix preservation (append-only) + zero new raw hex literals in U1 block
-    styles_text = (REPO_ROOT / "s19_app" / "tui" / "styles.tcss").read_text(encoding="utf-8")
-    old_prefix = subprocess.run(
-        ["git", "show", "aa0c4537b:s19_app/tui/styles.tcss"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.replace("\r\n", "\n").rstrip()
-    assert styles_text.replace("\r\n", "\n").startswith(old_prefix), (
-        "styles.tcss must preserve base prefix verbatim (append-only)"
+    # Option A supersession (B1 Inc 1 R-TB1.6): semantic rendered-color parity + 0 raw hexes
+    # across styles.tcss replaces the legacy byte-prefix lock.
+    from tests.test_tui_b1_shell_tokens import (
+        find_raw_hex_literals_in_css,
+        test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks,
     )
-    appended = styles_text.replace("\r\n", "\n")[len(old_prefix):]
-    assert not re.search(r"#[0-9a-fA-F]{6}\b", appended), f"new raw hex in U1 CSS: {appended}"
+
+    styles_text = (REPO_ROOT / "s19_app" / "tui" / "styles.tcss").read_text(encoding="utf-8")
+    assert find_raw_hex_literals_in_css(styles_text) == [], "raw hex in styles.tcss"
+    test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks()
 
     # Frozen S19TuiApp.BINDINGS, SCREEN_CONTAINER_IDS, and WINDOW_KEYS unchanged vs base
     base_core_src = subprocess.run(

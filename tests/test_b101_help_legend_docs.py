@@ -459,6 +459,11 @@ def _focus_inside(app: S19TuiApp, root) -> Optional[object]:
     return None
 
 
+def _strip_inline_backticks(text: str) -> str:
+    """Independent oracle helper (R-TB1.16): strip inline markdown backtick delimiters."""
+    return re.sub(r"`([^`\n]+)`", r"\1", text)
+
+
 def _expected_help_defects(key: str, title: str, body: str) -> List[str]:
     """Where the painted title and body differ from the approved copy."""
     defects = []
@@ -469,13 +474,16 @@ def _expected_help_defects(key: str, title: str, body: str) -> List[str]:
         if len(paragraphs) != 65:
             defects.append(f"{len(paragraphs)} steps, pinned 65")
         for n, step in COPY.FLOW_STEPS.items():
-            if n > len(paragraphs) or paragraphs[n - 1] != f"{n}. {step}":
+            if n > len(paragraphs) or paragraphs[n - 1] != _strip_inline_backticks(f"{n}. {step}"):
                 defects.append(f"step {n}")
         return defects
     want_title, steps = COPY.REWRITTEN_SECTIONS[key]
     if title != want_title:
         defects.append("title")
-    if body != "\n\n".join(f"{n}. {step}" for n, step in enumerate(steps, start=1)):
+    expected_body = _strip_inline_backticks(
+        "\n\n".join(f"{n}. {step}" for n, step in enumerate(steps, start=1))
+    )
+    if body != expected_body:
         defects.append("body")
     return defects
 

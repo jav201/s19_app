@@ -28,7 +28,7 @@ from ..changes.io import (
 )
 from ..changes.model import ChangeDocument, ChangeSummary
 from ..models import LoadedFile
-from ..insight_style import CYAN, DGRAY, GREEN, LABEL, VALUE
+from ..insight_style import CYAN, DGRAY, GREEN, LABEL, RED, VALUE
 from ...validation import ValidationReport, ValidationSeverity
 from ..services.project_gather_service import ProjectInventory, SavePlan
 from ..services.variant_execution_service import DerivedFrom, ProjectManifest
@@ -221,11 +221,11 @@ _MAC_COLUMN_HEADERS: tuple[str, ...] = (
 
 
 _SEVERITY_TO_RICH_STYLE: dict[ValidationSeverity, str] = {
-    ValidationSeverity.OK: "green",
-    ValidationSeverity.ERROR: "red",
+    ValidationSeverity.OK: GREEN,
+    ValidationSeverity.ERROR: RED,
     ValidationSeverity.WARNING: "orange3",
-    ValidationSeverity.INFO: "white",
-    ValidationSeverity.NEUTRAL: "grey70",
+    ValidationSeverity.INFO: VALUE,
+    ValidationSeverity.NEUTRAL: DGRAY,
 }
 
 
@@ -255,10 +255,10 @@ def _severity_style(severity: ValidationSeverity) -> str:
 #: out-of-image (the existing MAC-warning orange); ``✓`` green = parse-ok +
 #: in-image; ``·`` grey = NOT image-checked (MAC-only load / no address → the
 #: "not yet checked" state — must NOT read as a green "verified present").
-_MAC_GLYPH_PARSE_ERROR: tuple[str, str] = ("✗", "red")
+_MAC_GLYPH_PARSE_ERROR: tuple[str, str] = ("✗", RED)
 _MAC_GLYPH_OUT_OF_IMAGE: tuple[str, str] = ("!", "orange3")
-_MAC_GLYPH_IN_IMAGE: tuple[str, str] = ("✓", "green")
-_MAC_GLYPH_UNCHECKED: tuple[str, str] = ("·", "grey50")
+_MAC_GLYPH_IN_IMAGE: tuple[str, str] = ("✓", GREEN)
+_MAC_GLYPH_UNCHECKED: tuple[str, str] = ("·", DGRAY)
 
 #: Placeholder shown in the A2L detail card before any tag is highlighted
 #: (batch-47, LLR-069.1).

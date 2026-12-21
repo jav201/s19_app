@@ -1,0 +1,463 @@
+{
+  "marks": [],
+  "graph_nodes": [
+    {
+      "name": "adaptive_hex_bytes_per_row",
+      "reqs": [
+        "R-TB2.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "interior_width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "stride"
+        ],
+        "raw": "int stride"
+      },
+      "module": "s19_app/render/hexview.py",
+      "examples": [
+        "(T-1) `adaptive_hex_bytes_per_row(74) == 8`, `adaptive_hex_bytes_per_row(81) == 8`, `adaptive_hex_bytes_per_row(82) == 16`, `adaptive_hex_bytes_per_row(0) == 16`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure helper returning `HEX_WIDTH` (`16`) when `interior_width <= 0` (unmounted/unmeasured fallback) or `interior_width >= HEX_16_MIN_INTERIOR_COLS` (`82`, matching 81-cell 16-byte line + 1-cell margin), and returning `HEX_WIDTH_COMPACT` (`8`, 49-cell line) when `0 < interior_width < 82`",
+      "volatile": [],
+      "oracle": [],
+      "key": "adaptive_hex_bytes_per_row"
+    },
+    {
+      "name": "render_hex_view_text",
+      "reqs": [
+        "R-TB2.1"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "focus_address",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[List[int]]",
+          "name": "row_bases",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Tuple[int, int]]",
+          "name": "highlight",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[set[int]]",
+          "name": "mac_highlight_addresses",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "max_rows",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "start_row_index",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[set[int]]",
+          "name": "row_bases_set",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "focus_row_marker_address",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "bytes_per_row",
+          "default": "HEX_WIDTH"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "rendered"
+        ],
+        "raw": "Text rendered"
+      },
+      "module": "s19_app/render/hexview.py",
+      "examples": [
+        "(T-2) `render_hex_view_text({0x1000 + i: 0x41 + i for i in range(16)}, 0x1008, [0x1000], (0x1007, 2), {0x100A}, focus_row_marker_address=0x1008, bytes_per_row=8)` -> emits two 49-cell lines (`0x00001000` prefixed `\"  \"` and `0x00001008` prefixed `\"> \"`) with cross-boundary search highlight on `0x1007..0x1008` and MAC highlight on `0x100A`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "accepts `bytes_per_row` keyword-only after `*` alongside `focus_row_marker_address` (F-6); preserves exact existing 16-byte fast path when `bytes_per_row != HEX_WIDTH_COMPACT`; when `bytes_per_row == 8` and `len(row_bytes) > HEX_WIDTH_COMPACT` (guarding `test_tc_023` monkeypatching `HEX_WIDTH = 8`), splits each collected 16-byte `(row_addr, row_bytes)` into up to two 8-byte half-rows `(row_addr, row_bytes[:8])` and `(row_addr + 8, row_bytes[8:])`, emitting a half-row whenever it holds a present byte, `focus_row_marker_address`, or any `mac_highlight_addresses` (or emitting the first half if both are empty), checking `half_addr <= focus_row_marker_address < half_addr + len(half_bytes)` so `\"> \"` lands on the exact 8-byte half containing `focus_row_marker_address`, preserving cross-boundary search/MAC highlight priority, `_hex_byte_style` byte classing, and `32 <= value <= 126` ASCII sanitization, and producing exact 49-cell lines without rebuilding `row_bases`",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_hex_view_text"
+    },
+    {
+      "name": "NavigationMixin._apply_width_regime",
+      "reqs": [
+        "R-TB2.3"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-3) at `(80, 24)` `#workspace_body.has_class(\"width-compact\")` is `True`, `#mac_records_pane.region.width >= 76`, `#mac_hex_pane.region.y > #mac_records_pane.region.y`, and `#mac_coverage_strip.region.width > 0`; at `(119, 30)`, `(120, 30)`, and `(250, 40)` `width-compact` is `False` and `test_tui_mac_layout.py` passes unchanged"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "keeps existing `narrow = width < 120` toggle for `width-narrow` on `#workspace_shell` and `#workspace_body`, and adds `compact = width < 104` toggle for `width-compact` on `#workspace_body` (calling `self.update_styles(shell)` whenever either class changes); paired with appended Batch 2 rules `#workspace_body.width-compact #mac_panes { layout: vertical; }`, `#workspace_body.width-compact #mac_records_pane { width: 100%; height: 1fr; padding: 0 1; }`, `#workspace_body.width-compact #mac_hex_pane { width: 100%; min-width: 0; height: 1fr; padding: 0 1; }` in `styles.tcss` (F-7 reclaims +4 interior rows at `80x24`) so `80x24` stacks cleanly while `119/120/121/250` stay horizontal with `min-width: 82` untouched",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._apply_width_regime"
+    },
+    {
+      "name": "NavigationMixin._refresh_mac_hex_for_viewport",
+      "reqs": [
+        "R-TB2.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-4) load an S19+MAC file while on `\"workspace\"` at `(120, 34)` or `(80, 24)`, then call `action_show_screen(\"mac\")` -> `#mac_hex_view` updates cleanly to 49-cell 8-byte lines; switching MAC -> Patch -> MAC leaves scroll and `_mac_first_visible_address` untouched"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "safe post-refresh helper (F-1, F-5; 0 new `self.*` attrs) returning early if `self._load_tree_gone()`, `self.current_file is None`, or `getattr(self, \"_active_screen_key\", None) != \"mac\"`; computes live target stride from `#mac_hex_scroll.content_region.width`, inspects the first rendered hex data line (`0x...`) in `#mac_hex_view.content` (`49` cells -> `8`, `81` cells -> `16`) and returns early as a zero-cost no-op when stride already matches (never disturbing scroll on round-trip switches or non-threshold resizes); otherwise preserves the active visible window via `bisect_left(self._hex_view_rows(), self._mac_first_visible_address)` when `_mac_first_visible_address is not None` and calls `self.update_mac_hex_view(start_row=start)` (or `self.update_mac_hex_view()` when None)",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._refresh_mac_hex_for_viewport"
+    },
+    {
+      "name": "NavigationMixin.action_show_screen",
+      "reqs": [
+        "R-TB2.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "screen_key",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-5) loading on Workspace then switching to `\"mac\"` at `(80, 24)` or `(120, 34)` renders non-wrapping 49-cell 8-byte rows automatically without needing a manual resize"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds an `elif screen_key == \"mac\":` branch scheduling `self.call_after_refresh(self._refresh_mac_hex_for_viewport)` when `self.current_file is not None` (F-1) so files loaded while `#screen_mac` was hidden re-render at the true measured MAC viewport stride after layout settles",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin.action_show_screen"
+    },
+    {
+      "name": "NavigationMixin.on_resize",
+      "reqs": [
+        "R-TB2.3",
+        "R-TB2.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-6) resizing active MAC View from `(120, 34)` to `(250, 40)` or `(80, 24)` refreshes `#mac_hex_view` line stride cleanly while preserving `_mac_first_visible_address`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `_apply_width_regime(event.size.width)`, `_apply_diff_regime(event.size.width, event.size.height)`, schedules `update_project_labels`, and when `getattr(self, \"_active_screen_key\", None) == \"mac\"` and `self.current_file is not None` schedules `self.call_after_refresh(self._refresh_mac_hex_for_viewport)` (F-5) so resizing across the 82-col hex interior threshold refreshes 8/16-byte MAC hex lines in place without losing the visible window",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin.on_resize"
+    },
+    {
+      "name": "MacViewMixin.update_mac_hex_view",
+      "reqs": [
+        "R-TB2.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "focus_address",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "near_top",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "reset_scroll",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "start_row",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/mac_view.py",
+      "examples": [
+        "(T-7) with a loaded S19+MAC image on MAC View, rendered `#mac_hex_view` data lines are 49 cells (<= scroll interior width, 0 wrap) at `80x24` and `120x34`, and 81 cells (16 bytes) at `250x40`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "measures `#mac_hex_scroll` interior width (`max(0, scroll.content_region.width - 2)` when mounted and `content_region.width > 0` accounting for vertical scrollbar gutter; else `0`), selects `stride = adaptive_hex_bytes_per_row(avail_w)` (importing `adaptive_hex_bytes_per_row` from `...render.hexview`, adding `\"s19_app.tui.app.mac_view\"` to `test_render_hexview.py::MEASURED_CONSUMERS` per F-2), and forwards `bytes_per_row=stride` to `deps.render_hex_view_text(...)` so MAC hex lines render 8 bytes (49 cells, zero wrapping) at `80x24` and `120x34` and 16 bytes (81 cells) at wide viewports (`250x40`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MacViewMixin.update_mac_hex_view"
+    },
+    {
+      "name": "_severity_style",
+      "reqs": [
+        "R-TB2.5"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ValidationSeverity",
+          "name": "severity",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "rich_style"
+        ],
+        "raw": "str rich_style"
+      },
+      "module": "s19_app/tui/app/shared.py",
+      "examples": [
+        "(T-1) `_severity_style(ValidationSeverity.ERROR) == \"#fd8383\"`, `_severity_style(ValidationSeverity.OK) == \"#54efae\"`, `_severity_style(ValidationSeverity.WARNING) == \"orange3\"`, `_severity_style(ValidationSeverity.INFO) == \"#e9e9e9\"`, `_severity_style(ValidationSeverity.NEUTRAL) == \"#969aad\"`, `_severity_style(None) == \"\"`, `_mac_status_glyph(\"ERR_PARSE\", \"no\") == (\"✗\", \"#fd8383\")`, `_mac_status_glyph(\"OK\", \"yes\") == (\"✓\", \"#54efae\")`, `_mac_status_glyph(\"OK\", \"no\") == (\"!\", \"orange3\")`, `_mac_status_glyph(\"OK\", \"n/a\") == (\"·\", \"#969aad\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "looks up `severity` in module-level `_SEVERITY_TO_RICH_STYLE` (default `\"\"` for unknown/None inputs) updated to Calm Dark WCAG AA tokens imported from `..insight_style` (`from ..insight_style import CYAN, DGRAY, GREEN, LABEL, RED, VALUE`): `OK -> GREEN \"#54efae\"` (10.63-13.13:1), `ERROR -> RED \"#fd8383\"` (6.49-8.02:1), `WARNING -> \"orange3\"` (5.46-6.74:1 preserving `AT-N8-07`/`R-U2.25` continuity), `INFO -> VALUE \"#e9e9e9\"` (12.83-15.85:1 preserving the A2L/MAC Legend `\"White\"` contract and keeping the `CYAN` Address column distinct on `OUT_OF_IMAGE` MAC rows per F-2), `NEUTRAL -> DGRAY \"#969aad\"` (5.58-6.89:1); alongside module constants `_MAC_GLYPH_PARSE_ERROR = (\"✗\", RED)`, `_MAC_GLYPH_OUT_OF_IMAGE = (\"!\", \"orange3\")`, `_MAC_GLYPH_IN_IMAGE = (\"✓\", GREEN)`, `_MAC_GLYPH_UNCHECKED = (\"·\", DGRAY)` consumed by `s19_app/tui/app/mac_view.py:92::_mac_status_glyph` and `s19_app/tui/app/shell.py:79::_MAC_COPY_GLYPHS` so every validation severity and MAC glyph clears WCAG AA (`>= 4.5:1`) across all four Calm Dark surfaces (`#0a0e1b`, `#0f1525`, `#131a2c`, `#1b233a`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_severity_style"
+    },
+    {
+      "name": "datatable_fixed_surface_css",
+      "reqs": [
+        "R-TB2.5"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "DataTable fixed columns (`.datatable--fixed`) under",
+          "name": "`CALM_DARK_THEME`",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "CSS rule setting `background:",
+        "names": [
+          "$odd-row;`"
+        ],
+        "raw": "CSS rule setting `background: $odd-row;`"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-2) live `#a2l_tags_list` (`fixed_columns=2`) with ERROR/WARNING/INFO/NEUTRAL/OK rows renders fixed `Address`/`Length` cells over `#131a2c` (unfocused) / `#1e2436` (focused) with CR >= 4.5:1 on every severity"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends `DataTable > .datatable--fixed { background: $odd-row; }` under the Batch 2 section tail of `s19_app/tui/styles.tcss` (preserving all 794 baseline rules in `test_r_tb1_6` and using zero raw hex literals per `test_r_tb1_2`), replacing Textual 8's default `$secondary-muted` (`#2c495e`, where `ERROR`/`NEUTRAL`/`WARNING` failed WCAG AA at 2.93-3.94:1 on `#a2l_tags_list` `fixed_columns=2`) with `$odd-row` (`#131a2c`, lifting every severity to 6.07-15.85:1 unfocused and 5.42-14.24:1 focused)",
+      "volatile": [],
+      "oracle": [],
+      "key": "datatable_fixed_surface_css"
+    },
+    {
+      "name": "build_mac_coverage_strip",
+      "reqs": [
+        "R-TB2.6"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[CoverageMetrics]",
+          "name": "coverage",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "bar_width",
+          "default": "_MAC_STRIP_BAR_WIDTH"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "strip"
+        ],
+        "raw": "Text strip"
+      },
+      "module": "s19_app/tui/services/validation_service.py",
+      "examples": [
+        "(T-3) `build_mac_coverage_strip(None).plain` has `\"0 of 0 ░░░░░\"`, `CoverageMetrics(mac_total=100, mac_in_s19=1)` has `\"1 of 100 █░░░░\"` with `GREEN` span on `█`, `CoverageMetrics(mac_total=100, mac_in_s19=0)` has `\"0 of 100 ░░░░░\"`, `CoverageMetrics(mac_total=10, mac_in_s19=15)` has `\"15 of 10 █████\"`, and `bar_width=0` emits no `█`/`░` cells"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "passes `floor=True` into `microbar(cov.mac_in_s19_pct() / 100.0, bar_width, style=GREEN, floor=True)` so non-zero in-image coverage below half a bar cell (e.g. `1 of 100`, `frac = 0.01`) paints at least one filled `█` cell in `GREEN` while `coverage=None`, `0 of 0`, `0 of 100`, and `mac_total == 0` with `mac_in_s19 > 0` (`frac == 0.0`) remain strictly empty `░░░░░`, `bar_width=0` emits 0 bar cells, and `mac_in_s19 > mac_total` clamps cleanly to `bar_width` filled cells (C-17 markup-safe via `Text.append` / `append_text`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_mac_coverage_strip"
+    }
+  ],
+  "calls": [],
+  "top_level_sites": {},
+  "findings": [
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/render/hexview.py",
+      "msg": "`adaptive_hex_bytes_per_row`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/render/hexview.py",
+      "msg": "`render_hex_view_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin._apply_width_regime`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin._refresh_mac_hex_for_viewport`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin.action_show_screen`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/mac_view.py",
+      "msg": "`MacViewMixin.update_mac_hex_view`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/shared.py",
+      "msg": "`_severity_style`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`datatable_fixed_surface_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/validation_service.py",
+      "msg": "`build_mac_coverage_strip`"
+    }
+  ],
+  "parse_failures": []
+}

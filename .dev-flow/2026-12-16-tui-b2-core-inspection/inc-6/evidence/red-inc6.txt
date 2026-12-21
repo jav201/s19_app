@@ -1,0 +1,605 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+________________ test_r_tb2_19_a2l_compact_filter_bar_unclipped ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_19_a2l_compact_filt0')
+
+    def test_r_tb2_19_a2l_compact_filter_bar_unclipped(tmp_path: Path) -> None:
+        """R-TB2.19: #a2l_tags_filters keeps height <= 2 at 80x24/120x34/136x48, fits all
+        7 secondary-row controls unclipped at 120x34 and 136x48 with scroll_x == 0,
+        preserves documented button labels & 80x24 horizontal scrollability, and shows
+        distinct active -on and -on:focus contrast without regressing :disabled styling."""
+        from textual.widgets import Button
+    
+        s19_path, a2l_path = _write_inc6_s19_a2l(tmp_path)
+        sec_ids = (
+            "a2l_filter_all",
+            "a2l_filter_invalid",
+            "a2l_filter_inmem",
+            "a2l_tag_find_input",
+            "a2l_tag_find_next",
+            "a2l_page_prev_button",
+            "a2l_page_next_button",
+        )
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            app.current_a2l_path = a2l_path
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.load_selected_file(s19_path)
+                await pilot.pause(0.25)
+                app.action_show_screen("a2l")
+                await pilot.pause(0.2)
+    
+                bar = app.query_one("#a2l_tags_filters")
+                pane = app.query_one("#a2l_tags_pane")
+                row2 = app.query_one("#a2l_filter_row_secondary")
+                subrows = list(bar.query(".a2l-filter-subrow"))
+                regions = {wid: app.query_one(f"#{wid}").region for wid in sec_ids}
+                labels = {
+                    wid: str(app.query_one(f"#{wid}", Button).label)
+                    for wid in (
+                        "a2l_filter_all",
+                        "a2l_filter_invalid",
+                        "a2l_filter_inmem",
+                        "a2l_tag_find_next",
+                        "a2l_page_prev_button",
+                        "a2l_page_next_button",
+                    )
+                }
+    
+                # Active -on pill vs -on:focus contrast (F-2)
+                all_btn = app.query_one("#a2l_filter_all", Button)
+                inv_btn = app.query_one("#a2l_filter_invalid", Button)
+                app.set_focus(None)
+                await pilot.pause(0.05)
+                on_unfoc = (all_btn.styles.background.hex.lower(), all_btn.styles.color.hex.lower())
+                off_unfoc = (inv_btn.styles.background.hex.lower(), inv_btn.styles.color.hex.lower())
+                all_btn.focus()
+                await pilot.pause(0.05)
+                on_foc = (
+                    all_btn.styles.background.hex.lower(),
+                    all_btn.styles.color.hex.lower(),
+                    bool(all_btn.styles.text_style.underline),
+                )
+                prev_btn = app.query_one("#a2l_page_prev_button", Button)
+                prev_btn.disabled = True
+                await pilot.pause(0.05)
+                prev_dis = (prev_btn.disabled, prev_btn.styles.background.hex.lower(), prev_btn.styles.text_opacity)
+                prev_btn.disabled = False
+    
+                return {
+                    "bar_h": bar.region.height,
+                    "pane_right": pane.content_region.right,
+                    "row2_scroll_x": row2.scroll_x,
+                    "row2_max_sx": row2.max_scroll_x,
+                    "subrows_hscroll": all(sr.allow_horizontal_scroll for sr in subrows),
+                    "regions": regions,
+                    "labels": labels,
+                    "on_unfoc": on_unfoc,
+                    "off_unfoc": off_unfoc,
+                    "on_foc": on_foc,
+                    "prev_dis": prev_dis,
+                }
+    
+        r120 = asyncio.run(_probe((120, 34)))
+        assert r120["bar_h"] <= 2, r120
+>       assert r120["row2_max_sx"] == 0 and r120["row2_scroll_x"] == 0, f"120x34 secondary row clipped: {r120}"
+E       AssertionError: 120x34 secondary row clipped: {'bar_h': 2, 'pane_right': 66, 'row2_scroll_x': 0.3522658208406798, 'row2_max_sx': 19, 'subrows_hscroll': False, 'regions': {'a2l_filter_all': Region(x=-3, y=5, width=7, height=1), 'a2l_filter_invalid': Region(x=5, y=5, width=11, height=1), 'a2l_filter_inmem': Region(x=17, y=5, width=13, height=1), 'a2l_tag_find_input': Region(x=31, y=5, width=6, height=1), 'a2l_tag_find_next': Region(x=38, y=5, width=13, height=1), 'a2l_page_prev_button': Region(x=52, y=5, width=13, height=1), 'a2l_page_next_button': Region(x=66, y=5, width=13, height=1)}, 'labels': {'a2l_filter_all': 'All', 'a2l_filter_invalid': 'Invalid', 'a2l_filter_inmem': 'In-Memory', 'a2l_tag_find_next': 'Find next', 'a2l_page_prev_button': 'Page Prev', 'a2l_page_next_button': 'Page Next'}, 'on_unfoc': ('#0f1525', '#e9e9e9'), 'off_unfoc': ('#0f1525', '#e9e9e9'), 'on_foc': ('#91abec', '#0a0e1b', False), 'prev_dis': (True, '#0f1525', 0.62)}
+E       assert (19 == 0)
+
+tests/test_tui_b2_core_inspection.py:2132: AssertionError
+______________ test_r_tb2_20_a2l_quiet_idle_ribbon_and_resize_hex ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_20_a2l_quiet_idle_r0')
+
+    def test_r_tb2_20_a2l_quiet_idle_ribbon_and_resize_hex(tmp_path: Path) -> None:
+        """R-TB2.20: In idle unfiltered All-mode text state, #a2l_list_chips folds to 1
+        quiet line (height == 1); text filter, non-All mode, and LIST mode each expand
+        the mode status line; resizing A2L Explorer 120x34 -> 250x40 -> 120x34 cleanly
+        synchronizes #alt_hex_view between 49-cell 8B and 81-cell 16B rows."""
+        from textual.widgets import Button, Input, Static
+    
+        s19_path, a2l_path = _write_inc6_s19_a2l(tmp_path)
+    
+        def _max_hex_w(app: S19TuiApp) -> int:
+            txt = str(app.query_one("#alt_hex_view").render())
+            rows = [ln for ln in txt.splitlines() if ln.startswith(("  0x", "> 0x"))]
+            return max((cell_len(ln) for ln in rows), default=0)
+    
+        async def _probe() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            app.current_a2l_path = a2l_path
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause(0.1)
+                app.load_selected_file(s19_path)
+                await pilot.pause(0.25)
+                app.action_show_screen("a2l")
+                await pilot.pause(0.25)
+    
+                chips = app.query_one("#a2l_list_chips", Static)
+                idle_lines = str(chips.render()).splitlines()
+                idle_h = chips.region.height
+    
+                # Non-All mode with empty filter expands mode line
+                app.query_one("#a2l_filter_inmem", Button).press()
+                await pilot.pause(0.15)
+                inmem_lines = str(chips.render()).splitlines()
+    
+                # Back to All + text filter expands mode line
+                app.query_one("#a2l_filter_all", Button).press()
+                await pilot.pause(0.1)
+                box = app.query_one("#a2l_tags_filter_input", Input)
+                box.value = "CAL"
+                await pilot.pause(0.35)
+                filtered_lines = str(chips.render()).splitlines()
+    
+                # LIST mode (2+ names) expands to 3 lines + #a2l_list_missing
+                box.value = "CAL_ALPHA, CAL_BETA"
+                await pilot.pause(0.35)
+                list_lines = str(chips.render()).splitlines()
+    
+                # Clear filter back to idle -> returns to 1 line
+                box.value = ""
+                await pilot.pause(0.35)
+                back_idle_lines = str(chips.render()).splitlines()
+    
+                # Resize A2L body 120x34 -> 250x40 -> 120x34
+                hex_120 = _max_hex_w(app)
+                await pilot.resize_terminal(250, 40)
+                await pilot.pause(0.25)
+                hex_250 = _max_hex_w(app)
+                await pilot.resize_terminal(120, 34)
+                await pilot.pause(0.25)
+                hex_back = _max_hex_w(app)
+    
+                return {
+                    "idle_lines": idle_lines,
+                    "idle_h": idle_h,
+                    "inmem_lines": inmem_lines,
+                    "filtered_lines": filtered_lines,
+                    "list_lines": list_lines,
+                    "back_idle_lines": back_idle_lines,
+                    "hex_widths": (hex_120, hex_250, hex_back),
+                }
+    
+        res = asyncio.run(_probe())
+>       assert len(list(res["idle_lines"])) == 1 and res["idle_h"] == 1, res  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: {'idle_lines': [' TEXT   no text filter  ·  showing 5 of 5   paste several names, or alt+p, to filter by a LIST', 'mod...howing 3 of 5   paste several names, or alt+p, to filter by a LIST", 'mode All · no tag hidden by mode (5 tags)'], ...}
+E       assert (2 == 1)
+E        +  where 2 = len([' TEXT   no text filter  ·  showing 5 of 5   paste several names, or alt+p, to filter by a LIST', 'mode All · no tag hidden by mode (5 tags)'])
+E        +    where [' TEXT   no text filter  ·  showing 5 of 5   paste several names, or alt+p, to filter by a LIST', 'mode All · no tag hidden by mode (5 tags)'] = list([' TEXT   no text filter  ·  showing 5 of 5   paste several names, or alt+p, to filter by a LIST', 'mode All · no tag hidden by mode (5 tags)'])
+
+tests/test_tui_b2_core_inspection.py:2231: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_20_a2l_quiet_idle_r0 workarea=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_20_a2l_quiet_idle_r0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:1689 Loading file: path=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_20_a2l_quiet_idle_r0/inc6.s19 suffix=.s19 project=None
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_20_a2l_quiet_idle_r0/inc6.a2l size_bytes=566
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=566 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2706 write_seconds=0.000
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=inc6.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_20_a2l_quiet_idle_r0/inc6.s19 addresses=48 range_count=1 range_bytes=48 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=inc6.s19 branch=s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=inc6.s19 precomputed=False
+INFO     s19tui:mac_view.py:655 MAC validation computed: records=0 issues=6 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:710 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=6 total=6 elapsed=0.006
+INFO     s19tui:mac_view.py:830 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=inc6.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=inc6.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_20_a2l_quiet_idle_r0/inc6.s19 file_type=s19 elapsed_seconds=0.183 has_mac=False precomputed=False
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=4 total=4 elapsed=0.000
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.000
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=3 total=3 elapsed=0.001
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.001
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.000
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.000
+__________ test_r_tb2_21_label_list_paste_modal_responsive_and_keybar __________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_21_label_list_paste0')
+
+    def test_r_tb2_21_label_list_paste_modal_responsive_and_keybar(tmp_path: Path) -> None:
+        """R-TB2.21: LabelListPasteModal opens side-by-side at 120x34 with zero right-border
+        collision and 1-row borderless #a2l_list_add (unfocused & focused), stacks vertically
+        below 100 cols at 80x24, docks #a2l_list_buttons cleanly above #a2l_list_keybar
+        with zero overlap, and shows visible focus deltas on both action buttons."""
+        from textual.widgets import Button, Input, Static, TextArea
+    
+        from s19_app.tui.a2l_label_list import LabelListPasteModal
+    
+        s19_path, a2l_path = _write_inc6_s19_a2l(tmp_path)
+    
+        async def _probe() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            app.current_a2l_path = a2l_path
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause(0.1)
+                app.load_selected_file(s19_path)
+                await pilot.pause(0.25)
+                app.action_show_screen("a2l")
+                await pilot.pause(0.2)
+                app.a2l_open_label_list()
+                await pilot.pause(0.2)
+                assert isinstance(app.screen, LabelListPasteModal)
+                modal = app.screen
+                # Seed several found + missing names to exercise preview & similar box
+                modal.query_one("#a2l_list_text", TextArea).text = (
+                    "CAL_ALPHA\nCAL_BETA\nMISS_1\nMISS_2\nMISS_3\nMISS_4\nMISS_5\nMISS_6\n"
+                )
+                await pilot.pause(0.3)
+    
+                dlg = modal.query_one("#a2l_list_dialog")
+                left = modal.query_one(".a2l-list-left")
+                right = modal.query_one(".a2l-list-right")
+                add_inp = modal.query_one("#a2l_list_add", Input)
+                btns = modal.query_one("#a2l_list_buttons")
+                kb = modal.query_one("#a2l_list_keybar", Static)
+                apply_btn = modal.query_one("#a2l_list_apply", Button)
+                cancel_btn = modal.query_one("#a2l_list_cancel", Button)
+    
+                # Check borderless 1-row #a2l_list_add both unfocused and focused (F-3)
+                add_h_unfoc = add_inp.region.height
+                add_inp.focus()
+                await pilot.pause(0.05)
+                add_h_foc = add_inp.region.height
+    
+                # Focus deltas on both action buttons (F-2)
+                modal.set_focus(None)
+                await pilot.pause(0.05)
+                apply_unfoc = apply_btn.styles.background.hex.lower()
+                cancel_unfoc = cancel_btn.styles.background.hex.lower()
+                apply_btn.focus()
+                await pilot.pause(0.05)
+                apply_foc = (apply_btn.styles.background.hex.lower(), bool(apply_btn.styles.text_style.underline))
+                cancel_btn.focus()
+                await pilot.pause(0.05)
+                cancel_foc = (cancel_btn.styles.background.hex.lower(), bool(cancel_btn.styles.text_style.underline))
+    
+                wide_snap = {
+                    "stacked": dlg.has_class("-stacked"),
+                    "dlg_in_screen": dlg.region.bottom <= 34 and dlg.region.right <= 120,
+                    "side_by_side": right.region.x >= left.region.right,
+                    "right_in_dlg": right.region.right <= dlg.content_region.right,
+                    "btns_above_kb": btns.region.bottom <= kb.region.y and not btns.region.overlaps(kb.region),
+                    "btns_h": btns.region.height,
+                    "kb_h": kb.region.height,
+                    "kb_text": str(kb.render()),
+                    "add_h": (add_h_unfoc, add_h_foc),
+                    "apply_h": apply_btn.region.height,
+                    "cancel_h": cancel_btn.region.height,
+                }
+    
+                # Live resize to 80x24 (< 100 cols) -> must toggle -stacked vertically
+                await pilot.resize_terminal(80, 24)
+                await pilot.pause(0.2)
+                narrow_snap = {
+                    "stacked": dlg.has_class("-stacked"),
+                    "dlg_in_screen": dlg.region.bottom <= 24 and dlg.region.right <= 80,
+                    "vert_stacked": right.region.y >= left.region.bottom,
+                    "btns_above_kb": btns.region.bottom <= kb.region.y and not btns.region.overlaps(kb.region),
+                }
+    
+                # Resize back to 120x34 -> unstacks cleanly
+                await pilot.resize_terminal(120, 34)
+                await pilot.pause(0.15)
+                restored_stacked = dlg.has_class("-stacked")
+    
+                return {
+                    "wide": wide_snap,
+                    "narrow": narrow_snap,
+                    "restored_stacked": restored_stacked,
+                    "apply_unfoc": apply_unfoc,
+                    "apply_foc": apply_foc,
+                    "cancel_unfoc": cancel_unfoc,
+                    "cancel_foc": cancel_foc,
+                }
+    
+>       res = asyncio.run(_probe())
+              ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b2_core_inspection.py:2342: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b2_core_inspection.py:2277: in _probe
+    left = modal.query_one(".a2l-list-left")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = LabelListPasteModal(), selector = '.a2l-list-left', expect_type = None
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+            raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+    
+        try:
+            selector_set = parse_selectors(query_selector)
+        except TokenError:
+            raise InvalidQueryFormat(
+                f"Unable to parse {query_selector!r} as a query; check for syntax errors"
+            ) from None
+    
+        if all(selectors.is_simple for selectors in selector_set):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+        else:
+            cache_key = None
+    
+        for node in walk_breadth_first(base_node, with_root=False):
+            if not match(selector_set, node):
+                continue
+            if expect_type is not None and not isinstance(node, expect_type):
+                raise WrongType(
+                    f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                )
+            if cache_key is not None:
+                base_node._query_one_cache[cache_key] = node
+            return node
+    
+>       raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E       textual.css.query.NoMatches: No nodes match '.a2l-list-left' on LabelListPasteModal()
+
+<HOME>/miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1533: NoMatches
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_21_label_list_paste0 workarea=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_21_label_list_paste0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:1689 Loading file: path=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_21_label_list_paste0/inc6.s19 suffix=.s19 project=None
+INFO     s19tui:deps.py:237 A2L cache miss: path=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_21_label_list_paste0/inc6.a2l size_bytes=566
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=566 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=2706 write_seconds=0.000
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=inc6.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_21_label_list_paste0/inc6.s19 addresses=48 range_count=1 range_bytes=48 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=inc6.s19 branch=s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=inc6.s19 precomputed=False
+INFO     s19tui:mac_view.py:655 MAC validation computed: records=0 issues=6 elapsed_seconds=0.000
+INFO     s19tui:mac_view.py:710 MAC row cache built: records=0 elapsed_seconds=0.000
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=6 total=6 elapsed=0.006
+INFO     s19tui:mac_view.py:830 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1451 Load phase boundary: populate_a2l_table_done rows=5 total=5 elapsed=0.000
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=1
+INFO     s19tui:workspace_view.py:540 Sections updated. count=1 rendered_ranges=1 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=inc6.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=inc6.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_21_label_list_paste0/inc6.s19 file_type=s19 elapsed_seconds=0.293 has_mac=False precomputed=False
+_________ test_r_tb2_22_curve_description_modal_scrollable_and_keybar __________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_22_curve_descriptio0')
+
+    def test_r_tb2_22_curve_description_modal_scrollable_and_keybar(tmp_path: Path) -> None:
+        """R-TB2.22: CurveDescriptionScreen caps height inside 80x24 and 120x34, sanitizes
+        and clips hostile long tag titles (F-4), wraps #a2l_curve_desc_body in a keyboard-
+        scrollable VerticalScroll with zero-shift :focus cue, docks compact Close cleanly
+        above #a2l_curve_desc_keybar (F-1/F-2), and dismisses on Esc."""
+        from textual.containers import VerticalScroll
+        from textual.widgets import Button, Label, Static
+    
+        from s19_app.tui.a2l_describe import CurveDescriptionScreen
+    
+        hostile_name = "CURVE[bold red]\x1b\u202e" + ("LONG_TAG_" * 25)
+        desc = {
+            "name": hostile_name,
+            "status": "ok",
+            "kind": "CURVE",
+            "address": 0x08001000,
+            "unit": "rpm",
+            "limits": (0.0, 1000.0),
+            "conversion_type": "LINEAR",
+            "compu_method_name": "CM_rpm",
+            "compu_description": "engine speed curve",
+            "axes": [{"kind": "STD_AXIS", "max_axis_points": 40, "external": False}],
+            "points": [
+                {"x": i * 10, "y": float(i * 25), "x_raw": i, "y_raw": i, "x_note": None, "outside_limits": False}
+                for i in range(40)
+            ],
+            "notes": [],
+        }
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.push_screen(CurveDescriptionScreen(desc))
+                await pilot.pause(0.15)
+                modal = app.screen
+                assert isinstance(modal, CurveDescriptionScreen)
+    
+                dlg = modal.query_one("#a2l_curve_desc_dialog")
+                title_lbl = dlg.query_one(".modal-title", Label)
+                scroll = modal.query_one("#a2l_curve_desc_scroll", VerticalScroll)
+                body = modal.query_one("#a2l_curve_desc_body", Static)
+                btns = modal.query_one("#a2l_curve_desc_buttons")
+                close_btn = modal.query_one("#a2l_curve_desc_close", Button)
+                kb = modal.query_one("#a2l_curve_desc_keybar", Static)
+    
+                title_plain = str(title_lbl.render())
+                # Keyboard scroll while #a2l_curve_desc_close holds initial focus (no double-scroll)
+                y0 = scroll.scroll_y
+                await pilot.press("down")
+                await pilot.pause(0.05)
+                y_down = scroll.scroll_y
+                await pilot.press("pagedown")
+                await pilot.pause(0.05)
+                y_pgdn = scroll.scroll_y
+                await pilot.press("pageup")
+                await pilot.pause(0.05)
+                y_pgup = scroll.scroll_y
+                await pilot.press("up")
+                await pilot.pause(0.05)
+                y_up = scroll.scroll_y
+    
+                # Focus deltas on #a2l_curve_desc_close and #a2l_curve_desc_scroll (F-2)
+                modal.set_focus(None)
+                await pilot.pause(0.05)
+                close_unfoc = close_btn.styles.background.hex.lower()
+                scroll_unfoc = (scroll.styles.border_left[1].hex.lower(), scroll.styles.background.hex.lower())
+                close_btn.focus()
+                await pilot.pause(0.05)
+                close_foc = (close_btn.styles.background.hex.lower(), bool(close_btn.styles.text_style.underline))
+                scroll.focus()
+                await pilot.pause(0.05)
+                scroll_foc = (scroll.styles.border_left[1].hex.lower(), scroll.styles.background.hex.lower())
+    
+                snap = {
+                    "dlg_in_screen": dlg.region.bottom <= size[1] and dlg.region.right <= size[0],
+                    "title_plain": title_plain,
+                    "title_w": title_lbl.region.width,
+                    "dlg_inner_w": dlg.content_region.width,
+                    "title_h": title_lbl.region.height,
+                    "body_in_scroll": scroll in body.ancestors,
+                    "max_scroll_y": scroll.max_scroll_y,
+                    "scroll_trace": (y0, y_down, y_pgdn, y_pgup, y_up),
+                    "btns_above_kb": btns.region.bottom <= kb.region.y and not btns.region.overlaps(kb.region),
+                    "scroll_above_btns": not scroll.region.overlaps(btns.region),
+                    "close_h": close_btn.region.height,
+                    "kb_h": kb.region.height,
+                    "kb_text": str(kb.render()),
+                    "close_unfoc": close_unfoc,
+                    "close_foc": close_foc,
+                    "scroll_unfoc": scroll_unfoc,
+                    "scroll_foc": scroll_foc,
+                }
+    
+                # Esc dismisses modal cleanly
+                await pilot.press("escape")
+                await pilot.pause(0.1)
+                snap["dismissed"] = not isinstance(app.screen, CurveDescriptionScreen)
+                return snap
+    
+        for sz in ((80, 24), (120, 34)):
+>           res = asyncio.run(_probe(sz))
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b2_core_inspection.py:2464: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b2_core_inspection.py:2403: in _probe
+    scroll = modal.query_one("#a2l_curve_desc_scroll", VerticalScroll)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = CurveDescriptionScreen(), selector = '#a2l_curve_desc_scroll'
+expect_type = <class 'textual.containers.VerticalScroll'>
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#a2l_curve_desc_scroll' on CurveDescriptionScreen()
+
+<HOME>/miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_22_curve_descriptio0 workarea=/tmp/pytest-of-<user>/pytest-4570/test_r_tb2_22_curve_descriptio0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+=========================== short test summary info ============================
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_19_a2l_compact_filter_bar_unclipped
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_20_a2l_quiet_idle_ribbon_and_resize_hex
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_21_label_list_paste_modal_responsive_and_keybar
+FAILED tests/test_tui_b2_core_inspection.py::test_r_tb2_22_curve_description_modal_scrollable_and_keybar
+4 failed, 19 deselected in 12.48s

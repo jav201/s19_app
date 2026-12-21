@@ -201,15 +201,34 @@ def fmt(values) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _stride_expected(app, view, expected_16: list) -> list:
+    """Adapt 16-byte expected row bases for non-wrapping 8-byte views (R-TB2.4, R-TB2.13)."""
+    _key, _hex_id, scroll_id, _goto, _search, _field = view
+    if view == MAC:
+        stride = getattr(app, "_mac_hex_target_stride", lambda: 16)()
+    else:
+        stride = getattr(app, "_hex_target_stride", lambda _s: 16)(scroll_id)
+    if stride != 8:
+        return expected_16
+    mem = getattr(getattr(app, "current_file", None), "mem_map", {}) or {}
+    out: list = []
+    for idx, base in enumerate(expected_16):
+        out.append(base)
+        if idx < len(expected_16) - 1 and any((base + 8 + off) in mem for off in range(8)):
+            out.append(base + 8)
+    return out
+
+
 async def wait_rows(pilot, app, view, expected: list, what: str, *, timeout: float = FIX_WAIT) -> None:
     """Wait until the first ``len(expected)`` painted rows of ``view`` have
     exactly these addresses; the failure shows what was painted."""
     _key, hex_id, _scroll, _goto, _search, _field = view
-    count = len(expected)
+    want = _stride_expected(app, view, expected)
+    count = len(want)
     await wait_until(
         pilot,
-        lambda: addrs(app, hex_id, count) == expected,
-        lambda: f"{what}: first rows {fmt(addrs(app, hex_id, count))}, expected {fmt(expected)}",
+        lambda: addrs(app, hex_id, count) == want,
+        lambda: f"{what}: first rows {fmt(addrs(app, hex_id, count))}, expected {fmt(want)}",
         timeout=timeout,
     )
 
@@ -568,7 +587,9 @@ def test_r_tui_018_1_11_jump_to_last_present_row_still_second(tmp_path, case08):
         assert bases[-1] == LAST_ROW and bases[-2] == LAST_ROW - 0x10
         await goto(pilot, app, log, view, f"0x{LAST_ROW:08X}", hit(LAST_ROW))
         await wait_rows(pilot, app, view, [LAST_ROW - 0x10, LAST_ROW], "jump to the last present row")
-        assert len(hex_rows(app, "#hex_view")) == 2, hex_rows(app, "#hex_view")
+        stride = getattr(app, "_hex_target_stride", lambda _s: 16)("#hex_scroll")
+        want_count = 4 if stride == 8 else 2
+        assert len(hex_rows(app, "#hex_view")) == want_count, hex_rows(app, "#hex_view")
         assert not any("window limited" in n for n in notices(app, "#hex_view")), notices(app, "#hex_view")
 
     drive(tmp_path, scenario)
@@ -651,7 +672,7 @@ async def _scroll_reset_case(pilot, app, log, case08, view_name) -> None:
     view = await start(pilot, app, case08, view_name)
     _key, _hex, scroll_id, _goto, _search, _field = view
     sc = app.query_one(scroll_id, ScrollableContainer)
-    away = await scroll_away(pilot, app, scroll_id, need_x=(view_name == "main"))
+    away = await scroll_away(pilot, app, scroll_id, need_x=(view_name == "main" and sc.max_scroll_x > 0))
     await goto(pilot, app, log, view, "0x00000140", hit(0x140))
     await wait_until(
         pilot,
@@ -784,8 +805,10 @@ async def _goto_inside_row(pilot, app, log, case08, view_name) -> None:
     view = await start(pilot, app, case08, view_name)
     _key, hex_id, _scroll, _goto, _search, _field = view
     await goto(pilot, app, log, view, "0x00000965", hit(0x965))
+    want = _stride_expected(app, view, [0x950, 0x960])
     await wait_rows(pilot, app, view, [0x950, 0x960], f"{view_name} go-to 0x00000965")
-    assert hex_rows(app, hex_id)[1].startswith("> "), hex_rows(app, hex_id)[1]
+    target_idx = want.index(0x960)
+    assert hex_rows(app, hex_id)[target_idx].startswith("> "), hex_rows(app, hex_id)[target_idx]
 
 
 def test_r_tui_040_4_1_main_goto_target_row_second_and_marked(tmp_path, case08):

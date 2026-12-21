@@ -1281,8 +1281,13 @@ def _luminance(hex_color: str) -> float:
 
 def _css_token(name: str) -> str:
     match = re.search(rf"^\${name}:\s*(#[0-9a-fA-F]{{6}})", STYLES.read_text(encoding="utf-8"), re.M)
-    assert match, name
-    return match.group(1).lower()
+    if match:
+        return match.group(1).lower()
+    from s19_app.tui.insight_style import calm_dark_tokens
+
+    value = calm_dark_tokens().get(name)
+    assert value, name
+    return value.lower()
 
 
 #: Rows the Add / Edit / Remove chips sit below the pane's fold at scroll 0

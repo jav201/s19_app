@@ -23,8 +23,11 @@ Inc-9 re-homed the keys and Inc-10 deleted the inputs that posted them.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
+from rich.cells import cell_len
+from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
 from textual.containers import Vertical
@@ -32,7 +35,41 @@ from textual.fuzzy import Matcher
 from textual.message import Message
 from textual.widgets import Input, Label, ListItem, ListView
 
+from .insight_style import CYAN, DGRAY, VALUE
 from .os_clipboard_input import OsClipboardInput
+
+_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
+_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-9;?]*[ -/]*[@-~]")
+_PALETTE_ROW_WIDTH = 58
+
+
+def _scrub_plain(raw: str) -> str:
+    """Strip 7-bit/8-bit CSI, OSC, and C0/DEL/C1 control sequences (C-17)."""
+    cleaned = _ANSI_OSC_RE.sub("", str(raw))
+    cleaned = _ANSI_CSI_RE.sub("", cleaned)
+    return "".join(
+        ch for ch in cleaned if ord(ch) >= 32 and ord(ch) != 127 and not (0x80 <= ord(ch) <= 0x9F)
+    )
+
+
+def _fit_cells(raw: str, max_cells: int) -> str:
+    """Clamp ``raw`` to at most ``max_cells`` terminal cells using ``cell_len``."""
+    if max_cells <= 0:
+        return ""
+    if cell_len(raw) <= max_cells:
+        return raw
+    if max_cells == 1:
+        return "…"
+    budget = max_cells - 1
+    out: list[str] = []
+    used = 0
+    for ch in raw:
+        w = cell_len(ch)
+        if used + w > budget:
+            break
+        out.append(ch)
+        used += w
+    return "".join(out) + "…"
 
 
 @dataclass(frozen=True)
@@ -41,14 +78,16 @@ class PaletteEntry:
 
     Summary:
         Pairs a human-readable command label with the ``S19TuiApp`` action
-        id it dispatches, so the palette can run the *same* handler as the
-        command's key binding (LLR-003.2 parity).
+        id it dispatches, plus optional shortcut and group hints rendered in
+        the palette row (LLR-003.2 parity, B1 Inc 2 R-TB1.9).
 
     Args:
         label (str): The text shown in the palette list and matched by the
-            type-to-filter search.
+            type-to-filter matcher.
         action (str): The action id passed to ``S19TuiApp.run_action``
             (e.g. ``"load_file"``, ``"show_screen('a2l')"``).
+        shortcut (str): Optional keyboard shortcut hint (empty omits brackets).
+        group (str): Optional concise category hint.
 
     Returns:
         None
@@ -67,6 +106,56 @@ class PaletteEntry:
 
     label: str
     action: str
+    shortcut: str = ""
+    group: str = ""
+
+
+def format_palette_row(entry: PaletteEntry, inner_width: int = _PALETTE_ROW_WIDTH) -> Text:
+    """Build a C-17-safe single-line ``Text`` row for a palette command (R-TB1.9, R-TB1.12)."""
+    width = max(0, int(inner_width))
+    clean_label = _scrub_plain(entry.label)
+    clean_group = _scrub_plain(entry.group).strip()
+    clean_key = _scrub_plain(entry.shortcut).strip()
+    key_token = f"[{clean_key}]" if clean_key else ""
+
+    row = Text(no_wrap=True, overflow="crop", end="")
+    if width == 0:
+        return row
+
+    if key_token and clean_group:
+        right_parts = [(clean_group, DGRAY), ("  ", ""), (key_token, CYAN)]
+    elif key_token:
+        right_parts = [(key_token, CYAN)]
+    elif clean_group:
+        right_parts = [(clean_group, DGRAY)]
+    else:
+        right_parts = []
+
+    right_width = sum(cell_len(part) for part, _ in right_parts)
+    if right_parts and right_width + 2 < width:
+        left_budget = width - right_width - 1
+        left_fit = _fit_cells(clean_label, left_budget)
+        gap = max(1, width - cell_len(left_fit) - right_width)
+        row.append(left_fit, style=VALUE)
+        row.append(" " * gap)
+        for part, style in right_parts:
+            if style:
+                row.append(part, style=style)
+            else:
+                row.append(part)
+        return row
+
+    if key_token and cell_len(key_token) + 2 < width:
+        left_budget = width - cell_len(key_token) - 1
+        left_fit = _fit_cells(clean_label, left_budget)
+        gap = max(1, width - cell_len(left_fit) - cell_len(key_token))
+        row.append(left_fit, style=VALUE)
+        row.append(" " * gap)
+        row.append(key_token, style=CYAN)
+        return row
+
+    row.append(_fit_cells(clean_label, width), style=VALUE)
+    return row
 
 
 class CommandBar(Vertical):
@@ -151,13 +240,27 @@ class CommandBar(Vertical):
         # ABOVE the span and stay.
         with Vertical(id="command_palette", classes="hidden"):
             yield OsClipboardInput(
-                placeholder="Command palette  (Ctrl+K / Ctrl+P)", id="palette_input"
+                placeholder="Command palette  (Esc close)",
+                id="palette_input",
+                compact=True,
             )
             yield ListView(id="palette_list")
 
     def on_mount(self) -> None:
         """Populate the palette list with the full command set on mount."""
         self._render_palette(self._palette_entries)
+
+    def set_entries(self, entries: tuple[PaletteEntry, ...]) -> None:
+        """Replace the command set dynamically, preserving any active filter when mounted (R-TB1.9)."""
+        self._palette_entries = tuple(entries)
+        if not self.is_mounted:
+            self._visible_entries = self._palette_entries
+            return
+        try:
+            current_filter = self.query_one("#palette_input", Input).value
+        except Exception:
+            current_filter = ""
+        self._render_palette(self._current_filtered_entries(current_filter))
 
     def _render_palette(self, entries: tuple[PaletteEntry, ...]) -> None:
         """Rebuild the palette ``ListView`` rows synchronously from ``entries`` (R-U1.13, E3 F2).
@@ -180,7 +283,7 @@ class CommandBar(Vertical):
         new_items: list[ListItem] = []
         if entries:
             for idx, entry in enumerate(entries):
-                item = ListItem(Label(entry.label, markup=False))
+                item = ListItem(Label(format_palette_row(entry), markup=False))
                 item.data = entry.action
                 if idx == 0:
                     item.highlighted = True

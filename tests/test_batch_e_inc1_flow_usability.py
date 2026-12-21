@@ -683,19 +683,19 @@ def test_r_be_inc1_static_hygiene_and_css_guards() -> None:
     import subprocess
     from tests.test_batch_c_focus_and_css import _extract_flow_edit_rpt_modal_ids, _stray_flow_selectors
 
-    proc = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "show", f"{BASE_INC1_COMMIT}:s19_app/tui/styles.tcss"],
-        capture_output=True,
-        check=False,
+    # Option A supersession (B1 Inc 1 R-TB1.6): semantic rendered-color parity + 0 raw hexes
+    # replaces the legacy b9b4e7752 byte-prefix lock while keeping all flow & zero-'light' checks.
+    from tests.test_tui_b1_shell_tokens import (
+        find_raw_hex_literals_in_css,
+        test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks,
     )
-    assert proc.returncode == 0, proc.stderr.decode(errors="replace")
-    base_norm = proc.stdout.decode("utf-8").replace("\r\n", "\n")
+
     cur_norm = STYLES_PATH.read_text(encoding="utf-8").replace("\r\n", "\n")
-    assert cur_norm.startswith(base_norm), f"styles.tcss lines 1..5515 must stay byte-identical to {BASE_INC1_COMMIT}"
-    tail = cur_norm[len(base_norm) :]
-    assert "#block_edit_dialog .flow-edit-line Input" in tail
-    assert re.search(r"#[0-9a-fA-F]{6}\b", tail) is None, f"Raw 6-hex literal in tail: {tail!r}"
-    assert re.search(r"light", tail, re.I) is None, f"'light' substring forbidden in tail: {tail!r}"
+    assert "#block_edit_dialog .flow-edit-line Input" in cur_norm
+    assert find_raw_hex_literals_in_css(cur_norm) == []
+    stripped_cur = re.sub(r"/\*.*?\*/", "", cur_norm, flags=re.S)
+    assert re.search(r"light", stripped_cur, re.I) is None, "'light' substring forbidden in styles.tcss"
+    test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks()
     assert _stray_flow_selectors(cur_norm, _extract_flow_edit_rpt_modal_ids()) == []
 
     # Pure Python 3.11 AST check (no nested quotes or backslashes inside f-string expressions)

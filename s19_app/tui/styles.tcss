@@ -23,14 +23,15 @@
  * `$accent`, `$text`, `$background` are theme built-ins; the tokens below are
  * the batch-02 Calm Dark layer. `$accent-calm` is the single accent hue.
  */
-$accent-calm: #91abec;          /* the one accent — navy/pastel hilite (insight_style.HILITE) */
-$bg-base: #0a0e1b;              /* dark-only app background (insight_style.DEPTH_BG) */
-$bg-panel: #0f1525;             /* dark-only panel surface (insight_style.DEPTH_PANEL) */
-$fg-base: #e9e9e9;              /* dark-only primary foreground (insight_style.VALUE) */
-$rule: #1b233a;                 /* dark-only border / divider tone (insight_style.DEPTH_BORDER) */
-$odd-row: #131a2c;             /* zebra odd-row surface (insight_style.DEPTH_ODD_ROW) */
-$crc-family: #c9562b;          /* the CRC block colour, flow screens (insight_style.CRC_FAMILY) */
-$waiting-human: #e8ad3d;       /* the waiting-for-a-human role, flow screens (insight_style.WAITING_HUMAN) */
+/* All 18 Calm Dark structural/semantic tokens ($accent-calm, $bg-base,
+ * $bg-panel, $fg-base, $rule, $odd-row, $crc-family, $waiting-human,
+ * $text-muted, $ok, $info, $warn, $err, $purple, $mac-warn, $band-low,
+ * $band-high, $btn-surface) plus native cursor, placeholder, unfocused
+ * border, and KeyBar key-cap (footer-key-foreground) tokens are defined by
+ * CALM_DARK_THEME (s19_app/tui/app/core.py) and mirrored in
+ * insight_style.calm_dark_tokens() so theme switching resolves every selector
+ * dynamically without top-level stylesheet shadowing.
+ */
 
 Screen {
     layout: vertical;
@@ -51,7 +52,11 @@ Screen {
  * on `#workspace_body` below the 120-column breakpoint.
  */
 #command_bar_slot {
+    layer: overlay;
+    width: 64;
+    max-width: 100%;
     height: auto;
+    offset: 0 1;
 }
 
 /* --- Direction B command bar (batch-02 increment 4) ---------------------
@@ -93,6 +98,7 @@ Screen {
 #command_palette {
     height: auto;
     width: 100%;
+    padding: 0 1;
     background: $bg-panel;
     border: round $accent-calm;
 }
@@ -271,18 +277,21 @@ Screen {
     layout: vertical;
 }
 
-/* 80x24-floor graceful degradation (C-13/C-23). Under the `width-narrow`
- * regime the workspace body is only ~9 rows tall (the status bar/log tail eats
- * the rest), so a full 5-row panel would clip the hex panes below. Narrow ⇒
- * drop the title and cap the slot list to 2 scrollable rows: the two lead slots
- * stay visible and the panes keep a positive height. The `U` key still unloads
- * all, and per-slot `[u]` stays reachable, so no function is lost at the floor.
+/* 80x24-floor graceful degradation (C-13/C-23, R-TB1.15). Under `width-narrow`
+ * drop the title and lay `#loaded_slots` out as a 2-column grid within the
+ * 2-row height budget so all four slots (`PROJ`, `S19`/`HEX`, `MAC`, `A2L`)
+ * stay simultaneously visible while `#workspace_panes` keeps positive height.
+ * The `U` key still unloads all, and per-slot `[u]` stays reachable.
  * Wide (>=120) keeps the full auto-height vertical panel. */
 #workspace_body.width-narrow #loaded_title {
     display: none;
 }
 
 #workspace_body.width-narrow #loaded_slots {
+    layout: grid;
+    grid-size: 2;
+    grid-rows: 1;
+    grid-gutter: 0 1;
     height: 2;
     overflow-y: auto;
 }
@@ -315,11 +324,11 @@ Screen {
 
 /* Absent slot (and the disabled unload-all label): dim (insight_style.DGRAY). */
 .loaded-absent {
-    color: #969aad;
+    color: $text-muted;
 }
 
 .loaded-slot-absent .loaded-kind {
-    color: #969aad;
+    color: $text-muted;
     text-style: none;
 }
 
@@ -386,7 +395,7 @@ Screen {
     border: tall $rule;
     border-title-color: $accent-calm;
     border-title-background: $bg-panel;
-    border-subtitle-color: #969aad;
+    border-subtitle-color: $text-muted;
     background: $bg-panel;
     padding: 1;
     height: 100%;
@@ -856,23 +865,23 @@ DataTable > .datatable--odd-row {
  * REQUIREMENTS.md's severity-convention section is amended to match.
  */
 .sev-ok {
-    color: #54efae;              /* was #5fb98a — insight_style.GREEN */
+    color: $ok;              /* was #5fb98a — insight_style.GREEN */
 }
 
 .sev-error {
-    color: #fd8383;              /* was #e06c75 — insight_style.RED */
+    color: $err;              /* was #e06c75 — insight_style.RED */
 }
 
 .sev-warning {
-    color: #f6ff8f;              /* was #d9a35b — insight_style.YELLOW */
+    color: $warn;              /* was #d9a35b — insight_style.YELLOW */
 }
 
 .sev-info {
-    color: #7dd3fc;              /* was #4ec9d4 — insight_style.CYAN */
+    color: $info;              /* was #4ec9d4 — insight_style.CYAN */
 }
 
 .sev-neutral {
-    color: #969aad;             /* was #6b7280 — insight_style.DGRAY */
+    color: $text-muted;             /* was #6b7280 — insight_style.DGRAY */
 }
 
 /* MAC out-of-range overlay — preserved (pairs with MAC_ADDRESS_OVERLAY_STYLE).
@@ -884,7 +893,7 @@ DataTable > .datatable--odd-row {
  * ORANGE is re-scoped to the MAC-specific cues: this overlay, the ⚠ record glyph
  * (orange3), and the frozen MAC_ADDRESS_OVERLAY_STYLE hex overlay (LLR-065.4). */
 .mac_out_of_range {
-    color: #d9a35b;
+    color: $mac-warn;
 }
 
 /* entropy band colours (batch-45, R-TUI-060)
@@ -893,19 +902,19 @@ DataTable > .datatable--odd-row {
  * distinct texture glyph (ENTROPY_BAND_GLYPH) so they read without colour (C-10).
  */
 .band-constant {
-    color: #6b7280;
+    color: $text-muted;
 }
 
 .band-low {
-    color: #5fb98a;
+    color: $band-low;
 }
 
 .band-medium {
-    color: #d9a35b;
+    color: $mac-warn;
 }
 
 .band-high {
-    color: #e06c75;
+    color: $band-high;
 }
 
 /* --- Issues Report dedicated rail screen (batch-02 increment 7) ----------
@@ -1269,11 +1278,11 @@ DataTable > .datatable--odd-row {
 }
 
 #patch_editor_panel .patch-chip-apply .patch-chip {
-    color: #b565f3;              /* insight_style.PURPLE */
+    color: $purple;              /* insight_style.PURPLE */
 }
 
 #patch_editor_panel .patch-chip-checks .patch-chip {
-    color: #7dd3fc;              /* insight_style.CYAN */
+    color: $info;              /* insight_style.CYAN */
 }
 
 /* A↔B Diff panel (batch-09 I4, HLR-005): the inline image-pair selection
@@ -1381,7 +1390,7 @@ DataTable > .datatable--odd-row {
     border: round $rule;
     border-title-color: $accent-calm;
     border-title-background: $bg-panel;
-    border-subtitle-color: #969aad;
+    border-subtitle-color: $text-muted;
 }
 
 #validation_issues_groups {
@@ -1429,7 +1438,7 @@ DataTable > .datatable--odd-row {
 .issue-related {
     width: auto;
     height: auto;
-    color: #6b7280;
+    color: $text-muted;
     margin-left: 1;
 }
 
@@ -1485,7 +1494,7 @@ DataTable > .datatable--odd-row {
     border: round $rule;
     border-title-color: $accent-calm;
     border-title-background: $bg-panel;
-    border-subtitle-color: #969aad;
+    border-subtitle-color: $text-muted;
 }
 
 #checks_hex_pane {
@@ -1524,7 +1533,7 @@ DataTable > .datatable--odd-row {
 .check-linkage {
     width: auto;
     height: auto;
-    color: #6b7280;
+    color: $text-muted;
     margin-left: 1;
 }
 
@@ -2306,7 +2315,7 @@ ModalScreen {
 
 /* Sanitiser hint under a modal input (batch-53 SaveFlowScreen). */
 .modal-hint {
-    color: #969aad;
+    color: $text-muted;
     padding: 0 1;
 }
 
@@ -2324,7 +2333,7 @@ ModalScreen {
 }
 
 #crc_designer_help {
-    color: #969aad;
+    color: $text-muted;
     margin-bottom: 1;
 }
 
@@ -2354,7 +2363,7 @@ ModalScreen {
     width: 13;
     text-align: right;
     padding-right: 1;
-    color: #969aad;
+    color: $text-muted;
 }
 
 /* R9: compact borderless 1-tall inputs — the focus cue is a background shift,
@@ -2380,7 +2389,7 @@ ModalScreen {
 .crc-field-sublabel {
     width: auto;
     padding-right: 1;
-    color: #969aad;
+    color: $text-muted;
 }
 
 /* Selects keep their overlay chrome (bordered, 3-tall) but stop eating the row. */
@@ -2610,7 +2619,7 @@ ModalScreen {
     height: 1;
     min-width: 14;
     border: none;
-    background: #1a2340;
+    background: $btn-surface;
     color: $accent-calm;
     margin: 0 1;
 }
@@ -2687,8 +2696,8 @@ ModalScreen {
     width: 1fr;
     height: 100%;
     border: round $rule;
-    border-title-color: #969aad;      /* insight_style.DGRAY */
-    border-subtitle-color: #969aad;   /* insight_style.DGRAY */
+    border-title-color: $text-muted;      /* insight_style.DGRAY */
+    border-subtitle-color: $text-muted;   /* insight_style.DGRAY */
 }
 
 #check_left_column:focus-within,
@@ -2702,7 +2711,7 @@ ModalScreen {
     height: 100%;
     padding: 0 1;
     border: round $rule;
-    border-title-color: #969aad;      /* insight_style.DGRAY */
+    border-title-color: $text-muted;      /* insight_style.DGRAY */
 }
 
 #check_editor_panel .ce-row {
@@ -2713,7 +2722,7 @@ ModalScreen {
     width: auto;
     height: 1;
     padding: 0 1 0 0;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #check_param_filter,
@@ -2753,7 +2762,7 @@ ModalScreen {
 #check_param_status {
     height: 1;
     padding: 0 1;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 /* The pagination chip pair's page read-out, one row beside Prev/Next. */
@@ -2762,7 +2771,7 @@ ModalScreen {
     height: 1;
     padding: 0 1;
     margin-right: 1;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #check_param_controls,
@@ -2779,7 +2788,7 @@ ModalScreen {
     width: 1fr;
     height: 1;
     padding: 0 1;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #check_card_switcher {
@@ -2809,7 +2818,7 @@ ModalScreen {
 
 #check_editor_panel .ce-title {
     height: 1;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 /* The memory form (operator decision at the Inc-3 gate, LED-…97.14): one
@@ -2873,23 +2882,23 @@ ModalScreen {
 }
 
 #check_apply_ghost {
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #check_fields_count {
-    color: #54efae;                   /* insight_style.GREEN */
+    color: $ok;                   /* insight_style.GREEN */
 }
 
 #check_apply_hint {
     width: 1fr;
     text-align: right;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #check_legend {
     height: 1;
     padding: 0 1;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 /* One-row chips (LLR-145.4): Button's 3-row bordered shape collapsed to one
@@ -2911,12 +2920,12 @@ ModalScreen {
 }
 
 #check_validate_button {
-    color: #54efae;                   /* insight_style.GREEN */
+    color: $ok;                   /* insight_style.GREEN */
 }
 
 /* The ONE filled element besides the ledger (LLR-145.9): Write. */
 #check_editor_panel Button.fill-accent {
-    background: #54efae;              /* insight_style.GREEN */
+    background: $ok;              /* insight_style.GREEN */
     color: $bg-base;
 }
 
@@ -2926,7 +2935,7 @@ ModalScreen {
     margin-right: 0;
     text-style: none;
     background: $bg-panel;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #check_editor_panel .tab-chip.chip-selected {
@@ -2995,7 +3004,7 @@ ModalScreen {
 #patch_editor_panel #patch_paste_heading,
 #patch_editor_panel #patch_checks_help,
 #patch_editor_panel .pe-label {
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 /* batch-103 Inc 8: the STAGING SHEET window takes every row the other
@@ -3006,8 +3015,8 @@ ModalScreen {
     min-height: 12;
     padding: 0;
     border: round $rule;
-    border-title-color: #969aad;      /* insight_style.DGRAY */
-    border-subtitle-color: #969aad;   /* insight_style.DGRAY */
+    border-title-color: $text-muted;      /* insight_style.DGRAY */
+    border-subtitle-color: $text-muted;   /* insight_style.DGRAY */
 }
 
 /* batch-103 Inc 8: the ledger is the Patch script tab, with no border of
@@ -3024,8 +3033,8 @@ ModalScreen {
     height: 9;
     padding: 0 1;
     border: round $rule;
-    border-title-color: #969aad;      /* insight_style.DGRAY */
-    border-subtitle-color: #969aad;   /* insight_style.DGRAY */
+    border-title-color: $text-muted;      /* insight_style.DGRAY */
+    border-subtitle-color: $text-muted;   /* insight_style.DGRAY */
 }
 
 #patch_editor_panel #patch_sheet_win:focus-within,
@@ -3081,7 +3090,7 @@ ModalScreen {
 }
 
 #patch_editor_panel #patch_before_after_card {
-    border-title-color: #969aad;      /* insight_style.DGRAY */
+    border-title-color: $text-muted;      /* insight_style.DGRAY */
 }
 
 /* Three input rows with one spacer row between them (operator, Inc-4 gate
@@ -3160,7 +3169,7 @@ ModalScreen {
     width: auto;
     height: 1;
     padding: 0 1 0 0;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #patch_editor_panel #patch_param_filter {
@@ -3184,7 +3193,7 @@ ModalScreen {
 
 #patch_editor_panel #patch_param_status,
 #patch_editor_panel #patch_param_use_status {
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #patch_editor_panel #patch_param_use_status {
@@ -3204,7 +3213,7 @@ ModalScreen {
     height: 1;
     padding: 0 1;
     margin-right: 1;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #patch_editor_panel #patch_param_controls,
@@ -3226,9 +3235,9 @@ ModalScreen {
     scrollbar-background: $bg-panel;
     scrollbar-background-hover: $bg-panel;
     scrollbar-background-active: $bg-panel;
-    scrollbar-color: #969aad 40%;     /* insight_style.DGRAY */
-    scrollbar-color-hover: #969aad 70%;
-    scrollbar-color-active: #969aad;
+    scrollbar-color: $text-muted 40%;     /* insight_style.DGRAY */
+    scrollbar-color-hover: $text-muted 70%;
+    scrollbar-color-active: $text-muted;
     scrollbar-corner-color: $bg-panel;
 }
 
@@ -3374,7 +3383,7 @@ ModalScreen {
 
 /* The ONE filled element besides the ledger (LLR-144.11): Save. */
 #patch_editor_panel .patch-chip-apply .patch-chip.fill-accent {
-    background: #b565f3;              /* insight_style.PURPLE */
+    background: $purple;              /* insight_style.PURPLE */
     color: $bg-base;
 }
 
@@ -3389,7 +3398,7 @@ ModalScreen {
     margin-right: 0;
     text-style: none;
     background: $bg-panel;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #patch_editor_panel .tab-chip.chip-selected {
@@ -3486,8 +3495,8 @@ ModalScreen {
     height: auto;
     padding: 0 1;
     border: round $rule;
-    border-title-color: #969aad;      /* insight_style.DGRAY */
-    border-subtitle-color: #f6ff8f;   /* insight_style.YELLOW (.sev-warning) */
+    border-title-color: $text-muted;      /* insight_style.DGRAY */
+    border-subtitle-color: $warn;   /* insight_style.YELLOW (.sev-warning) */
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-size-horizontal: 1;
@@ -3540,7 +3549,7 @@ ModalScreen {
     width: auto;
     height: 1;
     padding: 0 1 0 0;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #flow_panel Input {
@@ -3589,7 +3598,7 @@ ModalScreen {
 #flow_panel #flow_clip_status {
     width: 1fr;
     height: 1;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #flow_panel #flow_funnel_list {
@@ -3640,7 +3649,7 @@ ModalScreen {
 #flow_panel .kind-chip {
     text-style: none;
     background: $bg-panel;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #flow_panel .kind-chip.chip-selected {
@@ -3747,7 +3756,7 @@ ModalScreen {
     width: auto;
     height: 1;
     padding: 0 1 0 0;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #fx_panel #fx_set_name {
@@ -3786,7 +3795,7 @@ ModalScreen {
     height: 1fr;
     padding: 0 1;
     border: round $rule;
-    border-title-color: #969aad;      /* insight_style.DGRAY */
+    border-title-color: $text-muted;      /* insight_style.DGRAY */
     overflow-x: auto;
     overflow-y: auto;
     scrollbar-gutter: stable;
@@ -3804,9 +3813,9 @@ ModalScreen {
     scrollbar-background: $bg-panel;
     scrollbar-background-hover: $bg-panel;
     scrollbar-background-active: $bg-panel;
-    scrollbar-color: #969aad 40%;     /* insight_style.DGRAY */
-    scrollbar-color-hover: #969aad 70%;
-    scrollbar-color-active: #969aad;
+    scrollbar-color: $text-muted 40%;     /* insight_style.DGRAY */
+    scrollbar-color-hover: $text-muted 70%;
+    scrollbar-color-active: $text-muted;
     scrollbar-corner-color: $bg-panel;
 }
 
@@ -4090,7 +4099,7 @@ ModalScreen {
 #block_edit_dialog .flow-edit-line .flow-field-label {
     width: 14;
     padding: 0 1 0 0;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #block_edit_dialog .flow-edit-line Input {
@@ -4123,7 +4132,7 @@ ModalScreen {
     height: 2;
     padding: 1 1 0 1;
     text-style: bold;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #file_ref_dialog .file-ref-item {
@@ -4148,7 +4157,7 @@ ModalScreen {
 #file_ref_dialog .file-ref-none {
     height: 1;
     padding: 0 1 0 3;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #file_ref_dialog .file-ref-external {
@@ -4159,7 +4168,7 @@ ModalScreen {
 #file_ref_dialog .file-ref-external .flow-field-label {
     width: 14;
     padding: 0 1 0 0;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 #file_ref_dialog .file-ref-path {
@@ -4680,7 +4689,7 @@ StagingSheet > #v2_right_pane {
 }
 
 StagingSheet .v2-flbl {
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 StagingSheet .v2-flbl.-active {
@@ -4700,7 +4709,7 @@ StagingSheet .v2-inp:focus {
 }
 
 StagingSheet .v2-was {
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
 }
 
 StagingSheet #v2_mem {
@@ -4713,7 +4722,7 @@ StagingSheet .v2-btn {
 }
 
 StagingSheet .v2-btn.-stage {
-    color: #54efae;                   /* insight_style.GREEN */
+    color: $ok;                   /* insight_style.GREEN */
     text-style: bold;
 }
 
@@ -4776,7 +4785,7 @@ StagingSheet #v2_verdict {
 
 #n1_menubar .n1-menu-btn.-open-grp {
     background: $rule;
-    color: #7dd3fc;                   /* insight_style.CYAN */
+    color: $info;                   /* insight_style.CYAN */
     text-style: bold underline;
 }
 
@@ -4984,18 +4993,20 @@ StagingSheet #v2_verdict {
 #n1_dropdown {
     background: $bg-panel;
     border: round $accent-calm;
-    border-title-color: #969aad;      /* insight_style.DGRAY */
-    border-subtitle-color: #969aad;   /* insight_style.DGRAY */
+    border-title-color: $text-muted;      /* insight_style.DGRAY */
+    border-subtitle-color: $text-muted;   /* insight_style.DGRAY */
 }
 
 #n1_dropdown .n1-drop-item {
     background: $bg-panel;
     color: $fg-base;
+    text-align: left;
+    padding: 0;
 }
 
 #n1_dropdown .n1-drop-item.-cur {
     background: $rule;
-    color: #7dd3fc;                   /* insight_style.CYAN */
+    color: $info;                   /* insight_style.CYAN */
     text-style: bold;
 }
 
@@ -5017,8 +5028,8 @@ StagingSheet #v2_verdict {
     max-height: 38;
     background: $bg-panel;
     border: round $accent-calm;
-    border-title-color: #969aad;      /* insight_style.DGRAY */
-    border-subtitle-color: #969aad;   /* insight_style.DGRAY */
+    border-title-color: $text-muted;      /* insight_style.DGRAY */
+    border-subtitle-color: $text-muted;   /* insight_style.DGRAY */
     padding: 0 1;
 }
 
@@ -5040,7 +5051,7 @@ StagingSheet #v2_verdict {
     height: 1;
     border: none;
     background: $odd-row;
-    color: #969aad;                   /* insight_style.DGRAY */
+    color: $text-muted;                   /* insight_style.DGRAY */
     padding: 0 1;
     margin-right: 1;
 }
@@ -5070,8 +5081,8 @@ StagingSheet #v2_verdict {
     width: 55%;
     height: 1fr;
     border: round $rule;
-    border-title-color: #969aad;
-    border-subtitle-color: #969aad;
+    border-title-color: $text-muted;
+    border-subtitle-color: $text-muted;
     padding: 0 1;
     margin-right: 1;
 }
@@ -5125,8 +5136,8 @@ StagingSheet #v2_verdict {
     width: 45%;
     height: 1fr;
     border: round $rule;
-    border-title-color: #969aad;
-    border-subtitle-color: #969aad;
+    border-title-color: $text-muted;
+    border-subtitle-color: $text-muted;
     padding: 0 1;
 }
 
@@ -5168,14 +5179,14 @@ StagingSheet #v2_verdict {
 }
 
 #cdfx_exp_footer Button.cdfx-exp-foot-btn.-primary {
-    background: #54efae;              /* insight_style.GREEN */
+    background: $ok;              /* insight_style.GREEN */
     color: $bg-base;
     text-style: bold;
 }
 
 #cdfx_exp_footer Button.cdfx-exp-foot-btn.-primary:disabled {
     background: $rule;
-    color: #969aad;
+    color: $text-muted;
     text-style: none;
 }
 
@@ -5729,4 +5740,551 @@ BenchPasteModal {
 
 #bench_paste_footer Button {
     margin-left: 1;
+}
+
+/* === Batch 2: Core Inspection Surfaces === */
+
+#workspace_body.width-compact #mac_panes {
+    layout: vertical;
+}
+
+#workspace_body.width-compact #mac_records_pane {
+    width: 100%;
+    height: 1fr;
+    padding: 0 1;
+}
+
+#workspace_body.width-compact #mac_hex_pane {
+    width: 100%;
+    min-width: 0;
+    height: 1fr;
+    padding: 0 1;
+}
+
+/* B2-Inc 2 (R-TB2.5): Keep DataTable fixed columns on dark Calm Dark surface
+   so ERROR/WARNING/NEUTRAL cells clear WCAG AA >= 4.5:1. */
+DataTable > .datatable--fixed {
+    background: $odd-row;
+}
+
+/* B2-Inc 3 (R-TB2.7, R-TB2.9, R-TB2.10): Issues Report filter pills,
+   scrollable 8-byte hex peek, and narrow (< 104 col) stacked layout/cards. */
+#validation_issues_filters Button.issues-filter-active {
+    background: $btn-surface;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+#validation_issues_filters Button.issues-filter-active:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+.issues-empty-reset-btn {
+    margin: 0 1;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+.issues-empty-reset-btn:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#issues_hex_scroll {
+    width: 1fr;
+    height: 100%;
+    border: round $rule;
+    border-title-color: $accent-calm;
+    border-title-background: $bg-panel;
+    overflow-x: auto;
+    overflow-y: auto;
+}
+
+#issues_hex_scroll:focus,
+#issues_hex_scroll:focus-within {
+    border: heavy $accent-calm;
+    border-title-color: $accent-calm;
+}
+
+#issues_hex_scroll > #issues_hex_pane {
+    width: auto;
+    min-width: 100%;
+    height: auto;
+    border: none;
+    padding: 0 1;
+}
+
+#workspace_body.width-compact #issues_columns {
+    layout: vertical;
+}
+
+#workspace_body.width-compact #issues_list_stack {
+    width: 100%;
+    height: 2fr;
+    min-height: 10;
+}
+
+#workspace_body.width-compact #issues_hex_scroll {
+    width: 100%;
+    height: 1fr;
+    min-height: 5;
+}
+
+#workspace_body.width-compact .issue-row {
+    layout: vertical;
+    padding: 0 1;
+}
+
+#workspace_body.width-compact .issue-code-chip {
+    width: 100%;
+    min-width: 0;
+    margin-right: 0;
+}
+
+#workspace_body.width-compact .issue-detail {
+    width: 100%;
+}
+
+#workspace_body.width-compact .issue-related {
+    width: 100%;
+    margin-left: 0;
+}
+
+/* B2-Inc 4 (R-TB2.11, R-TB2.12, R-TB2.14): Compact 1-row hex/MAC toolbars,
+   suppressed inner hex titles, zero-shift #a2l_scroll focus ring, and
+   Upgrade U2 1-row live Byte Decoder & Origin Breadcrumb ribbon. */
+#hex_controls,
+#alt_hex_controls,
+#mac_hex_controls {
+    height: 1;
+    padding-bottom: 0;
+}
+
+#hex_controls Button,
+#alt_hex_controls Button,
+#mac_hex_controls Button {
+    min-width: 0;
+    padding: 0;
+    margin-left: 1;
+}
+
+#hex_controls Input,
+#alt_hex_controls Input,
+#mac_hex_controls Input {
+    min-width: 6;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#hex_controls Input:focus,
+#alt_hex_controls Input:focus,
+#mac_hex_controls Input:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+#mac_page_controls Button {
+    padding: 0;
+    margin-right: 0;
+}
+
+#workspace_body.width-narrow #mac_records_pane {
+    padding: 0;
+}
+
+#workspace_body.width-narrow.width-compact #mac_records_pane {
+    padding: 0 1;
+}
+
+#hex_title,
+#alt_hex_title,
+#mac_hex_title {
+    display: none;
+}
+
+#ws_decoder_bar {
+    layout: horizontal;
+    width: 100%;
+    height: 1;
+    background: $odd-row;
+    padding: 0 1;
+}
+
+#ws_decoder_back_button {
+    min-width: 0;
+    padding: 0 1;
+    margin-right: 1;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+#ws_decoder_back_button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#ws_decoder_text {
+    width: 1fr;
+    height: 1;
+    overflow: hidden;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#a2l_scroll {
+    border-left: thick $rule;
+}
+
+#a2l_scroll:focus {
+    border-left: thick $accent-calm;
+    background: $odd-row;
+}
+
+#workspace_body.width-narrow #ws_right #ws_stats {
+    padding-bottom: 0;
+}
+
+/* B2-Inc 4 (F-11): Isolate #a2l_detail_card drag-selection scope from #a2l_hexbox. */
+.a2l-detail-box {
+    width: 1fr;
+    height: 100%;
+}
+
+#a2l_panes.-wide .a2l-detail-box {
+    width: 100%;
+    height: auto;
+    max-height: 8;
+}
+
+#a2l_panes.-short .a2l-detail-box {
+    width: 100%;
+    height: auto;
+    max-height: 5;
+}
+
+/* --- Batch 2 Inc 5: Memory Map single-border cockpit, proportional ruler & 3-part EmptyState --- */
+#map_content {
+    border: none;
+    padding: 0 1;
+}
+
+#map_header {
+    color: $text-muted;
+}
+
+#memory_map_panel.width-narrow {
+    padding: 0 2;
+}
+
+#memory_map_panel.width-narrow #map_stats {
+    margin-top: 0;
+}
+
+#memory_map_panel.width-narrow .db-pane {
+    padding: 0 1;
+}
+
+#memory_map_panel.width-narrow #map_grid {
+    max-height: 9;
+}
+
+.map-ruler-tick-end {
+    text-align: right;
+}
+
+#map_open_hex_button {
+    margin-top: 0;
+    height: 1;
+    min-width: 0;
+    width: auto;
+    padding: 0 1;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+#map_open_hex_button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#map_open_hex_button.hidden {
+    display: none;
+}
+
+#empty_state_panel {
+    width: 100%;
+    height: auto;
+    border: round $rule;
+    background: $bg-panel;
+    padding: 1 2;
+    margin: 1 2;
+}
+
+#empty_state_panel.hidden {
+    display: none;
+}
+
+#empty_state_panel:focus,
+EmptyStatePanel:focus {
+    border: tall $accent-calm;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+.empty-state-title {
+    color: $accent-calm;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+.empty-state-body {
+    color: $text-muted;
+    margin-bottom: 1;
+}
+
+.empty-state-actions {
+    height: 1;
+    width: 100%;
+    layout: horizontal;
+}
+
+.empty-cta-load,
+.empty-cta-project {
+    height: 1;
+    min-width: 0;
+    padding: 0 1;
+    margin-right: 2;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+.empty-cta-load:focus,
+.empty-cta-project:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+/* --- Batch 2 Inc 6: A2L compact filter bar, LabelListPasteModal & CurveDescriptionScreen --- */
+#a2l_tags_filters Button {
+    padding: 0;
+    margin-right: 0;
+    background: $btn-surface;
+    color: $fg-base;
+}
+
+#a2l_tags_filters Button.-on {
+    background: $rule;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+#a2l_tags_filters Button:focus,
+#a2l_tags_filters Button.-on:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#a2l_tags_filters Input {
+    padding: 0;
+    margin-right: 0;
+}
+
+#a2l_panes.-short #a2l_tags_pane {
+    padding: 0;
+}
+
+.modal-keybar {
+    dock: bottom;
+    height: 1;
+    width: 100%;
+    color: $text-muted;
+    background: $odd-row;
+    padding: 0 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    overflow-x: hidden;
+}
+
+#a2l_list_buttons,
+#a2l_curve_desc_buttons {
+    dock: bottom;
+    height: 1;
+    padding-top: 0;
+    margin-bottom: 1;
+}
+
+#a2l_list_dialog {
+    width: 94%;
+    max-width: 140;
+    height: 92%;
+    max-height: 94%;
+    padding: 0 1;
+}
+
+#a2l_list_dialog .modal-title {
+    margin-bottom: 0;
+}
+
+#a2l_list_dialog .a2l-list-columns {
+    width: 100%;
+    height: 1fr;
+    layout: horizontal;
+}
+
+#a2l_list_dialog .a2l-list-left {
+    width: 2fr;
+    height: 100%;
+    margin-right: 1;
+    overflow-y: auto;
+}
+
+#a2l_list_dialog .a2l-list-right {
+    width: 3fr;
+    height: 100%;
+    overflow-y: auto;
+}
+
+#a2l_list_dialog .a2l-list-add-row {
+    height: 1;
+    width: 100%;
+}
+
+#a2l_list_dialog #a2l_list_add {
+    width: 1fr;
+    height: 1;
+    min-height: 1;
+    border: none;
+    padding: 0 1;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#a2l_list_dialog #a2l_list_add:focus {
+    border: none;
+    background: $rule;
+    color: $fg-base;
+}
+
+#a2l_list_dialog #a2l_list_text,
+#a2l_list_dialog #a2l_list_preview {
+    height: 1fr;
+    min-height: 4;
+}
+
+#a2l_list_dialog #a2l_list_counts,
+#a2l_list_dialog #a2l_list_ribbon,
+#a2l_list_dialog #a2l_list_missing,
+#a2l_list_dialog #a2l_list_note {
+    height: auto;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    overflow-x: hidden;
+}
+
+#a2l_list_dialog #a2l_list_similar {
+    max-height: 4;
+    overflow-y: auto;
+}
+
+#a2l_list_dialog.-stacked {
+    width: 98%;
+    height: 96%;
+    padding: 0 1;
+    overflow-y: auto;
+}
+
+#a2l_list_dialog.-stacked .a2l-list-columns {
+    layout: vertical;
+    height: auto;
+}
+
+#a2l_list_dialog.-stacked .a2l-list-left {
+    width: 100%;
+    height: auto;
+    margin-right: 0;
+}
+
+#a2l_list_dialog.-stacked .a2l-list-right {
+    width: 100%;
+    height: auto;
+    margin-top: 1;
+}
+
+#a2l_list_dialog.-stacked #a2l_list_text {
+    height: 5;
+    min-height: 4;
+}
+
+#a2l_list_dialog.-stacked #a2l_list_preview {
+    height: 6;
+    min-height: 4;
+}
+
+#a2l_list_apply,
+#a2l_list_cancel,
+#a2l_curve_desc_close {
+    height: 1;
+    min-width: 0;
+    padding: 0 1;
+}
+
+#a2l_list_cancel {
+    background: $btn-surface;
+    color: $fg-base;
+}
+
+#a2l_list_cancel:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#a2l_list_apply:focus,
+#a2l_curve_desc_close:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#a2l_curve_desc_dialog {
+    width: 90%;
+    max-width: 112;
+    height: 88%;
+    max-height: 92%;
+    padding: 1 2;
+}
+
+#a2l_curve_desc_dialog .modal-title {
+    width: 100%;
+    margin-bottom: 0;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    overflow-x: hidden;
+}
+
+#a2l_curve_desc_scroll {
+    height: 1fr;
+    width: 100%;
+    overflow-y: auto;
+    border-left: thick $rule;
+    background: $bg-base;
+    padding: 0 1;
+}
+
+#a2l_curve_desc_scroll:focus {
+    border-left: thick $accent-calm;
+    background: $odd-row;
+}
+
+#a2l_curve_desc_body {
+    width: auto;
+    height: auto;
+    color: $fg-base;
 }

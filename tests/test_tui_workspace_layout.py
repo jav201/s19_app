@@ -122,14 +122,18 @@ def test_ws_hex_row_on_one_line_and_scrollable(tmp_path: Path) -> None:
     dims = _ws_hex_dims(tmp_path, (120, 30))
 
     assert dims["narrow"] == 0, "at 120 cols the fixed-width regime must be active"
-    assert dims["hex_view_w"] >= _FULL_ROW_CELLS, (
-        f"the hex view must lay a full {_FULL_ROW_CELLS}-cell row on one line "
+    # B2-Inc 4 (R-TB2.13): at 120x30 (#hex_scroll interior < 82 cols), adaptive
+    # 8-byte stride lays 49-cell rows on one unwrapped line; at wide viewports
+    # (>= 250 cols) full 81-cell 16-byte rows render on one line.
+    expected_w = 49 if dims["hex_viewport_w"] < 84 else _FULL_ROW_CELLS
+    assert dims["hex_view_w"] >= expected_w, (
+        f"the hex view must lay an adaptive {expected_w}-cell row on one line "
         f"(width:auto, no wrap), got hex_view width {dims['hex_view_w']} "
         f"(viewport {dims['hex_viewport_w']})"
     )
-    assert dims["hex_virtual_w"] >= _FULL_ROW_CELLS, (
-        f"#hex_scroll must be horizontally scrollable to a full row "
-        f"(virtual width >= {_FULL_ROW_CELLS}), got {dims['hex_virtual_w']} — a "
+    assert dims["hex_virtual_w"] >= expected_w, (
+        f"#hex_scroll must reach the full adaptive row width "
+        f"(virtual width >= {expected_w}), got {dims['hex_virtual_w']} — a "
         f"wrapped view clamps virtual width to the viewport ({dims['hex_viewport_w']})"
     )
 
@@ -166,7 +170,8 @@ def test_ws_hex_one_line_holds_in_narrow_regime(tmp_path: Path) -> None:
 
     assert dims["narrow"] == 1, "at 80 cols the width-narrow regime must be active"
     assert dims["center_w"] > 0, "the center pane must keep a positive width"
-    assert dims["hex_view_w"] >= _FULL_ROW_CELLS, (
-        f"the hex row must stay on one line in the narrow regime too, got "
+    expected_w = 49 if dims["hex_viewport_w"] < 84 else _FULL_ROW_CELLS
+    assert dims["hex_view_w"] >= expected_w, (
+        f"the hex row must stay on one line in the narrow regime too (adaptive {expected_w} cols), got "
         f"hex_view width {dims['hex_view_w']}"
     )

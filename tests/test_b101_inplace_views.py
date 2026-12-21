@@ -456,15 +456,28 @@ async def goto(pilot, app, log, view, text: str, address: int) -> None:
         await settle(pilot, 2)
 
 
+def _want_960_window(app, view) -> list[int]:
+    """Expected prefix rows around 0x960 (8-byte stride on narrow hex panes, R-TB2.4/R-TB2.13)."""
+    _key, _screen, _hex_id, scroll_id, _goto = view
+    if view == MAC:
+        stride = getattr(app, "_mac_hex_target_stride", lambda: 16)()
+    else:
+        stride = getattr(app, "_hex_target_stride", lambda _s: 16)(scroll_id)
+    if stride == 8:
+        return [0x950, 0x958, 0x960]
+    return [0x950, 0x960]
+
+
 async def goto_960(pilot, app, log, view) -> None:
     """Show ``view`` and go to 0x00000960; wait for the window at 0x950."""
     _key, _screen, hex_id, _scroll, _goto = view
     await show_view(pilot, app, view)
     await goto(pilot, app, log, view, "0x00000960", 0x960)
+    want = _want_960_window(app, view)
     await wait_until(
         pilot,
-        lambda: addrs(app, hex_id, 2) == [0x950, 0x960],
-        lambda: f"{hex_id}: first rows {fmt(addrs(app, hex_id, 2))}, expected [0x950, 0x960]",
+        lambda: addrs(app, hex_id, len(want)) == want,
+        lambda: f"{hex_id}: first rows {fmt(addrs(app, hex_id, len(want)))}, expected {fmt(want)}",
         timeout=FIX_WAIT,
     )
 
@@ -1266,8 +1279,10 @@ def test_r_tui_004_8_shown_window_is_kept(tmp_path: Path, case08: Path, view_nam
     async def scenario(app, pilot, log):
         await load_case(pilot, app, case08, **loads_for(view_name))
         await goto_960(pilot, app, log, view)
-        scroll = await scroll_away(pilot, app, scroll_id, need_x=(view_name == "main"))
-        assert scroll == ((10, 40) if view_name == "main" else (0, 40)), (
+        sc_box = app.query_one(scroll_id, ScrollableContainer)
+        want_x = view_name == "main" and sc_box.max_scroll_x > 0
+        scroll = await scroll_away(pilot, app, scroll_id, need_x=want_x)
+        assert scroll == ((10, 40) if want_x else (0, 40)), (
             f"{scroll_id} reached {scroll} before the write"
         )
         old_row = row_bytes(app, hex_id, 0x960)
@@ -1275,11 +1290,12 @@ def test_r_tui_004_8_shown_window_is_kept(tmp_path: Path, case08: Path, view_nam
         old = mem_at(app, 0x965)
         assert old_row.split()[5] == f"{old:02X}", (old_row, old)
         new = old ^ 0xFF
+        want_win = _want_960_window(app, view)
         # control: a round trip through the Patch Editor with no write keeps the window
         await open_patch(pilot, app)
         await show_view(pilot, app, view)
-        assert addrs(app, hex_id, 2) == [0x950, 0x960] and scroll_of(app, scroll_id) == scroll, (
-            f"the round trip alone changed the window: {fmt(addrs(app, hex_id, 2))}, "
+        assert addrs(app, hex_id, len(want_win)) == want_win and scroll_of(app, scroll_id) == scroll, (
+            f"the round trip alone changed the window: {fmt(addrs(app, hex_id, len(want_win)))}, "
             f"{scroll_of(app, scroll_id)} (was {scroll})"
         )
         await patch_apply(pilot, app, log, tmp_path / "docs", "d.json", [(0x965, bytes([new]))])
@@ -1291,13 +1307,13 @@ def test_r_tui_004_8_shown_window_is_kept(tmp_path: Path, case08: Path, view_nam
         await wait_until(
             pilot,
             lambda: row_bytes(app, hex_id, 0x960) == expected
-            or addrs(app, hex_id, 2) != [0x950, 0x960],
+            or addrs(app, hex_id, len(want_win)) != want_win,
             lambda: f"{hex_id} row 0x960 paints {row_bytes(app, hex_id, 0x960)!r}, "
             f"expected {expected!r}",
             timeout=FIX_WAIT,
         )
-        assert addrs(app, hex_id, 2) == [0x950, 0x960], (
-            f"the shown window moved: first rows {fmt(addrs(app, hex_id, 2))}"
+        assert addrs(app, hex_id, len(want_win)) == want_win, (
+            f"the shown window moved: first rows {fmt(addrs(app, hex_id, len(want_win)))}"
         )
         assert row_bytes(app, hex_id, 0x960) == expected, (
             f"{hex_id} row 0x960 paints {row_bytes(app, hex_id, 0x960)!r}, expected {expected!r}"
@@ -1325,13 +1341,16 @@ def test_r_tui_004_9_1_markers_survive_a_write(tmp_path: Path, case08: Path) -> 
         await load_case(pilot, app, case08, a2l=True, mac=True)
         for view in (MAIN, ALT, MAC):
             await goto_960(pilot, app, log, view)
-        old_row = row_bytes(app, "#hex_view", 0x960)
         old = mem_at(app, 0x965)
-        assert old_row is not None and old_row.split()[5] == f"{old:02X}"
         new = old ^ 0xFF
-        tokens = old_row.split()
-        tokens[5] = f"{new:02X}"
-        expected = " ".join(tokens)
+        expected_by_view: dict[str, str] = {}
+        for view in (MAIN, ALT, MAC):
+            hex_id = view[2]
+            old_row = row_bytes(app, hex_id, 0x960)
+            assert old_row is not None and old_row.split()[5] == f"{old:02X}"
+            tokens = old_row.split()
+            tokens[5] = f"{new:02X}"
+            expected_by_view[hex_id] = " ".join(tokens)
 
         def marker_report() -> str:
             return "; ".join(
@@ -1348,6 +1367,7 @@ def test_r_tui_004_9_1_markers_survive_a_write(tmp_path: Path, case08: Path) -> 
         assert mem_at(app, 0x965) == new, "the apply did not write"
         for view in (MAIN, ALT, MAC):
             _k, _s, hex_id, _sc, _g = view
+            expected = expected_by_view[hex_id]
             await show_view(pilot, app, view)
             await wait_until(
                 pilot,

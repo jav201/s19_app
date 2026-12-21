@@ -601,10 +601,16 @@ def test_r_u1_14_deduped_palette_labels_and_compare_hub_entries(
     assert sorted(live_deltas - set(actions)) == [], (
         f"live-only deltas missing from the palette: {sorted(live_deltas - set(actions))}"
     )
+    # B1 Inc 2 (R-TB1.9, E3 F-3): self-referential `focus_palette` is excluded from the
+    # live palette while keeping the frozen 38-row artifact byte-untouched on disk.
+    live_exclusions = {"focus_palette"}
+    assert live_exclusions.issubset(set(expected_frozen)), expected_frozen
+    assert not (live_exclusions & set(actions)), f"excluded self-entry leaked into palette: {actions}"
+    expected_pre = [a for a in expected_frozen if a not in live_exclusions]
     observed_pre = [a for a in actions if a not in live_deltas]
-    assert observed_pre == list(expected_frozen), (
-        f"frozen 38 action IDs drifted: missing={set(expected_frozen)-set(observed_pre)}, "
-        f"extra={set(observed_pre)-set(expected_frozen)}"
+    assert observed_pre == expected_pre, (
+        f"frozen action IDs drifted: missing={set(expected_pre)-set(observed_pre)}, "
+        f"extra={set(observed_pre)-set(expected_pre)}"
     )
 
     async def _drive():
@@ -1002,7 +1008,8 @@ def test_r_u1_17_search_esc_returns_live_focus_and_law_guards(
     }
     assert "on_key" not in core_methods, "Inc 1 temporary S19TuiApp.on_key must be retired from core.py"
 
-    # 4) Zero new self.* attributes in core.py and navigation.py vs Inc 2 base (TC-B100-09)
+    # 4) Zero new self.* attributes in core.py and navigation.py vs Inc 2 base (TC-B100-09;
+    # B1 Inc 1 R-TB1.1 / E3 F-5 admits Textual's active `theme` reactive in core.py).
     for rel in ("s19_app/tui/app/core.py", "s19_app/tui/app/navigation.py"):
         base_src = subprocess.run(
             ["git", "show", f"{_BASE_COMMIT}:{rel}"],
@@ -1012,8 +1019,9 @@ def test_r_u1_17_search_esc_returns_live_focus_and_law_guards(
             check=True,
         ).stdout
         cur_src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        allowed = {"theme"} if rel == "s19_app/tui/app/core.py" else set()
         added = _self_attr_assignments(cur_src) - _self_attr_assignments(base_src)
-        assert added == set(), f"Inc 3 added forbidden self.* attributes in {rel}: {sorted(added)}"
+        assert added <= allowed, f"Inc 3 added forbidden self.* attributes in {rel}: {sorted(added - allowed)}"
 
     # 5) Frozen surfaces preserved
     base_core_src = subprocess.run(

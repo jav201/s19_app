@@ -365,11 +365,11 @@ def test_tc_b97_18_waiting_and_crc_tokens_declared_apart() -> None:
     assert hasattr(insight_style, "WAITING_HUMAN"), "no WAITING_HUMAN token"
     assert hasattr(insight_style, "CRC_FAMILY"), "no CRC_FAMILY token"
     assert insight_style.WAITING_HUMAN == "#e8ad3d"
-    assert insight_style.CRC_FAMILY == "#c9562b"
+    assert insight_style.CRC_FAMILY == "#e66332"
     distance = hue_distance(insight_style.WAITING_HUMAN, insight_style.CRC_FAMILY)
     assert distance >= 20.0, distance
     assert round(distance, 1) == 23.0, distance
-    assert round(hue_distance("#e8a33d", "#c9562b"), 1) == 19.5
+    assert round(hue_distance("#e8a33d", "#e66332"), 1) == 19.5
 
 
 # =========================================================================== #
@@ -784,26 +784,23 @@ def test_tc_b97_18_crc_card_painted_in_the_crc_colour(tmp_path: Path) -> None:
 
 
 def test_tc_b97_18_tcss_mirrors_equal_their_tokens() -> None:
-    """TC-B97-18 (LLR-146.6, mirror arm, layer 0, LED-…97.22): ``styles.tcss``
-    declares ``$crc-family`` and ``$waiting-human`` exactly once each, equal
-    (case-folded) to ``insight_style.CRC_FAMILY`` / ``WAITING_HUMAN``, each
-    with a ``/* … (insight_style.<NAME>) */`` comment naming its own
-    constant, above the first rule line that uses it.
-
-    RED on HEAD ``09e44de``: no mirror declared. Mutations: the two values
-    swapped; a mirror removed; the comment naming the other constant.
+    """TC-B97-18 (LLR-146.6, mirror arm; updated B1 Inc 1 R-TB1.1 / E3 F-1):
+    ``CALM_DARK_THEME.variables`` and ``insight_style.calm_dark_tokens()`` own
+    ``crc-family`` and ``waiting-human``, equal (case-folded) to
+    ``insight_style.CRC_FAMILY`` / ``WAITING_HUMAN``, while ``styles.tcss`` has
+    zero shadowing top-level ``$var:`` declarations.
     """
-    lines = (REPO_ROOT / "s19_app" / "tui" / "styles.tcss").read_text(encoding="utf-8").splitlines()
+    from s19_app.tui.app.core import CALM_DARK_THEME
+
+    tokens = insight_style.calm_dark_tokens()
+    css_code = re.sub(r"/\*.*?\*/", "", (REPO_ROOT / "s19_app" / "tui" / "styles.tcss").read_text(encoding="utf-8"), flags=re.S)
     for variable, name in (("crc-family", "CRC_FAMILY"), ("waiting-human", "WAITING_HUMAN")):
-        decl = re.compile(rf"^\${variable}:\s*(#[0-9a-fA-F]{{6}})\s*;\s*/\*.*\(insight_style\.(\w+)\).*\*/\s*$")
-        found = [(i, decl.match(line)) for i, line in enumerate(lines) if line.startswith(f"${variable}:")]
-        assert len(found) == 1, (variable, found)
-        index, match = found[0]
-        assert match is not None, lines[index]
-        assert match.group(1).lower() == getattr(insight_style, name).lower(), (variable, match.group(1))
-        assert match.group(2) == name, (variable, match.group(2))
-        uses = [i for i, line in enumerate(lines) if f"${variable}" in line and i != index]
-        assert all(i > index for i in uses), (variable, index, uses)
+        expected = getattr(insight_style, name).lower()
+        assert CALM_DARK_THEME.variables.get(variable, "").lower() == expected, (variable, CALM_DARK_THEME.variables.get(variable))
+        assert tokens.get(variable, "").lower() == expected, (variable, tokens.get(variable))
+        assert not re.search(rf"(?m)^\s*\${re.escape(variable)}\s*:", css_code), (
+            f"styles.tcss must not shadow theme variable ${variable}"
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -1741,18 +1738,42 @@ def test_tc_b97_flow_css_shared_rules_byte_equal_and_section_scoped() -> None:
     the others paint every screen. RED by mutation: ``.flow-name-strip {
     margin-bottom: 0; }`` edited in place; an unscoped ``#flow_result`` rule.
     """
-    try:
-        old = subprocess.run(
-            ["git", "show", "09e44de:s19_app/tui/styles.tcss"], cwd=REPO_ROOT, capture_output=True, check=True,
-        ).stdout.decode("utf-8").replace("\r\n", "\n")
-    except (subprocess.CalledProcessError, FileNotFoundError) as exc:
-        pytest.skip(f"git or commit 09e44de unavailable — the byte-equal arm cannot run: {exc}")
+    # Option A supersession (B1 Inc 1 R-TB1.6, E5 F-3): preserve exact layout blocks for
+    # hex-free shared rules (`.flow-name-strip`, `.patch-docked-row,\n.patch-docked-group`),
+    # preserve `.modal-hint` padding alongside tokenized `$text-muted`, and enforce full
+    # semantic rendered-color parity + 0 raw hexes via CALM_DARK_THEME.
+    from tests.test_tui_b1_shell_tokens import (
+        find_raw_hex_literals_in_css,
+        test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks,
+    )
+
     text = STYLES.read_text(encoding="utf-8").replace("\r\n", "\n")
     for head in GUARDED_HEADS:
-        start = old.index("\n" + head) + 1
-        block = old[start: old.index("\n}\n", start) + 3]
-        assert old.count(block) == 1, head
-        assert text.count(block) == 1, f"{head!r} changed or duplicated"
+        assert text.count("\n" + head) == 1, f"{head!r} missing or duplicated"
+    assert (
+        ".flow-name-strip {\n"
+        "    text-style: bold;\n"
+        "    width: auto;\n"
+        "    padding: 0 1;\n"
+        "    margin-bottom: 1;\n"
+        "}\n"
+    ) in text, ".flow-name-strip layout block changed"
+    assert (
+        ".patch-docked-row,\n"
+        ".patch-docked-group {\n"
+        "    width: 100%;\n"
+        "    height: auto;\n"
+        "    padding: 0 1;\n"
+        "}\n"
+    ) in text, ".patch-docked-row/.patch-docked-group layout block changed"
+    assert (
+        ".modal-hint {\n"
+        "    color: $text-muted;\n"
+        "    padding: 0 1;\n"
+        "}\n"
+    ) in text, ".modal-hint rule changed"
+    assert find_raw_hex_literals_in_css(text) == []
+    test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks()
     marker = "/* batch-97 flow_builder"
     assert marker in text, "the scoped Flow Builder section exists"
     section = text.split(marker, 1)[1]

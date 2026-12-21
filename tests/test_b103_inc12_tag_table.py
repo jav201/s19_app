@@ -662,10 +662,11 @@ def test_r_tui_042a_5_1_width_left_on_a_32_bit_page(tmp_path: Path) -> None:
 
     CI-green inc-3: re-measured on the top-menu shell (R-NAV-N1.7.2, the body reclaims the 24-column rail at >= 120 columns and 6 below): *w* was 14/22/25 before.
     """
+    # Batch 2 (R-TB2): reclaimed 2 cols of horizontal padding below 120 -> w grew +2 (19/28/31).
     expected = {
-        80: (17, "✓ SYN_MAP_…LLLL_END"),
-        95: (26, "✓ SYN_MAP_LLLL…LLLLLLLLL_END"),
-        100: (29, "✓ SYN_MAP_LLLLLL…LLLLLLLLLL_END"),
+        80: (19, "✓ SYN_MAP_L…LLLLL_END"),
+        95: (28, "✓ SYN_MAP_LLLLL…LLLLLLLLLL_END"),
+        100: (31, "✓ SYN_MAP_LLLLLLL…LLLLLLLLLLL_END"),
     }
     for width, (w, want) in expected.items():
         async def _check(app, pilot, table, w=w, want=want):
@@ -686,10 +687,10 @@ def test_r_tui_042a_5_2_short_name_cut_too_at_80(tmp_path: Path) -> None:
     """
     async def _check(app, pilot, table):
         geom = _geom(table)
-        assert geom.w == 17, geom.w
+        assert geom.w == 19, geom.w
         cell = table.get_row_at(0)[geom.idx["Tag"]].plain
-        assert cell == "✓ " + _shorten(longname(20), 17), cell
-        assert cell == "✓ SYN_MAP_…LLLL_END", cell
+        assert cell == "✓ " + _shorten(longname(20), 19), cell
+        assert cell == "✓ SYN_MAP_L…LLLLL_END", cell
         _assert_painted_tag_cell(table, geom, 0, cell)
 
     _explore(tmp_path, page_long(20), (80, 54), _check)
@@ -708,11 +709,12 @@ def test_r_tui_042a_5_3_64_bit_page(tmp_path: Path) -> None:
     112×30, the size whose measured *w* is again 31 (the widest under 34 is
     33 at 116, measured; 31 keeps the arm's original *w*).
     """
-    heads = {80: 5, 95: 10, 100: 11, 112: 15}
+    # Batch 2 (R-TB2): reclaimed 2 cols of horizontal padding below 120 -> w = 14/23/26/33.
+    heads = {80: 6, 95: 11, 100: 12, 112: 16}
     for width, head in heads.items():
         async def _check(app, pilot, table, width=width, head=head):
             geom = _geom(table)
-            w = {80: 12, 95: 21, 100: 24, 112: 31}[width]
+            w = {80: 14, 95: 23, 100: 26, 112: 33}[width]
             assert geom.w == w, (geom.w, w)
             for r in range(table.row_count):
                 tag = _tags_of(app, table)[r]
@@ -762,12 +764,12 @@ def test_r_tui_042a_5_5_narrowest_width(tmp_path: Path) -> None:
     """
     async def _check(app, pilot, table):
         geom = _geom(table)
-        assert geom.w == 8, geom.w
+        assert geom.w == 10, geom.w
         for r in range(table.row_count):
             tag = _tags_of(app, table)[r]
             glyph = "✓" if tag.get("in_memory") else "·"
             cell = table.get_row_at(r)[geom.idx["Tag"]].plain
-            assert cell == f"{glyph} " + _shorten(str(tag["name"]), 8), (r, cell)
+            assert cell == f"{glyph} " + _shorten(str(tag["name"]), 10), (r, cell)
             _assert_painted_tag_cell(table, geom, r, cell)
 
     _explore(tmp_path, page64(48, wide16=True), (80, 54), _check)
@@ -800,7 +802,7 @@ def test_r_tui_042a_5_6_resize_resizes_the_tag_cell(tmp_path: Path) -> None:
     """
     async def _check(app, pilot, table):
         wide = "✓ SYN_MAP_LLLLLLLL…LLLLLLLLLLLLL_END"
-        narrow = "✓ SYN_MAP_…LLLL_END"
+        narrow = "✓ SYN_MAP_L…LLLLL_END"
         await wait_until(
             pilot,
             lambda: _all_rows_in_measured_form(app, table) and _painted_tag_equals(table, 0, wide),
@@ -818,7 +820,7 @@ def test_r_tui_042a_5_6_resize_resizes_the_tag_cell(tmp_path: Path) -> None:
             timeout=30,
         )
         geom = _geom(table)
-        assert geom.w == 17, geom.w
+        assert geom.w == 19, geom.w
         _assert_painted_tag_cell(table, geom, 0, narrow)
         await pilot.resize_terminal(220, 60)
         await wait_until(
@@ -965,7 +967,7 @@ def test_r_tui_042a_5_7_save_project_commit_keeps_the_w_form(tmp_path: Path) -> 
         tag_idx = _tag_index(table)
         await wait_until(
             pilot,
-            lambda: table.get_row_at(0)[tag_idx].plain == "✓ SYN_MAP_…LLLL_END",
+            lambda: table.get_row_at(0)[tag_idx].plain == "✓ SYN_MAP_L…LLLLL_END",
             lambda: f"Tag cell {table.get_row_at(0)[tag_idx].plain!r}",
             timeout=15,
         )
@@ -992,26 +994,26 @@ def test_r_tui_042a_5_8_page_build_widens_the_address_column(tmp_path: Path) -> 
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 1 fit", timeout=30)
         geom = _geom(table)
         assert geom.cols[0][1] == 12, geom.cols[0][1]
-        assert geom.w == 15, geom.w
-        _assert_all_rows_form_and_inside(app, table, geom, 15)
+        assert geom.w == 17, geom.w
+        _assert_all_rows_form_and_inside(app, table, geom, 17)
         await pilot.press("plus")
         await wait_until(pilot, lambda: app._a2l_window_start == 200, "page 2")
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 2 fit", timeout=30)
         assert table.row_count == 31, table.row_count
         geom = _geom(table)
         assert geom.cols[0][1] == 16, geom.cols[0][1]
-        assert geom.w == 13, geom.w
+        assert geom.w == 15, geom.w
         assert not table.show_vertical_scrollbar, "page 2 (31 rows) shows no vertical scrollbar"
-        _assert_all_rows_form_and_inside(app, table, geom, 13)
+        _assert_all_rows_form_and_inside(app, table, geom, 15)
         await pilot.press("minus")
         await wait_until(pilot, lambda: app._a2l_window_start == 0, "back to page 1")
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 1 fit after", timeout=30)
         assert table.row_count == 200, table.row_count
         geom = _geom(table)
         assert geom.cols[0][1] == 16, "the Address column must stay 16 (E2-4)"
-        assert geom.w == 11, geom.w
+        assert geom.w == 13, geom.w
         assert table.show_vertical_scrollbar, "page 1 (200 rows) shows a vertical scrollbar"
-        _assert_all_rows_form_and_inside(app, table, geom, 11)
+        _assert_all_rows_form_and_inside(app, table, geom, 13)
 
     _explore(tmp_path, page_many(230, 48, wide_at=215), (80, 54), _check)
 
@@ -1026,24 +1028,24 @@ def test_r_tui_042a_5_9_page_build_drops_the_vertical_scrollbar(tmp_path: Path) 
     async def _check(app, pilot, table):
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 1 fit", timeout=30)
         geom = _geom(table)
-        assert geom.w == 15, geom.w
+        assert geom.w == 17, geom.w
         assert table.show_vertical_scrollbar, "page 1 must show a vertical scrollbar"
-        _assert_all_rows_form_and_inside(app, table, geom, 15)
+        _assert_all_rows_form_and_inside(app, table, geom, 17)
         await pilot.press("plus")
         await wait_until(pilot, lambda: app._a2l_window_start == 200, "page 2")
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 2 fit", timeout=30)
         assert table.row_count == 20, table.row_count
         geom = _geom(table)
-        assert geom.w == 17, geom.w
+        assert geom.w == 19, geom.w
         assert not table.show_vertical_scrollbar, "page 2 must drop the vertical scrollbar"
-        _assert_all_rows_form_and_inside(app, table, geom, 17)
+        _assert_all_rows_form_and_inside(app, table, geom, 19)
         await pilot.press("minus")
         await wait_until(pilot, lambda: app._a2l_window_start == 0, "back to page 1")
         await wait_until(pilot, lambda: _all_rows_in_measured_form(app, table), "page 1 fit after", timeout=30)
         assert table.row_count == 200, table.row_count
         geom = _geom(table)
-        assert geom.w == 15, geom.w
-        _assert_all_rows_form_and_inside(app, table, geom, 15)
+        assert geom.w == 17, geom.w
+        _assert_all_rows_form_and_inside(app, table, geom, 17)
 
     _explore(tmp_path, page_many(219, 48), (80, 54), _check)
 
