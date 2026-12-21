@@ -27,6 +27,8 @@ from ..segment_split_view import SplitJoinWindow
 from . import deps
 from .shared import (_CopyRowTable, A2LTagTable, A2LDetailCard)
 from .a2l_view import ListAwareDetailCard
+from .hex_view import _AdaptiveHexScroll
+from .workspace_view import AddressDecoderBar
 
 
 class ComposeScreensMixin:
@@ -79,7 +81,7 @@ class ComposeScreensMixin:
                 - ``compose``
         """
         _left_pane = Container(
-            Button("Load project (p)", id="ws_load_project_button"),
+            Button("Load project (p)", id="ws_load_project_button", compact=True),
             deps.Label("Workarea Files", id="files_title"),
             ListView(id="files_list"),
             deps.Label("Data Sections", id="sections_title"),
@@ -90,12 +92,13 @@ class ComposeScreensMixin:
         _center_pane = Container(
             deps.Label("Hex View", id="hex_title"),
             Container(
-                OsClipboardInput(placeholder="Search ASCII text", id="search_input"),
-                Button("Find Next", id="search_button"),
-                OsClipboardInput(placeholder="Goto 0xADDR", id="goto_input"),
-                Button("Goto", id="goto_button"),
+                OsClipboardInput(placeholder="Search ASCII text", id="search_input", compact=True),
+                Button("Find Next", id="search_button", compact=True),
+                OsClipboardInput(placeholder="Goto 0xADDR", id="goto_input", compact=True),
+                Button("Goto", id="goto_button", compact=True),
                 id="hex_controls",
             ),
+            AddressDecoderBar(id="ws_decoder_bar"),
             ScrollableContainer(
                 Static("", id="hex_view", markup=False),
                 id="hex_scroll",
@@ -194,9 +197,14 @@ class ComposeScreensMixin:
         _issues_list_stack.border_subtitle = "grouped"
         _issues_hex_pane = Static("", id="issues_hex_pane", markup=False)
         _issues_hex_pane.border_title = "Hex Peek"
+        _issues_hex_scroll = ScrollableContainer(
+            _issues_hex_pane,
+            id="issues_hex_scroll",
+        )
+        _issues_hex_scroll.border_title = "Hex Peek"
         _issues_content = Container(
             Container(
-                Button("Issues: All", id="issues_filter_all"),
+                Button("All", id="issues_filter_all"),
                 Button("Errors", id="issues_filter_error"),
                 Button("Warnings", id="issues_filter_warning"),
                 Button("Legend", id="issues_legend_button"),
@@ -205,7 +213,7 @@ class ComposeScreensMixin:
             Static("", id="issues_severity_strip", markup=False),
             Container(
                 _issues_list_stack,
-                _issues_hex_pane,
+                _issues_hex_scroll,
                 id="issues_columns",
             ),
             deps.Label("", id="validation_issues_summary"),
@@ -758,25 +766,28 @@ class ComposeScreensMixin:
     def _compose_a2l_hex_pane(self) -> Container:
         """Build the A2L Explorer hex pane (``#a2l_hex_pane``)."""
         return Container(
-            ListAwareDetailCard(
-                id="a2l_detail_card",
-                markup=False,
-                wrap=True,
-                min_width=1,
-                auto_scroll=False,
+            Container(
+                ListAwareDetailCard(
+                    id="a2l_detail_card",
+                    markup=False,
+                    wrap=True,
+                    min_width=1,
+                    auto_scroll=False,
+                ),
+                classes="a2l-detail-box",
             ),
             Container(
                 deps.Label("Hex Viewer", id="alt_hex_title"),
                 Container(
                     OsClipboardInput(
-                        placeholder="Search ASCII text", id="alt_search_input"
+                        placeholder="Search ASCII text", id="alt_search_input", compact=True
                     ),
-                    Button("Find Next", id="alt_search_button"),
-                    OsClipboardInput(placeholder="Goto 0xADDR", id="alt_goto_input"),
-                    Button("Goto", id="alt_goto_button"),
+                    Button("Find Next", id="alt_search_button", compact=True),
+                    OsClipboardInput(placeholder="Goto 0xADDR", id="alt_goto_input", compact=True),
+                    Button("Goto", id="alt_goto_button", compact=True),
                     id="alt_hex_controls",
                 ),
-                ScrollableContainer(
+                _AdaptiveHexScroll(
                     Static("", id="alt_hex_view", markup=False),
                     id="alt_hex_scroll",
                 ),
@@ -821,9 +832,9 @@ class ComposeScreensMixin:
         _records_pane = Container(
             deps.Label("MAC File Content", id="mac_title"),
             Container(
-                Button("Page Prev", id="mac_page_prev_button"),
-                Button("Page Next", id="mac_page_next_button"),
-                Button("Legend", id="mac_legend_button"),
+                Button("Prev", id="mac_page_prev_button", compact=True),
+                Button("Next", id="mac_page_next_button", compact=True),
+                Button("Legend", id="mac_legend_button", compact=True),
                 id="mac_page_controls",
             ),
             # Always-visible MAC->S19 coverage strip above the records list
@@ -846,11 +857,11 @@ class ComposeScreensMixin:
             deps.Label("Hex Viewer", id="mac_hex_title"),
             Container(
                 OsClipboardInput(
-                    placeholder="Search ASCII text", id="mac_search_input"
+                    placeholder="Search ASCII text", id="mac_search_input", compact=True
                 ),
-                Button("Find Next", id="mac_search_button"),
-                OsClipboardInput(placeholder="Goto 0xADDR", id="mac_goto_input"),
-                Button("Goto", id="mac_goto_button"),
+                Button("Find Next", id="mac_search_button", compact=True),
+                OsClipboardInput(placeholder="Goto 0xADDR", id="mac_goto_input", compact=True),
+                Button("Goto", id="mac_goto_button", compact=True),
                 id="mac_hex_controls",
             ),
             ScrollableContainer(

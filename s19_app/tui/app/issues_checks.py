@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import time
 from typing import Any, Optional
-from textual.widgets import Static
+from textual.containers import ScrollableContainer
+from textual.widgets import Button, Static
 from rich.text import Text
+from ...utils import safe_text
 from ..insight_style import CYAN, RED, YELLOW
 from ..issues_view import (
     _GROUP_DISPLAY_MAX,
     GroupedIssuesPanel,
+    IssueRow,
     SEVERITY_ORDER,
     build_issues_severity_strip,
 )
@@ -101,16 +104,32 @@ class IssuesChecksMixin:
         if not matches:
             return
         pane = matches.first(Static)
+        scroll_matches = self.query("#issues_hex_scroll")
+        scroll_box = scroll_matches.first(ScrollableContainer) if scroll_matches else None
         if not isinstance(address, int) or not self.current_file:
             pane.update("(issue has no address — nothing to show)")
+            if scroll_box is not None:
+                scroll_box.scroll_to(x=0, y=0, animate=False)
             return
         base = address - (address % 16)
         context_rows = 6
         low = max(0, base - 16 * context_rows)
         row_bases = list(range(low, base + 16 * (context_rows + 1), 16))
-        pane.update(
-            deps.render_hex_view_text(self.current_file.mem_map, address, row_bases, None)
+        rendered = deps.render_hex_view_text(
+            self.current_file.mem_map,
+            address,
+            row_bases,
+            None,
+            focus_row_marker_address=address,
+            bytes_per_row=8,
         )
+        pane.update(rendered)
+        if scroll_box is not None:
+            target_line = next(
+                (idx for idx, line in enumerate(rendered.plain.splitlines()) if line.startswith("> ")),
+                0,
+            )
+            scroll_box.scroll_to(x=0, y=max(0, target_line - 1), animate=False)
 
     def _deduplicate_issues(self, issues: list[ValidationIssue]) -> list[ValidationIssue]:
         """Drop duplicate issues by stable identity tuple while preserving order."""
@@ -250,6 +269,41 @@ class IssuesChecksMixin:
             return
         strip.update(build_checks_aggregate_strip(aggregates))
 
+    def _update_issues_filter_buttons(
+        self, total: int, errors: int, warnings: int
+    ) -> None:
+        """Update live count labels and active-pill styling on the Issues filter bar."""
+        active_mode = self.validation_issue_filter_mode
+        specs = (
+            ("#issues_filter_all", f"All ({total})", active_mode not in ("error", "warning")),
+            ("#issues_filter_error", f"Errors ({errors})", active_mode == "error"),
+            ("#issues_filter_warning", f"Warnings ({warnings})", active_mode == "warning"),
+        )
+        for selector, label_text, is_active in specs:
+            try:
+                btn = self.query_one(selector, Button)
+            except Exception:
+                continue
+            if btn is None:
+                continue
+            btn.label = label_text
+            btn.refresh(layout=True)
+            btn.set_class(is_active, "issues-filter-active")
+
+    def on_grouped_issues_panel_reset_filter_requested(
+        self, _event: GroupedIssuesPanel.ResetFilterRequested
+    ) -> None:
+        """Restore unfiltered Issues view when the filtered-empty Show All CTA activates."""
+        self.validation_issue_filter_mode = "all"
+        self._validation_issues_window_start = 0
+        self.update_validation_issues_view()
+        try:
+            rows = list(self.query(IssueRow))
+        except Exception:
+            rows = []
+        if rows:
+            rows[0].focus()
+
     def update_validation_issues_view(self) -> None:
         """
         Summary:
@@ -309,8 +363,19 @@ class IssuesChecksMixin:
         warning_count = severity_counts[ValidationSeverity.WARNING]
         info_count = severity_counts[ValidationSeverity.INFO]
         self._update_issues_severity_strip(error_count, warning_count, info_count)
+        self._update_issues_filter_buttons(
+            len(self._validation_issues), error_count, warning_count
+        )
         if not filtered:
-            summary_label.update("No validation issues.")
+            if self._validation_issues:
+                summary_label.update(
+                    safe_text(
+                        f"No issue matches filter '{self.validation_issue_filter_mode}' "
+                        f"({len(self._validation_issues)} total)."
+                    )
+                )
+            else:
+                summary_label.update("No validation issues.")
             self._render_validation_issues_groups()
             self.logger.info(
                 "Load phase boundary: populate_issues_table_done rows=0 elapsed=%.3f",
@@ -393,7 +458,13 @@ class IssuesChecksMixin:
         panel = panels.first(GroupedIssuesPanel)
         filtered = self._filtered_validation_issues()
         if not filtered:
-            panel.render_groups([], {}, truncated=False)
+            panel.render_groups(
+                [],
+                {},
+                truncated=False,
+                active_filter=self.validation_issue_filter_mode,
+                hidden_total=len(self._validation_issues),
+            )
             return
         total = len(filtered)
         page_size = self._issues_page_size()

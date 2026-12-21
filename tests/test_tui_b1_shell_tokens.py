@@ -228,10 +228,13 @@ def _apply_approved_aa_lifts(val: object) -> object:
     return val
 
 
-def _extract_color_table(sheet: Stylesheet, *, apply_lifts: bool = False) -> list[list[object]]:
-    """Build deterministic table of every explicit color declaration across all rules."""
+def _extract_color_table(
+    sheet: Stylesheet, *, apply_lifts: bool = False, max_rules: int | None = None
+) -> list[list[object]]:
+    """Build deterministic table of every explicit color declaration across baseline rules."""
     rows: list[list[object]] = []
-    for idx, rule in enumerate(sheet.rules):
+    rules = sheet.rules[:max_rules] if max_rules is not None else sheet.rules
+    for idx, rule in enumerate(rules):
         sel = rule.selectors.strip()
         for attr in COLOR_STYLE_ATTRS:
             if rule.styles.has_rule(attr):
@@ -577,13 +580,17 @@ def test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks() -> None:
         actual_val = _resolved_prop(sel_key, prop)
         assert actual_val == expected_val, f"{sel_key} {prop}: got {actual_val!r}, expected {expected_val!r}"
 
-    # 1b) Full 794-rule / 935-declaration canonical digest (runs unconditionally, even without .git).
-    cur_table = _extract_color_table(cur_sheet, apply_lifts=False)
+    # 1b) Full 794-rule / 935-declaration canonical baseline digest (runs unconditionally, even without .git).
+    baseline_rule_count = 794
+    assert len(cur_sheet.rules) >= baseline_rule_count, (
+        f"Baseline styles.tcss rules shrank: {len(cur_sheet.rules)} < {baseline_rule_count}"
+    )
+    cur_table = _extract_color_table(cur_sheet, apply_lifts=False, max_rules=baseline_rule_count)
     cur_digest = hashlib.sha256(
         json.dumps(cur_table, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
     assert cur_digest == CANONICAL_COLOR_TABLE_SHA256, (
-        f"Full styles.tcss color table drifted ({len(cur_table)} decls across {len(cur_sheet.rules)} rules): "
+        f"Baseline styles.tcss color table drifted ({len(cur_table)} decls across {baseline_rule_count} rules): "
         f"got {cur_digest}, expected {CANONICAL_COLOR_TABLE_SHA256}"
     )
 
@@ -600,12 +607,12 @@ def test_r_tb1_6_semantic_baseline_color_parity_without_byte_locks() -> None:
         base_sheet.add_source(proc.stdout)
         base_sheet.parse()
 
-        assert len(cur_sheet.rules) == len(base_sheet.rules), (
-            f"Rule count changed in Inc 1: {len(cur_sheet.rules)} vs baseline {len(base_sheet.rules)}"
+        assert len(cur_sheet.rules) >= len(base_sheet.rules), (
+            f"Rule count shrank below baseline: {len(cur_sheet.rules)} vs baseline {len(base_sheet.rules)}"
         )
         mismatches: list[str] = []
         lifted_muted = 0
-        for idx, (base_rule, cur_rule) in enumerate(zip(base_sheet.rules, cur_sheet.rules)):
+        for idx, (base_rule, cur_rule) in enumerate(zip(base_sheet.rules, cur_sheet.rules[: len(base_sheet.rules)])):
             assert base_rule.selectors.strip() == cur_rule.selectors.strip(), (
                 f"Rule #{idx} selector mismatch: {cur_rule.selectors!r} vs {base_rule.selectors!r}"
             )

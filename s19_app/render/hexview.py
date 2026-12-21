@@ -18,9 +18,18 @@ from .format import CYAN, DGRAY, VALUE, FOCUS_HIGHLIGHT_STYLE, MAC_ADDRESS_OVERL
 
 MAX_HEX_BYTES = 65536
 HEX_WIDTH = 16
+HEX_WIDTH_COMPACT = 8
+HEX_16_MIN_INTERIOR_COLS = 82
 FOCUS_CONTEXT_ROWS = 64
 MAX_HEX_ROWS = 512
 SEARCH_ENCODING = "ascii"
+
+
+def adaptive_hex_bytes_per_row(interior_width: int) -> int:
+    """Select wrap-free hex row stride (`8` below 82 interior cols, `16` at >= 82 or <= 0)."""
+    if interior_width <= 0 or interior_width >= HEX_16_MIN_INTERIOR_COLS:
+        return HEX_WIDTH
+    return HEX_WIDTH_COMPACT
 
 
 def _hex_byte_style(value: int) -> str:
@@ -502,6 +511,7 @@ def render_hex_view_text(
     row_bases_set: Optional[set[int]] = None,
     *,
     focus_row_marker_address: Optional[int] = None,
+    bytes_per_row: int = HEX_WIDTH,
 ) -> Text:
     """
     Summary:
@@ -520,11 +530,13 @@ def render_hex_view_text(
         max_rows (Optional[int]): Upper bound on rendered rows.
         start_row_index (Optional[int]): Explicit start index into the resolved bases list.
         row_bases_set (Optional[set[int]]): Precomputed ``set(row_bases)`` membership set.
-        focus_row_marker_address (Optional[int]): When set, the row whose half-open
-            ``[row_addr, row_addr + HEX_WIDTH)`` window contains this address is prefixed
-            with ``"> "``; every other row is prefixed with ``"  "`` (two spaces) so the
-            address column stays aligned. ``None`` (the default) prepends ``"  "`` to every
-            row, preserving the pre-marker layout for all existing callers.
+        focus_row_marker_address (Optional[int]): When set, the rendered row whose
+            half-open ``[half_addr, half_addr + row_span)`` window contains this address
+            is prefixed with ``"> "``; every other row is prefixed with ``"  "`` so the
+            address column stays aligned. ``None`` prepends ``"  "`` to every row.
+        bytes_per_row (int): Row stride in bytes (``HEX_WIDTH`` = 16 by default, or
+            ``HEX_WIDTH_COMPACT`` = 8 for 49-cell compact rows without rebuilding
+            ``row_bases``).
 
     Returns:
         Text: Rich ``Text`` with header lines plus one line per rendered hex row.
@@ -573,39 +585,60 @@ def render_hex_view_text(
     mac_highlight_style = MAC_ADDRESS_OVERLAY_STYLE
     mac_addresses = mac_highlight_addresses or set()
 
+    compact_split = bytes_per_row == HEX_WIDTH_COMPACT
     for row_addr, row_bytes in rows:
-        if (
-            focus_row_marker_address is not None
-            and row_addr <= focus_row_marker_address < row_addr + HEX_WIDTH
-        ):
-            text.append("> ")
+        if compact_split and len(row_bytes) > HEX_WIDTH_COMPACT:
+            halves: List[Tuple[int, List[Optional[int]]]] = []
+            for half_off in range(0, len(row_bytes), HEX_WIDTH_COMPACT):
+                half_addr = row_addr + half_off
+                half_slice = row_bytes[half_off : half_off + HEX_WIDTH_COMPACT]
+                has_data = any(b is not None for b in half_slice)
+                has_marker = (
+                    focus_row_marker_address is not None
+                    and half_addr <= focus_row_marker_address < half_addr + len(half_slice)
+                )
+                has_mac = any((half_addr + i) in mac_addresses for i in range(len(half_slice)))
+                if has_data or has_marker or has_mac:
+                    halves.append((half_addr, half_slice))
+            if not halves:
+                halves.append((row_addr, row_bytes[:HEX_WIDTH_COMPACT]))
         else:
-            text.append("  ")
-        text.append(f"0x{row_addr:08X}  ")
-        for offset, value in enumerate(row_bytes):
-            addr = row_addr + offset
-            style = (
-                highlight_style
-                if highlight_start is not None and highlight_start <= addr < highlight_end
-                else mac_highlight_style if addr in mac_addresses else None
-            )
-            if value is None:
-                text.append("   ")
+            halves = [(row_addr, row_bytes)]
+
+        for half_addr, half_bytes in halves:
+            row_span = len(half_bytes)
+            if (
+                focus_row_marker_address is not None
+                and half_addr <= focus_row_marker_address < half_addr + row_span
+            ):
+                text.append("> ")
             else:
-                byte_style = style if style is not None else _hex_byte_style(value)
-                text.append(f"{value:02X} ", style=byte_style)
-        text.append(" |")
-        for offset, value in enumerate(row_bytes):
-            addr = row_addr + offset
-            style = (
-                highlight_style
-                if highlight_start is not None and highlight_start <= addr < highlight_end
-                else mac_highlight_style if addr in mac_addresses else None
-            )
-            if value is None:
-                text.append(" ")
-            else:
-                char = chr(value) if 32 <= value <= 126 else "."
-                text.append(char, style=style)
-        text.append("|\n")
+                text.append("  ")
+            text.append(f"0x{half_addr:08X}  ")
+            for offset, value in enumerate(half_bytes):
+                addr = half_addr + offset
+                style = (
+                    highlight_style
+                    if highlight_start is not None and highlight_start <= addr < highlight_end
+                    else mac_highlight_style if addr in mac_addresses else None
+                )
+                if value is None:
+                    text.append("   ")
+                else:
+                    byte_style = style if style is not None else _hex_byte_style(value)
+                    text.append(f"{value:02X} ", style=byte_style)
+            text.append(" |")
+            for offset, value in enumerate(half_bytes):
+                addr = half_addr + offset
+                style = (
+                    highlight_style
+                    if highlight_start is not None and highlight_start <= addr < highlight_end
+                    else mac_highlight_style if addr in mac_addresses else None
+                )
+                if value is None:
+                    text.append(" ")
+                else:
+                    char = chr(value) if 32 <= value <= 126 else "."
+                    text.append(char, style=style)
+            text.append("|\n")
     return text

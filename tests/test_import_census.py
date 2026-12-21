@@ -75,6 +75,7 @@ MEASURED_SAFE_TEXT_CONSUMERS = {
     "s19_app.tui.app.a2l_view",
     "s19_app.tui.app.file_load",
     "s19_app.tui.app.flow",
+    "s19_app.tui.app.issues_checks",
     "s19_app.tui.app.project_load",
     "s19_app.tui.app.projects",
     "s19_app.tui.app.save_commit",

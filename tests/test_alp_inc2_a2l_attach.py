@@ -1685,6 +1685,10 @@ def test_r033_key_pair_moves_the_focus_and_a_one_widget_chain_fails_at_once(tmp_
     seen: dict = {}
 
     async def base_pair(app, pilot):
+        # Batch 2 added quick-action buttons to EmptyStatePanel; disable their focus
+        # to construct the 1-widget focus chain this instrument control exercises.
+        for btn in app.query("#empty_state_panel Button"):
+            btn.can_focus = False
         app.set_focus(app.query_one("#files_list"))
         await pilot.pause()
         t0 = time.monotonic()

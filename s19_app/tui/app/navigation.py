@@ -1,6 +1,7 @@
 """s19_app.tui.app.navigation — S19TuiApp mixin: navigation (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
+from bisect import bisect_left
 from typing import Optional
 from textual import events
 from textual.binding import Binding
@@ -790,6 +791,9 @@ class NavigationMixin:
             # batch-94 Inc-003 (LLR-021.2): the set picker repopulates on
             # entry, the ``_prefill_check_editor`` idiom.
             self._prefill_flow_execution_sets()
+        elif screen_key == "mac":
+            if self.current_file is not None:
+                self.call_after_refresh(self._refresh_mac_hex_for_viewport)
         # E3 A10-01 / D-8 (1): a focused widget sitting in a window the
         # swap just hid is cleared at once (a class test, valid before any
         # layout), so single keys reach the app bindings until the landing.
@@ -2092,14 +2096,58 @@ class NavigationMixin:
                 - ``on_resize``, which calls this on each resize
         """
         narrow = width < 120
+        compact = width < 104
         shell = self.query_one("#workspace_shell")
+        body = self.query_one("#workspace_body")
         changed = False
-        for widget in (shell, self.query_one("#workspace_body")):
+        for widget in (shell, body):
             if widget.has_class("width-narrow") != narrow:
                 widget.set_class(narrow, "width-narrow", update=False)
                 changed = True
+        if body.has_class("width-compact") != compact:
+            body.set_class(compact, "width-compact", update=False)
+            changed = True
         if changed:
             self.update_styles(shell)
+
+    def _refresh_mac_hex_for_viewport(self, _retries: int = 5) -> None:
+        """Re-render MAC hex view in place when viewport stride changes (R-TB2.4)."""
+        if self._load_tree_gone():
+            return
+        if self.current_file is None or getattr(self, "_active_screen_key", None) != "mac":
+            return
+        try:
+            scr_w = int(self.screen.region.width)
+            app_w = int(self.size.width)
+        except Exception:
+            scr_w = app_w = 0
+        if app_w > 0 and scr_w != app_w and _retries > 0:
+            self.set_timer(
+                0.02,
+                lambda: self.call_after_refresh(self._refresh_mac_hex_for_viewport, _retries - 1),
+            )
+            return
+        target_stride = self._mac_hex_target_stride()
+        try:
+            view = self.query_one("#mac_hex_view")
+            content = str(view.content)
+        except Exception:
+            return
+        for ln in content.splitlines():
+            stripped = ln.lstrip("> ")
+            if stripped.startswith("0x") and "|" in ln:
+                current_stride = 8 if len(ln) <= 52 else 16
+                if current_stride == target_stride:
+                    return
+                break
+        first_addr = getattr(self, "_mac_first_visible_address", None)
+        if isinstance(first_addr, int):
+            rows = self._hex_view_rows()
+            if rows:
+                start = min(bisect_left(rows, first_addr), len(rows) - 1)
+                self.update_mac_hex_view(start_row=start)
+                return
+        self.update_mac_hex_view()
 
     def on_resize(self, event: events.Resize) -> None:
         """Update the width/diff regimes AND recompose the context line.
@@ -2131,6 +2179,8 @@ class NavigationMixin:
         self._apply_width_regime(event.size.width)
         self._apply_diff_regime(event.size.width, event.size.height)
         self.call_after_refresh(self.update_project_labels)
+        if getattr(self, "_active_screen_key", None) == "mac" and self.current_file is not None:
+            self.call_after_refresh(self._refresh_mac_hex_for_viewport)
 
     def action_page_next_context(self) -> None:
         """

@@ -1,0 +1,16 @@
+mutant-run: 5 mutant(s)
+R-TB2.5: KILLED
+    2 failed, 1 passed, 4 deselected in 5.36s
+
+R-TB2.5/2: KILLED
+    1 failed, 2 passed, 4 deselected in 5.29s
+
+R-TB2.5/3: KILLED
+    1 failed, 2 passed, 4 deselected in 5.37s
+
+R-TB2.5/4: KILLED
+    1 failed, 2 passed, 4 deselected in 5.23s
+
+R-TB2.6: KILLED
+    1 failed, 2 passed, 4 deselected in 2.95s
+

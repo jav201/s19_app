@@ -9,7 +9,7 @@ from textual.app import ComposeResult
 from textual.containers import Container, Horizontal, ScrollableContainer, Vertical
 from textual.message import Message
 from textual.widget import Widget
-from textual.widgets import Label, Static
+from textual.widgets import Button, Label, Static
 from ..entropy_style import ENTROPY_BAND_LABELS, band_style
 from ..insight_style import human_bytes, microbar
 from ...range_index import address_in_sorted_ranges, build_sorted_range_index
@@ -234,6 +234,7 @@ class MemoryMapPanel(Container):
         #: ``_build_band_widgets`` (the single build path, render and rebuild
         #: alike); ``None`` before the first populated render.
         self._rows_show_microbar_last: Optional[bool] = None
+        self._detail_cleared: bool = False
 
     def compose(self) -> ComposeResult:
         """Compose the header, the inspector-cockpit body and the stats strip.
@@ -272,6 +273,12 @@ class MemoryMapPanel(Container):
                 # The hint's newline is a line break, not content — ``Text``
                 # joins it directly (``safe_text``'s C0 scrub would eat it).
                 Static(Text(self._DETAIL_HINT), id="map_detail_body"),
+                Button(
+                    "Open in Hex",
+                    id="map_open_hex_button",
+                    compact=True,
+                    classes="hidden",
+                ),
                 id="map_detail",
                 classes="db-pane",
             ),
@@ -379,7 +386,7 @@ class MemoryMapPanel(Container):
         # is an ADDRESS, never an index — a re-merge changes how many runs
         # precede the selected one.
         previous_start = self._selected_cell_start
-        self._reset_detail()
+        self._reset_detail(explicit=False)
 
         span_start, span_end = derive_image_span(ranges)
         span = span_end - span_start
@@ -464,7 +471,10 @@ class MemoryMapPanel(Container):
         )
 
         total_bytes = sum(run_bytes for _band, run_bytes, _start in runs)
-        summary = f"Entropy bands - {len(runs)} region(s), {total_bytes} B mapped"
+        summary = (
+            f"Entropy bands - {len(runs)} region(s), "
+            f"{human_bytes(total_bytes)} mapped"
+        )
         self.rendered_text = summary
         header.update(safe_text(summary))
 
@@ -580,7 +590,11 @@ class MemoryMapPanel(Container):
         self._apply_stack_regime(width)
         self._resize_band_segments()
         self._rebuild_rows_for_width()
-        if self._selected_cell_start is None and self._rows_show_microbar_last is not None:
+        if (
+            self._selected_cell_start is None
+            and not self._detail_cleared
+            and self._rows_show_microbar_last is not None
+        ):
             # Rows are mounted but the deferred auto-selection never landed —
             # its single bounded retry can give up inside a multi-frame
             # relayout (the width re-apportionment transition re-mounts the
@@ -644,10 +658,13 @@ class MemoryMapPanel(Container):
         # ``render_ranges`` re-derives the gate at the CURRENT measured width
         # and records it as the mounted baseline; the fresh render generation
         # supersedes any selection hook still queued from the pre-flip rows.
+        was_cleared = self._detail_cleared
         self.render_ranges(
             ranges, range_validity, issues, a2l_tags, entropy_windows,
             self._mem_map,
         )
+        if was_cleared:
+            self._detail_cleared = True
 
     def _recut_peek_for_height(self) -> None:
         """Re-apply the selection when the peek's height cut changes (LLR-131.2).
@@ -968,7 +985,12 @@ class MemoryMapPanel(Container):
             # ``span_end`` (LLR-112.1). ``runs`` is the same list the bar was
             # apportioned from three statements above, so the two surfaces
             # cannot disagree about which regions exist.
-            MapRuler([start for _band, _run_bytes, start in runs], span_end - 1),
+            MapRuler(
+                [start for _band, _run_bytes, start in runs],
+                span_end - 1,
+                run_bytes=[run_bytes for _band, run_bytes, _start in runs],
+                gap_before=gap_before,
+            ),
             # The glance block's successor: ONE line of per-band chips between
             # the ruler and the list (batch-93, HLR-129 / LLR-129.3).
             self._build_glance_chips(runs),
@@ -1043,23 +1065,25 @@ class MemoryMapPanel(Container):
 
         Summary:
             Build the column-aligned ``{glyph} 0x{addr} {size:>7} {microbar}
-            {sym:>2} {band-short:<9} ↵`` row as a Rich ``Text`` of fixed-width
+            {sym:>2} {band-short:<8} ↵`` row as a Rich ``Text`` of fixed-width
             fields with single-space separators only INSIDE a field, never
             across fields (LLR-127.1): the humanized size is right-aligned in
             its >7-cell field, the ``_REGION_MICROBAR_WIDTH``-cell size
-            micro-bar of ``run_bytes / largest_region`` (LLR-073.1) renders
-            only when ``show_microbar`` admits it (LLR-127.3 — below the
-            threshold it drops WITHOUT disturbing the surviving fields'
-            offsets), the region's ``range_index`` symbol count sits in a
-            >2-cell field, the band renders through the DISPLAY-ONLY
-            ``_BAND_SHORT_LABELS`` mapping (LLR-127.2 — ``constant/padding``
-            and ``high/random`` cannot fit the <=9-cell column raw), and the
-            ``↵`` open-in-hex affordance closes the row (LLR-073.2). Because
-            every field is fixed-width, every field of every row starts at the
-            same column — the variable-width ``256 B`` vs ``2.0 KiB`` shifts
-            the shipped single-space row suffered (P-1) cannot occur. Every
-            field is developer-formatted or a constant band label — NO
-            file-derived text reaches the row (B3).
+            micro-bar of ``run_bytes / largest_region`` (LLR-073.1, floored
+            with ``floor=True`` per R-TB2.15) renders only when ``show_microbar``
+            admits it (LLR-127.3 — below the threshold it drops WITHOUT
+            disturbing the surviving fields' offsets), the region's
+            ``range_index`` symbol count sits in a >2-cell field, the band
+            renders through the DISPLAY-ONLY ``_BAND_SHORT_LABELS`` mapping
+            (LLR-127.2 / R-TB2.15 — ``constant/padding`` -> ``const``,
+            ``high/random`` -> ``high/rnd`` in an 8-cell column plus a
+            structural space before ``↵``), and the ``↵`` open-in-hex affordance
+            closes the row (LLR-073.2). Because every field is fixed-width,
+            every field of every row starts at the same column — the
+            variable-width ``256 B`` vs ``2.0 KiB`` shifts the shipped
+            single-space row suffered (P-1) cannot occur. Every field is
+            developer-formatted or a constant band label — NO file-derived text
+            reaches the row (B3).
 
         Args:
             band (str): The run's band label.
@@ -1094,10 +1118,14 @@ class MemoryMapPanel(Container):
         content.append_text(safe_text(f"0x{start:08X} "))
         content.append_text(safe_text(f"{human_bytes(run_bytes):>7} "))
         if show_microbar:
-            content.append_text(microbar(frac, _REGION_MICROBAR_WIDTH))
+            content.append_text(
+                microbar(frac, _REGION_MICROBAR_WIDTH, floor=True)
+            )
             content.append_text(safe_text(" "))
         content.append_text(safe_text(f"{n_sym:>2} "))
-        content.append_text(safe_text(f"{_BAND_SHORT_LABELS.get(band, band):<9}"))
+        content.append_text(
+            safe_text(f"{_BAND_SHORT_LABELS.get(band, band):<8} ")
+        )
         content.append_text(safe_text(_OPEN_IN_HEX_GLYPH))
         return RegionRow(
             content,
@@ -1323,7 +1351,7 @@ class MemoryMapPanel(Container):
             text.append(f"{stats.total_issues} issues")
         return text
 
-    def _reset_detail(self) -> None:
+    def _reset_detail(self, explicit: bool = True) -> None:
         """Clear the detail pane back to its neutral hint.
 
         Summary:
@@ -1335,6 +1363,7 @@ class MemoryMapPanel(Container):
             Used by:
                 - ``render_ranges``
         """
+        self._detail_cleared = explicit
         try:
             body = self.query_one("#map_detail_body", Static)
         except Exception:
@@ -1344,6 +1373,17 @@ class MemoryMapPanel(Container):
         # C0 scrub would delete it (the hint is a developer constant, never
         # file-derived — the scrub has nothing to do here).
         body.update(Text(self._DETAIL_HINT))
+        try:
+            self.query_one("#map_open_hex_button", Button).add_class("hidden")
+        except Exception:
+            pass
+        if explicit:
+            try:
+                self.query_one("#map_detail").border_title = ""
+            except Exception:
+                pass
+            for row in self._live_region_rows():
+                row.set_class(False, self._SELECTED_ROW_CLASS)
 
     def build_detail_text(
         self,
@@ -1560,13 +1600,26 @@ class MemoryMapPanel(Container):
             Used by:
                 - ``on_region_row_activated`` (click) / ``_apply_auto_selection``
         """
+        self._detail_cleared = False
         self._selected_cell_start = start
         status = cell_status(start, end, self._ordered_ranges)
         body = self.query_one("#map_detail_body", Static)
         body.update(self._build_inspector_text(start, end, status))
         self.query_one("#map_detail").border_title = f"Inspector — 0x{start:08X}"
+        try:
+            self.query_one("#map_open_hex_button", Button).remove_class("hidden")
+        except Exception:
+            pass
         for row in self._live_region_rows():
             row.set_class(row.region_start == start, self._SELECTED_ROW_CLASS)
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        """Open the currently inspected region in Workspace Hex View (R-TB2.17)."""
+        if event.button.id != "map_open_hex_button":
+            return
+        event.stop()
+        if self._selected_cell_start is not None:
+            self.post_message(self.OpenInHexRequested(self._selected_cell_start))
 
     def _build_inspector_text(self, start: int, end: int, status: str) -> Text:
         """Compose the aligned inspector field block + the multi-row peek.
@@ -1696,13 +1749,18 @@ class MemoryMapPanel(Container):
             int: ``>= 1`` peek rows.
         """
         try:
-            height = self.query_one("#map_detail").region.height
+            detail = self.query_one("#map_detail")
+            content_height = detail.content_region.height
+            outer_height = detail.region.height
         except Exception:
-            height = 0
-        if height <= 0:
-            return _PEEK_ROWS_FALLBACK
-        content_height = height - 4  # border (2) + ``.db-pane`` padding (2)
-        return max(1, content_height - _INSPECTOR_FIELD_ROWS - reserved)
+            content_height = 0
+            outer_height = 0
+        if content_height <= 0:
+            if outer_height <= 0:
+                return _PEEK_ROWS_FALLBACK
+            content_height = outer_height - 4  # border (2) + `.db-pane` padding (2)
+        # Reserve 1 row for the compact zero-margin `#map_open_hex_button` CTA.
+        return max(1, content_height - _INSPECTOR_FIELD_ROWS - reserved - 1)
 
     def _region_peek_text(self, start: int, reserved: int = 0) -> Text:
         """Render the non-wrapping 8-byte hex peek at a region (batch-93, HLR-128).
@@ -1829,6 +1887,8 @@ class MemoryMapPanel(Container):
                 - ``render_ranges`` (via ``call_after_refresh``) and itself
                   (one bounded retry)
         """
+        if self._detail_cleared:
+            return
         if generation is not None and generation != self._render_generation:
             # A newer render superseded this hook — the new render's own hook
             # owns the resolution now.

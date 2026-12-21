@@ -19,42 +19,58 @@ from ..services.entropy_service import EntropyWindow
 from ...validation import ValidationSeverity
 
 
-class EmptyStatePanel(Static):
-    """Neutral empty-state panel shown when a rail screen has no file loaded.
+class EmptyStatePanel(Container):
+    """Framed 3-part empty-state card shown when a rail screen has no file loaded.
 
     Summary:
-        Renders the LLR-002.3 no-file-loaded prompt ("no file loaded -
-        Ctrl+L to load") as a single neutral static panel. It is mounted
-        inside the rail screen scaffolds so activating Workspace, A2L
-        Explorer, MAC View or Memory Map with no ``LoadedFile`` shows a
-        prompt instead of a blank pane or an error.
-
-    Args:
-        None
-
-    Returns:
-        None
-
-    Data Flow:
-        - Static text only; reads no engine state and no ``LoadedFile``.
-
-    Dependencies:
-        Used by:
-            - ``ScreenScaffold`` (the rail screen slots)
-
-    Example:
-        >>> panel = EmptyStatePanel()
-        >>> panel.id
-        'empty_state_panel'
+        Renders the LLR-002.3 no-file-loaded prompt as a framed 3-part card
+        (title, guidance prompt, and compact focusable Load Firmware / Open
+        Project action buttons — R-TB2.18). Child widgets use CSS classes
+        rather than static IDs so mounting multiple instances across screens
+        never triggers ``DuplicateIds``. ``can_focus = True`` keeps DFS focus
+        landing on the card itself across empty-screen focus tests while Tab
+        advances into the two action buttons.
     """
 
+    can_focus = True
+    TITLE_TEXT = "No Firmware Image Loaded"
     PROMPT_TEXT = (
         "No file loaded - press Ctrl+L (or 'l') to load a file, "
         "or 'p' to load a saved project."
     )
 
     def __init__(self) -> None:
-        super().__init__(self.PROMPT_TEXT, id="empty_state_panel", markup=False)
+        super().__init__(id="empty_state_panel")
+
+    def compose(self) -> ComposeResult:
+        yield Static(self.TITLE_TEXT, classes="empty-state-title", markup=False)
+        yield Static(self.PROMPT_TEXT, classes="empty-state-body", markup=False)
+        yield Horizontal(
+            Button(
+                "Load Firmware (^L)",
+                compact=True,
+                classes="empty-cta-load",
+            ),
+            Button(
+                "Open Project (p)",
+                compact=True,
+                classes="empty-cta-project",
+            ),
+            classes="empty-state-actions",
+        )
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        """Dispatch empty-state CTA presses without bubbling to app handlers."""
+        if event.button.has_class("empty-cta-load"):
+            event.stop()
+            action = getattr(self.app, "action_load_file", None)
+            if callable(action):
+                action()
+        elif event.button.has_class("empty-cta-project"):
+            event.stop()
+            action = getattr(self.app, "action_load_project", None)
+            if callable(action):
+                action()
 
 
 class ScreenScaffold(Container):

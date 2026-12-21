@@ -85,6 +85,7 @@ def _mac_layout_dims(tmp_path: Path, size: tuple[int, int]) -> dict[str, int]:
                 "body_w": body.region.width,
                 "hex_w": hex_pane.region.width,
                 "hex_h": hex_pane.region.height,
+                "hex_content_h": hex_pane.content_region.height,
                 "scroll_h": scroll.region.height,
                 "title_h": title.region.height,
                 "controls_h": controls.region.height,
@@ -137,10 +138,10 @@ def test_mac_hex_scroll_fills_pane_height(tmp_path: Path) -> None:
         f"the MAC hex scroll must have a non-trivial height, "
         f"got {dims['scroll_h']}"
     )
-    remaining = dims["hex_h"] - (dims["title_h"] + dims["controls_h"])
+    remaining = dims["hex_content_h"] - (dims["title_h"] + dims["controls_h"])
     assert dims["scroll_h"] >= remaining, (
-        f"the MAC hex scroll (h={dims['scroll_h']}) must fill the pane height "
-        f"(h={dims['hex_h']}) left after the title (h={dims['title_h']}) and "
+        f"the MAC hex scroll (h={dims['scroll_h']}) must fill the pane content height "
+        f"(h={dims['hex_content_h']}) left after the title (h={dims['title_h']}) and "
         f"controls (h={dims['controls_h']}) rows, i.e. >= {remaining}"
     )
     assert dims["scroll_h"] > dims["title_h"], (

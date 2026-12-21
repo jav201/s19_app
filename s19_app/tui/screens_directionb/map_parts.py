@@ -11,7 +11,7 @@ from textual.message import Message
 from textual.widgets import Static
 from ..services.entropy_service import EntropyWindow
 from ...utils import safe_text
-from .shared import (_RULER_TICK_PITCH)
+from .shared import (_RULER_LABEL_WIDTH, _RULER_TICK_PITCH)
 
 
 #: Columns an unmapped gap folds to, independent of its byte size and of the
@@ -26,13 +26,14 @@ _BAND_GAP_FOLD = 1
 _REGION_MICROBAR_WIDTH = 4
 
 #: Display-only short forms of the band domain labels that are wider than the
-#: region row's 9-cell band column (batch-93, HLR-127 / LLR-127.2). The domain
-#: strings in ``ENTROPY_BAND_LABELS`` are NEVER touched — only the row's band
-#: column DISPLAY maps them. ``constant/padding`` (16) -> ``const`` (5);
-#: ``high/random`` (11) -> ``high/rand`` (exactly 9 — the column edge).
+#: region row's 8-cell band column (batch-93, HLR-127 / LLR-127.2; R-TB2.15).
+#: The domain strings in ``ENTROPY_BAND_LABELS`` are NEVER touched — only the
+#: row's band column DISPLAY maps them. ``constant/padding`` (16) -> ``const``
+#: (5); ``high/random`` (11) -> ``high/rnd`` (8, leaving a structural space
+#: before ``↵`` inside the 40/35-cell fixed row).
 _BAND_SHORT_LABELS: Dict[str, str] = {
     "constant/padding": "const",
-    "high/random": "high/rand",
+    "high/random": "high/rnd",
 }
 
 #: Width-adaptive stats threshold, in PANEL columns (batch-93, HLR-129 /
@@ -1105,6 +1106,67 @@ class BandBar(Horizontal):
         self.post_message(self.Measured())
 
 
+def _compute_proportional_tick_layout(
+    retained_addrs: Sequence[int],
+    run_starts: Sequence[int],
+    run_bytes: Sequence[int],
+    gap_before: Sequence[bool],
+    ruler_width: int,
+    label_width: int = _RULER_LABEL_WIDTH,
+    pitch: int = _RULER_TICK_PITCH,
+) -> Optional[List[Tuple[int, bool]]]:
+    """Compute per-tick ``(width, right_align)`` columns matching BandBar offsets.
+
+    Returns ``None`` when ``ruler_width`` or run metadata cannot support
+    non-overlapping proportional ticks so callers fall back cleanly to ``1fr``.
+    """
+    n_ticks = len(retained_addrs)
+    if (
+        n_ticks == 0
+        or not run_starts
+        or len(run_starts) != len(run_bytes)
+        or len(gap_before) != len(run_starts)
+        or ruler_width <= 0
+    ):
+        return None
+    if n_ticks == 1:
+        return [(ruler_width, False)] if ruler_width >= label_width else None
+    if ruler_width < (n_ticks - 1) * pitch + label_width:
+        return None
+
+    seg_widths = _allocate_band_widths(
+        run_bytes, sum(1 for gap in gap_before if gap), ruler_width
+    )
+    run_offsets: Dict[int, int] = {}
+    col = 0
+    for idx, start in enumerate(run_starts):
+        if gap_before[idx]:
+            col += _BAND_GAP_FOLD
+        run_offsets[start] = col
+        col += seg_widths[idx]
+
+    positions: List[int] = [0] * n_ticks
+    positions[0] = 0
+    positions[-1] = ruler_width - label_width
+    for i in range(1, n_ticks - 1):
+        offset = run_offsets.get(retained_addrs[i])
+        if offset is None:
+            return None
+        positions[i] = offset
+
+    # Forward clamp then backward clamp so every gap >= pitch and sum(w) == ruler_width.
+    for i in range(1, n_ticks - 1):
+        positions[i] = max(positions[i], positions[i - 1] + pitch)
+    for i in range(n_ticks - 2, 0, -1):
+        positions[i] = min(positions[i], positions[i + 1] - pitch)
+
+    out: List[Tuple[int, bool]] = []
+    for i in range(n_ticks - 1):
+        out.append((positions[i + 1] - positions[i], False))
+    out.append((ruler_width - positions[-1], True))
+    return out
+
+
 class MapRuler(Horizontal):
     """Address ruler beneath the entropy band strip (batch-77, R-TUI-072).
 
@@ -1177,13 +1239,23 @@ class MapRuler(Horizontal):
     """
 
     def __init__(
-        self, run_starts: Sequence[int], last_mapped_byte: int
+        self,
+        run_starts: Sequence[int],
+        last_mapped_byte: int,
+        run_bytes: Optional[Sequence[int]] = None,
+        gap_before: Optional[Sequence[bool]] = None,
     ) -> None:
         super().__init__(classes="map-ruler")
         # Sorted + de-duplicated here, once, so ascending-and-distinct is a
         # property of the data rather than a promise every consumer re-checks.
         # A single-byte run makes its start EQUAL the last mapped byte.
         self._tick_addrs = sorted({*run_starts, last_mapped_byte})
+        self._run_starts = list(run_starts)
+        self._run_bytes = list(run_bytes) if run_bytes is not None else None
+        self._gap_before = list(gap_before) if gap_before is not None else None
+        self._mounted_layout: Optional[
+            Tuple[Tuple[str, ...], Optional[Tuple[Tuple[int, bool], ...]]]
+        ] = None
 
     def compose(self) -> ComposeResult:
         """Yield one markup-safe tick label per retained address.
@@ -1212,44 +1284,48 @@ class MapRuler(Horizontal):
         """Re-elide the ruler against its newly measured width."""
         self._reflow_ticks(event.size.width)
 
+    def _apply_tick_layout(
+        self,
+        ticks: Sequence[Static],
+        layout: Optional[Sequence[Tuple[int, bool]]],
+    ) -> None:
+        """Apply proportional widths (or reset to ``1fr`` fallback) on tick widgets."""
+        if layout is None:
+            for tick in ticks:
+                tick.styles.width = None
+                tick.set_class(False, "map-ruler-tick-end")
+            return
+        for tick, (width, right_align) in zip(ticks, layout):
+            tick.styles.width = width
+            tick.set_class(right_align, "map-ruler-tick-end")
+
     def _reflow_ticks(self, ruler_width: int) -> None:
-        """Mount exactly the labels ``ruler_width`` can carry legibly.
-
-        Summary:
-            Reconcile the mounted ticks with
-            ``_retained_tick_addresses(self._tick_addrs, ruler_width)``
-            (LLR-112.2). The comparison against what is already mounted is
-            load-bearing, not an optimisation: a remount invalidates layout and
-            would deliver another ``Resize``, so an unconditional rewrite would
-            re-arm itself every frame. It also keeps the common path — an
-            in-domain image, where ``compose`` already emitted the right set —
-            free of any remove/mount churn at all, and ``remove_children()`` is
-            DEFERRED, so a needless churn would leave stale ticks matching
-            ``.map-ruler-tick`` for a window.
-
-        Args:
-            ruler_width (int): The width just measured for this widget.
-
-        Returns:
-            None
-
-        Dependencies:
-            Uses:
-                - ``_retained_tick_addresses`` / ``safe_text``
-            Used by:
-                - ``on_resize``
-        """
-        labels = [
-            f"{addr:08X}"
-            for addr in _retained_tick_addresses(self._tick_addrs, ruler_width)
-        ]
+        """Mount or update tick widths to match ``ruler_width`` and BandBar offsets."""
+        if ruler_width <= 0:
+            return
+        retained = _retained_tick_addresses(self._tick_addrs, ruler_width)
+        labels = [f"{addr:08X}" for addr in retained]
+        layout: Optional[List[Tuple[int, bool]]] = None
+        if self._run_bytes is not None and self._gap_before is not None:
+            layout = _compute_proportional_tick_layout(
+                retained,
+                self._run_starts,
+                self._run_bytes,
+                self._gap_before,
+                ruler_width,
+            )
+        state_key = (tuple(labels), tuple(layout) if layout is not None else None)
+        if state_key == self._mounted_layout:
+            return
         mounted = list(self.query(".map-ruler-tick"))
         if [str(tick.render()) for tick in mounted] == labels:
+            self._apply_tick_layout(mounted, layout)
+            self._mounted_layout = state_key
             return
+        self._mounted_layout = state_key
         self.remove_children()
-        self.mount(
-            *(
-                Static(safe_text(label), classes="map-ruler-tick")
-                for label in labels
-            )
-        )
+        new_ticks = [
+            Static(safe_text(label), classes="map-ruler-tick") for label in labels
+        ]
+        self._apply_tick_layout(new_ticks, layout)
+        self.mount(*new_ticks)

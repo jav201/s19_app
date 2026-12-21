@@ -1210,18 +1210,19 @@ class LabelListPasteModal(ModalScreen[list[str] | None]):
         more.display = False
         with Container(id="a2l_list_dialog", classes="modal-dialog"):
             yield Label("Paste a list of labels", classes="modal-title")
-            with Horizontal():
-                with Vertical():
-                    with Horizontal():
+            with Horizontal(classes="a2l-list-columns"):
+                with Vertical(classes="a2l-list-left"):
+                    with Horizontal(classes="a2l-list-add-row"):
                         yield Label("add", classes="ce-label")
                         yield AddNameInput(
                             placeholder="part of a name — start, middle, end, a typo",
                             id="a2l_list_add",
+                            compact=True,
                         )
                     yield suggest
                     yield Label("or paste names — new line , ; space")
                     yield CappedTextArea("", id="a2l_list_text")
-                with Vertical():
+                with Vertical(classes="a2l-list-right"):
                     yield Static("", id="a2l_list_counts", markup=False)
                     yield Static("", id="a2l_list_ribbon", markup=False)
                     yield DataTable(
@@ -1238,12 +1239,28 @@ class LabelListPasteModal(ModalScreen[list[str] | None]):
                     "Filter viewer by list  alt+f",
                     id="a2l_list_apply",
                     classes="modal-confirm",
+                    compact=True,
                 )
-                yield Button("Cancel  esc", id="a2l_list_cancel")
+                yield Button("Cancel  esc", id="a2l_list_cancel", compact=True)
+            yield Static(
+                "Alt+F Apply  ·  Esc Cancel  ·  Tab Next",
+                id="a2l_list_keybar",
+                classes="modal-keybar",
+                markup=False,
+            )
+
+    def _apply_modal_width_regime(self, width: int) -> None:
+        """Stack modal columns vertically below 100 columns (R-TB2.21)."""
+        try:
+            dlg = self.query_one("#a2l_list_dialog", Container)
+        except Exception:
+            return
+        dlg.set_class(width < 100, "-stacked")
 
     def on_mount(self) -> None:
         """Load the names, focus the text area and paint the first preview
         (R-A2L-LIST.041, .042)."""
+        self._apply_modal_width_regime(self.app.size.width)
         self._set_columns()
         ta = self.query_one("#a2l_list_text", TextArea)
         names = self._names
@@ -1251,6 +1268,10 @@ class LabelListPasteModal(ModalScreen[list[str] | None]):
         ta.text = ("\n".join(display_text(n) for n in names) + "\n") if names else ""
         ta.focus()
         self._preview()
+
+    def on_resize(self, event: events.Resize) -> None:
+        """Toggle side-by-side vs stacked layout on live terminal resize."""
+        self._apply_modal_width_regime(event.size.width)
 
     def _set_columns(self) -> None:
         """Add the preview columns once, from ``wide`` (R-A2L-LIST.047)."""
@@ -1569,6 +1590,9 @@ class A2LExplorerBody(Container):
         self.set_class(short, "-short")
         self.set_class(self.size.height < TIGHT_BELOW_HEIGHT, "-tight")
         self.set_class(self.size.height < TINY_BELOW_HEIGHT, "-tiny")
+        refresh = getattr(self.app, "_refresh_alt_hex_for_viewport", None)
+        if callable(refresh) and getattr(self.app, "current_file", None) is not None:
+            self.app.call_after_refresh(refresh)
 
     def action_paste_list(self) -> None:
         """

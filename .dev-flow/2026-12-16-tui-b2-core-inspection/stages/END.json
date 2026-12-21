@@ -1,0 +1,56 @@
+{
+ "form": 2,
+ "skill": "dev-flow",
+ "stage": "END",
+ "unit": "",
+ "title": "Batch end",
+ "result": "FAIL",
+ "summary": "dev-flow END Batch end \u00b7 checks 4 ran \u00b7 2 pass \u00b7 2 fail \u00b7 tests 1182 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 increments 6 \u00b7 records 30 \u00b7 links 6 \u00b7 gaps 0 \u00b7 canon 4533 \u00b7 canon_dups 2 \u00b7 batch_headings 78 \u00b7 after E0 \u00b7 FAIL",
+ "time": "2026-12-17T15:23:03Z",
+ "checks_sha256": "1493e0ea52e273b86aad291516e5bcfb6dedf395f48f0b01915ed951d7f844c4",
+ "inputs_sha256": "01ca31b9371bab8a3bb01c34aa9da5688bd954d672e82b8f4289200755b74a07",
+ "requires": [
+  "E0"
+ ],
+ "results": [
+  {
+   "id": "END-suite",
+   "exit": 1,
+   "passed": false,
+   "counts": {
+    "tests": 1182,
+    "skipped": 0,
+    "expected": 0
+   }
+  },
+  {
+   "id": "END-records",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "increments": 6,
+    "records": 30
+   }
+  },
+  {
+   "id": "END-trace",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "links": 6,
+    "gaps": 0
+   }
+  },
+  {
+   "id": "END-canon",
+   "exit": 1,
+   "passed": false,
+   "counts": {
+    "canon": 4533,
+    "canon_dups": 2,
+    "batch_headings": 78
+   }
+  }
+ ],
+ "seal": "9e732a4b632c00e515b4c648f8ac440440299e0e2dbb47f9877aa9aa2664b999"
+}

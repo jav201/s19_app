@@ -72,7 +72,7 @@ def build_mac_coverage_strip(
     text = Text()
     text.append("MAC→S19 ", style=LABEL)
     text.append(f"{cov.mac_in_s19} of {cov.mac_total} ", style=VALUE)
-    text.append_text(microbar(cov.mac_in_s19_pct() / 100.0, bar_width, style=GREEN))
+    text.append_text(microbar(cov.mac_in_s19_pct() / 100.0, bar_width, style=GREEN, floor=True))
     text.append("  ·  A2L↔MAC ", style=LABEL)
     text.append(f"{cov.a2l_mac_address_matches} matches", style=VALUE)
     return text

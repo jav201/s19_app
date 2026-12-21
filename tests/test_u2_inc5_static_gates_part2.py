@@ -139,10 +139,12 @@ def test_r_u2_25_mac_out_of_image_glyph_is_single_cell_bang() -> None:
     assert _MAC_GLYPH_OUT_OF_IMAGE == ("!", "orange3")
     assert "!" in _MAC_COPY_GLYPHS
     assert "\u26a0" not in _MAC_COPY_GLYPHS
+    from s19_app.tui.insight_style import DGRAY, GREEN, RED
+
     assert _mac_status_glyph("OK", "no") == ("!", "orange3")
-    assert _mac_status_glyph("OK", "yes") == ("✓", "green")
-    assert _mac_status_glyph("ERR_PARSE", "no") == ("✗", "red")
-    assert _mac_status_glyph("OK", "n/a") == ("·", "grey50")
+    assert _mac_status_glyph("OK", "yes") == ("✓", GREEN)
+    assert _mac_status_glyph("ERR_PARSE", "no") == ("✗", RED)
+    assert _mac_status_glyph("OK", "n/a") == ("·", DGRAY)
 
     class _MacHost(MacViewMixin, App):
         def __init__(self) -> None:

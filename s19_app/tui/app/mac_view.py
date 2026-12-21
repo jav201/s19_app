@@ -7,6 +7,7 @@ from textual.widgets import DataTable, Input, ListItem, Static
 from rich.text import Text
 from ...core import S19File, load_notice_code
 from ...range_index import address_in_sorted_ranges, build_sorted_range_index
+from ...render.hexview import adaptive_hex_bytes_per_row
 from ..models import LoadedFile
 from ..insight_style import CYAN
 from ...validation import ValidationIssue, ValidationReport, ValidationSeverity
@@ -764,6 +765,16 @@ class MacViewMixin:
             time.perf_counter() - started,
         )
 
+    def _mac_hex_target_stride(self) -> int:
+        """Compute live wrap-free byte stride (8 or 16) from `#mac_hex_scroll` interior width."""
+        try:
+            scroll = self.query_one("#mac_hex_scroll")
+            cw = int(scroll.content_region.width)
+        except Exception:
+            cw = 0
+        avail = max(1, cw - 2) if cw > 0 else 0
+        return adaptive_hex_bytes_per_row(avail)
+
     def update_mac_hex_view(
         self,
         focus_address: Optional[int] = None,
@@ -802,6 +813,7 @@ class MacViewMixin:
             self._mac_first_visible_address = rows[effective_start]
         else:
             self._mac_first_visible_address = None
+        stride = self._mac_hex_target_stride()
         mac_hex_view.update(
             deps.render_hex_view_text(
                 self.current_file.mem_map,
@@ -813,6 +825,7 @@ class MacViewMixin:
                 start_row_index=start_row_index,
                 row_bases_set=getattr(self.current_file, "bases_set", None),
                 focus_row_marker_address=self._mac_goto_focus_address,
+                bytes_per_row=stride,
             )
         )
         if reset_scroll:

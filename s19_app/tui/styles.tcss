@@ -5741,3 +5741,550 @@ BenchPasteModal {
 #bench_paste_footer Button {
     margin-left: 1;
 }
+
+/* === Batch 2: Core Inspection Surfaces === */
+
+#workspace_body.width-compact #mac_panes {
+    layout: vertical;
+}
+
+#workspace_body.width-compact #mac_records_pane {
+    width: 100%;
+    height: 1fr;
+    padding: 0 1;
+}
+
+#workspace_body.width-compact #mac_hex_pane {
+    width: 100%;
+    min-width: 0;
+    height: 1fr;
+    padding: 0 1;
+}
+
+/* B2-Inc 2 (R-TB2.5): Keep DataTable fixed columns on dark Calm Dark surface
+   so ERROR/WARNING/NEUTRAL cells clear WCAG AA >= 4.5:1. */
+DataTable > .datatable--fixed {
+    background: $odd-row;
+}
+
+/* B2-Inc 3 (R-TB2.7, R-TB2.9, R-TB2.10): Issues Report filter pills,
+   scrollable 8-byte hex peek, and narrow (< 104 col) stacked layout/cards. */
+#validation_issues_filters Button.issues-filter-active {
+    background: $btn-surface;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+#validation_issues_filters Button.issues-filter-active:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+.issues-empty-reset-btn {
+    margin: 0 1;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+.issues-empty-reset-btn:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#issues_hex_scroll {
+    width: 1fr;
+    height: 100%;
+    border: round $rule;
+    border-title-color: $accent-calm;
+    border-title-background: $bg-panel;
+    overflow-x: auto;
+    overflow-y: auto;
+}
+
+#issues_hex_scroll:focus,
+#issues_hex_scroll:focus-within {
+    border: heavy $accent-calm;
+    border-title-color: $accent-calm;
+}
+
+#issues_hex_scroll > #issues_hex_pane {
+    width: auto;
+    min-width: 100%;
+    height: auto;
+    border: none;
+    padding: 0 1;
+}
+
+#workspace_body.width-compact #issues_columns {
+    layout: vertical;
+}
+
+#workspace_body.width-compact #issues_list_stack {
+    width: 100%;
+    height: 2fr;
+    min-height: 10;
+}
+
+#workspace_body.width-compact #issues_hex_scroll {
+    width: 100%;
+    height: 1fr;
+    min-height: 5;
+}
+
+#workspace_body.width-compact .issue-row {
+    layout: vertical;
+    padding: 0 1;
+}
+
+#workspace_body.width-compact .issue-code-chip {
+    width: 100%;
+    min-width: 0;
+    margin-right: 0;
+}
+
+#workspace_body.width-compact .issue-detail {
+    width: 100%;
+}
+
+#workspace_body.width-compact .issue-related {
+    width: 100%;
+    margin-left: 0;
+}
+
+/* B2-Inc 4 (R-TB2.11, R-TB2.12, R-TB2.14): Compact 1-row hex/MAC toolbars,
+   suppressed inner hex titles, zero-shift #a2l_scroll focus ring, and
+   Upgrade U2 1-row live Byte Decoder & Origin Breadcrumb ribbon. */
+#hex_controls,
+#alt_hex_controls,
+#mac_hex_controls {
+    height: 1;
+    padding-bottom: 0;
+}
+
+#hex_controls Button,
+#alt_hex_controls Button,
+#mac_hex_controls Button {
+    min-width: 0;
+    padding: 0;
+    margin-left: 1;
+}
+
+#hex_controls Input,
+#alt_hex_controls Input,
+#mac_hex_controls Input {
+    min-width: 6;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#hex_controls Input:focus,
+#alt_hex_controls Input:focus,
+#mac_hex_controls Input:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+#mac_page_controls Button {
+    padding: 0;
+    margin-right: 0;
+}
+
+#workspace_body.width-narrow #mac_records_pane {
+    padding: 0;
+}
+
+#workspace_body.width-narrow.width-compact #mac_records_pane {
+    padding: 0 1;
+}
+
+#hex_title,
+#alt_hex_title,
+#mac_hex_title {
+    display: none;
+}
+
+#ws_decoder_bar {
+    layout: horizontal;
+    width: 100%;
+    height: 1;
+    background: $odd-row;
+    padding: 0 1;
+}
+
+#ws_decoder_back_button {
+    min-width: 0;
+    padding: 0 1;
+    margin-right: 1;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+#ws_decoder_back_button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#ws_decoder_text {
+    width: 1fr;
+    height: 1;
+    overflow: hidden;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#a2l_scroll {
+    border-left: thick $rule;
+}
+
+#a2l_scroll:focus {
+    border-left: thick $accent-calm;
+    background: $odd-row;
+}
+
+#workspace_body.width-narrow #ws_right #ws_stats {
+    padding-bottom: 0;
+}
+
+/* B2-Inc 4 (F-11): Isolate #a2l_detail_card drag-selection scope from #a2l_hexbox. */
+.a2l-detail-box {
+    width: 1fr;
+    height: 100%;
+}
+
+#a2l_panes.-wide .a2l-detail-box {
+    width: 100%;
+    height: auto;
+    max-height: 8;
+}
+
+#a2l_panes.-short .a2l-detail-box {
+    width: 100%;
+    height: auto;
+    max-height: 5;
+}
+
+/* --- Batch 2 Inc 5: Memory Map single-border cockpit, proportional ruler & 3-part EmptyState --- */
+#map_content {
+    border: none;
+    padding: 0 1;
+}
+
+#map_header {
+    color: $text-muted;
+}
+
+#memory_map_panel.width-narrow {
+    padding: 0 2;
+}
+
+#memory_map_panel.width-narrow #map_stats {
+    margin-top: 0;
+}
+
+#memory_map_panel.width-narrow .db-pane {
+    padding: 0 1;
+}
+
+#memory_map_panel.width-narrow #map_grid {
+    max-height: 9;
+}
+
+.map-ruler-tick-end {
+    text-align: right;
+}
+
+#map_open_hex_button {
+    margin-top: 0;
+    height: 1;
+    min-width: 0;
+    width: auto;
+    padding: 0 1;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+#map_open_hex_button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#map_open_hex_button.hidden {
+    display: none;
+}
+
+#empty_state_panel {
+    width: 100%;
+    height: auto;
+    border: round $rule;
+    background: $bg-panel;
+    padding: 1 2;
+    margin: 1 2;
+}
+
+#empty_state_panel.hidden {
+    display: none;
+}
+
+#empty_state_panel:focus,
+EmptyStatePanel:focus {
+    border: tall $accent-calm;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+.empty-state-title {
+    color: $accent-calm;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+.empty-state-body {
+    color: $text-muted;
+    margin-bottom: 1;
+}
+
+.empty-state-actions {
+    height: 1;
+    width: 100%;
+    layout: horizontal;
+}
+
+.empty-cta-load,
+.empty-cta-project {
+    height: 1;
+    min-width: 0;
+    padding: 0 1;
+    margin-right: 2;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+.empty-cta-load:focus,
+.empty-cta-project:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+/* --- Batch 2 Inc 6: A2L compact filter bar, LabelListPasteModal & CurveDescriptionScreen --- */
+#a2l_tags_filters Button {
+    padding: 0;
+    margin-right: 0;
+    background: $btn-surface;
+    color: $fg-base;
+}
+
+#a2l_tags_filters Button.-on {
+    background: $rule;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+#a2l_tags_filters Button:focus,
+#a2l_tags_filters Button.-on:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#a2l_tags_filters Input {
+    padding: 0;
+    margin-right: 0;
+}
+
+#a2l_panes.-short #a2l_tags_pane {
+    padding: 0;
+}
+
+.modal-keybar {
+    dock: bottom;
+    height: 1;
+    width: 100%;
+    color: $text-muted;
+    background: $odd-row;
+    padding: 0 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    overflow-x: hidden;
+}
+
+#a2l_list_buttons,
+#a2l_curve_desc_buttons {
+    dock: bottom;
+    height: 1;
+    padding-top: 0;
+    margin-bottom: 1;
+}
+
+#a2l_list_dialog {
+    width: 94%;
+    max-width: 140;
+    height: 92%;
+    max-height: 94%;
+    padding: 0 1;
+}
+
+#a2l_list_dialog .modal-title {
+    margin-bottom: 0;
+}
+
+#a2l_list_dialog .a2l-list-columns {
+    width: 100%;
+    height: 1fr;
+    layout: horizontal;
+}
+
+#a2l_list_dialog .a2l-list-left {
+    width: 2fr;
+    height: 100%;
+    margin-right: 1;
+    overflow-y: auto;
+}
+
+#a2l_list_dialog .a2l-list-right {
+    width: 3fr;
+    height: 100%;
+    overflow-y: auto;
+}
+
+#a2l_list_dialog .a2l-list-add-row {
+    height: 1;
+    width: 100%;
+}
+
+#a2l_list_dialog #a2l_list_add {
+    width: 1fr;
+    height: 1;
+    min-height: 1;
+    border: none;
+    padding: 0 1;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#a2l_list_dialog #a2l_list_add:focus {
+    border: none;
+    background: $rule;
+    color: $fg-base;
+}
+
+#a2l_list_dialog #a2l_list_text,
+#a2l_list_dialog #a2l_list_preview {
+    height: 1fr;
+    min-height: 4;
+}
+
+#a2l_list_dialog #a2l_list_counts,
+#a2l_list_dialog #a2l_list_ribbon,
+#a2l_list_dialog #a2l_list_missing,
+#a2l_list_dialog #a2l_list_note {
+    height: auto;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    overflow-x: hidden;
+}
+
+#a2l_list_dialog #a2l_list_similar {
+    max-height: 4;
+    overflow-y: auto;
+}
+
+#a2l_list_dialog.-stacked {
+    width: 98%;
+    height: 96%;
+    padding: 0 1;
+    overflow-y: auto;
+}
+
+#a2l_list_dialog.-stacked .a2l-list-columns {
+    layout: vertical;
+    height: auto;
+}
+
+#a2l_list_dialog.-stacked .a2l-list-left {
+    width: 100%;
+    height: auto;
+    margin-right: 0;
+}
+
+#a2l_list_dialog.-stacked .a2l-list-right {
+    width: 100%;
+    height: auto;
+    margin-top: 1;
+}
+
+#a2l_list_dialog.-stacked #a2l_list_text {
+    height: 5;
+    min-height: 4;
+}
+
+#a2l_list_dialog.-stacked #a2l_list_preview {
+    height: 6;
+    min-height: 4;
+}
+
+#a2l_list_apply,
+#a2l_list_cancel,
+#a2l_curve_desc_close {
+    height: 1;
+    min-width: 0;
+    padding: 0 1;
+}
+
+#a2l_list_cancel {
+    background: $btn-surface;
+    color: $fg-base;
+}
+
+#a2l_list_cancel:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#a2l_list_apply:focus,
+#a2l_curve_desc_close:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#a2l_curve_desc_dialog {
+    width: 90%;
+    max-width: 112;
+    height: 88%;
+    max-height: 92%;
+    padding: 1 2;
+}
+
+#a2l_curve_desc_dialog .modal-title {
+    width: 100%;
+    margin-bottom: 0;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    overflow-x: hidden;
+}
+
+#a2l_curve_desc_scroll {
+    height: 1fr;
+    width: 100%;
+    overflow-y: auto;
+    border-left: thick $rule;
+    background: $bg-base;
+    padding: 0 1;
+}
+
+#a2l_curve_desc_scroll:focus {
+    border-left: thick $accent-calm;
+    background: $odd-row;
+}
+
+#a2l_curve_desc_body {
+    width: auto;
+    height: auto;
+    color: $fg-base;
+}

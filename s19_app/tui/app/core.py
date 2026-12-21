@@ -633,6 +633,7 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         # after Patch Editor, Flow Execution after Flow Builder) — see
         # `RAIL_ENTRIES_B94`.
         narrow_class = "width-narrow" if self.size.width < 120 else ""
+        compact_class = "width-compact" if self.size.width < 104 else ""
         self._n1_open_group: Optional[str] = None
         yield TopMenuBar(id="n1_menubar")
         yield TopDropdown(id="n1_dropdown")
@@ -659,7 +660,9 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
                     classes="db-screen hidden",
                 ),
                 id="workspace_body",
-                classes=f"{narrow_class} density-comfortable".strip(),
+                classes=" ".join(
+                    c for c in (narrow_class, compact_class, "density-comfortable") if c
+                ),
             ),
             id="workspace_shell",
             classes=narrow_class,
