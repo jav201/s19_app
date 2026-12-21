@@ -855,13 +855,15 @@ def test_r_pe_v2_22_inline_was_zero_clip_at_118x34(tmp_path: Path) -> None:
             sheet = panel.query_one("#patch_sheet", ArrayBenchSheet)
             phys_inp = panel.query_one("#patch_sheet_input", Input)
             was_phys = panel.query_one("#v2_was_phys", Static)
+            diff_mat = panel.query_one("#v2_diff_matrix", Static)
+            btns = panel.query_one("#v2_btns")
             clean_metrics = (
-                pane.virtual_size.height,
-                pane.content_size.height,
+                pane.styles.scrollbar_size_vertical,
+                diff_mat.display,
+                diff_mat.region.height,
                 phys_inp.region.width,
-                phys_inp.region.y,
-                was_phys.region.y,
                 was_phys.display,
+                btns.region.bottom <= pane.region.bottom,
                 min(panel.query_one(wid, Input).region.width for wid in ("#patch_sheet_input", "#v2_inp_dec", "#v2_inp_hex", "#v2_inp_utf")),
             )
             # Also check worst-case edited-bench live refusal on CAL_TRQ_CRV at 118x34
@@ -888,26 +890,27 @@ def test_r_pe_v2_22_inline_was_zero_clip_at_118x34(tmp_path: Path) -> None:
                 await pilot.pause()
                 snap_btn = panel.query_one("#v2_btn_snap", Button)
                 bench_refusal = (
-                    pane.virtual_size.height,
-                    pane.content_size.height,
+                    pane.styles.scrollbar_size_vertical,
                     snap_btn.display,
                     snap_btn.region.bottom <= pane.region.bottom,
                     snap_btn.region.right <= pane.content_region.right,
                 )
             return clean_metrics, bench_refusal
 
-    (virt_h, cont_h, inp_w, inp_y, was_y, was_disp, min_w_118), bench_ref = asyncio.run(_drive((118, 34)))
-    assert virt_h <= cont_h, f"Right pane clipped at 118x34: virtual={virt_h} > content={cont_h}"
+    (sb_v, mat_disp, mat_h, inp_w, was_disp, btns_in_vp, min_w_118), bench_ref = asyncio.run(_drive((118, 34)))
+    assert sb_v == 1 and btns_in_vp is True, f"Right pane scroll/dock broken at 118x34: sb_v={sb_v}, btns={btns_in_vp}"
+    assert mat_disp is True and mat_h >= 5, f"Expected #v2_diff_matrix visible at 118x34: disp={mat_disp}, h={mat_h}"
     assert inp_w >= 14 and min_w_118 >= 14, f"Base input too narrow at 118x34: {inp_w}/{min_w_118}"
-    assert was_disp is True and inp_y == was_y, f"Expected inline was on same row: inp_y={inp_y}, was_y={was_y}"
+    assert was_disp is False, f"Variant F hides superseded inline .v2-was stubs, got display={was_disp}"
     assert bench_ref is not None
-    b_virt, b_cont, b_snap, b_in_vert, b_in_horiz = bench_ref
-    assert b_virt <= b_cont and b_snap is True and b_in_vert is True and b_in_horiz is True, (
+    b_sb_v, b_snap, b_in_vert, b_in_horiz = bench_ref
+    assert b_sb_v == 1 and b_snap is True and b_in_vert is True and b_in_horiz is True, (
         f"Edited-bench live refusal clipped at 118x34: {bench_ref}"
     )
 
-    # Narrow floor 80x24: inline was hides so all 4 base inputs stay usable (>= 12 cols, F-11)
-    (_, _, _, _, _, was_disp_80, min_w_80), _ = asyncio.run(_drive((80, 24)))
+    # Narrow floor 80x24: hidden inline stubs + full-width inputs (>= 12 cols) + docked buttons
+    (_, mat_disp_80, mat_h_80, _, was_disp_80, btns_in_80, min_w_80), _ = asyncio.run(_drive((80, 24)))
+    assert mat_disp_80 is True and mat_h_80 >= 5 and btns_in_80 is True
     assert was_disp_80 is False and min_w_80 >= 12, f"80x24 inputs collapsed: was_disp={was_disp_80}, min_w={min_w_80}"
 
 

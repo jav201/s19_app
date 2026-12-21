@@ -31,3 +31,4 @@
 | StagingSheet.on_resize | s19_app/tui/screens_directionb/patch_editor/sheet.py | R-PF1-006, R-PF1-007 |
 | StagingSheet._paint_v2_pane | s19_app/tui/screens_directionb/patch_editor/sheet.py | R-PF1-001, R-PF1-004, R-PF1-005, R-PF1-006, R-PF1-007 |
 | StagingSheet._sync_action_buttons | s19_app/tui/screens_directionb/patch_editor/sheet.py | R-PF1-006 |
+| Variant F StagingSheet rules | s19_app/tui/styles.tcss | R-PF1-005, R-PF1-006, R-PF1-007 |

@@ -6288,3 +6288,52 @@ EmptyStatePanel:focus {
     height: auto;
     color: $fg-base;
 }
+
+/* Variant F inc-1 (US-PF1): INCA 4-base diff matrix, 1fr/46% max-68 split, docked #v2_btns */
+StagingSheet > #v2_left_col {
+    width: 1fr;
+}
+
+StagingSheet > #v2_right_pane {
+    width: 46%;
+    max-width: 68;
+    border-left: solid $rule;
+    background: $bg-panel;
+    scrollbar-size-vertical: 1;
+    scrollbar-size-horizontal: 0;
+}
+
+StagingSheet #v2_diff_matrix {
+    height: auto;
+    background: $odd-row;
+    border-top: solid $accent-calm;
+    border-bottom: solid $rule;
+    padding: 0 1;
+    margin-bottom: 0;
+}
+
+StagingSheet #v2_diff_matrix.-compact-matrix {
+    border-top: none;
+    border-bottom: none;
+    padding: 0;
+}
+
+StagingSheet .v2-was {
+    display: none;
+}
+
+StagingSheet #v2_mem {
+    margin-bottom: 1;
+}
+
+StagingSheet #v2_btns {
+    dock: bottom;
+    height: 1;
+    background: $bg-panel;
+}
+
+StagingSheet #v2_btns.-narrow-btns .v2-btn {
+    min-width: 4;
+    padding: 0;
+    margin-right: 0;
+}

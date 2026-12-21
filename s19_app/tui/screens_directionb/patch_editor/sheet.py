@@ -37,6 +37,7 @@ from ...patch_four_base import (
     delta_lines,
     fit_v2_widths as sheet_widths,
     four_base_for_row,
+    render_diff_matrix,
     render_memory_context,
     v2_detail_lines as detail_lines,
     v2_header_line as header_line,
@@ -76,7 +77,7 @@ class StagingSheet(Vertical):
 
     DEFAULT_CSS = """
     StagingSheet { height: 1fr; layout: horizontal; }
-    StagingSheet > #v2_left_col { width: 66%; height: 1fr; }
+    StagingSheet > #v2_left_col { width: 1fr; height: 1fr; }
     StagingSheet #patch_sheet_grid {
         height: 1fr; overflow-x: hidden; overflow-y: hidden;
     }
@@ -87,16 +88,21 @@ class StagingSheet(Vertical):
     StagingSheet #patch_sheet_input { width: 1fr; height: 1; border: none; padding: 0 1; }
     #patch_sheet_input > .input--placeholder { color: $text-muted; }
     StagingSheet #patch_sheet_tail { width: 1fr; height: 1; }
-    StagingSheet > #v2_right_pane { width: 34%; height: 1fr; padding: 0 1; scrollbar-size: 0 0; }
+    StagingSheet > #v2_right_pane {
+        width: 46%; max-width: 68; height: 1fr; padding: 0 1;
+        scrollbar-size-vertical: 1; scrollbar-size-horizontal: 0;
+    }
     StagingSheet #v2_hdr { height: auto; }
+    StagingSheet #v2_diff_matrix { height: auto; margin-bottom: 0; }
     StagingSheet .v2-field-row { height: 1; }
     StagingSheet .v2-flbl { width: 7; height: 1; }
     StagingSheet .v2-inp { width: 1fr; height: 1; border: none; padding: 0 1; }
-    StagingSheet .v2-was { width: auto; max-width: 14; height: 1; padding-left: 1; }
+    StagingSheet .v2-was { display: none; width: auto; max-width: 14; height: 1; padding-left: 1; }
     StagingSheet #v2_verdict { height: auto; margin-top: 0; }
-    StagingSheet #v2_mem { height: auto; margin-top: 0; }
-    StagingSheet #v2_btns { height: 1; margin-top: 0; }
+    StagingSheet #v2_mem { height: auto; margin-top: 0; margin-bottom: 1; }
+    StagingSheet #v2_btns { dock: bottom; height: 1; margin-top: 0; }
     StagingSheet .v2-btn { height: 1; min-width: 7; border: none; padding: 0; margin-right: 1; }
+    StagingSheet #v2_btns.-narrow-btns .v2-btn { min-width: 4; padding: 0; margin-right: 0; }
     StagingSheet #v2_btn_snap { margin-right: 0; }
     """
 
@@ -170,6 +176,7 @@ class StagingSheet(Vertical):
         self._v2_utf: Optional[OsClipboardInput] = None
         self._v2_syncing: bool = False
         self._v2_base_error: Optional[str] = None
+        self._v2_base_error_base: Optional[str] = None
         self._v2_force_sync: bool = False
         self._staged_only_empty_hint: bool = False
         self._staged_only_empty_msg: Optional[str] = None
@@ -183,7 +190,7 @@ class StagingSheet(Vertical):
         self._name_label = Label(Text(""), id="patch_sheet_name")
         self._label_label = Label(Text(""), id="patch_sheet_label")
         self._input = OsClipboardInput(
-            max_length=FORMULA_MAX, id="patch_sheet_input", classes="v2-inp"
+            max_length=FORMULA_MAX, id="patch_sheet_input", classes="v2-inp", compact=True
         )
         self._tail = Static(Text(""), id="patch_sheet_tail", markup=False)
         self._grid = Container(self._body, id="patch_sheet_grid")
@@ -209,28 +216,36 @@ class StagingSheet(Vertical):
         snap_btn = Button("Snap", id="v2_btn_snap", classes="v2-btn", compact=True)
         snap_btn.display = False
 
+        was_phys = Static("", id="v2_was_phys", classes="v2-was", markup=False)
+        was_dec = Static("", id="v2_was_dec", classes="v2-was", markup=False)
+        was_hex = Static("", id="v2_was_hex", classes="v2-was", markup=False)
+        was_utf = Static("", id="v2_was_utf", classes="v2-was", markup=False)
+        for hidden_was in (was_phys, was_dec, was_hex, was_utf):
+            hidden_was.display = False
+
         with VerticalScroll(id="v2_right_pane", can_focus=False):
             yield Static("", id="v2_hdr", markup=False)
             yield delta
+            yield Static("", id="v2_diff_matrix", markup=False)
             with Horizontal(classes="v2-field-row"):
                 yield Label("Phys", id="v2_lbl_phys", classes="v2-flbl -active")
                 yield self._input
-                yield Static("", id="v2_was_phys", classes="v2-was", markup=False)
+                yield was_phys
 
             with Horizontal(classes="v2-field-row"):
                 yield Label("Dec", id="v2_lbl_dec", classes="v2-flbl")
                 yield self._v2_dec
-                yield Static("", id="v2_was_dec", classes="v2-was", markup=False)
+                yield was_dec
 
             with Horizontal(classes="v2-field-row"):
                 yield Label("Hex", id="v2_lbl_hex", classes="v2-flbl")
                 yield self._v2_hex
-                yield Static("", id="v2_was_hex", classes="v2-was", markup=False)
+                yield was_hex
 
             with Horizontal(classes="v2-field-row"):
                 yield Label("UTF-8", id="v2_lbl_utf", classes="v2-flbl")
                 yield self._v2_utf
-                yield Static("", id="v2_was_utf", classes="v2-was", markup=False)
+                yield was_utf
 
             yield Static("", id="v2_verdict", markup=False)
             yield Static("", id="v2_mem", markup=False)
@@ -446,6 +461,7 @@ class StagingSheet(Vertical):
         if row is None:
             return
         self._v2_base_error = None
+        self._v2_base_error_base = None
         self._set_formula_text(row, event.value)
         self._paint()
 
@@ -503,9 +519,11 @@ class StagingSheet(Vertical):
         phys_text, err = decode_base_input(row, value, base, a2l_data=self.a2l_data)
         if err is not None:
             self._v2_base_error = err
+            self._v2_base_error_base = base
             self._paint()
             return
         self._v2_base_error = None
+        self._v2_base_error_base = None
         self._on_secondary_base_changed(row, phys_text)
 
     def _on_secondary_base_changed(self, row, phys_text: str) -> None:
@@ -851,9 +869,11 @@ class StagingSheet(Vertical):
                 w.update("Hex")
             for btn in self.query("#v2_btn_snap"):
                 btn.display = False
-            for qid in ("#v2_was_phys", "#v2_was_dec", "#v2_was_hex", "#v2_was_utf", "#v2_verdict", "#v2_mem"):
+            for qid in ("#v2_diff_matrix", "#v2_was_phys", "#v2_was_dec", "#v2_was_hex", "#v2_was_utf", "#v2_verdict", "#v2_mem"):
                 for w in self.query(qid):
                     w.update(Text(""))
+                    if qid.startswith("#v2_was_"):
+                        w.display = False
             self._v2_syncing = True
             try:
                 if self._input is not None and self._input.is_mounted and self._input.placeholder != "":
@@ -882,15 +902,22 @@ class StagingSheet(Vertical):
             if pane.content_size.width > 10:
                 pane_w = pane.content_size.width
 
-        hdr = Text(no_wrap=True, overflow="ellipsis")
-        hdr.append(clip(pair.target_label, max(16, pane_w)), style=f"bold {VALUE}")
+        compact_vp = self.is_attached and self.app.size.height < 30
         addr_s = f"0x{pair.address:08X}" if pair.address is not None else "--------"
-        meta_parts = [addr_s, pair.type_tag]
-        if pair.hex_word:
-            meta_parts.append(f"Word {pair.hex_word}")
-        meta_parts.append(pair.formula)
-        meta_line = " · ".join(meta_parts)
-        hdr.append(f"\n{clip(meta_line, max(16, pane_w))}", style=CYAN)
+        hdr = Text(no_wrap=True, overflow="ellipsis")
+        if compact_vp:
+            # R-PF1-007
+            short_addr = f"0x{pair.address:04X}" if pair.address is not None else "----"
+            hdr.append(clip(pair.target_label, max(12, pane_w - 16)), style=f"bold {VALUE}")
+            hdr.append(f" · {short_addr} · {pair.type_tag}", style=CYAN)
+        else:
+            hdr.append(clip(pair.target_label, max(16, pane_w)), style=f"bold {VALUE}")
+            meta_parts = [addr_s, pair.type_tag]
+            if pair.hex_word:
+                meta_parts.append(f"Word {pair.hex_word}")
+            meta_parts.append(pair.formula)
+            meta_line = " · ".join(meta_parts)
+            hdr.append(f"\n{clip(meta_line, max(16, pane_w))}", style=CYAN)
         for w in self.query("#v2_hdr"):
             w.update(hdr)
         self._paint_delta(delta_lines(row, self.pending.get(row.name), preview, state))
@@ -912,6 +939,19 @@ class StagingSheet(Vertical):
             w.update(hex_lbl)
         if self._input is not None and self._input.is_mounted and self._input.placeholder != phys_hint:
             self._input.placeholder = phys_hint
+
+        matrix_w = max(24, pane_w - (0 if compact_vp else 2))
+        matrix_text = render_diff_matrix(
+            pair,
+            matrix_w,
+            base_error=self._v2_base_error,
+            error_base=getattr(self, "_v2_base_error_base", None),
+            hex_label=hex_lbl,
+            phys_label=lbl1,
+        )
+        for mat in self.query("#v2_diff_matrix"):
+            mat.set_class(compact_vp, "-compact-matrix")
+            mat.update(matrix_text)
 
         if self._v2_base_error is None:
             self._v2_syncing = True
@@ -945,7 +985,6 @@ class StagingSheet(Vertical):
             t.append(clip(before_s, 26), style=DGRAY)
             return t
 
-        show_was = pane_w >= 30
         phys_was = (
             f"{pair.phys_before} → {pair.phys_after}"
             if pair.bench_tool in ("d", "p")
@@ -959,7 +998,7 @@ class StagingSheet(Vertical):
         ):
             for w in self.query(qid):
                 w.update(_was_line(b_s, a_s))
-                w.display = show_was
+                w.display = False
 
         ver = Text()
         if self._v2_base_error is not None:
@@ -970,18 +1009,39 @@ class StagingSheet(Vertical):
         for w in self.query("#v2_verdict"):
             w.update(ver)
 
-        snap_budget = max(4, min(7, pane_w - 29))
-        for btn in self.query("#v2_btn_snap"):
-            if pair.snap_candidate and self._v2_base_error is None:
-                btn.label = Text(f"Snap {clip(plain(pair.snap_candidate), snap_budget)}")
-                btn.display = True
-            else:
-                btn.display = False
-
         mem_lines = render_memory_context(pair, pane_w)
         for w in self.query("#v2_mem"):
             w.update(Text("\n").join(mem_lines))
-        self._sync_revert_button_label(row)
+        self._sync_action_buttons(pane_w, pair, row)
+
+    def _sync_action_buttons(self, pane_w: int, pair, row) -> None:
+        """Adapt Stage, Revert/Discard/Unstage, and Snap button labels to fit ``pane_w`` without right clip."""
+        # R-PF1-006
+        revert_label = self._sync_revert_button_label(row)
+        usable_w = max(18, pane_w - 1)
+        narrow_btns = usable_w < 28
+        for btns_row in self.query("#v2_btns"):
+            btns_row.set_class(narrow_btns, "-narrow-btns")
+        wide_stage = usable_w >= 46
+        stage_lbl = "Stage (Alt+S)" if wide_stage else "Stage"
+        for btn in self.query("#v2_btn_stage"):
+            if str(btn.label) != stage_lbl:
+                btn.label = Text(stage_lbl)
+                btn.refresh(layout=True)
+        for btn in self.query("#v2_btn_snap"):
+            if pair.snap_candidate and self._v2_base_error is None:
+                stage_w = len(stage_lbl) + (1 if narrow_btns else 3)
+                revert_w = len(revert_label) + (1 if narrow_btns else 3)
+                rem = usable_w - (stage_w + revert_w)
+                if rem < 11 or narrow_btns:
+                    snap_lbl = "Snap"
+                else:
+                    snap_budget = max(3, min(7, rem - 6))
+                    snap_lbl = f"Snap {clip(plain(pair.snap_candidate), snap_budget)}"
+                btn.label = Text(snap_lbl)
+                btn.display = True
+            else:
+                btn.display = False
 
     def _paint_delta(self, lines: list[Text]) -> None:
         """Write the Delta lines into ``#v2_delta``; with none, empty it and hide it so it reserves no row (R-PE-DEF.123)."""
