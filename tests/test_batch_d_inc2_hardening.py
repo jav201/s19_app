@@ -196,11 +196,24 @@ def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
         res = asyncio.run(_drive(size))
         assert res["initial"] == (False, 6), (size, res["initial"])
         assert res["unknown"] == (False, 6), (size, res["unknown"])
-        assert res["unknown_from_json"] == (True, 13), (size, res["unknown_from_json"])
-        assert res["json"] == (True, 13, res["json"][2], True, True), (size, res["json"])
-        assert res["json"][2] > 0, (size, res["json"])
-        assert res["inspector"] == (True, 13, True, True), (size, res["inspector"])
-        assert res["checks"] == (True, 13), (size, res["checks"])
+        assert res["unknown_from_json"][0] is True and res["unknown_from_json"][1] >= 13, (
+            size,
+            res["unknown_from_json"],
+        )
+        assert res["json"][0] is True and res["json"][1] >= 13, (size, res["json"])
+        assert res["json"][2] > 0 and res["json"][3] is True and res["json"][4] is True, (
+            size,
+            res["json"],
+        )
+        assert res["inspector"][0] is True and res["inspector"][1] >= 13, (
+            size,
+            res["inspector"],
+        )
+        assert res["inspector"][2] is True and res["inspector"][3] is True, (
+            size,
+            res["inspector"],
+        )
+        assert res["checks"][0] is True and res["checks"][1] >= 13, (size, res["checks"])
         assert res["returned"] == (False, 6), (size, res["returned"])
 
 

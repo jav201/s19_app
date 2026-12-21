@@ -6337,3 +6337,154 @@ StagingSheet #v2_btns.-narrow-btns .v2-btn {
     padding: 0;
     margin-right: 0;
 }
+
+/* Variant F inc-2 (US-PF2): Full-height right workbench drawer (>=120c) & focus overlay (<120c) */
+#patch_editor_panel #patch_workspace_split {
+    height: 1fr;
+    width: 100%;
+    layout: vertical;
+    min-height: 18;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-open {
+    layout: horizontal;
+    min-height: 10;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-open #patch_sheet_win {
+    width: 56fr;
+    height: 1fr;
+    min-height: 10;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-open #patch_inspector,
+#patch_editor_panel #patch_workspace_split.-drawer-open #patch_inspector.-expanded {
+    width: 44fr;
+    height: 1fr;
+    max-height: 100%;
+    margin-left: 1;
+    border: round $accent-calm;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-open #patch_inspector:focus-within,
+#patch_editor_panel #patch_workspace_split.-drawer-open #patch_inspector.-expanded:focus-within {
+    border: heavy $accent-calm;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-open.-drawer-wide #patch_sheet_win {
+    width: 56fr;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-open.-drawer-wide #patch_inspector,
+#patch_editor_panel #patch_workspace_split.-drawer-open.-drawer-wide #patch_inspector.-expanded {
+    width: 44fr;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-open StagingSheet > #v2_right_pane {
+    display: none;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-open #patch_ledger_jump_button,
+#patch_editor_panel #patch_workspace_split.-drawer-open #patch_ledger_delete_button {
+    display: none;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-compact #patch_tabs .tab-chip {
+    min-width: 0;
+    padding: 0 1;
+}
+
+#patch_editor_panel #patch_workspace_split.-drawer-compact #patch_tabs .patch-chip {
+    margin-left: 0;
+    margin-right: 1;
+    padding: 0;
+}
+
+#patch_editor_panel.-overlay-open #patch_workspace_split {
+    min-height: 0;
+}
+
+#patch_editor_panel.-overlay-open #patch_sheet_win {
+    display: none;
+}
+
+#patch_editor_panel.-overlay-open #patch_inspector,
+#patch_editor_panel.-overlay-open #patch_inspector.-expanded {
+    height: 1fr;
+    max-height: 100%;
+    border: round $accent-calm;
+}
+
+#patch_editor_panel.-overlay-open #patch_inspector:focus-within,
+#patch_editor_panel.-overlay-open #patch_inspector.-expanded:focus-within {
+    border: heavy $accent-calm;
+}
+
+#patch_editor_panel #patch_drawer_breadcrumb {
+    display: none;
+    height: 1;
+    width: 100%;
+    background: $odd-row;
+    padding: 0 1;
+    color: $accent-calm;
+    text-style: bold;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    overflow-x: hidden;
+}
+
+#patch_editor_panel.-overlay-open #patch_drawer_breadcrumb,
+#patch_editor_panel #patch_workspace_split.-drawer-open #patch_drawer_breadcrumb {
+    display: block;
+}
+
+#patch_editor_panel.-compact-inputs #patch_doc_entry_inputs {
+    height: 3;
+    margin-top: 0;
+}
+
+#patch_editor_panel.-compact-inputs #patch_doc_entry_inputs .pe-row {
+    margin-bottom: 0;
+}
+
+#patch_editor_panel #patch_doc_entry_buttons,
+#patch_editor_panel #patch_param_use_row,
+#patch_editor_panel #patch_doc_tally {
+    margin-top: 0;
+}
+
+#patch_editor_panel.-compact-height #patch_before_after_card {
+    border-top: none;
+}
+
+#patch_editor_panel.-compact-height.-overlay-open #patch_json_heading {
+    display: none;
+}
+
+#patch_editor_panel.-overlay-open #patch_json_view,
+#patch_editor_panel #patch_workspace_split.-drawer-open #patch_json_view {
+    height: 1fr;
+    min-height: 4;
+}
+
+#patch_editor_panel #patch_execute_row {
+    layout: horizontal;
+    height: auto;
+    max-height: 2;
+}
+
+#patch_editor_panel #patch_execute_row > .patch-field-label {
+    display: none;
+}
+
+#patch_editor_panel #patch_execute_buttons {
+    width: auto;
+}
+
+#patch_editor_panel #patch_scope_line {
+    width: 1fr;
+    height: 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+    overflow-x: hidden;
+}

@@ -846,6 +846,17 @@ class RawTargetPane(Container):
             return
 
 
+class _InspectorPane(Vertical):
+    """Responsive landing pane notifying PatchEditorPanel on settled resize (R-PF2-006)."""
+
+    def on_resize(self, event: events.Resize) -> None:
+        for ancestor in self.ancestors:
+            handler = getattr(ancestor, "_on_inspector_resized", None)
+            if callable(handler):
+                handler()
+                return
+
+
 class LayoutMixin:
     """Mixin: the panel's layout: compose and the width derivation."""
 
@@ -877,45 +888,53 @@ class LayoutMixin:
         )
         with Horizontal(id="patch_filter_row"):
             yield from self._compose_filter_row()
-        with Container(id="patch_sheet_win") as sheet_win:
-            sheet_win.border_title = "STAGING SHEET"
-            sheet_win.border_subtitle = "enter edit · ↑↓ row · Alt+R whole bytes"
-            switcher = ContentSwitcher(initial="patch_sheet", id="patch_sheet_switcher")
-            switcher.styles.height = "1fr"
-            with switcher:
-                yield self._sheet
-                yield RawTargetPane(id="patch_raw_target_pane")
-        with Vertical(id="patch_inspector") as inspector:
-            inspector.border_title = self._TABS[0][3]
-            with Horizontal(id="patch_tabs"):
-                for chip_id, label, _pane, _title in self._TABS:
-                    yield TabChip(
-                        label,
-                        id=chip_id,
-                        classes="tab-chip chip-selected"
-                        if chip_id == "patch_tab_script"
-                        else "tab-chip",
-                    )
-            with ContentSwitcher(
-                initial="patch_win_script", id="patch_tab_switcher"
-            ):
-                with Container(id="patch_win_script") as script:
-                    script.border_title = self._WINDOW_BORDER_TITLES["patch_win_script"]
-                    with VerticalScroll(id="patch_win_script_body") as script_body:
-                        script_body.can_focus = False
-                        with Container(id="patch_pane_entries"):
-                            yield from self._compose_ledger()
-                with VerticalScroll(id="patch_pane_inspector") as pane:
-                    pane.can_focus = False
-                    yield from self._compose_entry_form()
-                    yield from self._compose_use_row()
-                    yield from self._compose_tally()
-                with Container(id="patch_win_json"):
-                    yield from self._compose_json_view()
-                    yield from self._compose_paste_buffer()
-                    yield from self._compose_action_bar()
-                with Container(id="patch_win_checks"):
-                    yield from self._compose_checks_pane()
+        # R-PF2-001
+        with Container(id="patch_workspace_split"):
+            with Container(id="patch_sheet_win") as sheet_win:
+                sheet_win.border_title = "STAGING SHEET"
+                sheet_win.border_subtitle = "enter edit · ↑↓ row · Alt+R whole bytes"
+                switcher = ContentSwitcher(initial="patch_sheet", id="patch_sheet_switcher")
+                switcher.styles.height = "1fr"
+                with switcher:
+                    yield self._sheet
+                    yield RawTargetPane(id="patch_raw_target_pane")
+            with _InspectorPane(id="patch_inspector") as inspector:
+                inspector.border_title = self._TABS[0][3]
+                # R-PF2-005
+                yield Static(
+                    "",
+                    id="patch_drawer_breadcrumb",
+                    markup=False,
+                )
+                with Horizontal(id="patch_tabs"):
+                    for chip_id, label, _pane, _title in self._TABS:
+                        yield TabChip(
+                            label,
+                            id=chip_id,
+                            classes="tab-chip chip-selected"
+                            if chip_id == "patch_tab_script"
+                            else "tab-chip",
+                        )
+                with ContentSwitcher(
+                    initial="patch_win_script", id="patch_tab_switcher"
+                ):
+                    with Container(id="patch_win_script") as script:
+                        script.border_title = self._WINDOW_BORDER_TITLES["patch_win_script"]
+                        with VerticalScroll(id="patch_win_script_body") as script_body:
+                            script_body.can_focus = False
+                            with Container(id="patch_pane_entries"):
+                                yield from self._compose_ledger()
+                    with VerticalScroll(id="patch_pane_inspector") as pane:
+                        pane.can_focus = False
+                        yield from self._compose_entry_form()
+                        yield from self._compose_use_row()
+                        yield from self._compose_tally()
+                    with Container(id="patch_win_json"):
+                        yield from self._compose_json_view()
+                        yield from self._compose_paste_buffer()
+                        yield from self._compose_action_bar()
+                    with Container(id="patch_win_checks"):
+                        yield from self._compose_checks_pane()
         yield from self._compose_file_row()
         yield from self._compose_doc_controls()
         yield Static(
@@ -962,6 +981,15 @@ class LayoutMixin:
         ledger = self.query_one("#patch_win_script")
         inspector = self.query_one("#patch_inspector")
         ribbon = self.query_one("#patch_identity_ribbon")
+        splits = self.query("#patch_workspace_split")
+        drawer_open = bool(splits) and splits.first().has_class("-drawer-open")
+        # R-PF2-006
+        if drawer_open and ledger.content_region.width == 0:
+            if self._layout is not None:
+                self._layout = self._layout._replace(strip_bytes=self._live_strip_bytes())
+            self._render_before_after_card()
+            self._refresh_ribbon()
+            return
         ledger_w = ledger.content_region.width or inspector.content_region.width
         if ledger_w == 0 or inspector.content_region.width == 0:
             return

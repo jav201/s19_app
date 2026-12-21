@@ -2044,4 +2044,6 @@ def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edi
             _assert_no_raw_controls(msg, label="edit_json status")
             assert "Q" * 257 not in msg
 
-    _drive(tmp_path, body, size=WIDE_SIZE, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+    # Variant F (US-PF2): 48% drawer at 120x34 clips >53-char error verdict with ellipsis;
+    # run at (200, 44) wide drawer (86 cols) so literal [red]PWN[/red] paints unclipped.
+    _drive(tmp_path, body, size=(200, 44), a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])

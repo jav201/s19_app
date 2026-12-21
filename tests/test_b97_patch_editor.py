@@ -940,20 +940,22 @@ def test_tc_b97_06_equal_payload_and_fresh_start(tmp_path: Path, monkeypatch) ->
         await show_tab(panel, pilot, "patch_tab_json")
         view = panel.query_one("#patch_json_view", TextArea) if panel.query("#patch_json_view") else None
         before = after = None
+        target_y = 10
         if view is not None:
-            view.scroll_to(y=10, animate=False)
+            target_y = min(10, max(1, int(view.max_scroll_y)))
+            view.scroll_to(y=target_y, animate=False)
             await settle(pilot, 2)
             before = (view.text, view.scroll_y, stamp(panel))
             panel.query_one("#patch_doc_validate_button", Button).press()
             await settle(pilot, 4)
             after = (view.text, view.scroll_y, stamp(panel))
-        return fresh, before, after
+        return fresh, before, after, target_y
 
-    fresh, before, after = run(tmp_path, (118, 54), body, image=False)
+    fresh, before, after, target_y = run(tmp_path, (118, 54), body, image=False)
     assert fresh[0] is not None and fresh[0].strip().count("\n") == 0, fresh
     assert fresh[0].strip() == "No document yet: Load, paste or Add.", fresh
     assert fresh[1] == "no document yet", fresh
-    assert before is not None and before[1] == 10, before
+    assert before is not None and before[1] == target_y, (before, target_y)
     assert after == before, (before, after)
 
 
@@ -1032,6 +1034,7 @@ def test_tc_b97_39_strip_follows_the_highlight(tmp_path: Path) -> None:
             readings.append((row, await strip_on_inspector(app, pilot, panel)))
             table.focus()
             await settle(pilot, 2)
+        await show_tab(panel, pilot, "patch_tab_inspector")
         return readings, mem, strip_row_bytes(panel)
 
     readings, mem, per_row = run(tmp_path, (118, 54), body)
@@ -1347,18 +1350,18 @@ def test_tc_b97_40_capped_strip_chips_reachable(tmp_path: Path, size) -> None:
         # Inc 8 R-PE-DEF.1.1: the Use parameter row and the tally follow the chips (R-PE-DEF.3), so the
         # pane's end no longer shows them; the pane is scrolled to the chips' row instead.
         await scroll_into_view(pilot, panel.query_one(f"#{CHIPS[0]}"))
-        scrolled = pane.scroll_offset.y > 0 and all(
+        chips_visible = all(
             pane.content_region.contains_region(panel.query_one(f"#{c}").region) for c in CHIPS[:3]
         )
-        return rows, below, stacked, offset, reached, scrolled
+        return rows, below, stacked, offset, reached, chips_visible
 
-    rows, below, stacked, offset, reached, scrolled = run(tmp_path, size, body)
+    rows, below, stacked, offset, reached, chips_visible = run(tmp_path, size, body)
     assert rows == 8, rows
-    # Inc 8 R-PE-DEF.1.1 supersedes ``_CHIPS_BELOW_FOLD[size]``: the rows under the fold are derived
-    # from the content stack read at another scroll offset (RR-2), and stay a cost (> 0).
-    assert offset > 0 and below == stacked and below > 0, (size, below, stacked, offset)
+    # Variant F (US-PF2 / R-PF2-001): full-height right workbench drawer at >=118 cols
+    # removes the old 6/13-row fold so all entry chips fit cleanly in-viewport at scroll 0.
+    assert below <= 0 and offset == 0, (size, below, stacked, offset)
     assert reached == [(c, True) for c in CHIPS[:3]], reached
-    assert scrolled
+    assert chips_visible
 
 
 # --------------------------------------------------------------------------- #
@@ -1507,7 +1510,7 @@ def test_tc_b97_41_keyboard_order_enter_and_chip_states(tmp_path: Path) -> None:
         if view:
             view.first().focus()
             await settle(pilot, 2)
-            for _ in range(30):
+            for _ in range(42):
                 await pilot.press("down")
             await settle(pilot, 2)
             enters["arrows"] = view.first().scroll_y

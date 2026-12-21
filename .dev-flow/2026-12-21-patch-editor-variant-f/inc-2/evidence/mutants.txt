@@ -1,0 +1,24 @@
+mutant-run: 8 mutant(s)
+R-PF2-001: KILLED
+    1 failed in 4.47s
+
+R-PF2-002: KILLED
+    2 failed in 11.35s
+
+R-PF2-003: KILLED
+    2 failed in 13.67s
+
+R-PF2-004: KILLED
+    1 failed, 1 passed in 9.48s
+
+R-PF2-005: KILLED
+    1 failed in 16.45s
+
+R-PF2-006: KILLED
+    2 failed, 2 passed in 22.69s
+
+R-PF2-007: KILLED
+    1 failed, 3 passed in 17.07s
+
+R-PF2-008: KILLED
+    5 failed in 0.23s

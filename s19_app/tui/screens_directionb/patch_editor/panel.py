@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import bisect
+import unicodedata
 from typing import List, Mapping, Optional, Sequence, Tuple, Union
 from rich.cells import cell_len
 from rich.text import Text
-from textual import events
+from textual import events, on
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Container, Horizontal, ScrollableContainer, Vertical
@@ -17,6 +18,7 @@ from ...a2l_parameter_picker import A2LParameterPicker, PAGE_SIZE
 from ...definition_sheet import StagedOverlay
 from ...insight_style import CYAN, DGRAY, GREEN, PURPLE, RED, VALUE, YELLOW, label_value
 from ...os_clipboard_input import OsClipboardInput, _CLIPBOARD_READ_CAP_CHARS
+from ...patch_four_base import _matrix_scrub
 from ...patch_raw_packer import DEFAULT_RAW_MAX_BYTES, _sanitize_raw_token
 from ....utils import safe_text
 from ..shared import CheckLayout, _clip_to_cells
@@ -28,6 +30,43 @@ from .document import DocumentMixin, _sanitize_json_token as _sanitize_panel_tok
 from .entries import EntriesMixin
 from .actions import ActionsMixin
 from .checks import ChecksMixin
+
+
+_BREADCRUMB_FILLERS = frozenset("\u3164\u2800\u115f\u1160")
+_DRAWER_VIEW_NAMES = {
+    "patch_pane_inspector": "INSPECTOR",
+    "patch_win_json": "LIVE JSON",
+    "patch_win_checks": "CHECKS",
+}
+_COMPACT_TAB_LABELS = {
+    "patch_tab_script": "Script",
+    "patch_tab_inspector": "Insp",
+    "patch_tab_json": "JSON",
+    "patch_tab_checks": "Chk",
+}
+
+
+def _scrub_breadcrumb_symbol(raw: object, max_cells: int = 40) -> str:
+    """Sanitize a breadcrumb symbol via _matrix_scrub plus filler/Mn stripping, cell-bounded <= max_cells (R-PF2-008)."""
+    if max_cells <= 0:
+        return ""
+    scrubbed = _matrix_scrub("" if raw is None else str(raw), max_cells=max(128, max_cells * 4))
+    filtered = "".join(
+        ch
+        for ch in scrubbed
+        if ch not in _BREADCRUMB_FILLERS and unicodedata.category(ch) != "Mn"
+    ).strip()
+    if cell_len(filtered) <= max_cells:
+        return filtered
+    out: List[str] = []
+    used = 0
+    for ch in filtered:
+        w = cell_len(ch)
+        if used + w > max_cells:
+            break
+        out.append(ch)
+        used += w
+    return "".join(out)
 
 
 class _FunnelPill(Static):
@@ -1271,6 +1310,8 @@ class PatchEditorPanel(
     _staged_only: bool = False
     _narrow_filter: bool = False
     _paste_import_visible: bool = False
+    _drawer_compact: bool = False
+    _last_workbench_mode: Tuple[bool, bool, bool, bool] = (False, False, False, False)
     _last_a2l_source: object = None
 
     # Layout rules for the v2 widget ids live in styles.tcss, in the one
@@ -1674,6 +1715,8 @@ class PatchEditorPanel(
         self._staged_only: bool = False
         self._narrow_filter: bool = False
         self._paste_import_visible: bool = False
+        self._drawer_compact: bool = False
+        self._last_workbench_mode: Tuple[bool, bool, bool, bool] = (False, False, False, False)
         self._picker_compose_wrapped: bool = False
         self._last_a2l_source: object = None
 
@@ -1943,7 +1986,164 @@ class PatchEditorPanel(
         self._sync_whole_bytes_button()
         self._sync_funnel_button()
         self._sync_json_control_labels()
+        self._sync_workbench_layout()
         self.refresh_lifecycle_stepper()
+
+    def _viewport_size(self) -> Tuple[int, int]:
+        """Read screen width and height cleanly without self.app access (R-PF2-002, R-PF2-003)."""
+        if not getattr(self, "_is_mounted", False):
+            return (0, 0)
+        try:
+            sz = self.screen.size
+            if sz.width > 0 and sz.height > 0:
+                return (sz.width, sz.height)
+        except Exception:
+            pass
+        try:
+            sz = self.size
+            return (sz.width, sz.height)
+        except Exception:
+            return (0, 0)
+
+    def _is_workbench_drawer_or_overlay_open(self) -> bool:
+        """Return True when a non-script landing tab is open in drawer or overlay mode (R-PF2-002, R-PF2-005)."""
+        if not getattr(self, "_is_mounted", False):
+            return False
+        switchers = self.query("#patch_tab_switcher")
+        if not switchers:
+            return False
+        return switchers.first(ContentSwitcher).current in _DRAWER_VIEW_NAMES
+
+    def _refresh_drawer_breadcrumb(self) -> None:
+        """Paint literal breadcrumb with (Esc) and view ahead of scrubbed active symbol (R-PF2-005, R-PF2-008)."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        holders = self.query("#patch_drawer_breadcrumb")
+        if not holders:
+            return
+        switchers = self.query("#patch_tab_switcher")
+        current = switchers.first(ContentSwitcher).current if switchers else "patch_win_script"
+        view_name = _DRAWER_VIEW_NAMES.get(current)
+        if view_name is None:
+            holders.first(Static).update(Text(""))
+            return
+        vp_w, _vp_h = self._viewport_size()
+        if vp_w >= 118:
+            prefix = "← Close (Esc) │ "
+        elif vp_w < 92:
+            prefix = "← Sheet (Esc) │ "
+        else:
+            prefix = "← Back to Sheet (Esc) │ "
+        insps = self.query("#patch_inspector")
+        insp_w = insps.first().content_region.width if insps else 0
+        if insp_w <= 0:
+            insp_w = int(vp_w * (0.44 if vp_w >= 160 else 0.48)) - 4 if vp_w >= 118 else max(40, vp_w - 4)
+        avail = max(24, insp_w - 2)
+        text = Text(no_wrap=True, overflow="ellipsis")
+        text.append(prefix, style=f"bold {CYAN}")
+        text.append(view_name, style=f"bold {VALUE}")
+        sheet = getattr(self, "_sheet", None)
+        row = sheet._row() if sheet is not None and hasattr(sheet, "_row") else None
+        if row is not None:
+            sym_budget = min(40, avail - cell_len(prefix) - cell_len(view_name) - 3)
+            if sym_budget >= 8:
+                sym = _scrub_breadcrumb_symbol(getattr(row, "name", ""), max_cells=sym_budget)
+                if sym:
+                    text.append(" · ", style=DGRAY)
+                    text.append(sym, style=VALUE)
+                    defn = getattr(row, "definition", None)
+                    addr = getattr(defn, "address", None) if defn is not None else None
+                    if not isinstance(addr, bool) and isinstance(addr, int) and addr >= 0:
+                        addr_tok = f" (0x{addr:X})"
+                        if cell_len(text.plain) + cell_len(addr_tok) <= avail:
+                            text.append(addr_tok, style=DGRAY)
+        holders.first(Static).update(text)
+
+    def _sync_json_control_labels(self) -> None:
+        """Sync Paste toggle label plus compact Validate/Parse labels in narrow drawers (R-PF2-007)."""
+        super()._sync_json_control_labels()
+        if not getattr(self, "_is_mounted", False):
+            return
+        targets = (
+            (
+                "#patch_json_validate_refresh_button",
+                "Validate" if self._drawer_compact else "Validate & Refresh",
+            ),
+            (
+                "#patch_paste_parse_button",
+                "Parse" if self._drawer_compact else "Parse pasted",
+            ),
+        )
+        for sel, label in targets:
+            btns = self.query(sel)
+            if btns:
+                btn = btns.first(Button)
+                if str(btn.label) != label:
+                    btn.label = label
+                    btn.refresh(layout=True)
+                    if btn.parent is not None:
+                        btn.parent.refresh(layout=True)
+
+    def _sync_workbench_layout(self) -> None:
+        """Synchronize right drawer (>=120c) and focus overlay (<120c) state classes and labels (R-PF2-001..008)."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        vp_w, vp_h = self._viewport_size()
+        switchers = self.query("#patch_tab_switcher")
+        current = switchers.first(ContentSwitcher).current if switchers else "patch_win_script"
+        is_non_script = current in _DRAWER_VIEW_NAMES
+        drawer_open = is_non_script and (not self._funnel_studio_open) and vp_w >= 118
+        drawer_wide = drawer_open and vp_w >= 160
+        drawer_compact = drawer_open and vp_w < 150
+        overlay_open = is_non_script and (not self._funnel_studio_open) and 0 < vp_w < 118
+        splits = self.query("#patch_workspace_split")
+        if splits:
+            split = splits.first()
+            split.set_class(drawer_open, "-drawer-open")
+            split.set_class(drawer_wide, "-drawer-wide")
+            split.set_class(drawer_compact, "-drawer-compact")
+        self.set_class(overlay_open, "-overlay-open")
+        self.set_class(0 < vp_h < 45, "-compact-inputs")
+        self._drawer_compact = drawer_compact
+        for tab_id, full_label, _pane, _title in self._TABS:
+            chips = self.query(f"#{tab_id}")
+            if chips:
+                chip = chips.first(Button)
+                want = _COMPACT_TAB_LABELS[tab_id] if drawer_compact else full_label
+                if str(chip.label) != want:
+                    chip.label = want
+                    chip.refresh(layout=True)
+                    if chip.parent is not None:
+                        chip.parent.refresh(layout=True)
+        self._sync_whole_bytes_button()
+        self._sync_funnel_button()
+        self._sync_json_control_labels()
+        self._refresh_drawer_breadcrumb()
+        self._refresh_doc_tally()
+        mode = (drawer_open, drawer_wide, drawer_compact, overlay_open)
+        if mode != self._last_workbench_mode:
+            self._last_workbench_mode = mode
+            self.call_after_refresh(self._render_before_after_card)
+            if not is_non_script:
+                self.call_after_refresh(self._apply_layout)
+
+    def _on_inspector_resized(self) -> None:
+        """Repaint BeforeAfterCard, breadcrumb budget, and script ledger on settled #patch_inspector resize (R-PF2-006)."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        if self._layout is not None and self._is_workbench_drawer_or_overlay_open():
+            self._layout = self._layout._replace(strip_bytes=self._live_strip_bytes())
+        self._render_before_after_card()
+        self._refresh_drawer_breadcrumb()
+        if not self._is_workbench_drawer_or_overlay_open():
+            self._apply_layout()
+
+    @on(events.Click, "#patch_drawer_breadcrumb")
+    def _on_breadcrumb_clicked(self, event: events.Click) -> None:
+        """Close open workbench drawer or overlay on breadcrumb click (R-PF2-005)."""
+        event.stop()
+        if self._is_workbench_drawer_or_overlay_open():
+            self._show_tab("patch_tab_script", rehome_to_sheet=True)
 
     def _apply_narrow_filter_styles(self, narrow: bool) -> None:
         """Compact filter-row and tab-bar chrome in narrow (<92 col) viewports so all controls fit at 80x24."""
@@ -1967,7 +2167,7 @@ class PatchEditorPanel(
         for chip in self.query("#patch_tabs .tab-chip"):
             chip.styles.padding = (0, 0) if narrow else None
         for btn in self.query("#patch_funnel_button"):
-            btn.styles.margin = (0, 0, 0, 0) if narrow else (0, 0, 0, 1)
+            btn.styles.margin = (0, 0, 0, 0) if narrow else None
 
     def _update_staged_filter_button(self) -> None:
         """Sync ``#patch_staged_filter_button`` label (live total staged count) and active class."""
@@ -2316,7 +2516,9 @@ class PatchEditorPanel(
         if not btns:
             return
         active = (not self._funnel_studio_open) and self._raw_target_active()
-        if self._narrow_filter:
+        # R-PF2-005
+        compact = self._narrow_filter or self._drawer_compact
+        if compact:
             label = "Sheet" if active else "Bytes"
         else:
             label = "Back to Sheet" if active else "Whole Bytes"
@@ -2341,16 +2543,17 @@ class PatchEditorPanel(
             for row in getattr(self, "_entry_rows", ())
             if getattr(row, "funnel_var", None)
         )
+        compact = self._narrow_filter or self._drawer_compact
         if active:
-            label = "Sheet" if self._narrow_filter else "Back to Sheet"
+            label = "Sheet" if compact else "Back to Sheet"
         elif bound_count > 0:
             label = (
                 f"Fun({bound_count})"
-                if self._narrow_filter
+                if compact
                 else f"Funnel ({bound_count})"
             )
         else:
-            label = "Fun" if self._narrow_filter else "Funnel"
+            label = "Fun" if compact else "Funnel"
         btn = btns.first(Button)
         if str(btn.label) != label:
             btn.label = label
@@ -2554,7 +2757,11 @@ class PatchEditorPanel(
             raw_inputs.first(Input).focus()
 
     def _focus_sheet_body_or_panel(self) -> None:
-        if not self._is_panel_active() or self._raw_target_active():
+        if (
+            not self._is_panel_active()
+            or self._raw_target_active()
+            or self._funnel_studio_open
+        ):
             return
         if getattr(self, "_sheet", None) is not None and self._sheet.rows:
             bodies = self.query("#patch_sheet_body")
@@ -2585,6 +2792,7 @@ class PatchEditorPanel(
                 )
             self._sync_whole_bytes_button()
             self._sync_funnel_button()
+            self._sync_workbench_layout()
             return
 
         active = self._raw_target_active()
@@ -2619,6 +2827,7 @@ class PatchEditorPanel(
                 win.border_subtitle = "enter edit · ↑↓ row · Alt+R whole bytes"
         self._sync_whole_bytes_button()
         self._sync_funnel_button()
+        self._sync_workbench_layout()
         if rehome:
             if active:
                 focus_sel = "#patch_raw_value_input" if symbol_mode else "#patch_raw_addr_input"
@@ -2671,6 +2880,9 @@ class PatchEditorPanel(
             return
         opening = not self._funnel_studio_open
         if opening:
+            # R-PF2-003
+            if self.has_class("-overlay-open"):
+                self._show_tab("patch_tab_script")
             raw_panes = self.query("#patch_raw_target_pane")
             if raw_panes:
                 raw_panes.first(RawTargetPane).clear_symbol_context()
@@ -2702,6 +2914,9 @@ class PatchEditorPanel(
         raw_panes = self.query("#patch_raw_target_pane")
         raw_pane = raw_panes.first(RawTargetPane) if raw_panes else None
         if target_raw:
+            # R-PF2-003
+            if self.has_class("-overlay-open"):
+                self._show_tab("patch_tab_script")
             sheet = getattr(self, "_sheet", None)
             has_selected_row = (
                 self._has_a2l_loaded()
@@ -2733,31 +2948,42 @@ class PatchEditorPanel(
         self.call_after_refresh(self._focus_sheet_body_or_panel)
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> Optional[bool]:
-        """Allow Escape to propagate cleanly whenever both FunnelPane and RawTargetPane are closed (F-11)."""
+        """Allow Escape to propagate cleanly whenever Funnel, RawTarget, and drawer/overlay are closed (R-PF2-005)."""
         if action == "close_raw_target_if_open":
             return bool(
                 self._is_panel_active()
-                and (self._funnel_studio_open or self._raw_target_active())
+                and (
+                    self._funnel_studio_open
+                    or self._raw_target_active()
+                    or self._is_workbench_drawer_or_overlay_open()
+                )
             )
         return super().check_action(action, parameters)
 
     def action_close_raw_target_if_open(self) -> None:
-        """Panel-level Escape fallback: close FunnelPane first, else active Whole Bytes / Raw Target (F-11)."""
+        """Panel-level Escape fallback with overlay-first, Funnel, A2L RawTarget, and drawer priority (R-PF2-005)."""
         if not self._is_panel_active():
+            return
+        if self.has_class("-overlay-open") and self._is_workbench_drawer_or_overlay_open():
+            self._show_tab("patch_tab_script", rehome_to_sheet=True)
             return
         if self._funnel_studio_open:
             self.action_toggle_funnel_studio(from_button=True)
             return
-        if not self._raw_target_active():
+        if self._raw_target_active() and (
+            self._has_a2l_loaded() or not self._is_workbench_drawer_or_overlay_open()
+        ):
+            raw_panes = self.query("#patch_raw_target_pane")
+            if raw_panes:
+                raw_panes.first(RawTargetPane).clear_symbol_context()
+            self._raw_target_manual = True
+            self._raw_target_override = False
+            self._raw_focus_armed = False
+            self._sync_raw_target_mode()
+            self.call_after_refresh(self._focus_sheet_body_or_panel)
             return
-        raw_panes = self.query("#patch_raw_target_pane")
-        if raw_panes:
-            raw_panes.first(RawTargetPane).clear_symbol_context()
-        self._raw_target_manual = True
-        self._raw_target_override = False
-        self._raw_focus_armed = False
-        self._sync_raw_target_mode()
-        self.call_after_refresh(self._focus_sheet_body_or_panel)
+        if self._is_workbench_drawer_or_overlay_open():
+            self._show_tab("patch_tab_script", rehome_to_sheet=True)
 
     def on_funnel_pane_preview_requested(
         self, event: FunnelPane.PreviewRequested
@@ -3105,6 +3331,7 @@ class PatchEditorPanel(
             if self._staged_only:
                 self._sync_staged_sheet_view()
         self.refresh_lifecycle_stepper()
+        self._refresh_drawer_breadcrumb()
 
     def set_a2l_parameters(
         self,
@@ -3295,10 +3522,16 @@ class PatchEditorPanel(
     # Tabs, ribbon, tally and the JSON view (batch-97 HLR-144)
     # ------------------------------------------------------------------
 
-    def _show_tab(self, chip_id: str) -> None:
-        """Switch the landing pane to ``chip_id``'s pane (title ``LANDS IN``)."""
+    def _show_tab(self, chip_id: str, *, rehome_to_sheet: bool = False) -> None:
+        """Switch the landing pane to ``chip_id``'s pane (title ``LANDS IN``) and sync workbench mode (R-PF2-001..005)."""
+        valid_ids = {tab_id for tab_id, _label, _pane, _title in self._TABS}
+        if chip_id not in valid_ids:
+            return
         switcher = self.query_one("#patch_tab_switcher", ContentSwitcher)
+        sheet_wins = self.query("#patch_sheet_win")
+        sheet_win = sheet_wins.first() if sheet_wins else None
         rehome_chip = False
+        rehome_from_sheet = False
         if self._is_panel_active():
             try:
                 focused = self.screen.focused
@@ -3306,6 +3539,12 @@ class PatchEditorPanel(
                 focused = None
             if focused is not None and any(anc is switcher for anc in focused.ancestors_with_self):
                 rehome_chip = True
+            if (
+                focused is not None
+                and sheet_win is not None
+                and any(anc is sheet_win for anc in focused.ancestors_with_self)
+            ):
+                rehome_from_sheet = True
         matched_tab: Optional[str] = None
         for tab_id, _label, pane, title in self._TABS:
             selected = tab_id == chip_id
@@ -3317,7 +3556,12 @@ class PatchEditorPanel(
                 inspector = self.query_one("#patch_inspector")
                 inspector.border_title = title
                 inspector.set_class(tab_id != "patch_tab_script", "-expanded")
-        if rehome_chip and matched_tab is not None:
+        self._sync_workbench_layout()
+        if rehome_to_sheet:
+            self.call_after_refresh(self._focus_sheet_body_or_panel)
+        elif matched_tab is not None and (
+            rehome_chip or (rehome_from_sheet and self.has_class("-overlay-open"))
+        ):
             self.query_one(f"#{matched_tab}").focus()
         self._refresh_inspector_subtitle()
         self._update_ledger_action_buttons()
