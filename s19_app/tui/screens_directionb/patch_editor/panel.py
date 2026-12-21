@@ -1,29 +1,953 @@
 """s19_app.tui.screens_directionb.patch_editor.panel - the thin PatchEditorPanel (class-level statements and lifecycle methods moved verbatim from patch_editor.py at 2dbd7d5a)."""
 from __future__ import annotations
 
+import bisect
 from typing import List, Mapping, Optional, Sequence, Tuple, Union
 from rich.cells import cell_len
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, Horizontal, ScrollableContainer
+from textual.containers import Container, Horizontal, ScrollableContainer, Vertical
 from textual.message import Message
 from textual.widget import Widget
-from textual.widgets import ContentSwitcher, DataTable, Input, Select, Static
-from ...a2l_parameter_picker import A2LParameterPicker
-from ...insight_style import CYAN, DGRAY, GREEN, PURPLE, RED, YELLOW, label_value
-from ...os_clipboard_input import _CLIPBOARD_READ_CAP_CHARS
+from textual.widgets import Button, ContentSwitcher, DataTable, Input, Label, Select, Static, TextArea
+from ...a2l_definition import describe_definitions, describe_in_context
+from ...a2l_parameter_picker import A2LParameterPicker, PAGE_SIZE
+from ...definition_sheet import StagedOverlay
+from ...insight_style import CYAN, DGRAY, GREEN, PURPLE, RED, VALUE, YELLOW, label_value
+from ...os_clipboard_input import OsClipboardInput, _CLIPBOARD_READ_CAP_CHARS
+from ...patch_raw_packer import DEFAULT_RAW_MAX_BYTES, _sanitize_raw_token
 from ....utils import safe_text
-from ..shared import CheckLayout
+from ..shared import CheckLayout, _clip_to_cells
 from .shared import PatchLayout, _Unset, _UNSET
 from .bench_sheet import ArrayBenchSheet
 from .layout import LayoutMixin, RawTargetPane
 from .a2l_picker import A2lPickerMixin
-from .document import DocumentMixin
+from .document import DocumentMixin, _sanitize_json_token as _sanitize_panel_token
 from .entries import EntriesMixin
 from .actions import ActionsMixin
 from .checks import ChecksMixin
+
+
+class _FunnelPill(Static):
+    """Non-focusable clickable chip inside FunnelPane (zero Button widgets, R-PUX4-001)."""
+
+    def __init__(
+        self,
+        label: str,
+        *,
+        pill_action: str,
+        pill_value: str = "",
+        id: Optional[str] = None,
+        classes: str = "funnel-pill",
+    ) -> None:
+        super().__init__(label, id=id, classes=classes, markup=False)
+        self.can_focus = False
+        self.pill_action = pill_action
+        self.pill_value = pill_value
+
+    def on_click(self, event: events.Click) -> None:
+        event.stop()
+        for ancestor in self.ancestors:
+            if isinstance(ancestor, FunnelPane):
+                ancestor._handle_pill_click(self.pill_action, self.pill_value)
+                return
+
+
+class FunnelPane(Container):
+    """Variant C 3-step Guided Funnel Contract Studio (US-PUX4, C-7 pure view).
+
+    Structurally 10 inner rows (max_scroll_y == 0 at 80x24 and 120x34), zero
+    Button widgets inside the pane, built-in Textual CSS tokens only, and
+    pane-local keyboard shortcuts (F2 Auto, F3 Mode, F4 Clear, F5 Send,
+    Enter Bind, Esc Back).
+    """
+
+    DEFAULT_CSS = """
+    FunnelPane {
+        width: 100%;
+        height: 1fr;
+        layout: vertical;
+        padding: 0;
+        background: $surface;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    FunnelPane #patch_funnel_header_bar {
+        layout: horizontal;
+        height: 1;
+        width: 100%;
+        padding: 0 1;
+        background: $panel;
+    }
+    FunnelPane #patch_funnel_header_text {
+        width: 1fr;
+        height: 1;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+        color: $text;
+    }
+    FunnelPane #patch_funnel_body {
+        layout: horizontal;
+        width: 100%;
+        height: 1fr;
+        padding: 0;
+    }
+    FunnelPane #patch_funnel_left {
+        width: 40%;
+        height: 100%;
+        layout: vertical;
+        border-right: solid $panel;
+        padding: 0 1;
+    }
+    FunnelPane #patch_funnel_step1_head {
+        height: 1;
+        width: 100%;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+        color: $text-muted;
+    }
+    FunnelPane #patch_funnel_entries_table {
+        width: 100%;
+        height: 1fr;
+        margin: 0;
+        padding: 0;
+        background: $surface;
+        scrollbar-size-vertical: 1;
+        scrollbar-size-horizontal: 0;
+        overflow-x: hidden;
+    }
+    FunnelPane #patch_funnel_empty {
+        width: 100%;
+        height: 1fr;
+        color: $text-muted;
+        padding: 1 0;
+    }
+    FunnelPane #patch_funnel_right {
+        width: 1fr;
+        height: 100%;
+        layout: vertical;
+        padding: 0 1;
+    }
+    FunnelPane #patch_funnel_step2_head {
+        height: 1;
+        width: 100%;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+        color: $text-muted;
+    }
+    FunnelPane #patch_funnel_var_row {
+        layout: horizontal;
+        height: 1;
+        width: 100%;
+        padding: 0;
+    }
+    FunnelPane #patch_funnel_var_label {
+        width: 4;
+        height: 1;
+        color: $text-muted;
+    }
+    FunnelPane #patch_funnel_var_input {
+        width: 1fr;
+        height: 1;
+        border: none;
+        padding: 0 1;
+        margin-right: 1;
+        background: $panel;
+        color: $text;
+    }
+    FunnelPane #patch_funnel_var_input:focus {
+        border: none;
+        background: $boost;
+        color: $text;
+        text-style: bold;
+    }
+    FunnelPane #patch_funnel_mode_row {
+        layout: horizontal;
+        height: 1;
+        width: 100%;
+        padding: 0;
+    }
+    FunnelPane #patch_funnel_guards {
+        height: 2;
+        max-height: 2;
+        width: 100%;
+        overflow: hidden;
+        color: $text;
+    }
+    FunnelPane #patch_funnel_step3_row {
+        layout: horizontal;
+        height: 1;
+        width: 100%;
+        padding: 0;
+    }
+    FunnelPane #patch_funnel_step3_head {
+        width: 1fr;
+        height: 1;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+        color: $text-muted;
+    }
+    FunnelPane #patch_funnel_emit_preview {
+        height: 3;
+        max-height: 3;
+        width: 100%;
+        overflow: hidden;
+        color: $text;
+    }
+    FunnelPane .funnel-pill {
+        width: auto;
+        height: 1;
+        padding: 0 1;
+        margin-right: 1;
+        background: $panel;
+        color: $text-muted;
+        text-wrap: nowrap;
+    }
+    FunnelPane .funnel-pill:hover {
+        background: $boost;
+        color: $text;
+    }
+    FunnelPane .funnel-pill.-pill-active {
+        background: $accent;
+        color: $text;
+        text-style: bold;
+    }
+    FunnelPane .funnel-pill.-pill-primary {
+        background: $boost;
+        color: $text;
+        text-style: bold;
+    }
+    FunnelPane .funnel-pill.-pill-ready {
+        background: $boost;
+        color: $text;
+        text-style: bold;
+    }
+    FunnelPane .funnel-pill.-pill-end {
+        margin-right: 0;
+    }
+    FunnelPane.-compact-pills .funnel-pill {
+        padding: 0;
+        margin-right: 1;
+    }
+    FunnelPane.-compact-pills .funnel-pill.-pill-end {
+        margin-right: 0;
+    }
+    """
+
+    BINDINGS = [
+        Binding("f2", "auto_name", "Auto name", show=False),
+        Binding("f3", "toggle_mode", "Toggle mode", show=False),
+        Binding("f4", "clear_binding", "Clear binding", show=False),
+        Binding("f5", "send_to_flow", "Send to Flow", show=False),
+        Binding("escape", "close_funnel", "Back to sheet", show=False),
+    ]
+
+    class PreviewRequested(Message):
+        """Posted whenever live contract guards and emit preview need evaluation."""
+
+        def __init__(
+            self, index: int, var_name: str, mode: str, request_seq: int
+        ) -> None:
+            super().__init__()
+            self.index = index
+            self.var_name = var_name
+            self.mode = mode
+            self.request_seq = request_seq
+
+    class AutoNameRequested(Message):
+        """Posted when the operator requests a deterministic Auto variable name (F2)."""
+
+        def __init__(self, index: int) -> None:
+            super().__init__()
+            self.index = index
+
+    class BindRequested(Message):
+        """Posted when the operator commits a Funnel binding (Enter / Bind pill)."""
+
+        def __init__(
+            self,
+            index: int,
+            var_name: str,
+            mode: str,
+            address: int,
+            entry_type: str,
+        ) -> None:
+            super().__init__()
+            self.index = index
+            self.var_name = var_name
+            self.mode = mode
+            self.address = address
+            self.entry_type = entry_type
+
+    class UnbindRequested(Message):
+        """Posted when the operator clears a Funnel binding (F4 / Clear pill)."""
+
+        def __init__(self, index: int, address: int, entry_type: str) -> None:
+            super().__init__()
+            self.index = index
+            self.address = address
+            self.entry_type = entry_type
+
+    class SendToFlowRequested(Message):
+        """Posted when the operator activates Send to Flow Builder (F5 / Send pill)."""
+
+    class Closed(Message):
+        """Posted when the operator exits FunnelPane via Esc or Back to Sheet."""
+
+    def __init__(self, *, id: Optional[str] = None) -> None:
+        super().__init__(id=id)
+        self._rows: List[object] = []
+        self._selected_index: int = -1
+        self._selected_identity: Optional[
+            Tuple[int, int, str, Optional[str], Optional[str], bool]
+        ] = None
+        self._mode: str = "hex"
+        self._preview_seq: int = 0
+        self._last_preview: Optional[object] = None
+        self._suppress_input_events: bool = False
+        self._suppress_table_events: bool = False
+        self._col_widths: Tuple[int, int, int] = (2, 10, 9)
+
+    @property
+    def preview_seq(self) -> int:
+        """Current monotonic preview sequence token (F-12)."""
+        return self._preview_seq
+
+    @property
+    def selected_index(self) -> int:
+        return self._selected_index
+
+    @property
+    def active_mode(self) -> str:
+        return self._mode
+
+    def compose(self) -> ComposeResult:
+        with Horizontal(id="patch_funnel_header_bar"):
+            yield Static(
+                "FUNNEL STUDIO · 0 staged · 0 bound",
+                id="patch_funnel_header_text",
+                markup=False,
+            )
+            yield _FunnelPill(
+                "Back to Sheet",
+                pill_action="back",
+                pill_value="close",
+                id="patch_funnel_pill_back",
+                classes="funnel-pill -pill-end",
+            )
+        with Horizontal(id="patch_funnel_body"):
+            with Vertical(id="patch_funnel_left"):
+                yield Static(
+                    "1. STAGED ENTRIES",
+                    id="patch_funnel_step1_head",
+                    markup=False,
+                )
+                yield DataTable(
+                    id="patch_funnel_entries_table",
+                    cursor_type="row",
+                    zebra_stripes=False,
+                )
+                empty = Static(
+                    "No staged entries yet — stage a parameter or raw bytes first.",
+                    id="patch_funnel_empty",
+                    markup=False,
+                )
+                empty.display = False
+                yield empty
+            with Vertical(id="patch_funnel_right"):
+                yield Static(
+                    "2. FUNNEL CONTRACT",
+                    id="patch_funnel_step2_head",
+                    markup=False,
+                )
+                with Horizontal(id="patch_funnel_var_row"):
+                    yield Label("Var", id="patch_funnel_var_label")
+                    yield OsClipboardInput(
+                        placeholder="VAR_NAME",
+                        id="patch_funnel_var_input",
+                        max_length=40,
+                        compact=True,
+                    )
+                    yield _FunnelPill(
+                        "Auto",
+                        pill_action="auto",
+                        id="patch_funnel_pill_auto",
+                        classes="funnel-pill -pill-end",
+                    )
+                with Horizontal(id="patch_funnel_mode_row"):
+                    yield _FunnelPill(
+                        "Hex (bytes)",
+                        pill_action="mode",
+                        pill_value="hex",
+                        id="patch_funnel_pill_hex",
+                        classes="funnel-pill -pill-active",
+                    )
+                    yield _FunnelPill(
+                        "Text (value)",
+                        pill_action="mode",
+                        pill_value="text",
+                        id="patch_funnel_pill_text",
+                        classes="funnel-pill",
+                    )
+                    yield _FunnelPill(
+                        "Bind Variable",
+                        pill_action="bind",
+                        id="patch_funnel_pill_bind",
+                        classes="funnel-pill -pill-primary",
+                    )
+                    yield _FunnelPill(
+                        "Clear",
+                        pill_action="clear",
+                        id="patch_funnel_pill_clear",
+                        classes="funnel-pill -pill-end",
+                    )
+                yield Static("", id="patch_funnel_guards", markup=False)
+                with Horizontal(id="patch_funnel_step3_row"):
+                    yield Static(
+                        "3. EMIT & FLOW SYNC",
+                        id="patch_funnel_step3_head",
+                        markup=False,
+                    )
+                    yield _FunnelPill(
+                        "Send to Flow",
+                        pill_action="send",
+                        id="patch_funnel_pill_send",
+                        classes="funnel-pill -pill-primary -pill-end",
+                    )
+                yield Static("", id="patch_funnel_emit_preview", markup=False)
+
+    def on_mount(self) -> None:
+        table = self.query_one("#patch_funnel_entries_table", DataTable)
+        table.add_column("#", width=self._col_widths[0], key="idx")
+        table.add_column("Target", width=self._col_widths[1], key="target")
+        table.add_column("Var", width=self._col_widths[2], key="var")
+        self._sync_layout_chrome()
+        self._render_empty_contract()
+
+    def on_resize(self, event: events.Resize) -> None:
+        if not self.is_mounted:
+            return
+        self._sync_layout_chrome()
+        self._repaint_table_rows()
+        if self._last_preview is not None:
+            self.apply_contract_preview(self._last_preview)
+
+    def _compute_col_widths(self) -> Tuple[int, int, int]:
+        left_matches = self.query("#patch_funnel_left")
+        left_w = (
+            left_matches.first().content_region.width
+            if left_matches and left_matches.first().content_region.width > 0
+            else 26
+        )
+        # 3 columns x 2 cell padding + 1 vertical scrollbar = 7 cells overhead
+        avail = max(14, left_w - 7)
+        idx_w = 2
+        rem = avail - idx_w
+        target_w = max(6, (rem * 52) // 100)
+        var_w = max(6, rem - target_w)
+        return (idx_w, target_w, var_w)
+
+    def _sync_layout_chrome(self) -> None:
+        if not self.is_mounted:
+            return
+        w = self.content_region.width or self.size.width
+        compact = 0 < w < 92
+        self.set_class(compact, "-compact-pills")
+        labels = {
+            "patch_funnel_pill_back": "Back" if compact else "Back to Sheet",
+            "patch_funnel_pill_auto": "Auto",
+            "patch_funnel_pill_hex": "Hex" if compact else "Hex (bytes)",
+            "patch_funnel_pill_text": "Text" if compact else "Text (value)",
+            "patch_funnel_pill_bind": "Bind" if compact else "Bind Variable",
+            "patch_funnel_pill_clear": "Clear",
+            "patch_funnel_pill_send": "Send" if compact else "Send to Flow",
+        }
+        for pill_id, text in labels.items():
+            pills = self.query(f"#{pill_id}")
+            if pills:
+                pills.first(_FunnelPill).update(text)
+        for mode_name, pill_id in (
+            ("hex", "patch_funnel_pill_hex"),
+            ("text", "patch_funnel_pill_text"),
+        ):
+            pills = self.query(f"#{pill_id}")
+            if pills:
+                pills.first(_FunnelPill).set_class(
+                    self._mode == mode_name, "-pill-active"
+                )
+        new_widths = self._compute_col_widths()
+        if new_widths != self._col_widths:
+            self._col_widths = new_widths
+            table = self.query_one("#patch_funnel_entries_table", DataTable)
+            for col, width in zip(table.ordered_columns, new_widths):
+                col.width = width
+                col.auto_width = False
+
+    def _entry_target_label(self, row: object) -> str:
+        raw_sym = getattr(row, "symbol", None)
+        if isinstance(raw_sym, str) and raw_sym.strip():
+            return _sanitize_raw_token(raw_sym.strip(), 48)
+        addr_text = getattr(row, "address_text", None)
+        if isinstance(addr_text, str) and addr_text.strip():
+            return _sanitize_raw_token(addr_text.strip(), 24)
+        addr = getattr(row, "address", 0)
+        return f"0x{int(addr):X}" if isinstance(addr, int) else "?"
+
+    def _repaint_table_rows(self) -> None:
+        if not self.is_mounted:
+            return
+        table = self.query_one("#patch_funnel_entries_table", DataTable)
+        empty = self.query_one("#patch_funnel_empty", Static)
+        self._suppress_table_events = True
+        try:
+            with table.prevent(DataTable.RowHighlighted):
+                table.clear(columns=False)
+                if not self._rows:
+                    table.display = False
+                    empty.display = True
+                    return
+                table.display = True
+                empty.display = False
+                idx_w, target_w, var_w = self._col_widths
+                for i, row in enumerate(self._rows):
+                    idx_cell = safe_text(_clip_to_cells(str(i + 1), idx_w), DGRAY)
+                    target_str = self._entry_target_label(row)
+                    target_cell = safe_text(
+                        _clip_to_cells(target_str, target_w), VALUE
+                    )
+                    f_var = getattr(row, "funnel_var", None)
+                    f_unres = bool(getattr(row, "funnel_unresolved", False))
+                    if isinstance(f_var, str) and f_var:
+                        clean_v = _sanitize_raw_token(f_var, 32)
+                        var_lbl = (
+                            f"!${{{clean_v}}}" if f_unres else f"${{{clean_v}}}"
+                        )
+                        var_style = YELLOW if f_unres else CYAN
+                    else:
+                        var_lbl = "-"
+                        var_style = DGRAY
+                    var_cell = safe_text(
+                        _clip_to_cells(var_lbl, var_w), var_style
+                    )
+                    table.add_row(idx_cell, target_cell, var_cell, key=str(i))
+                if 0 <= self._selected_index < len(self._rows):
+                    table.move_cursor(row=self._selected_index, animate=False)
+        finally:
+            self._suppress_table_events = False
+
+    def _update_step2_header(self) -> None:
+        if not self.is_mounted:
+            return
+        head = self.query_one("#patch_funnel_step2_head", Static)
+        if not self._rows or not (0 <= self._selected_index < len(self._rows)):
+            head.update(Text("2. FUNNEL CONTRACT · no entry", style=DGRAY))
+            return
+        row = self._rows[self._selected_index]
+        target = self._entry_target_label(row)
+        ebytes = getattr(row, "encoded_bytes", ()) or ()
+        f_unres = bool(getattr(row, "funnel_unresolved", False))
+        line = Text()
+        line.append(f"2. CONTRACT · #{self._selected_index + 1} ", style=DGRAY)
+        line.append(target, style=f"bold {PURPLE}")
+        line.append(f" ({len(ebytes)}B)", style=DGRAY)
+        if f_unres:
+            line.append(" · unresolved", style=f"bold {YELLOW}")
+        head.update(line)
+
+    def _render_empty_contract(self) -> None:
+        if not self.is_mounted:
+            return
+        self._update_step2_header()
+        guards = Text()
+        guards.append("Stage an entry first to bind a ${VAR} variable.\n", style=DGRAY)
+        guards.append("F2 auto · F3 mode · F4 clear · F5 flow · Esc sheet", style=DGRAY)
+        self.query_one("#patch_funnel_guards", Static).update(guards)
+        emit = Text()
+        emit.append("Emit: (no staged entry selected)\n", style=DGRAY)
+        emit.append("Def:  -\n", style=DGRAY)
+        emit.append("Flow sync: 0 bound vars", style=DGRAY)
+        self.query_one("#patch_funnel_emit_preview", Static).update(emit)
+
+    def _sync_inputs_from_selected_row(self) -> None:
+        if not self.is_mounted:
+            return
+        inp = self.query_one("#patch_funnel_var_input", Input)
+        if not self._rows or not (0 <= self._selected_index < len(self._rows)):
+            self._suppress_input_events = True
+            try:
+                with inp.prevent(Input.Changed):
+                    inp.value = ""
+            finally:
+                self._suppress_input_events = False
+            inp.disabled = True
+            return
+        inp.disabled = False
+        row = self._rows[self._selected_index]
+        f_var = getattr(row, "funnel_var", None)
+        f_mode = getattr(row, "funnel_mode", None)
+        kind_text = str(getattr(row, "kind_text", "bytes") or "bytes")
+        self._mode = (
+            f_mode
+            if f_mode in ("hex", "text")
+            else ("text" if kind_text == "string" else "hex")
+        )
+        self._suppress_input_events = True
+        try:
+            with inp.prevent(Input.Changed):
+                inp.value = _sanitize_raw_token(f_var, 32) if isinstance(f_var, str) else ""
+        finally:
+            self._suppress_input_events = False
+
+    def set_entries(
+        self, rows: Sequence[object], *, force_sync_inputs: bool = False
+    ) -> None:
+        """Populate staged entries, sync header/table, preserve in-progress edits unless changed."""
+        self._rows = list(rows)
+        bound_count = sum(
+            1 for r in self._rows if getattr(r, "funnel_var", None)
+        )
+        unres_count = sum(
+            1 for r in self._rows if getattr(r, "funnel_unresolved", False)
+        )
+        if not self.is_mounted:
+            return
+        hdr = Text()
+        hdr.append("FUNNEL STUDIO", style=f"bold {CYAN}")
+        hdr.append(f" · {len(self._rows)} staged · ", style=DGRAY)
+        hdr.append(
+            f"{bound_count} bound",
+            style=f"bold {GREEN}" if bound_count > 0 else DGRAY,
+        )
+        if unres_count > 0:
+            hdr.append(
+                f" · {unres_count} missing default", style=f"bold {YELLOW}"
+            )
+        self.query_one("#patch_funnel_header_text", Static).update(hdr)
+
+        if not self._rows:
+            self._selected_index = -1
+            self._selected_identity = None
+            self._last_preview = None
+            self._sync_layout_chrome()
+            self._repaint_table_rows()
+            self._sync_inputs_from_selected_row()
+            self._render_empty_contract()
+            return
+
+        if self._selected_index < 0:
+            self._selected_index = 0
+        elif self._selected_index >= len(self._rows):
+            self._selected_index = len(self._rows) - 1
+
+        row = self._rows[self._selected_index]
+        identity = (
+            self._selected_index,
+            int(getattr(row, "address", 0)),
+            str(getattr(row, "kind_text", "bytes") or "bytes"),
+            getattr(row, "funnel_var", None),
+            getattr(row, "funnel_mode", None),
+            bool(getattr(row, "funnel_unresolved", False)),
+        )
+        if force_sync_inputs or identity != self._selected_identity:
+            self._selected_identity = identity
+            self._sync_inputs_from_selected_row()
+
+        self._sync_layout_chrome()
+        self._repaint_table_rows()
+        self._update_step2_header()
+        self.request_preview()
+
+    def request_preview(self) -> None:
+        """Emit ``PreviewRequested`` with a new monotonic sequence token."""
+        if (
+            not self.is_mounted
+            or not self._rows
+            or not (0 <= self._selected_index < len(self._rows))
+        ):
+            return
+        self._preview_seq += 1
+        var_name = self.query_one("#patch_funnel_var_input", Input).value
+        self.post_message(
+            self.PreviewRequested(
+                self._selected_index, var_name, self._mode, self._preview_seq
+            )
+        )
+
+    def set_suggested_var_name(self, name: str) -> None:
+        """Apply an Auto-suggested variable name and trigger one fresh preview."""
+        if not self.is_mounted:
+            return
+        clean = _sanitize_raw_token(name, 32)
+        inp = self.query_one("#patch_funnel_var_input", Input)
+        self._suppress_input_events = True
+        try:
+            with inp.prevent(Input.Changed):
+                inp.value = clean
+                inp.cursor_position = len(clean)
+        finally:
+            self._suppress_input_events = False
+        self.request_preview()
+        if not inp.disabled and inp.display:
+            inp.focus()
+
+    def apply_contract_preview(self, preview: object) -> None:
+        """Paint 4 live guards and 3-line emit/default preview, dropping stale tokens (F-12)."""
+        if not self.is_mounted or preview is None:
+            return
+        req_seq = getattr(preview, "request_seq", 0)
+        if (
+            isinstance(req_seq, int)
+            and not isinstance(req_seq, bool)
+            and req_seq < self._preview_seq
+        ):
+            return
+        self._last_preview = preview
+        self._sync_layout_chrome()
+
+        right_matches = self.query("#patch_funnel_right")
+        width = (
+            right_matches.first().content_region.width
+            if right_matches and right_matches.first().content_region.width > 0
+            else 42
+        )
+        compact_guards = width < 52
+
+        name_ok = bool(getattr(preview, "name_ok", False))
+        unique_ok = bool(getattr(preview, "unique_ok", False))
+        quota_ok = bool(getattr(preview, "quota_ok", False))
+        roundtrip_ok = bool(getattr(preview, "roundtrip_ok", False))
+        quota_used = int(getattr(preview, "quota_used", 0))
+        quota_limit = int(getattr(preview, "quota_limit", 32))
+        ok = bool(getattr(preview, "ok", False))
+        symbol_caution = _sanitize_raw_token(
+            getattr(preview, "symbol_caution", "") or "", 120
+        )
+        err_text = _sanitize_raw_token(
+            getattr(preview, "error", "") or "", 120
+        )
+
+        # Fixed-height 2-row guards block
+        g_line1 = Text()
+        items = (
+            (name_ok, "Name"),
+            (unique_ok, "Uniq" if compact_guards else "Unique"),
+            (
+                quota_ok,
+                f"{quota_used}/{quota_limit}"
+                if compact_guards
+                else f"Quota {quota_used}/{quota_limit}",
+            ),
+            (roundtrip_ok, "RT" if compact_guards else "Round-trip"),
+        )
+        for i, (passed, lbl) in enumerate(items):
+            if i > 0:
+                g_line1.append(" · ", style=DGRAY)
+            mark = "✓" if passed else "✗"
+            g_line1.append(f"{mark} {lbl}", style=GREEN if passed else RED)
+
+        if ok:
+            if symbol_caution:
+                line2_raw = f"! {symbol_caution}"
+                line2_style = YELLOW
+            else:
+                line2_raw = "✓ Ready — press Enter or Bind Variable"
+                line2_style = GREEN
+        else:
+            line2_raw = f"✗ {err_text or 'Contract check failed'}"
+            line2_style = RED
+
+        guards_out = Text()
+        guards_out.append_text(g_line1)
+        guards_out.append("\n")
+        guards_out.append(
+            _clip_to_cells(line2_raw, max(12, width)), style=line2_style
+        )
+        self.query_one("#patch_funnel_guards", Static).update(guards_out)
+
+        # Update Bind pill visual readiness
+        bind_pills = self.query("#patch_funnel_pill_bind")
+        if bind_pills:
+            bind_pills.first(_FunnelPill).set_class(ok, "-pill-ready")
+
+        # Fixed-height 3-row emit & defaults preview
+        emit_raw = _sanitize_raw_token(
+            getattr(preview, "emit_preview_line", "") or "", 160
+        )
+        def_raw = _sanitize_raw_token(
+            getattr(preview, "default_preview_line", "") or "", 160
+        )
+        all_defaults = tuple(getattr(preview, "all_defaults", ()) or ())
+        if symbol_caution:
+            summary_raw = f"! {symbol_caution}"
+            summary_style = YELLOW
+        elif all_defaults:
+            names = [
+                _sanitize_raw_token(n, 32)
+                for n, _v in all_defaults[:4]
+            ]
+            extra = (
+                f" +{len(all_defaults) - 4}" if len(all_defaults) > 4 else ""
+            )
+            summary_raw = (
+                f"Bound ({len(all_defaults)}): "
+                + ", ".join(names)
+                + extra
+                + " [F5 Flow]"
+            )
+            summary_style = CYAN
+        else:
+            summary_raw = "Flow sync: 0 bound vars — bind at least 1 [F5]"
+            summary_style = DGRAY
+
+        line_budget = max(12, width)
+        emit_out = Text()
+        emit_out.append("Emit: ", style=DGRAY)
+        emit_out.append(
+            _clip_to_cells(emit_raw, max(6, line_budget - 6)), style=VALUE
+        )
+        emit_out.append("\n")
+        emit_out.append("Def:  ", style=DGRAY)
+        emit_out.append(
+            _clip_to_cells(def_raw, max(6, line_budget - 6)), style=CYAN
+        )
+        emit_out.append("\n")
+        emit_out.append(
+            _clip_to_cells(summary_raw, line_budget), style=summary_style
+        )
+        self.query_one("#patch_funnel_emit_preview", Static).update(emit_out)
+
+    def focus_primary(self) -> None:
+        """Focus #patch_funnel_var_input when an entry exists, else entries table."""
+        if not self.is_mounted or not self.display:
+            return
+        inp = self.query_one("#patch_funnel_var_input", Input)
+        if self._rows and not inp.disabled and inp.display:
+            inp.focus()
+            return
+        table = self.query_one("#patch_funnel_entries_table", DataTable)
+        if table.display:
+            table.focus()
+
+    def _post_bind(self) -> None:
+        if (
+            not self.is_mounted
+            or not self._rows
+            or not (0 <= self._selected_index < len(self._rows))
+        ):
+            return
+        row = self._rows[self._selected_index]
+        var_name = self.query_one("#patch_funnel_var_input", Input).value
+        self.post_message(
+            self.BindRequested(
+                self._selected_index,
+                var_name,
+                self._mode,
+                int(getattr(row, "address", 0)),
+                str(getattr(row, "kind_text", "bytes") or "bytes"),
+            )
+        )
+
+    def _handle_pill_click(self, action: str, value: str) -> None:
+        if action == "auto":
+            self.action_auto_name()
+        elif action == "mode" and value in ("hex", "text"):
+            if self._mode != value:
+                self._mode = value
+                self._sync_layout_chrome()
+                self.request_preview()
+            self.focus_primary()
+        elif action == "bind":
+            self._post_bind()
+            self.focus_primary()
+        elif action == "clear":
+            self.action_clear_binding()
+            self.focus_primary()
+        elif action == "send":
+            self.action_send_to_flow()
+        elif action == "back":
+            self.action_close_funnel()
+
+    def action_auto_name(self) -> None:
+        if 0 <= self._selected_index < len(self._rows):
+            self.post_message(self.AutoNameRequested(self._selected_index))
+
+    def action_toggle_mode(self) -> None:
+        if not self._rows:
+            return
+        self._mode = "text" if self._mode == "hex" else "hex"
+        self._sync_layout_chrome()
+        self.request_preview()
+
+    def action_clear_binding(self) -> None:
+        if not (0 <= self._selected_index < len(self._rows)):
+            return
+        row = self._rows[self._selected_index]
+        self.post_message(
+            self.UnbindRequested(
+                self._selected_index,
+                int(getattr(row, "address", 0)),
+                str(getattr(row, "kind_text", "bytes") or "bytes"),
+            )
+        )
+
+    def action_send_to_flow(self) -> None:
+        self.post_message(self.SendToFlowRequested())
+
+    def action_close_funnel(self) -> None:
+        self.post_message(self.Closed())
+
+    def on_data_table_row_highlighted(
+        self, event: DataTable.RowHighlighted
+    ) -> None:
+        if event.data_table.id != "patch_funnel_entries_table":
+            return
+        event.stop()
+        if self._suppress_table_events:
+            return
+        idx = event.cursor_row
+        if (
+            not isinstance(idx, bool)
+            and isinstance(idx, int)
+            and 0 <= idx < len(self._rows)
+            and idx != self._selected_index
+        ):
+            self._selected_index = idx
+            row = self._rows[idx]
+            self._selected_identity = (
+                idx,
+                int(getattr(row, "address", 0)),
+                str(getattr(row, "kind_text", "bytes") or "bytes"),
+                getattr(row, "funnel_var", None),
+                getattr(row, "funnel_mode", None),
+                bool(getattr(row, "funnel_unresolved", False)),
+            )
+            self._sync_inputs_from_selected_row()
+            self._sync_layout_chrome()
+            self._update_step2_header()
+            self.request_preview()
+
+    def on_data_table_row_selected(
+        self, event: DataTable.RowSelected
+    ) -> None:
+        if event.data_table.id != "patch_funnel_entries_table":
+            return
+        event.stop()
+        self.focus_primary()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.input.id != "patch_funnel_var_input":
+            return
+        event.stop()
+        if not self._suppress_input_events:
+            self.request_preview()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        if event.input.id != "patch_funnel_var_input":
+            return
+        event.stop()
+        self._post_bind()
 
 
 class PatchEditorPanel(
@@ -254,24 +1178,100 @@ class PatchEditorPanel(
     #: The DOCUMENT tally's bar width (pe_A, design §3).
     _TALLY_BAR_CELLS = 12
 
-    #: Panel-local Commit Pipeline & Raw Target bindings (R-PE-V2.24, zero global BINDINGS).
+    #: Staged-only empty-sheet copy (R-PUX1-004).
+    _STAGED_EMPTY_ZERO_TEXT = (
+        "No staged parameters yet — edit a row or press Alt+G to show all."
+    )
+    _STAGED_EMPTY_FILTERED_TEXT = (
+        "No staged parameters match the current filter — clear filter or press Alt+G."
+    )
+
+    DEFAULT_CSS = """
+    PatchEditorPanel #patch_staged_filter_button {
+        min-width: 6;
+        margin-left: 1;
+    }
+    PatchEditorPanel #patch_staged_filter_button.-staged-active {
+        background: $accent;
+        color: $text;
+        text-style: bold;
+    }
+    PatchEditorPanel.-narrow-filter #patch_staged_filter_button {
+        margin-left: 0;
+        padding: 0;
+    }
+    PatchEditorPanel #patch_ledger_jump_button,
+    PatchEditorPanel #patch_ledger_delete_button {
+        min-width: 4;
+        margin-left: 1;
+    }
+    PatchEditorPanel #patch_whole_bytes_button {
+        min-width: 4;
+        margin-left: 1;
+        margin-right: 0;
+    }
+    PatchEditorPanel #patch_whole_bytes_button.-raw-active {
+        background: $accent;
+        color: $text;
+        text-style: bold;
+    }
+    PatchEditorPanel #patch_funnel_button {
+        min-width: 4;
+        margin-left: 1;
+        margin-right: 0;
+    }
+    PatchEditorPanel #patch_funnel_button.-funnel-active {
+        background: $accent;
+        color: $text;
+        text-style: bold;
+    }
+    PatchEditorPanel.-narrow-filter #patch_ledger_jump_button,
+    PatchEditorPanel.-narrow-filter #patch_ledger_delete_button,
+    PatchEditorPanel.-narrow-filter #patch_whole_bytes_button {
+        margin-left: 0;
+        padding: 0;
+    }
+    PatchEditorPanel.-narrow-filter #patch_whole_bytes_button {
+        margin-right: 0;
+    }
+    PatchEditorPanel.-narrow-filter #patch_funnel_button {
+        margin-left: 1;
+        margin-right: 0;
+        padding: 0;
+    }
+    PatchEditorPanel #patch_json_verdict {
+        height: 1;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+    }
+    """
+
+    #: Panel-local Commit Pipeline, Raw Target, Staged-Only & Ledger Delete bindings (R-PE-V2.24, R-PUX1-002/.009/.010).
     BINDINGS = [
         Binding("alt+v", "pipeline_validate", "Validate", show=False),
         Binding("alt+a", "pipeline_apply", "Apply loaded changes", show=False),
         Binding("alt+w", "pipeline_write", "Write file", show=False),
         Binding("alt+j", "pipeline_save", "Save JSON", show=False),
         Binding("alt+r", "toggle_raw_target", "Raw target", show=False),
+        Binding("alt+g", "toggle_staged_only", "Staged only", show=False),
+        Binding("delete", "delete_ledger_entry", "Unstage entry", show=False),
+        Binding("escape", "close_raw_target_if_open", "Close Whole Bytes", show=False),
     ]
 
-    #: Class-level defaults keep ``PatchEditorPanel.__new__`` unit tests safe (F-9).
+    #: Class-level defaults keep ``PatchEditorPanel.__new__`` unit tests safe (F-9, F-11).
     _applied_in_ram: bool = False
     _written_to_disk: bool = False
     _raw_target_override: bool = False
     _raw_target_manual: bool = False
     _raw_focus_armed: bool = False
+    _funnel_studio_open: bool = False
     _had_a2l: bool = False
     _saveback_submitted: bool = False
     _last_stepper_width: int = 0
+    _staged_only: bool = False
+    _narrow_filter: bool = False
+    _paste_import_visible: bool = False
+    _last_a2l_source: object = None
 
     # Layout rules for the v2 widget ids live in styles.tcss, in the one
     # scoped section ``/* batch-97 patch_editor */`` (D23).
@@ -385,6 +1385,9 @@ class PatchEditorPanel(
                 - ``S19TuiApp.on_patch_editor_panel_before_after_report_requested``
         """
 
+    class ValidateRefreshJsonRequested(Message):
+        """The operator activated "Validate & Refresh" in the JSON tab (R-PUX2-003, R-PUX2-004)."""
+
     class EditJsonRequested(Message):
         """The operator activated the "Edit JSON" control (US-064b).
 
@@ -497,6 +1500,97 @@ class PatchEditorPanel(
             super().__init__()
             self.index = index
 
+    class EntryDeleteRequested(Message):
+        """Positional delete request for one highlighted Patch script ledger row (R-PUX1-010)."""
+
+        def __init__(
+            self,
+            index: int,
+            address: int,
+            encoded_bytes: Tuple[int, ...],
+        ) -> None:
+            super().__init__()
+            self.index = index
+            self.address = address
+            self.encoded_bytes = tuple(encoded_bytes)
+
+    class StatusMessageRequested(Message):
+        """C-7 pure diagnostic status line forwarded to ``app.py`` (R-PUX1-013, R-PUX1-014)."""
+
+        def __init__(self, text: str) -> None:
+            super().__init__()
+            self.text = text
+
+    class WholeBytesStageRequested(Message):
+        """Whole-Bytes Type-Over stage request forwarded to ``app/patch.py`` for live merge (F-2)."""
+
+        def __init__(
+            self,
+            *,
+            symbol: str,
+            address: int,
+            span_length: int,
+            offset: int,
+            written_bytes: Tuple[int, ...],
+            kind: str,
+        ) -> None:
+            super().__init__()
+            self.symbol = symbol
+            self.address = address
+            self.span_length = span_length
+            self.offset = offset
+            self.written_bytes = tuple(written_bytes)
+            self.kind = kind
+
+    class FunnelPreviewRequested(Message):
+        """Forwarded Funnel contract preview request from FunnelPane to app/patch.py."""
+
+        def __init__(
+            self, index: int, var_name: str, mode: str, request_seq: int
+        ) -> None:
+            super().__init__()
+            self.index = index
+            self.var_name = var_name
+            self.mode = mode
+            self.request_seq = request_seq
+
+    class FunnelAutoNameRequested(Message):
+        """Forwarded Funnel Auto variable-name request from FunnelPane to app/patch.py."""
+
+        def __init__(self, index: int) -> None:
+            super().__init__()
+            self.index = index
+
+    class FunnelBindRequested(Message):
+        """Forwarded Funnel bind commit request from FunnelPane to app/patch.py."""
+
+        def __init__(
+            self,
+            index: int,
+            var_name: str,
+            mode: str,
+            address: int,
+            entry_type: str,
+        ) -> None:
+            super().__init__()
+            self.index = index
+            self.var_name = var_name
+            self.mode = mode
+            self.address = address
+            self.entry_type = entry_type
+
+    class FunnelUnbindRequested(Message):
+        """Forwarded Funnel clear/unbind request from FunnelPane to app/patch.py."""
+
+        def __init__(self, index: int, address: int, entry_type: str) -> None:
+            super().__init__()
+            self.index = index
+            self.address = address
+            self.entry_type = entry_type
+
+    class FunnelSendToFlowRequested(Message):
+        """Forwarded Funnel Send-to-Flow request from FunnelPane to app/patch.py."""
+
     def __init__(self) -> None:
         super().__init__(id="patch_editor_panel")
         #: The A2L parameter picker (batch-102 Inc 5, US-102-05): the shared
@@ -544,11 +1638,11 @@ class PatchEditorPanel(
         #: (LLR-174.1c), by three readers: the app's load guard,
         #: ``_handle_save_dialog`` and the change-file dropdown guard
         #: (LLR-174.2t).
-        #: Writer census (C-15.1, six sites): w1 ``request_action`` (entry
+        #: Writer census (C-15.1, seven sites): w1 ``request_action`` (entry
         #: edit) · w2 ``on_text_area_changed`` (paste typing) · w3
         #: ``mark_saved`` · w4 ``mark_loaded`` · w5 ``mark_pasted`` (Parse
         #: pasted, batch-97 Inc-4) · w6 ``note_staged`` (a stage, batch-103
-        #: Inc 8, R-PE.34).
+        #: Inc 8, R-PE.34) · w7 ``note_unstaged`` (unstage/delete, R-PUX1-007/.010).
         self._dirty: bool = False
         #: The loaded image's sparse memory map, RETAINED from
         #: ``refresh_entries``' parameter for the before/after strip
@@ -573,14 +1667,38 @@ class PatchEditorPanel(
         self._raw_target_override: bool = False
         self._raw_target_manual: bool = False
         self._raw_focus_armed: bool = False
+        self._funnel_studio_open: bool = False
         self._had_a2l: bool = False
         self._saveback_submitted: bool = False
         self._last_stepper_width: int = 0
+        self._staged_only: bool = False
+        self._narrow_filter: bool = False
+        self._paste_import_visible: bool = False
+        self._picker_compose_wrapped: bool = False
+        self._last_a2l_source: object = None
 
     def compose(self) -> ComposeResult:
-        """Wrap the identity ribbon beside the read-only 4-stage lifecycle stepper (0 extra rows)."""
+        """Compose panel with lifecycle stepper, staged-only filter chip, and ledger row controls."""
+        if not self._picker_compose_wrapped:
+            orig_picker_compose = self._a2l_picker.compose
+
+            def _compose_picker_with_staged() -> ComposeResult:
+                for picker_child in orig_picker_compose():
+                    yield picker_child
+                    if getattr(picker_child, "id", None) == "patch_param_bulk_button":
+                        yield Button(
+                            "Staged (0)",
+                            id="patch_staged_filter_button",
+                            classes="patch-chip",
+                            compact=True,
+                        )
+
+            self._a2l_picker.compose = _compose_picker_with_staged  # type: ignore[method-assign]
+            self._picker_compose_wrapped = True
+
         for child in super().compose():
-            if getattr(child, "id", None) == "patch_identity_ribbon":
+            child_id = getattr(child, "id", None)
+            if child_id == "patch_identity_ribbon":
                 with Horizontal(id="patch_top_bar"):
                     yield child
                     yield Static(
@@ -589,8 +1707,79 @@ class PatchEditorPanel(
                         classes="nowrap-ribbon",
                         markup=False,
                     )
+            elif child_id == "patch_raw_target_pane":
+                yield child
+                yield FunnelPane(id="patch_funnel_pane")
+            elif child_id == "patch_tab_checks":
+                yield child
+                yield Button(
+                    "Jump",
+                    id="patch_ledger_jump_button",
+                    classes="patch-chip",
+                    compact=True,
+                    disabled=True,
+                )
+                yield Button(
+                    "Unstage",
+                    id="patch_ledger_delete_button",
+                    classes="patch-chip",
+                    compact=True,
+                    disabled=True,
+                )
+                yield Button(
+                    "Whole Bytes",
+                    id="patch_whole_bytes_button",
+                    classes="patch-chip",
+                    compact=True,
+                )
+                yield Button(
+                    "Funnel",
+                    id="patch_funnel_button",
+                    classes="patch-chip",
+                    compact=True,
+                )
             else:
                 yield child
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        """Route staged-only filter, ledger Jump/Unstage, Whole Bytes, Funnel, and JSON tab buttons."""
+        event.prevent_default()
+        button_id = event.button.id or ""
+        if button_id == "patch_staged_filter_button":
+            event.stop()
+            self.action_toggle_staged_only(from_button=True)
+            return
+        if button_id == "patch_ledger_jump_button":
+            event.stop()
+            self._jump_to_selected_ledger_entry()
+            return
+        if button_id == "patch_ledger_delete_button":
+            event.stop()
+            self.action_delete_ledger_entry(from_button=True)
+            return
+        if button_id == "patch_whole_bytes_button":
+            event.stop()
+            self.action_toggle_raw_target(from_button=True)
+            return
+        if button_id == "patch_funnel_button":
+            event.stop()
+            self.action_toggle_funnel_studio(from_button=True)
+            return
+        if button_id == "patch_json_validate_refresh_button":
+            event.stop()
+            self.post_message(self.ValidateRefreshJsonRequested())
+            return
+        if button_id == "patch_paste_toggle_button":
+            event.stop()
+            self.set_paste_import_visible(
+                not self._paste_import_visible, focus_editor=True
+            )
+            return
+        if button_id == "patch_edit_json_button":
+            event.stop()
+            self.post_message(self.EditJsonRequested(paste_text=""))
+            return
+        super().on_button_pressed(event)
 
     def _is_panel_active(self) -> bool:
         """C-7 pure visibility check (zero ``self.app`` access, R-PE-V2.24/.25)."""
@@ -634,16 +1823,31 @@ class PatchEditorPanel(
         return getattr(self, "_mem_map", None) is not None and not self._has_a2l_loaded()
 
     def _raw_addr_focus_target(self) -> Optional[Widget]:
-        """Return #patch_raw_addr_input when raw target mode is active, armed, and focusable."""
+        """Return active raw input (#patch_raw_value_input in symbol mode, else #patch_raw_addr_input)."""
         if not (self._raw_target_active() and self._raw_focus_armed):
             return None
-        raw_matches = self.query("#patch_raw_addr_input")
+        raw_panes = self.query("#patch_raw_target_pane")
+        symbol_mode = bool(raw_panes and raw_panes.first(RawTargetPane).is_symbol_mode)
+        selector = "#patch_raw_value_input" if symbol_mode else "#patch_raw_addr_input"
+        raw_matches = self.query(selector)
         if raw_matches and self._is_focus_candidate(raw_matches.first()):
             return raw_matches.first()
         return None
 
     def primary_focus_target(self) -> Widget:
         """Resolve the active calibration focus landing target inside Patch Editor (R-PE-V2.23/.33/.35)."""
+        if self._funnel_studio_open:
+            funnel_inp = self.query("#patch_funnel_var_input")
+            if (
+                funnel_inp
+                and not funnel_inp.first(Input).disabled
+                and self._is_focus_candidate(funnel_inp.first())
+            ):
+                return funnel_inp.first()
+            funnel_tbl = self.query("#patch_funnel_entries_table")
+            if funnel_tbl and self._is_focus_candidate(funnel_tbl.first()):
+                return funnel_tbl.first()
+            return self
         raw_target = self._raw_addr_focus_target()
         if raw_target is not None:
             return raw_target
@@ -731,12 +1935,658 @@ class PatchEditorPanel(
                 else "Alt+V/A/W/J · Alt+R Raw"
             )
             hints.first(Static).update(Text(hint_str, style=DGRAY))
+        narrow = 0 < w < 92
+        self._narrow_filter = narrow
+        self.set_class(narrow, "-narrow-filter")
+        self._apply_narrow_filter_styles(narrow)
+        self._update_staged_filter_button()
+        self._sync_whole_bytes_button()
+        self._sync_funnel_button()
+        self._sync_json_control_labels()
         self.refresh_lifecycle_stepper()
 
+    def _apply_narrow_filter_styles(self, narrow: bool) -> None:
+        """Compact filter-row and tab-bar chrome in narrow (<92 col) viewports so all controls fit at 80x24."""
+        for row in self.query("#patch_filter_row"):
+            row.styles.padding = (0, 0) if narrow else None
+        for lbl in self.query("#patch_filter_row .ce-label"):
+            lbl.styles.padding = (0, 0) if narrow else None
+        for inp in self.query("#patch_param_filter"):
+            inp.styles.min_width = 4 if narrow else None
+            inp.styles.padding = (0, 0) if narrow else None
+        for status in self.query("#patch_param_status"):
+            status.styles.max_width = 7 if narrow else None
+            status.styles.padding = (0, 0) if narrow else None
+        for page_lbl in self.query("#patch_param_page_label"):
+            page_lbl.styles.padding = (0, 0) if narrow else None
+            page_lbl.styles.margin = (0, 0, 0, 0) if narrow else None
+        for btn in self.query("#patch_param_controls Button"):
+            btn.styles.padding = (0, 0) if narrow else None
+            btn.styles.margin = (0, 0, 0, 0) if narrow else None
+            btn.styles.min_width = 1 if narrow else None
+        for chip in self.query("#patch_tabs .tab-chip"):
+            chip.styles.padding = (0, 0) if narrow else None
+        for btn in self.query("#patch_funnel_button"):
+            btn.styles.margin = (0, 0, 0, 0) if narrow else (0, 0, 0, 1)
+
+    def _update_staged_filter_button(self) -> None:
+        """Sync ``#patch_staged_filter_button`` label (live total staged count) and active class."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        btns = self.query("#patch_staged_filter_button")
+        if not btns:
+            return
+        count = len(getattr(self, "_entry_rows", ()))
+        if self._narrow_filter:
+            label = f"●Stg({count})" if self._staged_only else f"Stg({count})"
+        else:
+            label = f"● Staged ({count})" if self._staged_only else f"Staged ({count})"
+        btn = btns.first(Button)
+        if str(btn.label) != label:
+            btn.label = label
+            btn.refresh(layout=True)
+            if btn.parent is not None:
+                btn.parent.refresh(layout=True)
+        btn.set_class(self._staged_only, "-staged-active")
+
+    def _update_ledger_action_buttons(self) -> None:
+        """Enable ledger Jump and Unstage buttons only when entries exist on the Patch script tab."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        switchers = self.query("#patch_tab_switcher")
+        on_script = (
+            bool(switchers)
+            and switchers.first(ContentSwitcher).current == "patch_win_script"
+        )
+        enabled = bool(getattr(self, "_entry_rows", ())) and on_script
+        for bid in ("#patch_ledger_jump_button", "#patch_ledger_delete_button"):
+            matches = self.query(bid)
+            if matches:
+                matches.first(Button).disabled = not enabled
+
+    def _describe_names(self, names: Sequence[str]) -> Mapping[str, object]:
+        """Describe ``names`` via picker context, falling back to full describe or cached definitions."""
+        if not names:
+            return {}
+        picker = self._a2l_picker
+        ctx = picker.describe_context
+        if ctx is not None:
+            try:
+                return describe_in_context(names, ctx)
+            except Exception:
+                return describe_definitions(names, ctx.source)
+        if picker.definitions:
+            return picker.definitions
+        if picker.definitions_source is not None:
+            return describe_definitions(names, picker.definitions_source)
+        return {}
+
+    def _param_span_size(self, name: str, raw_size: object) -> Optional[int]:
+        """Return positive byte span for ``name`` from picker metadata or cached definition."""
+        if not isinstance(raw_size, bool) and isinstance(raw_size, int) and raw_size > 0:
+            return raw_size
+        defn = self._a2l_picker.definitions.get(name)
+        byte_len = getattr(defn, "byte_length", None) if defn is not None else None
+        if not isinstance(byte_len, bool) and isinstance(byte_len, int) and byte_len > 0:
+            return byte_len
+        return None
+
+    def _sync_staged_sheet_view(self) -> int:
+        """Sync staged-only button, ledger buttons, and StagingSheet rows across all pages (R-PUX1-001..004)."""
+        self._update_staged_filter_button()
+        self._update_ledger_action_buttons()
+        picker = self._a2l_picker
+        a2l_data = picker.definitions_source
+        if not self._staged_only:
+            self._sheet.set_staged_only_empty_hint(False)
+            self._sheet.show_page(
+                picker.visible_params,
+                picker.page_definitions(),
+                a2l_data,
+                self._mem_map,
+            )
+            return len(picker.visible_params)
+
+        staged_symbols: set[str] = set()
+        raw_spans: list[Tuple[int, int]] = []
+        for erow in self._entry_rows:
+            raw_sym = getattr(erow, "symbol", None)
+            if isinstance(raw_sym, str) and raw_sym.strip():
+                staged_symbols.add(raw_sym.strip().lower())
+            addr = getattr(erow, "address", None)
+            ebytes = getattr(erow, "encoded_bytes", ()) or ()
+            if (
+                not isinstance(addr, bool)
+                and isinstance(addr, int)
+                and addr >= 0
+                and len(ebytes) > 0
+            ):
+                raw_spans.append((addr, addr + len(ebytes)))
+        raw_spans.sort()
+        merged_starts: list[int] = []
+        merged_ends: list[int] = []
+        for start, end in raw_spans:
+            if merged_starts and start <= merged_ends[-1]:
+                if end > merged_ends[-1]:
+                    merged_ends[-1] = end
+            else:
+                merged_starts.append(start)
+                merged_ends.append(end)
+
+        matched_names: list[str] = []
+        param_rows = picker.param_rows
+        if staged_symbols or merged_starts:
+            for name in picker.filtered_params:
+                if name.strip().lower() in staged_symbols:
+                    matched_names.append(name)
+                elif merged_starts:
+                    rec = param_rows.get(name)
+                    if rec is not None:
+                        p_addr, raw_size, _fmt = rec
+                        p_size = self._param_span_size(name, raw_size)
+                        if (
+                            not isinstance(p_addr, bool)
+                            and isinstance(p_addr, int)
+                            and p_addr >= 0
+                            and p_size is not None
+                        ):
+                            p_end = p_addr + p_size
+                            idx = bisect.bisect_left(merged_ends, p_addr + 1)
+                            if idx < len(merged_starts) and merged_starts[idx] < p_end:
+                                matched_names.append(name)
+                if len(matched_names) >= PAGE_SIZE:
+                    break
+
+        if not matched_names:
+            empty_msg = (
+                self._STAGED_EMPTY_ZERO_TEXT
+                if not self._entry_rows
+                else self._STAGED_EMPTY_FILTERED_TEXT
+            )
+            self._sheet.set_staged_only_empty_hint(True, empty_msg)
+            self._sheet.show_page([], {}, a2l_data, self._mem_map)
+            return 0
+
+        self._sheet.set_staged_only_empty_hint(False)
+        defs = self._describe_names(matched_names)
+        self._sheet.show_page(matched_names, defs, a2l_data, self._mem_map)
+        return len(matched_names)
+
+    def action_toggle_staged_only(self, from_button: bool = False) -> bool:
+        """Panel-local Alt+G / Staged filter button: toggle full-catalog staged-only mode."""
+        if not self._is_panel_active():
+            return self._staged_only
+        if not from_button:
+            try:
+                focused = self.screen.focused
+            except Exception:
+                focused = None
+            if isinstance(focused, (Input, TextArea)):
+                return self._staged_only
+            sheet = getattr(self, "_sheet", None)
+            if sheet is not None and bool(getattr(sheet, "_inline_editing", False)):
+                return self._staged_only
+        self._staged_only = not self._staged_only
+        self._sync_staged_sheet_view()
+        return self._staged_only
+
+    def action_delete_ledger_entry(self, from_button: bool = False) -> bool:
+        """Delete/Unstage the highlighted Patch script ledger row positionally (R-PUX1-009, R-PUX1-010)."""
+        if not self._is_panel_active():
+            return False
+        switchers = self.query("#patch_tab_switcher")
+        on_script = (
+            bool(switchers)
+            and switchers.first(ContentSwitcher).current == "patch_win_script"
+        )
+        if not on_script:
+            return False
+        if not from_button:
+            try:
+                focused = self.screen.focused
+            except Exception:
+                focused = None
+            if isinstance(focused, (Input, TextArea)):
+                return False
+            if getattr(focused, "id", None) != "patch_doc_entries_table":
+                return False
+        if not self._entry_rows:
+            return False
+        tables = self.query("#patch_doc_entries_table")
+        if not tables:
+            return False
+        index = tables.first(DataTable).cursor_row
+        if (
+            isinstance(index, bool)
+            or not isinstance(index, int)
+            or not (0 <= index < len(self._entry_rows))
+        ):
+            return False
+        row = self._entry_rows[index]
+        self.post_message(
+            self.EntryDeleteRequested(index, int(row.address), tuple(row.encoded_bytes))
+        )
+        return True
+
+    def set_ledger_cursor(self, index: int) -> None:
+        """Clamp ``index`` into the ledger row range, move cursor, and repaint before/after card."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        tables = self.query("#patch_doc_entries_table")
+        if not tables:
+            return
+        table = tables.first(DataTable)
+        row_count = table.row_count
+        if row_count <= 0:
+            self._render_before_after_card()
+            return
+        clamped = max(0, min(int(index), row_count - 1))
+        table.move_cursor(row=clamped, animate=False)
+        self._render_before_after_card(clamped)
+
+    def _jump_to_selected_ledger_entry(self) -> Optional[str]:
+        """Resolve the highlighted ledger row to an A2L parameter and select/focus it in StagingSheet."""
+        if not getattr(self, "_is_mounted", False) or not self._entry_rows:
+            return None
+        tables = self.query("#patch_doc_entries_table")
+        if not tables:
+            return None
+        index = tables.first(DataTable).cursor_row
+        if (
+            isinstance(index, bool)
+            or not isinstance(index, int)
+            or not (0 <= index < len(self._entry_rows))
+        ):
+            return None
+        row = self._entry_rows[index]
+        raw_sym = getattr(row, "symbol", None)
+        norm_sym = (
+            raw_sym.strip().lower()
+            if isinstance(raw_sym, str) and raw_sym.strip()
+            else None
+        )
+        entry_addr = getattr(row, "address", None)
+        entry_bytes = tuple(getattr(row, "encoded_bytes", ()) or ())
+        entry_len = len(entry_bytes)
+        addr_label = getattr(row, "address_text", None)
+        if not isinstance(addr_label, str) or not addr_label.strip():
+            addr_label = (
+                f"0x{entry_addr:X}"
+                if not isinstance(entry_addr, bool) and isinstance(entry_addr, int)
+                else "?"
+            )
+
+        picker = self._a2l_picker
+        a2l_data = picker.definitions_source
+        param_rows = picker.param_rows
+        target: Optional[str] = None
+        if a2l_data is not None and param_rows:
+            if norm_sym is not None:
+                exact_stripped = raw_sym.strip()
+                if exact_stripped in param_rows:
+                    target = exact_stripped
+                else:
+                    sym_hits = [
+                        name
+                        for name in param_rows
+                        if name.strip().lower() == norm_sym
+                    ]
+                    if sym_hits:
+                        target = min(sym_hits)
+            if (
+                target is None
+                and not isinstance(entry_addr, bool)
+                and isinstance(entry_addr, int)
+                and entry_addr >= 0
+            ):
+                entry_end = entry_addr + max(1, entry_len)
+                containing: list[Tuple[int, str]] = []
+                for name, rec in param_rows.items():
+                    p_addr, raw_size, _fmt = rec
+                    p_size = self._param_span_size(name, raw_size)
+                    if (
+                        isinstance(p_addr, bool)
+                        or not isinstance(p_addr, int)
+                        or p_addr < 0
+                        or p_size is None
+                    ):
+                        continue
+                    p_end = p_addr + p_size
+                    if p_addr <= entry_addr and entry_end <= p_end:
+                        containing.append((p_size, name))
+                if containing:
+                    target = min(containing)[1]
+
+        if target is None:
+            clean_addr = _sanitize_panel_token(addr_label)
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: no matching A2L parameter for {clean_addr}."
+                )
+            )
+            return None
+
+        if self._funnel_studio_open:
+            self._funnel_studio_open = False
+            self._sync_raw_target_mode()
+        if self._raw_target_active():
+            raw_panes = self.query("#patch_raw_target_pane")
+            if raw_panes:
+                raw_panes.first(RawTargetPane).clear_symbol_context()
+            self._raw_target_manual = True
+            self._raw_target_override = False
+            self._raw_focus_armed = False
+            self._sync_raw_target_mode()
+
+        if not any(r.name == target for r in self._sheet.rows):
+            if not self._staged_only and target in picker.filtered_params:
+                pos = picker.filtered_params.index(target)
+                page_start = (pos // PAGE_SIZE) * PAGE_SIZE
+                page_names: Sequence[str] = picker.filtered_params[
+                    page_start : page_start + PAGE_SIZE
+                ]
+            else:
+                page_names = [target]
+            defs = self._describe_names(page_names)
+            self._sheet.set_staged_only_empty_hint(False)
+            self._sheet.show_page(page_names, defs, a2l_data, self._mem_map)
+
+        if not self._sheet.select_by_name(target, focus_body=True):
+            clean_addr = _sanitize_panel_token(addr_label)
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: no matching A2L parameter for {clean_addr}."
+                )
+            )
+            return None
+
+        if target in picker.visible_params:
+            param_tables = self.query("#patch_param_table")
+            if param_tables:
+                param_tables.first(DataTable).move_cursor(
+                    row=picker.visible_params.index(target), animate=False
+                )
+        return target
+
+    def _sync_whole_bytes_button(self) -> None:
+        """Sync #patch_whole_bytes_button label and active class across normal and narrow widths."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        btns = self.query("#patch_whole_bytes_button")
+        if not btns:
+            return
+        active = (not self._funnel_studio_open) and self._raw_target_active()
+        if self._narrow_filter:
+            label = "Sheet" if active else "Bytes"
+        else:
+            label = "Back to Sheet" if active else "Whole Bytes"
+        btn = btns.first(Button)
+        if str(btn.label) != label:
+            btn.label = label
+            btn.refresh(layout=True)
+            if btn.parent is not None:
+                btn.parent.refresh(layout=True)
+        btn.set_class(active, "-raw-active")
+
+    def _sync_funnel_button(self) -> None:
+        """Sync #patch_funnel_button label (bound count / Back to Sheet) and active class (R-PUX4-001)."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        btns = self.query("#patch_funnel_button")
+        if not btns:
+            return
+        active = bool(self._funnel_studio_open)
+        bound_count = sum(
+            1
+            for row in getattr(self, "_entry_rows", ())
+            if getattr(row, "funnel_var", None)
+        )
+        if active:
+            label = "Sheet" if self._narrow_filter else "Back to Sheet"
+        elif bound_count > 0:
+            label = (
+                f"Fun({bound_count})"
+                if self._narrow_filter
+                else f"Funnel ({bound_count})"
+            )
+        else:
+            label = "Fun" if self._narrow_filter else "Funnel"
+        btn = btns.first(Button)
+        if str(btn.label) != label:
+            btn.label = label
+            btn.refresh(layout=True)
+            if btn.parent is not None:
+                btn.parent.refresh(layout=True)
+        btn.set_class(active, "-funnel-active")
+
+    @property
+    def funnel_preview_seq(self) -> int:
+        """Return FunnelPane's current monotonic preview sequence token."""
+        if not getattr(self, "_is_mounted", False):
+            return 0
+        panes = self.query("#patch_funnel_pane")
+        return panes.first(FunnelPane).preview_seq if panes else 0
+
+    def apply_funnel_contract_preview(self, preview: object) -> None:
+        """Forward a FunnelContractPreview from app/patch.py to FunnelPane."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        panes = self.query("#patch_funnel_pane")
+        if panes:
+            panes.first(FunnelPane).apply_contract_preview(preview)
+
+    def set_funnel_suggested_var_name(self, name: str) -> None:
+        """Forward an Auto-suggested variable name from app/patch.py to FunnelPane."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        panes = self.query("#patch_funnel_pane")
+        if panes:
+            panes.first(FunnelPane).set_suggested_var_name(name)
+
+    def sync_funnel_pane(self, *, force_sync_inputs: bool = False) -> None:
+        """Refresh FunnelPane entries and preview from retained rows."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        panes = self.query("#patch_funnel_pane")
+        if panes:
+            panes.first(FunnelPane).set_entries(
+                self._entry_rows, force_sync_inputs=force_sync_inputs
+            )
+        self._sync_funnel_button()
+
+    def _overlay_bytes_for_span(
+        self, address: int, span_length: int
+    ) -> Tuple[
+        Tuple[Optional[int], ...],
+        Tuple[Optional[int], ...],
+        Tuple[Tuple[int, int], ...],
+    ]:
+        """Compute live base_bytes (image+staged), raw image_bytes, and existing ranges for a span."""
+        entries = self._sheet_entries(self._entry_rows)
+        overlay = StagedOverlay(self._mem_map, entries)
+        base_bytes = tuple(overlay.get(address + i) for i in range(span_length))
+        image_bytes = (
+            tuple(self._mem_map.get(address + i) for i in range(span_length))
+            if self._mem_map is not None
+            else tuple(None for _ in range(span_length))
+        )
+        ranges = tuple(
+            (addr, addr + len(data))
+            for addr, data in entries
+            if len(data) > 0
+        )
+        return base_bytes, image_bytes, ranges
+
+    def _prefill_raw_target_from_selection(self, *, focus: bool = True) -> bool:
+        """Prefill RawTargetPane from the selected editable StagingSheet A2L symbol (R-PUX3-002/.008)."""
+        sheet = getattr(self, "_sheet", None)
+        row = sheet._row() if sheet is not None else None
+        if row is None:
+            self.post_message(
+                self.StatusMessageRequested(
+                    "Patch Editor: select an A2L parameter to open Whole-Bytes Type-Over."
+                )
+            )
+            return False
+        defn = getattr(row, "definition", None)
+        if defn is None:
+            self.post_message(
+                self.StatusMessageRequested(
+                    "Patch Editor: selected parameter has no A2L definition."
+                )
+            )
+            return False
+        raw_name = getattr(defn, "name", None) or getattr(row, "name", "")
+        clean_sym = _sanitize_raw_token(raw_name, 64)
+        section = str(getattr(defn, "section", "") or "").upper()
+        if section == "MEASUREMENT":
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} is a read-only MEASUREMENT — whole-bytes overwrite refused."
+                )
+            )
+            return False
+        if getattr(defn, "bit_mask", None) is not None:
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} is bit-masked — whole-bytes overwrite refused."
+                )
+            )
+            return False
+        refusal = getattr(defn, "refusal", None)
+        if refusal is not None:
+            reason = _sanitize_raw_token(getattr(refusal, "message", str(refusal)), 96)
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} cannot be edited ({reason})."
+                )
+            )
+            return False
+        address = getattr(defn, "address", None)
+        span_length = getattr(defn, "byte_length", None)
+        if (
+            isinstance(address, bool)
+            or not isinstance(address, int)
+            or address < 0
+            or isinstance(span_length, bool)
+            or not isinstance(span_length, int)
+            or span_length <= 0
+            or address + span_length > 0x1_0000_0000
+        ):
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} has no valid address or byte span."
+                )
+            )
+            return False
+        if span_length > DEFAULT_RAW_MAX_BYTES:
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} ({span_length} B) exceeds the "
+                    f"{DEFAULT_RAW_MAX_BYTES} B whole-bytes cap."
+                )
+            )
+            return False
+        byte_order = str(getattr(defn, "byte_order", "little") or "little").lower()
+        if byte_order not in ("little", "big"):
+            self.post_message(
+                self.StatusMessageRequested(
+                    f"Patch Editor: {clean_sym} uses unsupported byte order "
+                    f"({_sanitize_raw_token(byte_order, 24)})."
+                )
+            )
+            return False
+        raw_panes = self.query("#patch_raw_target_pane")
+        if not raw_panes:
+            return False
+        base_bytes, image_bytes, existing_ranges = self._overlay_bytes_for_span(
+            address, span_length
+        )
+        raw_panes.first(RawTargetPane).load_symbol_context(
+            symbol=str(raw_name),
+            address=address,
+            span_length=span_length,
+            datatype=str(getattr(defn, "datatype", "") or ""),
+            char_type=str(getattr(defn, "char_type", "") or ""),
+            row_kind=str(getattr(row, "kind", "") or getattr(defn, "kind", "") or ""),
+            byte_order=byte_order,
+            base_bytes=base_bytes,
+            image_bytes=image_bytes,
+            existing_ranges=existing_ranges,
+            focus=focus,
+        )
+        return True
+
+    def _sync_raw_target_symbol_context(self, *, clear_input: bool = False) -> None:
+        """Refresh active RawTargetPane symbol base/image bytes directly from live map + entries (F-5)."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if not raw_panes:
+            return
+        raw_pane = raw_panes.first(RawTargetPane)
+        ctx = raw_pane.symbol_context
+        if ctx is None:
+            return
+        base_bytes, image_bytes, existing_ranges = self._overlay_bytes_for_span(
+            int(ctx["address"]), int(ctx["span_length"])
+        )
+        raw_pane.update_symbol_bytes(
+            base_bytes,
+            image_bytes,
+            existing_ranges,
+            clear_input=clear_input,
+        )
+
+    def clear_raw_payload_input(self) -> None:
+        """Clear RawTargetPane's #patch_raw_value_input after a successful whole-bytes stage."""
+        if not getattr(self, "_is_mounted", False):
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes:
+            raw_panes.first(RawTargetPane).clear_payload_input()
+
+    def _focus_raw_addr_input(self) -> None:
+        if not self._is_panel_active() or not self._raw_target_active():
+            return
+        raw_inputs = self.query("#patch_raw_addr_input")
+        if raw_inputs and self._is_focus_candidate(raw_inputs.first()):
+            raw_inputs.first(Input).focus()
+
+    def _focus_sheet_body_or_panel(self) -> None:
+        if not self._is_panel_active() or self._raw_target_active():
+            return
+        if getattr(self, "_sheet", None) is not None and self._sheet.rows:
+            bodies = self.query("#patch_sheet_body")
+            if bodies and self._is_focus_candidate(bodies.first()):
+                bodies.first().focus()
+                return
+        self.focus()
+
     def _sync_raw_target_mode(self) -> None:
-        """Drive Adaptive Top Target ContentSwitcher between StagingSheet and RawTargetPane."""
+        """Drive Adaptive Top Target ContentSwitcher between StagingSheet, RawTargetPane, and FunnelPane (F-11)."""
         if not self.is_mounted:
             return
+        raw_panes = self.query("#patch_raw_target_pane")
+        raw_pane = raw_panes.first(RawTargetPane) if raw_panes else None
+        if raw_pane is not None:
+            raw_pane.set_mem_map(self._mem_map)
+
+        if self._funnel_studio_open:
+            switchers = self.query("#patch_sheet_switcher")
+            if switchers:
+                switchers.first(ContentSwitcher).current = "patch_funnel_pane"
+            wins = self.query("#patch_sheet_win")
+            if wins:
+                win = wins.first(Container)
+                win.border_title = "FUNNEL CONTRACT"
+                win.border_subtitle = (
+                    "F2 auto · F3 mode · F4 clear · F5 flow · esc sheet"
+                )
+            self._sync_whole_bytes_button()
+            self._sync_funnel_button()
+            return
+
         active = self._raw_target_active()
         target = "patch_raw_target_pane" if active else "patch_sheet"
         rehome = False
@@ -753,21 +2603,26 @@ class PatchEditorPanel(
                 ):
                     rehome = True
             switcher.current = target
+        symbol_mode = bool(active and raw_pane is not None and raw_pane.is_symbol_mode)
         wins = self.query("#patch_sheet_win")
         if wins:
             win = wins.first(Container)
             if active:
-                win.border_title = "RAW TARGET PACKER"
-                win.border_subtitle = "Alt+T type · Alt+E endian · Enter stage · Alt+R sheet"
+                if symbol_mode:
+                    win.border_title = "WHOLE-BYTES TYPE-OVER"
+                    win.border_subtitle = "Alt+T type · Alt+E endian · Enter stage · Esc sheet"
+                else:
+                    win.border_title = "RAW TARGET PACKER"
+                    win.border_subtitle = "Alt+T type · Alt+E endian · Enter stage · Alt+R sheet"
             else:
                 win.border_title = "STAGING SHEET"
-                win.border_subtitle = "enter edit · ↑↓ row · arrays open the bench"
-        raw_panes = self.query("#patch_raw_target_pane")
-        if raw_panes:
-            raw_panes.first(RawTargetPane).set_mem_map(self._mem_map)
+                win.border_subtitle = "enter edit · ↑↓ row · Alt+R whole bytes"
+        self._sync_whole_bytes_button()
+        self._sync_funnel_button()
         if rehome:
             if active:
-                raw_inputs = self.query("#patch_raw_addr_input")
+                focus_sel = "#patch_raw_value_input" if symbol_mode else "#patch_raw_addr_input"
+                raw_inputs = self.query(focus_sel)
                 if raw_inputs:
                     raw_inputs.first(Input).focus()
                     return
@@ -810,27 +2665,189 @@ class PatchEditorPanel(
             return
         self.request_action("save_doc")
 
-    def action_toggle_raw_target(self) -> None:
-        """Panel-local Alt+R: toggle top canvas between Raw Target Packer and Staging Sheet."""
+    def action_toggle_funnel_studio(self, from_button: bool = False) -> None:
+        """Toggle FunnelPane mutually exclusively with RawTargetPane / StagingSheet (R-PUX4-001, F-11)."""
         if not self._is_panel_active():
             return
-        target_raw = not self._raw_target_active()
-        self._raw_target_manual = True
-        self._raw_target_override = target_raw
-        self._raw_focus_armed = target_raw
+        opening = not self._funnel_studio_open
+        if opening:
+            raw_panes = self.query("#patch_raw_target_pane")
+            if raw_panes:
+                raw_panes.first(RawTargetPane).clear_symbol_context()
+            self._raw_target_override = False
+            self._raw_focus_armed = False
+            self._funnel_studio_open = True
+            self._sync_raw_target_mode()
+            funnel_panes = self.query("#patch_funnel_pane")
+            if funnel_panes:
+                pane = funnel_panes.first(FunnelPane)
+                pane.set_entries(self._entry_rows, force_sync_inputs=True)
+                self.call_after_refresh(pane.focus_primary)
+            return
+        self._funnel_studio_open = False
         self._sync_raw_target_mode()
-        if target_raw:
-            raw_inputs = self.query("#patch_raw_addr_input")
-            if raw_inputs:
-                raw_inputs.first(Input).focus()
-                return
+        if self._raw_target_active():
+            self._raw_focus_armed = True
+            self.call_after_refresh(self._focus_raw_addr_input)
         else:
-            if self._sheet.rows:
-                bodies = self.query("#patch_sheet_body")
-                if bodies:
-                    bodies.first().focus()
+            self.call_after_refresh(self._focus_sheet_body_or_panel)
+
+    def action_toggle_raw_target(self, from_button: bool = False) -> None:
+        """Panel-local Alt+R or Whole Bytes button: toggle top canvas between Staging Sheet and Whole-Bytes / Raw Target."""
+        if not self._is_panel_active():
+            return
+        was_funnel = self._funnel_studio_open
+        self._funnel_studio_open = False
+        target_raw = True if was_funnel else (not self._raw_target_active())
+        raw_panes = self.query("#patch_raw_target_pane")
+        raw_pane = raw_panes.first(RawTargetPane) if raw_panes else None
+        if target_raw:
+            sheet = getattr(self, "_sheet", None)
+            has_selected_row = (
+                self._has_a2l_loaded()
+                and sheet is not None
+                and sheet._row() is not None
+            )
+            if has_selected_row:
+                if not self._prefill_raw_target_from_selection(focus=True):
+                    if was_funnel:
+                        self._sync_raw_target_mode()
                     return
-            self.focus()
+            elif raw_pane is not None:
+                raw_pane.clear_symbol_context()
+            self._raw_target_manual = True
+            self._raw_target_override = True
+            self._raw_focus_armed = True
+            self._sync_raw_target_mode()
+            if raw_pane is not None and raw_pane.is_symbol_mode:
+                self.call_after_refresh(raw_pane._focus_value_input)
+            else:
+                self.call_after_refresh(self._focus_raw_addr_input)
+            return
+        if raw_pane is not None:
+            raw_pane.clear_symbol_context()
+        self._raw_target_manual = True
+        self._raw_target_override = False
+        self._raw_focus_armed = False
+        self._sync_raw_target_mode()
+        self.call_after_refresh(self._focus_sheet_body_or_panel)
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> Optional[bool]:
+        """Allow Escape to propagate cleanly whenever both FunnelPane and RawTargetPane are closed (F-11)."""
+        if action == "close_raw_target_if_open":
+            return bool(
+                self._is_panel_active()
+                and (self._funnel_studio_open or self._raw_target_active())
+            )
+        return super().check_action(action, parameters)
+
+    def action_close_raw_target_if_open(self) -> None:
+        """Panel-level Escape fallback: close FunnelPane first, else active Whole Bytes / Raw Target (F-11)."""
+        if not self._is_panel_active():
+            return
+        if self._funnel_studio_open:
+            self.action_toggle_funnel_studio(from_button=True)
+            return
+        if not self._raw_target_active():
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes:
+            raw_panes.first(RawTargetPane).clear_symbol_context()
+        self._raw_target_manual = True
+        self._raw_target_override = False
+        self._raw_focus_armed = False
+        self._sync_raw_target_mode()
+        self.call_after_refresh(self._focus_sheet_body_or_panel)
+
+    def on_funnel_pane_preview_requested(
+        self, event: FunnelPane.PreviewRequested
+    ) -> None:
+        event.stop()
+        self.post_message(
+            self.FunnelPreviewRequested(
+                event.index, event.var_name, event.mode, event.request_seq
+            )
+        )
+
+    def on_funnel_pane_auto_name_requested(
+        self, event: FunnelPane.AutoNameRequested
+    ) -> None:
+        event.stop()
+        self.post_message(self.FunnelAutoNameRequested(event.index))
+
+    def on_funnel_pane_bind_requested(
+        self, event: FunnelPane.BindRequested
+    ) -> None:
+        event.stop()
+        self.post_message(
+            self.FunnelBindRequested(
+                event.index,
+                event.var_name,
+                event.mode,
+                event.address,
+                event.entry_type,
+            )
+        )
+
+    def on_funnel_pane_unbind_requested(
+        self, event: FunnelPane.UnbindRequested
+    ) -> None:
+        event.stop()
+        self.post_message(
+            self.FunnelUnbindRequested(
+                event.index, event.address, event.entry_type
+            )
+        )
+
+    def on_funnel_pane_send_to_flow_requested(
+        self, event: FunnelPane.SendToFlowRequested
+    ) -> None:
+        event.stop()
+        self.post_message(self.FunnelSendToFlowRequested())
+
+    def on_funnel_pane_closed(self, event: FunnelPane.Closed) -> None:
+        event.stop()
+        if self._funnel_studio_open:
+            self.action_toggle_funnel_studio(from_button=True)
+
+    def on_raw_target_pane_raw_target_closed(
+        self, event: RawTargetPane.RawTargetClosed
+    ) -> None:
+        """Exit Whole-Bytes / Raw Target cleanly back to StagingSheet on Escape or Back click."""
+        event.stop()
+        if not self._is_panel_active():
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes:
+            raw_panes.first(RawTargetPane).clear_symbol_context()
+        self._raw_target_manual = True
+        self._raw_target_override = False
+        self._raw_focus_armed = False
+        self._sync_raw_target_mode()
+        self.call_after_refresh(self._focus_sheet_body_or_panel)
+
+    def on_raw_target_pane_raw_target_mode_changed(
+        self, event: RawTargetPane.RawTargetModeChanged
+    ) -> None:
+        """Re-sync border title, subtitle, and Whole Bytes button when RawTargetPane changes mode (F-7)."""
+        event.stop()
+        self._sync_raw_target_mode()
+
+    def on_raw_target_pane_symbol_type_over_submitted(
+        self, event: RawTargetPane.SymbolTypeOverSubmitted
+    ) -> None:
+        """Route Whole-Bytes Type-Over submission once to app/patch.py (zero MRO collision, F-1/F-2)."""
+        event.stop()
+        self.post_message(
+            self.WholeBytesStageRequested(
+                symbol=event.symbol,
+                address=event.address,
+                span_length=event.span_length,
+                offset=event.offset,
+                written_bytes=event.written_bytes,
+                kind=event.kind,
+            )
+        )
 
     def hide_save_prompt(self) -> None:
         """Keep post-save-back focus off raw text Inputs so global single-key shortcuts stay reachable."""
@@ -987,15 +3004,30 @@ class PatchEditorPanel(
             label_value("Scope", self._SCOPE_LABELS[self._execute_scope])
         )
 
+    @staticmethod
+    def _same_mem_map(
+        prev: Optional[Mapping[int, int]], curr: Optional[Mapping[int, int]]
+    ) -> bool:
+        """Return True when two memory-map references describe the same image snapshot."""
+        if prev is curr:
+            return True
+        if prev is None or curr is None:
+            return False
+        if getattr(prev, "_live", prev) is not getattr(curr, "_live", curr):
+            return False
+        return getattr(prev, "_journal", None) == getattr(curr, "_journal", None)
+
     def set_image_mem_map(self, mem_map: Optional[Mapping[int, int]]) -> None:
-        """Replace the retained image map (batch-102 Inc 5, E3 ruling 4).
+        """Replace the retained image map (batch-102 Inc 5, E3 ruling 4; R-PUX2-002).
 
         The app pushes ``None`` here when the primary image is unloaded, so
         a later ``Use parameter`` seeds Bytes from no map and paints the
         ``image bytes unavailable`` line instead of the unloaded image's
         stale bytes. Tolerates a not-yet-mounted tree (headless unit path).
         batch-103 Inc 8 (R-PE-DEF.18, .62): the staging sheet rebuilds its
-        rows over the new map and the current entries.
+        rows over the new map and the current entries. Also resets
+        ``#patch_json_verdict`` to unvalidated so equal-payload image changes
+        never retain a stale valid verdict.
         """
         self._mem_map = mem_map
         self._applied_in_ram = False
@@ -1004,12 +3036,22 @@ class PatchEditorPanel(
             self._raw_focus_armed = False
             self._raw_target_manual = False
             self._raw_target_override = False
+        self._sheet.set_entry_records(self._sheet_entry_records(self._entry_rows))
         self._sheet.set_document(self._sheet_entries(self._entry_rows), mem_map)
-        if mem_map is None and self.is_mounted:
+        if mem_map is None and getattr(self, "_is_mounted", False):
             self.hide_save_prompt()
             self.hide_before_after_prompt()
+            raw_panes = self.query("#patch_raw_target_pane")
+            if raw_panes and not self._raw_target_active():
+                raw_panes.first(RawTargetPane).clear_symbol_context()
+        self._sync_raw_target_symbol_context()
         self._sync_raw_target_mode()
         self.refresh_lifecycle_stepper()
+        self._reset_json_verdict_unvalidated()
+
+    def set_mem_map(self, mem_map: Optional[Mapping[int, int]]) -> None:
+        """Alias of :meth:`set_image_mem_map` preserving the graph contract (R-PUX2-002)."""
+        self.set_image_mem_map(mem_map)
 
     def refresh_entries(
         self,
@@ -1035,39 +3077,138 @@ class PatchEditorPanel(
             self._applied_in_ram = False
             self._written_to_disk = False
         if not isinstance(mem_map, _Unset):
+            if not self._same_mem_map(prev_map, self._mem_map):
+                self._reset_json_verdict_unvalidated(len(rows))
             if prev_map is None and self._mem_map is not None:
                 self._raw_focus_armed = not self._is_panel_active()
-            elif self._mem_map is None:
+            elif prev_map is not None and self._mem_map is None:
                 self._raw_focus_armed = False
                 self._raw_target_manual = False
                 self._raw_target_override = False
+                raw_panes = self.query("#patch_raw_target_pane")
+                if raw_panes:
+                    raw_panes.first(RawTargetPane).clear_symbol_context()
             self._sync_raw_target_mode()
+        self._sync_raw_target_symbol_context()
+        self._update_staged_filter_button()
+        self._update_ledger_action_buttons()
+        self._sync_funnel_button()
+        if self._funnel_studio_open and getattr(self, "_is_mounted", False):
+            funnel_panes = self.query("#patch_funnel_pane")
+            if funnel_panes:
+                funnel_panes.first(FunnelPane).set_entries(
+                    rows, force_sync_inputs=False
+                )
         if sheet:
+            self._sheet.set_entry_records(self._sheet_entry_records(rows))
             self._sheet.set_document(new_entries, self._mem_map)
+            if self._staged_only:
+                self._sync_staged_sheet_view()
         self.refresh_lifecycle_stepper()
+
+    def set_a2l_parameters(
+        self,
+        rows: Sequence[dict],
+        signature: object = None,
+        *,
+        a2l_data=None,
+        prepared_definitions=None,
+        describe_context=None,
+    ) -> None:
+        """Populate picker, clear stale Whole-Bytes symbol context, and refresh Funnel preview on A2L swap (F-11)."""
+        prev_source = self._a2l_picker.definitions_source
+        super().set_a2l_parameters(
+            rows,
+            signature,
+            a2l_data=a2l_data,
+            prepared_definitions=prepared_definitions,
+            describe_context=describe_context,
+        )
+        curr_source = self._a2l_picker.definitions_source
+        if curr_source is None or (prev_source is not None and curr_source is not prev_source):
+            self._clear_symbol_context_on_a2l_change()
+        if (
+            self._funnel_studio_open
+            and getattr(self, "_is_mounted", False)
+            and curr_source is not prev_source
+        ):
+            funnel_panes = self.query("#patch_funnel_pane")
+            if funnel_panes:
+                funnel_panes.first(FunnelPane).request_preview()
+
+    def _clear_symbol_context_on_a2l_change(self) -> None:
+        if not getattr(self, "_is_mounted", False):
+            return
+        raw_panes = self.query("#patch_raw_target_pane")
+        if raw_panes and raw_panes.first(RawTargetPane).is_symbol_mode:
+            raw_panes.first(RawTargetPane).clear_symbol_context()
+            if self._has_a2l_loaded():
+                self._raw_target_manual = False
+                self._raw_target_override = False
+                self._raw_focus_armed = False
+            self._sync_raw_target_mode()
 
     def _on_a2l_parameter_picker_view_changed(
         self, event: A2LParameterPicker.ViewChanged
     ) -> None:
-        """Keep Adaptive Top Target in sync when an A2L attaches or unloads (R-PE-V2.32)."""
-        super()._on_a2l_parameter_picker_view_changed(event)
+        """Keep staged-only filter and Adaptive Top Target in sync on picker updates (R-PE-V2.32, R-PUX1-002)."""
+        event.prevent_default()
+        if self._staged_only:
+            self._apply_a2l_layout()
+            if self._a2l_use_status:
+                self._paint_a2l_use_status(self._a2l_use_status)
+            self._sync_staged_sheet_view()
+        else:
+            self._sheet.set_staged_only_empty_hint(False)
+            super()._on_a2l_parameter_picker_view_changed(event)
+            self._update_staged_filter_button()
+            self._update_ledger_action_buttons()
+        curr_source = self._a2l_picker.definitions_source
+        prev_source = self._last_a2l_source
         has_a2l = self._has_a2l_loaded()
+        if not has_a2l or (prev_source is not None and curr_source is not prev_source):
+            self._clear_symbol_context_on_a2l_change()
         if has_a2l and not self._had_a2l:
             self._raw_target_manual = False
             self._raw_target_override = False
             self._raw_focus_armed = False
         self._had_a2l = has_a2l
+        self._last_a2l_source = curr_source
         self._sync_raw_target_mode()
+        if (
+            self._funnel_studio_open
+            and getattr(self, "_is_mounted", False)
+            and curr_source is not prev_source
+        ):
+            funnel_panes = self.query("#patch_funnel_pane")
+            if funnel_panes:
+                funnel_panes.first(FunnelPane).request_preview()
 
     def refresh_sheet_document(self) -> None:
         """The sheet's half of :meth:`refresh_entries`, over the rows and map
         the last refresh kept (R-PE-BENCH.98, .106)."""
+        self._sheet.set_entry_records(self._sheet_entry_records(self._entry_rows))
         self._sheet.set_document(self._sheet_entries(self._entry_rows), self._mem_map)
+        self._sync_raw_target_symbol_context()
+        self._update_staged_filter_button()
+        self._update_ledger_action_buttons()
+        if self._staged_only:
+            self._sync_staged_sheet_view()
 
     @staticmethod
     def _sheet_entries(rows: Sequence[object]) -> List[Tuple[int, Tuple[int, ...]]]:
         """The document's ``(address, bytes)`` pairs, in document order."""
         return [(row.address, tuple(row.encoded_bytes)) for row in rows]
+
+    @staticmethod
+    def _sheet_entry_records(
+        rows: Sequence[object],
+    ) -> List[Tuple[int, int, Optional[str]]]:
+        """The document's ``(address, byte_length, symbol)`` tuples for unstage eligibility (F-13)."""
+        return [
+            (row.address, len(row.encoded_bytes), getattr(row, "symbol", None))
+            for row in rows
+        ]
 
     def note_staged(self, name: str, advance: bool = True) -> None:
         """A stage wrote the document (R-PE.34, R-PE-DEF.60; I-8.4).
@@ -1090,6 +3231,23 @@ class PatchEditorPanel(
         if advance:
             self._sheet.select_after(name)
 
+    def note_unstaged(self) -> None:
+        """An unstage or ledger delete mutated the document (R-PUX1-007, R-PUX1-010).
+
+        Dirty writer w7: sets ``_dirty``, resets RAM/disk lifecycle flags, hides
+        any open save-back prompt, and refreshes the dirty indicator and stepper.
+        """
+        self._dirty = True
+        self._applied_in_ram = False
+        self._written_to_disk = False
+        if getattr(self, "_is_mounted", False):
+            self._refresh_dirty_indicator()
+            saveback = self.query("#patch_saveback_row")
+            if saveback and not saveback.first().has_class("hidden"):
+                self.hide_save_prompt()
+            else:
+                self.refresh_lifecycle_stepper()
+
     def _refresh_dirty_indicator(self) -> None:
         """The ledger's dirty marker (:meth:`ActionsMixin._refresh_dirty_indicator`),
         then the landing pane's copy of the ledger subtitle (R-PE.41)."""
@@ -1102,7 +3260,11 @@ class PatchEditorPanel(
 
     def on_show(self, event: events.Show) -> None:
         self._sync_raw_target_mode()
-        if self._raw_target_active() and self._is_panel_active():
+        if (
+            not self._funnel_studio_open
+            and self._raw_target_active()
+            and self._is_panel_active()
+        ):
             self._raw_focus_armed = True
             self.call_after_refresh(self._focus_raw_addr_if_on_panel)
         self.call_after_refresh(self._sync_responsive_chrome)
@@ -1120,8 +3282,10 @@ class PatchEditorPanel(
         self.refresh_entries([])
         # LLR-075.3: the scope line never mounts blank.
         self._refresh_scope_line()
-        # LLR-079.4: the buffer mounts NON-empty (`DUMMY_CHANGESET_TEXT`).
+        # LLR-079.4 / R-PUX2-001: the paste buffer mounts empty (collapsed drawer).
         self._refresh_paste_gauge()
+        self._sync_json_control_labels()
+        self._reset_json_verdict_unvalidated(0)
         self._set_window_subtitle("patch_win_checks", self._NO_RUN_SUBTITLE)
         self._refresh_json_stamp()
         self._sync_responsive_chrome()
@@ -1156,6 +3320,7 @@ class PatchEditorPanel(
         if rehome_chip and matched_tab is not None:
             self.query_one(f"#{matched_tab}").focus()
         self._refresh_inspector_subtitle()
+        self._update_ledger_action_buttons()
 
     class DirtyLoadRequested(Message):
         """Load was activated while unsaved edits exist (HLR-005).

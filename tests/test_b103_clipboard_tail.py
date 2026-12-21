@@ -480,6 +480,9 @@ async def _show_box(app, pilot, kind: str, text: str, *, select: bool = True):
         await _settle(pilot)
         await pilot.click("#patch_tab_json")
         await _settle(pilot)
+        if app.query_one("#patch_win_json_body").has_class("hidden"):
+            await pilot.click("#patch_paste_toggle_button")
+            await _settle(pilot)
         widget = app.query_one("#patch_paste_text", TextArea)
         widget.text = text
         if select:

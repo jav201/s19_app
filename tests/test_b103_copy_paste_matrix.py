@@ -326,8 +326,16 @@ async def _prepare_target(app, pilot, target: str):
     from tests.support.b103_inc8_p import click_visible
 
     await _show_patch_json(app, pilot)
+    if app.query_one("#patch_win_json_body").has_class("hidden"):
+        assert await click_visible(pilot, "#patch_paste_toggle_button"), (
+            "click missed #patch_paste_toggle_button"
+        )
+        await _settle(pilot, 2)
     widget = app.query_one("#patch_paste_text")
     assert widget.region.area > 0
+    if not widget.text:
+        widget.text = '{"seed": 1}'
+        await _settle(pilot, 2)
     assert await click_visible(pilot, "#patch_paste_text"), (
         "click missed #patch_paste_text"
     )

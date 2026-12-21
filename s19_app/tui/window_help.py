@@ -64,7 +64,8 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
         "steps": (
             "Edit a change-set: the top lifecycle stepper tracks Draft → Staged "
             "→ Applied (RAM) → Written (disk), the filter row narrows the "
-            "loaded A2L's parameters, the STAGING SHEET lists them one row "
+            "loaded A2L's parameters (Alt+G toggles Staged-only rows), the "
+            "STAGING SHEET lists them one row "
             "each to stage an edit (Alt+R switches to the Raw Target Packer "
             "for typed multi-byte raw edits), and LANDS IN holds the Patch "
             "script, Inspector, JSON and Checks tabs. Load an S19/HEX image "
@@ -144,8 +145,8 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Remove — removes the entry at the typed address.",
             "Edit JSON — on the Inspector tab, edits the highlighted entry "
             "as JSON, enabled for every document; on the JSON tab, opens the "
-            "paste buffer full size, disabled while the document is "
-            "file-backed.",
+            "live serialized change-set in the full-size JSON editor for both "
+            "draft and file-backed documents.",
             "Parse pasted — loads the paste buffer as the document.",
             "Undo — steps the document back one edit, enabled for every "
             "document.",
@@ -179,6 +180,14 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "project's, or the common `workarea\\patches\\` without a "
             "project.",
             "Import CDFX — opens the CDFX calibration importer inside the Patch Editor.",
+            "Staged — toggles the staged-only filter (Alt+G) so the Staging Sheet lists only parameters with staged changes across all pages.",
+            "Whole Bytes — opens the Whole-Bytes Type-Over Editor (Alt+R) to overwrite selected symbol bytes in hex, int, bool, ascii, or utf without forced padding.",
+            "Back to Sheet — closes Whole-Bytes or Funnel mode and returns focus to the Staging Sheet (Esc).",
+            "Funnel — opens the guided Funnel Contract Studio to bind staged entries to `${VAR}` placeholders and sync defaults to Flow Builder (F2 Auto, F3 Mode, F4 Clear, F5 Send).",
+            "Jump — selects the highlighted Patch script ledger row's matching A2L parameter in the Staging Sheet.",
+            "Unstage — removes the staged change for the selected Staging Sheet row or highlighted Patch script ledger row (Delete), with Undo recovery.",
+            "Validate & Refresh — checks collisions, Funnel bindings, and image bounds against the loaded image and refreshes the live JSON view and verdict bar.",
+            "Import Paste — shows or hides the editable Paste Import drawer on the JSON tab.",
             "? — opens this help.",
             "space — on a tab chip, opens its tab.",
             "enter — presses the focused chip or button.",
@@ -404,6 +413,11 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "or Exec Summary.",
             "report title — optional custom heading for the generated flow "
             "report.",
+            "Detect — scans Patch and Check JSON files referenced by the chain "
+            "for `${VAR}` placeholders, auto-adds unambiguous defaults without "
+            "overwriting declared values, and lists missing ones.",
+            "Drop var — removes the named variable from the chain's variable "
+            "table.",
         ),
     },
     #: batch-101 Inc 14 (D7-26, F-30, F-37, F-41): code-authored; left the

@@ -1,0 +1,5236 @@
+{
+  "marks": [
+    {
+      "name": "PatchMixin.on_patch_editor_panel_action_requested",
+      "reqs": [
+        "R-PUX2-003",
+        "R-PUX2-004",
+        "R-PUX2-006",
+        "R-PUX2-007",
+        "R-PUX2-008"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 142,
+      "def": {
+        "qualname": "PatchMixin.on_patch_editor_panel_action_requested",
+        "line": 143,
+        "params": [
+          {
+            "name": "event",
+            "type": "PatchEditorPanel.ActionRequested",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin._sanitize_status_token",
+      "reqs": [
+        "R-PUX1-014"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 458,
+      "def": {
+        "qualname": "PatchMixin._sanitize_status_token",
+        "line": 459,
+        "params": [
+          {
+            "name": "raw",
+            "type": "object",
+            "default": null
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "256"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_validate_refresh_json_requested",
+      "reqs": [
+        "R-PUX2-003",
+        "R-PUX2-004",
+        "R-PUX2-012"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 527,
+      "def": {
+        "qualname": "PatchMixin.on_patch_editor_panel_validate_refresh_json_requested",
+        "line": 528,
+        "params": [
+          {
+            "name": "event",
+            "type": "PatchEditorPanel.ValidateRefreshJsonRequested",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin.on_staging_sheet_unstage_requested",
+      "reqs": [
+        "R-PUX1-007",
+        "R-PUX1-011",
+        "R-PUX1-014",
+        "R-PUX1-015"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 553,
+      "def": {
+        "qualname": "PatchMixin.on_staging_sheet_unstage_requested",
+        "line": 554,
+        "params": [
+          {
+            "name": "event",
+            "type": "'StagingSheet.UnstageRequested'",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_entry_delete_requested",
+      "reqs": [
+        "R-PUX1-010",
+        "R-PUX1-011",
+        "R-PUX1-014",
+        "R-PUX1-015"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 590,
+      "def": {
+        "qualname": "PatchMixin.on_patch_editor_panel_entry_delete_requested",
+        "line": 591,
+        "params": [
+          {
+            "name": "event",
+            "type": "PatchEditorPanel.EntryDeleteRequested",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_status_message_requested",
+      "reqs": [
+        "R-PUX1-013",
+        "R-PUX1-014"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 623,
+      "def": {
+        "qualname": "PatchMixin.on_patch_editor_panel_status_message_requested",
+        "line": 624,
+        "params": [
+          {
+            "name": "event",
+            "type": "PatchEditorPanel.StatusMessageRequested",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_whole_bytes_stage_requested",
+      "reqs": [
+        "R-PUX3-009",
+        "R-PUX3-010",
+        "R-PUX3-012"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 632,
+      "def": {
+        "qualname": "PatchMixin.on_patch_editor_panel_whole_bytes_stage_requested",
+        "line": 633,
+        "params": [
+          {
+            "name": "event",
+            "type": "PatchEditorPanel.WholeBytesStageRequested",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin._patch_refresh_tail",
+      "reqs": [
+        "R-PUX2-002",
+        "R-PUX2-008"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 1236,
+      "def": {
+        "qualname": "PatchMixin._patch_refresh_tail",
+        "line": 1237,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_edit_json_requested",
+      "reqs": [
+        "R-PUX2-008",
+        "R-PUX2-011"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 1426,
+      "def": {
+        "qualname": "PatchMixin.on_patch_editor_panel_edit_json_requested",
+        "line": 1427,
+        "params": [
+          {
+            "name": "event",
+            "type": "PatchEditorPanel.EditJsonRequested",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin._apply_changeset_json_edit",
+      "reqs": [
+        "R-PUX2-009",
+        "R-PUX2-010",
+        "R-PUX2-011",
+        "R-PUX2-012"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 1473,
+      "def": {
+        "qualname": "PatchMixin._apply_changeset_json_edit",
+        "line": 1474,
+        "params": [
+          {
+            "name": "edited",
+            "type": "Optional[str]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchMixin._patch_editor_load_tail",
+      "reqs": [
+        "R-PUX2-002",
+        "R-PUX2-008"
+      ],
+      "file": "s19_app/tui/app/patch.py",
+      "line": 2222,
+      "def": {
+        "qualname": "PatchMixin._patch_editor_load_tail",
+        "line": 2223,
+        "params": [
+          {
+            "name": "panel",
+            "type": "PatchEditorPanel",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "_sanitize_raw_token",
+      "reqs": [
+        "R-PUX3-012"
+      ],
+      "file": "s19_app/tui/patch_raw_packer.py",
+      "line": 140,
+      "def": {
+        "qualname": "_sanitize_raw_token",
+        "line": 141,
+        "params": [
+          {
+            "name": "raw",
+            "type": "object",
+            "default": null
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "default": "96"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "resolve_typeover_layout",
+      "reqs": [
+        "R-PUX3-002",
+        "R-PUX3-003",
+        "R-PUX3-005"
+      ],
+      "file": "s19_app/tui/patch_raw_packer.py",
+      "line": 195,
+      "def": {
+        "qualname": "resolve_typeover_layout",
+        "line": 196,
+        "params": [
+          {
+            "name": "datatype",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "char_type",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "kind",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "span_length",
+            "type": "int",
+            "default": null
+          }
+        ],
+        "returns": "Tuple[str, int, bool]"
+      }
+    },
+    {
+      "name": "parse_raw_offset",
+      "reqs": [
+        "R-PUX3-008",
+        "R-PUX3-012"
+      ],
+      "file": "s19_app/tui/patch_raw_packer.py",
+      "line": 219,
+      "def": {
+        "qualname": "parse_raw_offset",
+        "line": 220,
+        "params": [
+          {
+            "name": "offset_text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "span_length",
+            "type": "int",
+            "default": null
+          }
+        ],
+        "returns": "Tuple[Optional[int], Optional[str]]"
+      }
+    },
+    {
+      "name": "format_five_bases",
+      "reqs": [
+        "R-PUX3-007",
+        "R-PUX3-010",
+        "R-PUX3-012"
+      ],
+      "file": "s19_app/tui/patch_raw_packer.py",
+      "line": 592,
+      "def": {
+        "qualname": "format_five_bases",
+        "line": 593,
+        "params": [
+          {
+            "name": "data",
+            "type": "Sequence[Optional[int]]",
+            "default": null
+          },
+          {
+            "name": "byte_order",
+            "type": "str",
+            "default": "'little'"
+          }
+        ],
+        "returns": "FiveBaseReadout"
+      }
+    },
+    {
+      "name": "build_byte_map",
+      "reqs": [
+        "R-PUX3-007",
+        "R-PUX3-010"
+      ],
+      "file": "s19_app/tui/patch_raw_packer.py",
+      "line": 668,
+      "def": {
+        "qualname": "build_byte_map",
+        "line": 669,
+        "params": [
+          {
+            "name": "offset",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "base_bytes",
+            "type": "Sequence[Optional[int]]",
+            "default": null
+          },
+          {
+            "name": "merged_bytes",
+            "type": "Sequence[Optional[int]]",
+            "default": null
+          },
+          {
+            "name": "image_bytes",
+            "type": "Optional[Sequence[Optional[int]]]",
+            "default": "None"
+          },
+          {
+            "name": "changed_offsets",
+            "type": "Sequence[int]",
+            "default": "()"
+          },
+          {
+            "name": "window_cols",
+            "type": "int",
+            "default": "16"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "pack_typeover",
+      "reqs": [
+        "R-PUX3-003",
+        "R-PUX3-004",
+        "R-PUX3-005",
+        "R-PUX3-006",
+        "R-PUX3-008",
+        "R-PUX3-010",
+        "R-PUX3-012"
+      ],
+      "file": "s19_app/tui/patch_raw_packer.py",
+      "line": 762,
+      "def": {
+        "qualname": "pack_typeover",
+        "line": 763,
+        "params": [
+          {
+            "name": "symbol",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "span_length",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "base_bytes",
+            "type": "Sequence[Optional[int]]",
+            "default": null
+          },
+          {
+            "name": "value_text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "kind",
+            "type": "str",
+            "default": "'hex'"
+          },
+          {
+            "name": "offset_text",
+            "type": "str",
+            "default": "'0'"
+          },
+          {
+            "name": "byte_order",
+            "type": "str",
+            "default": "'little'"
+          },
+          {
+            "name": "elem_width",
+            "type": "int",
+            "default": "1"
+          },
+          {
+            "name": "signed",
+            "type": "bool",
+            "default": "False"
+          },
+          {
+            "name": "image_bytes",
+            "type": "Optional[Sequence[Optional[int]]]",
+            "default": "None"
+          },
+          {
+            "name": "existing_ranges",
+            "type": "Optional[Sequence[Tuple[int, int]]]",
+            "default": "None"
+          }
+        ],
+        "returns": "TypeOverResult"
+      }
+    },
+    {
+      "name": "pack_raw_target",
+      "reqs": [
+        "R-PUX3-011",
+        "R-PUX3-012"
+      ],
+      "file": "s19_app/tui/patch_raw_packer.py",
+      "line": 1017,
+      "def": {
+        "qualname": "pack_raw_target",
+        "line": 1018,
+        "params": [
+          {
+            "name": "addr_text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "value_text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "kind",
+            "type": "str",
+            "default": "'raw'"
+          },
+          {
+            "name": "byte_order",
+            "type": "str",
+            "default": "'little'"
+          },
+          {
+            "name": "mem_map",
+            "type": "Optional[Mapping[int, int]]",
+            "default": "None"
+          },
+          {
+            "name": "max_bytes",
+            "type": "int",
+            "default": "DEFAULT_RAW_MAX_BYTES"
+          }
+        ],
+        "returns": "RawPackResult"
+      }
+    },
+    {
+      "name": "DocumentMixin._show_document",
+      "reqs": [
+        "R-PUX2-002"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "line": 91,
+      "def": {
+        "qualname": "DocumentMixin._show_document",
+        "line": 92,
+        "params": [
+          {
+            "name": "document",
+            "type": "'PatchDocumentView'",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "DocumentMixin.force_refresh_document",
+      "reqs": [
+        "R-PUX2-003",
+        "R-PUX2-004"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "line": 114,
+      "def": {
+        "qualname": "DocumentMixin.force_refresh_document",
+        "line": 115,
+        "params": [
+          {
+            "name": "document",
+            "type": "'PatchDocumentView'",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "DocumentMixin.set_json_verdict",
+      "reqs": [
+        "R-PUX2-002",
+        "R-PUX2-003",
+        "R-PUX2-004",
+        "R-PUX2-012"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "line": 147,
+      "def": {
+        "qualname": "DocumentMixin.set_json_verdict",
+        "line": 148,
+        "params": [
+          {
+            "name": "valid",
+            "type": "Optional[bool]",
+            "default": null
+          },
+          {
+            "name": "summary",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "error_count",
+            "type": "int",
+            "default": "0"
+          },
+          {
+            "name": "warning_count",
+            "type": "int",
+            "default": "0"
+          },
+          {
+            "name": "caution",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "DocumentMixin._sync_json_control_labels",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "line": 213,
+      "def": {
+        "qualname": "DocumentMixin._sync_json_control_labels",
+        "line": 214,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "DocumentMixin.set_paste_import_visible",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-005",
+        "R-PUX2-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "line": 229,
+      "def": {
+        "qualname": "DocumentMixin.set_paste_import_visible",
+        "line": 230,
+        "params": [
+          {
+            "name": "visible",
+            "type": "bool",
+            "default": null
+          },
+          {
+            "name": "focus_editor",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "DocumentMixin._refresh_paste_gauge",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "line": 299,
+      "def": {
+        "qualname": "DocumentMixin._refresh_paste_gauge",
+        "line": 300,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "DocumentMixin.set_edit_json_enabled",
+      "reqs": [
+        "R-PUX2-008"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "line": 376,
+      "def": {
+        "qualname": "DocumentMixin.set_edit_json_enabled",
+        "line": 377,
+        "params": [
+          {
+            "name": "enabled",
+            "type": "bool",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "DocumentMixin._compose_json_view",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-002",
+        "R-PUX2-003",
+        "R-PUX2-004",
+        "R-PUX2-012"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "line": 507,
+      "def": {
+        "qualname": "DocumentMixin._compose_json_view",
+        "line": 508,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "DocumentMixin._compose_paste_buffer",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-005",
+        "R-PUX2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "line": 533,
+      "def": {
+        "qualname": "DocumentMixin._compose_paste_buffer",
+        "line": 534,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "RawTargetPane.compose",
+      "reqs": [
+        "R-PUX3-001",
+        "R-PUX3-007",
+        "R-PUX3-011"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 277,
+      "def": {
+        "qualname": "RawTargetPane.compose",
+        "line": 278,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "RawTargetPane.load_symbol_context",
+      "reqs": [
+        "R-PUX3-002",
+        "R-PUX3-008",
+        "R-PUX3-010",
+        "R-PUX3-012"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 411,
+      "def": {
+        "qualname": "RawTargetPane.load_symbol_context",
+        "line": 412,
+        "params": [
+          {
+            "name": "symbol",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "span_length",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "datatype",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "char_type",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "row_kind",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "byte_order",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "base_bytes",
+            "type": "Sequence[Optional[int]]",
+            "default": null
+          },
+          {
+            "name": "image_bytes",
+            "type": "Optional[Sequence[Optional[int]]]",
+            "default": "None"
+          },
+          {
+            "name": "existing_ranges",
+            "type": "Optional[Sequence[Tuple[int, int]]]",
+            "default": "None"
+          },
+          {
+            "name": "focus",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "RawTargetPane.update_symbol_bytes",
+      "reqs": [
+        "R-PUX3-009",
+        "R-PUX3-010"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 466,
+      "def": {
+        "qualname": "RawTargetPane.update_symbol_bytes",
+        "line": 467,
+        "params": [
+          {
+            "name": "base_bytes",
+            "type": "Sequence[Optional[int]]",
+            "default": null
+          },
+          {
+            "name": "image_bytes",
+            "type": "Optional[Sequence[Optional[int]]]",
+            "default": null
+          },
+          {
+            "name": "existing_ranges",
+            "type": "Optional[Sequence[Tuple[int, int]]]",
+            "default": "None"
+          },
+          {
+            "name": "clear_input",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "RawTargetPane.clear_symbol_context",
+      "reqs": [
+        "R-PUX3-011"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 503,
+      "def": {
+        "qualname": "RawTargetPane.clear_symbol_context",
+        "line": 504,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "RawTargetPane.set_overwrite_kind",
+      "reqs": [
+        "R-PUX3-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 526,
+      "def": {
+        "qualname": "RawTargetPane.set_overwrite_kind",
+        "line": 527,
+        "params": [
+          {
+            "name": "kind",
+            "type": "str",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "RawTargetPane.action_cycle_raw_kind",
+      "reqs": [
+        "R-PUX3-007",
+        "R-PUX3-011"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 539,
+      "def": {
+        "qualname": "RawTargetPane.action_cycle_raw_kind",
+        "line": 540,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "RawTargetPane.action_cycle_raw_endian",
+      "reqs": [
+        "R-PUX3-007",
+        "R-PUX3-011"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 554,
+      "def": {
+        "qualname": "RawTargetPane.action_cycle_raw_endian",
+        "line": 555,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "RawTargetPane.action_close_raw_target",
+      "reqs": [
+        "R-PUX3-002"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 561,
+      "def": {
+        "qualname": "RawTargetPane.action_close_raw_target",
+        "line": 562,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "RawTargetPane.load_entry",
+      "reqs": [
+        "R-PUX3-011"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 566,
+      "def": {
+        "qualname": "RawTargetPane.load_entry",
+        "line": 567,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "encoded_bytes",
+            "type": "Sequence[int]",
+            "default": null
+          },
+          {
+            "name": "focus",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "RawTargetPane._refresh_preview",
+      "reqs": [
+        "R-PUX3-003",
+        "R-PUX3-004",
+        "R-PUX3-005",
+        "R-PUX3-006",
+        "R-PUX3-007",
+        "R-PUX3-008",
+        "R-PUX3-010",
+        "R-PUX3-011",
+        "R-PUX3-012"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 655,
+      "def": {
+        "qualname": "RawTargetPane._refresh_preview",
+        "line": 656,
+        "params": [],
+        "returns": "Union[RawPackResult, TypeOverResult]"
+      }
+    },
+    {
+      "name": "RawTargetPane.submit_current",
+      "reqs": [
+        "R-PUX3-008",
+        "R-PUX3-009",
+        "R-PUX3-010",
+        "R-PUX3-011"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 805,
+      "def": {
+        "qualname": "RawTargetPane.submit_current",
+        "line": 806,
+        "params": [],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.compose",
+      "reqs": [
+        "R-PUX3-001"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 694,
+      "def": {
+        "qualname": "PatchEditorPanel.compose",
+        "line": 695,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.on_button_pressed",
+      "reqs": [
+        "R-PUX3-001",
+        "R-PUX3-002"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 750,
+      "def": {
+        "qualname": "PatchEditorPanel.on_button_pressed",
+        "line": 751,
+        "params": [
+          {
+            "name": "event",
+            "type": "Button.Pressed",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._sync_staged_sheet_view",
+      "reqs": [
+        "R-PUX1-001",
+        "R-PUX1-002",
+        "R-PUX1-003",
+        "R-PUX1-004"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1020,
+      "def": {
+        "qualname": "PatchEditorPanel._sync_staged_sheet_view",
+        "line": 1021,
+        "params": [],
+        "returns": "int"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.action_toggle_staged_only",
+      "reqs": [
+        "R-PUX1-001",
+        "R-PUX1-002",
+        "R-PUX1-003",
+        "R-PUX1-004",
+        "R-PUX1-009"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1102,
+      "def": {
+        "qualname": "PatchEditorPanel.action_toggle_staged_only",
+        "line": 1103,
+        "params": [
+          {
+            "name": "from_button",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.action_delete_ledger_entry",
+      "reqs": [
+        "R-PUX1-009",
+        "R-PUX1-010"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1121,
+      "def": {
+        "qualname": "PatchEditorPanel.action_delete_ledger_entry",
+        "line": 1122,
+        "params": [
+          {
+            "name": "from_button",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.set_ledger_cursor",
+      "reqs": [
+        "R-PUX1-010"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1160,
+      "def": {
+        "qualname": "PatchEditorPanel.set_ledger_cursor",
+        "line": 1161,
+        "params": [
+          {
+            "name": "index",
+            "type": "int",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._jump_to_selected_ledger_entry",
+      "reqs": [
+        "R-PUX1-012",
+        "R-PUX1-013",
+        "R-PUX1-014"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1177,
+      "def": {
+        "qualname": "PatchEditorPanel._jump_to_selected_ledger_entry",
+        "line": 1178,
+        "params": [],
+        "returns": "Optional[str]"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._prefill_raw_target_from_selection",
+      "reqs": [
+        "R-PUX3-002",
+        "R-PUX3-008",
+        "R-PUX3-009",
+        "R-PUX3-010"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1342,
+      "def": {
+        "qualname": "PatchEditorPanel._prefill_raw_target_from_selection",
+        "line": 1343,
+        "params": [
+          {
+            "name": "focus",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._sync_raw_target_symbol_context",
+      "reqs": [
+        "R-PUX3-009",
+        "R-PUX3-010",
+        "R-PUX3-011"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1443,
+      "def": {
+        "qualname": "PatchEditorPanel._sync_raw_target_symbol_context",
+        "line": 1444,
+        "params": [
+          {
+            "name": "clear_input",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._sync_raw_target_mode",
+      "reqs": [
+        "R-PUX3-001",
+        "R-PUX3-002",
+        "R-PUX3-011"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1490,
+      "def": {
+        "qualname": "PatchEditorPanel._sync_raw_target_mode",
+        "line": 1491,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.action_toggle_raw_target",
+      "reqs": [
+        "R-PUX3-001",
+        "R-PUX3-002",
+        "R-PUX3-011"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1576,
+      "def": {
+        "qualname": "PatchEditorPanel.action_toggle_raw_target",
+        "line": 1577,
+        "params": [
+          {
+            "name": "from_button",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.on_raw_target_pane_raw_target_closed",
+      "reqs": [
+        "R-PUX3-002"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1632,
+      "def": {
+        "qualname": "PatchEditorPanel.on_raw_target_pane_raw_target_closed",
+        "line": 1633,
+        "params": [
+          {
+            "name": "event",
+            "type": "RawTargetPane.RawTargetClosed",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.on_raw_target_pane_symbol_type_over_submitted",
+      "reqs": [
+        "R-PUX3-009",
+        "R-PUX3-010"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1656,
+      "def": {
+        "qualname": "PatchEditorPanel.on_raw_target_pane_symbol_type_over_submitted",
+        "line": 1657,
+        "params": [
+          {
+            "name": "event",
+            "type": "RawTargetPane.SymbolTypeOverSubmitted",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.set_mem_map",
+      "reqs": [
+        "R-PUX2-002"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1873,
+      "def": {
+        "qualname": "PatchEditorPanel.set_mem_map",
+        "line": 1874,
+        "params": [
+          {
+            "name": "mem_map",
+            "type": "Optional[Mapping[int, int]]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._on_a2l_parameter_picker_view_changed",
+      "reqs": [
+        "R-PUX1-002",
+        "R-PUX1-003",
+        "R-PUX1-004"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1958,
+      "def": {
+        "qualname": "PatchEditorPanel._on_a2l_parameter_picker_view_changed",
+        "line": 1959,
+        "params": [
+          {
+            "name": "event",
+            "type": "A2LParameterPicker.ViewChanged",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.note_unstaged",
+      "reqs": [
+        "R-PUX1-007",
+        "R-PUX1-010"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2034,
+      "def": {
+        "qualname": "PatchEditorPanel.note_unstaged",
+        "line": 2035,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "StagingSheet.set_entry_records",
+      "reqs": [
+        "R-PUX1-005",
+        "R-PUX1-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 287,
+      "def": {
+        "qualname": "StagingSheet.set_entry_records",
+        "line": 288,
+        "params": [
+          {
+            "name": "records",
+            "type": "Sequence[tuple[int, int, Optional[str]]]",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "StagingSheet.set_staged_only_empty_hint",
+      "reqs": [
+        "R-PUX1-004"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 324,
+      "def": {
+        "qualname": "StagingSheet.set_staged_only_empty_hint",
+        "line": 325,
+        "params": [
+          {
+            "name": "active",
+            "type": "bool",
+            "default": null
+          },
+          {
+            "name": "message",
+            "type": "Optional[str]",
+            "default": "None"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "StagingSheet.select_by_name",
+      "reqs": [
+        "R-PUX1-012"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 338,
+      "def": {
+        "qualname": "StagingSheet.select_by_name",
+        "line": 339,
+        "params": [
+          {
+            "name": "name",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "focus_body",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "StagingSheet._row_is_staged",
+      "reqs": [
+        "R-PUX1-005",
+        "R-PUX1-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 539,
+      "def": {
+        "qualname": "StagingSheet._row_is_staged",
+        "line": 540,
+        "params": [
+          {
+            "name": "row",
+            "type": "object",
+            "default": null
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "StagingSheet._has_pending_draft",
+      "reqs": [
+        "R-PUX1-005",
+        "R-PUX1-006",
+        "R-PUX1-008",
+        "R-PUX1-009"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 593,
+      "def": {
+        "qualname": "StagingSheet._has_pending_draft",
+        "line": 594,
+        "params": [
+          {
+            "name": "row",
+            "type": "object",
+            "default": null
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "StagingSheet._sync_revert_button_label",
+      "reqs": [
+        "R-PUX1-005",
+        "R-PUX1-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 625,
+      "def": {
+        "qualname": "StagingSheet._sync_revert_button_label",
+        "line": 626,
+        "params": [
+          {
+            "name": "row",
+            "type": "object",
+            "default": null
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "StagingSheet.action_unstage_selected",
+      "reqs": [
+        "R-PUX1-007",
+        "R-PUX1-008",
+        "R-PUX1-009"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 702,
+      "def": {
+        "qualname": "StagingSheet.action_unstage_selected",
+        "line": 703,
+        "params": [
+          {
+            "name": "from_button",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "ChangeService.remove_entry_at",
+      "reqs": [
+        "R-PUX1-010",
+        "R-PUX1-011",
+        "R-PUX1-015"
+      ],
+      "file": "s19_app/tui/services/change_service.py",
+      "line": 1570,
+      "def": {
+        "qualname": "ChangeService.remove_entry_at",
+        "line": 1571,
+        "params": [
+          {
+            "name": "index",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "expected",
+            "type": "Optional[Tuple[int, Tuple[int, ...]]]",
+            "default": "None"
+          }
+        ],
+        "returns": "ChangeEntry"
+      }
+    },
+    {
+      "name": "ChangeService.unstage_span",
+      "reqs": [
+        "R-PUX1-007",
+        "R-PUX1-011",
+        "R-PUX1-015"
+      ],
+      "file": "s19_app/tui/services/change_service.py",
+      "line": 1638,
+      "def": {
+        "qualname": "ChangeService.unstage_span",
+        "line": 1639,
+        "params": [
+          {
+            "name": "address",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "byte_length",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "symbol",
+            "type": "Optional[str]",
+            "default": "None"
+          }
+        ],
+        "returns": "list[ChangeEntry]"
+      }
+    },
+    {
+      "name": "ChangeService.load_text",
+      "reqs": [
+        "R-PUX2-007",
+        "R-PUX2-009"
+      ],
+      "file": "s19_app/tui/services/change_service.py",
+      "line": 1924,
+      "def": {
+        "qualname": "ChangeService.load_text",
+        "line": 1925,
+        "params": [
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "a2l_context",
+            "type": "Optional[dict]",
+            "default": "None"
+          },
+          {
+            "name": "preserve_source_path",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "ChangeActionResult"
+      }
+    },
+    {
+      "name": "ChangeService.rows",
+      "reqs": [
+        "R-PUX1-002",
+        "R-PUX1-012"
+      ],
+      "file": "s19_app/tui/services/change_service.py",
+      "line": 3491,
+      "def": {
+        "qualname": "ChangeService.rows",
+        "line": 3492,
+        "params": [
+          {
+            "name": "ranges",
+            "type": "Optional[Sequence[Tuple[int, int]]]",
+            "default": null
+          }
+        ],
+        "returns": "list[ChangeEntryRow]"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "ChangeService.rows",
+      "reqs": [
+        "R-PUX1-002",
+        "R-PUX1-012"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ChangeService",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[tuple[int, int]]]",
+          "name": "loaded_ranges",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "list[ChangeEntryRow]",
+        "names": [
+          "rows"
+        ],
+        "raw": "list[ChangeEntryRow] rows"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-PUX1-002r) ChangeEntry with symbol \"K_BoostLimit\" -> ChangeEntryRow carries symbol \"K_BoostLimit\"",
+        "(T-PUX1-012r) address-only ChangeEntry with symbol `None` -> ChangeEntryRow carries symbol `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds ChangeEntryRow snapshots for every entry in self.document.entries including additive field symbol=entry.symbol so C-7 pure views can match staged entries by symbol without importing changes or service internals",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.rows"
+    },
+    {
+      "name": "ChangeService.remove_entry_at",
+      "reqs": [
+        "R-PUX1-010",
+        "R-PUX1-011",
+        "R-PUX1-015"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ChangeService",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "index",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[tuple[int, tuple[int, ...]]]",
+          "name": "expected",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "ChangeEntry",
+        "names": [
+          "removed"
+        ],
+        "raw": "ChangeEntry removed"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-PUX1-010a) duplicate-address entries at indices `0` and `1` with index `1` and matching expected -> removes index `1`, keeps index `0`, undo depth increments by `1`",
+        "(T-PUX1-015a) index `-1`, bool `True`, or index >= len -> raises IndexError and leaves undo depth unchanged",
+        "(T-PUX1-015s) stale expected bytes at index `0` -> raises ValueError and leaves document and undo depth unchanged"
+      ],
+      "modify": [
+        "[Data: active ChangeDocument]",
+        "[Data: undo/redo history stacks]"
+      ],
+      "assign": [
+        "replace",
+        "append"
+      ],
+      "func": "rejects non-int, bool, < 0, or >= len(entries) with IndexError before mutating history; if expected is given and (entry.address, tuple(entry.encoded_bytes)) != expected raises ValueError without mutating history; otherwise pushes one pre-mutation Undo snapshot, removes only entries[index], clears _applied_addresses, calls end_check_run(), and returns removed",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.remove_entry_at"
+    },
+    {
+      "name": "ChangeService.unstage_span",
+      "reqs": [
+        "R-PUX1-007",
+        "R-PUX1-011",
+        "R-PUX1-015"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ChangeService",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "address",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "byte_length",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "symbol",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "list[ChangeEntry]",
+        "names": [
+          "removed"
+        ],
+        "raw": "list[ChangeEntry] removed"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-PUX1-007a) staged scalar entry at `0x80040100` span `16` -> removes `1` entry and increments undo depth by `1`",
+        "(T-PUX1-007b) neighboring entry starting at `0x80040108` extending to `0x80040118` outside span `0x80040100..0x80040110` -> preserved untouched",
+        "(T-PUX1-015b) byte_length `0`, byte_length `-4`, negative address, or absent span -> raises KeyError and leaves undo depth unchanged"
+      ],
+      "modify": [
+        "[Data: active ChangeDocument]",
+        "[Data: undo/redo history stacks]"
+      ],
+      "assign": [
+        "replace",
+        "append"
+      ],
+      "func": "validates address is non-bool int >= 0 and byte_length is non-bool int > 0 (never coercing <= 0 to 1); normalizes norm_sym = symbol.strip().lower() if non-blank else None; matches entries where (entry.symbol matches norm_sym and entry overlaps [address, address + byte_length)) OR (entry byte interval is contained in [address, address + byte_length) and entry.symbol is None or matches norm_sym); raises KeyError without touching Undo history when zero entries match or inputs invalid; otherwise pushes one pre-mutation Undo snapshot, removes matched entries, clears _applied_addresses, calls end_check_run(), and returns removed entries in document order",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.unstage_span"
+    },
+    {
+      "name": "StagingSheet.set_entry_records",
+      "reqs": [
+        "R-PUX1-005",
+        "R-PUX1-007"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "StagingSheet",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[tuple[int, int, Optional[str]]]",
+          "name": "records",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-PUX1-005e) set_entry_records([(0x1104, 2, \"A_SPAN_INNER_A\")]) -> _entry_records stores symbol metadata aligned with _entries"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "caches normalized (address, byte_length, symbol) entry metadata from PatchEditorPanel before set_document so _row_is_staged applies the exact unstage_span eligibility rule without changing ArrayBenchSheet.set_document signature",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet.set_entry_records"
+    },
+    {
+      "name": "StagingSheet._row_is_staged",
+      "reqs": [
+        "R-PUX1-005",
+        "R-PUX1-007"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "StagingSheet",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[object]",
+          "name": "row",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "staged"
+        ],
+        "raw": "bool staged"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-PUX1-005n) staged entry writing identical image bytes (`row.is_staged` is `False`) -> staged `True`",
+        "(T-PUX1-005u) row with no covering entry or only conflicting-symbol/non-contained overlap -> staged `False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns True when row is not None and at least one staged entry record satisfies the ChangeService.unstage_span eligibility rule ((symbol_matches and overlaps) or (contained and (entry_sym is None or symbol_matches))), covering both changed-value and no-op-bytes staged entries while returning False for conflicting-symbol inner entries or non-contained symbol-less overlaps",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet._row_is_staged"
+    },
+    {
+      "name": "StagingSheet._has_pending_draft",
+      "reqs": [
+        "R-PUX1-005",
+        "R-PUX1-006",
+        "R-PUX1-008",
+        "R-PUX1-009"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "StagingSheet",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[object]",
+          "name": "row",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "has_draft"
+        ],
+        "raw": "bool has_draft"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-PUX1-005a) staged scalar row with empty pending dict -> has_draft `False`",
+        "(T-PUX1-006a) bench row with _bench_input_dirty containing row.name or non-empty state.edit -> has_draft `True`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns True when row is not None and local unsaved edits exist (_v2_base_error is not None, row.name in self.pending, row.name in _pending_bench_operands, row.name in _bench_input_dirty, _inline_editing is True, or non-empty edit/axis_edit on self.states[row.name]), else False",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet._has_pending_draft"
+    },
+    {
+      "name": "StagingSheet._sync_revert_button_label",
+      "reqs": [
+        "R-PUX1-005",
+        "R-PUX1-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "StagingSheet",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[object]",
+          "name": "row",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "label"
+        ],
+        "raw": "str label"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-PUX1-005b) staged row with no local draft -> label \"Unstage\"",
+        "(T-PUX1-006b) row with local unsaved draft -> label \"Discard\"",
+        "(T-PUX1-006c) unstaged row with no draft or row `None` -> label \"Revert\""
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "called from _paint_v2_pane; sets #v2_btn_revert label to \"Discard\" when _has_pending_draft(row) is True, to \"Unstage\" when _row_is_staged(row) is True with no draft, or to \"Revert\" otherwise (including row is None), and returns the label",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet._sync_revert_button_label"
+    },
+    {
+      "name": "StagingSheet.action_unstage_selected",
+      "reqs": [
+        "R-PUX1-007",
+        "R-PUX1-008",
+        "R-PUX1-009"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "StagingSheet",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "from_button",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "posted"
+        ],
+        "raw": "bool posted"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-PUX1-007c, root action_unstage_selected) staged scalar or bench row with no draft -> posts UnstageRequested and returns `True`",
+        "(T-PUX1-008a) row with local unsaved draft and from_button `True` -> clears local draft only and returns `False`",
+        "(T-PUX1-009a) focus inside Input/TextArea or bench _inline_editing `True` with from_button `False` -> ignores Delete and returns `False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "invoked by Delete binding (no priority=True) or on_button_pressed(\"#v2_btn_revert\", from_button=True); when from_button is False returns False if focus is on any Input/TextArea or _inline_editing is True or panel is inactive; when from_button is True and _has_pending_draft(row) delegates to _revert_button_pressed() returning False; otherwise requires _row_is_staged(row) and valid non-None address and byte_length > 0, posts UnstageRequested(name, address, byte_length) without dropping local drafts prematurely (app clears residual draft after unstage_span succeeds), and returns True",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet.action_unstage_selected"
+    },
+    {
+      "name": "StagingSheet.select_by_name",
+      "reqs": [
+        "R-PUX1-012"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "StagingSheet",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "name",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "focus_body",
+          "default": "True"
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "found"
+        ],
+        "raw": "bool found"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-PUX1-012a) name \"K_VinString\" present in rows -> selects its index, focuses sheet body, returns `True`",
+        "(T-PUX1-012b) name \"MissingParam\" absent from rows -> returns `False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "locates row matching name in self.rows, moves sheet selection to that index, optionally focuses #patch_sheet_body, and returns True; returns False leaving selection untouched when absent",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet.select_by_name"
+    },
+    {
+      "name": "StagingSheet.set_staged_only_empty_hint",
+      "reqs": [
+        "R-PUX1-004"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "StagingSheet",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "active",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "message",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-PUX1-004a) active `True` with loaded A2L and empty rows -> paints wrapped \"No staged parameters yet — edit a row or press Alt+G to show all.\"",
+        "(T-PUX1-004f) active `True` with staged entries filtered out -> paints \"No staged parameters match the current filter — clear filter or press Alt+G.\""
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "sets class-defaulted _staged_only_empty_hint flag and optional message so _paint renders wrapped (no_wrap=False) staged-only empty copy when active is True, self.a2l_data is not None, and self.rows is empty, while preserving _NO_A2L precedence when a2l_data is None",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet.set_staged_only_empty_hint"
+    },
+    {
+      "name": "PatchEditorPanel.compose",
+      "reqs": [
+        "R-PUX3-001"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX3-001b) mounted panel at 80x24 and 120x34 -> #patch_whole_bytes_button is visible inside #patch_tabs with zero clipping or overlap"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "yields #patch_whole_bytes_button (\"Whole Bytes\", classes=\"patch-chip\", compact=True) inside #patch_tabs immediately after #patch_ledger_delete_button (inside _BUTTON_HOMES and _NO_GROUP_CONTAINERS, with compact narrow CSS and built-in Textual tokens only so all controls fit at 80x24 with zero overflow)",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.compose"
+    },
+    {
+      "name": "PatchEditorPanel.on_button_pressed",
+      "reqs": [
+        "R-PUX3-001",
+        "R-PUX3-002"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX3-001c) clicking #patch_whole_bytes_button toggles into Whole Bytes and switches label to \"Back to Sheet\" (or \"Sheet\" at 80x24)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "intercepts #patch_whole_bytes_button (event.stop() and return) and invokes action_toggle_raw_target(from_button=True) so clicking Whole Bytes opens prefilled Whole-Bytes Type-Over mode (moving focus off the button into #patch_raw_value_input via call_after_refresh) and clicking Back to Sheet returns focus cleanly to #patch_sheet_body",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.on_button_pressed"
+    },
+    {
+      "name": "PatchEditorPanel.note_unstaged",
+      "reqs": [
+        "R-PUX1-007",
+        "R-PUX1-010"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX1-007u) call note_unstaged() -> is_dirty `True`, _applied_in_ram `False`, saveback prompt hidden"
+      ],
+      "modify": [
+        "[Data: panel staged filter state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "documented dirty writer w7 mirroring note_staged: sets self._dirty = True, resets _applied_in_ram and _written_to_disk to False, hides save-back prompt, refreshes dirty indicator and lifecycle stepper",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.note_unstaged"
+    },
+    {
+      "name": "PatchEditorPanel.set_ledger_cursor",
+      "reqs": [
+        "R-PUX1-010"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "index",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX1-010k) 3 rows remaining with requested index `2` -> cursor moves to row `2` and before/after card previews row `2`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clamps index into valid #patch_doc_entries_table row range after refresh, moves table cursor to clamped row, and repaints _render_before_after_card(clamped)",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.set_ledger_cursor"
+    },
+    {
+      "name": "PatchEditorPanel.action_toggle_staged_only",
+      "reqs": [
+        "R-PUX1-001",
+        "R-PUX1-002",
+        "R-PUX1-003",
+        "R-PUX1-004",
+        "R-PUX1-009"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "active"
+        ],
+        "raw": "bool active"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX1-002a, root action_toggle_staged_only) toggle ON with staged parameter on page 2 -> shows staged parameter from page 2 while preserving text filter",
+        "(T-PUX1-003a, root action_toggle_staged_only) toggle OFF -> restores full filtered picker page and preserves text filter value"
+      ],
+      "modify": [
+        "[Data: panel staged filter state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "returns current _staged_only unchanged if not _is_panel_active(); otherwise toggles self._staged_only, updates #patch_staged_filter_button label and active class, syncs StagingSheet via _sync_staged_sheet_view without altering the picker text filter input, and returns new _staged_only",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.action_toggle_staged_only"
+    },
+    {
+      "name": "PatchEditorPanel._sync_staged_sheet_view",
+      "reqs": [
+        "R-PUX1-001",
+        "R-PUX1-002",
+        "R-PUX1-003",
+        "R-PUX1-004"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "matched_count"
+        ],
+        "raw": "int matched_count"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX1-001b) 3 staged entries with text filter hiding 2 -> button label shows \"Staged (3)\"",
+        "(T-PUX1-002b) _staged_only `True` with 250-parameter A2L and staged parameter at index 210 -> matched_count `1` and sheet shows that parameter",
+        "(T-PUX1-004b) _staged_only `True` with 0 staged entries -> matched_count `0` and activates zero-staged empty hint"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "updates #patch_staged_filter_button label from total staged count N = len(self._entry_rows) (\"● Staged (N)\" / \"Staged (N)\" or compact \"●Stg(N)\" / \"Stg(N)\" when narrow) and updates ledger action button enabled states; when _staged_only is True scans all picker.filtered_params across every page against sorted staged spans (bisect) and entry.symbol, describes up to PAGE_SIZE (200) matched names via describe_context (falling back to picker.definitions), sets empty hint when 0 matched, and pushes to self._sheet.show_page; when _staged_only is False clears staged-only empty hint and restores picker.visible_params",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._sync_staged_sheet_view"
+    },
+    {
+      "name": "PatchEditorPanel._on_a2l_parameter_picker_view_changed",
+      "reqs": [
+        "R-PUX1-002",
+        "R-PUX1-003",
+        "R-PUX1-004"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "A2LParameterPicker.ViewChanged",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX1-002v) picker filter keystroke while _staged_only `True` -> preserves staged-only filter narrowed by typed text"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "overrides A2lPickerMixin handler so when _staged_only is True it still refreshes A2L layout, use-status, and raw-target mode but routes sheet population through _sync_staged_sheet_view() instead of overwriting with picker.visible_params; when _staged_only is False clears staged-only empty hint and delegates to super()",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._on_a2l_parameter_picker_view_changed"
+    },
+    {
+      "name": "PatchEditorPanel.action_delete_ledger_entry",
+      "reqs": [
+        "R-PUX1-009",
+        "R-PUX1-010"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "from_button",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "posted"
+        ],
+        "raw": "bool posted"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX1-010c, root action_delete_ledger_entry) ledger focused at cursor row `1` of 2 rows -> posts EntryDeleteRequested(`1`, address, bytes) and returns `True`",
+        "(T-PUX1-009b) focus inside #patch_param_filter Input with from_button `False` -> ignores Delete and returns `False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "refuses if not _is_panel_active(); when from_button is False refuses unless focus is on #patch_doc_entries_table and not on any Input/TextArea; when from_button is True refuses if patch_tab_script is not active; reads highlighted cursor_row and entry snapshot (index, address, encoded_bytes) from self._entry_rows, posts EntryDeleteRequested(index, address, encoded_bytes), and returns True",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.action_delete_ledger_entry"
+    },
+    {
+      "name": "PatchEditorPanel._jump_to_selected_ledger_entry",
+      "reqs": [
+        "R-PUX1-012",
+        "R-PUX1-013",
+        "R-PUX1-014"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Optional[str]",
+        "names": [
+          "target_name"
+        ],
+        "raw": "Optional[str] target_name"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX1-012c) ledger row matching off-page A2L symbol \"K_BoostLimit\" -> exits raw target if active, displays and selects \"K_BoostLimit\" in StagingSheet, focuses sheet body, returns \"K_BoostLimit\"",
+        "(T-PUX1-013a) ledger row at `0x90001000` with no A2L match -> posts StatusMessageRequested and returns `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "resolves highlighted row of #patch_doc_entries_table against self._a2l_picker.param_rows using exact case-insensitive symbol match first, then smallest positive span [addr, addr+size) containing the entry, breaking ties by ascending name; if matched exits RawTargetPane if active, ensures matched row is loaded in self._sheet (describing directly if off-page or filtered out without async ViewChanged clobber), calls self._sheet.select_by_name(name, focus_body=True), and returns name; if unmatched keeps selection unchanged, posts StatusMessageRequested with sanitized address message \"Patch Editor: no matching A2L parameter for <address>.\", and returns None",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._jump_to_selected_ledger_entry"
+    },
+    {
+      "name": "PatchMixin._sanitize_status_token",
+      "reqs": [
+        "R-PUX1-014"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "raw",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "limit",
+          "default": "256"
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "cleaned"
+        ],
+        "raw": "str cleaned"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX1-014s) \"\\x1b[31m\" + \"A\" * 300 -> no ESC or \"[31m\", len == `256`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips ANSI CSI and OSC escape sequences, scrubs remaining C0/C1 control characters via safe_text, and clips strictly to at most limit chars ([:limit-1] + \"…\" when longer)",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin._sanitize_status_token"
+    },
+    {
+      "name": "PatchMixin.on_staging_sheet_unstage_requested",
+      "reqs": [
+        "R-PUX1-007",
+        "R-PUX1-011",
+        "R-PUX1-014",
+        "R-PUX1-015"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "StagingSheet.UnstageRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX1-007d, root on_staging_sheet_unstage_requested) valid staged scalar or bench UnstageRequested -> removes entry, marks dirty via note_unstaged(), refreshes ledger and sheet",
+        "(T-PUX1-014a) symbol containing ANSI ESC sequence and length `300` -> status message has no control/ANSI tokens and name length <= `256`",
+        "(T-PUX1-015c) UnstageRequested for unstaged span or byte_length `0` -> leaves document and undo depth unchanged and sets non-fatal status"
+      ],
+      "modify": [
+        "[Data: active ChangeDocument]",
+        "[Data: undo/redo history stacks]"
+      ],
+      "assign": [
+        "replace",
+        "append"
+      ],
+      "func": "refuses if busy (preserving local drafts); calls self._change_service.unstage_span(event.address, event.byte_length, symbol=event.name); on KeyError leaves document, Undo history, and local drafts unchanged and reports non-fatal sanitized status; on success clears any residual local draft for event.name on panel._sheet, calls panel.note_unstaged(), runs _refresh_patch_history_view(), and reports sanitized status naming removed count and symbol",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin.on_staging_sheet_unstage_requested"
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_entry_delete_requested",
+      "reqs": [
+        "R-PUX1-010",
+        "R-PUX1-011",
+        "R-PUX1-014",
+        "R-PUX1-015"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel.EntryDeleteRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX1-010d, root on_patch_editor_panel_entry_delete_requested) EntryDeleteRequested(`1`) on 2-entry document -> removes index `1`, clamps ledger cursor to `0`, updates Undo depth",
+        "(T-PUX1-011a) subsequent Undo -> restores removed entry at index `1` and repaints ledger and sheet",
+        "(T-PUX1-015d) EntryDeleteRequested(`99`) or stale row -> leaves document and undo depth unchanged and sets non-fatal status"
+      ],
+      "modify": [
+        "[Data: active ChangeDocument]",
+        "[Data: undo/redo history stacks]"
+      ],
+      "assign": [
+        "replace",
+        "append"
+      ],
+      "func": "refuses if busy; calls self._change_service.remove_entry_at(event.index, expected=(event.address, event.encoded_bytes)); on IndexError or ValueError leaves document and Undo history unchanged and reports non-fatal status; on success calls panel.note_unstaged(), runs _refresh_patch_history_view(), clamps ledger cursor via panel.set_ledger_cursor(min(event.index, len(entries) - 1)) when rows remain, and reports sanitized status",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin.on_patch_editor_panel_entry_delete_requested"
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_status_message_requested",
+      "reqs": [
+        "R-PUX1-013",
+        "R-PUX1-014"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel.StatusMessageRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX1-013s, root on_patch_editor_panel_status_message_requested) StatusMessageRequested(\"Patch Editor: no matching A2L parameter for 0x90001000.\") -> status bar displays sanitized text"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "sanitizes event.text through _sanitize_status_token and calls self.set_status(cleaned) so C-7 pure panel diagnostics (including Jump misses) always reach the app status bar safely",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin.on_patch_editor_panel_status_message_requested"
+    },
+    {
+      "name": "ChangeService.load_text",
+      "reqs": [
+        "R-PUX2-007",
+        "R-PUX2-009"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ChangeService",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "text",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[dict]",
+          "name": "a2l_context",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "preserve_source_path",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "ChangeActionResult",
+        "names": [
+          "result"
+        ],
+        "raw": "ChangeActionResult result"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-PUX2-007a) valid pasted JSON with preserve_source_path `False` -> replaces document with source_path `None`, increments Undo depth by `1`, invalidates active check run",
+        "(T-PUX2-009a) valid edited JSON over loaded file `/tmp/cal.json` with matching kind and preserve_source_path `True` -> preserves `source_path == Path(\"/tmp/cal.json\")`, leaves disk file untouched, increments Undo depth by `1`",
+        "(T-PUX2-009k) valid edited JSON changing `kind` from `\"change\"` to `\"check\"` with preserve_source_path `True` -> clears `source_path` to `None`"
+      ],
+      "modify": [
+        "[Data: active ChangeDocument]",
+        "[Data: undo/redo history stacks]"
+      ],
+      "assign": [
+        "replace",
+        "append"
+      ],
+      "func": "parses text via parse_change_document(text, a2l_context=a2l_context); snapshots outgoing document via _push_history(); when preserve_source_path is True retains outgoing self.document.source_path ONLY when not document.has_errors and document.kind == outgoing.kind (never writing to disk and clearing source_path if kind changed); replaces self.document, clears last_summary and _applied_addresses, calls end_check_run(), and returns ChangeActionResult",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.load_text"
+    },
+    {
+      "name": "DocumentMixin._compose_json_view",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-002",
+        "R-PUX2-003",
+        "R-PUX2-004",
+        "R-PUX2-012"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "DocumentMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "examples": [
+        "(T-PUX2-001a) mounted panel at 80x24 and 120x34 -> #patch_json_view is the sole visible text area (>= 3 rows on shipped 13-row landing pane, expands with spare height) and #patch_json_verdict stays 1 row tall with markup=False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "yields #patch_json_heading (\"LOADED DOCUMENT · live JSON\", markup=False, preserving existing lifecycle sentinel while clearly indicating live JSON), #patch_json_stamp (markup=False), single-line #patch_json_verdict (initialized to \"Unvalidated · 0 entries · click Validate & Refresh\", markup=False, styled in PatchEditorPanel.DEFAULT_CSS with height 1 nowrap ellipsis), and primary ReadOnlyJsonView #patch_json_view (read_only=True, soft_wrap=False)",
+      "volatile": [],
+      "oracle": [],
+      "key": "DocumentMixin._compose_json_view"
+    },
+    {
+      "name": "DocumentMixin._compose_paste_buffer",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-005",
+        "R-PUX2-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "DocumentMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "examples": [
+        "(T-PUX2-001b) freshly mounted panel -> #patch_paste_text is \"\" (not DUMMY_CHANGESET_TEXT), #patch_win_json_body has class \"hidden\" (area 0), #patch_paste_parse_button is disabled",
+        "(T-PUX2-005a) #patch_paste_controls mounts all 4 chips inside patch-chip-apply container fitting within 71 cols at 80x24 with max_scroll_x == 0"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "yields #patch_win_json_body initialized with classes=\"hidden\" (collapsed by default, display False / area 0) holding #patch_paste_row, #patch_paste_head (#patch_paste_heading \"PASTE BUFFER · empty\" + #patch_paste_gauge), and empty JsonHighlightTextArea(\"\", id=\"patch_paste_text\") with zero DUMMY_CHANGESET_TEXT pre-fill; yields #patch_win_json_dock_spacer; yields #patch_paste_controls (patch-docked-row patch-chip-apply) holding #patch_json_validate_refresh_button (\"Validate & Refresh\"), #patch_edit_json_button (\"Edit JSON\"), #patch_paste_toggle_button (\"Import Paste\"), and #patch_paste_parse_button (\"Parse pasted\", initially disabled)",
+      "volatile": [],
+      "oracle": [],
+      "key": "DocumentMixin._compose_paste_buffer"
+    },
+    {
+      "name": "DocumentMixin._show_document",
+      "reqs": [
+        "R-PUX2-002"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "DocumentMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchDocumentView",
+          "name": "document",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "examples": [
+        "(T-PUX2-002a) staging a scalar parameter -> #patch_json_view renders live serialized v2 JSON and #patch_json_verdict resets to unvalidated",
+        "(T-PUX2-002b) unstaging or deleting an entry -> #patch_json_view updates immediately and clears prior valid verdict"
+      ],
+      "modify": [
+        "[Data: JSON view state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "updates panel identity and ribbon; preserves equal-payload scroll skip when _json_shown matches document.json_text; on changed payload updates _json_shown, loads capped live JSON into #patch_json_view, refreshes #patch_json_stamp, and resets #patch_json_verdict to unvalidated (\"Unvalidated · N entries · click Validate & Refresh\") via set_json_verdict(None, ...) so stale valid badges never survive mutations",
+      "volatile": [],
+      "oracle": [],
+      "key": "DocumentMixin._show_document"
+    },
+    {
+      "name": "DocumentMixin.force_refresh_document",
+      "reqs": [
+        "R-PUX2-003",
+        "R-PUX2-004"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "DocumentMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchDocumentView",
+          "name": "document",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "examples": [
+        "(T-PUX2-003a) Validate & Refresh called twice with monkeypatched deps._json_clock -> #patch_json_stamp updates to new clock tick while preserving #patch_json_view text and scroll_y"
+      ],
+      "modify": [
+        "[Data: JSON view state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "refreshes identity and ribbon, records a fresh deps._json_clock() timestamp in _json_shown even when document.json_text equals the previously shown text, reloads #patch_json_view when text changed or view was not yet populated (preserving scroll_y when text is identical), and repaints #patch_json_stamp",
+      "volatile": [],
+      "oracle": [],
+      "key": "DocumentMixin.force_refresh_document"
+    },
+    {
+      "name": "DocumentMixin.set_json_verdict",
+      "reqs": [
+        "R-PUX2-002",
+        "R-PUX2-003",
+        "R-PUX2-004",
+        "R-PUX2-012"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "DocumentMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[bool]",
+          "name": "valid",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "summary",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "error_count",
+          "default": "0"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "warning_count",
+          "default": "0"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "caution",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "examples": [
+        "(T-PUX2-003v) valid=True, 2 entries, 0 errors, 1 warning -> paints green \"✓ Valid · 2 entries · 0 errors · 1 warning\"",
+        "(T-PUX2-003c) valid=True, caution=True, 1 outside image -> paints yellow \"! Valid · 12 entries · 1 outside image (skipped on apply)\"",
+        "(T-PUX2-004v) valid=False, 1 error with detail -> paints red \"✗ 1 error · ...\"",
+        "(T-PUX2-012v) summary containing 7-bit/8-bit CSI/OSC/DCS/ST/bidi + \"[red]PWN[/red]\" + 300 chars -> strips all escapes/bidi/controls, renders \"[red]PWN[/red]\" literally, clips <= 256 chars"
+      ],
+      "modify": [
+        "[Data: JSON view state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "sanitizes summary locally via _sanitize_json_token (stripping 7-bit and 8-bit ANSI/C1 CSI, OSC including embedded ESC and 8-bit ST, DCS/SOS/PM/APC, 2-byte ESC sequences, C0/C1 controls via safe_text, and Unicode bidi overrides/isolates, clipping strictly to <= 256 chars — also imported by panel.py to eliminate duplication); renders literal single-line Rich Text (GREEN for valid=True with caution=False, YELLOW for valid=True with caution=True such as outside-image entries, RED for valid=False, DGRAY for valid=None unvalidated/unchecked; appends warning count via word-boundary regex when warning_count > 0) into #patch_json_verdict",
+      "volatile": [],
+      "oracle": [],
+      "key": "DocumentMixin.set_json_verdict"
+    },
+    {
+      "name": "DocumentMixin.set_paste_import_visible",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-005",
+        "R-PUX2-007"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "DocumentMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "visible",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "focus_editor",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "visible"
+        ],
+        "raw": "bool visible"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "examples": [
+        "(T-PUX2-005b) set_paste_import_visible(True, focus_editor=True) on active panel -> removes \"hidden\" on #patch_win_json_body, focuses #patch_paste_text, switches toggle label to \"Hide Paste\"",
+        "(T-PUX2-005c) set_paste_import_visible(False) -> adds \"hidden\" on #patch_win_json_body and switches toggle label to \"Import Paste\""
+      ],
+      "modify": [
+        "[Data: paste import drawer state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "updates _paste_import_visible, toggles class \"hidden\" on #patch_win_json_body, syncs button labels via _sync_json_control_labels(), focuses #patch_paste_text only when visible and focus_editor and self._is_panel_active() is True, and returns visible",
+      "volatile": [],
+      "oracle": [],
+      "key": "DocumentMixin.set_paste_import_visible"
+    },
+    {
+      "name": "DocumentMixin._sync_json_control_labels",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-005"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "DocumentMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "examples": [
+        "(T-PUX2-005l) toggle drawer open then resize 120x34 -> 80x24 -> label remains \"Hide Paste\" with 0 horizontal overflow"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "single label synchronizer reading _paste_import_visible to set #patch_paste_toggle_button label (\"Hide Paste\" when open else \"Import Paste\") with btn.refresh(layout=True) and parent.refresh(layout=True) so toggle label never drifts across resizes or drawer toggles",
+      "volatile": [],
+      "oracle": [],
+      "key": "DocumentMixin._sync_json_control_labels"
+    },
+    {
+      "name": "DocumentMixin._refresh_paste_gauge",
+      "reqs": [
+        "R-PUX2-001",
+        "R-PUX2-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "DocumentMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "examples": [
+        "(T-PUX2-006a) empty or whitespace-only #patch_paste_text -> heading \"PASTE BUFFER · empty\" and #patch_paste_parse_button.disabled is `True`",
+        "(T-PUX2-006b) non-empty pasted JSON -> heading \"PASTE BUFFER · editable\" and #patch_paste_parse_button.disabled is `False`"
+      ],
+      "modify": [
+        "[Data: paste import drawer state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "reads #patch_paste_text.text length to paint #patch_paste_gauge, sets #patch_paste_heading to \"PASTE BUFFER · empty\" when blank or \"PASTE BUFFER · editable\" when non-empty (never \"example\"), and sets #patch_paste_parse_button.disabled = not bool(text.strip())",
+      "volatile": [],
+      "oracle": [],
+      "key": "DocumentMixin._refresh_paste_gauge"
+    },
+    {
+      "name": "DocumentMixin.set_edit_json_enabled",
+      "reqs": [
+        "R-PUX2-008"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "DocumentMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "enabled",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/document.py",
+      "examples": [
+        "(T-PUX2-008e) file-backed document loaded -> set_edit_json_enabled(True) keeps #patch_edit_json_button enabled"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "sets #patch_edit_json_button.disabled = not enabled (called with True across all three app sync sites for both draft and file-backed documents)",
+      "volatile": [],
+      "oracle": [],
+      "key": "DocumentMixin.set_edit_json_enabled"
+    },
+    {
+      "name": "PatchEditorPanel.set_mem_map",
+      "reqs": [
+        "R-PUX2-002"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[int, int]]",
+          "name": "mem_map",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX2-002m) validate document against image A then load image B with identical entries -> #patch_json_verdict resets to unvalidated"
+      ],
+      "modify": [
+        "[Data: JSON view state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "updates self._mem_map, pushes sheet document, syncs raw target mode and lifecycle stepper, and resets #patch_json_verdict to unvalidated (\"Unvalidated · N entries · click Validate & Refresh\") whenever image state changes so a valid verdict from a prior image never goes stale on an equal JSON payload",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.set_mem_map"
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_action_requested",
+      "reqs": [
+        "R-PUX2-003",
+        "R-PUX2-004",
+        "R-PUX2-006",
+        "R-PUX2-007",
+        "R-PUX2-008"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel.ActionRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX2-006c, root on_patch_editor_panel_action_requested) parse_paste with \"   \\n\" -> early return, document and Undo unchanged, non-fatal status",
+        "(T-PUX2-007b) parse_paste with valid v2 JSON -> replaces document, collapses drawer; malformed JSON -> keeps drawer open with red error verdict",
+        "(T-PUX2-008f) validate_doc action on file-backed document -> #patch_edit_json_button stays enabled"
+      ],
+      "modify": [
+        "[Data: active ChangeDocument]",
+        "[Data: undo/redo history stacks]"
+      ],
+      "assign": [
+        "replace",
+        "append"
+      ],
+      "func": "on blank/whitespace parse_paste refuses fail-closed with early return leaving service.document and Undo unchanged and reporting non-fatal status; on non-blank parse_paste clears _parsed_paste_text, loads via service.load_text (preserving collect-don't-abort + Undo recovery), marks panel dirty unconditionally, collapses drawer and resets verdict to unvalidated (awaiting image containment validation) on ok while keeping drawer open with error verdict on errors; at tail keeps panel.set_edit_json_enabled(True) (all 3 sites updated) and applies deferred verdict strictly AFTER panel.refresh_entries(..., document=...) for validate_doc and parse_paste so _show_document never clobbers the verdict",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin.on_patch_editor_panel_action_requested"
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_validate_refresh_json_requested",
+      "reqs": [
+        "R-PUX2-003",
+        "R-PUX2-004",
+        "R-PUX2-012"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel.ValidateRefreshJsonRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX2-003b, root on_patch_editor_panel_validate_refresh_json_requested) valid 2-entry document -> runs validate, updates ledger containment, force-refreshes timestamp, paints valid verdict",
+        "(T-PUX2-004a) document with duplicate-address collision error -> paints red error verdict with count and sanitized first finding without mutating entries"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "refuses if busy; runs service.validate(loaded_ranges); executes exact order: panel.refresh_entries(service.rows(loaded_ranges), mem_map=..., document=doc_view) -> panel.force_refresh_document(doc_view) -> panel.refresh_issues(sanitized_issues) -> self._refresh_patch_checks_tab(panel) -> panel.set_json_verdict(...) via shared verdict formatter -> self.set_status(sanitized_status)",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin.on_patch_editor_panel_validate_refresh_json_requested"
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_edit_json_requested",
+      "reqs": [
+        "R-PUX2-008",
+        "R-PUX2-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel.EditJsonRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX2-008a, root on_patch_editor_panel_edit_json_requested) file-backed document loaded and #patch_paste_text dirty -> opens single ChangeSetJsonScreen seeded with live serialized file document",
+        "(T-PUX2-011a) serialized document > 1_048_576 UTF-8 bytes -> refuses modal push and reports non-fatal status"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "refuses if busy or if a ChangeSetJsonScreen is already on self.screen_stack; serializes live active document via serialize_change_document(self._change_service.document) for BOTH draft and file-backed documents (never reading #patch_paste_text or DUMMY_CHANGESET_TEXT); checks len(raw_bytes) > 1_048_576 before UTF-8 decode and refuses fail-closed with non-fatal status if exceeded; otherwise pushes ChangeSetJsonScreen(seed, self._apply_changeset_json_edit)",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin.on_patch_editor_panel_edit_json_requested"
+    },
+    {
+      "name": "PatchMixin._apply_changeset_json_edit",
+      "reqs": [
+        "R-PUX2-009",
+        "R-PUX2-010",
+        "R-PUX2-011",
+        "R-PUX2-012"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "edited",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX2-009b, root _apply_changeset_json_edit) valid confirm on file-backed document -> updates in-memory entries, preserves source_path, clears saveback prompt and _parsed_paste_text, marks dirty, leaves disk bytes unchanged, Undo restores prior state",
+        "(T-PUX2-010a) invalid JSON confirm -> leaves active document, Undo history, and paste buffer untouched and shows error findings",
+        "(T-PUX2-010b) Cancel (None) -> leaves active document, Undo history, dirty flag, and paste buffer unchanged"
+      ],
+      "modify": [
+        "[Data: active ChangeDocument]",
+        "[Data: undo/redo history stacks]"
+      ],
+      "assign": [
+        "replace",
+        "append"
+      ],
+      "func": "refuses if busy; returns no-op on Cancel (edited is None); refuses fail-closed if len(edited.encode(\"utf-8\")) > 1_048_576 without mutating document; pre-validates edited via parse_change_document(edited, a2l_context=self.current_a2l_data) and on errors surfaces sanitized issues in #patch_doc_issues, #patch_json_verdict, and status leaving service.document, source_path, Undo history, and #patch_paste_text untouched; on clean parse hides replaced-document controls via _hide_replaced_document_controls(panel), clears self._parsed_paste_text = None, calls service.load_text(edited, a2l_context=self.current_a2l_data, preserve_source_path=(service.document.source_path is not None)), marks panel dirty (resetting applied/written flags) without writing to disk, refreshes via _refresh_patch_history_view(), and reports sanitized status (noting \"in memory only — Save to write\" when file-backed)",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin._apply_changeset_json_edit"
+    },
+    {
+      "name": "PatchMixin._patch_editor_load_tail",
+      "reqs": [
+        "R-PUX2-002",
+        "R-PUX2-008"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel",
+          "name": "panel",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX2-008b) after loading .json file from disk -> #patch_edit_json_button stays enabled and #patch_json_view shows loaded JSON"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "refreshes ledger, sheet, live JSON view, issues, checks, resets #patch_json_verdict to unvalidated (even on equal payload reload), and keeps Edit JSON enabled (panel.set_edit_json_enabled(True)) for both draft and file-backed documents",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin._patch_editor_load_tail"
+    },
+    {
+      "name": "PatchMixin._patch_refresh_tail",
+      "reqs": [
+        "R-PUX2-002",
+        "R-PUX2-008"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel",
+          "name": "panel",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX2-002c) after Ctrl+Z undo of Edit JSON confirm -> #patch_json_view shows restored prior JSON and Edit JSON stays enabled"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "shared history, unstage, and Edit JSON confirm refresh tail called by _refresh_patch_history_view; refreshes ledger, sheet, live JSON view, issues, checks, explicitly resets #patch_json_verdict to unvalidated even when canonical JSON payload is unchanged (clearing stale green or red verdicts across equal-payload Edit JSON confirm and Undo/Redo), and keeps Edit JSON enabled (panel.set_edit_json_enabled(True))",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin._patch_refresh_tail"
+    },
+    {
+      "name": "_sanitize_raw_token",
+      "reqs": [
+        "R-PUX3-012"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "raw",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "limit",
+          "default": "96"
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "cleaned"
+        ],
+        "raw": "str cleaned"
+      },
+      "module": "s19_app/tui/patch_raw_packer.py",
+      "examples": [
+        "(T-PUX3-012a) raw containing \"\\x1b[31m\\x9d0;pwn\\x9c\\u202e\\u2028\\U000e0041[red]PWN[/red]\" -> returns \" [red]PWN[/red]\" with zero escape/bidi/line-sep/tag controls"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "bounds raw text to 4096 chars before linear disjoint ECMA-48 regex stripping (7-bit/8-bit CSI, OSC including embedded ESC and 8-bit ST, DCS/SOS/PM/APC with disjoint non-backtracking body, 2-byte ESC [0-~]), strips Unicode bidi overrides/isolates, zero-width/BOM (U+200B-200D, U+2060, U+FEFF), and Unicode tag chars (U+E0000-E007F), replaces CR/LF/VT/FF/FS/GS/RS/NEL/U+2028/U+2029 with spaces, drops every remaining Unicode Cc/Cf/Cs/Zl/Zp code point (U+00AD, U+2061..206F, U+180E, U+FFF9..FFFB), scrubs C0/C1 via safe_text, and clips strictly to <= limit chars with ellipsis",
+      "volatile": [],
+      "oracle": [],
+      "key": "_sanitize_raw_token"
+    },
+    {
+      "name": "resolve_typeover_layout",
+      "reqs": [
+        "R-PUX3-002",
+        "R-PUX3-003",
+        "R-PUX3-005"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "datatype",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "char_type",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "kind",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "span_length",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[str, int, bool] (default_kind, elem_width,",
+        "names": [
+          "signed)"
+        ],
+        "raw": "tuple[str, int, bool] (default_kind, elem_width, signed)"
+      },
+      "module": "s19_app/tui/patch_raw_packer.py",
+      "examples": [
+        "(T-PUX3-002f) datatype=\"UBYTE\", char_type=\"ASCII\", kind=\"text\", span_length=8 -> (\"ascii\", 1, False); datatype=\"SWORD\", char_type=\"VALUE\", kind=\"scalar\", span_length=2 -> (\"int\", 2, True)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pure C-7 helper mapping A2L definition metadata to initial type-over mode, scalar element width, and signedness: returns (\"ascii\", 1, False) when kind == \"text\" or char_type == \"ASCII\" or datatype == \"ASCII\"; maps SBYTE/UBYTE->1, SWORD/UWORD->2, SLONG/ULONG->4, A_INT64/A_UINT64->8 with signed True for SBYTE/SWORD/SLONG/A_INT64 and default_kind=\"int\" when span_length == elem_width else \"hex\"; falls back to (\"hex\", 1, False) for floats or unknown types",
+      "volatile": [],
+      "oracle": [],
+      "key": "resolve_typeover_layout"
+    },
+    {
+      "name": "parse_raw_offset",
+      "reqs": [
+        "R-PUX3-008",
+        "R-PUX3-012"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "offset_text",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "span_length",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[Optional[int], Optional[str]] (offset,",
+        "names": [
+          "error)"
+        ],
+        "raw": "tuple[int?, str?] (offset, error)"
+      },
+      "module": "s19_app/tui/patch_raw_packer.py",
+      "examples": [
+        "(T-PUX3-008a) offset_text=\"\" with span_length=8 -> (0, None); offset_text=\"4\" -> (4, None); offset_text=\"8\" -> (None, \"Offset +8 out of range 0..7\"); offset_text=\"9\"*50 -> error without big-int allocation"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "parses empty string as offset 0; rejects non-ASCII or length > 12 BEFORE int() (zero int-DoS); parses ASCII decimal or 0x hex integer; rejects negative, syntax errors, or offset >= span_length with sanitized single-line error",
+      "volatile": [],
+      "oracle": [],
+      "key": "parse_raw_offset"
+    },
+    {
+      "name": "pack_typeover",
+      "reqs": [
+        "R-PUX3-003",
+        "R-PUX3-004",
+        "R-PUX3-005",
+        "R-PUX3-006",
+        "R-PUX3-008",
+        "R-PUX3-010",
+        "R-PUX3-012"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "symbol",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "address",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "span_length",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Optional[int]]",
+          "name": "base_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "value_text",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "kind",
+          "default": "\"hex\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "offset_text",
+          "default": "\"0\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "byte_order",
+          "default": "\"little\""
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "elem_width",
+          "default": "1"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "signed",
+          "default": "False"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[Optional[int]]]",
+          "name": "image_bytes",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[tuple[int, int]]]",
+          "name": "existing_ranges",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "TypeOverResult",
+        "names": [
+          "result"
+        ],
+        "raw": "TypeOverResult result"
+      },
+      "module": "s19_app/tui/patch_raw_packer.py",
+      "examples": [
+        "(T-PUX3-003a) 8-byte base [0x41..0x48], kind=\"hex\", offset=\"2\", value=\"DE AD\" -> ok=True, written=(0xDE,0xAD), merged=(0x41,0x42,0xDE,0xAD,0x45,0x46,0x47,0x48), changed=(2,3), stage_address=address",
+        "(T-PUX3-003b) 2-byte UWORD base [0x00,0x00], kind=\"int\", value=\"500\", byte_order=\"little\" -> written=(0xF4,0x01); byte_order=\"big\" -> written=(0x01,0xF4); value=\"-5\" on unsigned -> ok=False; value=\"70000\" on 2 B UWORD -> ok=False",
+        "(T-PUX3-004a) 8-byte base [0x10..0x17], kind=\"bool\", offset=\"1\", value=\"true\" -> written=(0x01,), merged[0]==0x10, merged[1]==0x01, merged[2:]==[0x12..0x17]; value=\"0b10100101\" -> written=(0xA5,); value=\"0b101010101\" (9 bits) -> ok=False",
+        "(T-PUX3-005a) 8-byte base b\"ABCDEFGH\", kind=\"ascii\", offset=\"0\", value=\"HI \" -> written=(0x48,0x49,0x20), merged=b\"HI DEFGH\" (preserves significant space and tail, zero NUL padding); value=\"café\" -> ok=False directing to UTF-8",
+        "(T-PUX3-006a) 8-byte base b\"ABCDEFGH\", kind=\"utf\", offset=\"1\", value=\"é\" -> written=(0xC3,0xA9), merged[0]==0x41, merged[3:]==b\"DEFGH\"; \"ééé\" (6 B) at offset 3 (remaining 5 B) -> ok=False overflow",
+        "(T-PUX3-010a) 8-byte base [None]*8 (no image), kind=\"ascii\", offset=\"2\", value=\"HI\" -> ok=True, stage_address=address+2, stage_bytes=(0x48,0x49), partial_stage=True (zero 0x00 fabricated)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "preserves raw canonical symbol untouched (sanitizing only display fields); validates span_length in 1..DEFAULT_RAW_MAX_BYTES, len(base_bytes) == span_length (all non-None entries non-bool int in 0..255), address + span_length <= 0x1_0000_0000, kind in TYPEOVER_KINDS (\"hex\",\"int\",\"bool\",\"ascii\",\"utf\"), byte_order in RAW_ENDIANS, and offset via parse_raw_offset; encodes ONLY value_text (zero forced padding, NEVER .strip() on ascii/utf!) into written_bytes: hex via _pack_raw_bytes(max_bytes=remaining); int via capped ASCII regexes (<=20 dec digits or <=16 hex digits before int()), target width = elem_width for scalar (refusing silent widening and refusing negative decimal on unsigned fields; 0x hex admitted as raw bit pattern within width) or smallest width in (1,2,4,8) <= remaining for byte buffers; bool via exact case-insensitive tokens true/false/1/0/on/off/yes/no (1 B, checked first) or strict ASCII 0b/8-bit MSB-first bitstring capped at remaining*8 bits (refusing multi-byte non-multiple-of-8 bitstrings); ascii via strict 7-bit printable 0x20..0x7E (refusing non-ASCII with UTF-8 hint); utf via len(str) <= remaining pre-check, rejecting C0/DEL/C1/surrogates/bidi/line-sep/zero-width/BOM/tag chars, strict UTF-8 encode with len(encoded) <= remaining; detects no-op when written_bytes already equal known base_bytes at offset..offset+k (ok=False, error=\"No byte change at offset +O\"); merges written_bytes onto base_bytes preserving every untouched leading/trailing byte; checks partial-image status (full span at address with symbol when all untouched base_bytes are known and the span is not already covered by address-form slices over missing image bytes, else ONLY written_bytes at address+offset with partial_stage=True and symbol_for_stage=None — zero fabricated 0x00, and completing the final no-image gap never self-collides with prior slices!) and flags partial-overlap conflicts against existing_ranges fail-closed before submit; builds 4-row byte_map (hex 00..FF offsets) and sanitized FiveBaseReadout",
+      "volatile": [],
+      "oracle": [],
+      "key": "pack_typeover"
+    },
+    {
+      "name": "format_five_bases",
+      "reqs": [
+        "R-PUX3-007",
+        "R-PUX3-010",
+        "R-PUX3-012"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[Optional[int]]",
+          "name": "data",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "byte_order",
+          "default": "\"little\""
+        }
+      ],
+      "out": {
+        "type": "FiveBaseReadout",
+        "names": [
+          "readout"
+        ],
+        "raw": "FiveBaseReadout readout"
+      },
+      "module": "s19_app/tui/patch_raw_packer.py",
+      "examples": [
+        "(T-PUX3-007a) data=(0xF4, 0x01), byte_order=\"little\" -> hex=\"F4 01\", int contains \"500\", bool_bin contains \"11110100 00000001\", ascii=\"··\", utf8=\"<invalid UTF-8>\"",
+        "(T-PUX3-012b) hostile firmware bytes b\"\\x1b[2J\\xe2\\x80\\xaeOK\" -> utf8_text==\"OK\" with zero ESC or bidi controls"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "formats all 5 live representations bounded cleanly for 2-row 80x24 display: hex_text (clipped space-separated uppercase hex, \"--\" for None), int_text (unsigned + signed if MSB set ONLY for 1/2/4/8 B fully known spans, else \"<N B span>\" / \"<partial image>\"), bool_bin_text (True/False + <= 2-4 clipped 8-bit binary groups), ascii_text (strict printable 7-bit ASCII with middle-dot for non-printable/missing), and utf8_text (strict UTF-8 decode passed through _sanitize_raw_token so hostile firmware bytes like 1B 5B 32 4A or E2 80 AE never reach the terminal, else \"<invalid UTF-8>\" / \"<partial image>\")",
+      "volatile": [],
+      "oracle": [],
+      "key": "format_five_bases"
+    },
+    {
+      "name": "build_byte_map",
+      "reqs": [
+        "R-PUX3-007",
+        "R-PUX3-010"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "offset",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Optional[int]]",
+          "name": "base_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Optional[int]]",
+          "name": "merged_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[Optional[int]]]",
+          "name": "image_bytes",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[int]",
+          "name": "changed_offsets",
+          "default": "()"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "window_cols",
+          "default": "16"
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "byte_map"
+        ],
+        "raw": "Text byte_map"
+      },
+      "module": "s19_app/tui/patch_raw_packer.py",
+      "examples": [
+        "(T-PUX3-007b) 8-byte ASCII overwrite \"HI\" over \"ABCDEFGH\" -> 4 lines starting with OFF, IMG, NOW, CHR with 00/01 highlighted and 02..07 untouched"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds a 4-row column-aligned literal Rich Text map (OFF / IMG / NOW / CHR, <= 53 cells wide for 16 cols with 2-char hex offsets 00..FF so alignment never breaks past offset 9, plus window ellipsis marker when span exceeds window_cols), showing \"--\" for missing image positions and highlighting changed offsets in bold GREEN (or bold YELLOW when image byte was None)",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_byte_map"
+    },
+    {
+      "name": "pack_raw_target",
+      "reqs": [
+        "R-PUX3-011",
+        "R-PUX3-012"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "addr_text",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "value_text",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "kind",
+          "default": "\"raw\""
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "byte_order",
+          "default": "\"little\""
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[int, int]]",
+          "name": "mem_map",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "max_bytes",
+          "default": "DEFAULT_RAW_MAX_BYTES"
+        }
+      ],
+      "out": {
+        "type": "RawPackResult",
+        "names": [
+          "result"
+        ],
+        "raw": "RawPackResult result"
+      },
+      "module": "s19_app/tui/patch_raw_packer.py",
+      "examples": [
+        "(T-PUX3-011a) pack_raw_target(\"0x1000\", \"500\", \"u16\", \"little\", mem) -> ok=True, packed=(0xF4, 0x01)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "preserves detached raw target packing across RAW_KINDS (\"raw\", \"u8\", \"u16\", \"u32\", \"f32\", \"utf8\") using hardened _sanitize_raw_token for diagnostics and refusing bidi/line-sep/tag controls in utf8",
+      "volatile": [],
+      "oracle": [],
+      "key": "pack_raw_target"
+    },
+    {
+      "name": "RawTargetPane.compose",
+      "reqs": [
+        "R-PUX3-001",
+        "R-PUX3-007",
+        "R-PUX3-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-001a) query(Button) inside #patch_raw_target_pane returns [] (0 Button widgets) and max_scroll_y == 0 at 80x24 in both detached and Symbol Type-Over modes"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "composes zero Button widgets: yields #patch_raw_context_bar (Horizontal height 1, hidden in detached mode: 1fr nowrap/ellipsis sanitized symbol Static + auto Back pill), #patch_raw_mode_bar (Horizontal height 1: detached Static OR clickable non-focusable _RawModePill chips Hex/Int/Bool/ASCII/UTF-8, LE/BE, Stage Overwrite with compact labels below width 92), #patch_raw_addr_row (Address label + #patch_raw_addr_input, hidden in symbol mode), #patch_raw_value_row (Bytes/Data label + #patch_raw_value_input 1fr + inline #patch_raw_offset_label + #patch_raw_offset_input OsClipboardInput width 7 max_length 12 hidden in detached mode), single-line #patch_raw_verdict, 4-row #patch_raw_mem_preview (margin-top 0 in symbol mode, margin-top 1 in detached mode), and compact 2-row #patch_raw_five_base (hidden in detached mode so detached S19-only stays <= 9 rows and Symbol Type-Over stays exactly 10 rows fitting 80x24 with max_scroll_y == 0)",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.compose"
+    },
+    {
+      "name": "RawTargetPane.load_symbol_context",
+      "reqs": [
+        "R-PUX3-002",
+        "R-PUX3-008",
+        "R-PUX3-010",
+        "R-PUX3-012"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "symbol",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "address",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "span_length",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "datatype",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "char_type",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "row_kind",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "byte_order",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Optional[int]]",
+          "name": "base_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[Optional[int]]]",
+          "name": "image_bytes",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[tuple[int, int]]]",
+          "name": "existing_ranges",
+          "default": "None"
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "focus",
+          "default": "True"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-002a) load_symbol_context(\"A_CAL_STR\", 0x1040, 8, \"UBYTE\", \"ASCII\", \"text\", \"little\", ...) -> prefill address 0x1040, kind=\"ascii\", offset=\"0\", focus on #patch_raw_value_input"
+      ],
+      "modify": [
+        "[Data: symbol type-over context]",
+        "[Data: raw pane mode state]"
+      ],
+      "assign": [
+        "replace",
+        "replace"
+      ],
+      "func": "activates Symbol Type-Over mode; derives (default_kind, elem_width, signed) via resolve_typeover_layout; stores raw canonical symbol plus metadata in _symbol_ctx; updates #patch_raw_addr_input internally with canonical 0x address and hides #patch_raw_addr_row; resets #patch_raw_value_input to \"\" and #patch_raw_offset_input to \"0\"; reveals #patch_raw_context_bar, symbol pills, inline #patch_raw_offset_input, and 2-row #patch_raw_five_base; refreshes preview/Byte Map/5-base readout; focuses #patch_raw_value_input via call_after_refresh when focus is True",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.load_symbol_context"
+    },
+    {
+      "name": "RawTargetPane.update_symbol_bytes",
+      "reqs": [
+        "R-PUX3-009",
+        "R-PUX3-010"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Optional[int]]",
+          "name": "base_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[Optional[int]]]",
+          "name": "image_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[tuple[int, int]]]",
+          "name": "existing_ranges",
+          "default": "None"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-009e) after staging \"HI\" at +0, update_symbol_bytes refreshes base_bytes to b\"HICDEFGH\" so next edit at +4 previews b\"HICDXYGH\""
+      ],
+      "modify": [
+        "[Data: symbol type-over context]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "updates base_bytes, image_bytes, and existing_ranges on an active _symbol_ctx without resetting operator mode/offset, clearing #patch_raw_value_input only when requested after a successful stage, and immediately repaints Byte Map, verdict, and 5-base readout",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.update_symbol_bytes"
+    },
+    {
+      "name": "RawTargetPane.clear_symbol_context",
+      "reqs": [
+        "R-PUX3-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-011b) clear_symbol_context() -> #patch_raw_addr_row.display is True, #patch_raw_offset_input.display is False, #patch_raw_five_base.display is False"
+      ],
+      "modify": [
+        "[Data: symbol type-over context]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "clears _symbol_ctx to None and, when leaving symbol mode, clears #patch_raw_addr_input, #patch_raw_value_input, and resets #patch_raw_offset_input to \"0\" (so an A2L unload never reinterprets typed ASCII as raw hex at the unloaded address), shows #patch_raw_addr_row with #patch_raw_addr_input enabled, hides #patch_raw_context_bar, symbol pills, inline offset input, and #patch_raw_five_base, restoring detached S19-only mode (Address -> Tab -> Bytes -> Enter, <= 9 rows at 80x24) and refreshing preview",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.clear_symbol_context"
+    },
+    {
+      "name": "RawTargetPane.load_entry",
+      "reqs": [
+        "R-PUX3-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "address",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[int]",
+          "name": "encoded_bytes",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "focus",
+          "default": "True"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-011c) ledger-row Enter while Symbol Type-Over was active -> clears _symbol_ctx, re-enables detached raw mode, and loads ledger entry bytes cleanly"
+      ],
+      "modify": [
+        "[Data: symbol type-over context]",
+        "[Data: raw pane mode state]"
+      ],
+      "assign": [
+        "replace",
+        "replace"
+      ],
+      "func": "clears any active _symbol_ctx via clear_symbol_context() before loading detached raw address and hex bytes, posts RawTargetModeChanged so PatchEditorPanel syncs title and button labels, refreshes preview, and focuses #patch_raw_value_input",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.load_entry"
+    },
+    {
+      "name": "RawTargetPane.set_overwrite_kind",
+      "reqs": [
+        "R-PUX3-007"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "kind",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-007c) clicking ASCII pill calls set_overwrite_kind(\"ascii\") -> placeholder updates and active pill highlights ASCII"
+      ],
+      "modify": [
+        "[Data: raw pane mode state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "ignores calls when _symbol_ctx is None or kind not in TYPEOVER_KINDS; updates _typeover_kind, value placeholder, active pill highlight, and repaints preview, Byte Map, and 5-format readout",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.set_overwrite_kind"
+    },
+    {
+      "name": "RawTargetPane.action_cycle_raw_kind",
+      "reqs": [
+        "R-PUX3-007",
+        "R-PUX3-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-007d) Alt+T in symbol mode cycles all 5 TYPEOVER_KINDS; Alt+T in detached mode cycles all 6 RAW_KINDS"
+      ],
+      "modify": [
+        "[Data: raw pane mode state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "pane-local Alt+T: when in Symbol Type-Over mode cycles TYPEOVER_KINDS (\"hex\" -> \"int\" -> \"bool\" -> \"ascii\" -> \"utf\" -> \"hex\"); when in detached mode cycles RAW_KINDS (\"raw\" -> \"u8\" -> \"u16\" -> \"u32\" -> \"f32\" -> \"utf8\" -> \"raw\") unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.action_cycle_raw_kind"
+    },
+    {
+      "name": "RawTargetPane.action_cycle_raw_endian",
+      "reqs": [
+        "R-PUX3-007",
+        "R-PUX3-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-007e) Alt+E on int \"500\" flips F4 01 <-> 01 F4 in live Byte Map and 5-format readout"
+      ],
+      "modify": [
+        "[Data: raw pane mode state]"
+      ],
+      "assign": [
+        "replace"
+      ],
+      "func": "pane-local Alt+E: toggles _byte_order between \"little\" and \"big\" and immediately repaints context bar, endian pill, verdict, Byte Map, and 5-format readout (updating Int readout immediately in all modes)",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.action_cycle_raw_endian"
+    },
+    {
+      "name": "RawTargetPane.action_close_raw_target",
+      "reqs": [
+        "R-PUX3-002"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-002b) pressing Escape inside RawTargetPane posts RawTargetClosed and returns focus to #patch_sheet_body"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "pane-local Escape binding and Back to Sheet pill handler: posts RawTargetClosed() so PatchEditorPanel exits cleanly to StagingSheet and returns focus to #patch_sheet_body",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.action_close_raw_target"
+    },
+    {
+      "name": "RawTargetPane._refresh_preview",
+      "reqs": [
+        "R-PUX3-003",
+        "R-PUX3-004",
+        "R-PUX3-005",
+        "R-PUX3-006",
+        "R-PUX3-007",
+        "R-PUX3-008",
+        "R-PUX3-010",
+        "R-PUX3-011",
+        "R-PUX3-012"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Union[RawPackResult, TypeOverResult]",
+        "names": [
+          "result"
+        ],
+        "raw": "Union[RawPackResult, TypeOverResult] result"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-007f) typing \"HI\" in ASCII mode immediately updates #patch_raw_mem_preview 4-row Byte Map and #patch_raw_five_base 2-row 5-format readout within 10 inner rows at 80x24"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adapts pill labels to container width (< 92 cols -> compact ASC/UTF/Stage/Back); in Symbol Type-Over mode calls pack_typeover and paints sanitized context header, active mode pills, single-line verdict (naming chosen width/range + untouched count, partial no-image slice note, or error), 4-row aligned Byte Map into #patch_raw_mem_preview, and 2-row bounded 5-format readout into #patch_raw_five_base; in detached mode calls pack_raw_target and paints detached mode bar, verdict, and 16-byte WAS/NOW slices (keeping #patch_raw_five_base hidden)",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane._refresh_preview"
+    },
+    {
+      "name": "RawTargetPane.submit_current",
+      "reqs": [
+        "R-PUX3-008",
+        "R-PUX3-009",
+        "R-PUX3-010",
+        "R-PUX3-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "RawTargetPane",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "submitted"
+        ],
+        "raw": "bool submitted"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-PUX3-009a) valid Symbol Type-Over submit posts SymbolTypeOverSubmitted once with raw canonical symbol, offset, and written_bytes; invalid or no-op returns False without posting"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "shared handler for Enter in #patch_raw_value_input or #patch_raw_offset_input and clicking the Stage pill; sets _submit_attempted so an empty payload paints a red error verdict instead of the gray hint (reset on any input change or mode switch); runs _refresh_preview(); refuses fail-closed on invalid/empty/no-op/overlap result; in Symbol Type-Over mode posts distinct SymbolTypeOverSubmitted(symbol=ctx[\"symbol\"], address=ctx[\"address\"], span_length=ctx[\"span_length\"], offset=result.offset, written_bytes=result.written_bytes, kind=result.overwrite_kind) (zero MRO double-dispatch!); in detached mode posts RawTargetSubmitted unchanged",
+      "volatile": [],
+      "oracle": [],
+      "key": "RawTargetPane.submit_current"
+    },
+    {
+      "name": "PatchEditorPanel._sync_raw_target_mode",
+      "reqs": [
+        "R-PUX3-001",
+        "R-PUX3-002",
+        "R-PUX3-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX3-001d) S19-only auto-open keeps border_title \"RAW TARGET PACKER\"; A2L Whole Bytes open shows \"WHOLE-BYTES TYPE-OVER\" and updates #patch_whole_bytes_button to \"Back to Sheet\""
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "switches #patch_sheet_switcher between patch_sheet and patch_raw_target_pane; sets constant border_title \"WHOLE-BYTES TYPE-OVER\" (never interpolating symbol names!) when symbol context is active or \"RAW TARGET PACKER\" in detached S19-only mode, and \"STAGING SHEET\" with subtitle \"enter edit · ↑↓ row · Alt+R whole bytes\" when sheet is active (zero \"●\" in raw subtitles); syncs #patch_whole_bytes_button label (\"Whole Bytes\"/\"Back to Sheet\", or \"Bytes\"/\"Sheet\" in narrow mode, also called on resize) and -raw-active class",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._sync_raw_target_mode"
+    },
+    {
+      "name": "PatchEditorPanel.action_toggle_raw_target",
+      "reqs": [
+        "R-PUX3-001",
+        "R-PUX3-002",
+        "R-PUX3-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "from_button",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX3-002c) Alt+R with A_CAL_SCALAR_A selected opens Whole-Bytes prefilled for A_CAL_SCALAR_A; second Alt+R returns focus to #patch_sheet_body"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "toggles between StagingSheet and RawTargetPane on Alt+R or #patch_whole_bytes_button click; when entering with A2L loaded and a symbol row selected calls _prefill_raw_target_from_selection() (staying on StagingSheet with sanitized refusal status if symbol is MEASUREMENT/bit_mask/refused/>256 B); when entering without A2L or with no symbol row selected clears symbol context for detached mode; when exiting clears symbol context and returns focus to #patch_sheet_body via call_after_refresh; check_action disables the panel Escape fallback whenever Whole Bytes is closed so Escape propagates to other handlers",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.action_toggle_raw_target"
+    },
+    {
+      "name": "PatchEditorPanel._prefill_raw_target_from_selection",
+      "reqs": [
+        "R-PUX3-002",
+        "R-PUX3-008",
+        "R-PUX3-009",
+        "R-PUX3-010"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "focus",
+          "default": "True"
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "prefilled"
+        ],
+        "raw": "bool prefilled"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX3-002d) selected editable A2L symbol with 8 B span -> calls load_symbol_context with overlay base_bytes and raw image_bytes",
+        "(T-PUX3-008b) selected MEASUREMENT, bit_mask, or >256 B symbol -> refuses with sanitized status message and leaves StagingSheet active"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads currently selected SheetRow from self._sheet._row(); enforces Staging Sheet editability gates (refuses MEASUREMENT, bit_mask is not None, refusal is not None, missing/bool/negative address or byte_length, 32-bit overflow, or byte_length > DEFAULT_RAW_MAX_BYTES via sanitized StatusMessageRequested, returning False); reads current base_bytes from StagedOverlay over self._mem_map + self._entry_rows and raw image_bytes from self._mem_map plus existing_ranges; calls RawTargetPane.load_symbol_context(...)",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._prefill_raw_target_from_selection"
+    },
+    {
+      "name": "PatchEditorPanel._sync_raw_target_symbol_context",
+      "reqs": [
+        "R-PUX3-009",
+        "R-PUX3-010",
+        "R-PUX3-011"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "clear_input",
+          "default": "False"
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX3-009c) staging ASCII \"HI\" at +0 then staging ASCII \"XY\" at +4 -> refresh_sheet_document updates base_bytes so second overwrite sees \"HI\" and produces \"HICDXYGH\""
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "called from refresh_entries, refresh_sheet_document, and set_image_mem_map (and clears symbol context on A2L unload/source swap or ledger jump): if RawTargetPane holds an active _symbol_ctx, recomputes fresh base_bytes/image_bytes directly from self._mem_map and self._entry_rows (keyed by ctx address/span, independent of current picker page) and updates RawTargetPane via update_symbol_bytes so sequential overwrites, Undo/Redo, and image swaps never use stale bytes",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._sync_raw_target_symbol_context"
+    },
+    {
+      "name": "PatchEditorPanel.on_raw_target_pane_raw_target_closed",
+      "reqs": [
+        "R-PUX3-002"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "RawTargetPane.RawTargetClosed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX3-002e) Escape inside RawTargetPane switches back to StagingSheet and focuses #patch_sheet_body"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guarded by _is_panel_active(); clears symbol context, sets _raw_target_manual=True, _raw_target_override=False, _raw_focus_armed=False, calls _sync_raw_target_mode(), and returns focus cleanly to #patch_sheet_body",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.on_raw_target_pane_raw_target_closed"
+    },
+    {
+      "name": "PatchEditorPanel.on_raw_target_pane_symbol_type_over_submitted",
+      "reqs": [
+        "R-PUX3-009",
+        "R-PUX3-010"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "RawTargetPane.SymbolTypeOverSubmitted",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-PUX3-009b) symbol type-over submit posts WholeBytesStageRequested exactly once without calling add_entry or edit_entry twice"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "handles distinct SymbolTypeOverSubmitted once (zero MRO collision with EntriesMixin.on_raw_target_pane_raw_target_submitted), stops event, and posts PatchEditorPanel.WholeBytesStageRequested(symbol=event.symbol, address=event.address, span_length=event.span_length, offset=event.offset, written_bytes=event.written_bytes, kind=event.kind) to app/patch.py",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.on_raw_target_pane_symbol_type_over_submitted"
+    },
+    {
+      "name": "PatchMixin.on_patch_editor_panel_whole_bytes_stage_requested",
+      "reqs": [
+        "R-PUX3-009",
+        "R-PUX3-010",
+        "R-PUX3-012"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchMixin",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel.WholeBytesStageRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-PUX3-009d, root on_patch_editor_panel_whole_bytes_stage_requested) valid whole-bytes stage for A_CAL_STR -> merges live overlay, stages entry with symbol=\"A_CAL_STR\", pushes 1 Undo snapshot, updates live JSON view, resets JSON verdict to unvalidated, and supports Ctrl+Z Undo restore"
+      ],
+      "modify": [
+        "[Data: active ChangeDocument]",
+        "[Data: undo/redo history stacks]"
+      ],
+      "assign": [
+        "replace",
+        "append"
+      ],
+      "func": "refuses when busy; re-validates symbol against live self.current_a2l_data via describe_definition (confirming editable non-MEASUREMENT, bit_mask is None, refusal is None, matching address/span_length <= 256 B, valid offset and written_bytes, 32-bit bound); builds live overlay bytes from _strip_source_map(self.current_file) + service.document.entries at stage time (eliminating stale snapshots); refuses no-op identical writes; when full span is known merges into full span and calls service.stage_record(defn.name, Encoded(defn.address, merged, ()), len(event.written_bytes)) preserving canonical symbol linkage with 1 Undo snapshot; when untouched image positions are missing stages ONLY event.written_bytes at address+offset as valid address-form bytes (symbol=None, zero fabricated 0x00, zero CHG-SYMBOL-VALUE on JSON reload, refusing partial overlaps fail-closed, replacing exact-span match via edit_entry or appending via add_entry); sanitizes all status output; on ok calls panel.note_staged(defn.name), panel.hide_save_prompt(), and clears RawTargetPane payload input; always calls self._refresh_patch_history_view() so Staging Sheet, ledger, live JSON view, unvalidated JSON verdict, and active RawTargetPane base bytes stay synchronized",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin.on_patch_editor_panel_whole_bytes_stage_requested"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "DocumentMixin._show_document",
+      "callee": "ChangeService.load_text",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/document.py:108"
+      ]
+    },
+    {
+      "caller": "DocumentMixin._show_document",
+      "callee": "DocumentMixin.set_json_verdict",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/document.py:86"
+      ]
+    },
+    {
+      "caller": "DocumentMixin.force_refresh_document",
+      "callee": "ChangeService.load_text",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/document.py:142"
+      ]
+    },
+    {
+      "caller": "DocumentMixin.set_paste_import_visible",
+      "callee": "DocumentMixin._sync_json_control_labels",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/document.py:248"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._jump_to_selected_ledger_entry",
+      "callee": "PatchEditorPanel._sync_raw_target_mode",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1267"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._jump_to_selected_ledger_entry",
+      "callee": "RawTargetPane.clear_symbol_context",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1263"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._jump_to_selected_ledger_entry",
+      "callee": "StagingSheet.select_by_name",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1282"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._jump_to_selected_ledger_entry",
+      "callee": "StagingSheet.set_staged_only_empty_hint",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1279"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_a2l_parameter_picker_view_changed",
+      "callee": "PatchEditorPanel._sync_raw_target_mode",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1956",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1985"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_a2l_parameter_picker_view_changed",
+      "callee": "PatchEditorPanel._sync_staged_sheet_view",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1968"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_a2l_parameter_picker_view_changed",
+      "callee": "RawTargetPane.clear_symbol_context",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1951"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_a2l_parameter_picker_view_changed",
+      "callee": "StagingSheet.set_staged_only_empty_hint",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1970"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._prefill_raw_target_from_selection",
+      "callee": "RawTargetPane.load_symbol_context",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1428"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._prefill_raw_target_from_selection",
+      "callee": "_sanitize_raw_token",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1363",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1381",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1418"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_raw_target_mode",
+      "callee": "PatchEditorPanel.set_mem_map",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1514"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_raw_target_symbol_context",
+      "callee": "RawTargetPane.update_symbol_bytes",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1458"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_staged_sheet_view",
+      "callee": "StagingSheet.set_staged_only_empty_hint",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1028",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1093",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1097"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_raw_target",
+      "callee": "PatchEditorPanel._prefill_raw_target_from_selection",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1592"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_raw_target",
+      "callee": "PatchEditorPanel._sync_raw_target_mode",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1599",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1610"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_raw_target",
+      "callee": "RawTargetPane.clear_symbol_context",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1595",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1606"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_staged_only",
+      "callee": "PatchEditorPanel._sync_staged_sheet_view",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1118"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.compose",
+      "callee": "RawTargetPane.compose",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:714"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_button_pressed",
+      "callee": "PatchEditorPanel._jump_to_selected_ledger_entry",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:761"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_button_pressed",
+      "callee": "PatchEditorPanel.action_delete_ledger_entry",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:765"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_button_pressed",
+      "callee": "PatchEditorPanel.action_toggle_raw_target",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:769"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_button_pressed",
+      "callee": "PatchEditorPanel.action_toggle_staged_only",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:757"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_raw_target_pane_raw_target_closed",
+      "callee": "PatchEditorPanel._sync_raw_target_mode",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1646"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_raw_target_pane_raw_target_closed",
+      "callee": "RawTargetPane.clear_symbol_context",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1642"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.set_mem_map",
+      "callee": "PatchEditorPanel._sync_raw_target_mode",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1869"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.set_mem_map",
+      "callee": "PatchEditorPanel._sync_raw_target_symbol_context",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1868"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.set_mem_map",
+      "callee": "RawTargetPane.clear_symbol_context",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1867"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.set_mem_map",
+      "callee": "StagingSheet.set_entry_records",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1860"
+      ]
+    },
+    {
+      "caller": "PatchMixin._apply_changeset_json_edit",
+      "callee": "ChangeService.load_text",
+      "sites": [
+        "s19_app/tui/app/patch.py:1543"
+      ]
+    },
+    {
+      "caller": "PatchMixin._apply_changeset_json_edit",
+      "callee": "ChangeService.rows",
+      "sites": [
+        "s19_app/tui/app/patch.py:1177"
+      ]
+    },
+    {
+      "caller": "PatchMixin._apply_changeset_json_edit",
+      "callee": "DocumentMixin.set_json_verdict",
+      "sites": [
+        "s19_app/tui/app/patch.py:489",
+        "s19_app/tui/app/patch.py:496",
+        "s19_app/tui/app/patch.py:504",
+        "s19_app/tui/app/patch.py:520"
+      ]
+    },
+    {
+      "caller": "PatchMixin._apply_changeset_json_edit",
+      "callee": "PatchMixin._patch_refresh_tail",
+      "sites": [
+        "s19_app/tui/app/patch.py:1189"
+      ]
+    },
+    {
+      "caller": "PatchMixin._apply_changeset_json_edit",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:1504",
+        "s19_app/tui/app/patch.py:1531",
+        "s19_app/tui/app/patch.py:1555",
+        "s19_app/tui/app/patch.py:1559",
+        "s19_app/tui/app/patch.py:1561",
+        "s19_app/tui/app/patch.py:1860",
+        "s19_app/tui/app/patch.py:1863",
+        "s19_app/tui/app/patch.py:515",
+        "s19_app/tui/app/patch.py:519"
+      ]
+    },
+    {
+      "caller": "PatchMixin._patch_editor_load_tail",
+      "callee": "ChangeService.rows",
+      "sites": [
+        "s19_app/tui/app/patch.py:2238"
+      ]
+    },
+    {
+      "caller": "PatchMixin._patch_editor_load_tail",
+      "callee": "DocumentMixin.set_edit_json_enabled",
+      "sites": [
+        "s19_app/tui/app/patch.py:2259"
+      ]
+    },
+    {
+      "caller": "PatchMixin._patch_editor_load_tail",
+      "callee": "DocumentMixin.set_json_verdict",
+      "sites": [
+        "s19_app/tui/app/patch.py:2253"
+      ]
+    },
+    {
+      "caller": "PatchMixin._patch_editor_load_tail",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:2248"
+      ]
+    },
+    {
+      "caller": "PatchMixin._patch_refresh_tail",
+      "callee": "DocumentMixin.set_edit_json_enabled",
+      "sites": [
+        "s19_app/tui/app/patch.py:1264"
+      ]
+    },
+    {
+      "caller": "PatchMixin._patch_refresh_tail",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:1245"
+      ]
+    },
+    {
+      "caller": "PatchMixin._sanitize_status_token",
+      "callee": "_sanitize_raw_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:461"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_action_requested",
+      "callee": "ChangeService.load_text",
+      "sites": [
+        "s19_app/tui/app/patch.py:248"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_action_requested",
+      "callee": "ChangeService.rows",
+      "sites": [
+        "s19_app/tui/app/patch.py:370"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_action_requested",
+      "callee": "DocumentMixin.set_edit_json_enabled",
+      "sites": [
+        "s19_app/tui/app/patch.py:384"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_action_requested",
+      "callee": "DocumentMixin.set_json_verdict",
+      "sites": [
+        "s19_app/tui/app/patch.py:489",
+        "s19_app/tui/app/patch.py:496",
+        "s19_app/tui/app/patch.py:504",
+        "s19_app/tui/app/patch.py:520"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_action_requested",
+      "callee": "DocumentMixin.set_paste_import_visible",
+      "sites": [
+        "s19_app/tui/app/patch.py:258"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_action_requested",
+      "callee": "PatchMixin._patch_editor_load_tail",
+      "sites": [
+        "s19_app/tui/app/patch.py:2202",
+        "s19_app/tui/app/patch.py:2469"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_action_requested",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:1860",
+        "s19_app/tui/app/patch.py:1863",
+        "s19_app/tui/app/patch.py:380",
+        "s19_app/tui/app/patch.py:515",
+        "s19_app/tui/app/patch.py:519"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_edit_json_requested",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:1463"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_entry_delete_requested",
+      "callee": "ChangeService.remove_entry_at",
+      "sites": [
+        "s19_app/tui/app/patch.py:598"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_entry_delete_requested",
+      "callee": "ChangeService.rows",
+      "sites": [
+        "s19_app/tui/app/patch.py:1177"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_entry_delete_requested",
+      "callee": "PatchEditorPanel.note_unstaged",
+      "sites": [
+        "s19_app/tui/app/patch.py:609"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_entry_delete_requested",
+      "callee": "PatchEditorPanel.set_ledger_cursor",
+      "sites": [
+        "s19_app/tui/app/patch.py:613"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_entry_delete_requested",
+      "callee": "PatchMixin._patch_refresh_tail",
+      "sites": [
+        "s19_app/tui/app/patch.py:1189"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_entry_delete_requested",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:603",
+        "s19_app/tui/app/patch.py:614",
+        "s19_app/tui/app/patch.py:616"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_status_message_requested",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:628"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_validate_refresh_json_requested",
+      "callee": "ChangeService.rows",
+      "sites": [
+        "s19_app/tui/app/patch.py:541"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_validate_refresh_json_requested",
+      "callee": "DocumentMixin.force_refresh_document",
+      "sites": [
+        "s19_app/tui/app/patch.py:545"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_validate_refresh_json_requested",
+      "callee": "DocumentMixin.set_json_verdict",
+      "sites": [
+        "s19_app/tui/app/patch.py:489",
+        "s19_app/tui/app/patch.py:496",
+        "s19_app/tui/app/patch.py:504",
+        "s19_app/tui/app/patch.py:520"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_validate_refresh_json_requested",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:515",
+        "s19_app/tui/app/patch.py:519",
+        "s19_app/tui/app/patch.py:547",
+        "s19_app/tui/app/patch.py:551"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_whole_bytes_stage_requested",
+      "callee": "ChangeService.rows",
+      "sites": [
+        "s19_app/tui/app/patch.py:1177"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_whole_bytes_stage_requested",
+      "callee": "PatchMixin._patch_refresh_tail",
+      "sites": [
+        "s19_app/tui/app/patch.py:1189"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_patch_editor_panel_whole_bytes_stage_requested",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:1860",
+        "s19_app/tui/app/patch.py:1863",
+        "s19_app/tui/app/patch.py:651",
+        "s19_app/tui/app/patch.py:709",
+        "s19_app/tui/app/patch.py:770",
+        "s19_app/tui/app/patch.py:795",
+        "s19_app/tui/app/patch.py:811",
+        "s19_app/tui/app/patch.py:819"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_staging_sheet_unstage_requested",
+      "callee": "ChangeService.rows",
+      "sites": [
+        "s19_app/tui/app/patch.py:1177"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_staging_sheet_unstage_requested",
+      "callee": "ChangeService.unstage_span",
+      "sites": [
+        "s19_app/tui/app/patch.py:562"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_staging_sheet_unstage_requested",
+      "callee": "PatchEditorPanel.note_unstaged",
+      "sites": [
+        "s19_app/tui/app/patch.py:581"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_staging_sheet_unstage_requested",
+      "callee": "PatchMixin._patch_refresh_tail",
+      "sites": [
+        "s19_app/tui/app/patch.py:1189"
+      ]
+    },
+    {
+      "caller": "PatchMixin.on_staging_sheet_unstage_requested",
+      "callee": "PatchMixin._sanitize_status_token",
+      "sites": [
+        "s19_app/tui/app/patch.py:560"
+      ]
+    },
+    {
+      "caller": "RawTargetPane._refresh_preview",
+      "callee": "_sanitize_raw_token",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:732",
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:788"
+      ]
+    },
+    {
+      "caller": "RawTargetPane._refresh_preview",
+      "callee": "pack_raw_target",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:745"
+      ]
+    },
+    {
+      "caller": "RawTargetPane._refresh_preview",
+      "callee": "pack_typeover",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:667"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.action_cycle_raw_endian",
+      "callee": "RawTargetPane._refresh_preview",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:559"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.action_cycle_raw_kind",
+      "callee": "RawTargetPane._refresh_preview",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:552"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.action_cycle_raw_kind",
+      "callee": "RawTargetPane.set_overwrite_kind",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:544"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.clear_symbol_context",
+      "callee": "RawTargetPane._refresh_preview",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:524"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.load_entry",
+      "callee": "RawTargetPane._refresh_preview",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:587"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.load_entry",
+      "callee": "RawTargetPane.clear_symbol_context",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:575"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.load_symbol_context",
+      "callee": "RawTargetPane._refresh_preview",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:462"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.load_symbol_context",
+      "callee": "resolve_typeover_layout",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:428"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.set_overwrite_kind",
+      "callee": "RawTargetPane._refresh_preview",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:537"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.submit_current",
+      "callee": "RawTargetPane._refresh_preview",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:809"
+      ]
+    },
+    {
+      "caller": "RawTargetPane.update_symbol_bytes",
+      "callee": "RawTargetPane._refresh_preview",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/layout.py:491"
+      ]
+    },
+    {
+      "caller": "StagingSheet._sync_revert_button_label",
+      "callee": "StagingSheet._has_pending_draft",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:630"
+      ]
+    },
+    {
+      "caller": "StagingSheet._sync_revert_button_label",
+      "callee": "StagingSheet._row_is_staged",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:632"
+      ]
+    },
+    {
+      "caller": "StagingSheet.action_unstage_selected",
+      "callee": "StagingSheet._has_pending_draft",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:715"
+      ]
+    },
+    {
+      "caller": "StagingSheet.action_unstage_selected",
+      "callee": "StagingSheet._row_is_staged",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:718"
+      ]
+    },
+    {
+      "caller": "StagingSheet.action_unstage_selected",
+      "callee": "StagingSheet._sync_revert_button_label",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:875",
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:991"
+      ]
+    },
+    {
+      "caller": "StagingSheet.select_by_name",
+      "callee": "StagingSheet._sync_revert_button_label",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:875",
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:991"
+      ]
+    },
+    {
+      "caller": "StagingSheet.set_staged_only_empty_hint",
+      "callee": "StagingSheet._sync_revert_button_label",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:875",
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:991"
+      ]
+    },
+    {
+      "caller": "format_five_bases",
+      "callee": "_sanitize_raw_token",
+      "sites": [
+        "s19_app/tui/patch_raw_packer.py:657"
+      ]
+    },
+    {
+      "caller": "pack_raw_target",
+      "callee": "_sanitize_raw_token",
+      "sites": [
+        "s19_app/tui/patch_raw_packer.py:166"
+      ]
+    },
+    {
+      "caller": "pack_typeover",
+      "callee": "_sanitize_raw_token",
+      "sites": [
+        "s19_app/tui/patch_raw_packer.py:166",
+        "s19_app/tui/patch_raw_packer.py:454",
+        "s19_app/tui/patch_raw_packer.py:530",
+        "s19_app/tui/patch_raw_packer.py:533",
+        "s19_app/tui/patch_raw_packer.py:539",
+        "s19_app/tui/patch_raw_packer.py:779",
+        "s19_app/tui/patch_raw_packer.py:814",
+        "s19_app/tui/patch_raw_packer.py:879",
+        "s19_app/tui/patch_raw_packer.py:885",
+        "s19_app/tui/patch_raw_packer.py:887"
+      ]
+    },
+    {
+      "caller": "pack_typeover",
+      "callee": "build_byte_map",
+      "sites": [
+        "s19_app/tui/patch_raw_packer.py:880",
+        "s19_app/tui/patch_raw_packer.py:956"
+      ]
+    },
+    {
+      "caller": "pack_typeover",
+      "callee": "format_five_bases",
+      "sites": [
+        "s19_app/tui/patch_raw_packer.py:881",
+        "s19_app/tui/patch_raw_packer.py:957"
+      ]
+    },
+    {
+      "caller": "pack_typeover",
+      "callee": "parse_raw_offset",
+      "sites": [
+        "s19_app/tui/patch_raw_packer.py:889"
+      ]
+    },
+    {
+      "caller": "parse_raw_offset",
+      "callee": "_sanitize_raw_token",
+      "sites": [
+        "s19_app/tui/patch_raw_packer.py:228",
+        "s19_app/tui/patch_raw_packer.py:230",
+        "s19_app/tui/patch_raw_packer.py:237"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "ChangeService.rows": [
+      "s19_app/tui/app/loaded_state.py:720",
+      "s19_app/tui/app/project_load.py:1059"
+    ],
+    "PatchMixin._patch_editor_load_tail": [
+      "s19_app/tui/app/patch.py:2931"
+    ],
+    "ChangeService.load_text": [
+      "s19_app/tui/app/patch.py:2924"
+    ],
+    "DocumentMixin._refresh_paste_gauge": [
+      "s19_app/tui/screens_directionb/patch_editor/document.py:297",
+      "s19_app/tui/screens_directionb/patch_editor/document.py:362"
+    ],
+    "PatchEditorPanel.set_mem_map": [
+      "s19_app/tui/screens_directionb/patch_editor/entries.py:178"
+    ],
+    "RawTargetPane.load_entry": [
+      "s19_app/tui/screens_directionb/patch_editor/entries.py:270"
+    ],
+    "RawTargetPane._refresh_preview": [
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:356",
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:360",
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:409",
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:501",
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:846"
+    ],
+    "RawTargetPane.action_close_raw_target": [
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:403"
+    ],
+    "RawTargetPane.submit_current": [
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:400",
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:856"
+    ],
+    "RawTargetPane.action_cycle_raw_endian": [
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:397"
+    ],
+    "RawTargetPane.set_overwrite_kind": [
+      "s19_app/tui/screens_directionb/patch_editor/layout.py:394"
+    ],
+    "PatchEditorPanel._sync_raw_target_mode": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1629",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1654",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1913",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:2063"
+    ],
+    "RawTargetPane.clear_symbol_context": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1625",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1912"
+    ],
+    "PatchEditorPanel._sync_staged_sheet_view": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1921",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1996"
+    ],
+    "StagingSheet.set_entry_records": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1918",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1990"
+    ],
+    "PatchEditorPanel._sync_raw_target_symbol_context": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1914",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1992"
+    ],
+    "StagingSheet.action_unstage_selected": [
+      "s19_app/tui/screens_directionb/patch_editor/sheet.py:759"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "info_nodes_replaced",
+      "where": "graphs",
+      "msg": "2 replaced by a later graph: `PatchEditorPanel.on_button_pressed`, `PatchEditorPanel.compose`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/tui/services/change_service.py:3491",
+      "msg": "graph input `loaded_ranges` not a parameter of `ChangeService.rows`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/services/change_service.py:3491",
+      "msg": "parameter `ranges: Optional[Sequence[Tuple[int, int]]]` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:539",
+      "msg": "`row`: graph `Optional[object]` vs code `object`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:593",
+      "msg": "`row`: graph `Optional[object]` vs code `object`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:625",
+      "msg": "`row`: graph `Optional[object]` vs code `object`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:1102",
+      "msg": "parameter `from_button: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/tui/app/patch.py:1236",
+      "msg": "graph input `panel` not a parameter of `PatchMixin._patch_refresh_tail`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/tui/patch_raw_packer.py:195",
+      "msg": "graph `tuple[str, int, bool] (default_kind, elem_width,` vs code `Tuple[str, int, bool]`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/tui/patch_raw_packer.py:219",
+      "msg": "graph `tuple[Optional[int], Optional[str]] (offset,` vs code `Tuple[Optional[int], Optional[str]]`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/layout.py:466",
+      "msg": "parameter `clear_input: bool` not in graph"
+    }
+  ],
+  "parse_failures": []
+}

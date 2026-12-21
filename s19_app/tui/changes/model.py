@@ -27,6 +27,8 @@ parsing, no filesystem, no Textual. The reader/writer live in
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -43,6 +45,53 @@ if TYPE_CHECKING:  # annotation-only; keeps model.py free of the verify import
 #: the dependency root of the ``changes/`` package — so ``io.py`` and
 #: ``validate.py`` share one spelling without a circular import.
 CHANGES_ARTIFACT = "changes"
+
+#: Supported Funnel emit modes for ``ChangeEntry.funnel_mode`` (US-PUX4).
+FUNNEL_MODES: tuple[str, ...] = ("hex", "text")
+
+#: Exact Funnel variable name grammar (must always be checked with ``.fullmatch``
+#: to block trailing-newline bypasses — F-8).
+FUNNEL_VAR_NAME_RE = re.compile(r"^[A-Z0-9_]{1,32}$")
+
+#: Maximum character length of a Funnel default/declared value (matching Flow).
+FUNNEL_DEFAULT_MAX_LEN = 256
+
+
+def validate_funnel_value(value: object) -> Optional[str]:
+    """Validate a Funnel default or declared variable value fail-closed (F-4, R-PUX4-012).
+
+    Returns ``None`` when ``value`` is safe for JSON placeholder substitution
+    and terminal rendering, or a concise refusal reason otherwise.
+    """
+    if not isinstance(value, str):
+        return "Funnel value must be a string"
+    if not value:
+        return "Funnel value must not be empty"
+    if len(value) > FUNNEL_DEFAULT_MAX_LEN:
+        return f"Funnel value exceeds {FUNNEL_DEFAULT_MAX_LEN}-character limit"
+    if not value.strip():
+        return "Funnel value must not be whitespace-only"
+    if '"' in value or "\\" in value:
+        return "Funnel value cannot contain quotes or backslashes"
+    if "${" in value or "}" in value:
+        return "Funnel value cannot contain nested '${' or '}' placeholder tokens"
+    for ch in value:
+        code = ord(ch)
+        if code < 0x20 or (0x7F <= code <= 0x9F):
+            return "Funnel value cannot contain control characters"
+        if 0xE0000 <= code <= 0xE007F:
+            return "Funnel value cannot contain invisible Unicode tag characters"
+        if unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp"):
+            return (
+                "Funnel value cannot contain invisible, bidirectional, "
+                "or separator control characters"
+            )
+    return None
+
+
+def is_safe_funnel_value(value: object) -> bool:
+    """Return ``True`` iff ``value`` passes :func:`validate_funnel_value`."""
+    return validate_funnel_value(value) is None
 
 
 class MemoryStatus(str, Enum):
@@ -146,22 +195,21 @@ class ChangeEntry:
     value: Optional[Union[str, tuple[int, ...]]] = None
     status: MemoryStatus = MemoryStatus.UNVALIDATED_NO_IMAGE
     symbol: Optional[str] = None
+    funnel_var: Optional[str] = None
+    funnel_mode: Optional[str] = None
+    funnel_unresolved: bool = False
 
     def __post_init__(self) -> None:
         """
         Summary:
             Coerce ``encoded_bytes`` to an immutable tuple and reject a
-            malformed byte run at construction time (the ``MemoryChange``
-            byte-validity rules, migrated).
+            malformed byte run or inconsistent Funnel metadata at construction
+            time.
 
         Raises:
-            ValueError: If ``encoded_bytes`` is empty, or holds a value that
-                is negative or greater than 255.
-
-        Data Flow:
-            - Materialise the (possibly lazy) ``encoded_bytes`` iterable to a
-              tuple so it is stored immutably and can be re-scanned safely.
-            - Reject an empty run, then reject any byte outside 0-255.
+            ValueError: If ``encoded_bytes`` is empty, holds a value outside
+                0-255, or carries orphan/malformed/inconsistent Funnel binding
+                metadata.
         """
         materialised = tuple(self.encoded_bytes)
         if not materialised:
@@ -176,6 +224,86 @@ class ChangeEntry:
                     f"value {byte_value} outside the range 0-255"
                 )
         self.encoded_bytes = materialised
+
+        if not isinstance(self.funnel_unresolved, bool):
+            raise ValueError(
+                f"change entry at address {self.address} has non-bool "
+                f"funnel_unresolved {self.funnel_unresolved!r}"
+            )
+        if self.funnel_var is None:
+            if self.funnel_mode is not None:
+                raise ValueError(
+                    f"change entry at address {self.address} declares "
+                    f"funnel_mode={self.funnel_mode!r} without funnel_var"
+                )
+            if self.funnel_unresolved:
+                raise ValueError(
+                    f"change entry at address {self.address} declares "
+                    "funnel_unresolved=True without funnel_var"
+                )
+        else:
+            if (
+                not isinstance(self.funnel_var, str)
+                or FUNNEL_VAR_NAME_RE.fullmatch(self.funnel_var) is None
+            ):
+                raise ValueError(
+                    f"change entry at address {self.address} has invalid "
+                    f"funnel_var {self.funnel_var!r}"
+                )
+            if self.funnel_mode not in FUNNEL_MODES:
+                raise ValueError(
+                    f"change entry at address {self.address} has invalid "
+                    f"funnel_mode {self.funnel_mode!r}; expected one of "
+                    f"{FUNNEL_MODES}"
+                )
+            if self.funnel_mode == "hex":
+                if self.entry_type != "bytes":
+                    raise ValueError(
+                        f"change entry at address {self.address} uses "
+                        f"funnel_mode='hex' with entry_type={self.entry_type!r}"
+                    )
+                if (
+                    not self.funnel_unresolved
+                    and (3 * len(materialised) - 1) > FUNNEL_DEFAULT_MAX_LEN
+                ):
+                    raise ValueError(
+                        f"change entry at address {self.address} hex Funnel "
+                        f"default exceeds {FUNNEL_DEFAULT_MAX_LEN}-character "
+                        f"limit ({len(materialised)} bytes)"
+                    )
+            else:
+                if self.entry_type != "string":
+                    raise ValueError(
+                        f"change entry at address {self.address} uses "
+                        f"funnel_mode='text' with entry_type={self.entry_type!r}"
+                    )
+                if self.symbol is not None:
+                    raise ValueError(
+                        f"change entry at address {self.address} uses "
+                        "funnel_mode='text' with a non-None symbol"
+                    )
+                if self.funnel_unresolved:
+                    raise ValueError(
+                        f"change entry at address {self.address} cannot mark "
+                        "funnel_mode='text' as funnel_unresolved"
+                    )
+                if not isinstance(self.value, str) or not is_safe_funnel_value(
+                    self.value
+                ):
+                    raise ValueError(
+                        f"change entry at address {self.address} has an unsafe "
+                        "or non-string text Funnel value"
+                    )
+
+    def funnel_default_value(self) -> Optional[str]:
+        """Derive canonical Funnel default value live from ``encoded_bytes`` or ``value`` (F-3)."""
+        if self.funnel_var is None or self.funnel_unresolved:
+            return None
+        if self.funnel_mode == "hex":
+            return " ".join(f"{b:02X}" for b in self.encoded_bytes)
+        if self.funnel_mode == "text" and isinstance(self.value, str):
+            return self.value
+        return None
 
     @property
     def addressed_range(self) -> tuple[int, int]:
@@ -271,6 +399,10 @@ class ChangeDocument:
         return any(
             issue.severity is ValidationSeverity.ERROR for issue in self.issues
         )
+
+    def concrete_entries(self) -> list[ChangeEntry]:
+        """Return entries carrying real bytes (excluding unresolved bare ``${VAR}`` placeholders, F-21)."""
+        return [entry for entry in self.entries if not entry.funnel_unresolved]
 
 
 # ---------------------------------------------------------------------------

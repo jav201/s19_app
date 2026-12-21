@@ -990,7 +990,9 @@ def test_r_pe_v2_23_direct_focus_landing_and_post_load_rehome(tmp_path: Path) ->
             await pilot.pause(0.02)
             row1 = sheet.selected
 
-            # Arm D (F-6): Alt+R sets raw override; switching 1 -> 6 lands on #patch_entry_address_input
+            # Arm D (F-6, reconciled under R-PUX3-002): with an A2L loaded and an editable symbol
+            # selected, Alt+R activates Whole-Bytes Type-Over mode (hiding #patch_raw_addr_row and
+            # focusing #patch_raw_value_input), and switching 1 -> 6 preserves that focus target.
             await pilot.press("alt+r")
             for _ in range(6):
                 await pilot.pause(0.02)
@@ -1031,8 +1033,10 @@ def test_r_pe_v2_23_direct_focus_landing_and_post_load_rehome(tmp_path: Path) ->
     assert direct_focus == "patch_sheet_body", f"Direct landing failed: {direct_focus}"
     assert fallback_after_direct is None, fallback_after_direct
     assert row1 == row0 + 1, (row0, row1)
-    assert after_alt_r == "patch_raw_addr_input", after_alt_r
-    assert raw_override_focus == "patch_raw_addr_input", raw_override_focus
+    # R-PUX3-002: Alt+R with an editable A2L symbol selected enters Whole-Bytes Type-Over
+    # mode, focusing #patch_raw_value_input (hiding #patch_raw_addr_row).
+    assert after_alt_r == "patch_raw_value_input", after_alt_r
+    assert raw_override_focus == "patch_raw_value_input", raw_override_focus
 
 
 def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> None:
@@ -1113,7 +1117,8 @@ def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> 
                 await pilot.pause(0.02)
             saved_jsons = list((app.workarea / "patches").glob("*.json"))
 
-            # Alt+R -> switches to Inspector + focuses address; switching to JSON tab + Alt+V keeps JSON tab (F-6)
+            # Alt+R -> opens Whole-Bytes Type-Over mode prefilled from the selected A2L symbol
+            # and focuses #patch_raw_value_input (R-PUX3-002); switching to JSON tab + Alt+V keeps JSON tab (F-6)
             await pilot.press("alt+r")
             for _ in range(6):
                 await pilot.pause(0.02)
@@ -1190,7 +1195,9 @@ def test_r_pe_v2_24_panel_local_pipeline_shortcuts_and_hints(tmp_path: Path) -> 
         assert tok in hints_painted, f"Missing {tok} in painted pipeline hints: {hints_painted!r}"
     assert val_logs, "Alt+V did not dispatch Validate"
     assert saved_count >= 1, "Alt+J did not save JSON"
-    assert raw_focused == "patch_raw_addr_input", raw_focused
+    # R-PUX3-002: Alt+R with an editable A2L symbol selected enters Whole-Bytes Type-Over
+    # mode, focusing #patch_raw_value_input instead of detached #patch_raw_addr_input.
+    assert raw_focused == "patch_raw_value_input", raw_focused
     assert tab_after_val == "patch_win_json", f"Alt+V yanked tab: {tab_after_val}"
     assert tab_after_apply == "patch_win_json", f"Alt+A yanked tab: {tab_after_apply}"
     assert saveback_shown is True
@@ -1875,7 +1882,16 @@ def test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit(tmp_path: Path) 
             for _ in range(8):
                 await pilot.pause(0.02)
             panel = app.query_one("#patch_editor_panel")
-            # Toggle into RawTargetPane via Alt+R
+            # R-PUX3-002 / R-PUX3-011: when an editable A2L symbol is selected, Alt+R opens
+            # Whole-Bytes Type-Over mode (hiding #patch_raw_addr_row). Filter out all symbols so
+            # no symbol is selected, exercising detached RawTargetPane entry via Alt+R (R-PUX3-011).
+            filt = panel.query_one("#patch_param_filter", Input)
+            filt.value = "__NO_MATCH_ZZZ__"
+            for _ in range(40):
+                if panel._sheet._row() is None:
+                    break
+                await pilot.pause(0.02)
+            # Toggle into detached RawTargetPane via Alt+R
             await pilot.press("alt+r")
             for _ in range(6):
                 await pilot.pause(0.02)
@@ -1905,9 +1921,14 @@ def test_r_pe_v2_34_raw_enter_submit_and_ledger_row_reload_edit(tmp_path: Path) 
             first_bytes = tuple(app._change_service.document.entries[0].encoded_bytes)
             # Seed stale string value in Inspector to verify ledger row reload clears it
             panel.query_one("#patch_entry_value_input", Input).value = "stale"
-            # Toggle back to A2L sheet so RawTargetPane is hidden (F-6 check!)
+            # Toggle back to A2L sheet and restore A2L rows so RawTargetPane is hidden (F-6 check!)
             await pilot.press("alt+r")
             for _ in range(6):
+                await pilot.pause(0.02)
+            filt.value = ""
+            for _ in range(40):
+                if panel._sheet.rows:
+                    break
                 await pilot.pause(0.02)
             assert panel.query_one("#patch_sheet_switcher").current == "patch_sheet"
             # 4. Press Enter on ledger row 0 -> switches to visible RawTargetPane & focuses value input

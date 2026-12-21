@@ -409,6 +409,9 @@ def test_r_pe_def_62_3_parse_pasted_marks_the_row(tmp_path, defc):
         need(panel, "#patch_tab_json").press()
         await settle(pilot, 3)
         need(panel, "#patch_paste_text").text = pasted
+        # inc-2 (R-PUX2-006): #patch_paste_parse_button starts disabled while
+        # blank and re-enables asynchronously on TextArea.Changed.
+        await settle(pilot, 2)
         need(panel, "#patch_paste_parse_button").press()
         await settle(pilot, 8)
         assert len(service_of(app).document.entries) == 1, "arm setup: Parse pasted loaded the document"

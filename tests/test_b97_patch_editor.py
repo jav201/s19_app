@@ -662,36 +662,60 @@ def test_tc_b97_05_cap_note_and_display_only(tmp_path: Path) -> None:
 
 
 def test_tc_b97_05_paste_heading_names_the_example(tmp_path: Path) -> None:
-    """TC-B97-05 (Inc-4 gate, ux-reviewer Obs 5): while the paste buffer holds
-    the shipped example (``DUMMY_CHANGESET_TEXT``) its heading reads ``PASTE
-    BUFFER · example``, whole beside the gauge on one row inside the 41-cell
-    pane at 118 columns; the first edit turns it to ``PASTE BUFFER ·
-    editable``. Why: the template is not the operator's text, and the heading
-    is the one place that says so.
-
-    RED on the pre-fold tree: the heading reads ``editable`` from the start
-    (M43).
+    """TC-B97-05 (reconciled for R-PUX2-001, R-PUX2-005, R-PUX2-006; supersedes
+    Inc-4 Obs 5 ``PASTE BUFFER · example``): on mount the Paste Import drawer
+    starts collapsed with an empty paste buffer (never ``DUMMY_CHANGESET_TEXT``)
+    and ``Parse pasted`` disabled; opening the drawer via
+    ``#patch_paste_toggle_button`` shows ``PASTE BUFFER · empty`` whole beside
+    the gauge on one row inside the pane at 118 columns; the first edit turns
+    it to ``PASTE BUFFER · editable`` (never ``example``) and enables
+    ``Parse pasted``.
     """
 
     async def body(app, pilot, panel):
         await show_tab(panel, pilot, "patch_tab_json")
+        drawer = panel.query_one("#patch_win_json_body")
         head = panel.query_one("#patch_paste_head")
         buffer = panel.query_one("#patch_paste_text", TextArea)
-        first = (buffer.text == DUMMY_CHANGESET_TEXT, painted_rows(app, head)[0], head.region)
+        parse_btn = panel.query_one("#patch_paste_parse_button", Button)
+        initial = (
+            drawer.has_class("hidden"),
+            buffer.text,
+            parse_btn.disabled,
+        )
+        # R-PUX2-005: reveal the Paste Import drawer via Import Paste toggle.
+        panel.query_one("#patch_paste_toggle_button", Button).press()
+        await settle(pilot, 3)
+        await scroll_into_view(pilot, head)
+        before = (painted_rows(app, head)[0], head.region)
         buffer.focus()
         await settle(pilot, 2)
         await pilot.press("end", "z")
         await settle(pilot, 3)
-        # Inc 8 R-PE-DEF.1.1: the buffer's cursor scrolls the 9-row landing pane past the heading.
+        # Inc 8 R-PE-DEF.1.1: the buffer's cursor scrolls the landing pane past the heading.
         await scroll_into_view(pilot, head)
-        return first, painted_rows(app, head)[0], panel.query_one("#patch_inspector").content_region
+        return (
+            initial,
+            before,
+            painted_rows(app, head)[0],
+            not parse_btn.disabled,
+            panel.query_one("#patch_inspector").content_region,
+        )
 
-    (is_dummy, before, region), after, inspector = run(tmp_path, (118, 54), body)
-    assert is_dummy
-    assert before.startswith("PASTE BUFFER · example"), before
+    (collapsed, init_text, init_parse_disabled), (before, region), after, parse_enabled, inspector = run(
+        tmp_path, (118, 54), body
+    )
+    # R-PUX2-001 / R-PUX2-006: starts collapsed, blank (never DUMMY_CHANGESET_TEXT), Parse disabled.
+    assert collapsed is True
+    assert init_text == "" and init_text != DUMMY_CHANGESET_TEXT
+    assert init_parse_disabled is True
+    assert before.startswith("PASTE BUFFER · empty"), before
+    assert "example" not in before.lower(), before
     assert "…" not in before and re.search(r"\d", before), before  # the gauge is whole on the row
     assert inspector.contains_region(region), (region, inspector)
     assert after.startswith("PASTE BUFFER · editable"), after
+    assert "example" not in after.lower(), after
+    assert parse_enabled is True
 
 
 def test_tc_b97_05_text_area_scrollbars_are_muted(tmp_path: Path) -> None:
@@ -1349,28 +1373,53 @@ DOC_CONTROLS = ("patch_doc_validate_button", "patch_doc_apply_button", "patch_do
 TAB_CHIPS = tuple(c for c, _p in TABS)
 
 
-# Inc 8 R-TUI-063.1 / R-PE-DEF.2: the picker's filter row now sits above the sheet and the
-# tab chips; the ledger moved into the Patch script tab (was: a group before the chips).
+# Inc 8 R-TUI-063.1 / R-PE-DEF.2 + inc-1 R-PUX1-001: the picker's filter row
+# carries the text filter and the Staged (N) toggle chip above the sheet and
+# tab bar; the ledger lives inside the Patch script tab.
 FILTER_ROW = ("patch_param_filter",)
+STAGED_FILTER_CHIP = ("patch_staged_filter_button",)
+LEDGER_BAR_CHIPS = ("patch_ledger_jump_button", "patch_ledger_delete_button")
+MODE_BAR_CHIPS = ("patch_whole_bytes_button", "patch_funnel_button")
+JSON_PASTE_CONTROLS = (
+    "patch_json_validate_refresh_button",
+    "patch_edit_json_button",
+    "patch_paste_toggle_button",
+    "patch_paste_parse_button",
+)
 
 
-def _groups(tab: str) -> list:
+def _groups(tab: str, *, paste_open: bool = False) -> list:
+    """Ordered focus groups per tab (reconciled for R-PUX1..4 docked chips & collapsed paste drawer)."""
+    # R-PUX1-010 / R-PUX1-012: Jump & Unstage live in #patch_tabs and are enabled
+    # only on patch_tab_script with entries; R-PUX3-001 / R-PUX4-001 add Whole
+    # Bytes & Funnel right after them in #patch_tabs.
+    tab_bar = [TAB_CHIPS]
+    if tab == "patch_tab_script":
+        tab_bar.append(LEDGER_BAR_CHIPS)
+    tab_bar.append(MODE_BAR_CHIPS)
+
+    # R-PUX2-001 / R-PUX2-003 / R-PUX2-005 / R-PUX2-007: #patch_paste_text enters
+    # the focus chain only when #patch_win_json_body is expanded via Import Paste.
+    json_groups = [("patch_json_view",)]
+    if paste_open:
+        json_groups.append(("patch_paste_text",))
+    json_groups.extend(
+        [
+            JSON_PASTE_CONTROLS,
+            ("patch_undo_button", "patch_redo_button"),
+            ("patch_execute_scope_button", "patch_execute_run_button"),
+        ]
+    )
     middle = {
         "patch_tab_script": [("patch_doc_entries_table",)],
         "patch_tab_inspector": [
             ("patch_entry_address_input", "patch_entry_value_input", "patch_entry_bytes_input"),
             CHIPS,
         ],
-        "patch_tab_json": [
-            ("patch_json_view",),
-            ("patch_paste_text",),
-            ("patch_paste_parse_button", "patch_edit_json_button"),
-            ("patch_undo_button", "patch_redo_button"),
-            ("patch_execute_scope_button", "patch_execute_run_button"),
-        ],
+        "patch_tab_json": json_groups,
         "patch_tab_checks": [("patch_win_checks_body", "patch_checks_run_button")],
     }[tab]
-    return [FILTER_ROW, TAB_CHIPS] + middle + [FILE_ROW, DOC_CONTROLS]
+    return [FILTER_ROW, STAGED_FILTER_CHIP] + tab_bar + middle + [FILE_ROW, DOC_CONTROLS]
 
 
 def _reference_set(app, panel) -> set:
@@ -1408,18 +1457,29 @@ def test_tc_b97_41_keyboard_order_enter_and_chip_states(tmp_path: Path) -> None:
     async def body(app, pilot, panel):
         await paste_document(panel, pilot, calib_text(tmp_path))
         report = {"order": {}, "missing": {}, "chrome": {}}
-        for tab in TAB_CHIPS:
-            await show_tab(panel, pilot, tab)
-            report["chrome"][tab] = [
+
+        def _record_chain(key: str, tab: str, *, paste_open: bool = False) -> None:
+            report["chrome"][key] = [
                 w.id for w in app.screen.focus_chain
                 if any(a.id == "n1_menubar" or a.has_class("db-screen-header") for a in w.ancestors_with_self)
             ]
             chain = [w.id for w in app.screen.focus_chain if w.id]
-            groups = _groups(tab)
+            groups = _groups(tab, paste_open=paste_open)
             index = {wid: g for g, ids in enumerate(groups) for wid in ids}
             seq = [index[w] for w in chain if w in index]
-            report["order"][tab] = (seq, [sum(1 for w in chain if w in ids) for ids in groups])
-            report["missing"][tab] = sorted(_reference_set(app, panel) - set(chain))
+            report["order"][key] = (seq, [sum(1 for w in chain if w in ids) for ids in groups])
+            report["missing"][key] = sorted(_reference_set(app, panel) - set(chain))
+
+        for tab in TAB_CHIPS:
+            await show_tab(panel, pilot, tab)
+            _record_chain(tab, tab, paste_open=False)
+        # R-PUX2-005: also verify JSON tab focus order with the Paste Import drawer open.
+        await show_tab(panel, pilot, "patch_tab_json")
+        panel.query_one("#patch_paste_toggle_button", Button).press()
+        await settle(pilot, 3)
+        _record_chain("patch_tab_json_paste_open", "patch_tab_json", paste_open=True)
+        panel.query_one("#patch_paste_toggle_button", Button).press()
+        await settle(pilot, 3)
         enters = {}
         table = panel.query_one("#patch_doc_entries_table", DataTable)
 
@@ -1547,6 +1607,10 @@ def test_tc_b97_42_save_is_the_one_filled_element(tmp_path: Path) -> None:
 # --------------------------------------------------------------------------- #
 
 HOMES = {
+    # inc-1 R-PUX1-001: Staged (N) filter chip docked in #patch_param_controls.
+    "patch_param_controls": (("patch_staged_filter_button",), (), None),
+    # inc-3 R-PUX3-001 / inc-4 R-PUX4-001: Whole Bytes and Funnel chips docked in #patch_tabs.
+    "patch_tabs": (("patch_whole_bytes_button", "patch_funnel_button"), (), None),
     # Inc 8 R-TUI-063.3: the ledger shows only on its own tab (was: beside the inspector at all times).
     "patch_win_script": (("patch_doc_entries_table",), (), "patch_tab_script"),
     "patch_pane_inspector": (
@@ -1554,10 +1618,14 @@ HOMES = {
         ("patch_before_after_card",),
         "patch_tab_inspector",
     ),
+    # inc-2 R-PUX2-001..005: live JSON view + verdict + Validate & Refresh + Import Paste toggle
+    # are always displayed on patch_tab_json; #patch_paste_text and #patch_paste_gauge live in
+    # PASTE_DRAWER_HOME (collapsed by default, opened via #patch_paste_toggle_button).
     "patch_win_json": (
-        ("patch_json_view", "patch_paste_text", "patch_paste_parse_button", "patch_edit_json_button",
+        ("patch_json_view", "patch_json_validate_refresh_button", "patch_edit_json_button",
+         "patch_paste_toggle_button", "patch_paste_parse_button",
          "patch_undo_button", "patch_redo_button", "patch_execute_scope_button", "patch_execute_run_button"),
-        ("patch_json_stamp", "patch_paste_gauge", "patch_history_strip", "patch_scope_line"),
+        ("patch_json_stamp", "patch_json_verdict", "patch_history_strip", "patch_scope_line"),
         "patch_tab_json",
     ),
     "patch_win_checks": (
@@ -1567,6 +1635,16 @@ HOMES = {
     ),
     "patch_doc_file_row": (FILE_ROW, (), None),
     "patch_doc_controls": (DOC_CONTROLS, (), None),
+}
+# inc-1 R-PUX1-010 / R-PUX1-012: Jump & Unstage live in #patch_tabs and are enabled on
+# patch_tab_script whenever entries exist.
+LEDGER_TAB_ACTIONS = {
+    "patch_tabs": (("patch_ledger_jump_button", "patch_ledger_delete_button"), (), "patch_tab_script"),
+}
+# inc-2 R-PUX2-001 / R-PUX2-005 / R-PUX2-007: Paste Import drawer widgets displayed inside
+# #patch_win_json when expanded via #patch_paste_toggle_button.
+PASTE_DRAWER_HOME = {
+    "patch_win_json": (("patch_paste_text",), ("patch_paste_gauge",), "patch_tab_json"),
 }
 SAVEBACK = ("patch_saveback_name_input", "patch_saveback_width_button",
             "patch_saveback_confirm_button", "patch_saveback_decline_button")
@@ -1646,6 +1724,22 @@ def test_tc_b97_60_every_control_displayed_in_its_home(tmp_path: Path, size) -> 
         for chip_id, _pane in TABS:
             await show_tab(panel, pilot, chip_id)
             await _check_homes(app, pilot, panel, chip_id, clean, problems, seen_c, seen_r)
+            if chip_id == "patch_tab_script":
+                # R-PUX1-010 / R-PUX1-012: ledger Jump & Unstage enabled on script tab with entries.
+                await _check_homes(app, pilot, panel, chip_id, LEDGER_TAB_ACTIONS, problems, seen_c, seen_r)
+            elif chip_id == "patch_tab_json":
+                # R-PUX2-001 / R-PUX2-007: Paste Import drawer is collapsed after clean paste,
+                # then opens on #patch_paste_toggle_button displaying paste buffer + gauge (R-PUX2-005).
+                drawer = panel.query_one("#patch_win_json_body")
+                if not drawer.has_class("hidden") or is_displayed(paste):
+                    problems.append(("patch_tab_json", "patch_win_json_body", "expected collapsed"))
+                panel.query_one("#patch_paste_toggle_button", Button).press()
+                await settle(pilot, 3)
+                await _check_homes(app, pilot, panel, chip_id, PASTE_DRAWER_HOME, problems, seen_c, seen_r)
+                panel.query_one("#patch_paste_toggle_button", Button).press()
+                await settle(pilot, 3)
+                if not drawer.has_class("hidden"):
+                    problems.append(("patch_tab_json", "patch_win_json_body", "expected re-collapsed"))
         # state C: the save-back offer (Apply on the loaded image)
         await show_tab(panel, pilot, "patch_tab_json")
         panel.query_one("#patch_doc_apply_button", Button).press()
@@ -1662,9 +1756,16 @@ def test_tc_b97_60_every_control_displayed_in_its_home(tmp_path: Path, size) -> 
 
     typed, controls, readouts, problems, read_only, parsed = run(tmp_path, size, body)
     assert problems == [], problems[:6]
-    # Inc 10: + the Format control (a control) and the apply line (a read-out).
-    assert len(controls) == 30 and len(readouts) == 12, (len(controls), len(readouts))
-    column = {c for home in HOMES.values() for c in home[0]} | set(SAVEBACK) | {"patch_before_after_button"}
+    # Reconciled for R-PUX1..4 (+7 docked controls: staged filter, ledger Jump/Unstage,
+    # Validate & Refresh, Import Paste toggle, Whole Bytes, Funnel; +1 read-out: #patch_json_verdict).
+    assert len(controls) == 37 and len(readouts) == 13, (len(controls), len(readouts))
+    column = (
+        {c for home in HOMES.values() for c in home[0]}
+        | {c for home in LEDGER_TAB_ACTIONS.values() for c in home[0]}
+        | {c for home in PASTE_DRAWER_HOME.values() for c in home[0]}
+        | set(SAVEBACK)
+        | {"patch_before_after_button"}
+    )
     assert len(typed) == 28 and typed <= column, sorted(typed - column)
     assert read_only is False and parsed == 6
 
@@ -1815,6 +1916,12 @@ def test_at_b97_17_first_task_from_the_keyboard(tmp_path: Path) -> None:
         reached["json"] = await _focus_by_tab(app, pilot, "patch_tab_json", 80)
         await pilot.press("space")
         await settle(pilot, 3)
+        # R-PUX2-001 / R-PUX2-005: Paste Import drawer starts collapsed on the
+        # JSON tab; activate Import Paste (Button -> Enter) from the keyboard
+        # before typing into #patch_paste_text.
+        reached["paste_toggle"] = await _focus_by_tab(app, pilot, "patch_paste_toggle_button", 80)
+        await pilot.press("enter")
+        await settle(pilot, 3)
         reached["paste"] = await _focus_by_tab(app, pilot, "patch_paste_text", 80)
         await pilot.press("q", "w")
         await settle(pilot, 2)
@@ -1833,7 +1940,14 @@ def test_at_b97_17_first_task_from_the_keyboard(tmp_path: Path) -> None:
         return reached, view_text(panel), buffer, first, second
 
     reached, text, buffer, first, second = run(tmp_path, (118, 54), body)
-    assert reached == {"select": True, "json": True, "paste": True, "script": True, "ledger": True}, reached
+    assert reached == {
+        "select": True,
+        "json": True,
+        "paste_toggle": True,
+        "paste": True,
+        "script": True,
+        "ledger": True,
+    }, reached
     assert [e["address"] for e in json.loads(text)["entries"]] == CALIB_ADDRESSES
     assert "qw" in buffer
     assert first != second and "0x0000EB40" in second, (first, second)

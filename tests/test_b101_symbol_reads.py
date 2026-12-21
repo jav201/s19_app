@@ -340,6 +340,30 @@ async def show_tab(pilot, app, tab: str, pane: str) -> None:
     await settle(pilot, 2)
 
 
+async def show_paste_buffer(pilot, app) -> None:
+    """Open the JSON tab and expand the Paste Import drawer (inc-2: R-PUX2-001, R-PUX2-005)."""
+    await show_tab(pilot, app, "patch_tab_json", "patch_paste_toggle_button")
+    if app.query_one("#patch_paste_text").region.width == 0:
+        await click(pilot, "#patch_paste_toggle_button", "Import Paste")
+        await wait_until(
+            pilot,
+            lambda: app.query_one("#patch_paste_text").region.width > 0,
+            "timed out waiting for #patch_paste_text after Import Paste click",
+        )
+        await settle(pilot, 2)
+
+
+async def wait_parse_enabled(pilot, app) -> None:
+    """Wait for #patch_paste_parse_button to enable after paste (inc-2: R-PUX2-006)."""
+    from textual.widgets import Button
+
+    await wait_until(
+        pilot,
+        lambda: not app.query_one("#patch_paste_parse_button", Button).disabled,
+        "timed out waiting for #patch_paste_parse_button to enable",
+    )
+
+
 async def show_screen(pilot, app, key: str, widget_id: str) -> None:
     await pilot.press(key)
     await wait_until(
@@ -370,8 +394,9 @@ async def install_draft(pilot, app, text: str, a2l_context=None) -> None:
     precondition check: it must be the A2L the session holds."""
     assert a2l_context is app.current_a2l_data, "the paste reads the session A2L"
     log = app._test_status_log
-    await show_tab(pilot, app, "patch_tab_json", "patch_paste_text")
+    await show_paste_buffer(pilot, app)
     await paste_into(pilot, app, "#patch_paste_text", text)
+    await wait_parse_enabled(pilot, app)
     mark = len(log.messages)
     await click(pilot, "#patch_paste_parse_button", "Parse paste")
     lines = await lines_after(
@@ -533,8 +558,9 @@ def test_r_chg_sym_9_paste_resolves_symbols_through_the_loaded_a2l(
         await attach_image(pilot, app, case08)
         await attach_a2l(pilot, app, case08)
         await show_screen(pilot, app, "6", "#patch_paste_text")
-        await show_tab(pilot, app, "patch_tab_json", "patch_paste_text")
+        await show_paste_buffer(pilot, app)
         await paste_into(pilot, app, "#patch_paste_text", doc_text(case08, PATCH))
+        await wait_parse_enabled(pilot, app)
         mark = len(log.messages)
         await click(pilot, "#patch_paste_parse_button", "Parse paste")
         lines = await lines_after(
@@ -814,8 +840,9 @@ def test_r_chg_sym_10_reads_with_no_a2l_loaded_declare_none(
             two_findings(lines)
         elif surface == "paste":
             await show_screen(pilot, app, "6", "#patch_paste_text")
-            await show_tab(pilot, app, "patch_tab_json", "patch_paste_text")
+            await show_paste_buffer(pilot, app)
             await paste_into(pilot, app, "#patch_paste_text", doc_text(case08, PATCH))
+            await wait_parse_enabled(pilot, app)
             mark = len(log.messages)
             await click(pilot, "#patch_paste_parse_button", "Parse paste")
             lines = await lines_after(

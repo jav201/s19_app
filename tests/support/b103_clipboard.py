@@ -373,6 +373,10 @@ async def show_patch_paste(app: App, pilot) -> None:
     for _ in range(4):
         await pilot.pause()
     await show_tab(pilot, "patch_tab_json")
+    body = app.query_one("#patch_win_json_body")
+    if body.has_class("hidden"):
+        app.query_one("#patch_paste_toggle_button").press()
+        await _poll_until(pilot, lambda: not body.has_class("hidden"))
     widget = app.query_one("#patch_paste_text", TextArea)
     await _poll_until(pilot, lambda: widget.region.area > 0)
     assert await click_visible(pilot, "#patch_paste_text"), (

@@ -54,6 +54,7 @@ from s19_app.tui.changes import (
 from s19_app.tui.changes.io import (
     DUMMY_CHANGESET_TEXT,
     emit_intel_hex_from_mem_map,
+    serialize_change_document,
 )
 from s19_app.tui.screens_directionb import PatchEditorPanel
 from s19_app.tui.services.load_service import build_loaded_hex, build_loaded_s19
@@ -211,31 +212,61 @@ def test_action_routing_pins_exactly_eleven_v2_actions() -> None:
 
 
 # ===========================================================================
-# TC-205 — paste TextArea dummy pre-load (LLR-014.1)
+# TC-205 — paste TextArea starts blank & collapsed (R-PUX2-001/.005/.006)
 # ===========================================================================
 
 
 def test_paste_textarea_preloads_dummy_changeset(tmp_path: Path) -> None:
-    """The paste ``TextArea`` exists on mount, pre-loaded with the dummy.
+    """The paste ``TextArea`` starts empty inside a collapsed drawer (R-PUX2-001).
 
-    Intent: LLR-014.1 (HLR-014) — the Patch Editor presents an editable
-    paste field pre-loaded with ``DUMMY_CHANGESET_TEXT`` as a format
-    reference, at CRC-surface parity. Compared with ``.rstrip("\\n")``
-    tolerance because Textual's ``TextArea`` may normalise a trailing
-    newline on init (F-Q-07).
+    Intent: supersedes LLR-014.1 (HLR-014) dummy pre-load per R-PUX2-001,
+    R-PUX2-005, and R-PUX2-006 — on mount ``#patch_paste_text`` is empty
+    (never pre-filled with ``DUMMY_CHANGESET_TEXT``), ``#patch_win_json_body``
+    starts collapsed (``hidden``), ``#patch_paste_heading`` reads
+    ``PASTE BUFFER · empty``, and ``#patch_paste_parse_button`` starts
+    disabled. Activating ``#patch_paste_toggle_button`` reveals the drawer
+    with an editable, empty paste buffer.
     """
-    from textual.widgets import TextArea
+    from textual.widgets import Button, Static, TextArea
 
-    async def _drive() -> str:
+    async def _drive() -> dict[str, object]:
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(120, 40)) as pilot:
             await pilot.pause()
             app.action_show_screen("patch")
             await pilot.pause()
-            return app.query_one("#patch_paste_text", TextArea).text
+            await show_tab(pilot, "patch_tab_json")
+            body = app.query_one("#patch_win_json_body")
+            paste = app.query_one("#patch_paste_text", TextArea)
+            heading = str(
+                app.query_one("#patch_paste_heading", Static).render()
+            )
+            parse_btn = app.query_one("#patch_paste_parse_button", Button)
+            initial = {
+                "text": paste.text,
+                "collapsed": body.has_class("hidden"),
+                "heading": heading,
+                "parse_disabled": parse_btn.disabled,
+                "read_only": paste.read_only,
+            }
+            app.query_one("#patch_paste_toggle_button", Button).press()
+            await pilot.pause()
+            initial["collapsed_after_toggle"] = body.has_class("hidden")
+            initial["text_after_toggle"] = paste.text
+            return initial
 
-    text = asyncio.run(_drive())
-    assert text.rstrip("\n") == DUMMY_CHANGESET_TEXT.rstrip("\n")
+    out = asyncio.run(_drive())
+    # R-PUX2-001: no mock prefill, collapsed drawer by default.
+    assert out["text"] == ""
+    assert out["text"] != DUMMY_CHANGESET_TEXT
+    assert out["collapsed"] is True
+    assert out["heading"] == "PASTE BUFFER · empty"
+    # R-PUX2-006: Parse pasted disabled while buffer is blank.
+    assert out["parse_disabled"] is True
+    assert out["read_only"] is False
+    # R-PUX2-005: Import Paste toggle opens the drawer without fabricating text.
+    assert out["collapsed_after_toggle"] is False
+    assert out["text_after_toggle"] == ""
 
 
 # ===========================================================================
@@ -285,9 +316,22 @@ def test_paste_parse_then_apply_matches_file_loaded(tmp_path: Path) -> None:
             panel = app.query_one("#patch_editor_panel", PatchEditorPanel)
 
             if source == "paste":
+                # R-PUX2-001 / R-PUX2-005 / R-PUX2-006: open the collapsed
+                # Paste Import drawer and let TextArea.Changed enable Parse
+                # pasted once non-blank JSON is entered.
+                await show_tab(pilot, "patch_tab_json")
+                app.query_one("#patch_paste_toggle_button", Button).press()
+                await pilot.pause()
                 app.query_one(
                     "#patch_paste_text", TextArea
                 ).text = paste_text
+                await settled(
+                    pilot,
+                    lambda: not app.query_one(
+                        "#patch_paste_parse_button", Button
+                    ).disabled,
+                    "TC-208: non-blank paste text enabled Parse pasted",
+                )
                 app.query_one(
                     "#patch_paste_parse_button", Button
                 ).press()
@@ -1982,10 +2026,13 @@ def test_ac4_patch_paste_textarea_min_height(tmp_path: Path) -> None:
     because `#patch_paste_text` had no CSS height rule and collapsed inside
     its grid cell. The fix pins it to 8 lines; this AT gates the observable
     minimum (>= 6) so a future style tweak cannot silently collapse it again.
+    Reconciled for R-PUX2-001 / R-PUX2-005: the Paste Import drawer starts
+    collapsed on `#patch_tab_json`, so the test opens it via
+    `#patch_paste_toggle_button` before measuring `#patch_paste_text`.
     """
-    from textual.widgets import TextArea
+    from textual.widgets import Button, TextArea
 
-    async def _drive() -> int:
+    async def _drive() -> tuple[bool, int]:
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(120, 30)) as pilot:
             await pilot.pause()
@@ -1994,9 +2041,24 @@ def test_ac4_patch_paste_textarea_min_height(tmp_path: Path) -> None:
             # batch-97 Inc-4 (named supersession, HLR-144): the paste buffer
             # lives on the inspector's JSON tab.
             await show_tab(pilot, "patch_tab_json")
-            return app.query_one("#patch_paste_text", TextArea).outer_size.height
+            body = app.query_one("#patch_win_json_body")
+            collapsed_initially = body.has_class("hidden")
+            # R-PUX2-005: open the Paste Import drawer via Import Paste toggle.
+            app.query_one("#patch_paste_toggle_button", Button).press()
+            paste = app.query_one("#patch_paste_text", TextArea)
+            await wait_until(
+                pilot,
+                lambda: not body.has_class("hidden")
+                and paste.outer_size.height > 0,
+                "AC-4: expanded Paste Import drawer gave #patch_paste_text its layout",
+                pause_first=True,
+            )
+            return collapsed_initially, paste.outer_size.height
 
-    height = asyncio.run(_drive())
+    collapsed_initially, height = asyncio.run(_drive())
+    assert collapsed_initially is True, (
+        "R-PUX2-001: Paste Import drawer must start collapsed before toggle"
+    )
     assert height >= 6, (
         f"#patch_paste_text must render >= 6 lines (fixed height 8); got {height}"
     )
@@ -3074,14 +3136,17 @@ def _changeset_text(entries: list[dict]) -> str:
 def _seed_via_paste(app: S19TuiApp, text: str) -> None:
     """Seed the change document via the PASTE path (source_path stays None).
 
-    Sets ``#patch_paste_text`` and presses the real Parse pasted button so
-    ``ChangeService.load_text`` replaces the document — exactly the Q-07
-    fixture path (paste-authored, so the R-TUI-053.5 guard leaves Edit-JSON
-    enabled).
+    Opens the collapsed Paste Import drawer (R-PUX2-001 / R-PUX2-005), sets
+    ``#patch_paste_text``, synchronizes ``#patch_paste_parse_button`` enablement
+    for non-blank text (R-PUX2-006), and presses the real Parse pasted button
+    so ``ChangeService.load_text`` replaces the document.
     """
     from textual.widgets import Button, TextArea
 
+    panel = app.query_one("#patch_editor_panel", PatchEditorPanel)
+    panel.set_paste_import_visible(True)
     app.query_one("#patch_paste_text", TextArea).text = text
+    panel._refresh_paste_gauge()
     app.query_one("#patch_paste_parse_button", Button).press()
 
 
@@ -3190,16 +3255,23 @@ def test_at064b_json_popup_edit_confirm_cancel_and_geometry(
             outcomes["before"] = _entry_addresses(app)
 
             app.query_one("#patch_edit_json_button", Button).press()
-            # The popup is a ModalScreen seeded from the paste buffer.
+            # R-PUX2-008: the popup ModalScreen is seeded from the live
+            # serialized active change document (not raw #patch_paste_text).
             await _settled(
                 pilot,
                 lambda: _json_popup_ready(app),
                 "JSON popup mount (confirm arm)",
             )
             outcomes["is_popup"] = isinstance(app.screen, ChangeSetJsonScreen)
+            popup_text = app.screen.query_one(
+                "#changeset_json_text", TextArea
+            ).text
+            live_seed = serialize_change_document(
+                app._change_service.document
+            ).decode("utf-8")
             outcomes["seed_matches"] = (
-                app.screen.query_one("#changeset_json_text", TextArea).text
-                == seed
+                popup_text.rstrip("\n") == live_seed.rstrip("\n")
+                and json.loads(popup_text) == json.loads(seed)
             )
             # Edit the JSON in the popup and Confirm.
             app.screen.query_one(
@@ -3278,7 +3350,8 @@ def test_at064b_json_popup_edit_confirm_cancel_and_geometry(
 
     assert confirm["is_popup"] is True, "Edit JSON must push the popup modal"
     assert confirm["seed_matches"] is True, (
-        "the popup TextArea must be seeded from the #patch_paste_text buffer"
+        "R-PUX2-008: the popup TextArea must be seeded from the live "
+        "serialized active change document"
     )
     assert "0x777" not in confirm["before"]
     assert "0x777" in confirm["after"], (
@@ -3385,25 +3458,34 @@ def test_at_batch41_escape_cancels_changeset_json_popup(tmp_path: Path) -> None:
 def test_at064c_edit_json_disabled_for_file_backed_document(
     tmp_path: Path,
 ) -> None:
-    """Edit JSON is DISABLED for a file-backed doc → no popup, no clobber.
+    """Live-seeded Edit JSON works on file-backed docs without disk write.
 
-    Intent (AT-064c, US-064b / R-TUI-053.5, A-01 data-loss guard): after a
-    FILE load (``source_path is not None``) the Edit-JSON control is disabled
-    and the popup cannot open — so the stale ``DUMMY_CHANGESET_TEXT`` buffer
-    can never be Confirmed to ``load_text``-REPLACE the loaded document. The
-    test also drives the mechanism directly (posting ``EditJsonRequested``) to
-    prove the handler's guard refuses to push the modal and mutates nothing.
-    For a paste-authored doc (``source_path is None``) the same control is
-    ENABLED and the popup opens — the two states asserted in ONE node so the
-    guard is a real discriminator (C-10), not a constant.
+    Traces: R-PUX2-008, R-PUX2-009, R-PUX2-010 (supersedes legacy R-TUI-053.5
+    / AT-064c file-backed disable guard).
+
+    Intent: the legacy disable guard existed to prevent a stale
+    ``DUMMY_CHANGESET_TEXT`` paste buffer from clobbering a file-backed
+    document. Under R-PUX2-008 / R-PUX2-009, ``#patch_edit_json_button`` stays
+    ENABLED for BOTH file-backed (``source_path is not None``) and draft
+    (``source_path is None``) documents, seeds the popup strictly from the live
+    serialized active document (never from stale ``#patch_paste_text``), and
+    applies edits in memory only — preserving ``source_path`` for matching
+    ``kind`` and NEVER auto-writing to disk.
     """
-    from textual.widgets import Button
+    from textual.widgets import Button, TextArea
 
     from s19_app.tui.screens import ChangeSetJsonScreen
 
     doc_path = _write_v2_document(
         tmp_path / "loaded.json",
         [{"type": "bytes", "address": "0x100", "bytes": "AA BB"}],
+    )
+    disk_before = doc_path.read_text(encoding="utf-8")
+    edited_file_doc = _changeset_text(
+        [
+            {"type": "bytes", "address": "0x100", "bytes": "AA BB"},
+            {"type": "bytes", "address": "0x104", "bytes": "CC DD"},
+        ]
     )
     paste = _changeset_text(
         [{"type": "string", "address": "0x222", "value": "PASTED"}]
@@ -3418,29 +3500,67 @@ def test_at064c_edit_json_disabled_for_file_backed_document(
             await pilot.pause()
             panel = app.query_one("#patch_editor_panel", PatchEditorPanel)
 
-            # (a) FILE-backed document → source_path not None → disabled.
+            # (a) FILE-backed document -> enabled (R-PUX2-008), live-seeded
+            # ignoring stale paste buffer, in-memory confirm without disk write
+            # (R-PUX2-009).
             _set_entry_inputs(app, path_text=str(doc_path))
             panel.request_action("load_doc")
+            await _settled(
+                pilot,
+                lambda: app._change_service.document.source_path is not None
+                and _entry_addresses(app) == ["0x100"],
+                "AT-064c: file-backed document loaded",
+            )
+            # Place unrelated text in #patch_paste_text to verify Edit JSON
+            # seeds from the live document, never the paste buffer (R-PUX2-008).
+            app.query_one("#patch_paste_text", TextArea).text = (
+                '{"stale": "paste-buffer"}'
+            )
             await pilot.pause()
             outcomes["file_source"] = (
                 app._change_service.document.source_path is not None
             )
-            outcomes["disabled_when_file"] = app.query_one(
+            outcomes["enabled_when_file"] = not app.query_one(
                 "#patch_edit_json_button", Button
             ).disabled
-            outcomes["entries_before"] = _entry_addresses(app)
 
-            # Drive the mechanism directly — the guard must refuse to push.
-            panel.post_message(
-                PatchEditorPanel.EditJsonRequested(paste_text="{}")
+            app.query_one("#patch_edit_json_button", Button).press()
+            await _settled(
+                pilot,
+                lambda: _json_popup_ready(app),
+                "AT-064c: live-seeded JSON popup opened for file-backed doc",
             )
-            await pilot.pause()
-            outcomes["popup_after_guarded_open"] = isinstance(
+            outcomes["popup_opens_for_file"] = isinstance(
                 app.screen, ChangeSetJsonScreen
             )
-            outcomes["entries_after_guarded_open"] = _entry_addresses(app)
+            file_seed = app.screen.query_one(
+                "#changeset_json_text", TextArea
+            ).text
+            outcomes["file_seed_addresses"] = [
+                e["address"] for e in json.loads(file_seed)["entries"]
+            ]
+            # Confirm an in-memory edit: must preserve source_path and NOT
+            # touch the file on disk (R-PUX2-009).
+            app.screen.query_one(
+                "#changeset_json_text", TextArea
+            ).text = edited_file_doc
+            app.screen.query_one("#changeset_json_confirm", Button).press()
+            await _settled(
+                pilot,
+                lambda: not isinstance(app.screen, ChangeSetJsonScreen)
+                and _entry_addresses(app) == ["0x100", "0x104"],
+                "AT-064c: in-memory edit applied to file-backed document",
+            )
+            outcomes["entries_after_file_edit"] = _entry_addresses(app)
+            outcomes["source_path_preserved"] = (
+                app._change_service.document.source_path == doc_path
+            )
+            outcomes["disk_after_file_edit"] = doc_path.read_text(
+                encoding="utf-8"
+            )
 
-            # (b) PASTE-authored document → source_path None → enabled + opens.
+            # (b) PASTE-authored draft document -> source_path None -> enabled
+            # + live-seeded popup opens (R-PUX2-008).
             _seed_via_paste(app, paste)
             await settled(
                 pilot,
@@ -3454,52 +3574,64 @@ def test_at064c_edit_json_disabled_for_file_backed_document(
                 "#patch_edit_json_button", Button
             ).disabled
             app.query_one("#patch_edit_json_button", Button).press()
-            await pilot.pause()
+            await _settled(
+                pilot,
+                lambda: _json_popup_ready(app),
+                "AT-064c: live-seeded JSON popup opened for draft doc",
+            )
             outcomes["popup_opens_for_paste"] = isinstance(
                 app.screen, ChangeSetJsonScreen
             )
+            paste_seed = app.screen.query_one(
+                "#changeset_json_text", TextArea
+            ).text
+            outcomes["paste_seed_addresses"] = [
+                e["address"] for e in json.loads(paste_seed)["entries"]
+            ]
         return outcomes
 
     outcomes = asyncio.run(_drive())
-    # (a) file-backed → disabled, guarded open is a no-op, 0 clobber.
+    # (a) file-backed -> enabled, live-seeded (never stale paste), in-memory only.
     assert outcomes["file_source"] is True
-    assert outcomes["disabled_when_file"] is True, (
-        "Edit JSON must be DISABLED when a file-backed document is loaded"
+    assert outcomes["enabled_when_file"] is True, (
+        "R-PUX2-008: Edit JSON must stay ENABLED for a file-backed document"
     )
-    assert outcomes["popup_after_guarded_open"] is False, (
-        "the guard must refuse to push the popup over a file-backed document"
+    assert outcomes["popup_opens_for_file"] is True, (
+        "R-PUX2-008: live-seeded Edit JSON popup must open for file-backed doc"
     )
-    assert outcomes["entries_after_guarded_open"] == outcomes[
-        "entries_before"
-    ], "a guarded open must not mutate the loaded document (no clobber)"
-    # (b) paste-authored → enabled, popup opens.
+    assert outcomes["file_seed_addresses"] == ["0x100"], (
+        "R-PUX2-008: popup must seed from the live file-backed document, "
+        f"never the stale paste buffer; got {outcomes['file_seed_addresses']!r}"
+    )
+    assert outcomes["entries_after_file_edit"] == ["0x100", "0x104"]
+    assert outcomes["source_path_preserved"] is True, (
+        "R-PUX2-009: matching-kind Edit JSON confirm must preserve source_path"
+    )
+    assert outcomes["disk_after_file_edit"] == disk_before, (
+        "R-PUX2-009: Edit JSON confirm must NEVER auto-write to disk"
+    )
+    # (b) paste-authored -> enabled, popup opens seeded from live draft.
     assert outcomes["paste_source_none"] is True
     assert outcomes["enabled_when_paste"] is True, (
-        "Edit JSON must be ENABLED for a paste-authored document"
+        "R-PUX2-008: Edit JSON must be ENABLED for a paste-authored document"
     )
     assert outcomes["popup_opens_for_paste"] is True, (
         "the popup must open for a paste-authored document"
     )
+    assert outcomes["paste_seed_addresses"] == ["0x222"]
 
 
 def test_tc329_popup_seed_and_load_text_apply_seam(tmp_path: Path) -> None:
-    """Popup seed == buffer; Confirm routes through ``load_text``; Cancel none.
+    """Live popup seed; Confirm routes through ``load_text``; Cancel none.
 
-    Intent (TC-329, LLR-064b.1/.2 white-box): the popup ``#changeset_json_text``
-    initial text equals the ``#patch_paste_text`` buffer at open; Confirm
-    writes the edited text back to the buffer and routes it through the
-    EXISTING ``parse_paste`` → ``ChangeService.load_text`` seam (asserted by a
-    spy on ``load_text`` counting exactly one call carrying the edited text);
-    Cancel calls ``load_text`` zero times and leaves the buffer unchanged.
-
-    Changelog (2026-10-13, batch-95 collateral sweep): the fixed single/double
-    ``pilot.pause()`` flushes were replaced by the bounded ``_settled`` polls
-    — the batch-95 WindowSection header compose deepened the mount chain, so
-    under load the seed parse (a ``load_text`` call the Cancel arm's spy must
-    NOT see) or the popup mount could land a pause late. The seed flush waits
-    for the entries-table render, which the app produces in the same handler
-    pass as ``load_text``, so the spy still cannot observe the seed call. No
-    assertion weakened.
+    Intent (TC-329, LLR-064b.1/.2 white-box, reconciled for R-PUX2-008,
+    R-PUX2-009, R-PUX2-010): the popup ``#changeset_json_text`` initial text
+    equals the live serialized active change document (not raw
+    ``#patch_paste_text``); Confirm routes the edited text through
+    ``ChangeService.load_text`` exactly once (updating the live JSON view and
+    active document while leaving the separate Paste Import buffer untouched);
+    Cancel calls ``load_text`` zero times and leaves both the active document
+    and the paste buffer unchanged.
     """
     from textual.widgets import Button, TextArea
 
@@ -3529,6 +3661,9 @@ def test_tc329_popup_seed_and_load_text_apply_seam(tmp_path: Path) -> None:
                 lambda: len(_entry_addresses(app)) == 1,
                 "paste seed parse render",
             )
+            outcomes["expected_live_seed"] = serialize_change_document(
+                app._change_service.document
+            ).decode("utf-8")
 
             calls: list[str] = []
             real_load_text = app._change_service.load_text
@@ -3567,25 +3702,37 @@ def test_tc329_popup_seed_and_load_text_apply_seam(tmp_path: Path) -> None:
             outcomes["buffer"] = app.query_one(
                 "#patch_paste_text", TextArea
             ).text
+            outcomes["live_view"] = app.query_one(
+                "#patch_json_view", TextArea
+            ).text
         return outcomes
 
     confirmed = asyncio.run(_drive(confirm=True))
     cancelled = asyncio.run(_drive(confirm=False))
 
-    assert confirmed["seed"] == seed, (
-        "the popup must be seeded from the #patch_paste_text buffer"
-    )
+    # R-PUX2-008: popup seeded from the live serialized active change document.
+    assert (
+        confirmed["seed"].rstrip("\n")
+        == confirmed["expected_live_seed"].rstrip("\n")
+    ), "R-PUX2-008: the popup must be seeded from the live serialized document"
+    assert json.loads(confirmed["seed"]) == json.loads(seed)
     assert confirmed["calls"] == [edited], (
         "Confirm must route the edited text through load_text exactly once; "
         f"got {confirmed['calls']!r}"
     )
-    assert confirmed["buffer"] == edited, (
-        "Confirm must write the edited text back to the paste buffer"
+    # R-PUX2-009: Confirm updates the live JSON view & document without
+    # overwriting the separate Paste Import buffer.
+    assert json.loads(confirmed["live_view"]) == json.loads(edited), (
+        "R-PUX2-009: Confirm must refresh #patch_json_view with edited JSON"
     )
-    # Cancel: zero load_text calls, buffer unchanged.
+    assert confirmed["buffer"] == seed, (
+        "R-PUX2-009: Confirm must leave #patch_paste_text untouched"
+    )
+    # Cancel: zero load_text calls, live view & paste buffer unchanged (R-PUX2-010).
     assert cancelled["calls"] == [], (
         f"Cancel must not call load_text; got {cancelled['calls']!r}"
     )
+    assert json.loads(cancelled["live_view"]) == json.loads(seed)
     assert cancelled["buffer"] == seed, (
         "Cancel must leave the paste buffer unchanged"
     )
@@ -3594,12 +3741,13 @@ def test_tc329_popup_seed_and_load_text_apply_seam(tmp_path: Path) -> None:
 def test_tc331_disable_guard_predicate_tracks_source_path(
     tmp_path: Path,
 ) -> None:
-    """The disable-guard predicate tracks ``source_path`` live (TC-331).
+    """Edit JSON stays enabled across fresh -> file-backed -> paste (TC-331).
 
-    Intent (TC-331, R-TUI-053.5): the Edit-JSON control's disabled state tracks
-    ``ChangeService.document.source_path`` across the file→paste transition —
-    fresh (None) → enabled; after a file load (not None) → disabled; after a
-    subsequent paste (None) → enabled again.
+    Intent (TC-331, reconciled for R-PUX2-008 superseding R-TUI-053.5):
+    live-seeded Edit JSON keeps ``#patch_edit_json_button`` enabled across the
+    fresh (``None``) -> file load (``f.json``) -> subsequent paste (``None``)
+    transitions while ``ChangeService.document.source_path`` still tracks each
+    state accurately.
 
     Inc 15 (R-TST.150, R-TST.151, R-TST.154, R-TST.155, R-TST.163): the
     two reads wait through the shared wait for the load and the paste to
@@ -3638,7 +3786,8 @@ def test_tc331_disable_guard_predicate_tracks_source_path(
                 ),
                 "TC-331: the load of f.json reached the change document",
             )
-            outcomes["file_disabled"] = button.disabled
+            # R-PUX2-008: live-seeded Edit JSON stays enabled on file-backed docs.
+            outcomes["file_enabled"] = not button.disabled
 
             _seed_via_paste(app, paste)
             await settled(
@@ -3651,13 +3800,14 @@ def test_tc331_disable_guard_predicate_tracks_source_path(
 
     outcomes = asyncio.run(_drive())
     assert outcomes["fresh_enabled"] is True, (
-        "a fresh (paste-authored/empty) document → Edit JSON enabled"
+        "a fresh (paste-authored/empty) document -> Edit JSON enabled"
     )
-    assert outcomes["file_disabled"] is True, (
-        "a file-backed document (source_path not None) → Edit JSON disabled"
+    assert outcomes["file_enabled"] is True, (
+        "R-PUX2-008: a file-backed document (source_path not None) -> "
+        "live-seeded Edit JSON stays enabled"
     )
     assert outcomes["paste_enabled"] is True, (
-        "a subsequent paste (source_path None) → Edit JSON re-enabled"
+        "a subsequent paste (source_path None) -> Edit JSON remains enabled"
     )
 
 

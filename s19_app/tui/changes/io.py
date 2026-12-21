@@ -73,7 +73,14 @@ from ..workspace import (
     ensure_workarea,
     resolve_input_path,
 )
-from .model import CHANGES_ARTIFACT, ChangeDocument, ChangeEntry
+from .model import (
+    CHANGES_ARTIFACT,
+    ChangeDocument,
+    ChangeEntry,
+    FUNNEL_DEFAULT_MAX_LEN,
+    FUNNEL_VAR_NAME_RE,
+    is_safe_funnel_value,
+)
 from .validate import CHG_COLLISION, collision_issues
 
 __all__ = [
@@ -110,6 +117,11 @@ __all__ = [
     "CHG_SYMBOL_VALUE",
     "SYMBOL_NO_A2L_CONTEXT_TEXT",
     "CHG_COLLISION",
+    "CHG_FUNNEL_DEFAULT_MISSING",
+    "CHG_FUNNEL_DUPLICATE",
+    "CHG_FUNNEL_QUOTA",
+    "CHG_FUNNEL_CONTRACT",
+    "CHG_FUNNEL_STALE_META",
     "parse_change_document",
     "read_change_document",
     "serialize_change_document",
@@ -252,6 +264,18 @@ CHG_SYMBOL_VALUE = "CHG-SYMBOL-VALUE"
 #: full reason is ``the symbol <symbol> cannot be resolved — <this text>``.
 SYMBOL_NO_A2L_CONTEXT_TEXT = "no A2L context is declared for this change-set"
 
+#: Funnel binding rule codes (US-PUX4).
+CHG_FUNNEL_DEFAULT_MISSING = "CHG-FUNNEL-DEFAULT-MISSING"
+CHG_FUNNEL_DUPLICATE = "CHG-FUNNEL-DUPLICATE"
+CHG_FUNNEL_QUOTA = "CHG-FUNNEL-QUOTA"
+CHG_FUNNEL_CONTRACT = "CHG-FUNNEL-CONTRACT"
+CHG_FUNNEL_STALE_META = "CHG-FUNNEL-STALE-META"
+
+#: Exact ``${VAR}`` placeholder pattern (must always use ``.fullmatch`` — F-8).
+_FUNNEL_PLACEHOLDER_EXACT_RE = re.compile(r"^\$\{([A-Z0-9_]{1,32})\}$")
+_FUNNEL_MAX_VARS = 32
+_FUNNEL_BARE_SPAN_CAP = 256
+
 # ---------------------------------------------------------------------------
 # Read-path resource bounds (LLR-001.7) — pinned, documented limits. Values
 # preserved from ``unified_io.py:157,168,175``; referenced as module globals
@@ -340,6 +364,8 @@ def read_change_document(
     base_dir: Path,
     size_probe: Optional[SizeProbe] = None,
     a2l_context: Optional[dict] = None,
+    *,
+    preserve_funnel: bool = False,
 ) -> ChangeDocument:
     """
     Summary:
@@ -482,12 +508,19 @@ def read_change_document(
         )
 
     # --- Delegate the json-decode + interpretation to the shared seam -------
-    document = parse_change_document(payload, a2l_context=a2l_context)
+    document = parse_change_document(
+        payload, a2l_context=a2l_context, preserve_funnel=preserve_funnel
+    )
     document.source_path = resolved
     return document
 
 
-def parse_change_document(text: str, a2l_context: Optional[dict] = None) -> ChangeDocument:
+def parse_change_document(
+    text: str,
+    a2l_context: Optional[dict] = None,
+    *,
+    preserve_funnel: bool = False,
+) -> ChangeDocument:
     """
     Summary:
         Parse an in-memory change/check document (the raw JSON text of an
@@ -616,10 +649,38 @@ def parse_change_document(text: str, a2l_context: Optional[dict] = None) -> Chan
     entries = _parse_entries(
         document["entries"], encoding, value_mode, issues,
         a2l_context=a2l_context,
+        preserve_funnel=preserve_funnel,
     )
 
     # --- Intra-document collision check (LLR-001.5) --------------------------
     issues.extend(collision_issues(entries))
+
+    # --- Document-level Funnel duplicate & quota checks (US-PUX4) ------------
+    if preserve_funnel:
+        seen_vars: dict[str, int] = {}
+        for entry in entries:
+            if entry.funnel_var is None:
+                continue
+            if entry.funnel_var in seen_vars:
+                issues.append(
+                    _issue(
+                        CHG_FUNNEL_DUPLICATE,
+                        f"Funnel variable {entry.funnel_var!r} is bound more "
+                        f"than once (0x{seen_vars[entry.funnel_var]:X} and "
+                        f"0x{entry.address:X})",
+                        address=entry.address,
+                    )
+                )
+            else:
+                seen_vars[entry.funnel_var] = entry.address
+        if len(seen_vars) > _FUNNEL_MAX_VARS:
+            issues.append(
+                _issue(
+                    CHG_FUNNEL_QUOTA,
+                    f"the change file binds {len(seen_vars)} Funnel variables, "
+                    f"over the {_FUNNEL_MAX_VARS}-variable Flow limit",
+                )
+            )
 
     return ChangeDocument(
         format=fmt,
@@ -843,6 +904,8 @@ def _parse_entries(
     value_mode: str,
     issues: list[ValidationIssue],
     a2l_context: Optional[dict] = None,
+    *,
+    preserve_funnel: bool = False,
 ) -> list[ChangeEntry]:
     """
     Summary:
@@ -910,6 +973,7 @@ def _parse_entries(
         entry = _parse_entry(
             index, element, encoding, value_mode, issues,
             symbol_index=symbol_index,
+            preserve_funnel=preserve_funnel,
         )
         if entry is not None:
             entries.append(entry)
@@ -923,6 +987,8 @@ def _parse_entry(
     value_mode: str,
     issues: list[ValidationIssue],
     symbol_index: Optional[dict[str, dict]] = None,
+    *,
+    preserve_funnel: bool = False,
 ) -> Optional[ChangeEntry]:
     """
     Summary:
@@ -1045,38 +1111,276 @@ def _parse_entry(
             )
             return None
 
+    if preserve_funnel:
+        raw_wire = (
+            element.get("bytes")
+            if entry_type == "bytes"
+            else element.get("value")
+        )
+        placeholder_match = (
+            _FUNNEL_PLACEHOLDER_EXACT_RE.fullmatch(raw_wire)
+            if isinstance(raw_wire, str)
+            else None
+        )
+        has_funnel_meta = any(
+            key in element
+            for key in ("funnel_var", "funnel_mode", "funnel_default")
+        )
+        if placeholder_match is not None:
+            var_name = placeholder_match.group(1)
+            if has_funnel_meta:
+                expected_mode = "hex" if entry_type == "bytes" else "text"
+                fail_code = (
+                    CHG_BYTES_SYNTAX
+                    if entry_type == "bytes"
+                    else CHG_VALUE_EMPTY
+                )
+                w_var = element.get("funnel_var")
+                w_mode = element.get("funnel_mode")
+                w_default = element.get("funnel_default")
+                if (
+                    not isinstance(w_var, str)
+                    or w_var != var_name
+                    or FUNNEL_VAR_NAME_RE.fullmatch(w_var) is None
+                    or not isinstance(w_mode, str)
+                    or w_mode != expected_mode
+                    or not isinstance(w_default, str)
+                    or len(w_default) > FUNNEL_DEFAULT_MAX_LEN
+                    or not is_safe_funnel_value(w_default)
+                ):
+                    issues.append(
+                        _issue(
+                            fail_code,
+                            f"entry {index} at address 0x{address:X} has "
+                            f"malformed, mismatched, or unsafe Funnel metadata "
+                            f"— the entry was skipped",
+                            address=address,
+                        )
+                    )
+                    return None
+                if entry_type == "bytes":
+                    entry = _resolve_bytes_entry(
+                        index, address, w_default, issues
+                    )
+                    if entry is None:
+                        return None
+                    if (
+                        3 * len(entry.encoded_bytes) - 1
+                    ) > FUNNEL_DEFAULT_MAX_LEN:
+                        issues.append(
+                            _issue(
+                                CHG_BYTES_SYNTAX,
+                                f"the Funnel bytes entry at address "
+                                f"0x{address:X} exceeds the "
+                                f"{FUNNEL_DEFAULT_MAX_LEN}-character Flow "
+                                f"default ceiling — the entry was skipped",
+                                address=address,
+                            )
+                        )
+                        return None
+                    entry_symbol: Optional[str] = None
+                    if resolved_tag is not None:
+                        tag_name = str(resolved_tag.get("name") or symbol)
+                        tag_address = resolved_tag.get("address")
+                        tag_length = resolved_tag.get("length")
+                        addr_ok = (
+                            isinstance(tag_address, int)
+                            and not isinstance(tag_address, bool)
+                        )
+                        len_ok = (
+                            isinstance(tag_length, int)
+                            and not isinstance(tag_length, bool)
+                        )
+                        length_drift = (tag_length is not None) and (
+                            not len_ok or tag_length != len(entry.encoded_bytes)
+                        )
+                        if not addr_ok or tag_address != address or length_drift:
+                            addr_repr = (
+                                f"0x{tag_address:X}"
+                                if addr_ok
+                                else repr(tag_address)
+                            )
+                            len_repr = (
+                                str(tag_length) if len_ok else repr(tag_length)
+                            )
+                            issues.append(
+                                _issue(
+                                    CHG_SYMBOL_VALUE,
+                                    f"the symbol {tag_name!r} resolves to "
+                                    f"address {addr_repr} length "
+                                    f"{len_repr}, which drifts from the "
+                                    f"declared address 0x{address:X} / "
+                                    f"{len(entry.encoded_bytes)} encoded bytes "
+                                    f"— the entry was skipped",
+                                    address=address,
+                                )
+                            )
+                            return None
+                        entry_symbol = tag_name
+                    return ChangeEntry(
+                        entry_type="bytes",
+                        address=address,
+                        encoded_bytes=entry.encoded_bytes,
+                        value=None,
+                        symbol=entry_symbol,
+                        funnel_var=var_name,
+                        funnel_mode="hex",
+                        funnel_unresolved=False,
+                    )
+                if value_mode != "text" or resolved_tag is not None:
+                    issues.append(
+                        _issue(
+                            CHG_VALUE_EMPTY,
+                            f"the Funnel string entry at address 0x{address:X} "
+                            f"requires value_mode='text' without a symbol — "
+                            f"the entry was skipped",
+                            address=address,
+                        )
+                    )
+                    return None
+                entry = _resolve_string_entry(
+                    index, address, w_default, encoding, value_mode, issues
+                )
+                if entry is None:
+                    return None
+                return ChangeEntry(
+                    entry_type="string",
+                    address=address,
+                    encoded_bytes=entry.encoded_bytes,
+                    value=entry.value,
+                    symbol=None,
+                    funnel_var=var_name,
+                    funnel_mode="text",
+                    funnel_unresolved=False,
+                )
+            if entry_type == "bytes":
+                span_len = 1
+                bare_symbol: Optional[str] = None
+                if resolved_tag is not None:
+                    tag_name = str(resolved_tag.get("name") or symbol)
+                    tag_address = resolved_tag.get("address")
+                    tag_length = resolved_tag.get("length")
+                    if (
+                        isinstance(tag_address, bool)
+                        or not isinstance(tag_address, int)
+                        or tag_address != address
+                    ):
+                        addr_desc = (
+                            f"0x{tag_address:X}"
+                            if isinstance(tag_address, int)
+                            and not isinstance(tag_address, bool)
+                            else repr(tag_address)
+                        )
+                        issues.append(
+                            _issue(
+                                CHG_SYMBOL_VALUE,
+                                f"the symbol {tag_name!r} resolves to address "
+                                f"{addr_desc}, which drifts from "
+                                f"the declared address 0x{address:X} — the "
+                                f"entry was skipped",
+                                address=address,
+                            )
+                        )
+                        return None
+                    if (
+                        isinstance(tag_length, bool)
+                        or not isinstance(tag_length, int)
+                        or tag_length < 1
+                    ):
+                        issues.append(
+                            _issue(
+                                CHG_SYMBOL_UNRESOLVED,
+                                f"the symbol {tag_name!r} resolves to an "
+                                f"invalid byte length — the entry was skipped",
+                                address=address,
+                            )
+                        )
+                        return None
+                    if tag_length > MF_RUN_LENGTH_CEILING:
+                        issues.append(
+                            _issue(
+                                MF_ENTRY_LIMIT,
+                                f"the bare Funnel symbol entry at address "
+                                f"0x{address:X} spans {tag_length} bytes, over "
+                                f"the {MF_RUN_LENGTH_CEILING}-byte run-length "
+                                f"ceiling — the entry was skipped",
+                                address=address,
+                            )
+                        )
+                        return None
+                    span_len = min(tag_length, _FUNNEL_BARE_SPAN_CAP)
+                    bare_symbol = tag_name
+                issues.append(
+                    _issue(
+                        CHG_FUNNEL_DEFAULT_MISSING,
+                        f"Funnel placeholder ${{{var_name}}} at address "
+                        f"0x{address:X} has no funnel_default — edit concrete "
+                        f"bytes before binding or applying",
+                        severity=ValidationSeverity.ERROR,
+                        address=address,
+                    )
+                )
+                return ChangeEntry(
+                    entry_type="bytes",
+                    address=address,
+                    encoded_bytes=(0,) * span_len,
+                    value=None,
+                    symbol=bare_symbol,
+                    funnel_var=var_name,
+                    funnel_mode="hex",
+                    funnel_unresolved=True,
+                )
+
     if entry_type == "string":
         entry = _resolve_string_entry(
             index, address, element.get("value"), encoding, value_mode, issues
         )
     else:
         entry = _resolve_bytes_entry(index, address, element.get("bytes"), issues)
-    if entry is None or resolved_tag is None:
-        return entry
-
-    # --- change-5 drift limb — the resolved tag and the wire must agree -----
-    tag_name = str(resolved_tag.get("name") or symbol)
-    tag_address = resolved_tag.get("address")
-    tag_length = resolved_tag.get("length")
-    length_drift = (
-        isinstance(tag_length, int)
-        and not isinstance(tag_length, bool)
-        and tag_length != len(entry.encoded_bytes)
-    )
-    if tag_address != address or length_drift:
+    if entry is None:
+        return None
+    if resolved_tag is not None:
+        # --- change-5 drift limb — the resolved tag and the wire must agree -
+        tag_name = str(resolved_tag.get("name") or symbol)
+        tag_address = resolved_tag.get("address")
+        tag_length = resolved_tag.get("length")
+        addr_ok = (
+            isinstance(tag_address, int) and not isinstance(tag_address, bool)
+        )
+        len_ok = (
+            isinstance(tag_length, int) and not isinstance(tag_length, bool)
+        )
+        length_drift = (tag_length is not None) and (
+            not len_ok or tag_length != len(entry.encoded_bytes)
+        )
+        if not addr_ok or tag_address != address or length_drift:
+            addr_repr = f"0x{tag_address:X}" if addr_ok else repr(tag_address)
+            len_repr = str(tag_length) if len_ok else repr(tag_length)
+            issues.append(
+                _issue(
+                    CHG_SYMBOL_VALUE,
+                    f"the symbol {tag_name!r} resolves to address "
+                    f"{addr_repr} length {len_repr}, which "
+                    f"drifts from the declared address 0x{address:X} / "
+                    f"{len(entry.encoded_bytes)} encoded bytes — the entry was "
+                    f"skipped",
+                    address=address,
+                )
+            )
+            return None
+        entry.symbol = tag_name
+    if preserve_funnel and any(
+        k in element for k in ("funnel_var", "funnel_mode", "funnel_default")
+    ):
         issues.append(
             _issue(
-                CHG_SYMBOL_VALUE,
-                f"the symbol {tag_name!r} resolves to address "
-                f"0x{int(tag_address):X} length {int(tag_length)}, which "
-                f"drifts from the declared address 0x{address:X} / "
-                f"{len(entry.encoded_bytes)} encoded bytes — the entry was "
-                f"skipped",
+                CHG_FUNNEL_STALE_META,
+                f"entry {index} at address 0x{address:X} carries concrete data "
+                f"with stale Funnel metadata — parsed concretely without binding",
+                severity=ValidationSeverity.WARNING,
                 address=address,
             )
         )
-        return None
-    entry.symbol = tag_name
     return entry
 
 
@@ -1500,7 +1804,7 @@ def serialize_change_document(document: ChangeDocument) -> bytes:
         "value_mode": document.value_mode,
         "entries": [_encode_entry(entry) for entry in document.entries],
     }
-    text = json.dumps(payload, indent=2) + "\n"
+    text = json.dumps(payload, indent=2, ensure_ascii=True) + "\n"
     return text.encode("utf-8")
 
 
@@ -1508,51 +1812,55 @@ def _encode_entry(entry: ChangeEntry) -> dict[str, object]:
     """
     Summary:
         Encode one :class:`ChangeEntry` as its canonical wire-form JSON
-        object (LLR-001.2) — the change-5 symbol form (batch-95 LLR-141.1)
-        included: a symbol-referenced entry emits the OPTIONAL ``symbol``
-        tag name AFTER the canonical three fields, so the shipped v2.0
-        reader (which reads ``type`` / ``address`` / ``value`` / ``bytes``
-        by ``.get`` and ignores every extra key, P-19) applies the entry
-        byte-identically while the resolved address stays on the wire.
-
-    Args:
-        entry (ChangeEntry): The entry to encode.
-
-    Returns:
-        dict[str, object]: ``{"type", "address", "value"|"bytes"}`` —
-        ``address`` as the canonical ``"0x..."`` uppercase-hex string; a
-        string entry's ``value`` as its raw declaration (a code-point tuple
-        becomes a JSON array); a bytes entry's ``bytes`` as uppercase
-        space-separated two-hex-digit tokens; plus ``"symbol"`` when
-        ``entry.symbol`` is set (never replacing the address field).
-
-    Data Flow:
-        - Branch on ``entry_type``; bytes entries re-derive the token string
-          from ``encoded_bytes`` (the normalization point of the C-1 grammar
-          split — any permissive TUI-input spelling leaves here canonical).
-        - Emit ``symbol`` last, only when set — an address-only entry's wire
-          form is byte-identical to the pre-change-5 canonical form.
-
-    Dependencies:
-        Used by:
-            - serialize_change_document
+        object (LLR-001.2) — including change-5 ``symbol`` and US-PUX4
+        Funnel placeholder/metadata emission. Unbound entries remain 100%
+        byte-identical.
     """
     address_text = f"0x{entry.address:X}"
     wire_symbol: dict[str, object] = (
         {"symbol": entry.symbol} if entry.symbol is not None else {}
     )
-    if entry.entry_type == "string":
-        raw = entry.value
-        value: object = list(raw) if isinstance(raw, tuple) else raw
+    if entry.funnel_var is None:
+        if entry.entry_type == "string":
+            raw = entry.value
+            value: object = list(raw) if isinstance(raw, tuple) else raw
+            return {
+                "type": "string",
+                "address": address_text,
+                "value": value,
+                **wire_symbol,
+            }
         return {
-            "type": "string", "address": address_text, "value": value,
+            "type": "bytes",
+            "address": address_text,
+            "bytes": " ".join(f"{b:02X}" for b in entry.encoded_bytes),
             **wire_symbol,
         }
+    placeholder = f"${{{entry.funnel_var}}}"
+    if entry.funnel_unresolved:
+        return {
+            "type": "bytes",
+            "address": address_text,
+            "bytes": placeholder,
+            **wire_symbol,
+        }
+    if entry.funnel_mode == "hex":
+        return {
+            "type": "bytes",
+            "address": address_text,
+            "bytes": placeholder,
+            **wire_symbol,
+            "funnel_var": entry.funnel_var,
+            "funnel_mode": "hex",
+            "funnel_default": entry.funnel_default_value(),
+        }
     return {
-        "type": "bytes",
+        "type": "string",
         "address": address_text,
-        "bytes": " ".join(f"{b:02X}" for b in entry.encoded_bytes),
-        **wire_symbol,
+        "value": placeholder,
+        "funnel_var": entry.funnel_var,
+        "funnel_mode": "text",
+        "funnel_default": entry.funnel_default_value(),
     }
 
 

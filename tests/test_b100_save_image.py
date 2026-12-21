@@ -2080,7 +2080,11 @@ def test_tc_b100_70_unparsed_paste_text_keeps_the_flag(tmp_path: Path) -> None:
             panel = app.query_one("#patch_editor_panel", PatchEditorPanel)
             buffer = panel.query_one("#patch_paste_text", TextArea)
             buffer.load_text(text)
-            panel.query_one("#patch_paste_parse_button", Button).press()
+            # inc-2 (R-PUX2-006): #patch_paste_parse_button starts disabled while
+            # blank and re-enables asynchronously on TextArea.Changed.
+            parse_btn = panel.query_one("#patch_paste_parse_button", Button)
+            await _wait_for(pilot, lambda: not parse_btn.disabled, "Parse pasted enabled")
+            parse_btn.press()
             await _wait_for(pilot, lambda: len(app._change_service.document.entries) == 1,
                             "the parsed paste")
             buffer.load_text(text + '\n{ "entries": [')

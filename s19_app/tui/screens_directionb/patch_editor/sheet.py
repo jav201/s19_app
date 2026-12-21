@@ -7,6 +7,7 @@ overrides only the methods named in I-8.4; every repaint goes through ``_paint``
 from __future__ import annotations
 
 from collections import deque
+from dataclasses import replace
 from typing import Mapping, Optional, Sequence
 
 from rich.text import Text
@@ -15,7 +16,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Container, Horizontal, Vertical, VerticalScroll
 from textual.message import Message
-from textual.widgets import Button, Input, Label, Static
+from textual.widgets import Button, Input, Label, Static, TextArea
 
 from ...definition_sheet import (
     GRID_WIDTH,
@@ -48,6 +49,7 @@ FORMULA_MAX = 4096
 
 _NO_A2L = "Load an A2L file to edit parameters by definition."
 _NO_ROWS = "No parameters on this page: type a filter above."
+_NO_STAGED_ROWS = "No staged parameters yet — edit a row or press Alt+G to show all."
 
 _FALLBACK_WIDTH = 118
 _FALLBACK_HEIGHT = 20
@@ -94,7 +96,8 @@ class StagingSheet(Vertical):
     StagingSheet #v2_verdict { height: auto; margin-top: 0; }
     StagingSheet #v2_mem { height: auto; margin-top: 0; }
     StagingSheet #v2_btns { height: 1; margin-top: 0; }
-    StagingSheet .v2-btn { height: 1; min-width: 7; border: none; padding: 0 1; margin-right: 1; }
+    StagingSheet .v2-btn { height: 1; min-width: 7; border: none; padding: 0; margin-right: 1; }
+    StagingSheet #v2_btn_snap { margin-right: 0; }
     """
 
     BINDINGS = [
@@ -110,7 +113,13 @@ class StagingSheet(Vertical):
         Binding("alt+x", "focus_base('hex')", "Focus Hex", show=False),
         Binding("alt+u", "focus_base('utf')", "Focus UTF-8", show=False),
         Binding("alt+n", "snap_precision", "Snap nearest", show=False),
+        Binding("delete", "unstage_selected", "Unstage", show=False),
     ]
+
+    #: Class-level defaults keep ``StagingSheet.__new__`` unit tests safe.
+    _staged_only_empty_hint: bool = False
+    _staged_only_empty_msg: Optional[str] = None
+    _entry_records: Optional[list[tuple[int, int, Optional[str]]]] = None
 
     class StageRequested(Message):
         """Enter in the formula input: stage ``text`` for the row ``name``."""
@@ -127,6 +136,15 @@ class StagingSheet(Vertical):
             super().__init__()
             self.name = name
 
+    class UnstageRequested(Message):
+        """Unstage every staged entry covering ``name``'s declared byte span."""
+
+        def __init__(self, name: str, address: int, byte_length: int) -> None:
+            super().__init__()
+            self.name = name
+            self.address = address
+            self.byte_length = byte_length
+
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.rows: list = []
@@ -137,6 +155,7 @@ class StagingSheet(Vertical):
         self.states: dict[str, object] = {}
         self._image: Optional[Mapping[int, int]] = None
         self._entries: list = []
+        self._entry_records: Optional[list[tuple[int, int, Optional[str]]]] = None
         self._overlay = StagedOverlay(None, ())
         self._previews: dict = {}
         self._programmatic: deque = deque()
@@ -152,6 +171,8 @@ class StagingSheet(Vertical):
         self._v2_syncing: bool = False
         self._v2_base_error: Optional[str] = None
         self._v2_force_sync: bool = False
+        self._staged_only_empty_hint: bool = False
+        self._staged_only_empty_msg: Optional[str] = None
 
     # ------------------------------------------------------------------
     # Composition and lifecycle
@@ -263,6 +284,15 @@ class StagingSheet(Vertical):
         self._paint()
         self._announce()
 
+    def set_entry_records(
+        self, records: Sequence[tuple[int, int, Optional[str]]]
+    ) -> None:
+        """Cache ``(address, byte_length, symbol)`` entry metadata for ``_row_is_staged`` (R-PUX1-005, F-13)."""
+        self._entry_records = [
+            (int(addr), int(length), sym if isinstance(sym, str) else None)
+            for addr, length, sym in records
+        ]
+
     def set_document(
         self,
         entries: Sequence[tuple[int, Sequence[int]]],
@@ -270,6 +300,12 @@ class StagingSheet(Vertical):
     ) -> None:
         """Rebuild every row's current and staged state over the new document, same definitions."""
         self._entries = [(address, tuple(data)) for address, data in entries]
+        if self._entry_records is not None:
+            if len(self._entry_records) != len(self._entries) or any(
+                rec[0] != addr or rec[1] != len(data)
+                for rec, (addr, data) in zip(self._entry_records, self._entries)
+            ):
+                self._entry_records = None
         self._image = image
         self._overlay = StagedOverlay(image, self._entries)
         self._previews = {}
@@ -283,6 +319,29 @@ class StagingSheet(Vertical):
         self._fit_window()
         self._fill_input()
         self._paint()
+
+    def set_staged_only_empty_hint(
+        self, active: bool, message: Optional[str] = None
+    ) -> None:
+        """Toggle staged-only empty-sheet copy while keeping ``_NO_A2L`` precedence (R-PUX1-004)."""
+        self._staged_only_empty_hint = bool(active)
+        self._staged_only_empty_msg = message if active else None
+        if (
+            getattr(self, "_body", None) is not None
+            and getattr(self, "_is_mounted", False)
+            and not getattr(self, "rows", ())
+        ):
+            self._paint()
+
+    def select_by_name(self, name: str, focus_body: bool = True) -> bool:
+        """Select the row matching ``name`` if present and optionally focus ``#patch_sheet_body``."""
+        index = next((i for i, row in enumerate(self.rows) if row.name == name), None)
+        if index is None:
+            return False
+        self._select(index)
+        if focus_body and self._body is not None and self._body.is_mounted:
+            self._body.focus()
+        return True
 
     # ------------------------------------------------------------------
     # Selection
@@ -474,6 +533,200 @@ class StagingSheet(Vertical):
         """Handle clicking ``#v2_btn_revert`` (overridden on ArrayBenchSheet to clear bench edits)."""
         self._on_formula_escape()
 
+    def _row_is_staged(self, row: object) -> bool:
+        """True when ``row`` has an unstage-eligible staged entry matching ChangeService.unstage_span (R-PUX1-005, F-13)."""
+        if row is None:
+            return False
+        records = getattr(self, "_entry_records", None)
+        entries = getattr(self, "_entries", None)
+        if records is None and not entries:
+            return bool(getattr(row, "is_staged", False))
+        definition = getattr(row, "definition", None)
+        if definition is None:
+            return False
+        address = getattr(definition, "address", None)
+        byte_length = getattr(definition, "byte_length", None)
+        if (
+            isinstance(address, bool)
+            or not isinstance(address, int)
+            or address < 0
+            or isinstance(byte_length, bool)
+            or not isinstance(byte_length, int)
+            or byte_length <= 0
+        ):
+            return False
+        end = address + byte_length
+        raw_name = getattr(row, "name", None)
+        norm_sym = (
+            raw_name.strip().lower()
+            if isinstance(raw_name, str) and raw_name.strip()
+            else None
+        )
+        candidate_records: Sequence[tuple[int, int, Optional[str]]] = (
+            records
+            if records is not None
+            else [(addr, len(data), None) for addr, data in (entries or ())]
+        )
+        for low, data_len, raw_esym in candidate_records:
+            if isinstance(low, bool) or not isinstance(low, int) or low < 0:
+                continue
+            if isinstance(data_len, bool) or not isinstance(data_len, int) or data_len <= 0:
+                continue
+            high = low + data_len
+            entry_sym = (
+                raw_esym.strip().lower()
+                if isinstance(raw_esym, str) and raw_esym.strip()
+                else None
+            )
+            symbol_matches = norm_sym is not None and entry_sym == norm_sym
+            overlaps = high > address and low < end
+            contained = low >= address and high <= end
+            no_conflict = entry_sym is None or symbol_matches
+            if (symbol_matches and overlaps) or (contained and no_conflict):
+                return True
+        return False
+
+    def _has_pending_draft(self, row: object) -> bool:
+        """True when ``row`` holds local unsaved scalar, base-error, or bench draft state."""
+        if row is None:
+            return False
+        if getattr(self, "_v2_base_error", None) is not None:
+            return True
+        if bool(getattr(self, "_inline_editing", False)):
+            return True
+        name = getattr(row, "name", None)
+        if name is None:
+            return False
+        pending = getattr(self, "pending", None)
+        if pending and name in pending:
+            if getattr(row, "kind", None) in ("array", "curve", "map"):
+                if str(pending.get(name, "")).strip():
+                    return True
+            else:
+                return True
+        pending_operands = getattr(self, "_pending_bench_operands", None)
+        if pending_operands and name in pending_operands:
+            return True
+        dirty_inputs = getattr(self, "_bench_input_dirty", None)
+        if dirty_inputs and name in dirty_inputs:
+            return True
+        states = getattr(self, "states", None)
+        state = states.get(name) if states else None
+        if state is not None:
+            if getattr(state, "edit", None) or getattr(state, "axis_edit", None):
+                return True
+        return False
+
+    def _sync_revert_button_label(self, row: object) -> str:
+        """Set ``#v2_btn_revert`` label to Discard, Unstage, or Revert and return it."""
+        if row is None:
+            label = "Revert"
+        elif self._has_pending_draft(row):
+            label = "Discard"
+        elif self._row_is_staged(row):
+            label = "Unstage"
+        else:
+            label = "Revert"
+        if getattr(self, "_is_mounted", False):
+            for btn in self.query("#v2_btn_revert"):
+                if str(btn.label) != label:
+                    btn.label = label
+                    btn.refresh(layout=True)
+        return label
+
+    def _is_sheet_active(self) -> bool:
+        """True when this sheet is visible on the active screen (panel/modal guard)."""
+        if not self.is_attached:
+            return True
+        if self.region.area <= 0:
+            return False
+        try:
+            if not self.screen.is_active:
+                return False
+        except Exception:
+            return False
+        for anc in self.ancestors_with_self:
+            if anc.has_class("hidden") or not anc.display:
+                return False
+            check = getattr(anc, "_is_panel_active", None)
+            if callable(check) and not check():
+                return False
+        return True
+
+    def _clear_row_draft(self, name: str) -> None:
+        """Drop any residual local scalar or bench draft for ``name`` before unstaging."""
+        self._v2_base_error = None
+        pending = getattr(self, "pending", None)
+        if isinstance(pending, dict):
+            pending.pop(name, None)
+        previews = getattr(self, "_previews", None)
+        if isinstance(previews, dict):
+            previews.pop(name, None)
+        pending_ops = getattr(self, "_pending_bench_operands", None)
+        if isinstance(pending_ops, dict):
+            pending_ops.pop(name, None)
+        dirty_inputs = getattr(self, "_bench_input_dirty", None)
+        if isinstance(dirty_inputs, set):
+            dirty_inputs.discard(name)
+        end_inline = getattr(self, "_end_inline_edit", None)
+        if callable(end_inline):
+            end_inline()
+        states = getattr(self, "states", None)
+        state = states.get(name) if isinstance(states, dict) else None
+        if state is not None and (
+            getattr(state, "edit", None) or getattr(state, "axis_edit", None)
+        ):
+            fields_to_clear: dict[str, object] = {
+                "edit": {},
+                "preview": None,
+                "runs": (),
+                "status": None,
+            }
+            if hasattr(state, "axis_edit"):
+                fields_to_clear["axis_edit"] = {}
+            if hasattr(state, "axis_undo"):
+                fields_to_clear["axis_undo"] = ()
+            if getattr(state, "job", None) == "preview":
+                fields_to_clear["job"] = None
+            states[name] = replace(state, **fields_to_clear)
+            slot = getattr(self, "_slot", None)
+            if isinstance(slot, list):
+                self._slot = [item for item in slot if item != ("preview", name)]
+
+    def action_unstage_selected(self, from_button: bool = False) -> bool:
+        """Unstage the selected staged row or discard its local draft when triggered from button."""
+        if not from_button:
+            if bool(getattr(self, "_inline_editing", False)):
+                return False
+            if not self._is_sheet_active():
+                return False
+            if self.is_attached and isinstance(self.app.focused, (Input, TextArea)):
+                return False
+        row = self._row()
+        if row is None:
+            return False
+        if from_button and self._has_pending_draft(row):
+            self._revert_button_pressed()
+            return False
+        if not self._row_is_staged(row):
+            if from_button:
+                self._revert_button_pressed()
+            return False
+        definition = getattr(row, "definition", None)
+        address = getattr(definition, "address", None)
+        byte_length = getattr(definition, "byte_length", None)
+        if (
+            isinstance(address, bool)
+            or not isinstance(address, int)
+            or address < 0
+            or isinstance(byte_length, bool)
+            or not isinstance(byte_length, int)
+            or byte_length <= 0
+        ):
+            return False
+        self.post_message(self.UnstageRequested(row.name, address, byte_length))
+        return True
+
     def _v2_pane_has_focus(self) -> bool:
         """True when focus sits inside ``#v2_right_pane`` (buttons or base inputs, R-BE.6b)."""
         if not self.is_attached:
@@ -496,7 +749,7 @@ class StagingSheet(Vertical):
             self._stage_button_pressed()
         elif bid == "v2_btn_revert":
             event.stop()
-            self._revert_button_pressed()
+            self.action_unstage_selected(from_button=True)
         elif bid == "v2_btn_snap":
             event.stop()
             self.action_snap_precision()
@@ -540,7 +793,16 @@ class StagingSheet(Vertical):
         width = self._view_width()
         row = self._row()
         if row is None:
-            self._body.update(Text(_NO_A2L if self.a2l_data is None else _NO_ROWS, no_wrap=True))
+            if self.a2l_data is None:
+                empty_text = Text(_NO_A2L, no_wrap=True)
+            elif self._staged_only_empty_hint:
+                empty_text = Text(
+                    self._staged_only_empty_msg or _NO_STAGED_ROWS,
+                    no_wrap=False,
+                )
+            else:
+                empty_text = Text(_NO_ROWS, no_wrap=True)
+            self._body.update(empty_text)
             self._paint_bar(None, width)
             self._paint_v2_pane(None, None)
             return
@@ -603,6 +865,7 @@ class StagingSheet(Vertical):
                         inp.disabled = True
             finally:
                 self._v2_syncing = False
+            self._sync_revert_button_label(None)
             return
 
         state = self.states.get(row.name)
@@ -707,7 +970,7 @@ class StagingSheet(Vertical):
         for w in self.query("#v2_verdict"):
             w.update(ver)
 
-        snap_budget = max(4, min(7, pane_w - 28))
+        snap_budget = max(4, min(7, pane_w - 29))
         for btn in self.query("#v2_btn_snap"):
             if pair.snap_candidate and self._v2_base_error is None:
                 btn.label = Text(f"Snap {clip(plain(pair.snap_candidate), snap_budget)}")
@@ -718,6 +981,7 @@ class StagingSheet(Vertical):
         mem_lines = render_memory_context(pair, pane_w)
         for w in self.query("#v2_mem"):
             w.update(Text("\n").join(mem_lines))
+        self._sync_revert_button_label(row)
 
     def _paint_delta(self, lines: list[Text]) -> None:
         """Write the Delta lines into ``#v2_delta``; with none, empty it and hide it so it reserves no row (R-PE-DEF.123)."""

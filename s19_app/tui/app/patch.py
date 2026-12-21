@@ -5,16 +5,24 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Callable, List, Mapping, Optional
 from textual import work
+from textual.css.query import NoMatches
 from textual.widgets import DataTable, Input, Select, Static, TextArea
 from ...compare import DIFF_KIND_DOMAIN
+from ..flow_screens import FlowBuilderPanel
 from ..a2l_definition import (
     Definition,
+    Encoded,
     Refusal,
     describe_definition,
     describe_in_context,
 )
-from ..definition_sheet import name_echo
-from ..changes import STATUS_VERIFIED, VerifyResult
+from ..definition_sheet import StagedOverlay, name_echo
+from ..patch_raw_packer import (
+    DEFAULT_RAW_MAX_BYTES,
+    TYPEOVER_KINDS,
+    _sanitize_raw_token,
+)
+from ..changes import MemoryStatus, STATUS_VERIFIED, VerifyResult
 from ..changes.io import (
     SYMBOL_NO_A2L_CONTEXT_TEXT,
     parse_change_document,
@@ -68,6 +76,9 @@ if TYPE_CHECKING:
 
 #: Gap between the record stage's refresh steps: one bench cue tick (F-9b-4).
 STEP_GAP_S = 0.1
+
+#: Maximum UTF-8 byte size admitted into ChangeSetJsonScreen open or confirm (R-PUX2-011).
+_MAX_JSON_EDIT_BYTES = 1_048_576
 
 #: The Patch Editor's routable action set (LLR-003.2) — the eight v2
 #: actions of increment E3a extended by ``execute_scope`` at E6 (the stated
@@ -190,6 +201,8 @@ class PatchMixin:
         mac_records = loaded.mac_records if loaded is not None else None
         a2l_tags = self._compute_a2l_enriched_tags() or None
         panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        verdict_result: Optional[ChangeActionResult] = None
+        reset_verdict_after = False
         try:
             if event.action not in PATCH_ACTIONS_V2:
                 self.set_status(
@@ -223,19 +236,30 @@ class PatchMixin:
                 self._patch_editor_load(panel, event.path_text)
                 return
             elif event.action == "parse_paste":
+                if not event.paste_text.strip():
+                    self.set_status(
+                        "Patch Editor: paste buffer is empty — nothing parsed."
+                    )
+                    return
                 # LLR-061.1 clear-on-context; Inc 6 hides the save-back
                 # prompt too — a parsed paste replaces the document, so the
                 # old apply's prompt and control must not survive it.
                 self._hide_replaced_document_controls(panel)
-                result = service.load_text(event.paste_text, a2l_context=self.current_a2l_data)
+                self._parsed_paste_text = None
+                result = service.load_text(
+                    event.paste_text, a2l_context=self.current_a2l_data
+                )
                 self._report_change_result(result)
                 # batch-97 Inc-4 gate (ux H1, LLR-144.6 amended): a parsed
-                # paste is a draft no file holds — unsaved work, so the stamp
-                # reads `unsaved changes` beside the ribbon's `draft` and a
-                # Load asks first (was w4 `mark_loaded`, batch-94 LLR-005.1).
+                # paste replaces the owned document as unsaved work even when
+                # malformed (F-14), so mark dirty unconditionally.
+                panel.mark_pasted()
                 if result.ok:
-                    panel.mark_pasted()
                     self._parsed_paste_text = event.paste_text
+                    panel.set_paste_import_visible(False)
+                    reset_verdict_after = True
+                else:
+                    verdict_result = result
                 self._refresh_patch_checks_tab(panel)
             elif event.action == "refresh_doc":
                 # batch-94 (annotation 6 / HLR-008 / LLR-008.2): Refresh
@@ -249,7 +273,11 @@ class PatchMixin:
                 self._prefill_patch_change_files()
                 self.set_status("Patch Editor: file list refreshed.")
             elif event.action == "validate_doc":
-                self._report_change_result(service.validate(loaded_ranges))
+                result = service.validate(
+                    loaded_ranges, a2l_context=self.current_a2l_data
+                )
+                self._report_change_result(result)
+                verdict_result = result
             elif event.action == "apply_doc":
                 variant_id = loaded.path.stem if loaded is not None else None
                 summary = service.apply(
@@ -258,6 +286,7 @@ class PatchMixin:
                     mac_records,
                     a2l_tags,
                     variant_id=variant_id,
+                    a2l_context=self.current_a2l_data,
                 )
                 counts = summary.counts
                 skipped = (
@@ -351,12 +380,12 @@ class PatchMixin:
         # batch-97 Inc-8 (PC-23): the key bar dims Undo / Redo by the
         # document's source, which this refresh may have changed.
         self.refresh_bindings()
-        panel.refresh_issues(service.issue_lines())
-        # US-064b / R-TUI-053.5 A-01 guard (STAYS): the JSON popup opens ONLY
-        # for a paste-authored / empty document — disable Edit-JSON whenever
-        # the document is file-backed (``source_path is not None``) so a stale
-        # buffer can never Confirm-clobber a loaded document.
-        panel.set_edit_json_enabled(service.document.source_path is None)
+        panel.refresh_issues(
+            [self._sanitize_status_token(line) for line in service.issue_lines()]
+        )
+        # R-PUX2-008: live-seeded Edit JSON stays enabled for both draft and
+        # file-backed documents (superseding legacy R-TUI-053.5 A-01 guard).
+        panel.set_edit_json_enabled(True)
         # R-TUI-057.8 (D10-23): Undo/Redo stay enabled for EVERY document —
         # the old LLR-068a.4 file-backed guard is dropped. batch-48 LLR-081.3:
         # the same call renders the history strip (writer census, site 1 of 3).
@@ -364,6 +393,10 @@ class PatchMixin:
         # R-TUI-058.6 (D10-23): the per-entry JSON edit stays enabled for EVERY
         # document — the old LLR-068b.4 file-backed guard is dropped.
         panel.set_entry_edit_json_enabled(True)
+        if verdict_result is not None:
+            self._sync_patch_json_verdict(panel, verdict_result)
+        elif reset_verdict_after:
+            panel._reset_json_verdict_unvalidated(len(service.document.entries))
 
     def on_staging_sheet_stage_requested(
         self, event: "StagingSheet.StageRequested"
@@ -425,6 +458,504 @@ class PatchMixin:
             panel.note_staged(event.name)
             panel.hide_save_prompt()
         self._refresh_patch_history_view()
+
+    def _sanitize_status_token(self, raw: object, limit: int = 256) -> str:
+        """Delegate to the single shared sanitizer (R-PUX1-014, R-PUX2-012, R-PUX3-012, F-16)."""
+        return _sanitize_raw_token(raw, limit=limit)
+
+    def _sync_patch_json_verdict(
+        self,
+        panel: PatchEditorPanel,
+        result: ChangeActionResult,
+        *,
+        entry_count: Optional[int] = None,
+    ) -> None:
+        """Format and paint ``#patch_json_verdict`` from ``result`` (R-PUX2-003, R-PUX2-004, R-PUX2-012)."""
+        errors = [
+            issue for issue in result.issues if issue.severity.value == "error"
+        ]
+        warnings = [
+            issue for issue in result.issues if issue.severity.value == "warning"
+        ]
+        error_count = len(errors)
+        warning_count = len(warnings)
+        entries = self._change_service.document.entries
+        count = len(entries) if entry_count is None else int(entry_count)
+        if result.ok and error_count == 0:
+            noun = "entry" if count == 1 else "entries"
+            outside_count = sum(
+                1
+                for entry in entries
+                if entry.status in (MemoryStatus.OUTSIDE, MemoryStatus.PARTIAL)
+            )
+            if self.current_file is None and count > 0:
+                panel.set_json_verdict(
+                    None,
+                    f"Unchecked (no image) · {count} {noun} · 0 errors",
+                    error_count=0,
+                    warning_count=warning_count,
+                )
+            elif outside_count > 0:
+                panel.set_json_verdict(
+                    True,
+                    f"! Valid · {count} {noun} · {outside_count} outside image (skipped on apply)",
+                    error_count=0,
+                    warning_count=warning_count,
+                    caution=True,
+                )
+            else:
+                panel.set_json_verdict(
+                    True,
+                    f"✓ Valid · {count} {noun} · 0 errors",
+                    error_count=0,
+                    warning_count=warning_count,
+                    caution=False,
+                )
+            return
+        effective_errors = error_count if error_count > 0 else 1
+        first = errors[0] if errors else (result.issues[0] if result.issues else None)
+        if first is not None:
+            detail = self._sanitize_status_token(
+                f"[{first.code}] {first.message}" if first.code else first.message
+            )
+        else:
+            detail = self._sanitize_status_token(result.message)
+        panel.set_json_verdict(
+            False,
+            detail,
+            error_count=effective_errors,
+            warning_count=warning_count,
+        )
+
+    def on_patch_editor_panel_validate_refresh_json_requested(
+        self, event: PatchEditorPanel.ValidateRefreshJsonRequested
+    ) -> None:
+        """Validate collisions/containment and force-refresh the JSON tab (R-PUX2-003, R-PUX2-004, R-PUX2-012)."""
+        if self._refuse_if_busy():
+            return
+        service = self._change_service
+        loaded = self.current_file
+        loaded_ranges = loaded.ranges if loaded is not None else None
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        result = service.validate(
+            loaded_ranges, a2l_context=self.current_a2l_data
+        )
+        doc_view = self._patch_document_view()
+        panel.refresh_entries(
+            service.rows(loaded_ranges),
+            mem_map=self._strip_source_map(loaded),
+            document=doc_view,
+        )
+        panel.force_refresh_document(doc_view)
+        panel.refresh_issues(
+            [self._sanitize_status_token(line) for line in service.issue_lines()]
+        )
+        self._refresh_patch_checks_tab(panel)
+        self._sync_patch_json_verdict(panel, result)
+        self.set_status(self._sanitize_status_token(result.message))
+
+    def on_staging_sheet_unstage_requested(
+        self, event: "StagingSheet.UnstageRequested"
+    ) -> None:
+        """Unstage every staged entry covering a Staging Sheet row span (R-PUX1-007, R-PUX1-011, R-PUX1-014, R-PUX1-015)."""
+        if self._refuse_if_busy():
+            return
+        clean_name = self._sanitize_status_token(event.name)
+        try:
+            removed = self._change_service.unstage_span(
+                event.address, event.byte_length, symbol=event.name
+            )
+        except KeyError:
+            label = clean_name or (
+                f"0x{event.address:X}"
+                if not isinstance(event.address, bool)
+                and isinstance(event.address, int)
+                and event.address >= 0
+                else "invalid target"
+            )
+            self.set_status(
+                f"Patch Editor: nothing staged for {label} — nothing unstaged."
+            )
+            return
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        clear_draft = getattr(panel._sheet, "_clear_row_draft", None)
+        if callable(clear_draft):
+            clear_draft(event.name)
+        panel.note_unstaged()
+        self._refresh_patch_history_view()
+        count = len(removed)
+        noun = "entry" if count == 1 else "entries"
+        target_label = clean_name or f"0x{removed[0].address:X}"
+        self.set_status(
+            f"Patch Editor: unstaged {count} {noun} for {target_label}."
+        )
+
+    def on_patch_editor_panel_entry_delete_requested(
+        self, event: PatchEditorPanel.EntryDeleteRequested
+    ) -> None:
+        """Remove one highlighted Patch script ledger row positionally with stale-row check (R-PUX1-010, R-PUX1-011, R-PUX1-014, R-PUX1-015)."""
+        if self._refuse_if_busy():
+            return
+        try:
+            removed = self._change_service.remove_entry_at(
+                event.index,
+                expected=(event.address, tuple(event.encoded_bytes)),
+            )
+        except (IndexError, ValueError) as exc:
+            reason = self._sanitize_status_token(str(exc))
+            self.set_status(
+                f"Patch Editor: could not remove entry ({reason})."
+            )
+            return
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        panel.note_unstaged()
+        self._refresh_patch_history_view()
+        remaining = len(self._change_service.document.entries)
+        if remaining > 0:
+            panel.set_ledger_cursor(min(event.index, remaining - 1))
+        addr_token = self._sanitize_status_token(f"0x{removed.address:X}")
+        if removed.symbol:
+            sym_token = self._sanitize_status_token(removed.symbol)
+            self.set_status(
+                f"Patch Editor: removed entry for {sym_token} ({addr_token})."
+            )
+        else:
+            self.set_status(f"Patch Editor: removed entry at {addr_token}.")
+
+    def on_patch_editor_panel_status_message_requested(
+        self, event: PatchEditorPanel.StatusMessageRequested
+    ) -> None:
+        """Surface C-7 pure PatchEditorPanel status messages safely (R-PUX1-013, R-PUX1-014)."""
+        cleaned = self._sanitize_status_token(event.text)
+        if cleaned:
+            self.set_status(cleaned)
+
+    def on_patch_editor_panel_funnel_preview_requested(
+        self, event: PatchEditorPanel.FunnelPreviewRequested
+    ) -> None:
+        """Evaluate O(1) Funnel contract guards and push sanitized preview to FunnelPane (R-PUX4-005/.006)."""
+        preview = self._change_service.evaluate_funnel_contract(
+            event.index,
+            event.var_name,
+            event.mode,
+            a2l_context=self.current_a2l_data,
+            request_seq=event.request_seq,
+        )
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        panel.apply_funnel_contract_preview(preview)
+
+    def on_patch_editor_panel_funnel_auto_name_requested(
+        self, event: PatchEditorPanel.FunnelAutoNameRequested
+    ) -> None:
+        """Suggest a deterministic collision-free Funnel variable name and sync FunnelPane (R-PUX4-005)."""
+        service = self._change_service
+        if not (0 <= event.index < len(service.document.entries)):
+            return
+        suggested = service.suggest_funnel_var_name(event.index)
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        panel.set_funnel_suggested_var_name(suggested)
+
+    def on_patch_editor_panel_funnel_bind_requested(
+        self, event: PatchEditorPanel.FunnelBindRequested
+    ) -> None:
+        """Validate and commit a Funnel variable binding with Undo snapshot and full UI sync (R-PUX4-007)."""
+        if self._refuse_if_busy():
+            return
+        service = self._change_service
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        result = service.bind_funnel_var(
+            event.index,
+            event.var_name,
+            event.mode,
+            a2l_context=self.current_a2l_data,
+            expected=(event.address, event.entry_type),
+        )
+        if not result.ok:
+            self.set_status(self._sanitize_status_token(result.message))
+            if "changed before commit" in result.message or "out of range" in result.message:
+                panel.sync_funnel_pane(force_sync_inputs=False)
+            else:
+                preview = service.evaluate_funnel_contract(
+                    event.index,
+                    event.var_name,
+                    event.mode,
+                    a2l_context=self.current_a2l_data,
+                    request_seq=panel.funnel_preview_seq,
+                )
+                panel.apply_funnel_contract_preview(preview)
+            return
+        panel.note_unstaged()
+        self._refresh_patch_history_view()
+        panel.sync_funnel_pane(force_sync_inputs=True)
+        self.set_status(self._sanitize_status_token(result.message))
+
+    def on_patch_editor_panel_funnel_unbind_requested(
+        self, event: PatchEditorPanel.FunnelUnbindRequested
+    ) -> None:
+        """Clear a resolved Funnel variable binding back to concrete bytes/value (R-PUX4-007)."""
+        if self._refuse_if_busy():
+            return
+        service = self._change_service
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        result = service.unbind_funnel_var(
+            event.index,
+            expected=(event.address, event.entry_type),
+        )
+        if not result.ok:
+            self.set_status(self._sanitize_status_token(result.message))
+            return
+        panel.note_unstaged()
+        self._refresh_patch_history_view()
+        panel.sync_funnel_pane(force_sync_inputs=True)
+        self.set_status(self._sanitize_status_token(result.message))
+
+    def on_patch_editor_panel_funnel_send_to_flow_requested(
+        self, event: PatchEditorPanel.FunnelSendToFlowRequested
+    ) -> None:
+        """Validate Funnel bindings, atomically merge defaults into Flow Builder, and switch screen (R-PUX4-009)."""
+        if self._refuse_if_busy():
+            return
+        service = self._change_service
+        funnel_issues = service.validate_funnel_bindings(
+            a2l_context=self.current_a2l_data
+        )
+        errors = [
+            issue for issue in funnel_issues if issue.severity.value == "error"
+        ]
+        if errors:
+            first = errors[0]
+            self.set_status(
+                self._sanitize_status_token(
+                    f"Send to Flow refused: [{first.code}] {first.message}"
+                )
+            )
+            return
+        defaults = service.funnel_defaults()
+        if not defaults:
+            self.set_status(
+                "Send to Flow refused: bind at least one Funnel variable first."
+            )
+            return
+        try:
+            flow_panel = self.query_one("#flow_panel", FlowBuilderPanel)
+        except NoMatches:
+            self.set_status(
+                "Send to Flow refused: Flow Builder panel is not available."
+            )
+            return
+        added, updated, err = flow_panel.merge_funnel_vars(
+            defaults, open_editor=True
+        )
+        if err is not None:
+            self.set_status(
+                self._sanitize_status_token(f"Send to Flow refused: {err}")
+            )
+            return
+        self.action_show_screen("flow")
+        names = [name for name, _val in defaults]
+        shown = ", ".join(names[:5]) + (
+            f" (+{len(names) - 5} more)" if len(names) > 5 else ""
+        )
+        self.set_status(
+            self._sanitize_status_token(
+                f"Sent {len(defaults)} Funnel variable(s) to Flow Builder "
+                f"({added} added, {updated} updated): {shown}."
+            )
+        )
+
+    def on_patch_editor_panel_whole_bytes_stage_requested(
+        self, event: PatchEditorPanel.WholeBytesStageRequested
+    ) -> None:
+        """Validate live A2L symbol, merge against live overlay, and stage whole-bytes overwrite (F-2, R-PUX3-009/.010/.012)."""
+        if self._refuse_if_busy():
+            return
+        a2l_data = self.current_a2l_data
+        if not a2l_data:
+            self.set_status(
+                "Patch Editor: no A2L is loaded — whole-bytes overwrite refused."
+            )
+            return
+        raw_sym = event.symbol
+        if not isinstance(raw_sym, str) or not raw_sym:
+            self.set_status(
+                "Patch Editor: missing A2L symbol — whole-bytes overwrite refused."
+            )
+            return
+        clean_sym = self._sanitize_status_token(raw_sym, 64)
+        addr = event.address
+        span = event.span_length
+        offset = event.offset
+        if (
+            isinstance(addr, bool)
+            or not isinstance(addr, int)
+            or addr < 0
+            or isinstance(span, bool)
+            or not isinstance(span, int)
+            or not (1 <= span <= DEFAULT_RAW_MAX_BYTES)
+            or addr + span > 0x1_0000_0000
+            or isinstance(offset, bool)
+            or not isinstance(offset, int)
+            or not (0 <= offset < span)
+            or event.kind not in TYPEOVER_KINDS
+        ):
+            self.set_status(
+                f"Patch Editor: invalid whole-bytes parameters for {clean_sym} — nothing staged."
+            )
+            return
+        raw_wb = event.written_bytes
+        if not isinstance(raw_wb, (tuple, list, bytes, bytearray)):
+            self.set_status(
+                f"Patch Editor: invalid whole-bytes payload for {clean_sym} — nothing staged."
+            )
+            return
+        raw_written = tuple(raw_wb)
+        if (
+            not raw_written
+            or offset + len(raw_written) > span
+            or addr + offset + len(raw_written) > 0x1_0000_0000
+            or any(
+                isinstance(b, bool) or not isinstance(b, int) or not (0 <= b <= 255)
+                for b in raw_written
+            )
+        ):
+            self.set_status(
+                f"Patch Editor: invalid whole-bytes payload for {clean_sym} — nothing staged."
+            )
+            return
+        written = tuple(int(b) for b in raw_written)
+
+        defn = describe_definition(raw_sym, a2l_data)
+        if str(getattr(defn, "section", "") or "").upper() == "MEASUREMENT":
+            self.set_status(
+                f"Patch Editor: {clean_sym} is a read-only MEASUREMENT — nothing staged."
+            )
+            return
+        if defn.bit_mask is not None:
+            self.set_status(
+                f"Patch Editor: {clean_sym} is bit-masked — nothing staged."
+            )
+            return
+        if defn.refusal is not None:
+            if getattr(defn.refusal, "code", None) == "A2L-DEF-NAME":
+                reason = f"{clean_sym}: no tag of that name in the A2L"
+            else:
+                reason = self._sanitize_status_token(defn.refusal.message, 128)
+            self.set_status(
+                f"Patch Editor: {clean_sym} cannot be edited ({reason})."
+            )
+            return
+        if (
+            defn.address is None
+            or defn.byte_length is None
+            or defn.byte_length > DEFAULT_RAW_MAX_BYTES
+            or defn.address + defn.byte_length > 0x1_0000_0000
+        ):
+            self.set_status(
+                f"Patch Editor: {clean_sym} has an unsupported address or span — nothing staged."
+            )
+            return
+        if defn.address != addr or defn.byte_length != span:
+            self.set_status(
+                f"Patch Editor: {clean_sym} changed in A2L — reopen Whole-Bytes to reload."
+            )
+            return
+
+        service = self._change_service
+        source_map = self._strip_source_map(self.current_file)
+        doc_entries = [
+            (entry.address, entry.encoded_bytes)
+            for entry in service.document.concrete_entries()
+        ]
+        overlay = StagedOverlay(source_map, doc_entries)
+        live_base = [overlay.get(defn.address + i) for i in range(defn.byte_length)]
+
+        if all(
+            live_base[offset + i] is not None and live_base[offset + i] == b
+            for i, b in enumerate(written)
+        ):
+            self.set_status(
+                f"Patch Editor: {clean_sym} already holds those bytes at offset +{offset} — nothing staged."
+            )
+            return
+
+        merged = list(live_base)
+        for i, b in enumerate(written):
+            merged[offset + i] = b
+
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        has_missing_image = any(
+            source_map is None or (defn.address + i) not in source_map
+            for i in range(defn.byte_length)
+        )
+        has_partial_existing = any(
+            low >= defn.address
+            and high <= defn.address + defn.byte_length
+            and (low, high) != (defn.address, defn.address + defn.byte_length)
+            for low, high in (e.addressed_range for e in service.document.entries)
+        )
+        if all(b is not None for b in merged) and not (
+            has_missing_image and has_partial_existing
+        ):
+            encoded = Encoded(defn.address, bytes(int(b) for b in merged if b is not None), ())
+            result = service.stage_record(defn.name, encoded, len(written))
+            self._report_change_result(result)
+            for notice in result.notices:
+                self.set_status(self._sanitize_status_token(notice))
+            if result.ok:
+                panel.note_staged(defn.name, advance=False)
+                panel.hide_save_prompt()
+            self._refresh_patch_history_view()
+            if result.ok:
+                panel.clear_raw_payload_input()
+            return
+
+        # Partial/no-image honesty (F-2, R-PUX3-010): stage ONLY written_bytes as valid address-form entry.
+        start = defn.address + offset
+        end = start + len(written)
+        exact_addr_match = False
+        for entry in service.document.entries:
+            low, high = entry.addressed_range
+            if high <= start or low >= end:
+                continue
+            if (
+                (low, high) == (start, end)
+                and entry.symbol is None
+                and not exact_addr_match
+            ):
+                exact_addr_match = True
+                continue
+            self.set_status(
+                self._sanitize_status_token(
+                    f"Patch Editor: slice 0x{start:X}..0x{end - 1:X} overlaps staged entry "
+                    f"at 0x{entry.address:X} — unstage that entry first."
+                )
+            )
+            return
+
+        addr_text = f"0x{start:X}"
+        bytes_text = " ".join(f"{b:02X}" for b in written)
+        try:
+            if exact_addr_match:
+                service.edit_entry(addr_text, "", bytes_text)
+            else:
+                service.add_entry(addr_text, "", bytes_text)
+        except (ValueError, KeyError) as exc:
+            self.set_status(
+                self._sanitize_status_token(
+                    f"Patch Editor: whole-bytes stage refused ({exc})."
+                )
+            )
+            return
+        panel.note_staged(defn.name, advance=False)
+        panel.hide_save_prompt()
+        self.set_status(
+            self._sanitize_status_token(
+                f"Patch Editor: staged {len(written)} B address slice at {addr_text} "
+                f"({clean_sym}+{offset}, no image loaded)."
+            )
+        )
+        self._refresh_patch_history_view()
+        panel.clear_raw_payload_input()
 
     def on_array_bench_sheet_record_stage_requested(self, event) -> None:
         """
@@ -497,6 +1028,7 @@ class PatchMixin:
         if result.ok:
             panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
             panel.note_staged(event.name, advance=False)
+            sheet.pending.pop(event.name, None)
             sheet.record_staged(event.name, event.edit)
         return True
 
@@ -841,7 +1373,9 @@ class PatchMixin:
         # batch-97 Inc-8 (PC-23): the key bar dims Undo / Redo by the
         # document's source, which this refresh may have changed.
         self.refresh_bindings()
-        panel.refresh_issues(service.issue_lines())
+        panel.refresh_issues(
+            [self._sanitize_status_token(line) for line in service.issue_lines()]
+        )
         # batch-40 S1: a history move (undo/redo) restores a change-set whose
         # entries no longer match the pre-move check run, so the stale Checks
         # panel must not persist. ``undo``/``redo`` reset ``last_check_result``
@@ -858,7 +1392,8 @@ class PatchMixin:
         # so its grouped list + aggregate strip clear in step with the Patch
         # panel — no stale rows (the batch-38 Inc-4 F1 stale-panel shape).
         self.update_checks_view()
-        panel.set_edit_json_enabled(service.document.source_path is None)
+        panel._reset_json_verdict_unvalidated(len(service.document.entries))
+        panel.set_edit_json_enabled(True)
         # batch-48 LLR-081.3 (writer census, site 2 of 3): THE site that moves
         # the history. `undo`/`redo` shift a snapshot between the two stacks, so
         # the depths this pushes are the whole point of the strip — an omission
@@ -1025,66 +1560,62 @@ class PatchMixin:
     ) -> None:
         """
         Summary:
-            Open the full-size JSON popup (:class:`ChangeSetJsonScreen`) over
-            the paste buffer (US-064b / LLR-064b.1), seeded from the message's
-            ``paste_text``. Re-checks the R-TUI-053.5 A-01 disable-guard
-            defensively — even though ``#patch_edit_json_button`` is disabled
-            for a file-backed document, this handler refuses to push the popup
-            whenever ``ChangeService.document.source_path is not None`` so a
-            stale-buffer Confirm can never ``load_text``-REPLACE (clobber) the
-            loaded document. The popup's Confirm result is applied by
-            :meth:`_apply_changeset_json_edit`.
+            Open the full-size JSON popup (:class:`ChangeSetJsonScreen`) seeded
+            from the live serialized active change document (R-PUX2-008,
+            R-PUX2-011) for both draft and file-backed documents (never from
+            ``#patch_paste_text`` or ``DUMMY_CHANGESET_TEXT``). Refuses when
+            busy, when a ``ChangeSetJsonScreen`` is already on
+            ``screen_stack``, or when the serialized UTF-8 payload exceeds the
+            1 MiB cap.
 
         Args:
-            event (PatchEditorPanel.EditJsonRequested): Carries the current
-                ``#patch_paste_text`` buffer to seed the popup editor.
+            event (PatchEditorPanel.EditJsonRequested): Trigger posted by
+                ``#patch_edit_json_button``.
 
         Returns:
             None
-
-        Data Flow:
-            - ``source_path is not None`` → status-line refusal, no push
-              (A-01 guard, R-TUI-053.5).
-            - else → ``push_screen(ChangeSetJsonScreen(seed),
-              _apply_changeset_json_edit)``.
-
-        Dependencies:
-            Uses:
-                - ``ChangeSetJsonScreen`` / ``_apply_changeset_json_edit``
-            Used by:
-                - Textual message dispatch for ``PatchEditorPanel``
         """
         if self._refuse_if_busy():
             return
-        if self._change_service.document.source_path is not None:
+        if any(
+            isinstance(screen, ChangeSetJsonScreen)
+            for screen in self.screen_stack
+        ):
+            return
+        raw = serialize_change_document(self._change_service.document)
+        if len(raw) > _MAX_JSON_EDIT_BYTES:
             self.set_status(
-                "Patch Editor: Edit JSON is available only for a pasted "
-                "change-set, not a file-loaded document."
+                "Patch Editor: active JSON exceeds 1 MiB limit — Edit JSON refused."
+            )
+            return
+        try:
+            seed = raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            reason = self._sanitize_status_token(str(exc))
+            self.set_status(
+                f"Patch Editor: could not decode active JSON ({reason}) — Edit JSON refused."
             )
             return
         self.push_screen(
-            ChangeSetJsonScreen(event.paste_text),
+            ChangeSetJsonScreen(seed),
             self._apply_changeset_json_edit,
         )
 
     def _apply_changeset_json_edit(self, edited: Optional[str]) -> None:
         """
         Summary:
-            Apply the JSON popup's Confirm result (US-064b / LLR-064b.2,
-            amended by batch-94 LLR-004.1/.2): write the edited text back to
-            ``#patch_paste_text`` and route it through the EXISTING
-            ``parse_paste`` → ``ChangeService.load_text`` seam by posting the
-            panel's ``ActionRequested(parse_paste)`` — the SAME message the
-            inline "Parse pasted" button posts — so no new parse/apply path
-            is introduced and the collect-don't-abort re-render (entries
-            table / issue lines / Edit-JSON enable-sync) happens through the
-            one action handler. Batch-94 amendment (HLR-004 invalid arm):
-            when the edited text does NOT parse clean, the confirm surfaces
-            the collected issues and LEAVES the bound document and the
-            entries table untouched — an invalid edit can never clobber the
-            table (the parse_paste arm keeps its replace-on-confirm shape
-            for the inline paste button; the popup's re-point to the guard
-            is what LLR-004.2 pins). Cancel (``None``) is a no-op.
+            Apply the JSON popup's Confirm result directly to the active change
+            document (R-PUX2-009, R-PUX2-010, R-PUX2-011, R-PUX2-012): refuse
+            fail-closed when busy or when the UTF-8 payload exceeds 1 MiB;
+            pre-validate via ``parse_change_document`` and on errors surface
+            sanitized issues in status, ``#patch_doc_issues``, and
+            ``#patch_json_verdict`` without touching the document,
+            ``source_path``, Undo history, or ``#patch_paste_text``; on clean
+            parse load via ``ChangeService.load_text(..., preserve_source_path=had_source)``
+            (preserving ``source_path`` only for matching ``kind`` and never
+            writing to disk), clear stale export prompts and paste tracking,
+            mark dirty, refresh via ``_refresh_patch_history_view()``, and
+            report sanitized status. Cancel (``None``) is a no-op.
 
         Args:
             edited (Optional[str]): The edited JSON on Confirm, or ``None`` on
@@ -1092,51 +1623,77 @@ class PatchMixin:
 
         Returns:
             None
-
-        Data Flow:
-            - ``None`` → return (Cancel; document unchanged).
-            - Invalid text → ``_report_change_result`` with the parse's
-              collected issues; the document/table are NOT touched.
-            - Valid text → set ``#patch_paste_text`` to ``edited`` and post
-              ``PatchEditorPanel.ActionRequested(action="parse_paste",
-              paste_text=edited)`` to re-use the existing paste apply arm.
-
-        Dependencies:
-            Uses:
-                - ``parse_change_document`` (the batch-94 validity pre-check)
-                - ``PatchEditorPanel.ActionRequested`` / ``load_text`` seam
-            Used by:
-                - ``on_patch_editor_panel_edit_json_requested`` (push callback)
         """
         if self._refuse_if_busy():
             return
         if edited is None:
             return
-        # batch-94 (LLR-004.2): the validity pre-check decides whether the
-        # confirm may touch the bound document at all.
-        parsed = parse_change_document(edited, a2l_context=self.current_a2l_data)
-        if parsed.has_errors:
-            from ..services.change_service import ChangeActionResult
-
-            self._report_change_result(
-                ChangeActionResult(
-                    message=(
-                        f"Edit JSON refused: {parsed.kind} text carries "
-                        f"{sum(1 for i in parsed.issues if i.severity.value == 'error')} "
-                        "error(s) — the document is unchanged."
-                    ),
-                    issues=list(parsed.issues),
-                    ok=False,
-                )
+        try:
+            encoded_bytes = edited.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            reason = self._sanitize_status_token(str(exc))
+            self.set_status(
+                f"Patch Editor: edited JSON is not valid UTF-8 ({reason}) — document unchanged."
             )
             return
-        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
-        self.query_one("#patch_paste_text", TextArea).text = edited
-        panel.post_message(
-            PatchEditorPanel.ActionRequested(
-                action="parse_paste", paste_text=edited
+        if len(encoded_bytes) > _MAX_JSON_EDIT_BYTES:
+            self.set_status(
+                "Patch Editor: edited JSON exceeds 1 MiB limit — document unchanged."
             )
+            return
+        parsed = parse_change_document(
+            edited, a2l_context=self.current_a2l_data, preserve_funnel=True
         )
+        panel = self.query_one("#patch_editor_panel", PatchEditorPanel)
+        if parsed.has_errors:
+            error_count = sum(
+                1 for i in parsed.issues if i.severity.value == "error"
+            )
+            err_res = ChangeActionResult(
+                message=(
+                    f"Edit JSON refused: {parsed.kind} text carries "
+                    f"{error_count} error(s) — the document is unchanged."
+                ),
+                issues=list(parsed.issues),
+                ok=False,
+            )
+            self._report_change_result(err_res)
+            panel.refresh_issues(
+                [
+                    self._sanitize_status_token(
+                        f"[{issue.code}] {issue.severity.value}: {issue.message}"
+                    )
+                    for issue in parsed.issues
+                ]
+            )
+            self._sync_patch_json_verdict(panel, err_res)
+            return
+        service = self._change_service
+        had_source = service.document.source_path is not None
+        self._hide_replaced_document_controls(panel)
+        self._parsed_paste_text = None
+        result = service.load_text(
+            edited,
+            a2l_context=self.current_a2l_data,
+            preserve_source_path=had_source,
+        )
+        panel.mark_pasted()
+        panel._applied_in_ram = False
+        panel._written_to_disk = False
+        panel.refresh_lifecycle_stepper()
+        self._refresh_patch_history_view()
+        for issue in result.issues:
+            self.set_status(
+                self._sanitize_status_token(
+                    f"[{issue.code}] {issue.severity.value}: {issue.message}"
+                )
+            )
+        status_msg = self._sanitize_status_token(result.message)
+        if service.document.source_path is not None:
+            status_msg = self._sanitize_status_token(
+                f"{status_msg} (in memory only — Save to write)"
+            )
+        self.set_status(status_msg)
 
     def on_patch_editor_panel_entry_edit_json_requested(
         self, event: PatchEditorPanel.EntryEditJsonRequested
@@ -1432,10 +1989,12 @@ class PatchMixin:
                 - ``on_patch_editor_panel_action_requested``
                 - ``on_patch_editor_panel_save_back_decision``
         """
-        self.set_status(result.message)
+        self.set_status(self._sanitize_status_token(result.message))
         for issue in result.issues:
             self.set_status(
-                f"[{issue.code}] {issue.severity.value}: {issue.message}"
+                self._sanitize_status_token(
+                    f"[{issue.code}] {issue.severity.value}: {issue.message}"
+                )
             )
 
     def _trigger_execute_scope(self, scope: str) -> None:
@@ -1816,10 +2375,19 @@ class PatchMixin:
         # batch-97 Inc-8 (PC-23): the key bar dims Undo / Redo by the
         # document's source, which this refresh may have changed.
         self.refresh_bindings()
-        panel.refresh_issues(service.issue_lines())
-        # US-064b / R-TUI-053.5 A-01 guard (STAYS): a file-backed document
-        # disables Edit-JSON (no clobber path).
-        panel.set_edit_json_enabled(service.document.source_path is None)
+        panel.refresh_issues(
+            [self._sanitize_status_token(line) for line in service.issue_lines()]
+        )
+        # R-PUX2-002: reset JSON verdict to unvalidated even on equal-payload reload.
+        entry_count = len(service.document.entries)
+        noun = "entry" if entry_count == 1 else "entries"
+        panel.set_json_verdict(
+            None,
+            f"Unvalidated · {entry_count} {noun} · click Validate & Refresh",
+        )
+        # R-PUX2-008: live-seeded Edit JSON stays enabled for both draft and
+        # file-backed documents (superseding legacy R-TUI-053.5 A-01 guard).
+        panel.set_edit_json_enabled(True)
         # R-TUI-057.8 (D10-23): Undo/Redo stay enabled for every document,
         # with the history-strip render (batch-48 LLR-081.3 writer census).
         panel.set_undo_redo_enabled(service.history_depths())

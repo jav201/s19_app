@@ -872,6 +872,11 @@ def test_tc46_2_paste_in_viewport_at_body_scroll0(tmp_path: Path) -> None:
             await pilot.pause()
             app.query_one("#patch_tab_json", Button).press()
             await pilot.pause()
+            # R-PUX2-001 / R-PUX2-005: the Paste Import drawer (#patch_win_json_body)
+            # starts collapsed on the JSON tab; expand it via #patch_paste_toggle_button
+            # before asserting the paste editor's first line sits in-viewport.
+            app.query_one("#patch_paste_toggle_button", Button).press()
+            await pilot.pause()
             body = app.query_one("#patch_win_json_body")
             paste = app.query_one("#patch_paste_text", TextArea)
             return {

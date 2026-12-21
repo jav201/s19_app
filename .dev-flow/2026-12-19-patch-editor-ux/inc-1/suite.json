@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "python",
+    "-m",
+    "pytest",
+    "tests/test_patch_ux_inc1.py",
+    "-n",
+    "4",
+    "-q",
+    "--tb=short"
+  ],
+  "form": "pytest",
+  "stream": "stdout"
+}

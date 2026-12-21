@@ -1237,7 +1237,7 @@ KEY_GROUPS = (
     ("flow_add",),
     ("flow_pick", "flow_copy", "flow_paste", "flow_edit", "flow_remove"),
     ("flow_funnel_toggle",),
-    ("flow_funnel_name", "flow_funnel_value", "flow_funnel_add"),
+    ("flow_funnel_name", "flow_funnel_value", "flow_funnel_add", "flow_funnel_remove", "flow_funnel_detect"),
     ("flow_run", "flow_clear", "flow_save", "flow_load"),
 )
 

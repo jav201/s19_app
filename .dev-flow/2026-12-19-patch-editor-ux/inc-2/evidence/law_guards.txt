@@ -1,0 +1,11 @@
+=== CORE LAW GUARDS ===
+.......                                                                  [100%]
+7 passed in 6.65s
+...                                                                      [100%]
+3 passed, 182 deselected in 0.26s
+=== PATCH EDITOR & INC-1 REGRESSIONS ===
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [100%]
+72 passed in 109.03s (0:01:49)

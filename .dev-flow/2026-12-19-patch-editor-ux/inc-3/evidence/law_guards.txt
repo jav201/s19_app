@@ -1,0 +1,14 @@
+=== CORE LAW GUARDS ===
+.......                                                                  [100%]
+7 passed in 6.64s
+...                                                                      [100%]
+3 passed, 182 deselected in 0.26s
+=== PATCH EDITOR, RAW PACKER & INC-1/INC-2 REGRESSIONS ===
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 61%]
+.............................................                            [100%]
+117 passed in 151.14s (0:02:31)
+..                                                                       [100%]
+2 passed, 86 deselected in 4.61s
