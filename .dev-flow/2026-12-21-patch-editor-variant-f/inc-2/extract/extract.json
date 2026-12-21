@@ -1,0 +1,747 @@
+{
+  "marks": [
+    {
+      "name": "_matrix_scrub",
+      "reqs": [
+        "R-PF1-009"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1414,
+      "def": {
+        "qualname": "_matrix_scrub",
+        "line": 1415,
+        "params": [
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "max_cells",
+            "type": "int",
+            "default": "128"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_diff_matrix",
+      "reqs": [
+        "R-PF1-001",
+        "R-PF1-002",
+        "R-PF1-003",
+        "R-PF1-004",
+        "R-PF1-009"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1461,
+      "def": {
+        "qualname": "render_diff_matrix",
+        "line": 1462,
+        "params": [
+          {
+            "name": "pair",
+            "type": "FourBasePair",
+            "default": null
+          },
+          {
+            "name": "pane_width",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "base_error",
+            "type": "Optional[str]",
+            "default": "None"
+          },
+          {
+            "name": "error_base",
+            "type": "Optional[str]",
+            "default": "None"
+          },
+          {
+            "name": "hex_label",
+            "type": "str",
+            "default": "'Hex'"
+          },
+          {
+            "name": "phys_label",
+            "type": "str",
+            "default": "'Phys'"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "fit_v2_widths",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1583,
+      "def": {
+        "qualname": "fit_v2_widths",
+        "line": 1584,
+        "params": [
+          {
+            "name": "view_width",
+            "type": "int",
+            "default": null
+          }
+        ],
+        "returns": "SheetWidths"
+      }
+    },
+    {
+      "name": "_v2_columns",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1691,
+      "def": {
+        "qualname": "_v2_columns",
+        "line": 1692,
+        "params": [
+          {
+            "name": "widths",
+            "type": "SheetWidths",
+            "default": null
+          }
+        ],
+        "returns": "tuple[tuple[str, int], ...]"
+      }
+    },
+    {
+      "name": "v2_row_line",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1722,
+      "def": {
+        "qualname": "v2_row_line",
+        "line": 1723,
+        "params": [
+          {
+            "name": "row",
+            "type": "SheetRow",
+            "default": null
+          },
+          {
+            "name": "widths",
+            "type": "SheetWidths",
+            "default": null
+          },
+          {
+            "name": "selected",
+            "type": "bool",
+            "default": null
+          },
+          {
+            "name": "pending",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "preview",
+            "type": "Optional[Preview]",
+            "default": null
+          },
+          {
+            "name": "state",
+            "type": "object",
+            "default": "None"
+          },
+          {
+            "name": "odd",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "StagingSheet.compose",
+      "reqs": [
+        "R-PF1-005",
+        "R-PF1-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 203,
+      "def": {
+        "qualname": "StagingSheet.compose",
+        "line": 204,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "StagingSheet.on_resize",
+      "reqs": [
+        "R-PF1-006",
+        "R-PF1-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 450,
+      "def": {
+        "qualname": "StagingSheet.on_resize",
+        "line": 451,
+        "params": [
+          {
+            "name": "event",
+            "type": "events.Resize",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "StagingSheet._paint_v2_pane",
+      "reqs": [
+        "R-PF1-001",
+        "R-PF1-004",
+        "R-PF1-005",
+        "R-PF1-006",
+        "R-PF1-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 880,
+      "def": {
+        "qualname": "StagingSheet._paint_v2_pane",
+        "line": 881,
+        "params": [
+          {
+            "name": "row",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "preview",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "StagingSheet._sync_action_buttons",
+      "reqs": [
+        "R-PF1-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 1040,
+      "def": {
+        "qualname": "StagingSheet._sync_action_buttons",
+        "line": 1041,
+        "params": [
+          {
+            "name": "pane_w",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "pair",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "row",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "_matrix_scrub",
+      "reqs": [
+        "R-PF1-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str text, int",
+          "name": "max_cells",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "cleaned"
+        ],
+        "raw": "str cleaned"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-3a) `\\x1b[31mBAD\\x00\\u202e\\u2028` with max_cells `128` -> `\"BAD\"` with zero ESC/CSI/bidi/control residues; (T-3b) `\"\\x1b]0;title\\x07\" + \"A\" * 200` with max_cells `128` -> `\"A\" * 128` with cell_len `128`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips ANSI CSI/OSC/ESC sequences, C0/C1 controls, CR/LF, Unicode bidi overrides/isolates, line/paragraph separators, and zero-width/BOM characters before cell-bounding to at most max_cells",
+      "volatile": [],
+      "oracle": [],
+      "key": "_matrix_scrub"
+    },
+    {
+      "name": "render_diff_matrix",
+      "reqs": [
+        "R-PF1-001",
+        "R-PF1-002",
+        "R-PF1-003",
+        "R-PF1-004",
+        "R-PF1-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "FourBasePair pair, int pane_width, Optional[str] base_error, Optional[str] error_base, str hex_label, str",
+          "name": "phys_label",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "matrix"
+        ],
+        "raw": "Text matrix"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-1) pair with phys `2048.00`->`10.25` is_refused True, dec `4096 (0x1000)`->`16 (0x0010)`, hex `00 10`->`10 00`, utf `\"··\" (\\x00\\x10)` unchanged, pane_width `52`, hex_label `\"Hex LE\"` -> wide header `BASE    ORIGINAL (IMAGE)    PENDING`, `→` + `✗` on Phys, `→` on Dec/Hex, `=` on UTF-8, all 4 originals complete; (T-2) same pair, pane_width `35`, hex_label `\"Hex LE\"` -> compact header `BASE   ORIGINAL  NEW`, space after `Hex LE`, all 4 originals complete with zero ellipsis and continuation line if wider than 35; (T-3c) bench d pair `1.0`->`3.0` with phys_label `\"+Δ op\"` -> ORIGINAL is `1.0` (single `→` on row); missing-image pair `--`/`--` -> `·` marker; secondary base_error on `error_base=\"hex\"` -> `✗` on Hex row; CJK value `\"日本語\"` aligned by `cell_len`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds a cell_len-aligned four-base INCA comparison matrix (wide >=44c with 8-cell labels or compact <44c with 7-cell labels) using pair.phys_before as physical original, distinct missing/refused/changed/unchanged markers, continuation line on overflow without ellipsis, and full hostile scrub",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_diff_matrix"
+    },
+    {
+      "name": "fit_v2_widths",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "view_width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "SheetWidths",
+        "names": [
+          "widths"
+        ],
+        "raw": "SheetWidths widths"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-4) view_width `30` -> kind `0`, limits `0`, header cell_len == `30`; view_width `40` -> kind `0`, limits `0`, header cell_len == `40`; (T-5) view_width `48` and `80` -> all 6 columns > `0`, header cell_len <= `view_width`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes zero-overflow left-pane column widths keeping all 6 columns when view_width >= 48 and dropping Kind and Limits (kind=0, limits=0) with 6-cell overhead for view_width < 48 (clamped at 30)",
+      "volatile": [],
+      "oracle": [],
+      "key": "fit_v2_widths"
+    },
+    {
+      "name": "_v2_columns",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "SheetWidths",
+          "name": "widths",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[tuple[str, int], ...]",
+        "names": [
+          "columns"
+        ],
+        "raw": "tuple[tuple[str, int], ...] columns"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-6) SheetWidths(2, 11, 0, 8, 10, 5, 0, 0) -> 4 columns (`Parameter`, `Current`, `New`, `Unit`) summing with mark+gutters to `40`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns only the positive-width columns from widths in canonical order so header, rule, and row loops share one column list",
+      "volatile": [],
+      "oracle": [],
+      "key": "_v2_columns"
+    },
+    {
+      "name": "v2_row_line",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "SheetRow row, SheetWidths widths, bool selected, Optional[str] pending, Optional[Preview] preview, object state, bool",
+          "name": "odd",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "line"
+        ],
+        "raw": "Text line"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-7) scalar and bench rows with fit_v2_widths(30) and fit_v2_widths(40) -> line.cell_len == v2_header_line(widths).cell_len == v2_header_rule(widths).cell_len <= view_width"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders one scalar or bench parameter row emitting only positive-width columns from _v2_columns and skipping zero-width Kind/Limits cell formatting so row cell_len equals header and rule cell_len",
+      "volatile": [],
+      "oracle": [],
+      "key": "v2_row_line"
+    },
+    {
+      "name": "StagingSheet.compose",
+      "reqs": [
+        "R-PF1-005",
+        "R-PF1-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "StagingSheet",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-8) mounted StagingSheet -> `#v2_diff_matrix` precedes `#patch_sheet_input`, `#patch_sheet_input.compact` is True, every `.v2-was` has display False, `#v2_btns` has `dock: bottom`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "composes StagingSheet with `1fr` left column, 46%-width right pane capped at 68 cells with 1-cell scrollbar, compact `#patch_sheet_input`, `#v2_diff_matrix` mounted above the four `.v2-field-row` inputs, hidden `.v2-was` stubs initialized with display False, bottom clearance on `#v2_mem`, and bottom-docked `#v2_btns`",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet.compose"
+    },
+    {
+      "name": "StagingSheet.on_resize",
+      "reqs": [
+        "R-PF1-006",
+        "R-PF1-007"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "StagingSheet self, events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-9a) resizing from 80x24 to 120x34 switches `#v2_diff_matrix` from compact to wide header and clears `-compact-matrix`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "repaints the sheet and right pane on resize so matrix width mode, 1-line compact header, and button sizing stay synchronized with container dimensions",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet.on_resize"
+    },
+    {
+      "name": "StagingSheet._paint_v2_pane",
+      "reqs": [
+        "R-PF1-001",
+        "R-PF1-004",
+        "R-PF1-005",
+        "R-PF1-006",
+        "R-PF1-007"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "StagingSheet self, SheetRow row, Optional[Preview] preview, object",
+          "name": "state",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-9b) 80x24 viewport with CAL_RPM_LIM refused `10.25` -> `#v2_hdr` is 1 line, `#v2_diff_matrix` has `-compact-matrix`, all 4 original values visible without ellipsis, `.v2-was` display False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads live pane_w and attached app height, renders 1-line `#v2_hdr` and toggles `-compact-matrix` when app height < 30, updates `#v2_diff_matrix` via render_diff_matrix with error_base, keeps `.v2-was` text updated with display False, and calls `_sync_action_buttons`",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet._paint_v2_pane"
+    },
+    {
+      "name": "StagingSheet._sync_action_buttons",
+      "reqs": [
+        "R-PF1-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "StagingSheet self, int pane_w, FourBasePair pair, SheetRow",
+          "name": "row",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-10) pane_w `33` with Snap candidate `10.0` -> Stage, Discard/Unstage, and Snap all fit within `33` cells with zero right clip; (T-11) pane_w `56` -> Stage shows `Stage (Alt+S)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates Revert/Discard/Unstage naming to `_sync_revert_button_label(row)`, accounts for vertical scrollbar width, and adapts `#v2_btns` narrow class, Stage label, and Snap label (`plain(pair.snap_candidate)`) so every visible button fits inside `#v2_right_pane.content_region` across 80x24..200x44",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet._sync_action_buttons"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "StagingSheet._paint_v2_pane",
+      "callee": "StagingSheet._sync_action_buttons",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:1038"
+      ]
+    },
+    {
+      "caller": "StagingSheet._paint_v2_pane",
+      "callee": "_matrix_scrub",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:1028",
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:928",
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:929"
+      ]
+    },
+    {
+      "caller": "StagingSheet._paint_v2_pane",
+      "callee": "render_diff_matrix",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:967"
+      ]
+    },
+    {
+      "caller": "StagingSheet.on_resize",
+      "callee": "StagingSheet._paint_v2_pane",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:845",
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:878"
+      ]
+    },
+    {
+      "caller": "render_diff_matrix",
+      "callee": "_matrix_scrub",
+      "sites": [
+        "s19_app/tui/patch_four_base.py:1480",
+        "s19_app/tui/patch_four_base.py:1481",
+        "s19_app/tui/patch_four_base.py:1482",
+        "s19_app/tui/patch_four_base.py:1483",
+        "s19_app/tui/patch_four_base.py:1486",
+        "s19_app/tui/patch_four_base.py:1488",
+        "s19_app/tui/patch_four_base.py:1491",
+        "s19_app/tui/patch_four_base.py:1493",
+        "s19_app/tui/patch_four_base.py:1495",
+        "s19_app/tui/patch_four_base.py:1499",
+        "s19_app/tui/patch_four_base.py:1500",
+        "s19_app/tui/patch_four_base.py:1501",
+        "s19_app/tui/patch_four_base.py:1533"
+      ]
+    },
+    {
+      "caller": "v2_row_line",
+      "callee": "_v2_columns",
+      "sites": [
+        "s19_app/tui/patch_four_base.py:1771"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "StagingSheet.on_resize": [
+      "s19_app/tui/app/shared.py:645"
+    ],
+    "_v2_columns": [
+      "s19_app/tui/patch_four_base.py:1708",
+      "s19_app/tui/patch_four_base.py:1717"
+    ],
+    "StagingSheet.compose": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1699"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1414",
+      "msg": "parameter `text: str` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1414",
+      "msg": "`max_cells`: graph `str text, int` vs code `int`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1414",
+      "msg": "`max_cells`: graph no default vs code default `128`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `pair: FourBasePair` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `pane_width: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `base_error: Optional[str]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `error_base: Optional[str]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `hex_label: str` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "`phys_label`: graph `FourBasePair pair, int pane_width, Optional[str] base_error, Optional[str] error_base, str hex_label, str` vs code `str`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "`phys_label`: graph no default vs code default `'Phys'`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `row: SheetRow` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `widths: SheetWidths` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `selected: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `pending: Optional[str]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `preview: Optional[Preview]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `state: object` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "`odd`: graph `SheetRow row, SheetWidths widths, bool selected, Optional[str] pending, Optional[Preview] preview, object state, bool` vs code `bool`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "`odd`: graph no default vs code default `False`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:450",
+      "msg": "`event`: graph `StagingSheet self, events.Resize` vs code `events.Resize`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:880",
+      "msg": "graph input `state` not a parameter of `StagingSheet._paint_v2_pane`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:880",
+      "msg": "parameter `row: None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:880",
+      "msg": "parameter `preview: None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:1040",
+      "msg": "parameter `pane_w: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:1040",
+      "msg": "parameter `pair: None` not in graph"
+    },
+    {
+      "kind": "input_untyped_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:1040",
+      "msg": "`row` has no annotation (graph: `StagingSheet self, int pane_w, FourBasePair pair, SheetRow`)"
+    }
+  ],
+  "parse_failures": []
+}
