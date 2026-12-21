@@ -109,11 +109,12 @@ def _has_single_consistent_eol(raw: bytes) -> bool:
 def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
     tmp_path: Path,
 ) -> None:
-    """R-BD.5a/1 & R-BD.5b/1: `#patch_inspector` keeps `-expanded` absent at
-    height 6 on `patch_tab_script` (and ignores unknown chip IDs), expands to
-    `-expanded` / height 13 on JSON, Inspector, and Checks tabs, unclips
-    `#patch_json_view`, `#patch_paste_text`, and `#patch_entry_add_button` at
-    118x54 and 120x30, and collapses back to height 6 on `patch_tab_script`."""
+    """R-BD.5a/1 & R-BD.5b/1 (superseded by Variant F US-PF2 / R-PF2-001): `#patch_inspector`
+    keeps `-expanded` absent at height 6 on `patch_tab_script` (and ignores unknown chip IDs),
+    expands with `-expanded` to full workspace height (`== #patch_workspace_split.content_region.height`,
+    `>= 13`) on JSON, Inspector, and Checks tabs, unclips `#patch_json_view`, `#patch_paste_text`,
+    and `#patch_entry_add_button` at 118x54 and 120x30, and collapses back to height 6 on
+    `patch_tab_script`."""
 
     async def _drive(size: tuple[int, int]) -> dict[str, object]:
         app = S19TuiApp(base_dir=tmp_path)
@@ -123,6 +124,7 @@ def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
             await pilot.pause()
             await pilot.pause()
             panel = app.query_one("#patch_editor_panel", PatchEditorPanel)
+            split = panel.query_one("#patch_workspace_split")
             insp = panel.query_one("#patch_inspector")
 
             initial_expanded = insp.has_class("-expanded")
@@ -140,6 +142,7 @@ def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
             await pilot.pause()
             json_expanded = insp.has_class("-expanded")
             json_height = insp.region.height
+            json_full = insp.region.height == split.content_region.height
             json_view = panel.query_one("#patch_json_view", ReadOnlyJsonView)
             paste_text = panel.query_one("#patch_paste_text")
             json_view_area = json_view.region.area
@@ -159,6 +162,7 @@ def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
             await pilot.pause()
             insp_tab_expanded = insp.has_class("-expanded")
             insp_tab_height = insp.region.height
+            insp_tab_full = insp.region.height == split.content_region.height
             add_btn = panel.query_one("#patch_entry_add_button")
             add_btn_visible = (
                 add_btn.region.area > 0
@@ -174,6 +178,7 @@ def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
             await pilot.pause()
             checks_expanded = insp.has_class("-expanded")
             checks_height = insp.region.height
+            checks_full = insp.region.height == split.content_region.height
 
             # Return to Patch script tab: back to height 6 without -expanded.
             await pilot.click("#patch_tab_script")
@@ -186,9 +191,9 @@ def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
                 "initial": (initial_expanded, initial_height),
                 "unknown": (unknown_expanded, unknown_height),
                 "unknown_from_json": unknown_expanded_from_json,
-                "json": (json_expanded, json_height, json_view_area, paste_inside, json_click_focused),
-                "inspector": (insp_tab_expanded, insp_tab_height, add_btn_visible, add_btn_clicked),
-                "checks": (checks_expanded, checks_height),
+                "json": (json_expanded, json_height, json_view_area, paste_inside, json_click_focused, json_full),
+                "inspector": (insp_tab_expanded, insp_tab_height, add_btn_visible, add_btn_clicked, insp_tab_full),
+                "checks": (checks_expanded, checks_height, checks_full),
                 "returned": (return_expanded, return_height),
             }
 
@@ -200,12 +205,15 @@ def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
             size,
             res["unknown_from_json"],
         )
-        assert res["json"][0] is True and res["json"][1] >= 13, (size, res["json"])
+        assert res["json"][0] is True and res["json"][1] >= 13 and res["json"][5] is True, (
+            size,
+            res["json"],
+        )
         assert res["json"][2] > 0 and res["json"][3] is True and res["json"][4] is True, (
             size,
             res["json"],
         )
-        assert res["inspector"][0] is True and res["inspector"][1] >= 13, (
+        assert res["inspector"][0] is True and res["inspector"][1] >= 13 and res["inspector"][4] is True, (
             size,
             res["inspector"],
         )
@@ -213,7 +221,10 @@ def test_r_bd_5_patch_inspector_expands_on_non_script_tabs_and_unclips_controls(
             size,
             res["inspector"],
         )
-        assert res["checks"][0] is True and res["checks"][1] >= 13, (size, res["checks"])
+        assert res["checks"][0] is True and res["checks"][1] >= 13 and res["checks"][2] is True, (
+            size,
+            res["checks"],
+        )
         assert res["returned"] == (False, 6), (size, res["returned"])
 
 

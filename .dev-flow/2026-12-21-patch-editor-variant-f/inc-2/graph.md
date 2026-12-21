@@ -42,6 +42,30 @@ func: reads screen width and height cleanly without `self.app` access and falls 
 examples: (T-5) unmounted `PatchEditorPanel.__new__(PatchEditorPanel)` returns `(0, 0)`; mounted at `120x34` returns `(120, 34)`
 module: s19_app/tui/screens_directionb/patch_editor/panel.py
 
+PatchEditorPanel._panel_mounted
+req: R-PF2-002
+in: PatchEditorPanel self
+out: bool mounted
+func: checks public `self.is_mounted` while safely returning False on unmounted `PatchEditorPanel.__new__` instances
+examples: (T-5b) `PatchEditorPanel.__new__(PatchEditorPanel)._panel_mounted()` returns False
+module: s19_app/tui/screens_directionb/patch_editor/panel.py
+
+PatchEditorPanel._focus_active_tab_chip
+req: R-PF2-003
+in: PatchEditorPanel self
+out: None
+func: focuses the active `#patch_tabs` chip whenever `-overlay-open` hides a previously focused `#patch_sheet_win` during live resize
+examples: (T-5c) resizing from `120x34` drawer to `104x30` overlay with focus on `#patch_sheet_body` focuses active tab chip so `Escape` stays live
+module: s19_app/tui/screens_directionb/patch_editor/panel.py
+
+PatchEditorPanel._on_staging_sheet_selection_changed
+req: R-PF2-005
+in: PatchEditorPanel self, StagingSheet.SelectionChanged event
+out: None
+func: syncs picker cursor via super and refreshes `#patch_drawer_breadcrumb` live when the operator navigates rows in StagingSheet
+examples: (T-5d) pressing Down in `#patch_sheet_body` while Inspector drawer is open updates `#patch_drawer_breadcrumb` from `CAL_RPM_LIM` to `CAL_TORQ_OFF`
+module: s19_app/tui/screens_directionb/patch_editor/panel.py
+
 PatchEditorPanel._is_workbench_drawer_or_overlay_open
 req: R-PF2-002, R-PF2-003, R-PF2-005
 in: PatchEditorPanel self

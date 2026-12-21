@@ -1,5 +1,5 @@
 bringing up nodes...
 bringing up nodes...
 
-......................                                                   [100%]
-22 passed in 27.55s
+...........................                                              [100%]
+27 passed in 42.29s

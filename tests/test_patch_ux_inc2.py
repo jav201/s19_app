@@ -1850,8 +1850,9 @@ def test_pux2_011_one_mib_utf8_cap_accepts_exact_boundary_and_refuses_overflow(
 # --------------------------------------------------------------------------- #
 
 
+@pytest.mark.parametrize("size", [WIDE_SIZE, (200, 44)], ids=["120x34", "200x44"])
 def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edit_routes(
-    tmp_path: Path, pux2_fixture: dict, monkeypatch
+    tmp_path: Path, pux2_fixture: dict, monkeypatch, size: tuple[int, int]
 ) -> None:
     """R-PUX2-012/1, R-PUX2-012/2: Hostile payloads with ANSI CSI, C1 CSI, terminated OSC,
     unclosed OSC, DCS, C0/C1 controls, Unicode bidi overrides/isolates, Rich markup tags, and
@@ -1939,7 +1940,12 @@ def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edi
                 assert expect_substr in v_raw, f"{tag} expected {expect_substr!r} in {v_raw!r}"
             if tag == "raw_escapes":
                 assert "pwn" not in v_raw.lower().replace("[red]pwn[/red]", ""), v_raw
-                assert "[red]PWN[/red]" in painted_rows(app, verdict)[0], painted_rows(app, verdict)
+                painted = painted_rows(app, verdict)[0]
+                _assert_no_raw_controls(painted, label=f"{tag} painted")
+                if size[0] >= 200:
+                    assert "[red]PWN[/red]" in painted, painted_rows(app, verdict)
+                else:
+                    assert "[red]PWN[/red]" in v_raw, v_raw
             elif tag not in ("osc_with_csi", "esc_charset"):
                 for forbid_substr in forbid_list:
                     assert forbid_substr not in v_raw, f"{tag} leaked {forbid_substr!r}: {v_raw!r}"
@@ -1964,9 +1970,12 @@ def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edi
         assert verdict.region.height == 1 and len(painted_rows(app, verdict)) == 1
         _assert_no_raw_controls(v1, label="paste_1a verdict")
         assert "[red]PWN[/red]_SAFE" in v1, f"Rich markup must render literally in verdict: {v1!r}"
-        assert "[red]PWN[/red]" in painted_rows(app, verdict)[0], (
-            f"Rich markup was swallowed on screen instead of painted literally: {painted_rows(app, verdict)!r}"
-        )
+        painted_v1 = painted_rows(app, verdict)[0]
+        _assert_no_raw_controls(painted_v1, label="paste_1a painted")
+        if size[0] >= 200:
+            assert "[red]PWN[/red]" in painted_v1, (
+                f"Rich markup was swallowed on screen instead of painted literally: {painted_rows(app, verdict)!r}"
+            )
         for msg in statuses[mark:]:
             _assert_no_raw_controls(msg, label="paste_1a status")
 
@@ -2044,6 +2053,4 @@ def test_pux2_012_hostile_payloads_sanitized_literally_across_paste_file_and_edi
             _assert_no_raw_controls(msg, label="edit_json status")
             assert "Q" * 257 not in msg
 
-    # Variant F (US-PF2): 48% drawer at 120x34 clips >53-char error verdict with ellipsis;
-    # run at (200, 44) wide drawer (86 cols) so literal [red]PWN[/red] paints unclipped.
-    _drive(tmp_path, body, size=(200, 44), a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])
+    _drive(tmp_path, body, size=size, a2l=pux2_fixture["a2l"], image=pux2_fixture["s19_a"])

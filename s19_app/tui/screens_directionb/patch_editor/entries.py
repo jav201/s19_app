@@ -278,7 +278,8 @@ class EntriesMixin:
 
     def _live_strip_bytes(self) -> int:
         """Derive BeforeAfterCard bytes per row from live #patch_inspector width (R-PF2-006)."""
-        if getattr(self, "_is_mounted", False):
+        mounted = self._panel_mounted() if hasattr(self, "_panel_mounted") else False
+        if mounted:
             insps = self.query("#patch_inspector")
             if insps:
                 insp_w = insps.first().content_region.width
@@ -291,7 +292,7 @@ class EntriesMixin:
                         else 0
                     )
                     if vp_w > 0 and (insp_w == 0 or insp_w > int(vp_w * 0.65)):
-                        ratio = 0.44 if split.has_class("-drawer-wide") else 0.48
+                        ratio = 0.42 if split.has_class("-drawer-wide") else 0.44
                         insp_w = max(24, int(vp_w * ratio) - 4)
                 if insp_w > 0:
                     return patch_layout(max(40, insp_w), insp_w).strip_bytes
@@ -299,7 +300,8 @@ class EntriesMixin:
 
     def _refresh_doc_tally(self) -> None:
         """Paint compact 1-line tally below 30 rows or full multi-line tally otherwise (R-PF2-006)."""
-        if not getattr(self, "_is_mounted", False):
+        mounted = self._panel_mounted() if hasattr(self, "_panel_mounted") else False
+        if not mounted:
             return
         tallies = self.query("#patch_doc_tally")
         if not tallies:

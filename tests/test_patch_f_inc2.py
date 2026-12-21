@@ -367,7 +367,18 @@ def test_pf2_005_breadcrumb_escape_priority_click_return_and_narrow_drawer_tabs(
             for _ in range(4):
                 await pilot.pause()
 
+            bc_displayed = _is_displayed(bc)
             bc_text = _plain(bc)
+            panel.query_one("#patch_sheet_body").focus()
+            await pilot.pause()
+            await pilot.press("down")
+            for _ in range(3):
+                await pilot.pause()
+            bc_after_down = _plain(bc)
+            await pilot.press("up")
+            for _ in range(3):
+                await pilot.pause()
+
             tabs_bar = panel.query_one("#patch_tabs")
             clipped_tabs = []
             for child in tabs_bar.children:
@@ -424,8 +435,9 @@ def test_pf2_005_breadcrumb_escape_priority_click_return_and_narrow_drawer_tabs(
             drawer_closed_second = switcher.current == "patch_win_script"
 
             return {
-                "bc_displayed": _is_displayed(bc),
+                "bc_displayed": bc_displayed,
                 "bc_text": bc_text,
+                "bc_after_down": bc_after_down,
                 "clipped_tabs": clipped_tabs,
                 "jump_hidden": jump_hidden,
                 "del_hidden": del_hidden,
@@ -438,30 +450,79 @@ def test_pf2_005_breadcrumb_escape_priority_click_return_and_narrow_drawer_tabs(
 
     async def _run_s19_only() -> dict[str, Any]:
         s19_only_paths = _write_fixtures(tmp_path / "s19only", include_a2l=False)
-        app = S19TuiApp(base_dir=tmp_path / "s19only")
-        async with app.run_test(size=(120, 34)) as pilot:
-            panel = await _boot_patch(app, pilot, s19_only_paths)
-            raw_before = panel._raw_target_active()
-            panel.query_one("#patch_tab_json", Button).press()
+        out_s19: dict[str, Any] = {}
+        for sz_key, sz in (("drawer", (120, 34)), ("overlay", (80, 24))):
+            app = S19TuiApp(base_dir=tmp_path / "s19only")
+            async with app.run_test(size=sz) as pilot:
+                panel = await _boot_patch(app, pilot, s19_only_paths)
+                raw_before = panel._raw_target_active()
+                panel.query_one("#patch_tab_json", Button).press()
+                for _ in range(4):
+                    await pilot.pause()
+                panel.query_one("#patch_json_view", TextArea).focus()
+                await pilot.pause()
+                await pilot.press("escape")
+                for _ in range(4):
+                    await pilot.pause()
+                out_s19[sz_key] = {
+                    "raw_before": raw_before,
+                    "raw_after": panel._raw_target_active(),
+                    "tab_after": panel.query_one("#patch_tab_switcher", ContentSwitcher).current,
+                    "focused_non_none": app.focused is not None,
+                }
+        return out_s19
+
+    async def _run_overlay_funnel_escape_and_tab_widths() -> dict[str, Any]:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(80, 24)) as pilot:
+            panel = await _boot_patch(app, pilot, paths)
+            switcher = panel.query_one("#patch_tab_switcher", ContentSwitcher)
+            panel.action_toggle_funnel_studio(from_button=True)
+            for _ in range(3):
+                await pilot.pause()
+            panel.query_one("#patch_tab_inspector", Button).press()
             for _ in range(4):
                 await pilot.pause()
-            panel.query_one("#patch_json_view", TextArea).focus()
-            await pilot.pause()
+            overlay_over_funnel = panel.has_class("-overlay-open") and panel._funnel_studio_open
             await pilot.press("escape")
             for _ in range(4):
                 await pilot.pause()
+            esc1 = (not panel.has_class("-overlay-open")) and switcher.current == "patch_win_script" and panel._funnel_studio_open
+            await pilot.press("escape")
+            for _ in range(4):
+                await pilot.pause()
+            esc2 = not panel._funnel_studio_open
+
+            for r in panel._entry_rows[:2]:
+                r.funnel_var = "VAR_X"
+            clip_checks: dict[str, list[Any]] = {}
+            for sz in ((93, 30), (120, 34), (150, 34), (160, 34)):
+                await pilot.resize_terminal(*sz)
+                panel.query_one("#patch_tab_inspector", Button).press()
+                for _ in range(4):
+                    await pilot.pause()
+                insp = panel.query_one("#patch_inspector")
+                tabs_bar = panel.query_one("#patch_tabs")
+                clip_checks[f"{sz[0]}x{sz[1]}"] = [
+                    (c.id, c.region.right, insp.content_region.right)
+                    for c in tabs_bar.children
+                    if _is_displayed(c) and c.region.right > insp.content_region.right
+                ]
             return {
-                "raw_before": raw_before,
-                "raw_after": panel._raw_target_active(),
-                "tab_after": panel.query_one("#patch_tab_switcher", ContentSwitcher).current,
+                "overlay_over_funnel": overlay_over_funnel,
+                "esc1": esc1,
+                "esc2": esc2,
+                "clip_checks": clip_checks,
             }
 
     (tmp_path / "s19only").mkdir()
     a2l_res = asyncio.run(_run_a2l_drawer())
+    assert a2l_res["bc_displayed"] is True
     assert a2l_res["bc_text"].find("(Esc)") >= 0, a2l_res["bc_text"]
     assert a2l_res["bc_text"].find("INSPECTOR") > a2l_res["bc_text"].find("(Esc)"), a2l_res["bc_text"]
-    if "CAL_RPM_LIM" in a2l_res["bc_text"]:
-        assert a2l_res["bc_text"].find("INSPECTOR") < a2l_res["bc_text"].find("CAL_RPM_LIM")
+    assert "CAL_RPM_LIM" in a2l_res["bc_text"], a2l_res["bc_text"]
+    assert a2l_res["bc_text"].find("INSPECTOR") < a2l_res["bc_text"].find("CAL_RPM_LIM")
+    assert "CAL_TORQ_OFF" in a2l_res["bc_after_down"], a2l_res["bc_after_down"]
     assert a2l_res["clipped_tabs"] == [], a2l_res["clipped_tabs"]
     assert a2l_res["jump_hidden"] is True
     assert a2l_res["del_hidden"] is True
@@ -472,9 +533,18 @@ def test_pf2_005_breadcrumb_escape_priority_click_return_and_narrow_drawer_tabs(
     assert a2l_res["drawer_closed_second"] is True
 
     s19_res = asyncio.run(_run_s19_only())
-    assert s19_res["raw_before"] is True
-    assert s19_res["raw_after"] is True, "Escape closing drawer must not destroy S19-only auto-RawTarget"
-    assert s19_res["tab_after"] == "patch_win_script"
+    for sz_key, item in s19_res.items():
+        assert item["raw_before"] is True, (sz_key, item)
+        assert item["raw_after"] is True, f"{sz_key}: Escape must not destroy S19-only auto-RawTarget"
+        assert item["tab_after"] == "patch_win_script", (sz_key, item)
+        assert item["focused_non_none"] is True, (sz_key, item)
+
+    ov_res = asyncio.run(_run_overlay_funnel_escape_and_tab_widths())
+    assert ov_res["overlay_over_funnel"] is True, ov_res
+    assert ov_res["esc1"] is True, ov_res
+    assert ov_res["esc2"] is True, ov_res
+    for key, clips in ov_res["clip_checks"].items():
+        assert clips == [], (key, clips)
 
 
 @pytest.mark.parametrize(
@@ -631,8 +701,13 @@ def test_pf2_007_json_drawer_dom_parents_verdict_scope_zero_clip_and_height(
         ("\x1b[31m[bold]SYM_CSI\x1b[0m", "[bold]SYM_CSI"),
         ("\x1b]0;evil\x07SYM_OSC", "SYM_OSC"),
         ("\x1bP1$rBAD\x1b\\SYM_DCS", "SYM_DCS"),
-        ("A\u202e\u2066\u200b\u3164\u2800e\u0301B", "AeB"),
+        ("A\u202e\u2066\u200b\u3164\u2800\uffa0e\u0301\u20ddB", "AeB"),
         ("日" * 50, "日" * 20),
+        ("\x1b]0;UNTERM_OSC", ""),
+        ("\x1bP1$rUNTERM_DCS", ""),
+        ("\x9d0;UNTERM_C1", ""),
+        ("\x1b(BSYM_CHARSET", "SYM_CHARSET"),
+        ("\u2800" * 200 + "REAL_SYM", "REAL_SYM"),
     ],
 )
 def test_pf2_008_breadcrumb_hostile_symbol_and_address_scrub(
@@ -640,17 +715,24 @@ def test_pf2_008_breadcrumb_hostile_symbol_and_address_scrub(
     payload: str,
     expected_sub: str,
 ) -> None:
-    """R-PF2-008: Breadcrumb symbol scrubber strips CSI/OSC/DCS/bidi/fillers/Mn, bounds <=40 cells, rejects bool/negative addresses, and renders literal Text."""
+    """R-PF2-008: Breadcrumb symbol scrubber strips CSI/OSC/DCS/unterminated/bidi/fillers/Mn/Me, bounds <=40 cells, rejects bool/negative addresses, and renders valid hex address + literal Text."""
     from s19_app.tui.screens_directionb.patch_editor.panel import _scrub_breadcrumb_symbol
 
     cleaned = _scrub_breadcrumb_symbol(payload, max_cells=40)
     assert cell_len(cleaned) <= 40
     assert "\x1b" not in cleaned
-    assert expected_sub in cleaned
+    assert "UNTERM" not in cleaned
+    if expected_sub:
+        assert expected_sub in cleaned
+    else:
+        assert cleaned == ""
     for ch in cleaned:
         cat = unicodedata.category(ch)
-        assert cat not in ("Cc", "Cf", "Zl", "Zp", "Mn"), (payload, ch, cat)
-        assert ch not in ("\u3164", "\u2800", "\u115f", "\u1160")
+        assert cat not in ("Cc", "Cf", "Zl", "Zp", "Mn", "Me", "Mc", "Co", "Cs"), (payload, ch, cat)
+        assert ch not in ("\u3164", "\u2800", "\u115f", "\u1160", "\uffa0")
+
+    if not expected_sub:
+        return
 
     paths = _write_fixtures(tmp_path)
 
@@ -670,29 +752,36 @@ def test_pf2_008_breadcrumb_hostile_symbol_and_address_scrub(
                 name=payload,
                 definition=SimpleNamespace(address=-4),
             )
+            fake_row_ok = SimpleNamespace(
+                name=payload,
+                definition=SimpleNamespace(address=0x1234),
+            )
             orig_row_fn = panel._sheet._row
             panel._sheet._row = lambda: fake_row_bool
             panel._refresh_drawer_breadcrumb()
             bc = panel.query_one("#patch_drawer_breadcrumb", Static)
             text_bool = _plain(bc)
-            is_no_markup = not getattr(bc, "_render_markup", False)
 
             panel._sheet._row = lambda: fake_row_neg
             panel._refresh_drawer_breadcrumb()
             text_neg = _plain(bc)
+
+            panel._sheet._row = lambda: fake_row_ok
+            panel._refresh_drawer_breadcrumb()
+            text_ok = _plain(bc)
             panel._sheet._row = orig_row_fn
             return {
-                "is_no_markup": is_no_markup,
                 "text_bool": text_bool,
                 "text_neg": text_neg,
+                "text_ok": text_ok,
             }
 
     res = asyncio.run(_run())
-    assert res["is_no_markup"] is True
     assert expected_sub[:12] in res["text_bool"], res
     assert "\x1b" not in res["text_bool"]
     assert "0x1" not in res["text_bool"]
     assert "0x-" not in res["text_neg"]
+    assert "(0x1234)" in res["text_ok"], res
 
 
 def test_pf2_resize_drawer_to_overlay_transition_and_unmounted_safety(tmp_path: Path) -> None:
@@ -717,6 +806,8 @@ def test_pf2_resize_drawer_to_overlay_transition_and_unmounted_safety(tmp_path: 
                 panel.has_class("-overlay-open"),
             )
 
+            panel.query_one("#patch_sheet_body").focus()
+            await pilot.pause()
             await pilot.resize_terminal(104, 30)
             for _ in range(5):
                 await pilot.pause()
@@ -725,6 +816,17 @@ def test_pf2_resize_drawer_to_overlay_transition_and_unmounted_safety(tmp_path: 
                 split.has_class("-drawer-wide"),
                 panel.has_class("-overlay-open"),
             )
+            focused_after_resize = app.focused is not None
+            await pilot.press("escape")
+            for _ in range(4):
+                await pilot.pause()
+            esc_closed_after_resize = (
+                panel.query_one("#patch_tab_switcher", ContentSwitcher).current
+                == "patch_win_script"
+            )
+            panel.query_one("#patch_tab_json", Button).press()
+            for _ in range(4):
+                await pilot.pause()
 
             await pilot.resize_terminal(200, 44)
             for _ in range(5):
@@ -734,9 +836,17 @@ def test_pf2_resize_drawer_to_overlay_transition_and_unmounted_safety(tmp_path: 
                 split.has_class("-drawer-wide"),
                 panel.has_class("-overlay-open"),
             )
-            return {"at_120": at_120, "at_104": at_104, "at_200": at_200}
+            return {
+                "at_120": at_120,
+                "at_104": at_104,
+                "focused_after_resize": focused_after_resize,
+                "esc_closed_after_resize": esc_closed_after_resize,
+                "at_200": at_200,
+            }
 
     res = asyncio.run(_run())
     assert res["at_120"] == (True, False, False), res
     assert res["at_104"] == (False, False, True), res
+    assert res["focused_after_resize"] is True, res
+    assert res["esc_closed_after_resize"] is True, res
     assert res["at_200"] == (True, True, False), res
