@@ -640,11 +640,13 @@ PANE, HDR, PHYS = "#v2_right_pane", "#v2_hdr", "#v2_lbl_phys"
 
 
 def pane_regions(app, sheet) -> tuple:
-    """(identity rows, rows between the identity and the Phys row) painted in the right pane."""
+    """(identity rows, rows between the identity and the diff matrix or Phys row) painted in the right pane."""
     pane, hdr, phys = need(sheet, PANE), need(sheet, HDR), need(sheet, PHYS)
+    mats = list(sheet.query("#v2_diff_matrix"))
+    stop_y = min(phys.region.y, mats[0].region.y) if (mats and mats[0].display) else phys.region.y
     rows = painted_rows(app, pane)
     top = pane.region.y
-    return rows[hdr.region.y - top: hdr.region.bottom - top], rows[hdr.region.bottom - top: phys.region.y - top]
+    return rows[hdr.region.y - top: hdr.region.bottom - top], rows[hdr.region.bottom - top: stop_y - top]
 
 
 def clean(row: str) -> str:

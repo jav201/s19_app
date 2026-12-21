@@ -1593,10 +1593,16 @@ def fit_v2_widths(view_width: int) -> SheetWidths:
     w_kind = 5 if avail < 52 else 6
     w_unit = 5 if avail < 52 else 6
     rem = max(30, avail - w_kind - w_unit)
-    w_name = max(10, int(rem * 0.28))
-    w_cur = max(7, int(rem * 0.22))
+    w_name = max(10, int(rem * 0.36))
+    w_cur = max(7, int(rem * 0.24))
     w_new = max(7, int(rem * 0.22))
     w_lim = max(6, rem - w_name - w_cur - w_new)
+    if w_name + w_cur + w_new + w_lim > rem:
+        excess = (w_name + w_cur + w_new + w_lim) - rem
+        take_cur = min(excess, w_cur - 7)
+        w_cur -= take_cur
+        excess -= take_cur
+        w_name = max(10, w_name - excess)
     return SheetWidths(2, w_name, w_kind, w_cur, w_new, w_unit, w_lim, 0)
 
 
