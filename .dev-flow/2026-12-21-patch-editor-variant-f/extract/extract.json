@@ -1,0 +1,3177 @@
+{
+  "marks": [
+    {
+      "name": "ComposeScreensMixin._compose_screen_patch",
+      "reqs": [
+        "R-PF3-001"
+      ],
+      "file": "s19_app/tui/app/compose_screens.py",
+      "line": 500,
+      "def": {
+        "qualname": "ComposeScreensMixin._compose_screen_patch",
+        "line": 501,
+        "params": [],
+        "returns": "Container"
+      }
+    },
+    {
+      "name": "_matrix_scrub",
+      "reqs": [
+        "R-PF1-009"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1414,
+      "def": {
+        "qualname": "_matrix_scrub",
+        "line": 1415,
+        "params": [
+          {
+            "name": "text",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "max_cells",
+            "type": "int",
+            "default": "128"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "render_diff_matrix",
+      "reqs": [
+        "R-PF1-001",
+        "R-PF1-002",
+        "R-PF1-003",
+        "R-PF1-004",
+        "R-PF1-009"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1461,
+      "def": {
+        "qualname": "render_diff_matrix",
+        "line": 1462,
+        "params": [
+          {
+            "name": "pair",
+            "type": "FourBasePair",
+            "default": null
+          },
+          {
+            "name": "pane_width",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "base_error",
+            "type": "Optional[str]",
+            "default": "None"
+          },
+          {
+            "name": "error_base",
+            "type": "Optional[str]",
+            "default": "None"
+          },
+          {
+            "name": "hex_label",
+            "type": "str",
+            "default": "'Hex'"
+          },
+          {
+            "name": "phys_label",
+            "type": "str",
+            "default": "'Phys'"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "fit_v2_widths",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1583,
+      "def": {
+        "qualname": "fit_v2_widths",
+        "line": 1584,
+        "params": [
+          {
+            "name": "view_width",
+            "type": "int",
+            "default": null
+          }
+        ],
+        "returns": "SheetWidths"
+      }
+    },
+    {
+      "name": "_v2_columns",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1691,
+      "def": {
+        "qualname": "_v2_columns",
+        "line": 1692,
+        "params": [
+          {
+            "name": "widths",
+            "type": "SheetWidths",
+            "default": null
+          }
+        ],
+        "returns": "tuple[tuple[str, int], ...]"
+      }
+    },
+    {
+      "name": "v2_row_line",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "file": "s19_app/tui/patch_four_base.py",
+      "line": 1722,
+      "def": {
+        "qualname": "v2_row_line",
+        "line": 1723,
+        "params": [
+          {
+            "name": "row",
+            "type": "SheetRow",
+            "default": null
+          },
+          {
+            "name": "widths",
+            "type": "SheetWidths",
+            "default": null
+          },
+          {
+            "name": "selected",
+            "type": "bool",
+            "default": null
+          },
+          {
+            "name": "pending",
+            "type": "Optional[str]",
+            "default": null
+          },
+          {
+            "name": "preview",
+            "type": "Optional[Preview]",
+            "default": null
+          },
+          {
+            "name": "state",
+            "type": "object",
+            "default": "None"
+          },
+          {
+            "name": "odd",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "Text"
+      }
+    },
+    {
+      "name": "EntriesMixin.refresh_entries",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "line": 117,
+      "def": {
+        "qualname": "EntriesMixin.refresh_entries",
+        "line": 118,
+        "params": [
+          {
+            "name": "rows",
+            "type": "Sequence[object]",
+            "default": null
+          },
+          {
+            "name": "mem_map",
+            "type": "Union[Mapping[int, int], None, _Unset]",
+            "default": "_UNSET"
+          },
+          {
+            "name": "document",
+            "type": "Union['PatchDocumentView', _Unset]",
+            "default": "_UNSET"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "EntriesMixin._live_strip_bytes",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "line": 280,
+      "def": {
+        "qualname": "EntriesMixin._live_strip_bytes",
+        "line": 281,
+        "params": [],
+        "returns": "int"
+      }
+    },
+    {
+      "name": "EntriesMixin._refresh_doc_tally",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "line": 303,
+      "def": {
+        "qualname": "EntriesMixin._refresh_doc_tally",
+        "line": 304,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "EntriesMixin._render_before_after_card",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "line": 334,
+      "def": {
+        "qualname": "EntriesMixin._render_before_after_card",
+        "line": 335,
+        "params": [
+          {
+            "name": "index",
+            "type": "Optional[int]",
+            "default": "None"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "EntriesMixin._compose_file_row",
+      "reqs": [
+        "R-PF3-001"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "line": 441,
+      "def": {
+        "qualname": "EntriesMixin._compose_file_row",
+        "line": 442,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "_InspectorPane.on_resize",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 852,
+      "def": {
+        "qualname": "_InspectorPane.on_resize",
+        "line": 853,
+        "params": [
+          {
+            "name": "event",
+            "type": "events.Resize",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "LayoutMixin.compose",
+      "reqs": [
+        "R-PF2-001",
+        "R-PF2-004",
+        "R-PF2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 864,
+      "def": {
+        "qualname": "LayoutMixin.compose",
+        "line": 865,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "LayoutMixin._apply_layout",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "line": 970,
+      "def": {
+        "qualname": "LayoutMixin._apply_layout",
+        "line": 971,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "_scrub_breadcrumb_symbol",
+      "reqs": [
+        "R-PF2-008"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 61,
+      "def": {
+        "qualname": "_scrub_breadcrumb_symbol",
+        "line": 62,
+        "params": [
+          {
+            "name": "raw",
+            "type": "object",
+            "default": null
+          },
+          {
+            "name": "max_cells",
+            "type": "int",
+            "default": "40"
+          }
+        ],
+        "returns": "str"
+      }
+    },
+    {
+      "name": "FunnelPane.on_resize",
+      "reqs": [
+        "R-PF3-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 492,
+      "def": {
+        "qualname": "FunnelPane.on_resize",
+        "line": 493,
+        "params": [
+          {
+            "name": "event",
+            "type": "events.Resize",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "FunnelPane._compute_col_widths",
+      "reqs": [
+        "R-PF3-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 512,
+      "def": {
+        "qualname": "FunnelPane._compute_col_widths",
+        "line": 513,
+        "params": [],
+        "returns": "Tuple[int, int, int]"
+      }
+    },
+    {
+      "name": "FunnelPane._sync_layout_chrome",
+      "reqs": [
+        "R-PF3-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 539,
+      "def": {
+        "qualname": "FunnelPane._sync_layout_chrome",
+        "line": 540,
+        "params": [],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.on_button_pressed",
+      "reqs": [
+        "R-PF3-001"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 1857,
+      "def": {
+        "qualname": "PatchEditorPanel.on_button_pressed",
+        "line": 1858,
+        "params": [
+          {
+            "name": "event",
+            "type": "Button.Pressed",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._refresh_pipeline_hints",
+      "reqs": [
+        "R-PF3-003",
+        "R-PF3-008"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2037,
+      "def": {
+        "qualname": "PatchEditorPanel._refresh_pipeline_hints",
+        "line": 2038,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._sync_responsive_chrome",
+      "reqs": [
+        "R-PF3-002",
+        "R-PF3-003",
+        "R-PF3-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2093,
+      "def": {
+        "qualname": "PatchEditorPanel._sync_responsive_chrome",
+        "line": 2094,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._panel_mounted",
+      "reqs": [
+        "R-PF2-002"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2112,
+      "def": {
+        "qualname": "PatchEditorPanel._panel_mounted",
+        "line": 2113,
+        "params": [],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._viewport_size",
+      "reqs": [
+        "R-PF2-002",
+        "R-PF2-003",
+        "R-PF2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2120,
+      "def": {
+        "qualname": "PatchEditorPanel._viewport_size",
+        "line": 2121,
+        "params": [],
+        "returns": "Tuple[int, int]"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._is_workbench_drawer_or_overlay_open",
+      "reqs": [
+        "R-PF2-002",
+        "R-PF2-003",
+        "R-PF2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2137,
+      "def": {
+        "qualname": "PatchEditorPanel._is_workbench_drawer_or_overlay_open",
+        "line": 2138,
+        "params": [],
+        "returns": "bool"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._focus_active_tab_chip",
+      "reqs": [
+        "R-PF2-003"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2147,
+      "def": {
+        "qualname": "PatchEditorPanel._focus_active_tab_chip",
+        "line": 2148,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._refresh_drawer_breadcrumb",
+      "reqs": [
+        "R-PF2-005",
+        "R-PF2-008"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2163,
+      "def": {
+        "qualname": "PatchEditorPanel._refresh_drawer_breadcrumb",
+        "line": 2164,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._sync_json_control_labels",
+      "reqs": [
+        "R-PF2-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2210,
+      "def": {
+        "qualname": "PatchEditorPanel._sync_json_control_labels",
+        "line": 2211,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._sync_workbench_layout",
+      "reqs": [
+        "R-PF3-002",
+        "R-PF3-004",
+        "R-PF3-006",
+        "R-PF3-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2236,
+      "def": {
+        "qualname": "PatchEditorPanel._sync_workbench_layout",
+        "line": 2237,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._on_inspector_resized",
+      "reqs": [
+        "R-PF2-005",
+        "R-PF2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2317,
+      "def": {
+        "qualname": "PatchEditorPanel._on_inspector_resized",
+        "line": 2318,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._on_staging_sheet_selection_changed",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2329,
+      "def": {
+        "qualname": "PatchEditorPanel._on_staging_sheet_selection_changed",
+        "line": 2330,
+        "params": [
+          {
+            "name": "event",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._on_breadcrumb_clicked",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2335,
+      "def": {
+        "qualname": "PatchEditorPanel._on_breadcrumb_clicked",
+        "line": 2337,
+        "params": [
+          {
+            "name": "event",
+            "type": "events.Click",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._apply_narrow_filter_styles",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2343,
+      "def": {
+        "qualname": "PatchEditorPanel._apply_narrow_filter_styles",
+        "line": 2344,
+        "params": [
+          {
+            "name": "narrow",
+            "type": "bool",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._sync_whole_bytes_button",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2707,
+      "def": {
+        "qualname": "PatchEditorPanel._sync_whole_bytes_button",
+        "line": 2708,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._sync_funnel_button",
+      "reqs": [
+        "R-PF3-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2730,
+      "def": {
+        "qualname": "PatchEditorPanel._sync_funnel_button",
+        "line": 2731,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._focus_sheet_body_or_panel",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 2958,
+      "def": {
+        "qualname": "PatchEditorPanel._focus_sheet_body_or_panel",
+        "line": 2959,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.action_toggle_funnel_studio",
+      "reqs": [
+        "R-PF2-003"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 3100,
+      "def": {
+        "qualname": "PatchEditorPanel.action_toggle_funnel_studio",
+        "line": 3101,
+        "params": [
+          {
+            "name": "from_button",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.action_toggle_raw_target",
+      "reqs": [
+        "R-PF2-003"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 3131,
+      "def": {
+        "qualname": "PatchEditorPanel.action_toggle_raw_target",
+        "line": 3132,
+        "params": [
+          {
+            "name": "from_button",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.check_action",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 3175,
+      "def": {
+        "qualname": "PatchEditorPanel.check_action",
+        "line": 3176,
+        "params": [
+          {
+            "name": "action",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "parameters",
+            "type": "tuple[object, ...]",
+            "default": null
+          }
+        ],
+        "returns": "Optional[bool]"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.action_close_raw_target_if_open",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 3189,
+      "def": {
+        "qualname": "PatchEditorPanel.action_close_raw_target_if_open",
+        "line": 3190,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel.refresh_entries",
+      "reqs": [
+        "R-PF3-003"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 3509,
+      "def": {
+        "qualname": "PatchEditorPanel.refresh_entries",
+        "line": 3510,
+        "params": [
+          {
+            "name": "rows",
+            "type": "Sequence[object]",
+            "default": null
+          },
+          {
+            "name": "mem_map",
+            "type": "Union[Mapping[int, int], None, _Unset]",
+            "default": "_UNSET"
+          },
+          {
+            "name": "document",
+            "type": "object",
+            "default": "_UNSET"
+          },
+          {
+            "name": "sheet",
+            "type": "bool",
+            "default": "True"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._refresh_dirty_indicator",
+      "reqs": [
+        "R-PF3-003",
+        "R-PF3-008"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 3707,
+      "def": {
+        "qualname": "PatchEditorPanel._refresh_dirty_indicator",
+        "line": 3708,
+        "params": [],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "PatchEditorPanel._show_tab",
+      "reqs": [
+        "R-PF2-001",
+        "R-PF2-002",
+        "R-PF2-003",
+        "R-PF2-005",
+        "R-PF2-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "line": 3756,
+      "def": {
+        "qualname": "PatchEditorPanel._show_tab",
+        "line": 3757,
+        "params": [
+          {
+            "name": "chip_id",
+            "type": "str",
+            "default": null
+          },
+          {
+            "name": "rehome_to_sheet",
+            "type": "bool",
+            "default": "False"
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "StagingSheet.compose",
+      "reqs": [
+        "R-PF1-005",
+        "R-PF1-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 203,
+      "def": {
+        "qualname": "StagingSheet.compose",
+        "line": 204,
+        "params": [],
+        "returns": "ComposeResult"
+      }
+    },
+    {
+      "name": "StagingSheet.on_resize",
+      "reqs": [
+        "R-PF1-006",
+        "R-PF1-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 450,
+      "def": {
+        "qualname": "StagingSheet.on_resize",
+        "line": 451,
+        "params": [
+          {
+            "name": "event",
+            "type": "events.Resize",
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "StagingSheet._paint_v2_pane",
+      "reqs": [
+        "R-PF1-001",
+        "R-PF1-004",
+        "R-PF1-005",
+        "R-PF1-006",
+        "R-PF1-007"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 880,
+      "def": {
+        "qualname": "StagingSheet._paint_v2_pane",
+        "line": 881,
+        "params": [
+          {
+            "name": "row",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "preview",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    },
+    {
+      "name": "StagingSheet._sync_action_buttons",
+      "reqs": [
+        "R-PF1-006"
+      ],
+      "file": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "line": 1040,
+      "def": {
+        "qualname": "StagingSheet._sync_action_buttons",
+        "line": 1041,
+        "params": [
+          {
+            "name": "pane_w",
+            "type": "int",
+            "default": null
+          },
+          {
+            "name": "pair",
+            "type": null,
+            "default": null
+          },
+          {
+            "name": "row",
+            "type": null,
+            "default": null
+          }
+        ],
+        "returns": "None"
+      }
+    }
+  ],
+  "graph_nodes": [
+    {
+      "name": "_matrix_scrub",
+      "reqs": [
+        "R-PF1-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str text, int",
+          "name": "max_cells",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "cleaned"
+        ],
+        "raw": "str cleaned"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-3a) `\\x1b[31mBAD\\x00\\u202e\\u2028` with max_cells `128` -> `\"BAD\"` with zero ESC/CSI/bidi/control residues; (T-3b) `\"\\x1b]0;title\\x07\" + \"A\" * 200` with max_cells `128` -> `\"A\" * 128` with cell_len `128`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips ANSI CSI/OSC/ESC sequences, C0/C1 controls, CR/LF, Unicode bidi overrides/isolates, line/paragraph separators, and zero-width/BOM characters before cell-bounding to at most max_cells",
+      "volatile": [],
+      "oracle": [],
+      "key": "_matrix_scrub"
+    },
+    {
+      "name": "render_diff_matrix",
+      "reqs": [
+        "R-PF1-001",
+        "R-PF1-002",
+        "R-PF1-003",
+        "R-PF1-004",
+        "R-PF1-009"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "FourBasePair pair, int pane_width, Optional[str] base_error, Optional[str] error_base, str hex_label, str",
+          "name": "phys_label",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "matrix"
+        ],
+        "raw": "Text matrix"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-1) pair with phys `2048.00`->`10.25` is_refused True, dec `4096 (0x1000)`->`16 (0x0010)`, hex `00 10`->`10 00`, utf `\"··\" (\\x00\\x10)` unchanged, pane_width `52`, hex_label `\"Hex LE\"` -> wide header `BASE    ORIGINAL (IMAGE)    PENDING`, `→` + `✗` on Phys, `→` on Dec/Hex, `=` on UTF-8, all 4 originals complete; (T-2) same pair, pane_width `35`, hex_label `\"Hex LE\"` -> compact header `BASE   ORIGINAL  NEW`, space after `Hex LE`, all 4 originals complete with zero ellipsis and continuation line if wider than 35; (T-3c) bench d pair `1.0`->`3.0` with phys_label `\"+Δ op\"` -> ORIGINAL is `1.0` (single `→` on row); missing-image pair `--`/`--` -> `·` marker; secondary base_error on `error_base=\"hex\"` -> `✗` on Hex row; CJK value `\"日本語\"` aligned by `cell_len`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds a cell_len-aligned four-base INCA comparison matrix (wide >=44c with 8-cell labels or compact <44c with 7-cell labels) using pair.phys_before as physical original, distinct missing/refused/changed/unchanged markers, continuation line on overflow without ellipsis, and full hostile scrub",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_diff_matrix"
+    },
+    {
+      "name": "fit_v2_widths",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "view_width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "SheetWidths",
+        "names": [
+          "widths"
+        ],
+        "raw": "SheetWidths widths"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-4) view_width `30` -> kind `0`, limits `0`, header cell_len == `30`; view_width `40` -> kind `0`, limits `0`, header cell_len == `40`; (T-5) view_width `48` and `80` -> all 6 columns > `0`, header cell_len <= `view_width`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes zero-overflow left-pane column widths keeping all 6 columns when view_width >= 48 and dropping Kind and Limits (kind=0, limits=0) with 6-cell overhead for view_width < 48 (clamped at 30)",
+      "volatile": [],
+      "oracle": [],
+      "key": "fit_v2_widths"
+    },
+    {
+      "name": "_v2_columns",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "SheetWidths",
+          "name": "widths",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[tuple[str, int], ...]",
+        "names": [
+          "columns"
+        ],
+        "raw": "tuple[tuple[str, int], ...] columns"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-6) SheetWidths(2, 11, 0, 8, 10, 5, 0, 0) -> 4 columns (`Parameter`, `Current`, `New`, `Unit`) summing with mark+gutters to `40`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns only the positive-width columns from widths in canonical order so header, rule, and row loops share one column list",
+      "volatile": [],
+      "oracle": [],
+      "key": "_v2_columns"
+    },
+    {
+      "name": "v2_row_line",
+      "reqs": [
+        "R-PF1-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "SheetRow row, SheetWidths widths, bool selected, Optional[str] pending, Optional[Preview] preview, object state, bool",
+          "name": "odd",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "line"
+        ],
+        "raw": "Text line"
+      },
+      "module": "s19_app/tui/patch_four_base.py",
+      "examples": [
+        "(T-7) scalar and bench rows with fit_v2_widths(30) and fit_v2_widths(40) -> line.cell_len == v2_header_line(widths).cell_len == v2_header_rule(widths).cell_len <= view_width"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders one scalar or bench parameter row emitting only positive-width columns from _v2_columns and skipping zero-width Kind/Limits cell formatting so row cell_len equals header and rule cell_len",
+      "volatile": [],
+      "oracle": [],
+      "key": "v2_row_line"
+    },
+    {
+      "name": "StagingSheet.compose",
+      "reqs": [
+        "R-PF1-005",
+        "R-PF1-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "StagingSheet",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-8) mounted StagingSheet -> `#v2_diff_matrix` precedes `#patch_sheet_input`, `#patch_sheet_input.compact` is True, every `.v2-was` has display False, `#v2_btns` has `dock: bottom`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "composes StagingSheet with `1fr` left column, 46%-width right pane capped at 68 cells with 1-cell scrollbar, compact `#patch_sheet_input`, `#v2_diff_matrix` mounted above the four `.v2-field-row` inputs, hidden `.v2-was` stubs initialized with display False, bottom clearance on `#v2_mem`, and bottom-docked `#v2_btns`",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet.compose"
+    },
+    {
+      "name": "StagingSheet.on_resize",
+      "reqs": [
+        "R-PF1-006",
+        "R-PF1-007"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "StagingSheet self, events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-9a) resizing from 80x24 to 120x34 switches `#v2_diff_matrix` from compact to wide header and clears `-compact-matrix`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "repaints the sheet and right pane on resize so matrix width mode, 1-line compact header, and button sizing stay synchronized with container dimensions",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet.on_resize"
+    },
+    {
+      "name": "StagingSheet._paint_v2_pane",
+      "reqs": [
+        "R-PF1-001",
+        "R-PF1-004",
+        "R-PF1-005",
+        "R-PF1-006",
+        "R-PF1-007"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "StagingSheet self, SheetRow row, Optional[Preview] preview, object",
+          "name": "state",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-9b) 80x24 viewport with CAL_RPM_LIM refused `10.25` -> `#v2_hdr` is 1 line, `#v2_diff_matrix` has `-compact-matrix`, all 4 original values visible without ellipsis, `.v2-was` display False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads live pane_w and attached app height, renders 1-line `#v2_hdr` and toggles `-compact-matrix` when app height < 30, updates `#v2_diff_matrix` via render_diff_matrix with error_base, keeps `.v2-was` text updated with display False, and calls `_sync_action_buttons`",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet._paint_v2_pane"
+    },
+    {
+      "name": "StagingSheet._sync_action_buttons",
+      "reqs": [
+        "R-PF1-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "StagingSheet self, int pane_w, FourBasePair pair, SheetRow",
+          "name": "row",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/sheet.py",
+      "examples": [
+        "(T-10) pane_w `33` with Snap candidate `10.0` -> Stage, Discard/Unstage, and Snap all fit within `33` cells with zero right clip; (T-11) pane_w `56` -> Stage shows `Stage (Alt+S)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates Revert/Discard/Unstage naming to `_sync_revert_button_label(row)`, accounts for vertical scrollbar width, and adapts `#v2_btns` narrow class, Stage label, and Snap label (`plain(pair.snap_candidate)`) so every visible button fits inside `#v2_right_pane.content_region` across 80x24..200x44",
+      "volatile": [],
+      "oracle": [],
+      "key": "StagingSheet._sync_action_buttons"
+    },
+    {
+      "name": "_InspectorPane.on_resize",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "_InspectorPane self, events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-1) `#patch_inspector` resizing from 116 cols to 54 cols on drawer open invokes `_on_inspector_resized()` and repaints BeforeAfterCard at 8 bytes/row"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "notifies the ancestor PatchEditorPanel via `_on_inspector_resized()` whenever `#patch_inspector` settles at a new width so BeforeAfterCard and breadcrumb repaint deterministically",
+      "volatile": [],
+      "oracle": [],
+      "key": "_InspectorPane.on_resize"
+    },
+    {
+      "name": "LayoutMixin.compose",
+      "reqs": [
+        "R-PF2-001",
+        "R-PF2-004",
+        "R-PF2-005"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LayoutMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-2) mounted panel -> `#patch_sheet_win` and `#patch_inspector` are direct children of `#patch_workspace_split`, `#patch_drawer_breadcrumb` precedes `#patch_tabs`, `#patch_history_strip` remains direct child of `#patch_win_json`, `#patch_inspector` height is `6` on default `Patch script` at `80x24` and `118x54`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "composes Patch Editor with `#patch_sheet_win` and `_InspectorPane(id=\"patch_inspector\")` wrapped inside `#patch_workspace_split`, mounts `#patch_drawer_breadcrumb` above `#patch_tabs` inside `#patch_inspector`, and keeps all JSON/Inspector widget DOM parent contracts and 6-row default `Patch script` ledger intact",
+      "volatile": [],
+      "oracle": [],
+      "key": "LayoutMixin.compose"
+    },
+    {
+      "name": "LayoutMixin._apply_layout",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "LayoutMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/layout.py",
+      "examples": [
+        "(T-3) opening and closing Inspector drawer at `120x34` preserves full-width `#patch_doc_entries_table` columns on return to `Patch script`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "recomputes ledger and strip widths from settled container widths without overwriting ledger column widths from narrow drawer width while `#patch_win_script` is hidden",
+      "volatile": [],
+      "oracle": [],
+      "key": "LayoutMixin._apply_layout"
+    },
+    {
+      "name": "_scrub_breadcrumb_symbol",
+      "reqs": [
+        "R-PF2-008"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "object raw, int",
+          "name": "max_cells",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "cleaned"
+        ],
+        "raw": "str cleaned"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-4) `\"\\x1b[31m\\x1b]0;t\\x07SYM\\u202e\\u200b\\u3164\\u0301\" + \"A\" * 60` with max_cells `40` -> `\"SYM\" + \"A\" * 37` with `cell_len == 40` and zero escape/bidi/filler/Mn chars"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "strips ANSI CSI/OSC/DCS/ESC, C0/C1/DEL, Unicode Cc/Cf/Zl/Zp via `_matrix_scrub`, removes invisible filler and Unicode Mn combining marks, and bounds by `cell_len` to at most `max_cells`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_scrub_breadcrumb_symbol"
+    },
+    {
+      "name": "PatchEditorPanel._viewport_size",
+      "reqs": [
+        "R-PF2-002",
+        "R-PF2-003",
+        "R-PF2-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[int, int]",
+        "names": [
+          "size"
+        ],
+        "raw": "tuple[int, int] size"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-5) unmounted `PatchEditorPanel.__new__(PatchEditorPanel)` returns `(0, 0)`; mounted at `120x34` returns `(120, 34)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads screen width and height cleanly without `self.app` access and falls back safely to `self.size` or `(0, 0)` pre-mount",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._viewport_size"
+    },
+    {
+      "name": "PatchEditorPanel._panel_mounted",
+      "reqs": [
+        "R-PF2-002"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "mounted"
+        ],
+        "raw": "bool mounted"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-5b) `PatchEditorPanel.__new__(PatchEditorPanel)._panel_mounted()` returns False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "checks public `self.is_mounted` while safely returning False on unmounted `PatchEditorPanel.__new__` instances",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._panel_mounted"
+    },
+    {
+      "name": "PatchEditorPanel._focus_active_tab_chip",
+      "reqs": [
+        "R-PF2-003"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-5c) resizing from `120x34` drawer to `104x30` overlay with focus on `#patch_sheet_body` focuses active tab chip so `Escape` stays live"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "focuses the active `#patch_tabs` chip whenever `-overlay-open` hides a previously focused `#patch_sheet_win` during live resize",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._focus_active_tab_chip"
+    },
+    {
+      "name": "PatchEditorPanel._on_staging_sheet_selection_changed",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel self, StagingSheet.SelectionChanged",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-5d) pressing Down in `#patch_sheet_body` while Inspector drawer is open updates `#patch_drawer_breadcrumb` from `CAL_RPM_LIM` to `CAL_TORQ_OFF`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "syncs picker cursor via super and refreshes `#patch_drawer_breadcrumb` live when the operator navigates rows in StagingSheet",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._on_staging_sheet_selection_changed"
+    },
+    {
+      "name": "PatchEditorPanel._is_workbench_drawer_or_overlay_open",
+      "reqs": [
+        "R-PF2-002",
+        "R-PF2-003",
+        "R-PF2-005"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "open_state"
+        ],
+        "raw": "bool open_state"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-6) default `patch_win_script` -> False; after clicking `#patch_tab_json` -> True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns True when mounted and `#patch_tab_switcher.current` is a non-script tab (`patch_pane_inspector`, `patch_win_json`, or `patch_win_checks`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._is_workbench_drawer_or_overlay_open"
+    },
+    {
+      "name": "PatchEditorPanel._refresh_drawer_breadcrumb",
+      "reqs": [
+        "R-PF2-005",
+        "R-PF2-008"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-7) `120x34` Inspector drawer with long or hostile symbol -> `INSPECTOR` and `(Esc)` stay visible, symbol bounded `<= 40` cells, bool address omitted"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders literal `Text` (`markup=False`) into `#patch_drawer_breadcrumb` placing `(Esc)` and `<VIEW>` ahead of scrubbed active symbol and non-bool non-negative hex address within dynamic available width",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._refresh_drawer_breadcrumb"
+    },
+    {
+      "name": "PatchEditorPanel._sync_workbench_layout",
+      "reqs": [
+        "R-PF3-002",
+        "R-PF3-004",
+        "R-PF3-006",
+        "R-PF3-007"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-9) `80x24` JSON overlay -> `#patch_json_view.region.height >= 5`; `80x24` Funnel -> `-funnel-compact-dock` True, `max_scroll_y == 0`; `200x44` and `220x44` -> address inputs `width <= 18` and text/filter inputs `width <= 72`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "toggles `-compact-chrome` (height < 34) and `-funnel-compact-dock` (Funnel open and height < 34 without overlay) alongside drawer/overlay state classes so `#patch_json_view` gains >= 5 lines at `80x24`, stacked Funnel fits with `max_scroll_y == 0`, and ultrawide inputs stay capped at `max-width: 18` / `72`",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._sync_workbench_layout"
+    },
+    {
+      "name": "PatchEditorPanel._on_inspector_resized",
+      "reqs": [
+        "R-PF2-005",
+        "R-PF2-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-9) switching from `Patch script` to `Inspector` at `120x34` triggers `_on_inspector_resized` and paints BeforeAfterCard at 8 bytes/row"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "repaints BeforeAfterCard, refreshes breadcrumb width budget, and runs `_apply_layout()` when on `patch_win_script` after `#patch_inspector` resizes",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._on_inspector_resized"
+    },
+    {
+      "name": "PatchEditorPanel._sync_json_control_labels",
+      "reqs": [
+        "R-PF2-007"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-10) `120x34` JSON drawer -> buttons show `Validate` and `Parse` with zero clip; `200x44` JSON drawer -> `Validate & Refresh` and `Parse pasted`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates Paste toggle label to DocumentMixin and enforces `Validate`/`Parse` in `-drawer-compact` versus `Validate & Refresh`/`Parse pasted` otherwise",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._sync_json_control_labels"
+    },
+    {
+      "name": "PatchEditorPanel._sync_whole_bytes_button",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-11) `120x34` drawer -> label is `Bytes`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "switches `#patch_whole_bytes_button` to compact `Bytes`/`Sheet` when `_narrow_filter` or `_drawer_compact` is True",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._sync_whole_bytes_button"
+    },
+    {
+      "name": "PatchEditorPanel._sync_funnel_button",
+      "reqs": [
+        "R-PF3-005"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-8b) `80x24` 0 bound -> literal `${VAR}`, 2 bound -> `${VAR}(2)`; `120x34` drawer 2 bound -> `${VAR}(2)` fits inside `#patch_inspector.content_region`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders literal `Text` `${VAR}` or `${VAR}(N)` in narrow or compact-drawer closed state, `Funnel` or `Funnel (N)` when wide, and `Sheet`/`Back to Sheet` when active with zero right-edge clipping",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._sync_funnel_button"
+    },
+    {
+      "name": "PatchEditorPanel._apply_narrow_filter_styles",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel self, bool",
+          "name": "narrow",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-13) `narrow=False` leaves `#patch_funnel_button.styles.margin` unset so CSS rules take effect"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clears inline `#patch_funnel_button` margin to `None` when not narrow so `-drawer-compact` CSS controls tab spacing",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._apply_narrow_filter_styles"
+    },
+    {
+      "name": "PatchEditorPanel._sync_responsive_chrome",
+      "reqs": [
+        "R-PF3-002",
+        "R-PF3-003",
+        "R-PF3-005"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-6) `80x24` and `104x30` -> `-compact-chrome` True and `#patch_legend` hidden; `120x34` and `200x44` -> `-compact-chrome` False and `#patch_legend` visible"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guards via `_panel_mounted()`, refreshes narrow chrome, delegates `#patch_pipeline_hints` to `_refresh_pipeline_hints()`, and invokes `_sync_workbench_layout()` for `-compact-chrome` legend visibility",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._sync_responsive_chrome"
+    },
+    {
+      "name": "PatchEditorPanel._show_tab",
+      "reqs": [
+        "R-PF2-001",
+        "R-PF2-002",
+        "R-PF2-003",
+        "R-PF2-005",
+        "R-PF2-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel self, str chip_id, bool",
+          "name": "rehome_to_sheet",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-15) `80x24` focus on `#patch_sheet_body`, switching to `patch_tab_inspector` moves focus into `#patch_inspector` so Escape stays live; unknown chip_id is a no-op"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "switches `#patch_tab_switcher` for valid tab IDs (safe no-op on unknown IDs), preserves `#patch_inspector.border_title == \"LANDS IN\"`, toggles `-expanded`, runs `_sync_workbench_layout()`, and performs a single clean focus rehome out of hidden `#patch_sheet_win` or back to sheet",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._show_tab"
+    },
+    {
+      "name": "PatchEditorPanel.action_toggle_funnel_studio",
+      "reqs": [
+        "R-PF2-003"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel self, bool",
+          "name": "from_button",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-16) `80x24` Inspector overlay -> clicking `#patch_funnel_button` exits overlay and displays visible `#patch_funnel_pane`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "closes overlay back to `patch_tab_script` before opening FunnelPane when `-overlay-open` is active so Funnel never opens in a hidden sheet",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.action_toggle_funnel_studio"
+    },
+    {
+      "name": "PatchEditorPanel.action_toggle_raw_target",
+      "reqs": [
+        "R-PF2-003"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel self, bool",
+          "name": "from_button",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-17) `80x24` Inspector overlay -> pressing `Alt+R` exits overlay and displays visible `#patch_raw_target_pane`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "closes overlay back to `patch_tab_script` before opening Whole-Bytes/RawTarget when `-overlay-open` is active so RawTarget never opens in a hidden sheet",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.action_toggle_raw_target"
+    },
+    {
+      "name": "PatchEditorPanel.check_action",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel self, str action, tuple",
+          "name": "parameters",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Optional[bool]",
+        "names": [
+          "allowed"
+        ],
+        "raw": "Optional[bool] allowed"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-18) `patch_tab_script` with Funnel/RawTarget closed -> False; `patch_tab_inspector` open -> True"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "enables Escape action `close_raw_target_if_open` whenever panel is active and FunnelPane, RawTargetPane, or workbench drawer/overlay is open",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.check_action"
+    },
+    {
+      "name": "PatchEditorPanel.action_close_raw_target_if_open",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-19) S19-only mode with JSON drawer open -> Escape closes JSON drawer while keeping auto-RawTarget intact; overlay open with Funnel flag -> Escape closes visible overlay first"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "closes overlay first in `-overlay-open`, else closes FunnelPane, else closes RawTargetPane only when A2L is loaded or drawer is closed, else closes workbench drawer back to `patch_tab_script`",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.action_close_raw_target_if_open"
+    },
+    {
+      "name": "PatchEditorPanel._focus_sheet_body_or_panel",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-20) closing drawer while FunnelPane is open does not steal focus from FunnelPane"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "focuses `#patch_sheet_body` or panel when neither RawTargetPane nor FunnelPane is active",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._focus_sheet_body_or_panel"
+    },
+    {
+      "name": "PatchEditorPanel._on_breadcrumb_clicked",
+      "reqs": [
+        "R-PF2-005"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel self, events.Click",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-21) clicking `#patch_drawer_breadcrumb` while Inspector drawer is open switches to `patch_tab_script`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "handles `@on(events.Click, \"#patch_drawer_breadcrumb\")` to stop the event and close an open drawer or overlay back to `patch_tab_script`",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._on_breadcrumb_clicked"
+    },
+    {
+      "name": "EntriesMixin._live_strip_bytes",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "EntriesMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "int",
+        "names": [
+          "per_row"
+        ],
+        "raw": "int per_row"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "examples": [
+        "(T-22) inspector content width `54` -> `8` bytes/row; width `76` -> `16` bytes/row"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates to `patch_layout` using live `#patch_inspector.content_region.width` bounded by drawer proportion before layout settles",
+      "volatile": [],
+      "oracle": [],
+      "key": "EntriesMixin._live_strip_bytes"
+    },
+    {
+      "name": "EntriesMixin._render_before_after_card",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "EntriesMixin self, Optional[int]",
+          "name": "index",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "examples": [
+        "(T-23) `120x34` Inspector drawer with staged entry renders 8 bytes/row with zero line wrap"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `#patch_before_after_card` using `_live_strip_bytes()` so hex rows never wrap in a 120-column drawer",
+      "volatile": [],
+      "oracle": [],
+      "key": "EntriesMixin._render_before_after_card"
+    },
+    {
+      "name": "EntriesMixin._refresh_doc_tally",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "EntriesMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "examples": [
+        "(T-24) `80x24` Inspector with 5 entries -> `#patch_doc_tally` height `1`, `#patch_pane_inspector.max_scroll_y == 0`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders compact 1-line tally when `_viewport_size()` height < 30 rows and full `_tally_text()` when height >= 30 rows",
+      "volatile": [],
+      "oracle": [],
+      "key": "EntriesMixin._refresh_doc_tally"
+    },
+    {
+      "name": "EntriesMixin.refresh_entries",
+      "reqs": [
+        "R-PF2-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "EntriesMixin self, Sequence rows, object mem_map, object",
+          "name": "document",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "examples": [
+        "(T-25) refreshing 5 entries at `80x24` keeps `#patch_doc_tally` single-line without wrapping"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "repopulates ledger rows, calls `_refresh_doc_tally()`, and repaints `#patch_before_after_card`",
+      "volatile": [],
+      "oracle": [],
+      "key": "EntriesMixin.refresh_entries"
+    },
+    {
+      "name": "ComposeScreensMixin._compose_screen_patch",
+      "reqs": [
+        "R-PF3-001"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ComposeScreensMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "WindowSection",
+        "names": [
+          "screen"
+        ],
+        "raw": "WindowSection screen"
+      },
+      "module": "s19_app/tui/app/compose_screens.py",
+      "examples": [
+        "(T-1) mounted `#screen_patch` -> `#patch_cdfx_bar` has `display == False` (height `0`) even after removing `.hidden`, contains zero buttons, and `test_tc_b97_04` passes"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "composes `#screen_patch` keeping an empty `#patch_cdfx_bar` placeholder with inline `display = False` for `patch.py` compatibility without any unscoped CSS rule while removing the duplicate `#patch_import_cdfx_button`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ComposeScreensMixin._compose_screen_patch"
+    },
+    {
+      "name": "EntriesMixin._compose_file_row",
+      "reqs": [
+        "R-PF3-001"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "EntriesMixin",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "ComposeResult",
+        "names": [
+          "widgets"
+        ],
+        "raw": "ComposeResult widgets"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/entries.py",
+      "examples": [
+        "(T-2) mounted PatchEditorPanel -> `#patch_import_cdfx_button` parent is `patch_doc_file_line2`, clicking it opens `#cdfx_import_panel`, and `#patch_doc_controls` retains exactly its 3 buttons"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "yields the live `#patch_import_cdfx_button` inside `#patch_doc_file_line2` beside `#patch_doc_refresh_button` while leaving `#patch_doc_controls` holding Validate, Apply loaded changes, and Save untouched",
+      "volatile": [],
+      "oracle": [],
+      "key": "EntriesMixin._compose_file_row"
+    },
+    {
+      "name": "FunnelPane._compute_col_widths",
+      "reqs": [
+        "R-PF3-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FunnelPane",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tuple[int, int, int]",
+        "names": [
+          "widths"
+        ],
+        "raw": "tuple[int, int, int] widths"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-3a) live resize `80x24 -> 120x34` keeps `#patch_funnel_entries_table.max_scroll_x == 0`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "derives Funnel DataTable column widths bounded against settled or expected `#patch_funnel_left` width (full width in `-narrow-stack`, 40 percent when side-by-side) so live resize keeps `max_scroll_x == 0`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FunnelPane._compute_col_widths"
+    },
+    {
+      "name": "FunnelPane._sync_layout_chrome",
+      "reqs": [
+        "R-PF3-006"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FunnelPane",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "bool",
+        "names": [
+          "stack_changed"
+        ],
+        "raw": "bool stack_changed"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-3b) `80x24` FunnelPane -> `-narrow-stack` True, `#patch_funnel_left` above `#patch_funnel_right`, `#patch_funnel_pill_back` shows `← Sheet`; `120x34` -> `-narrow-stack` False, side-by-side, `← Back to Sheet (Esc)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "toggles `-narrow-stack` when FunnelPane width is below 96 columns, sets `#patch_funnel_pill_back` to `← Sheet` (<96c) or `← Back to Sheet (Esc)` (>=96c) in one writer, and returns whether `-narrow-stack` toggled",
+      "volatile": [],
+      "oracle": [],
+      "key": "FunnelPane._sync_layout_chrome"
+    },
+    {
+      "name": "FunnelPane.on_resize",
+      "reqs": [
+        "R-PF3-006"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "FunnelPane self, events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-3c) resizing FunnelPane between `80x24` and `120x34` repaints columns cleanly without stale width lag"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "syncs layout chrome and defers `_repaint_table_rows` and preview repaint via `call_after_refresh` whenever `-narrow-stack` changes so table columns read settled geometry",
+      "volatile": [],
+      "oracle": [],
+      "key": "FunnelPane.on_resize"
+    },
+    {
+      "name": "PatchEditorPanel.on_button_pressed",
+      "reqs": [
+        "R-PF3-001"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel self, Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-4) clicking `#patch_import_cdfx_button` hides `#patch_editor_panel` and reveals `#cdfx_import_panel`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns immediately before `event.prevent_default()` when `event.button.id == \"patch_import_cdfx_button\"` so the press bubbles cleanly to `S19TuiApp.on_button_pressed`",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.on_button_pressed"
+    },
+    {
+      "name": "PatchEditorPanel._refresh_pipeline_hints",
+      "reqs": [
+        "R-PF3-003",
+        "R-PF3-008"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-5) clean `120x34` -> `-f-dirty` False, contains `Alt+V/A/W/J/R` without ellipsis; dirty with 3 entries and hostile path `\"\\x1b[31m[red]PWN[/red].json\"` -> `-f-dirty` True, exact allow-list text with `◆ 3 unsaved`, zero path/ANSI/markup leakage"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "measures `#patch_pipeline_hints.content_region.width` and selects the longest fitting candidate built strictly from integer entry counts and author-fixed literals (never file-derived strings), painting `-f-dirty` bold `◆ N unsaved` (or `◆ unsaved` when `n == 0`) with 1-cell margin when dirty and 5-shortcut hints when clean",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._refresh_pipeline_hints"
+    },
+    {
+      "name": "PatchEditorPanel._refresh_dirty_indicator",
+      "reqs": [
+        "R-PF3-003",
+        "R-PF3-008"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "PatchEditorPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-7) staging an edit sets `_dirty = True` and switches `#patch_pipeline_hints` to `-f-dirty` bold `◆` immediately; saving clears `-f-dirty`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "updates ledger dirty marker, inspector subtitle, and immediately refreshes the Polaris dirty deck in `#patch_pipeline_hints`",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel._refresh_dirty_indicator"
+    },
+    {
+      "name": "PatchEditorPanel.refresh_entries",
+      "reqs": [
+        "R-PF3-003"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "PatchEditorPanel self, Sequence rows, object mem_map, object document, bool",
+          "name": "sheet",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/patch_editor/panel.py",
+      "examples": [
+        "(T-8a) adding entry 1 then entry 2 updates `#patch_pipeline_hints` from `◆ 1 unsaved` to `◆ 2 unsaved` immediately"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "refreshes ledger rows, sheet document, stepper, breadcrumb, and calls `_refresh_pipeline_hints()` so the Polaris unsaved entry count never lags behind document mutations",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchEditorPanel.refresh_entries"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "EntriesMixin._render_before_after_card",
+      "callee": "EntriesMixin._live_strip_bytes",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/entries.py:378"
+      ]
+    },
+    {
+      "caller": "EntriesMixin.refresh_entries",
+      "callee": "EntriesMixin._refresh_doc_tally",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/entries.py:176"
+      ]
+    },
+    {
+      "caller": "EntriesMixin.refresh_entries",
+      "callee": "EntriesMixin._render_before_after_card",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/entries.py:177"
+      ]
+    },
+    {
+      "caller": "FunnelPane._sync_layout_chrome",
+      "callee": "FunnelPane._compute_col_widths",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:572"
+      ]
+    },
+    {
+      "caller": "FunnelPane.on_resize",
+      "callee": "FunnelPane._sync_layout_chrome",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:497"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._focus_active_tab_chip",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2150"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._is_workbench_drawer_or_overlay_open",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2140"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_breadcrumb_clicked",
+      "callee": "PatchEditorPanel._is_workbench_drawer_or_overlay_open",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2340"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_breadcrumb_clicked",
+      "callee": "PatchEditorPanel._show_tab",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2341"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_inspector_resized",
+      "callee": "PatchEditorPanel._is_workbench_drawer_or_overlay_open",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2322",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2326"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_inspector_resized",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2320"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_inspector_resized",
+      "callee": "PatchEditorPanel._refresh_drawer_breadcrumb",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2325"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._on_staging_sheet_selection_changed",
+      "callee": "PatchEditorPanel._refresh_drawer_breadcrumb",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2333"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._refresh_dirty_indicator",
+      "callee": "PatchEditorPanel._refresh_pipeline_hints",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3713"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._refresh_drawer_breadcrumb",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2166"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._refresh_drawer_breadcrumb",
+      "callee": "PatchEditorPanel._viewport_size",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2177"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._refresh_drawer_breadcrumb",
+      "callee": "_scrub_breadcrumb_symbol",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2198"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._refresh_pipeline_hints",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2054"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._show_tab",
+      "callee": "PatchEditorPanel._sync_workbench_layout",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3791"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_funnel_button",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2733"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_json_control_labels",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2214"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_responsive_chrome",
+      "callee": "PatchEditorPanel._apply_narrow_filter_styles",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2107"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_responsive_chrome",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2096"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_responsive_chrome",
+      "callee": "PatchEditorPanel._sync_workbench_layout",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2109"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_workbench_layout",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2239"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_workbench_layout",
+      "callee": "PatchEditorPanel._refresh_drawer_breadcrumb",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2283"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_workbench_layout",
+      "callee": "PatchEditorPanel._refresh_pipeline_hints",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2285"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_workbench_layout",
+      "callee": "PatchEditorPanel._sync_funnel_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2281"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_workbench_layout",
+      "callee": "PatchEditorPanel._sync_json_control_labels",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2282"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_workbench_layout",
+      "callee": "PatchEditorPanel._sync_whole_bytes_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2280"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._sync_workbench_layout",
+      "callee": "PatchEditorPanel._viewport_size",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2241"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel._viewport_size",
+      "callee": "PatchEditorPanel._panel_mounted",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:2123"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_close_raw_target_if_open",
+      "callee": "PatchEditorPanel._is_workbench_drawer_or_overlay_open",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3194",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3201",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3212"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_close_raw_target_if_open",
+      "callee": "PatchEditorPanel._show_tab",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3195",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3213"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_close_raw_target_if_open",
+      "callee": "PatchEditorPanel._sync_funnel_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3017",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3052"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_close_raw_target_if_open",
+      "callee": "PatchEditorPanel._sync_whole_bytes_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3016",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3051"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_close_raw_target_if_open",
+      "callee": "PatchEditorPanel._sync_workbench_layout",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3018",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3053"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_close_raw_target_if_open",
+      "callee": "PatchEditorPanel.action_toggle_funnel_studio",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3198"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_funnel_studio",
+      "callee": "PatchEditorPanel._show_tab",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3109"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_funnel_studio",
+      "callee": "PatchEditorPanel._sync_funnel_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3017",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3052"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_funnel_studio",
+      "callee": "PatchEditorPanel._sync_whole_bytes_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3016",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3051"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_funnel_studio",
+      "callee": "PatchEditorPanel._sync_workbench_layout",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3018",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3053"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_raw_target",
+      "callee": "PatchEditorPanel._show_tab",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3144"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_raw_target",
+      "callee": "PatchEditorPanel._sync_funnel_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3017",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3052"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_raw_target",
+      "callee": "PatchEditorPanel._sync_whole_bytes_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3016",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3051"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.action_toggle_raw_target",
+      "callee": "PatchEditorPanel._sync_workbench_layout",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3018",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3053"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.check_action",
+      "callee": "PatchEditorPanel._is_workbench_drawer_or_overlay_open",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3184"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_button_pressed",
+      "callee": "PatchEditorPanel._sync_funnel_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3017",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3052"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_button_pressed",
+      "callee": "PatchEditorPanel._sync_whole_bytes_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3016",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3051"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_button_pressed",
+      "callee": "PatchEditorPanel._sync_workbench_layout",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3018",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3053"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_button_pressed",
+      "callee": "PatchEditorPanel.action_toggle_funnel_studio",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1883"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.on_button_pressed",
+      "callee": "PatchEditorPanel.action_toggle_raw_target",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:1879"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.refresh_entries",
+      "callee": "EntriesMixin.refresh_entries",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3528"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.refresh_entries",
+      "callee": "PatchEditorPanel._refresh_drawer_breadcrumb",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3562"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.refresh_entries",
+      "callee": "PatchEditorPanel._refresh_pipeline_hints",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3563"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.refresh_entries",
+      "callee": "PatchEditorPanel._sync_funnel_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3017",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3052",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3549"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.refresh_entries",
+      "callee": "PatchEditorPanel._sync_whole_bytes_button",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3016",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3051"
+      ]
+    },
+    {
+      "caller": "PatchEditorPanel.refresh_entries",
+      "callee": "PatchEditorPanel._sync_workbench_layout",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3018",
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:3053"
+      ]
+    },
+    {
+      "caller": "StagingSheet._paint_v2_pane",
+      "callee": "StagingSheet._sync_action_buttons",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:1038"
+      ]
+    },
+    {
+      "caller": "StagingSheet._paint_v2_pane",
+      "callee": "_matrix_scrub",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:1028",
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:928",
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:929"
+      ]
+    },
+    {
+      "caller": "StagingSheet._paint_v2_pane",
+      "callee": "render_diff_matrix",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:967"
+      ]
+    },
+    {
+      "caller": "StagingSheet.on_resize",
+      "callee": "StagingSheet._paint_v2_pane",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:845",
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:878"
+      ]
+    },
+    {
+      "caller": "StagingSheet.on_resize",
+      "callee": "_v2_columns",
+      "sites": [
+        "s19_app/tui/patch_four_base.py:1708",
+        "s19_app/tui/patch_four_base.py:1717"
+      ]
+    },
+    {
+      "caller": "StagingSheet.on_resize",
+      "callee": "fit_v2_widths",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:849"
+      ]
+    },
+    {
+      "caller": "StagingSheet.on_resize",
+      "callee": "v2_row_line",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/sheet.py:861"
+      ]
+    },
+    {
+      "caller": "_scrub_breadcrumb_symbol",
+      "callee": "_matrix_scrub",
+      "sites": [
+        "s19_app/tui/screens_directionb/patch_editor/panel.py:81"
+      ]
+    },
+    {
+      "caller": "render_diff_matrix",
+      "callee": "_matrix_scrub",
+      "sites": [
+        "s19_app/tui/patch_four_base.py:1480",
+        "s19_app/tui/patch_four_base.py:1481",
+        "s19_app/tui/patch_four_base.py:1482",
+        "s19_app/tui/patch_four_base.py:1483",
+        "s19_app/tui/patch_four_base.py:1486",
+        "s19_app/tui/patch_four_base.py:1488",
+        "s19_app/tui/patch_four_base.py:1491",
+        "s19_app/tui/patch_four_base.py:1493",
+        "s19_app/tui/patch_four_base.py:1495",
+        "s19_app/tui/patch_four_base.py:1499",
+        "s19_app/tui/patch_four_base.py:1500",
+        "s19_app/tui/patch_four_base.py:1501",
+        "s19_app/tui/patch_four_base.py:1533"
+      ]
+    },
+    {
+      "caller": "v2_row_line",
+      "callee": "_v2_columns",
+      "sites": [
+        "s19_app/tui/patch_four_base.py:1771"
+      ]
+    }
+  ],
+  "top_level_sites": {
+    "PatchEditorPanel.check_action": [
+      "s19_app/tui/app/core.py:1052",
+      "s19_app/tui/app/navigation.py:1876",
+      "s19_app/tui/segment_split_view.py:1812",
+      "s19_app/tui/window_help.py:1531",
+      "s19_app/tui/window_help.py:1542"
+    ],
+    "PatchEditorPanel.refresh_entries": [
+      "s19_app/tui/app/loaded_state.py:719",
+      "s19_app/tui/app/patch.py:1309",
+      "s19_app/tui/app/patch.py:2368",
+      "s19_app/tui/app/patch.py:373",
+      "s19_app/tui/app/patch.py:544",
+      "s19_app/tui/app/project_load.py:1058",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:3740"
+    ],
+    "_InspectorPane.on_resize": [
+      "s19_app/tui/app/shared.py:645"
+    ],
+    "FunnelPane.on_resize": [
+      "s19_app/tui/app/shared.py:645"
+    ],
+    "StagingSheet.on_resize": [
+      "s19_app/tui/app/shared.py:645"
+    ],
+    "fit_v2_widths": [
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:186",
+      "s19_app/tui/screens_directionb/patch_editor/bench_sheet.py:343"
+    ],
+    "EntriesMixin._render_before_after_card": [
+      "s19_app/tui/screens_directionb/patch_editor/entries.py:228"
+    ],
+    "FunnelPane._sync_layout_chrome": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1036",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:489",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:742",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:766",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:816",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:967",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:989"
+    ],
+    "LayoutMixin.compose": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:1812"
+    ],
+    "PatchEditorPanel._sync_funnel_button": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:2797"
+    ],
+    "PatchEditorPanel.action_toggle_funnel_studio": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:3264"
+    ],
+    "PatchEditorPanel._refresh_dirty_indicator": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:3680",
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:3700"
+    ],
+    "PatchEditorPanel._sync_responsive_chrome": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:3749"
+    ],
+    "PatchEditorPanel._sync_json_control_labels": [
+      "s19_app/tui/screens_directionb/patch_editor/panel.py:3745"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1414",
+      "msg": "parameter `text: str` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1414",
+      "msg": "`max_cells`: graph `str text, int` vs code `int`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1414",
+      "msg": "`max_cells`: graph no default vs code default `128`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `pair: FourBasePair` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `pane_width: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `base_error: Optional[str]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `error_base: Optional[str]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "parameter `hex_label: str` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "`phys_label`: graph `FourBasePair pair, int pane_width, Optional[str] base_error, Optional[str] error_base, str hex_label, str` vs code `str`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1461",
+      "msg": "`phys_label`: graph no default vs code default `'Phys'`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `row: SheetRow` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `widths: SheetWidths` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `selected: bool` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `pending: Optional[str]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `preview: Optional[Preview]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "parameter `state: object` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "`odd`: graph `SheetRow row, SheetWidths widths, bool selected, Optional[str] pending, Optional[Preview] preview, object state, bool` vs code `bool`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/patch_four_base.py:1722",
+      "msg": "`odd`: graph no default vs code default `False`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:450",
+      "msg": "`event`: graph `StagingSheet self, events.Resize` vs code `events.Resize`"
+    },
+    {
+      "kind": "input_missing_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:880",
+      "msg": "graph input `state` not a parameter of `StagingSheet._paint_v2_pane`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:880",
+      "msg": "parameter `row: None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:880",
+      "msg": "parameter `preview: None` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:1040",
+      "msg": "parameter `pane_w: int` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:1040",
+      "msg": "parameter `pair: None` not in graph"
+    },
+    {
+      "kind": "info_input_untyped_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/sheet.py:1040",
+      "msg": "`row` has no annotation (graph: `StagingSheet self, int pane_w, FourBasePair pair, SheetRow`)"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/layout.py:852",
+      "msg": "`event`: graph `_InspectorPane self, events.Resize` vs code `events.Resize`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:61",
+      "msg": "parameter `raw: object` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:61",
+      "msg": "`max_cells`: graph `object raw, int` vs code `int`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:61",
+      "msg": "`max_cells`: graph no default vs code default `40`"
+    },
+    {
+      "kind": "info_input_untyped_in_code",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:2329",
+      "msg": "`event` has no annotation (graph: `PatchEditorPanel self, StagingSheet.SelectionChanged`)"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:2343",
+      "msg": "`narrow`: graph `PatchEditorPanel self, bool` vs code `bool`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3756",
+      "msg": "parameter `chip_id: str` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3756",
+      "msg": "`rehome_to_sheet`: graph `PatchEditorPanel self, str chip_id, bool` vs code `bool`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3756",
+      "msg": "`rehome_to_sheet`: graph no default vs code default `False`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3100",
+      "msg": "`from_button`: graph `PatchEditorPanel self, bool` vs code `bool`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3100",
+      "msg": "`from_button`: graph no default vs code default `False`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3131",
+      "msg": "`from_button`: graph `PatchEditorPanel self, bool` vs code `bool`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3131",
+      "msg": "`from_button`: graph no default vs code default `False`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3175",
+      "msg": "parameter `action: str` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3175",
+      "msg": "`parameters`: graph `PatchEditorPanel self, str action, tuple` vs code `tuple[object, ...]`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:2335",
+      "msg": "`event`: graph `PatchEditorPanel self, events.Click` vs code `events.Click`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/entries.py:334",
+      "msg": "`index`: graph `EntriesMixin self, Optional[int]` vs code `Optional[int]`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/entries.py:334",
+      "msg": "`index`: graph no default vs code default `None`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/entries.py:117",
+      "msg": "parameter `rows: Sequence[object]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/entries.py:117",
+      "msg": "parameter `mem_map: Union[Mapping[int, int], None, _Unset]` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/entries.py:117",
+      "msg": "`document`: graph `EntriesMixin self, Sequence rows, object mem_map, object` vs code `Union['PatchDocumentView', _Unset]`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/entries.py:117",
+      "msg": "`document`: graph no default vs code default `_UNSET`"
+    },
+    {
+      "kind": "output_type_mismatch",
+      "where": "s19_app/tui/app/compose_screens.py:500",
+      "msg": "graph `WindowSection` vs code `Container`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:492",
+      "msg": "`event`: graph `FunnelPane self, events.Resize` vs code `events.Resize`"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:1857",
+      "msg": "`event`: graph `PatchEditorPanel self, Button.Pressed` vs code `Button.Pressed`"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3509",
+      "msg": "parameter `rows: Sequence[object]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3509",
+      "msg": "parameter `mem_map: Union[Mapping[int, int], None, _Unset]` not in graph"
+    },
+    {
+      "kind": "input_missing_in_graph",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3509",
+      "msg": "parameter `document: object` not in graph"
+    },
+    {
+      "kind": "input_type_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3509",
+      "msg": "`sheet`: graph `PatchEditorPanel self, Sequence rows, object mem_map, object document, bool` vs code `bool`"
+    },
+    {
+      "kind": "default_mismatch",
+      "where": "s19_app/tui/screens_directionb/patch_editor/panel.py:3509",
+      "msg": "`sheet`: graph no default vs code default `True`"
+    }
+  ],
+  "parse_failures": []
+}
