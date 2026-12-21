@@ -189,53 +189,48 @@ async def _load_and_stage(app: S19TuiApp, pilot, s19: Path, a2l: Path):
 
 
 def test_pf1_001_complete_originals_and_bench_phys_before():
-    """R-PF1-001/1: all 4 originals up to 48 cells render complete with zero ellipsis; bench d/p uses phys_before."""
+    """R-PF1-001/1: 48-cell originals render complete without ellipsis at wide & narrow widths; bench d/p uses phys_before."""
     from s19_app.tui.patch_four_base import render_diff_matrix
 
     long_48 = "123456789012345678901234567890123456789012345678"
     pair = _sample_pair(phys_before=long_48, phys_after="99.5", is_refused=False)
-    out = render_diff_matrix(pair, pane_width=64, hex_label="Hex LE")
-    plain = out.plain
-    assert long_48 in plain
-    assert "4096 (0x1000)" in plain
-    assert "00 10" in plain
-    assert '"··" (\\x00\\x10)' in plain
-    assert "…" not in plain
+    for pw in (64, 44, 32):
+        out = render_diff_matrix(pair, pane_width=pw, hex_label="Hex LE")
+        lines = out.plain.splitlines()
+        assert all(cell_len(ln) <= pw for ln in lines), f"line overflow at pw={pw}: {lines}"
+        rejoined = "".join(ln.strip() for ln in lines)
+        assert long_48 in rejoined
+        assert "4096 (0x1000)" in out.plain
+        assert "00 10" in out.plain
+        assert "…" not in out.plain
 
-    bench_d = _sample_pair(
-        bench_tool="d",
-        phys_before="1.0",
-        phys_after="3.0",
-        is_refused=False,
-    )
-    out_d = render_diff_matrix(bench_d, pane_width=52, phys_label="+Δ op", hex_label="Hex LE")
-    phys_line = [ln for ln in out_d.plain.splitlines() if ln.startswith("+Δ op")][0]
-    assert "1.0" in phys_line and "3.0" in phys_line
-    assert phys_line.count("→") == 1
+    for tool, lbl in (("d", "+Δ op"), ("p", "×% op")):
+        bench = _sample_pair(bench_tool=tool, phys_before="1.0", phys_after="3.0", is_refused=False)
+        out_b = render_diff_matrix(bench, pane_width=52, phys_label=lbl, hex_label="Hex LE")
+        phys_line = [ln for ln in out_b.plain.splitlines() if ln.startswith(lbl)][0]
+        assert "1.0" in phys_line and "3.0" in phys_line and phys_line.count("→") == 1
 
 
 def test_pf1_001_overflow_continuation_line_no_ellipsis():
-    """R-PF1-001/2: long original+pending exceeding narrow pane_width wraps onto an indented continuation line."""
+    """R-PF1-001/2: long original and pending wrap cleanly onto indented continuation lines with cell_len <= pane_width."""
     from s19_app.tui.patch_four_base import render_diff_matrix
 
-    wide_hex = "00 10 20 30 40 50 60 70"
-    pair = _sample_pair(
-        hex_before=wide_hex,
-        hex_after="AA BB CC DD EE FF 11 22",
-        is_refused=False,
-    )
-    out = render_diff_matrix(pair, pane_width=34, hex_label="Hex LE")
+    long_orig = "00 10 20 30 40 50 60 70 80 90 A0 B0"
+    long_pend = "AA BB CC DD EE FF 11 22 33 44 55 66"
+    pair = _sample_pair(hex_before=long_orig, hex_after=long_pend, is_refused=False)
+    out = render_diff_matrix(pair, pane_width=32, hex_label="Hex LE")
     lines = out.plain.splitlines()
-    assert wide_hex in out.plain
+    assert all(cell_len(ln) <= 32 for ln in lines), f"line exceeded 32: {lines}"
     assert "…" not in out.plain
-    assert len(lines) > 5
-    cont_lines = [ln for ln in lines if ln.startswith(" " * 7 + "→")]
-    assert len(cont_lines) >= 1
+    joined = "".join(ln.strip() for ln in lines)
+    assert long_orig.replace(" ", "") in joined.replace(" ", "")
+    assert long_pend.replace(" ", "") in joined.replace(" ", "")
+    assert any(ln.startswith(" " * 7 + "→") for ln in lines)
 
 
 @pytest.mark.parametrize("width", [44, 52, 68])
 def test_pf1_002_wide_three_column_header_and_cjk_alignment(width: int):
-    """R-PF1-002/1: wide mode >=44 cells emits wide header, >=8-cell labels, and cell_len-aligned columns."""
+    """R-PF1-002/1: wide mode >=44 cells emits >=8-cell labels, cell_len alignment, and wraps orig > orig_col."""
     from s19_app.tui.patch_four_base import render_diff_matrix
 
     pair = _sample_pair(
@@ -247,6 +242,7 @@ def test_pf1_002_wide_three_column_header_and_cjk_alignment(width: int):
     lines = out.plain.splitlines()
     assert lines[0].startswith("BASE    ORIGINAL (IMAGE)")
     assert "PENDING" in lines[0]
+    assert all(cell_len(ln) <= width for ln in lines)
     arrow_cols = []
     for ln in lines[1:]:
         if "→" in ln and not ln.startswith(" "):
@@ -255,10 +251,19 @@ def test_pf1_002_wide_three_column_header_and_cjk_alignment(width: int):
     assert len(arrow_cols) >= 3
     assert len(set(arrow_cols)) == 1, f"misaligned arrow columns at width={width}: {arrow_cols}"
 
+    pair_wide = _sample_pair(utf_before='"' + ("X" * 35) + '"', utf_after='"Y"', is_refused=False)
+    out_w = render_diff_matrix(pair_wide, pane_width=52, hex_label="Hex LE")
+    inline_arrows = [
+        cell_len(ln.split("→", 1)[0])
+        for ln in out_w.plain.splitlines()[1:]
+        if "→" in ln and not ln.startswith(" ")
+    ]
+    assert len(set(inline_arrows)) == 1
 
-@pytest.mark.parametrize("width", [30, 35, 43])
+
+@pytest.mark.parametrize("width", [24, 30, 35, 43])
 def test_pf1_003_compact_header_and_complete_originals(width: int):
-    """R-PF1-003/1: compact mode <44 cells emits 7-cell label header and preserves all 4 complete originals."""
+    """R-PF1-003/1: compact mode <44 cells emits 7-cell label header <= width and preserves all 4 complete originals."""
     from s19_app.tui.patch_four_base import render_diff_matrix
 
     pair = _sample_pair()
@@ -266,25 +271,26 @@ def test_pf1_003_compact_header_and_complete_originals(width: int):
     lines = out.plain.splitlines()
     assert lines[0].startswith("BASE   ORIGINAL")
     assert "NEW" in lines[0]
+    assert all(cell_len(ln) <= width for ln in lines), f"overflow at width={width}: {lines}"
     hex_lines = [ln for ln in lines if ln.startswith("Hex LE")]
     assert hex_lines and hex_lines[0].startswith("Hex LE "), f"missing gap after 6-cell label: {hex_lines}"
-    plain = out.plain
-    assert "2048.00" in plain
-    assert "4096 (0x1000)" in plain
-    assert "00 10" in plain
-    assert '"··" (\\x00\\x10)' in plain
-    assert "…" not in plain
+    rejoined = "".join(ln.strip() for ln in lines)
+    assert "2048.00" in rejoined
+    assert "4096 (0x1000)" in rejoined
+    assert "00 10" in rejoined
+    assert '"··" (\\x00\\x10)' in rejoined
+    assert "…" not in out.plain
 
 
-def test_pf1_004_marker_precedence_and_error_attribution():
-    """R-PF1-004/1: missing (--), physical refusal, secondary base_error, changed, and unchanged markers."""
+def test_pf1_004_marker_precedence_and_error_attribution(tmp_path: Path):
+    """R-PF1-004/1: missing (--/-), physical refusal, changed, unchanged, and live sheet secondary base_error attribution."""
     from s19_app.tui.patch_four_base import render_diff_matrix
 
     missing = _sample_pair(
         phys_before="--",
         phys_after="--",
-        dec_before="--",
-        dec_after="--",
+        dec_before="-",
+        dec_after="-",
         hex_before="--",
         hex_after="--",
         utf_before="--",
@@ -299,8 +305,10 @@ def test_pf1_004_marker_precedence_and_error_attribution():
     refused_phys = _sample_pair(phys_before="2048.00", phys_after="2048.00", is_refused=True)
     out_p = render_diff_matrix(refused_phys, pane_width=52, hex_label="Hex LE")
     p_line = [ln for ln in out_p.plain.splitlines() if ln.startswith("Phys")][0]
+    d_line = [ln for ln in out_p.plain.splitlines() if ln.startswith("Dec")][0]
     u_line = [ln for ln in out_p.plain.splitlines() if ln.startswith("UTF-8")][0]
     assert "→" in p_line and "✗" in p_line
+    assert "→" in d_line and "✗" not in d_line
     assert "=" in u_line and "✗" not in u_line
 
     hex_err = _sample_pair(is_refused=False, phys_before="2048.00", phys_after="2048.00")
@@ -315,6 +323,27 @@ def test_pf1_004_marker_precedence_and_error_attribution():
     h2 = [ln for ln in out_h.plain.splitlines() if ln.startswith("Hex LE")][0]
     assert "✗" not in p2 and "=" in p2
     assert "→" in h2 and "✗" in h2
+
+    async def _run_live():
+        app, s19, a2l = await _boot_patch_editor(tmp_path, (120, 34))
+        async with app.run_test(size=(120, 34)) as pilot:
+            panel = await _load_and_stage(app, pilot, s19, a2l)
+            sheet = panel.query_one("#patch_sheet")
+            phys_inp = panel.query_one("#patch_sheet_input", Input)
+            phys_inp.value = "10.0"
+            await pilot.pause(0.1)
+            hex_inp = panel.query_one("#v2_inp_hex", Input)
+            hex_inp.value = "ZZ"
+            await pilot.pause(0.1)
+            assert sheet._v2_base_error_base == "hex"
+            mat_txt = str(panel.query_one("#v2_diff_matrix", Static).render())
+            h_live = [ln for ln in mat_txt.splitlines() if ln.startswith("Hex")][0]
+            p_live = [ln for ln in mat_txt.splitlines() if ln.startswith("Phys")][0]
+            assert "✗" in h_live and "✗" not in p_live
+            sheet._v2_base_error = None
+            assert sheet._v2_base_error_base is None
+
+    asyncio.run(_run_live())
 
 
 def test_pf1_005_staging_sheet_mounts_matrix_hides_was_compact_phys(tmp_path: Path):
@@ -349,10 +378,15 @@ def test_pf1_006_four_breakpoints_zero_clip_docked_actions_and_scroll(tmp_path: 
             left = panel.query_one("#v2_left_col")
             pane = panel.query_one("#v2_right_pane")
             btns = panel.query_one("#v2_btns")
+            mem = panel.query_one("#v2_mem")
+            snap_btn = panel.query_one("#v2_btn_snap", Button)
             assert pane.styles.scrollbar_size_vertical == 1
             assert pane.region.width <= 68
+            assert mem.styles.margin.bottom >= 1
+            assert snap_btn.display is True
             if size[0] >= 200:
-                assert left.region.width + pane.region.width >= panel.query_one("#patch_sheet").content_region.width - 2
+                sheet_w = panel.query_one("#patch_sheet").content_region.width
+                assert left.region.width > int(sheet_w * 0.58)
             assert btns.styles.dock == "bottom"
             assert btns.region.bottom <= pane.region.bottom
             for b in btns.query(Button):
@@ -370,7 +404,7 @@ def test_pf1_006_four_breakpoints_zero_clip_docked_actions_and_scroll(tmp_path: 
 
 
 def test_pf1_007_compact_height_single_line_header_and_matrix_class(tmp_path: Path):
-    """R-PF1-007/1: viewport height <30 renders 1-line #v2_hdr and applies -compact-matrix; resize updates both."""
+    """R-PF1-007/1: viewport height <30 renders 1-line #v2_hdr, removes matrix borders/padding, and updates on resize."""
 
     async def _run():
         app, s19, a2l = await _boot_patch_editor(tmp_path, (80, 24))
@@ -380,14 +414,20 @@ def test_pf1_007_compact_height_single_line_header_and_matrix_class(tmp_path: Pa
             mat = panel.query_one("#v2_diff_matrix", Static)
             btns = panel.query_one("#v2_btns")
             pane = panel.query_one("#v2_right_pane")
+            phys_inp = panel.query_one("#patch_sheet_input", Input)
             assert len(str(hdr.render()).splitlines()) == 1
             assert mat.has_class("-compact-matrix")
+            assert mat.styles.border_top[0] in ("", "none") and mat.styles.border_bottom[0] in ("", "none")
+            assert mat.outer_size == mat.content_size
+            assert phys_inp.region.bottom <= btns.region.y
             assert btns.region.bottom <= pane.region.bottom
 
             await pilot.resize_terminal(120, 34)
             await pilot.pause(0.15)
             assert len(str(hdr.render()).splitlines()) >= 2
             assert not mat.has_class("-compact-matrix")
+            assert mat.styles.border_top[0] == "solid"
+            assert mat.outer_size.height == mat.content_size.height + 2
             assert "ORIGINAL (IMAGE)" in str(mat.render())
 
     asyncio.run(_run())
@@ -430,15 +470,16 @@ def test_pf1_008_narrow_fit_v2_widths_scalar_and_bench_aligned(view_w: int):
     assert bline.cell_len == hdr.cell_len
 
 
-def test_pf1_009_hostile_input_scrub_and_cell_bound():
-    """R-PF1-009/1: ANSI CSI/OSC, C0/C1, CR/LF, bidi overrides, zero-width, and >128-cell text scrubbed safely."""
+def test_pf1_009_hostile_input_scrub_and_cell_bound(tmp_path: Path):
+    """R-PF1-009/1: CSI/OSC/DCS, C0/C1, bidi, zero-width, soft-hyphen, and >128-cell text scrubbed safely."""
     from s19_app.tui.patch_four_base import _matrix_scrub, render_diff_matrix
 
-    cleaned = _matrix_scrub("\x1b[31mBAD\x00\u202e\u2028\u200b\ufeff\r\nOK", max_cells=128)
+    cleaned = _matrix_scrub("\x1b[31m\x9b1mBAD\x00\x85\u202e\u2028\u200b\u2060\u00ad\ufeff\r\nOK", max_cells=128)
     assert cleaned == "BADOK"
-    assert "\x1b" not in cleaned and "[31m" not in cleaned and "\u202e" not in cleaned
+    for tok in ("\x1b", "\x9b", "[31m", "1m", "\x85", "\u202e", "\u2060", "\u00ad"):
+        assert tok not in cleaned
 
-    osc_over = _matrix_scrub("\x1b]0;evil-title\x07" + "A" * 200, max_cells=128)
+    osc_over = _matrix_scrub("\x1b]8;;https://evil\x9c\x1bPsecret\x1b\\" + "A" * 200, max_cells=128)
     assert osc_over == "A" * 128
     assert cell_len(osc_over) == 128
 
@@ -446,19 +487,38 @@ def test_pf1_009_hostile_input_scrub_and_cell_bound():
     assert cell_len(cjk_over) <= 128
 
     hostile_pair = _sample_pair(
+        unit="\x1b[31mrpm\u202e",
         phys_before="\x1b[31m2048\u202e\x00",
         phys_after="\x1b]0;x\x07" + "9" * 200,
         utf_before="\u2066HELLO\u2029WORLD",
+        is_refused=True,
     )
     out = render_diff_matrix(
         hostile_pair,
-        pane_width=52,
+        pane_width=200,
         phys_label="\x1b[1mPhys\x00",
         hex_label="Hex\u202eLE",
         base_error="\x1b[2J" + "E" * 500,
         error_base="hex",
     )
     plain = out.plain
-    for bad in ("\x1b", "[31m", "[2J", "\x00", "\u202e", "\u2066", "\u2028", "\u2029", "\u200b", "\ufeff"):
+    for bad in ("\x1b", "\x9b", "[31m", "[2J", "\x00", "\u202e", "\u2066", "\u2028", "\u2029", "\u200b", "\u2060", "\ufeff"):
         assert bad not in plain
     assert "2048" in plain and "HELLOWORLD" in plain
+    phys_row = [ln for ln in plain.splitlines() if ln.startswith("Phys")][0]
+    pend_part = phys_row.split("→", 1)[1].strip()
+    assert cell_len(pend_part) <= 128
+
+    async def _run_verdict_scrub():
+        app, s19, a2l = await _boot_patch_editor(tmp_path, (120, 34))
+        async with app.run_test(size=(120, 34)) as pilot:
+            panel = await _load_and_stage(app, pilot, s19, a2l)
+            sheet = panel.query_one("#patch_sheet")
+            sheet._v2_base_error_base = "hex"
+            sheet._v2_base_error = "\x1b[31mBAD\u202e" + "Z" * 200
+            sheet._paint()
+            vtxt = str(panel.query_one("#v2_verdict", Static).render())
+            assert "\x1b" not in vtxt and "[31m" not in vtxt and "\u202e" not in vtxt
+            assert cell_len(vtxt) <= 132
+
+    asyncio.run(_run_verdict_scrub())

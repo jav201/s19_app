@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 import re
 import struct
+import unicodedata
 from dataclasses import dataclass, replace
 from typing import Mapping, Optional, Sequence
 
@@ -1402,21 +1403,22 @@ def render_memory_context(pair: FourBasePair, width: int) -> list[Text]:
 # ---------------------------------------------------------------------------
 
 
-_ANSI_OSC_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
-_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_ANSI_OSC_RE = re.compile(r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)")
+_ANSI_DCS_RE = re.compile(r"(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])[^\x1b\x9c]*(?:\x1b\\|\x9c)")
+_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]")
 _ANSI_ESC_RE = re.compile(r"\x1b[@-Z\\-_]")
-_UNSAFE_MATRIX_CHARS = re.compile(
-    r"[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]"
-)
+_UNSAFE_CATEGORIES = frozenset(("Cc", "Cf", "Zl", "Zp"))
 _MISSING_TOKENS = frozenset(("--", "-", ""))
 
 
 def _matrix_scrub(text: str, *, max_cells: int = 128) -> str:
-    """Strip ANSI CSI/OSC/ESC, control, bidi, and zero-width characters, then bound to ``max_cells``."""
+    """Strip ANSI CSI/OSC/DCS/ESC sequences and Cc/Cf/Zl/Zp controls, then bound to ``max_cells``."""
+    # R-PF1-009
     cleaned = _ANSI_OSC_RE.sub("", str(text))
+    cleaned = _ANSI_DCS_RE.sub("", cleaned)
     cleaned = _ANSI_CSI_RE.sub("", cleaned)
     cleaned = _ANSI_ESC_RE.sub("", cleaned)
-    cleaned = _UNSAFE_MATRIX_CHARS.sub("", cleaned)
+    cleaned = "".join(ch for ch in cleaned if unicodedata.category(ch) not in _UNSAFE_CATEGORIES)
     if max_cells <= 0:
         return ""
     if cell_len(cleaned) <= max_cells:
@@ -1430,6 +1432,29 @@ def _pad_cells(text: str, width: int) -> str:
     """Right-pad ``text`` with spaces to at least ``width`` terminal cells."""
     pad = width - cell_len(text)
     return text + (" " * pad if pad > 0 else "")
+
+
+def _wrap_cells(text: str, max_w: int) -> list[str]:
+    """Split ``text`` into chunks each at most ``max_w`` terminal cells with zero ellipsis loss."""
+    # R-PF1-001
+    cap = max(2, max_w)
+    if cell_len(text) <= cap:
+        return [text]
+    chunks: list[str] = []
+    cur: list[str] = []
+    cur_w = 0
+    for ch in text:
+        cw = cell_len(ch)
+        if cur and cur_w + cw > cap:
+            chunks.append("".join(cur))
+            cur = [ch]
+            cur_w = cw
+        else:
+            cur.append(ch)
+            cur_w += cw
+    if cur:
+        chunks.append("".join(cur))
+    return chunks or [""]
 
 
 def render_diff_matrix(
@@ -1461,15 +1486,25 @@ def render_diff_matrix(
             return _matrix_scrub(f"{s} {clean_unit}", max_cells=128)
         return s
 
+    phys_pend_raw = _with_unit(pair.phys_after) if wide else _matrix_scrub(pair.phys_after, max_cells=128)
+    dec_pend_raw = (
+        _matrix_scrub(pair.dec_after)
+        if wide
+        else _matrix_scrub(pair.dec_input or pair.dec_after.split(" (")[0])
+    )
     rows_data = (
-        ("phys", clean_phys_lbl, _with_unit(pair.phys_before), _with_unit(pair.phys_after)),
-        ("dec", "Dec", _matrix_scrub(pair.dec_before), _matrix_scrub(pair.dec_after)),
-        ("hex", clean_hex_lbl, _matrix_scrub(pair.hex_before), _matrix_scrub(pair.hex_after)),
-        ("utf", "UTF-8", _matrix_scrub(pair.utf_before), _matrix_scrub(pair.utf_after)),
+        ("phys", clean_phys_lbl, _with_unit(pair.phys_before), phys_pend_raw, _with_unit(pair.phys_before) != _with_unit(pair.phys_after)),
+        ("dec", "Dec", _matrix_scrub(pair.dec_before), dec_pend_raw, _matrix_scrub(pair.dec_before) != _matrix_scrub(pair.dec_after)),
+        ("hex", clean_hex_lbl, _matrix_scrub(pair.hex_before), _matrix_scrub(pair.hex_after), _matrix_scrub(pair.hex_before) != _matrix_scrub(pair.hex_after)),
+        ("utf", "UTF-8", _matrix_scrub(pair.utf_before), _matrix_scrub(pair.utf_after), _matrix_scrub(pair.utf_before) != _matrix_scrub(pair.utf_after)),
     )
 
-    max_orig = max((cell_len(o) for _, _, o, _ in rows_data), default=12)
-    orig_col = max(16, min(max_orig, max(16, width - lbl_w - 12))) if wide else max(14, min(max_orig, max(14, width - lbl_w - 8)))
+    max_orig = max((cell_len(o) for _, _, o, _, _ in rows_data), default=12)
+    if wide:
+        orig_col = max(16, min(max_orig, max(16, width - lbl_w - 12)))
+    else:
+        compact_floor = min(14, max(8, width - lbl_w - 4))
+        orig_col = max(compact_floor, min(max_orig, max(compact_floor, width - lbl_w - 8)))
 
     out = Text(no_wrap=True)
     if wide:
@@ -1478,13 +1513,14 @@ def render_diff_matrix(
         hdr = _pad_cells("BASE", lbl_w) + _pad_cells("ORIGINAL", orig_col) + " NEW"
     out.append(hdr, style=f"bold {CYAN}")
 
-    for key, label, orig, after in rows_data:
+    body_cap = max(4, width - lbl_w)
+    for key, label, orig, after, raw_changed in rows_data:
         out.append("\n")
         row_refused = (key == "phys" and pair.is_refused) or (
             clean_err is not None and (error_base == key or (error_base is None and key == "phys"))
         )
         is_missing = (orig in _MISSING_TOKENS) and (after in _MISSING_TOKENS) and not row_refused
-        is_changed = (orig != after) and not is_missing
+        is_changed = raw_changed and not is_missing
 
         if is_missing:
             marker = "·"
@@ -1492,7 +1528,8 @@ def render_diff_matrix(
             m_style = DGRAY
         elif row_refused:
             marker = "→"
-            pend = f"{after} ✗" if after else "✗"
+            bounded_after = _matrix_scrub(after, max_cells=126)
+            pend = f"{bounded_after} ✗" if bounded_after else "✗"
             m_style = RED
         elif is_changed:
             marker = "→"
@@ -1507,25 +1544,36 @@ def render_diff_matrix(
         orig_len = cell_len(orig)
         sep = " " if wide else ""
         inline_suffix_len = cell_len(marker) + (len(sep) + cell_len(pend) if pend else 0)
-        padded_orig_w = max(orig_col, orig_len)
-        fits_aligned = (lbl_w + padded_orig_w + 1 + inline_suffix_len) <= width
+        fits_aligned = (orig_len <= orig_col) and ((lbl_w + orig_col + 1 + inline_suffix_len) <= width)
         fits_tight = (not wide) and ((lbl_w + orig_len + 1 + inline_suffix_len) <= width)
 
         out.append(lbl_txt, style=DGRAY)
         if fits_aligned or fits_tight:
-            col_w = padded_orig_w if fits_aligned else orig_len
+            col_w = orig_col if fits_aligned else orig_len
             out.append(_pad_cells(orig, col_w), style=VALUE)
             out.append(" ", style=DGRAY)
             out.append(marker, style=f"bold {m_style}" if m_style != DGRAY else DGRAY)
             if pend:
                 out.append(f"{sep}{pend}", style=m_style)
         else:
-            out.append(orig, style=VALUE)
+            orig_chunks = _wrap_cells(orig, body_cap)
+            out.append(orig_chunks[0], style=VALUE)
+            for extra in orig_chunks[1:]:
+                out.append("\n")
+                out.append(" " * lbl_w, style=DGRAY)
+                out.append(extra, style=VALUE)
             out.append("\n")
             out.append(" " * lbl_w, style=DGRAY)
             out.append(marker, style=f"bold {m_style}" if m_style != DGRAY else DGRAY)
             if pend:
-                out.append(f"{sep}{pend}", style=m_style)
+                pend_cap = max(4, body_cap - cell_len(marker) - len(sep))
+                pend_chunks = _wrap_cells(pend, pend_cap)
+                out.append(f"{sep}{pend_chunks[0]}", style=m_style)
+                pend_indent = " " * (lbl_w + cell_len(marker) + len(sep))
+                for extra in pend_chunks[1:]:
+                    out.append("\n")
+                    out.append(pend_indent, style=DGRAY)
+                    out.append(extra, style=m_style)
 
     return out
 

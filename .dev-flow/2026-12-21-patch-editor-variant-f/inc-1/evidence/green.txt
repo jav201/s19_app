@@ -1,7 +1,7 @@
 ============================= test session starts ==============================
 S19_APP_UNDER_TEST=s19_app/__init__.py
-collected 25 items
+collected 26 items
 
-tests/test_patch_f_inc1.py .........................
+tests/test_patch_f_inc1.py ..........................
 
-============================= 25 passed in 22.49s ==============================
+============================= 26 passed in 26.97s ==============================

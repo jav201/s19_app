@@ -33,6 +33,7 @@ from ...definition_sheet import (
 from ...insight_style import CYAN, DGRAY, PURPLE, RED, VALUE
 from ...os_clipboard_input import OsClipboardInput
 from ...patch_four_base import (
+    _matrix_scrub,
     decode_base_input,
     delta_lines,
     fit_v2_widths as sheet_widths,
@@ -126,6 +127,20 @@ class StagingSheet(Vertical):
     _staged_only_empty_hint: bool = False
     _staged_only_empty_msg: Optional[str] = None
     _entry_records: Optional[list[tuple[int, int, Optional[str]]]] = None
+    _v2_base_error_msg: Optional[str] = None
+    _v2_base_error_base: Optional[str] = None
+
+    @property
+    def _v2_base_error(self) -> Optional[str]:
+        """Current secondary-base decode error message, if any."""
+        return self._v2_base_error_msg
+
+    @_v2_base_error.setter
+    def _v2_base_error(self, value: Optional[str]) -> None:
+        # R-PF1-004
+        self._v2_base_error_msg = value
+        if value is None:
+            self._v2_base_error_base = None
 
     class StageRequested(Message):
         """Enter in the formula input: stage ``text`` for the row ``name``."""
@@ -175,7 +190,7 @@ class StagingSheet(Vertical):
         self._v2_hex: Optional[OsClipboardInput] = None
         self._v2_utf: Optional[OsClipboardInput] = None
         self._v2_syncing: bool = False
-        self._v2_base_error: Optional[str] = None
+        self._v2_base_error_msg: Optional[str] = None
         self._v2_base_error_base: Optional[str] = None
         self._v2_force_sync: bool = False
         self._staged_only_empty_hint: bool = False
@@ -452,7 +467,10 @@ class StagingSheet(Vertical):
             if row is None:
                 return
             base = iid.replace("v2_inp_", "")
+            self._v2_base_error_base = base
             self._on_secondary_base_input(row, event.value, base)
+            if self._v2_base_error is None:
+                self._v2_base_error_base = None
             return
         if self._programmatic and self._programmatic[0] == event.value:
             self._programmatic.popleft()
@@ -904,18 +922,20 @@ class StagingSheet(Vertical):
 
         compact_vp = self.is_attached and self.app.size.height < 30
         addr_s = f"0x{pair.address:08X}" if pair.address is not None else "--------"
+        clean_target = _matrix_scrub(pair.target_label, max_cells=128)
+        clean_formula = _matrix_scrub(pair.formula, max_cells=128)
         hdr = Text(no_wrap=True, overflow="ellipsis")
         if compact_vp:
             # R-PF1-007
             short_addr = f"0x{pair.address:04X}" if pair.address is not None else "----"
-            hdr.append(clip(pair.target_label, max(12, pane_w - 16)), style=f"bold {VALUE}")
+            hdr.append(clip(clean_target, max(12, pane_w - 16)), style=f"bold {VALUE}")
             hdr.append(f" · {short_addr} · {pair.type_tag}", style=CYAN)
         else:
-            hdr.append(clip(pair.target_label, max(16, pane_w)), style=f"bold {VALUE}")
+            hdr.append(clip(clean_target, max(16, pane_w)), style=f"bold {VALUE}")
             meta_parts = [addr_s, pair.type_tag]
             if pair.hex_word:
                 meta_parts.append(f"Word {pair.hex_word}")
-            meta_parts.append(pair.formula)
+            meta_parts.append(clean_formula)
             meta_line = " · ".join(meta_parts)
             hdr.append(f"\n{clip(meta_line, max(16, pane_w))}", style=CYAN)
         for w in self.query("#v2_hdr"):
@@ -1002,7 +1022,7 @@ class StagingSheet(Vertical):
 
         ver = Text()
         if self._v2_base_error is not None:
-            ver.append(f"✗ {plain(self._v2_base_error)}", style=f"bold {RED}")
+            ver.append(f"✗ {_matrix_scrub(self._v2_base_error, max_cells=128)}", style=f"bold {RED}")
         else:
             ver.append(pair.verdict_text, style=f"bold {pair.verdict_style}")
             ver.append(f" · {pair.delta_note}", style=DGRAY)
@@ -1033,10 +1053,10 @@ class StagingSheet(Vertical):
                 stage_w = len(stage_lbl) + (1 if narrow_btns else 3)
                 revert_w = len(revert_label) + (1 if narrow_btns else 3)
                 rem = usable_w - (stage_w + revert_w)
-                if rem < 11 or narrow_btns:
+                snap_budget = min(7, rem - 8)
+                if snap_budget < 3 or narrow_btns:
                     snap_lbl = "Snap"
                 else:
-                    snap_budget = max(3, min(7, rem - 6))
                     snap_lbl = f"Snap {clip(plain(pair.snap_candidate), snap_budget)}"
                 btn.label = Text(snap_lbl)
                 btn.display = True

@@ -865,6 +865,7 @@ def test_r_pe_v2_22_inline_was_zero_clip_at_118x34(tmp_path: Path) -> None:
                 was_phys.display,
                 btns.region.bottom <= pane.region.bottom,
                 min(panel.query_one(wid, Input).region.width for wid in ("#patch_sheet_input", "#v2_inp_dec", "#v2_inp_hex", "#v2_inp_utf")),
+                all(panel.query_one(wid, Input).region.height == 1 for wid in ("#patch_sheet_input", "#v2_inp_dec", "#v2_inp_hex", "#v2_inp_utf")),
             )
             # Also check worst-case edited-bench live refusal on CAL_TRQ_CRV at 118x34
             bench_refusal = None
@@ -897,8 +898,8 @@ def test_r_pe_v2_22_inline_was_zero_clip_at_118x34(tmp_path: Path) -> None:
                 )
             return clean_metrics, bench_refusal
 
-    (sb_v, mat_disp, mat_h, inp_w, was_disp, btns_in_vp, min_w_118), bench_ref = asyncio.run(_drive((118, 34)))
-    assert sb_v == 1 and btns_in_vp is True, f"Right pane scroll/dock broken at 118x34: sb_v={sb_v}, btns={btns_in_vp}"
+    (sb_v, mat_disp, mat_h, inp_w, was_disp, btns_in_vp, min_w_118, all_h1_118), bench_ref = asyncio.run(_drive((118, 34)))
+    assert sb_v == 1 and btns_in_vp is True and all_h1_118 is True, f"Right pane scroll/dock broken at 118x34: sb_v={sb_v}, btns={btns_in_vp}"
     assert mat_disp is True and mat_h >= 5, f"Expected #v2_diff_matrix visible at 118x34: disp={mat_disp}, h={mat_h}"
     assert inp_w >= 14 and min_w_118 >= 14, f"Base input too narrow at 118x34: {inp_w}/{min_w_118}"
     assert was_disp is False, f"Variant F hides superseded inline .v2-was stubs, got display={was_disp}"
@@ -909,8 +910,8 @@ def test_r_pe_v2_22_inline_was_zero_clip_at_118x34(tmp_path: Path) -> None:
     )
 
     # Narrow floor 80x24: hidden inline stubs + full-width inputs (>= 12 cols) + docked buttons
-    (_, mat_disp_80, mat_h_80, _, was_disp_80, btns_in_80, min_w_80), _ = asyncio.run(_drive((80, 24)))
-    assert mat_disp_80 is True and mat_h_80 >= 5 and btns_in_80 is True
+    (_, mat_disp_80, mat_h_80, _, was_disp_80, btns_in_80, min_w_80, all_h1_80), _ = asyncio.run(_drive((80, 24)))
+    assert mat_disp_80 is True and mat_h_80 >= 5 and btns_in_80 is True and all_h1_80 is True
     assert was_disp_80 is False and min_w_80 >= 12, f"80x24 inputs collapsed: was_disp={was_disp_80}, min_w={min_w_80}"
 
 
