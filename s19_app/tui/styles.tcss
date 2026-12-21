@@ -6564,3 +6564,7 @@ StagingSheet #v2_btns.-narrow-btns .v2-btn {
 #patch_editor_panel #patch_workspace_split.-drawer-compact #patch_tabs .tab-chip {
     margin-right: 0;
 }
+
+#patch_editor_panel #patch_doc_file_select {
+    min-width: 28;
+}

@@ -335,7 +335,9 @@ from tools.id_registry import (
 # 446 -> 447 after merging feat/tui-b1-shell-tokens, measured with scanned_test_files().
 # batch-2026-12-19-patch-editor-ux inc-1..inc-4: +4 (tests/test_patch_ux_inc1..4.py);
 # 447 -> 451 after merging origin/main (#229+#230), measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 451
+# batch-2026-12-21-patch-editor-variant-f inc-1..inc-3: +3 (tests/test_patch_f_inc1..3.py);
+# 451 -> 454, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 454
 
 """Test modules scanned, including this one.
 

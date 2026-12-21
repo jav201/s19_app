@@ -1009,8 +1009,12 @@ def test_r_pe_def_98_a_staged_row_paints_its_elements_in_bold_green(tmp_path, de
         await pilot.pause(0.3)
         return _painted(app, sheet, DISPLAY)
 
-    got = run(tmp_path, defc_dir, body, size=AT_118)
+    got_118 = run(tmp_path, defc_dir, body, size=AT_118)
     green = (True, GREEN.lower())
+    assert got_118["delta_text"].startswith(DELTA), got_118
+    assert (got_118["new"], got_118["mark"], got_118["delta"]) == (green,) * 3, got_118
+    # Variant F (R-PF1-006): 46% right pane caps at 68, so Limits >= 15 track bar renders at 180 cols.
+    got = run(tmp_path, defc_dir, body, size=(180, 54))
     assert got["delta_text"].startswith(DELTA), got
     assert (got["new"], got["mark"], got["track"], got["delta"]) == (green,) * 4, got
 
@@ -1027,8 +1031,12 @@ def test_r_pe_def_99_a_pending_row_paints_its_elements_in_bold_purple(tmp_path, 
         await pilot.pause(0.3)
         return _painted(app, sheet, DISPLAY)
 
-    got = run(tmp_path, defc_dir, body, size=AT_118)
+    got_118 = run(tmp_path, defc_dir, body, size=AT_118)
     purple = (True, PURPLE.lower())
+    assert got_118["delta_text"].startswith(DELTA), got_118
+    assert (got_118["new"], got_118["mark"], got_118["delta"]) == (purple,) * 3, got_118
+    # Variant F (R-PF1-006): 46% right pane caps at 68, so Limits >= 15 track bar renders at 180 cols.
+    got = run(tmp_path, defc_dir, body, size=(180, 54))
     assert got["delta_text"].startswith(DELTA), got
     assert (got["new"], got["mark"], got["track"], got["delta"]) == (purple,) * 4, got
 

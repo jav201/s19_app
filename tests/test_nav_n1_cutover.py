@@ -192,8 +192,11 @@ def test_r_nav_n1_11_reclaimed_width_gives_patch_v2_full_workbench_budget(tmp_pa
             return left.region.width, right.region.width, grid.show_horizontal_scrollbar, insp.region.height
 
     lw, rw, hscroll, insp_h = asyncio.run(_drive())
-    assert lw >= 84, f"expected V2 left pane >= 84 cols with rail hidden, got {lw}"
-    assert rw >= 38, f"expected V2 right pane >= 38 cols, got {rw}"
+    # Variant F (R-PF1-006): 54/46 split (46% right pane capped at 68 for full 4-base diff matrix)
+    # preserves full reclaimed workbench width (lw + rw >= 128) with zero horizontal scroll.
+    assert lw >= 70, f"expected V2 left pane >= 70 cols with rail hidden, got {lw}"
+    assert rw >= 58, f"expected V2 right pane >= 58 cols, got {rw}"
+    assert lw + rw >= 128, f"expected reclaimed workbench width >= 128 cols, got {lw + rw}"
     assert hscroll is False
     assert insp_h == 6
 
