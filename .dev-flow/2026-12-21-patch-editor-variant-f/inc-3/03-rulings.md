@@ -8,6 +8,8 @@ E3 reviewer: design-security-gemini (gemini-pro)
 
 E3 reviewer: design-security-claude (claude-sonnet)
 
+E5 builder: gemini-pro
+
 E5 reviewer: code-security-gemini (gemini-pro)
 
 E5 reviewer: code-security-claude (claude-sonnet)
