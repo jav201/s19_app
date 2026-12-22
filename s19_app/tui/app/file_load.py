@@ -1886,7 +1886,13 @@ class FileLoadMixin:
         )
         self._flush_logger()
         records = loaded.mac_records or []
-        mac_cache_key = self._mac_view_cache_key_for(records, loaded, a2l_data)
+        mac_cache_key = self._mac_view_cache_key_for(
+            records,
+            loaded,
+            a2l_data,
+            image_generation=image_generation,
+            a2l_view_generation=a2l_view_generation,
+        )
         mac_widths, mac_cell_rows, mac_cell_styles = precompute_mac_datatable_payload(
             mac_payload["rows"], mac_payload["meta"]
         )

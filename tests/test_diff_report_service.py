@@ -3075,3 +3075,201 @@ def test_r_rpt_theme_19_retired_solarized_and_github_dark_hexes() -> None:
         assert lit not in tpj._EXCLUDED_LITERALS, f"retired hex {lit} still in _EXCLUDED_LITERALS"
     tpj.test_tc079_5c_hue_census_is_complete()
 
+
+def test_a2b_html_alignment_css_and_dedup_a2l_symbol_diffs(tmp_path: Path) -> None:
+    """A2B diff reports keep zero horizontal padding on byte spans, prevent grid/table clipping, deduplicate multi-run symbols, expand multi-symbol runs, and emit per-element curve/map & char string diffs safely."""
+    from s19_app.tui.a2l import parse_a2l_file
+    from s19_app.tui.services import report_style as rs
+
+    # 1. Alignment & layout invariants in REPORT_BASE_CSS (zero width-shifting padding on byte highlights)
+    assert "padding:0 1px" not in rs.REPORT_BASE_CSS
+    assert ".table-wrap{max-height:540px}" not in rs.REPORT_BASE_CSS
+    assert "repeat(2,minmax(0,1fr))" in rs.REPORT_BASE_CSS
+    assert "box-shadow:inset 0 -2px 0 var(--byte-del-line)" in rs.REPORT_BASE_CSS
+    assert "box-shadow:inset 0 -2px 0 var(--byte-add-line)" in rs.REPORT_BASE_CSS
+    assert "white-space:pre" in rs.REPORT_BASE_CSS
+    assert len(rs.REPORT_BASE_CSS.encode("utf-8")) <= 14336
+
+    # 2. A2L with scalar, adjacent scalar (touched by one contiguous run), string (2 sub-runs),
+    #    1D curve (3 sub-runs), and 2D map (2x2 with hostile description)
+    a2l_path = tmp_path / "cal.a2l"
+    a2l_path.write_text(
+        """ASAP2_VERSION 1 71
+/begin PROJECT P ""
+  /begin MODULE M ""
+    /begin COMPU_METHOD CM_RPM "Engine RPM"
+      RAT_FUNC "%6.2" "rpm"
+      COEFFS 0 1 0 0 0 1
+    /end COMPU_METHOD
+    /begin CHARACTERISTIC ADJ_ONE "Adjacent scalar 1"
+      VALUE 0x00001000 __UWORD_S 0 NO_COMPU_METHOD 0 65535
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC ADJ_TWO "Adjacent scalar 2"
+      VALUE 0x00001002 __UWORD_S 0 CM_RPM 0 8000
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC SW_STR "Version string"
+      ASCII 0x00001010 __UBYTE_S 0 NO_COMPU_METHOD 0 255
+      NUMBER 8
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC BOOST_CURVE "Boost curve"
+      CURVE 0x00001020 __CURVE_6 0 NO_COMPU_METHOD 0 255
+      /begin AXIS_DESCR FIX_AXIS NO_INPUT_QUANTITY NO_COMPU_METHOD 6 0 5
+        FIX_AXIS_PAR_DIST 0 1 6
+      /end AXIS_DESCR
+    /end CHARACTERISTIC
+    /begin CHARACTERISTIC IGN_MAP "<script>alert(1)</script> Map"
+      MAP 0x00001030 __MAP_2X2 0 NO_COMPU_METHOD 0 255
+      /begin AXIS_DESCR FIX_AXIS NO_INPUT_QUANTITY NO_COMPU_METHOD 2 0 1
+        FIX_AXIS_PAR_DIST 0 1 2
+      /end AXIS_DESCR
+      /begin AXIS_DESCR FIX_AXIS NO_INPUT_QUANTITY NO_COMPU_METHOD 2 0 1
+        FIX_AXIS_PAR_DIST 0 1 2
+      /end AXIS_DESCR
+    /end CHARACTERISTIC
+    /begin RECORD_LAYOUT __UWORD_S
+      FNC_VALUES 1 UWORD COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT __UBYTE_S
+      FNC_VALUES 1 UBYTE COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT __CURVE_6
+      FNC_VALUES 1 UBYTE COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin RECORD_LAYOUT __MAP_2X2
+      FNC_VALUES 1 UBYTE COLUMN_DIR DIRECT
+    /end RECORD_LAYOUT
+  /end MODULE
+/end PROJECT
+""",
+        encoding="utf-8",
+    )
+    a2l_data = parse_a2l_file(a2l_path)
+    mem_a = {
+        # ADJ_ONE=10 (0x0A,0x00), ADJ_TWO=500 (0xF4,0x01)
+        0x1000: 0x0A, 0x1001: 0x00, 0x1002: 0xF4, 0x1003: 0x01,
+        # SW_STR="ALPHA_V1"
+        **{0x1010 + i: b for i, b in enumerate(b"ALPHA_V1")},
+        # BOOST_CURVE=[10, 20, 30, 40, 50, 60]
+        **{0x1020 + i: v for i, v in enumerate([10, 20, 30, 40, 50, 60])},
+        # IGN_MAP=[[1, 2], [3, 4]]
+        **{0x1030 + i: v for i, v in enumerate([1, 2, 3, 4])},
+    }
+    mem_b = dict(mem_a)
+    # Contiguous 4-byte change across BOTH ADJ_ONE (10->20) and ADJ_TWO (500->1000)
+    mem_b[0x1000], mem_b[0x1001] = 0x14, 0x00
+    mem_b[0x1002], mem_b[0x1003] = 0xE8, 0x03
+    # SW_STR="NEWVAL_2" (keeps 'A' at index 4 -> 2 separate runs!)
+    for i, b in enumerate(b"NEWVAL_2"):
+        mem_b[0x1010 + i] = b
+    # BOOST_CURVE changes indices 1, 3, 5 (3 separate 1-byte runs!)
+    mem_b[0x1021], mem_b[0x1023], mem_b[0x1025] = 25, 45, 75
+    # IGN_MAP changes [1,1] (offset 3): 4 -> 9
+    mem_b[0x1033] = 9
+
+    runs = (
+        DiffRun(start=0x1000, end=0x1004, kind=KIND_CHANGED),
+        DiffRun(start=0x1010, end=0x1014, kind=KIND_CHANGED),
+        DiffRun(start=0x1015, end=0x1018, kind=KIND_CHANGED),
+        DiffRun(start=0x1021, end=0x1022, kind=KIND_CHANGED),
+        DiffRun(start=0x1023, end=0x1024, kind=KIND_CHANGED),
+        DiffRun(start=0x1025, end=0x1026, kind=KIND_CHANGED),
+        DiffRun(start=0x1033, end=0x1034, kind=KIND_CHANGED),
+    )
+    comp = _comparison(
+        runs=runs,
+        stats=DiffStats(
+            run_counts={KIND_CHANGED: len(runs), KIND_ONLY_A: 0, KIND_ONLY_B: 0},
+            byte_counts={KIND_CHANGED: 15, KIND_ONLY_A: 0, KIND_ONLY_B: 0},
+        ),
+    )
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    res_md = generate_diff_report(
+        comp, mem_map_a=mem_a, mem_map_b=mem_b, dest_input=str(out_dir),
+        a2l_data=a2l_data, now_fn=_fixed_clock,
+    )
+    res_html = generate_diff_report_html(
+        comp, mem_map_a=mem_a, mem_map_b=mem_b, dest_input=str(out_dir),
+        a2l_data=a2l_data, now_fn=_fixed_clock,
+    )
+    assert res_md.written and res_md.path is not None
+    assert res_html.written and res_html.path is not None
+
+    md_text = res_md.path.read_text(encoding="utf-8")
+    html_text = res_html.path.read_text(encoding="utf-8")
+
+    # Deduplication + multi-symbol expansion: 5 unique symbols emitted exactly ONCE each in breakdown
+    bd_html = html_text.split('<section id="a2l-breakdown">', 1)[1].split("</section>", 1)[0]
+    for sym in ("ADJ_ONE", "ADJ_TWO", "SW_STR", "BOOST_CURVE", "IGN_MAP"):
+        assert bd_html.count(f'<div class="sym">{sym}</div>') == 1, f"{sym} count mismatch in HTML breakdown"
+
+    # Scalar diffs: both adjacent symbols decoded over their own exact spans with signed deltas
+    assert "+10 (+100.0%)" in bd_html
+    assert "+500 (+100.0%)" in bd_html
+    assert "500.00 rpm" in bd_html and "1000.00 rpm" in bd_html
+
+    # String inline char diff preserves unchanged 'A' outside highlight span
+    assert '&quot;<span class="byte-del">ALPH</span>A<span class="byte-del">_V1</span>&quot;' in bd_html
+    assert '&quot;<span class="byte-add">NEWV</span>A<span class="byte-add">L_2</span>&quot;' in bd_html
+    assert "7/8 chars" in bd_html
+
+    # Curve 1D element diff strip + 2D Map [1,1] coordinate diff strip
+    assert "3/6 elems" in bd_html
+    assert '<span class="elem-idx">[1]</span> <span class="elem-a">20</span> <span class="elem-arr">→</span> <span class="elem-b">25</span> <span class="delta-pos">+5 (+25.0%)</span>' in bd_html
+    assert '<span class="elem-idx">[1,1]</span> <span class="elem-a">4</span> <span class="elem-arr">→</span> <span class="elem-b">9</span> <span class="delta-pos">+5 (+125.0%)</span>' in bd_html
+
+    # Hostile HTML in A2L description escaped; zero script injection
+    assert "<script>" not in html_text.lower()
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in bd_html
+
+    # Multi-run merged Hex Window header replaces comma-separated word-soup with crisp summary + chips
+    hw_html = html_text.split('<section id="hex-windows">', 1)[1].split("</section>", 1)[0]
+    assert "<h3><span class=\"pill pill-warn\">changed</span> Merged window · 7 runs · 15 B (0x00001000–0x00001034)</h3>" in hw_html
+    assert "Runs 0x00001000-0x00001004 (changed), 0x00001010-0x00001014" not in hw_html
+    assert '<div class="win-syms"><strong>Symbols:</strong> ' in hw_html
+    assert '<div class="run-chips">' in hw_html
+    assert hw_html.count('class="run-chip ') == 7
+    assert ".run-chips{" in html_text
+
+    # Markdown breakdown also deduplicates and includes Delta column
+    bd_md = md_text.split("## A2L & multi-base run breakdown", 1)[1].split("## Hex windows", 1)[0]
+    assert "| # | Range | Kind | Symbol | A2L metadata | Before (A) | After (B) | Delta |" in bd_md
+    assert bd_md.count("SW\\_STR") == 1
+    assert bd_md.count("BOOST\\_CURVE") == 1
+    assert "ADJ\\_ONE" in bd_md and "ADJ\\_TWO" in bd_md
+    assert "7\\/8 chars" in bd_md or "7/8 chars" in bd_md
+    assert "[1,1]" in bd_md or "\\[1,1\\]" in bd_md
+
+
+def test_a2b_html_hex_windows_collapses_overflow_chips_without_truncating(tmp_path: Path) -> None:
+    """Merged HTML hex windows with >12 runs collapse tail chips into <details> while keeping every run."""
+    mem_a = {0x1000 + i: 0x00 for i in range(0x100)}
+    mem_b = dict(mem_a)
+    runs = []
+    for k in range(15):
+        addr = 0x1000 + k * 4
+        mem_b[addr] = 0xFF
+        runs.append(DiffRun(start=addr, end=addr + 1, kind=KIND_CHANGED))
+    comp = _comparison(
+        runs=tuple(runs),
+        stats=DiffStats(
+            run_counts={KIND_CHANGED: 15, KIND_ONLY_A: 0, KIND_ONLY_B: 0},
+            byte_counts={KIND_CHANGED: 15, KIND_ONLY_A: 0, KIND_ONLY_B: 0},
+        ),
+    )
+    out_dir = tmp_path / "out_overflow"
+    out_dir.mkdir()
+    res = generate_diff_report_html(
+        comp, mem_map_a=mem_a, mem_map_b=mem_b, dest_input=str(out_dir), now_fn=_fixed_clock,
+    )
+    assert res.written and res.path is not None
+    html_text = res.path.read_text(encoding="utf-8")
+    hw_html = html_text.split('<section id="hex-windows">', 1)[1].split("</section>", 1)[0]
+    assert "Merged window · 15 runs · 15 B" in hw_html
+    assert '<details class="run-chips-more">' in hw_html
+    assert "+7 more runs in this window (15 total)" in hw_html
+    assert hw_html.count('class="run-chip ') == 15
+    assert "TRUNCATED" not in html_text
+
+
+

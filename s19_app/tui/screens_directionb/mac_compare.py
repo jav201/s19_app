@@ -304,6 +304,7 @@ class MacComparePanel(Container):
         self._search_query: str = ""
         self._visible_rows: List[Any] = []
         self._selected_index: int = -1
+        self._last_prefilled_a: Optional[str] = None
         self._syncing_cursor: bool = False
         self._pending_sync_rows: dict[str, List[int]] = {
             "mac_cmp_table_a": [],
@@ -416,14 +417,17 @@ class MacComparePanel(Container):
             return
         self.set_class(width < _MAC_COMPARE_NARROW_COLS, "mac-cmp-narrow")
 
-    def prefill_path_a(self, path_text: str) -> None:
+    def prefill_path_a(self, path_text: Optional[str]) -> None:
         """
         Summary:
-            Populate MAC A input with the active loaded MAC path when the
-            field is currently blank.
+            Synchronize the MAC A input with the active loaded MAC path.
+            Blank inputs and inputs still holding the previous auto-prefilled
+            path update on reload and clear on unload; operator-typed paths
+            stay untouched.
 
         Args:
-            path_text (str): Path string of the currently loaded ``.mac`` file.
+            path_text (Optional[str]): Active ``.mac`` path, or ``None`` when
+                no MAC is loaded.
 
         Returns:
             None
@@ -432,20 +436,28 @@ class MacComparePanel(Container):
             None
 
         Data Flow:
-            - Called by ``ChecksDiffMixin`` when switching to the ``MAC`` tab.
+            - Called by ``ChecksDiffMixin._sync_compare_hub_prefills`` on tab
+              activation and artifact load/unload.
 
         Dependencies:
             Used by:
-                - ``ChecksDiffMixin._set_diff_hub_mode``
+                - ``ChecksDiffMixin._sync_compare_hub_prefills``
 
         Example:
             >>> # panel.prefill_path_a("examples/case_01_basic_valid/firmware.mac")
         """
-        if not path_text:
-            return
         inp = self.query_one("#mac_cmp_path_a", OsClipboardInput)
-        if not inp.value.strip():
-            inp.value = path_text
+        cleaned = path_text.strip() if isinstance(path_text, str) else ""
+        cur = inp.value.strip()
+        if cleaned:
+            if not cur or (
+                self._last_prefilled_a is not None and cur == self._last_prefilled_a
+            ):
+                inp.value = cleaned
+                self._last_prefilled_a = cleaned
+        elif self._last_prefilled_a is not None and cur == self._last_prefilled_a:
+            inp.value = ""
+            self._last_prefilled_a = None
 
     def has_comparison(self) -> bool:
         """Return True when a non-refused MAC comparison result is currently rendered."""

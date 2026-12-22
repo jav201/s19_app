@@ -1228,6 +1228,8 @@ class A2lViewMixin:
                 - A2L attach, prepared file/project install and unload routes
         """
         self.a2l_tags_filter_mode = "all"
+        self._a2l_tag_find_query = ""
+        self._a2l_tag_find_last_index = -1
         for button_id, variant in (
             ("a2l_filter_all", "primary"),
             ("a2l_filter_invalid", "default"),
@@ -1267,6 +1269,22 @@ class A2lViewMixin:
             window.invalidate_a2l_selection()
         self.watch_current_file()
         self._refresh_loaded_panel()
+        self.update_workspace_stats()
+        try:
+            bar = self.query_one("#ws_decoder_bar")
+        except Exception:
+            bar = None
+        if bar is not None:
+            cur_addr = getattr(bar, "_current_address", None)
+            if (
+                self.current_file is not None
+                and isinstance(cur_addr, int)
+                and not isinstance(cur_addr, bool)
+            ):
+                self._update_address_decoder(cur_addr)
+            elif self.current_file is None:
+                self._update_address_decoder(None)
+        self._sync_top_menu(rehome_subview=False)
 
     def update_a2l_view(self) -> None:
         """

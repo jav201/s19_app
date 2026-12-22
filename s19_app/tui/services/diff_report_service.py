@@ -81,7 +81,7 @@ import math
 import os
 import re
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Sequence, Tuple
@@ -100,6 +100,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing-only, keeps runtime imports flat
     from .report_filter import ReportFilterMatcher
 from ...range_index import address_in_sorted_ranges, build_sorted_range_index
 from ...version import __version__
+from ..a2l_definition import Decoded, Definition, decode_definition
 from ..changes.display import format_memory_value
 from ..changes.model import DISPOSITION_APPLIED
 from ..changes.model import ChangeDocument
@@ -107,6 +108,7 @@ from .check_report_service import (
     A2lLookupIndex,
     A2lMeta,
     MultiBaseDecoded,
+    _elem_size,
     build_a2l_lookup_index,
     decode_bytes_multi_base,
     preload_definitions,
@@ -1658,6 +1660,19 @@ def _hex_windows_lines(
 #: Maximum byte span decoded per run/check entry in multi-base breakdowns (R-E3-7).
 _DIFF_BREAKDOWN_MAX_BYTES = 4096
 _DIFF_BREAKDOWN_NO_A2L_MAX_BYTES = 64
+_MAX_ARRAY_DIFF_SHOW = 24
+_MAX_MD_ELEM_DIFFS = 6
+
+
+@dataclass(frozen=True, slots=True)
+class _ElementDiff:
+    """One changed element inside an array / curve / map calibration symbol."""
+
+    label: str
+    before: str
+    after: str
+    delta: str = ""
+    tone: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1674,6 +1689,20 @@ class _RunBreakdownRow:
     scope_note: str
     before_text: str
     after_text: str
+    dec_a: Optional[MultiBaseDecoded] = None
+    dec_b: Optional[MultiBaseDecoded] = None
+    bytes_a: Optional[Tuple[int, ...]] = None
+    bytes_b: Optional[Tuple[int, ...]] = None
+    value_kind: str = ""
+    unit: str = ""
+    run_count: int = 1
+    changed_bytes: int = 0
+    change_summary: str = ""
+    elem_diffs: Tuple[_ElementDiff, ...] = ()
+    elem_diffs_omitted: int = 0
+    axis_note: str = ""
+    note_a: str = ""
+    note_b: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1760,9 +1789,12 @@ def _format_a2l_meta_summary(meta: Optional[A2lMeta]) -> str:
 
 
 def _format_multibase_compact(
-    decoded: Optional[MultiBaseDecoded], *, extra_note: str = ""
+    decoded: Optional[MultiBaseDecoded],
+    *,
+    extra_note: str = "",
+    value_kind: str = "",
 ) -> str:
-    """Format a :class:`MultiBaseDecoded` into one 4-base summary cell."""
+    """Format a :class:`MultiBaseDecoded` into one readable summary cell."""
     if decoded is None or (
         decoded.hex_str == "-"
         and decoded.dec_str == "-"
@@ -1770,14 +1802,166 @@ def _format_multibase_compact(
         and decoded.utf8_str == "-"
     ):
         return "-"
-    parts = [f"Hex: {decoded.hex_str}", f"Dec: {decoded.dec_str}"]
-    if decoded.phys_str and decoded.phys_str != "-":
-        parts.append(f"Phys: {decoded.phys_str}")
-    if decoded.utf8_str and decoded.utf8_str != "-":
-        parts.append(f"Text: {decoded.utf8_str}")
+    parts: List[str] = []
+    if value_kind == "text":
+        text_val = decoded.phys_str if decoded.phys_str and decoded.phys_str != "-" else decoded.utf8_str
+        if text_val and text_val != "-":
+            parts.append(f"Text: {text_val}")
+        if decoded.hex_str and decoded.hex_str != "-":
+            parts.append(f"Hex: {decoded.hex_str}")
+    elif value_kind in ("number", "enum", "array", "curve", "map"):
+        if decoded.phys_str and decoded.phys_str != "-":
+            parts.append(f"Phys: {decoded.phys_str}")
+        if decoded.dec_str and decoded.dec_str != "-" and decoded.dec_str != decoded.phys_str:
+            parts.append(f"Dec: {decoded.dec_str}")
+        if decoded.hex_str and decoded.hex_str != "-":
+            parts.append(f"Hex: {decoded.hex_str}")
+    else:
+        parts = [f"Hex: {decoded.hex_str}", f"Dec: {decoded.dec_str}"]
+        if decoded.phys_str and decoded.phys_str != "-":
+            parts.append(f"Phys: {decoded.phys_str}")
+        if decoded.utf8_str and decoded.utf8_str != "-":
+            parts.append(f"Text: {decoded.utf8_str}")
     if extra_note:
         parts.append(f"({extra_note})")
-    return "; ".join(parts)
+    return "; ".join(parts) if parts else "-"
+
+
+def _format_numeric_delta_parts(
+    val_a: Optional[float], val_b: Optional[float]
+) -> Tuple[str, str]:
+    """Return ``(delta_text, tone)`` where tone is ``pos``, ``neg``, ``mod``, or ``''``."""
+    if val_a is None or val_b is None:
+        return ("", "")
+    if not (math.isfinite(val_a) and math.isfinite(val_b)):
+        return ("", "")
+    delta = val_b - val_a
+    if not math.isfinite(delta):
+        return ("", "")
+    if abs(delta) <= 1e-12:
+        return ("0", "mod")
+    tone = "pos" if delta > 0 else "neg"
+    sign = "+" if delta > 0 else "-"
+    delta_str = f"{sign}{abs(delta):.6g}"
+    if val_a != 0.0:
+        pct = (delta / abs(val_a)) * 100.0
+        if math.isfinite(pct):
+            delta_str = f"{delta_str} ({pct:+.1f}%)"
+    return (delta_str, tone)
+
+
+def _extract_array_element_diffs(
+    bytes_a: Optional[Tuple[int, ...]],
+    bytes_b: Optional[Tuple[int, ...]],
+    definition: Optional[Definition],
+    a2l_data: Optional[dict],
+    decode_addr: int,
+) -> Tuple[Tuple[_ElementDiff, ...], int, int, int, str]:
+    """Compute per-element A → B differences for array/curve/map symbols."""
+    if (
+        definition is None
+        or definition.kind not in ("array", "curve", "map")
+        or bytes_a is None
+        or bytes_b is None
+        or len(bytes_a) != len(bytes_b)
+        or definition.refusal is not None
+        or definition.address is None
+        or decode_addr != definition.address
+    ):
+        return ((), 0, 0, 0, "")
+    elem_sz = _elem_size(definition.datatype)
+    if elem_sz <= 0:
+        return ((), 0, 0, 0, "")
+    val_offset = max(0, int(definition.values_offset or 0))
+    val_count = definition.element_count
+    val_bytes = (
+        val_count * elem_sz
+        if isinstance(val_count, int) and val_count > 0
+        else None
+    )
+    raw_a = bytes(bytes_a)
+    raw_b = bytes(bytes_b)
+    if len(raw_a) <= val_offset:
+        return ((), 0, 0, 0, "")
+    tail_a = raw_a[val_offset:]
+    tail_b = raw_b[val_offset:]
+    slice_a = tail_a[:val_bytes] if val_bytes is not None else tail_a
+    slice_b = tail_b[:val_bytes] if val_bytes is not None else tail_b
+    if len(slice_a) < elem_sz or len(slice_a) % elem_sz != 0:
+        return ((), 0, 0, 0, "")
+
+    val_end = val_offset + len(slice_a)
+    axis_changed = raw_a[:val_offset] != raw_b[:val_offset] or raw_a[val_end:] != raw_b[val_end:]
+
+    total_elems = len(slice_a) // elem_sz
+    shape = definition.shape or ()
+    use_2d = (
+        len(shape) == 2
+        and isinstance(shape[0], int)
+        and isinstance(shape[1], int)
+        and shape[0] > 0
+        and shape[1] > 0
+        and shape[0] * shape[1] == total_elems
+    )
+    elem_kind = "enum" if definition.conversion_type == "TAB_VERB" else "number"
+    elem_def = replace(
+        definition,
+        kind=elem_kind,
+        address=0,
+        byte_length=elem_sz,
+        refusal=None,
+        shape=(),
+        element_count=1,
+        values_offset=0,
+        axes=(),
+    )
+    kept: List[_ElementDiff] = []
+    total_changed = 0
+    for idx in range(total_elems):
+        chunk_a = slice_a[idx * elem_sz : (idx + 1) * elem_sz]
+        chunk_b = slice_b[idx * elem_sz : (idx + 1) * elem_sz]
+        if chunk_a == chunk_b:
+            continue
+        total_changed += 1
+        if len(kept) >= _MAX_ARRAY_DIFF_SHOW:
+            continue
+        lbl = f"[{idx // shape[1]},{idx % shape[1]}]" if use_2d else f"[{idx}]"
+        d_a = decode_definition(elem_def, a2l_data or {}, {o: b for o, b in enumerate(chunk_a)})
+        d_b = decode_definition(elem_def, a2l_data or {}, {o: b for o, b in enumerate(chunk_b)})
+        txt_a = _normalise(d_a.text) if isinstance(d_a, Decoded) else chunk_a.hex().upper()
+        txt_b = _normalise(d_b.text) if isinstance(d_b, Decoded) else chunk_b.hex().upper()
+        delta_s = ""
+        tone = ""
+        if elem_kind == "number" and isinstance(d_a, Decoded) and isinstance(d_b, Decoded):
+            va = float(d_a.value) if isinstance(d_a.value, (int, float)) and not isinstance(d_a.value, bool) else None
+            vb = float(d_b.value) if isinstance(d_b.value, (int, float)) and not isinstance(d_b.value, bool) else None
+            delta_s, tone = _format_numeric_delta_parts(va, vb)
+        kept.append(_ElementDiff(label=lbl, before=txt_a, after=txt_b, delta=delta_s, tone=tone))
+    omitted = max(0, total_changed - len(kept))
+    axis_note = ""
+    if axis_changed:
+        axis_note = "axis/header bytes also changed" if total_changed else "axis/header bytes changed"
+    return (tuple(kept), omitted, total_changed, total_elems, axis_note)
+
+
+def _strip_outer_quotes(text: str) -> str:
+    s = str(text or "")
+    if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
+        return s[1:-1]
+    return s
+
+
+def _count_text_char_changes(text_a: str, text_b: str) -> Tuple[int, int]:
+    """Return ``(changed_chars, total_chars)`` between two text representations."""
+    sa = _normalise(_strip_outer_quotes(text_a))
+    sb = _normalise(_strip_outer_quotes(text_b))
+    total = max(len(sa), len(sb))
+    if total == 0:
+        return (0, 0)
+    changed = sum(
+        1 for i in range(total) if (sa[i] if i < len(sa) else None) != (sb[i] if i < len(sb) else None)
+    )
+    return (changed, total)
 
 
 def _prepare_run_breakdown(
@@ -1787,7 +1971,7 @@ def _prepare_run_breakdown(
     symbol_addresses: Sequence[Tuple[int, ...]],
     a2l_data: dict,
 ) -> List[_RunBreakdownRow]:
-    """Build structured A2L & 4-base Before/After rows for ``runs`` (R-BE.13)."""
+    """Build deduplicated, symbol-expanded A2L & 4-base Before/After rows (R-BE.13)."""
     a2l_index: A2lLookupIndex = build_a2l_lookup_index(a2l_data)
     candidate_names: List[str] = []
     run_names_list: List[List[str]] = []
@@ -1797,120 +1981,277 @@ def _prepare_run_breakdown(
         candidate_names.extend(names)
     preload_definitions(a2l_index, candidate_names)
 
+    # Expand multi-symbol runs and deduplicate repeated sub-runs touching the same full symbol.
     rows: List[_RunBreakdownRow] = []
-    for index, (run, run_names) in enumerate(zip(runs, run_names_list), start=1):
-        meta, definition = resolve_a2l_meta(
-            a2l_index,
-            symbol=run_names[0] if run_names else None,
-            address=run.start,
-            length=max(1, run.length),
-        )
-        scope_note = ""
-        use_full_symbol = (
-            definition is not None
-            and definition.address is not None
-            and isinstance(definition.byte_length, int)
-            and not isinstance(definition.byte_length, bool)
-            and 0 < definition.byte_length <= _DIFF_BREAKDOWN_MAX_BYTES
-            and definition.address <= run.start
-            and run.end <= definition.address + definition.byte_length
-        )
-        bytes_a: Optional[Tuple[int, ...]] = None
-        bytes_b: Optional[Tuple[int, ...]] = None
-        decode_addr = run.start
-        if use_full_symbol and definition is not None and definition.address is not None and definition.byte_length is not None:
-            cand_a = (
-                _extract_contiguous(mem_map_a, definition.address, definition.byte_length)
-                if run.kind != KIND_ONLY_B
+    merged_full_index: Dict[Tuple[str, int, int, str], int] = {}
+
+    for run, run_names in zip(runs, run_names_list):
+        targets: Sequence[Optional[str]] = run_names if run_names else (None,)
+        for target_name in targets:
+            meta, definition = resolve_a2l_meta(
+                a2l_index,
+                symbol=target_name,
+                address=run.start,
+                length=max(1, run.length),
+            )
+            sym_start = (
+                definition.address
+                if (definition is not None and isinstance(definition.address, int))
                 else None
             )
-            cand_b = (
-                _extract_contiguous(mem_map_b, definition.address, definition.byte_length)
-                if run.kind != KIND_ONLY_A
-                else None
-            )
-            a_ok = run.kind == KIND_ONLY_B or cand_a is not None
-            b_ok = run.kind == KIND_ONLY_A or cand_b is not None
-            if a_ok and b_ok:
-                bytes_a = cand_a
-                bytes_b = cand_b
-                decode_addr = definition.address
+            sym_len = (
+                definition.byte_length
                 if (
-                    run.start != definition.address
-                    or run.end != definition.address + definition.byte_length
-                ):
-                    scope_note = (
-                        f"full symbol 0x{definition.address:08X}"
-                        f"..0x{definition.address + definition.byte_length:08X}"
+                    definition is not None
+                    and isinstance(definition.byte_length, int)
+                    and not isinstance(definition.byte_length, bool)
+                    and 0 < definition.byte_length <= _DIFF_BREAKDOWN_MAX_BYTES
+                )
+                else None
+            )
+            use_full_symbol = (
+                meta is not None
+                and sym_start is not None
+                and sym_len is not None
+                and sym_start < run.end
+                and run.start < sym_start + sym_len
+            )
+            touched_start = max(run.start, sym_start) if use_full_symbol and sym_start is not None else run.start
+            touched_end = min(run.end, sym_start + sym_len) if use_full_symbol and sym_start is not None and sym_len is not None else run.end
+            touched_len = max(1, touched_end - touched_start)
+
+            if use_full_symbol and meta is not None and sym_start is not None and sym_len is not None:
+                merge_key = (meta.symbol, sym_start, sym_len, run.kind)
+                if merge_key in merged_full_index:
+                    prev_idx = merged_full_index[merge_key]
+                    prev = rows[prev_idx]
+                    new_start = min(prev.start, touched_start)
+                    new_end = max(prev.end, touched_end)
+                    new_changed = prev.changed_bytes + touched_len
+                    new_runs = prev.run_count + 1
+                    rows[prev_idx] = replace(
+                        prev,
+                        start=new_start,
+                        end=new_end,
+                        length=new_changed,
+                        changed_bytes=new_changed,
+                        run_count=new_runs,
                     )
-            else:
-                use_full_symbol = False
+                    continue
 
-        note_a = ""
-        note_b = ""
-        if not use_full_symbol:
-            cap = (
-                _DIFF_BREAKDOWN_MAX_BYTES
-                if definition is not None
-                else _DIFF_BREAKDOWN_NO_A2L_MAX_BYTES
-            )
-            bytes_a = (
-                _extract_present_prefix(mem_map_a, run.start, run.length, cap)
-                if run.kind != KIND_ONLY_B
+            scope_note = ""
+            bytes_a: Optional[Tuple[int, ...]] = None
+            bytes_b: Optional[Tuple[int, ...]] = None
+            decode_addr = touched_start
+            if use_full_symbol and definition is not None and sym_start is not None and sym_len is not None:
+                cand_a = (
+                    _extract_contiguous(mem_map_a, sym_start, sym_len)
+                    if run.kind != KIND_ONLY_B
+                    else None
+                )
+                cand_b = (
+                    _extract_contiguous(mem_map_b, sym_start, sym_len)
+                    if run.kind != KIND_ONLY_A
+                    else None
+                )
+                a_ok = run.kind == KIND_ONLY_B or cand_a is not None
+                b_ok = run.kind == KIND_ONLY_A or cand_b is not None
+                if a_ok and b_ok:
+                    bytes_a = cand_a
+                    bytes_b = cand_b
+                    decode_addr = sym_start
+                    if touched_start != sym_start or touched_end != sym_start + sym_len:
+                        scope_note = f"full symbol 0x{sym_start:08X}..0x{sym_start + sym_len:08X}"
+                else:
+                    use_full_symbol = False
+
+            note_a = ""
+            note_b = ""
+            if not use_full_symbol:
+                cap = (
+                    _DIFF_BREAKDOWN_MAX_BYTES
+                    if definition is not None
+                    else _DIFF_BREAKDOWN_NO_A2L_MAX_BYTES
+                )
+                bytes_a = (
+                    _extract_present_prefix(mem_map_a, touched_start, touched_len, cap)
+                    if run.kind != KIND_ONLY_B
+                    else None
+                )
+                bytes_b = (
+                    _extract_present_prefix(mem_map_b, touched_start, touched_len, cap)
+                    if run.kind != KIND_ONLY_A
+                    else None
+                )
+                if touched_len > cap:
+                    if bytes_a is not None:
+                        note_a = f"first {len(bytes_a)} of {touched_len} B"
+                    if bytes_b is not None:
+                        note_b = f"first {len(bytes_b)} of {touched_len} B"
+
+            dec_a = (
+                decode_bytes_multi_base(
+                    bytes_a, definition, a2l_data=a2l_data, entry_address=decode_addr
+                )
+                if bytes_a is not None
                 else None
             )
-            bytes_b = (
-                _extract_present_prefix(mem_map_b, run.start, run.length, cap)
-                if run.kind != KIND_ONLY_A
+            dec_b = (
+                decode_bytes_multi_base(
+                    bytes_b, definition, a2l_data=a2l_data, entry_address=decode_addr
+                )
+                if bytes_b is not None
                 else None
             )
-            if run.length > cap:
-                if bytes_a is not None:
-                    note_a = f"first {len(bytes_a)} of {run.length} B"
-                if bytes_b is not None:
-                    note_b = f"first {len(bytes_b)} of {run.length} B"
+            val_kind = definition.kind if definition is not None else ""
+            unit = (meta.unit if meta is not None else "") or ""
+            sym_label = (
+                meta.symbol
+                if meta is not None
+                else (target_name if target_name else "-")
+            )
+            a2l_summary = _format_a2l_meta_summary(meta)
+            if scope_note:
+                a2l_summary = (
+                    f"{a2l_summary} [{scope_note}]"
+                    if a2l_summary != "-"
+                    else f"[{scope_note}]"
+                )
 
-        dec_a = (
-            decode_bytes_multi_base(
-                bytes_a, definition, a2l_data=a2l_data, entry_address=decode_addr
+            elem_diffs: Tuple[_ElementDiff, ...] = ()
+            elem_omitted = 0
+            axis_note = ""
+            change_summary = ""
+            if val_kind in ("array", "curve", "map"):
+                elem_diffs, elem_omitted, n_chg, n_tot, axis_note = _extract_array_element_diffs(
+                    bytes_a, bytes_b, definition, a2l_data, decode_addr
+                )
+                if n_chg > 0 and n_tot > 0:
+                    change_summary = f"{n_chg}/{n_tot} elems"
+                elif axis_note:
+                    change_summary = "axis/header"
+            elif val_kind == "text" and dec_a is not None and dec_b is not None:
+                ta = dec_a.phys_str if dec_a.phys_str != "-" else dec_a.utf8_str
+                tb = dec_b.phys_str if dec_b.phys_str != "-" else dec_b.utf8_str
+                n_chg, n_tot = _count_text_char_changes(ta, tb)
+                if n_chg > 0 and n_tot > 0:
+                    change_summary = f"{n_chg}/{n_tot} chars"
+
+            if use_full_symbol and meta is not None and sym_start is not None and sym_len is not None:
+                merged_full_index[(meta.symbol, sym_start, sym_len, run.kind)] = len(rows)
+
+            rows.append(
+                _RunBreakdownRow(
+                    index=len(rows) + 1,
+                    start=touched_start,
+                    end=touched_end,
+                    length=touched_len,
+                    kind=_kind_label(run.kind),
+                    symbol=sym_label,
+                    a2l_summary=a2l_summary,
+                    scope_note=scope_note,
+                    before_text=_format_multibase_compact(dec_a, extra_note=note_a, value_kind=val_kind),
+                    after_text=_format_multibase_compact(dec_b, extra_note=note_b, value_kind=val_kind),
+                    dec_a=dec_a,
+                    dec_b=dec_b,
+                    bytes_a=bytes_a,
+                    bytes_b=bytes_b,
+                    value_kind=val_kind,
+                    unit=unit,
+                    run_count=1,
+                    changed_bytes=touched_len,
+                    change_summary=change_summary,
+                    elem_diffs=elem_diffs,
+                    elem_diffs_omitted=elem_omitted,
+                    axis_note=axis_note,
+                    note_a=note_a,
+                    note_b=note_b,
+                )
             )
-            if bytes_a is not None
-            else None
-        )
-        dec_b = (
-            decode_bytes_multi_base(
-                bytes_b, definition, a2l_data=a2l_data, entry_address=decode_addr
-            )
-            if bytes_b is not None
-            else None
-        )
-        sym_label = (
-            meta.symbol
-            if meta is not None
-            else (", ".join(run_names) if run_names else "-")
-        )
-        a2l_summary = _format_a2l_meta_summary(meta)
-        if scope_note:
-            a2l_summary = (
-                f"{a2l_summary} [{scope_note}]"
-                if a2l_summary != "-"
-                else f"[{scope_note}]"
-            )
-        rows.append(
-            _RunBreakdownRow(
-                index=index,
-                start=run.start,
-                end=run.end,
-                length=run.length,
-                kind=_kind_label(run.kind),
-                symbol=sym_label,
-                a2l_summary=a2l_summary,
-                scope_note=scope_note,
-                before_text=_format_multibase_compact(dec_a, extra_note=note_a),
-                after_text=_format_multibase_compact(dec_b, extra_note=note_b),
-            )
-        )
     return rows
+
+
+def _format_scalar_delta_plain(
+    before_text: str,
+    after_text: str,
+    *,
+    a2l_summary: str = "",
+) -> Tuple[str, str]:
+    """Compute ``(plain_delta, css_class)`` for same-base scalar changes."""
+    if "TAB_VERB" in str(a2l_summary or ""):
+        return ("", "")
+    phys_a = _extract_field_value(before_text, "Phys:")
+    phys_b = _extract_field_value(after_text, "Phys:")
+    if phys_a is not None or phys_b is not None:
+        val_a = _parse_scalar_field(phys_a, allow_unit=True)
+        val_b = _parse_scalar_field(phys_b, allow_unit=True)
+    else:
+        dec_a = _extract_field_value(before_text, "Dec:")
+        dec_b = _extract_field_value(after_text, "Dec:")
+        val_a = _parse_scalar_field(dec_a, allow_unit=False)
+        val_b = _parse_scalar_field(dec_b, allow_unit=False)
+    delta_str, tone = _format_numeric_delta_parts(val_a, val_b)
+    if not delta_str:
+        return ("", "")
+    css_cls = {"pos": "delta-pos", "neg": "delta-neg", "mod": "delta-mod"}.get(tone, "delta-mod")
+    return (delta_str, css_cls)
+
+
+#: Report-local extra CSS for the A2L symbol diff breakdown (pure CSS custom properties; zero hex literals).
+_DIFF_BREAKDOWN_EXTRA_CSS: str = (
+    ".sym-meta{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}"
+    ".sym-sub{font:11px var(--font-mono);color:var(--muted);margin-top:2px}"
+    ".ab-grid{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 8px;font:12px/1.45 var(--font-mono);align-items:baseline;font-variant-ligatures:none}"
+    ".ab-k{color:var(--muted);font-size:10.5px;text-transform:uppercase;white-space:nowrap}"
+    ".ab-v{color:var(--text);overflow-wrap:anywhere}"
+    ".ab-pri-a{font-weight:700;color:var(--err)}.ab-pri-b{font-weight:700;color:var(--ok)}"
+    ".elem-diff-tr td{background:var(--surface-alt) !important;padding:6px 10px !important;border-bottom:1px solid var(--border-strong)}"
+    ".elem-diffs{display:flex;flex-wrap:wrap;gap:4px 12px;font:11.5px/1.45 var(--font-mono);align-items:baseline}"
+    ".elem-diffs-hdr{color:var(--muted);font-weight:700;font-size:10.5px;text-transform:uppercase;margin-right:4px}"
+    ".elem-chip{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 6px;white-space:nowrap}"
+    ".elem-idx{color:var(--accent);font-weight:700}.elem-a{color:var(--err)}.elem-b{color:var(--ok)}.elem-arr{color:var(--muted)}"
+)
+
+#: Report-local extra CSS for multi-run merged hex window headers (pure CSS custom properties; zero hex literals).
+_HEX_WINDOW_CHIPS_EXTRA_CSS: str = (
+    ".win-syms{font:11.5px/1.45 var(--font-mono);color:var(--muted);margin:-4px 0 6px}"
+    ".win-syms strong{color:var(--text);font-weight:600}"
+    ".run-chips{display:flex;flex-wrap:wrap;gap:5px 6px;margin:0 0 8px}"
+    ".run-chip{display:inline-flex;align-items:baseline;gap:5px;padding:2px 7px;border-radius:4px;"
+    "border:1px solid var(--border);background:var(--surface-alt);font:11px/1.4 var(--font-mono);color:var(--text);white-space:nowrap}"
+    ".run-chip-warn{border-left:3px solid var(--warn)}"
+    ".run-chip-err{border-left:3px solid var(--err)}"
+    ".run-chip-info{border-left:3px solid var(--info)}"
+    ".run-chip-meta{color:var(--muted);font-size:10.5px}"
+    ".run-chips-more{margin:0 0 8px}"
+    ".run-chips-more summary{cursor:pointer;font:11.5px var(--font-sans);color:var(--accent);padding:2px 0}"
+    ".run-chips-more[open] summary{margin-bottom:6px}"
+)
+
+_MAX_INLINE_WINDOW_RUN_CHIPS = 12
+_INLINE_WINDOW_RUN_CHIPS_HEAD = 8
+
+
+def _format_row_delta_md(row: _RunBreakdownRow) -> str:
+    """Format a concise Markdown delta summary for one A2L breakdown row."""
+    delta_s, _cls = _format_scalar_delta_plain(
+        row.before_text, row.after_text, a2l_summary=row.a2l_summary
+    )
+    if delta_s:
+        return delta_s
+    if row.elem_diffs:
+        shown = row.elem_diffs[:_MAX_MD_ELEM_DIFFS]
+        chunks = [
+            f"{ed.label} {ed.before}->{ed.after}" + (f" {ed.delta}" if ed.delta else "")
+            for ed in shown
+        ]
+        more = (len(row.elem_diffs) - len(shown)) + row.elem_diffs_omitted
+        suffix = f" (+{more} more)" if more > 0 else ""
+        head = f"{row.change_summary}: " if row.change_summary else ""
+        return head + "; ".join(chunks) + suffix
+    if row.change_summary:
+        return row.change_summary
+    return "-"
 
 
 def _a2l_run_breakdown_lines(rows: Sequence[_RunBreakdownRow]) -> List[str]:
@@ -1920,18 +2261,24 @@ def _a2l_run_breakdown_lines(rows: Sequence[_RunBreakdownRow]) -> List[str]:
     out = [
         "## A2L & multi-base run breakdown",
         "",
-        "| # | Range | Kind | Symbol | A2L metadata | Before (A) | After (B) |",
-        "|---|---|---|---|---|---|---|",
+        "| # | Range | Kind | Symbol | A2L metadata | Before (A) | After (B) | Delta |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
+        rng_detail = (
+            f"0x{row.start:08X}-0x{row.end:08X} ({row.length} B, {row.run_count} runs)"
+            if row.run_count > 1
+            else f"0x{row.start:08X}-0x{row.end:08X} ({row.length} B)"
+        )
         out.append(
             f"| {row.index} "
-            f"| 0x{row.start:08X}-0x{row.end:08X} ({row.length} B) "
+            f"| {rng_detail} "
             f"| {md_safe(row.kind, limit=40)} "
             f"| {md_safe(row.symbol, limit=120)} "
             f"| {md_safe(row.a2l_summary, limit=240)} "
             f"| {md_safe(row.before_text, limit=240)} "
-            f"| {md_safe(row.after_text, limit=240)} |"
+            f"| {md_safe(row.after_text, limit=240)} "
+            f"| {md_safe(_format_row_delta_md(row), limit=200)} |"
         )
     out.append("")
     return out
@@ -1972,37 +2319,221 @@ def _format_scalar_delta_html(
     a2l_summary: str = "",
 ) -> str:
     """Compute same-base signed numeric delta and percent change for HTML A2L rows."""
-    if "TAB_VERB" in str(a2l_summary or ""):
+    delta_str, css_cls = _format_scalar_delta_plain(
+        before_text, after_text, a2l_summary=a2l_summary
+    )
+    if not delta_str:
         return "—"
-    phys_a = _extract_field_value(before_text, "Phys:")
-    phys_b = _extract_field_value(after_text, "Phys:")
-    if phys_a is not None or phys_b is not None:
-        val_a = _parse_scalar_field(phys_a, allow_unit=True)
-        val_b = _parse_scalar_field(phys_b, allow_unit=True)
+    return f'<span class="{css_cls}">{escape_html(delta_str)}</span>'
+
+
+def _html_inline_hex_diff(
+    own: Optional[Tuple[int, ...]],
+    other: Optional[Tuple[int, ...]],
+    diff_cls: str,
+    *,
+    limit: int = 32,
+) -> str:
+    """Highlight differing byte tokens in rose/teal with zero raw HTML injection."""
+    if not own:
+        return "—"
+    safe_cls = diff_cls if diff_cls in _VALID_DIFF_BYTE_CLASSES else "byte-del"
+    parts: List[str] = []
+    for i, b in enumerate(own[:limit]):
+        tok = f"{int(b) & 0xFF:02X}"
+        differs = other is None or i >= len(other) or (int(other[i]) & 0xFF) != (int(b) & 0xFF)
+        parts.append(f'<span class="{safe_cls}">{tok}</span>' if differs else tok)
+    out = " ".join(parts)
+    if len(own) > limit:
+        out += f' <span class="muted">… ({len(own)} B)</span>'
+    return out
+
+
+def _html_inline_text_diff(
+    own_text: str, other_text: Optional[str], diff_cls: str
+) -> str:
+    """Highlight contiguous changed character spans in quoted text values."""
+    safe_cls = diff_cls if diff_cls in _VALID_DIFF_BYTE_CLASSES else "byte-del"
+    sa = _normalise(_strip_outer_quotes(own_text))
+    if other_text is None:
+        return f'&quot;<span class="{safe_cls}">{_esc(sa)}</span>&quot;'
+    sb = _normalise(_strip_outer_quotes(other_text))
+    chunks: List[str] = []
+    run_chars: List[str] = []
+    run_diff: Optional[bool] = None
+
+    def _flush() -> None:
+        if not run_chars:
+            return
+        escaped = _esc("".join(run_chars))
+        chunks.append(f'<span class="{safe_cls}">{escaped}</span>' if run_diff else escaped)
+        run_chars.clear()
+
+    for idx, ch in enumerate(sa):
+        is_diff = idx >= len(sb) or sb[idx] != ch
+        if run_diff is not None and is_diff != run_diff:
+            _flush()
+        run_diff = is_diff
+        run_chars.append(ch)
+    _flush()
+    return "&quot;" + "".join(chunks) + "&quot;"
+
+
+def _split_bracket_items(text: str) -> Optional[Tuple[List[str], str]]:
+    """Split ``"[a, b, c] unit"`` into ``(["a", "b", "c"], " unit")`` when balanced."""
+    s = str(text or "").strip()
+    if not s.startswith("["):
+        return None
+    close = s.rfind("]")
+    if close <= 0:
+        return None
+    inner = s[1:close]
+    suffix = s[close + 1 :]
+    items = [part.strip() for part in inner.split(",")]
+    return (items, suffix)
+
+
+def _html_inline_array_diff(
+    own_text: str, other_text: Optional[str], diff_cls: str
+) -> str:
+    """Highlight differing array elements inside ``[a, b, c]`` representations."""
+    safe_cls = diff_cls if diff_cls in _VALID_DIFF_BYTE_CLASSES else "byte-del"
+    parsed_own = _split_bracket_items(_normalise(own_text))
+    if parsed_own is None:
+        return _esc(_normalise(own_text))
+    items_own, suffix_own = parsed_own
+    parsed_other = _split_bracket_items(_normalise(other_text)) if other_text is not None else None
+    items_other = parsed_other[0] if parsed_other is not None else None
+    rendered: List[str] = []
+    for idx, item in enumerate(items_own):
+        esc_item = _esc(item)
+        if item.startswith("…"):
+            rendered.append(f'<span class="muted">{esc_item}</span>')
+            continue
+        differs = items_other is None or idx >= len(items_other) or items_other[idx] != item
+        rendered.append(f'<span class="{safe_cls}">{esc_item}</span>' if differs else esc_item)
+    return "[" + ", ".join(rendered) + "]" + _esc(suffix_own)
+
+
+def _has_printable_ascii(data: Optional[Tuple[int, ...]]) -> bool:
+    if not data:
+        return False
+    return any(0x20 <= (int(b) & 0xFF) <= 0x7E for b in data[:48])
+
+
+def _html_ab_value_cell(row: _RunBreakdownRow, *, side: str) -> str:
+    """Render an aligned multi-base Before (A) or After (B) cell."""
+    is_a = side == "a"
+    diff_cls = "byte-del" if is_a else "byte-add"
+    pri_cls = "ab-pri-a" if is_a else "ab-pri-b"
+    dec_own = row.dec_a if is_a else row.dec_b
+    dec_other = row.dec_b if is_a else row.dec_a
+    bytes_own = row.bytes_a if is_a else row.bytes_b
+    bytes_other = row.bytes_b if is_a else row.bytes_a
+    note_own = row.note_a if is_a else row.note_b
+    raw_text = row.before_text if is_a else row.after_text
+
+    if dec_own is None and dec_other is None:
+        # Legacy 10-arg _RunBreakdownRow fallback (preserves exact text & tests).
+        clean = _normalise(raw_text)
+        if not clean or clean == "-":
+            return '<span class="muted">—</span>'
+        grid_parts: List[str] = []
+        for seg in clean.split("; "):
+            if ": " in seg:
+                k, v = seg.split(": ", 1)
+                grid_parts.append(
+                    f'<span class="ab-k">{_esc(k)}:</span>'
+                    f'<span class="ab-v">{_esc(v)}</span>'
+                )
+            else:
+                grid_parts.append(
+                    f'<span class="ab-k"></span><span class="ab-v">{_esc(seg)}</span>'
+                )
+        return '<div class="ab-grid">' + "".join(grid_parts) + "</div>"
+
+    if dec_own is None:
+        return '<span class="muted">(absent)</span>'
+
+    items: List[Tuple[str, str]] = []
+    vk = row.value_kind
+    if vk == "text":
+        t_own = dec_own.phys_str if dec_own.phys_str != "-" else dec_own.utf8_str
+        t_oth = (
+            (dec_other.phys_str if dec_other.phys_str != "-" else dec_other.utf8_str)
+            if dec_other is not None
+            else None
+        )
+        items.append(("Text", _html_inline_text_diff(t_own, t_oth, diff_cls)))
+        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls)))
+    elif vk in ("number", "enum"):
+        if dec_own.phys_str and dec_own.phys_str != "-":
+            p_other = dec_other.phys_str if dec_other is not None else None
+            changed_p = p_other is None or p_other != dec_own.phys_str
+            p_html = (
+                f'<span class="{pri_cls}">{_esc(_normalise(dec_own.phys_str))}</span>'
+                if changed_p
+                else _esc(_normalise(dec_own.phys_str))
+            )
+            items.append(("Phys", p_html))
+        if dec_own.dec_str and dec_own.dec_str != "-" and dec_own.dec_str != dec_own.phys_str:
+            items.append(("Dec", _esc(_normalise(dec_own.dec_str))))
+        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls)))
+    elif vk in ("array", "curve", "map"):
+        if dec_own.phys_str and dec_own.phys_str != "-":
+            p_other = dec_other.phys_str if dec_other is not None else None
+            items.append(("Phys", _html_inline_array_diff(dec_own.phys_str, p_other, diff_cls)))
+        if dec_own.dec_str and dec_own.dec_str != "-" and dec_own.dec_str != dec_own.phys_str:
+            d_other = dec_other.dec_str if dec_other is not None else None
+            items.append(("Dec", _html_inline_array_diff(dec_own.dec_str, d_other, diff_cls)))
+        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls)))
     else:
-        dec_a = _extract_field_value(before_text, "Dec:")
-        dec_b = _extract_field_value(after_text, "Dec:")
-        val_a = _parse_scalar_field(dec_a, allow_unit=False)
-        val_b = _parse_scalar_field(dec_b, allow_unit=False)
-    if val_a is None or val_b is None:
-        return "—"
-    delta = val_b - val_a
-    if not math.isfinite(delta):
-        return "—"
-    if abs(delta) <= 1e-12:
-        return '<span class="delta-mod">0</span>'
-    cls = "delta-pos" if delta > 0 else "delta-neg"
-    sign = "+" if delta > 0 else "-"
-    delta_str = f"{sign}{abs(delta):.6g}"
-    if val_a != 0.0:
-        pct = (delta / abs(val_a)) * 100.0
-        if math.isfinite(pct):
-            delta_str = f"{delta_str} ({pct:+.1f}%)"
-    return f'<span class="{cls}">{escape_html(delta_str)}</span>'
+        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls)))
+        if dec_own.dec_str and dec_own.dec_str != "-":
+            items.append(("Dec", _esc(_normalise(dec_own.dec_str))))
+        if dec_own.phys_str and dec_own.phys_str != "-":
+            items.append(("Phys", _esc(_normalise(dec_own.phys_str))))
+        if dec_own.utf8_str and dec_own.utf8_str != "-" and _has_printable_ascii(bytes_own):
+            items.append(("Text", _esc(_normalise(dec_own.utf8_str))))
+
+    if note_own:
+        items.append(("Note", f'<span class="muted">{_esc(_normalise(note_own))}</span>'))
+
+    cells = "".join(
+        f'<span class="ab-k">{_esc(k)}:</span><span class="ab-v">{v_html}</span>'
+        for k, v_html in items
+    )
+    return f'<div class="ab-grid">{cells}</div>'
+
+
+def _html_elem_diff_subrow(row: _RunBreakdownRow) -> str:
+    """Render a compact full-width changed-element strip beneath a curve/map/array row."""
+    chips: List[str] = []
+    for ed in row.elem_diffs:
+        delta_part = ""
+        if ed.delta:
+            d_cls = {"pos": "delta-pos", "neg": "delta-neg", "mod": "delta-mod"}.get(ed.tone, "delta-mod")
+            delta_part = f' <span class="{d_cls}">{_esc(ed.delta)}</span>'
+        chips.append(
+            f'<span class="elem-chip"><span class="elem-idx">{_esc(ed.label)}</span> '
+            f'<span class="elem-a">{_esc(ed.before)}</span> '
+            f'<span class="elem-arr">→</span> '
+            f'<span class="elem-b">{_esc(ed.after)}</span>{delta_part}</span>'
+        )
+    if row.elem_diffs_omitted > 0:
+        chips.append(f'<span class="muted">… +{row.elem_diffs_omitted} more</span>')
+    if row.axis_note:
+        chips.append(f'<span class="muted">({_esc(row.axis_note)})</span>')
+    return (
+        '<tr class="elem-diff-tr"><td></td><td colspan="4">'
+        '<div class="elem-diffs"><span class="elem-diffs-hdr">Changed elements (A → B)</span>'
+        + "".join(chips)
+        + "</div></td></tr>"
+    )
 
 
 def _html_a2l_run_breakdown(rows: Sequence[_RunBreakdownRow]) -> List[str]:
-    """Render HTML ``A2L & multi-base run breakdown`` table with signed delta column."""
+    """Render HTML ``A2L & multi-base run breakdown`` table with aligned A → B diffs."""
     if not rows:
         return []
     out = [
@@ -2010,8 +2541,8 @@ def _html_a2l_run_breakdown(rows: Sequence[_RunBreakdownRow]) -> List[str]:
         "<h2>A2L &amp; multi-base run breakdown</h2>",
         '<div class="table-wrap">',
         '<table class="data">',
-        "<thead><tr><th>#</th><th>Range</th><th>Kind</th><th>Symbol</th>"
-        "<th>A2L metadata</th><th>Before (A)</th><th>After (B)</th><th>Delta</th></tr></thead>",
+        "<thead><tr><th>#</th><th>Symbol &amp; Range</th>"
+        "<th>Before (A)</th><th>After (B)</th><th>Delta</th></tr></thead>",
         "<tbody>",
     ]
     for row in rows:
@@ -2019,16 +2550,33 @@ def _html_a2l_run_breakdown(rows: Sequence[_RunBreakdownRow]) -> List[str]:
         delta_html = _format_scalar_delta_html(
             row.before_text, row.after_text, a2l_summary=row.a2l_summary
         )
+        if delta_html == "—" and row.change_summary:
+            delta_html = f'<span class="delta-mod">{_esc(_normalise(row.change_summary))}</span>'
+        len_label = (
+            f"{row.length} B · {row.run_count} runs"
+            if row.run_count > 1
+            else f"{row.length} B"
+        )
+        meta_html = (
+            f'<div class="sym-meta">{_esc(_normalise(row.a2l_summary))}</div>'
+            if row.a2l_summary and row.a2l_summary != "-"
+            else ""
+        )
+        sym_cell = (
+            f'<div class="sym">{_esc(_normalise(row.symbol))}</div>'
+            f'<div class="sym-sub">{render_pill(_kind_label(row.kind), tone)} '
+            f'<span class="addr">0x{row.start:08X}-0x{row.end:08X}</span> ({len_label})</div>'
+            f"{meta_html}"
+        )
         out.append(
             f"<tr><td>{row.index}</td>"
-            f"<td>0x{row.start:08X}-0x{row.end:08X} ({row.length} B)</td>"
-            f"<td>{render_pill(_kind_label(row.kind), tone)}</td>"
-            f"<td>{_esc(_normalise(row.symbol))}</td>"
-            f"<td>{_esc(_normalise(row.a2l_summary))}</td>"
-            f"<td>{_esc(_normalise(row.before_text))}</td>"
-            f"<td>{_esc(_normalise(row.after_text))}</td>"
+            f"<td>{sym_cell}</td>"
+            f"<td>{_html_ab_value_cell(row, side='a')}</td>"
+            f"<td>{_html_ab_value_cell(row, side='b')}</td>"
             f"<td>{delta_html}</td></tr>"
         )
+        if row.elem_diffs or row.axis_note:
+            out.append(_html_elem_diff_subrow(row))
     out.extend(["</tbody>", "</table>", "</div>", "</section>"])
     return out
 
@@ -2928,6 +3476,7 @@ def _html_hex_windows(
     mem_map_b: Dict[int, int],
     context_bytes: int,
     runs: Optional[Sequence[DiffRun]] = None,
+    symbol_addresses: Sequence[Tuple[int, ...]] = (),
 ) -> List[str]:
     """Build HTML per-run hex windows with rose Before and teal After highlight panes."""
     lines = ['<section id="hex-windows">', "<h2>Hex windows</h2>"]
@@ -2950,15 +3499,76 @@ def _html_hex_windows(
     )
     for low, high in merged_windows:
         members = [run for run in runs if run.start < high and low < run.end]
-        tone = _HTML_KIND_TONE.get(members[0].kind, "neutral")
-        labels = ", ".join(
-            f"0x{run.start:08X}-0x{run.end:08X} ({_esc(_kind_label(run.kind))})"
-            for run in members
-        )
-        noun = "Run" if len(members) == 1 else "Runs"
-        lines.append(
-            f"<h3>{render_pill(_kind_label(members[0].kind), tone)} {noun} {labels}</h3>"
-        )
+        if len(members) == 1:
+            only = members[0]
+            tone = _HTML_KIND_TONE.get(only.kind, "neutral")
+            lines.append(
+                f"<h3>{render_pill(_kind_label(only.kind), tone)} "
+                f"Run 0x{only.start:08X}-0x{only.end:08X} ({_esc(_kind_label(only.kind))})</h3>"
+            )
+        else:
+            distinct_kinds = [
+                k for k in DIFF_KIND_DOMAIN if any(r.kind == k for r in members)
+            ] or [members[0].kind]
+            pills = " ".join(
+                render_pill(_kind_label(k), _HTML_KIND_TONE.get(k, "neutral"))
+                for k in distinct_kinds
+            )
+            span_start = min(r.start for r in members)
+            span_end = max(r.end for r in members)
+            total_bytes = sum(r.length for r in members)
+            lines.append(
+                f"<h3>{pills} Merged window · {len(members)} runs · {total_bytes} B "
+                f"(0x{span_start:08X}–0x{span_end:08X})</h3>"
+            )
+            if symbol_addresses:
+                win_syms: List[str] = []
+                seen_syms: set[str] = set()
+                for run in members:
+                    for nm in _run_symbol_names(run, symbol_addresses):
+                        if nm not in seen_syms:
+                            seen_syms.add(nm)
+                            win_syms.append(nm)
+                if win_syms:
+                    shown_syms = ", ".join(_esc(_strip_ctl(s)) for s in win_syms[:8])
+                    if len(win_syms) > 8:
+                        shown_syms += f" (+{len(win_syms) - 8} more)"
+                    lines.append(
+                        f'<div class="win-syms"><strong>Symbols:</strong> {shown_syms}</div>'
+                    )
+            mixed_kinds = len(distinct_kinds) > 1
+
+            def _run_chip_html(r: DiffRun) -> str:
+                r_tone = _HTML_KIND_TONE.get(r.kind, "neutral")
+                kind_part = f" · {_esc(_kind_label(r.kind))}" if mixed_kinds else ""
+                return (
+                    f'<span class="run-chip run-chip-{r_tone}">'
+                    f"0x{r.start:08X}–0x{r.end:08X}"
+                    f'<span class="run-chip-meta">{r.length} B{kind_part}</span>'
+                    "</span>"
+                )
+
+            if len(members) <= _MAX_INLINE_WINDOW_RUN_CHIPS:
+                lines.append(
+                    '<div class="run-chips">'
+                    + "".join(_run_chip_html(r) for r in members)
+                    + "</div>"
+                )
+            else:
+                head = members[:_INLINE_WINDOW_RUN_CHIPS_HEAD]
+                tail = members[_INLINE_WINDOW_RUN_CHIPS_HEAD:]
+                lines.append(
+                    '<div class="run-chips">'
+                    + "".join(_run_chip_html(r) for r in head)
+                    + "</div>"
+                )
+                lines.append(
+                    '<details class="run-chips-more">'
+                    f"<summary>+{len(tail)} more runs in this window ({len(members)} total)</summary>"
+                    '<div class="run-chips">'
+                    + "".join(_run_chip_html(r) for r in tail)
+                    + "</div></details>"
+                )
         if any(run.kind == KIND_CHANGED for run in members):
             lines.extend(
                 _html_side_by_side_pane(
@@ -3257,6 +3867,7 @@ def generate_diff_report_html(
         else:
             body_lines.extend(_html_linkage(filtered_entries))
     body_lines.extend(_html_stats(comparison))
+    has_multi_run_window = False
     if zero_runs:
         notice = _esc(_zero_match_notice(len(comparison.runs)))
         body_lines.extend(['<section id="runs">', "<h2>Runs</h2>", f"<p>{notice}</p>", "</section>"])
@@ -3270,12 +3881,16 @@ def generate_diff_report_html(
                 active_runs, mem_map_a, mem_map_b, symbol_addresses, a2l_data
             )
             body_lines.extend(_html_a2l_run_breakdown(breakdown_rows))
-        body_lines.extend(
-            _html_hex_windows(
-                comparison, mem_map_a, mem_map_b, context_bytes,
-                runs=filtered_runs,
-            )
+        hex_win_lines = _html_hex_windows(
+            comparison,
+            mem_map_a,
+            mem_map_b,
+            context_bytes,
+            runs=filtered_runs,
+            symbol_addresses=symbol_addresses,
         )
+        has_multi_run_window = any('class="run-chips"' in ln for ln in hex_win_lines)
+        body_lines.extend(hex_win_lines)
     if flow_changes is not None:
         body_lines.extend(_html_flow_change_attribution(flow_changes, active_runs))
     if check_spec is not None:
@@ -3293,7 +3908,17 @@ def generate_diff_report_html(
         render_footer([f"Tool version: {__version__}", format_report_utc(generated_at)])
     )
 
-    doc_html = render_html_document(title=title, body_html="\n".join(body_lines))
+    extra_css_parts: List[str] = []
+    if has_a2l_breakdown:
+        extra_css_parts.append(_DIFF_BREAKDOWN_EXTRA_CSS)
+    if has_multi_run_window:
+        extra_css_parts.append(_HEX_WINDOW_CHIPS_EXTRA_CSS)
+
+    doc_html = render_html_document(
+        title=title,
+        body_html="\n".join(body_lines),
+        extra_css="".join(extra_css_parts),
+    )
     target = dest_dir / filename
     _write_report(target, doc_html)
     return DiffReportResult(path=target, written=True, diagnostics=[])
