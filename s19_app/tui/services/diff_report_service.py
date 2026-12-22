@@ -2212,6 +2212,25 @@ _DIFF_BREAKDOWN_EXTRA_CSS: str = (
     ".elem-idx{color:var(--accent);font-weight:700}.elem-a{color:var(--err)}.elem-b{color:var(--ok)}.elem-arr{color:var(--muted)}"
 )
 
+#: Report-local extra CSS for multi-run merged hex window headers (pure CSS custom properties; zero hex literals).
+_HEX_WINDOW_CHIPS_EXTRA_CSS: str = (
+    ".win-syms{font:11.5px/1.45 var(--font-mono);color:var(--muted);margin:-4px 0 6px}"
+    ".win-syms strong{color:var(--text);font-weight:600}"
+    ".run-chips{display:flex;flex-wrap:wrap;gap:5px 6px;margin:0 0 8px}"
+    ".run-chip{display:inline-flex;align-items:baseline;gap:5px;padding:2px 7px;border-radius:4px;"
+    "border:1px solid var(--border);background:var(--surface-alt);font:11px/1.4 var(--font-mono);color:var(--text);white-space:nowrap}"
+    ".run-chip-warn{border-left:3px solid var(--warn)}"
+    ".run-chip-err{border-left:3px solid var(--err)}"
+    ".run-chip-info{border-left:3px solid var(--info)}"
+    ".run-chip-meta{color:var(--muted);font-size:10.5px}"
+    ".run-chips-more{margin:0 0 8px}"
+    ".run-chips-more summary{cursor:pointer;font:11.5px var(--font-sans);color:var(--accent);padding:2px 0}"
+    ".run-chips-more[open] summary{margin-bottom:6px}"
+)
+
+_MAX_INLINE_WINDOW_RUN_CHIPS = 12
+_INLINE_WINDOW_RUN_CHIPS_HEAD = 8
+
 
 def _format_row_delta_md(row: _RunBreakdownRow) -> str:
     """Format a concise Markdown delta summary for one A2L breakdown row."""
@@ -3457,6 +3476,7 @@ def _html_hex_windows(
     mem_map_b: Dict[int, int],
     context_bytes: int,
     runs: Optional[Sequence[DiffRun]] = None,
+    symbol_addresses: Sequence[Tuple[int, ...]] = (),
 ) -> List[str]:
     """Build HTML per-run hex windows with rose Before and teal After highlight panes."""
     lines = ['<section id="hex-windows">', "<h2>Hex windows</h2>"]
@@ -3479,15 +3499,76 @@ def _html_hex_windows(
     )
     for low, high in merged_windows:
         members = [run for run in runs if run.start < high and low < run.end]
-        tone = _HTML_KIND_TONE.get(members[0].kind, "neutral")
-        labels = ", ".join(
-            f"0x{run.start:08X}-0x{run.end:08X} ({_esc(_kind_label(run.kind))})"
-            for run in members
-        )
-        noun = "Run" if len(members) == 1 else "Runs"
-        lines.append(
-            f"<h3>{render_pill(_kind_label(members[0].kind), tone)} {noun} {labels}</h3>"
-        )
+        if len(members) == 1:
+            only = members[0]
+            tone = _HTML_KIND_TONE.get(only.kind, "neutral")
+            lines.append(
+                f"<h3>{render_pill(_kind_label(only.kind), tone)} "
+                f"Run 0x{only.start:08X}-0x{only.end:08X} ({_esc(_kind_label(only.kind))})</h3>"
+            )
+        else:
+            distinct_kinds = [
+                k for k in DIFF_KIND_DOMAIN if any(r.kind == k for r in members)
+            ] or [members[0].kind]
+            pills = " ".join(
+                render_pill(_kind_label(k), _HTML_KIND_TONE.get(k, "neutral"))
+                for k in distinct_kinds
+            )
+            span_start = min(r.start for r in members)
+            span_end = max(r.end for r in members)
+            total_bytes = sum(r.length for r in members)
+            lines.append(
+                f"<h3>{pills} Merged window · {len(members)} runs · {total_bytes} B "
+                f"(0x{span_start:08X}–0x{span_end:08X})</h3>"
+            )
+            if symbol_addresses:
+                win_syms: List[str] = []
+                seen_syms: set[str] = set()
+                for run in members:
+                    for nm in _run_symbol_names(run, symbol_addresses):
+                        if nm not in seen_syms:
+                            seen_syms.add(nm)
+                            win_syms.append(nm)
+                if win_syms:
+                    shown_syms = ", ".join(_esc(_strip_ctl(s)) for s in win_syms[:8])
+                    if len(win_syms) > 8:
+                        shown_syms += f" (+{len(win_syms) - 8} more)"
+                    lines.append(
+                        f'<div class="win-syms"><strong>Symbols:</strong> {shown_syms}</div>'
+                    )
+            mixed_kinds = len(distinct_kinds) > 1
+
+            def _run_chip_html(r: DiffRun) -> str:
+                r_tone = _HTML_KIND_TONE.get(r.kind, "neutral")
+                kind_part = f" · {_esc(_kind_label(r.kind))}" if mixed_kinds else ""
+                return (
+                    f'<span class="run-chip run-chip-{r_tone}">'
+                    f"0x{r.start:08X}–0x{r.end:08X}"
+                    f'<span class="run-chip-meta">{r.length} B{kind_part}</span>'
+                    "</span>"
+                )
+
+            if len(members) <= _MAX_INLINE_WINDOW_RUN_CHIPS:
+                lines.append(
+                    '<div class="run-chips">'
+                    + "".join(_run_chip_html(r) for r in members)
+                    + "</div>"
+                )
+            else:
+                head = members[:_INLINE_WINDOW_RUN_CHIPS_HEAD]
+                tail = members[_INLINE_WINDOW_RUN_CHIPS_HEAD:]
+                lines.append(
+                    '<div class="run-chips">'
+                    + "".join(_run_chip_html(r) for r in head)
+                    + "</div>"
+                )
+                lines.append(
+                    '<details class="run-chips-more">'
+                    f"<summary>+{len(tail)} more runs in this window ({len(members)} total)</summary>"
+                    '<div class="run-chips">'
+                    + "".join(_run_chip_html(r) for r in tail)
+                    + "</div></details>"
+                )
         if any(run.kind == KIND_CHANGED for run in members):
             lines.extend(
                 _html_side_by_side_pane(
@@ -3786,6 +3867,7 @@ def generate_diff_report_html(
         else:
             body_lines.extend(_html_linkage(filtered_entries))
     body_lines.extend(_html_stats(comparison))
+    has_multi_run_window = False
     if zero_runs:
         notice = _esc(_zero_match_notice(len(comparison.runs)))
         body_lines.extend(['<section id="runs">', "<h2>Runs</h2>", f"<p>{notice}</p>", "</section>"])
@@ -3799,12 +3881,16 @@ def generate_diff_report_html(
                 active_runs, mem_map_a, mem_map_b, symbol_addresses, a2l_data
             )
             body_lines.extend(_html_a2l_run_breakdown(breakdown_rows))
-        body_lines.extend(
-            _html_hex_windows(
-                comparison, mem_map_a, mem_map_b, context_bytes,
-                runs=filtered_runs,
-            )
+        hex_win_lines = _html_hex_windows(
+            comparison,
+            mem_map_a,
+            mem_map_b,
+            context_bytes,
+            runs=filtered_runs,
+            symbol_addresses=symbol_addresses,
         )
+        has_multi_run_window = any('class="run-chips"' in ln for ln in hex_win_lines)
+        body_lines.extend(hex_win_lines)
     if flow_changes is not None:
         body_lines.extend(_html_flow_change_attribution(flow_changes, active_runs))
     if check_spec is not None:
@@ -3822,10 +3908,16 @@ def generate_diff_report_html(
         render_footer([f"Tool version: {__version__}", format_report_utc(generated_at)])
     )
 
+    extra_css_parts: List[str] = []
+    if has_a2l_breakdown:
+        extra_css_parts.append(_DIFF_BREAKDOWN_EXTRA_CSS)
+    if has_multi_run_window:
+        extra_css_parts.append(_HEX_WINDOW_CHIPS_EXTRA_CSS)
+
     doc_html = render_html_document(
         title=title,
         body_html="\n".join(body_lines),
-        extra_css=_DIFF_BREAKDOWN_EXTRA_CSS if has_a2l_breakdown else "",
+        extra_css="".join(extra_css_parts),
     )
     target = dest_dir / filename
     _write_report(target, doc_html)

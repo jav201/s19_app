@@ -3222,6 +3222,15 @@ def test_a2b_html_alignment_css_and_dedup_a2l_symbol_diffs(tmp_path: Path) -> No
     assert "<script>" not in html_text.lower()
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in bd_html
 
+    # Multi-run merged Hex Window header replaces comma-separated word-soup with crisp summary + chips
+    hw_html = html_text.split('<section id="hex-windows">', 1)[1].split("</section>", 1)[0]
+    assert "<h3><span class=\"pill pill-warn\">changed</span> Merged window · 7 runs · 15 B (0x00001000–0x00001034)</h3>" in hw_html
+    assert "Runs 0x00001000-0x00001004 (changed), 0x00001010-0x00001014" not in hw_html
+    assert '<div class="win-syms"><strong>Symbols:</strong> ' in hw_html
+    assert '<div class="run-chips">' in hw_html
+    assert hw_html.count('class="run-chip ') == 7
+    assert ".run-chips{" in html_text
+
     # Markdown breakdown also deduplicates and includes Delta column
     bd_md = md_text.split("## A2L & multi-base run breakdown", 1)[1].split("## Hex windows", 1)[0]
     assert "| # | Range | Kind | Symbol | A2L metadata | Before (A) | After (B) | Delta |" in bd_md
@@ -3230,5 +3239,37 @@ def test_a2b_html_alignment_css_and_dedup_a2l_symbol_diffs(tmp_path: Path) -> No
     assert "ADJ\\_ONE" in bd_md and "ADJ\\_TWO" in bd_md
     assert "7\\/8 chars" in bd_md or "7/8 chars" in bd_md
     assert "[1,1]" in bd_md or "\\[1,1\\]" in bd_md
+
+
+def test_a2b_html_hex_windows_collapses_overflow_chips_without_truncating(tmp_path: Path) -> None:
+    """Merged HTML hex windows with >12 runs collapse tail chips into <details> while keeping every run."""
+    mem_a = {0x1000 + i: 0x00 for i in range(0x100)}
+    mem_b = dict(mem_a)
+    runs = []
+    for k in range(15):
+        addr = 0x1000 + k * 4
+        mem_b[addr] = 0xFF
+        runs.append(DiffRun(start=addr, end=addr + 1, kind=KIND_CHANGED))
+    comp = _comparison(
+        runs=tuple(runs),
+        stats=DiffStats(
+            run_counts={KIND_CHANGED: 15, KIND_ONLY_A: 0, KIND_ONLY_B: 0},
+            byte_counts={KIND_CHANGED: 15, KIND_ONLY_A: 0, KIND_ONLY_B: 0},
+        ),
+    )
+    out_dir = tmp_path / "out_overflow"
+    out_dir.mkdir()
+    res = generate_diff_report_html(
+        comp, mem_map_a=mem_a, mem_map_b=mem_b, dest_input=str(out_dir), now_fn=_fixed_clock,
+    )
+    assert res.written and res.path is not None
+    html_text = res.path.read_text(encoding="utf-8")
+    hw_html = html_text.split('<section id="hex-windows">', 1)[1].split("</section>", 1)[0]
+    assert "Merged window · 15 runs · 15 B" in hw_html
+    assert '<details class="run-chips-more">' in hw_html
+    assert "+7 more runs in this window (15 total)" in hw_html
+    assert hw_html.count('class="run-chip ') == 15
+    assert "TRUNCATED" not in html_text
+
 
 
