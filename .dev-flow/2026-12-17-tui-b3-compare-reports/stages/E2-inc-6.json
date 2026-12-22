@@ -1,0 +1,29 @@
+{
+ "form": 2,
+ "skill": "dev-flow",
+ "stage": "E2",
+ "unit": "inc-6",
+ "title": "Prototype",
+ "result": "PASS",
+ "summary": "dev-flow E2 inc-6 Prototype \u00b7 checks 1 ran \u00b7 1 pass \u00b7 0 fail \u00b7 nodes 16 \u00b7 examples 16 \u00b7 req 4 \u00b7 extract 95 \u00b7 after E1 \u00b7 PASS",
+ "time": "2026-12-17T22:16:13Z",
+ "checks_sha256": "1493e0ea52e273b86aad291516e5bcfb6dedf395f48f0b01915ed951d7f844c4",
+ "inputs_sha256": "4ef96b116343b2c3a5217638902532ab17023994237239b3c4e729b319d3fe6a",
+ "requires": [
+  "E1"
+ ],
+ "results": [
+  {
+   "id": "E2-graph",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "nodes": 16,
+    "examples": 16,
+    "req": 4,
+    "extract": 95
+   }
+  }
+ ],
+ "seal": "f48131635bbd993217b906fd7df145a9a11b607473992d4473d74e6383f504b5"
+}

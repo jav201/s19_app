@@ -26,6 +26,7 @@ import re
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from rich.text import Text
+from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
@@ -106,12 +107,21 @@ def _bytes_preview(raw_bytes: object, max_bytes: int = 4) -> str:
     return f"{head} …" if len(raw_bytes) > max_bytes else f"{head} (fixed)"
 
 
+#: Modal width breakpoint below which candidate/preview columns stack vertically (R-TB3.14).
+_CDFX_EXP_COMPACT_COLS = 110
+
+
 class CdfxExportPatchScreen(ModalScreen[Optional[Any]]):
     """Dedicated 2-column Option E2 modal for validated CDFX -> Patch JSON export."""
 
     BINDINGS = [
         Binding("escape", "cancel", "Cancel", show=False),
         Binding("space", "toggle_highlighted_funnel", "Toggle Funnel var", show=False),
+        Binding("c", "toggle_changed", "Changed only", show=False),
+        Binding("s", "toggle_strict", "Strict A2L", show=False),
+        Binding("a", "toggle_addressing", "Addressing", show=False),
+        Binding("y", "copy_funnel", "Copy Funnel", show=False),
+        Binding("w", "write_patch", "Write Patch JSON", show=False),
     ]
 
     def __init__(
@@ -239,12 +249,32 @@ class CdfxExportPatchScreen(ModalScreen[Optional[Any]]):
                     compact=True,
                 )
 
+            yield Static(
+                "Space Funnel ${VAR} · c Changed · s Strict · a Addr · y Copy · w Write · Esc Cancel",
+                id="cdfx_exp_keybar",
+                classes="modal-keybar",
+                markup=False,
+            )
+
     def on_mount(self) -> None:
         table = self.query_one("#cdfx_exp_table", DataTable)
         table.show_horizontal_scrollbar = False
         table.add_columns("IN", "STAT", "SYMBOL", "MODE", "FUNNEL / REASON")
         self._refresh_plan()
+        self._apply_width_class(self.size.width or self.app.size.width)
         table.focus()
+
+    def on_resize(self, event: events.Resize) -> None:
+        """Toggle compact vertical layout below 110 columns (R-TB3.14)."""
+        self._apply_width_class(event.size.width)
+
+    def _apply_width_class(self, width: int) -> None:
+        """Apply or clear ``-compact`` on ``#cdfx_exp_dialog`` according to modal width."""
+        if width <= 0:
+            return
+        self.query_one("#cdfx_exp_dialog").set_class(
+            width < _CDFX_EXP_COMPACT_COLS, "-compact"
+        )
 
     def _item_included(self, item: Any) -> bool:
         status = str(getattr(item, "status", "blocked") or "blocked")
@@ -454,6 +484,61 @@ class CdfxExportPatchScreen(ModalScreen[Optional[Any]]):
             return
         self._toggle_funnel_for_highlighted()
 
+    def _toggle_changed(self) -> None:
+        self._changed_only = not self._changed_only
+        self._refresh_plan()
+
+    def _toggle_strict(self) -> None:
+        self._strict_a2l = not self._strict_a2l
+        self._refresh_plan()
+
+    def _toggle_addressing(self) -> None:
+        self._addressing = "address" if self._addressing == "symbol" else "symbol"
+        self._refresh_plan()
+
+    def _copy_funnel_snippet(self) -> None:
+        snippet = str(getattr(self._last_result, "funnel_snippet", "") or "").strip()
+        if not snippet:
+            self._set_status("No Funnel variables bound to copy.", "warning")
+            return
+        self._copy_fn(snippet)
+        count = len(getattr(self._last_result, "funnel_defaults", ()) or ())
+        self._set_status(
+            f"Copied {count} Funnel variable(s) to clipboard.",
+            "ok",
+        )
+
+    def action_toggle_changed(self) -> None:
+        """Direct `c` key toggling Changed-only filter (suppressed in text inputs)."""
+        if isinstance(self.focused, Input):
+            return
+        self._toggle_changed()
+
+    def action_toggle_strict(self) -> None:
+        """Direct `s` key toggling Strict A2L gate (suppressed in text inputs)."""
+        if isinstance(self.focused, Input):
+            return
+        self._toggle_strict()
+
+    def action_toggle_addressing(self) -> None:
+        """Direct `a` key toggling Symbol+Address vs Address-only mode (suppressed in inputs)."""
+        if isinstance(self.focused, Input):
+            return
+        self._toggle_addressing()
+
+    def action_copy_funnel(self) -> None:
+        """Direct `y` key copying companion Funnel variables (suppressed in text inputs)."""
+        if isinstance(self.focused, Input):
+            return
+        self._copy_funnel_snippet()
+
+    def action_write_patch(self) -> None:
+        """Direct `w` key writing Patch JSON when write gate is open (suppressed in inputs)."""
+        if isinstance(self.focused, Input):
+            return
+        if not self.query_one("#cdfx_exp_write_btn", Button).disabled:
+            self._perform_write()
+
     def _toggle_funnel_for_highlighted(self) -> None:
         item = self._highlighted_item()
         if item is None:
@@ -532,18 +617,15 @@ class CdfxExportPatchScreen(ModalScreen[Optional[Any]]):
         bid = event.button.id or ""
         if bid == "cdfx_exp_opt_changed":
             event.stop()
-            self._changed_only = not self._changed_only
-            self._refresh_plan()
+            self._toggle_changed()
             return
         if bid == "cdfx_exp_opt_strict":
             event.stop()
-            self._strict_a2l = not self._strict_a2l
-            self._refresh_plan()
+            self._toggle_strict()
             return
         if bid == "cdfx_exp_opt_addr":
             event.stop()
-            self._addressing = "address" if self._addressing == "symbol" else "symbol"
-            self._refresh_plan()
+            self._toggle_addressing()
             return
         if bid == "cdfx_exp_toggle_var":
             event.stop()
@@ -555,16 +637,7 @@ class CdfxExportPatchScreen(ModalScreen[Optional[Any]]):
             return
         if bid == "cdfx_exp_copy_funnel":
             event.stop()
-            snippet = str(getattr(self._last_result, "funnel_snippet", "") or "").strip()
-            if not snippet:
-                self._set_status("No Funnel variables bound to copy.", "warning")
-                return
-            self._copy_fn(snippet)
-            count = len(getattr(self._last_result, "funnel_defaults", ()) or ())
-            self._set_status(
-                f"Copied {count} Funnel variable(s) to clipboard.",
-                "ok",
-            )
+            self._copy_funnel_snippet()
             return
         if bid == "cdfx_exp_write_btn":
             event.stop()

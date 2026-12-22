@@ -1,0 +1,590 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_____________ test_r_tb3_15_cdfx_scroll_accent_focus_and_zero_hex ______________
+[gw3] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5110/popen-gw3/test_r_tb3_15_cdfx_scroll_acce0')
+
+    def test_r_tb3_15_cdfx_scroll_accent_focus_and_zero_hex(tmp_path: Path) -> None:
+        """R-TB3.15: Both CdfxExportPatchScreen scroll containers (#cdfx_exp_funnel_scroll,
+        #cdfx_exp_json_scroll), detail scroll panes, and accented controls show distinct
+        :focus deltas; narrow strips enable overflow-x: auto; zero raw hex literals exist."""
+        from textual.containers import VerticalScroll
+    
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb.cdfx_export_modal import CdfxExportPatchScreen
+    
+        a2l_path, s19_path, cdfx_path = _build_cdfx_inc4_fixture(tmp_path)
+    
+        async def _probe() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / "foc15")
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause(0.1)
+                _seed_cdfx_app(app, a2l_path, s19_path)
+                app.action_open_cdfx_import()
+                await pilot.pause(0.1)
+                panel = app.query_one("#cdfx_import_panel", CdfxImportPanel)
+                panel.query_one("#cdfx_imp_path", OsClipboardInput).value = str(cdfx_path)
+                panel.query_one("#cdfx_imp_load_button", Button).press()
+                for _ in range(60):
+                    if panel.has_plan():
+                        break
+                    await pilot.pause(0.05)
+                await pilot.pause(0.1)
+    
+                frow = panel.query_one("#cdfx_imp_filter_row")
+                srow = panel.query_one("#cdfx_imp_status_row")
+                patch_btn = panel.query_one("#cdfx_imp_apply_patch", Button)
+                cat_all = panel.query_one("#cdfx_imp_cat_all", Button)
+                det_scr = panel.query_one("#cdfx_imp_preview_scroll", VerticalScroll)
+    
+                app.set_focus(None)
+                await pilot.pause(0.03)
+                patch_u = patch_btn.styles.background.hex.lower()
+                cat_u = cat_all.styles.background.hex.lower()
+                det_u = det_scr.styles.background.hex.lower()
+                patch_btn.focus()
+                await pilot.pause(0.03)
+                patch_f = (patch_btn.styles.background.hex.lower(), bool(patch_btn.styles.text_style.underline))
+                cat_all.focus()
+                await pilot.pause(0.03)
+                cat_f = (cat_all.styles.background.hex.lower(), bool(cat_all.styles.text_style.underline))
+                det_scr.focus()
+                await pilot.pause(0.03)
+                det_f = (det_scr.styles.background.hex.lower(), str(det_scr.styles.outline_left))
+    
+                # Open Export Patch JSON modal and verify scroll + accented control focus deltas
+                panel.query_one("#cdfx_imp_export_json_button", Button).press()
+                await pilot.pause(0.15)
+                modal = app.screen
+                assert isinstance(modal, CdfxExportPatchScreen)
+                fscr = modal.query_one("#cdfx_exp_funnel_scroll", VerticalScroll)
+                jscr = modal.query_one("#cdfx_exp_json_scroll", VerticalScroll)
+                opt_ch = modal.query_one("#cdfx_exp_opt_changed", Button)
+                wbtn = modal.query_one("#cdfx_exp_write_btn", Button)
+    
+                modal.set_focus(None)
+                await pilot.pause(0.03)
+                fscr_u = fscr.styles.background.hex.lower()
+                jscr_u = jscr.styles.background.hex.lower()
+                opt_u = opt_ch.styles.background.hex.lower()
+                wbtn_u = wbtn.styles.background.hex.lower()
+    
+                fscr.focus()
+                await pilot.pause(0.03)
+                fscr_f = (fscr.styles.background.hex.lower(), str(fscr.styles.outline_left))
+                jscr.focus()
+                await pilot.pause(0.03)
+                jscr_f = (jscr.styles.background.hex.lower(), str(jscr.styles.outline_left), jscr.styles.padding.left)
+                opt_ch.focus()
+                await pilot.pause(0.03)
+                opt_f = (opt_ch.styles.background.hex.lower(), bool(opt_ch.styles.text_style.underline))
+                wbtn.focus()
+                await pilot.pause(0.03)
+                wbtn_f = (wbtn.styles.background.hex.lower(), bool(wbtn.styles.text_style.underline))
+    
+                return {
+                    "frow_ovx": str(frow.styles.overflow_x),
+                    "srow_ovx": str(srow.styles.overflow_x),
+                    "patch_u": patch_u,
+                    "patch_f": patch_f,
+                    "cat_u": cat_u,
+                    "cat_f": cat_f,
+                    "det_u": det_u,
+                    "det_f": det_f,
+                    "fscr_u": fscr_u,
+                    "fscr_f": fscr_f,
+                    "jscr_u": jscr_u,
+                    "jscr_f": jscr_f,
+                    "opt_u": opt_u,
+                    "opt_f": opt_f,
+                    "wbtn_u": wbtn_u,
+                    "wbtn_f": wbtn_f,
+                }
+    
+>       res = asyncio.run(_probe())
+              ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b3_compare_reports.py:2297: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b3_compare_reports.py:2228: in _probe
+    srow = panel.query_one("#cdfx_imp_status_row")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = CdfxImportPanel(id='cdfx_import_panel')
+selector = '#cdfx_imp_status_row', expect_type = None
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#cdfx_imp_status_row' on CdfxImportPanel(id='cdfx_import_panel')
+
+<HOME>/miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+__________ test_r_tb3_13_cdfx_responsive_split_caps_and_async_import ___________
+[gw1] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5110/popen-gw1/test_r_tb3_13_cdfx_responsive_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x75aac496f410>
+
+    def test_r_tb3_13_cdfx_responsive_split_caps_and_async_import(tmp_path: Path, monkeypatch) -> None:
+        """R-TB3.13: CdfxImportPanel stacks vertically under -compact-split (< 110) preserving
+        cdfx-imp-narrow (< 85) and >0 pane sizes, caps desktop inputs at 200x44, runs CDFX
+        parse+reconcile off the event loop, drops stale loads via invalidate_load(), and
+        reports bounded type(exc).__name__ without leaking host paths."""
+        import threading
+    
+        from s19_app.tui.app import patch as patch_mod
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+    
+        a2l_path, s19_path, cdfx_path = _build_cdfx_inc4_fixture(tmp_path)
+    
+        # 1) Responsive split & desktop input caps across all 4 sizes
+        async def _probe_geo(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"cdfx13_{size[0]}")
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                _seed_cdfx_app(app, a2l_path, s19_path)
+                app.action_open_cdfx_import()
+                await pilot.pause(0.15)
+                panel = app.query_one("#cdfx_import_panel", CdfxImportPanel)
+                split = panel.query_one("#cdfx_imp_split")
+                tbl = panel.query_one("#cdfx_imp_table", DataTable)
+                prev = panel.query_one("#cdfx_imp_preview", Static)
+                prov = panel.query_one("#cdfx_imp_provenance", Static)
+                return {
+                    "narrow": panel.has_class("cdfx-imp-narrow"),
+                    "compact_split": panel.has_class("-compact-split"),
+                    "split_layout": str(split.styles.layout.name),
+                    "tbl_wh": (tbl.region.width, tbl.region.height),
+                    "prev_wh": (prev.region.width, prev.region.height),
+                    "prov_wh": (prov.region.width, prov.region.height),
+                    "path_w": panel.query_one("#cdfx_imp_path", OsClipboardInput).region.width,
+                    "search_w": panel.query_one("#cdfx_imp_search", OsClipboardInput).region.width,
+                    "dest_w": panel.query_one("#cdfx_imp_report_dest", OsClipboardInput).region.width,
+                }
+    
+        for sz in ((80, 24), (104, 30), (120, 34), (200, 44)):
+            g = asyncio.run(_probe_geo(sz))
+            assert g["narrow"] is (sz[0] < 85), (sz, g)
+>           assert g["compact_split"] is (sz[0] < 110), (sz, g)
+E           AssertionError: ((80, 24), {'narrow': True, 'compact_split': False, 'split_layout': 'horizontal', 'tbl_wh': (39, 15), ...})
+E           assert False is (80 < 110)
+
+tests/test_tui_b3_compare_reports.py:2003: AssertionError
+______ test_r_tb3_12_cdfx_primary_cta_more_status_pills_and_limits_bounds ______
+[gw0] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5110/popen-gw0/test_r_tb3_12_cdfx_primary_cta0')
+
+    def test_r_tb3_12_cdfx_primary_cta_more_status_pills_and_limits_bounds(tmp_path: Path) -> None:
+        """R-TB3.12: CDFX Import highlights primary CTAs, toggles secondary action row via
+        #cdfx_imp_more_button (staying expanded unloaded for R-U2.2, auto-collapsing below 110
+        once loaded, re-expanding on set_exported_patch), intersects status filter pills with
+        category/search/export, and renders numeric [lo..hi] bounds on the scalar limits ruler."""
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+    
+        a2l_path, s19_path, cdfx_path = _build_cdfx_inc4_fixture(tmp_path)
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"cdfx12_{size[0]}")
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                _seed_cdfx_app(app, a2l_path, s19_path)
+                app.action_open_cdfx_import()
+                await pilot.pause(0.15)
+                panel = app.query_one("#cdfx_import_panel", CdfxImportPanel)
+                sec_row = panel.query_one("#cdfx_imp_action_row_secondary")
+                unloaded_sec_vis = bool(sec_row.display)
+    
+                load_btn = panel.query_one("#cdfx_imp_load_button", Button)
+                patch_btn = panel.query_one("#cdfx_imp_apply_patch", Button)
+                more_btn = panel.query_one("#cdfx_imp_more_button", Button)
+    
+                panel.query_one("#cdfx_imp_path", OsClipboardInput).value = str(cdfx_path)
+                panel.query_one("#cdfx_imp_path", OsClipboardInput).focus()
+                await pilot.pause(0.05)
+                load_btn.press()
+                for _ in range(60):
+                    if panel.has_plan():
+                        break
+                    await pilot.pause(0.05)
+                await pilot.pause(0.1)
+    
+                loaded_sec_vis = bool(sec_row.display)
+                # Clicking #cdfx_imp_more_button while #cdfx_imp_path has focus must still toggle (E3 F-7)
+                panel.query_one("#cdfx_imp_path", OsClipboardInput).focus()
+                await pilot.pause(0.03)
+                more_btn.press()
+                await pilot.pause(0.05)
+                toggled_sec_vis = bool(sec_row.display)
+                more_btn.press()
+                await pilot.pause(0.05)
+    
+                # Status pills live counts & filtering intersection
+                st_all = panel.query_one("#cdfx_imp_st_all", Button)
+                st_warn = panel.query_one("#cdfx_imp_st_warning", Button)
+                st_blk = panel.query_one("#cdfx_imp_st_blocked", Button)
+                st_rdy = panel.query_one("#cdfx_imp_st_ready", Button)
+                pill_labels = {
+                    "all": str(st_all.label),
+                    "ready": str(st_rdy.label),
+                    "warning": str(st_warn.label),
+                    "blocked": str(st_blk.label),
+                }
+                tbl = panel.query_one("#cdfx_imp_table", DataTable)
+                all_count = tbl.row_count
+    
+                # Inspect TRQ_MAX_LIM scalar limits ruler [0..500]
+                st_rdy.press()
+                await pilot.pause(0.05)
+                rdy_count = tbl.row_count
+                preview_rdy = str(panel.query_one("#cdfx_imp_preview", Static).render())
+    
+                # Inspect FUEL_CUT_RPM warning (7200 > 7000) -> [4000..7000] + right-rail ▲
+                st_warn.press()
+                await pilot.pause(0.05)
+                warn_count = tbl.row_count
+                preview_warn = str(panel.query_one("#cdfx_imp_preview", Static).render())
+    
+                # Inspect blocked filter & empty intersection refusal on Export JSON (E3 F-6)
+                st_blk.press()
+                await pilot.pause(0.05)
+                blk_count = tbl.row_count
+                panel.query_one("#cdfx_imp_search", OsClipboardInput).value = "NO_SUCH_SYMBOL_XYZ"
+                await pilot.pause(0.05)
+                zero_count = tbl.row_count
+                panel.query_one("#cdfx_imp_export_json_button", Button).press()
+                await pilot.pause(0.05)
+                zero_export_status = str(panel.query_one("#cdfx_imp_status", Static).render())
+                panel.query_one("#cdfx_imp_search", OsClipboardInput).value = ""
+                st_all.press()
+                await pilot.pause(0.05)
+    
+                # set_exported_patch re-expands secondary row at narrow width (E3 F-1)
+                panel.set_exported_patch("exported_inc4.json", "VAR=01")
+                await pilot.pause(0.05)
+                handoff_sec_vis = bool(sec_row.display)
+    
+                return {
+                    "load_primary": load_btn.has_class("-primary"),
+                    "patch_primary": patch_btn.has_class("-primary"),
+                    "unloaded_sec_vis": unloaded_sec_vis,
+                    "loaded_sec_vis": loaded_sec_vis,
+                    "toggled_sec_vis": toggled_sec_vis,
+                    "handoff_sec_vis": handoff_sec_vis,
+                    "pill_labels": pill_labels,
+                    "all_count": all_count,
+                    "rdy_count": rdy_count,
+                    "warn_count": warn_count,
+                    "blk_count": blk_count,
+                    "zero_count": zero_count,
+                    "zero_export_status": zero_export_status,
+                    "preview_rdy": preview_rdy,
+                    "preview_warn": preview_warn,
+                }
+    
+>       narrow = asyncio.run(_probe((80, 24)))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b3_compare_reports.py:1945: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b3_compare_reports.py:1860: in _probe
+    more_btn = panel.query_one("#cdfx_imp_more_button", Button)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = CdfxImportPanel(id='cdfx_import_panel', classes='cdfx-imp-narrow')
+selector = '#cdfx_imp_more_button'
+expect_type = <class 'textual.widgets._button.Button'>
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#cdfx_imp_more_button' on CdfxImportPanel(id='cdfx_import_panel', classes='cdfx-imp-narrow')
+
+<HOME>/miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+________ test_r_tb3_14_cdfx_export_modal_compact_stack_keys_and_keybar _________
+[gw2] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5110/popen-gw2/test_r_tb3_14_cdfx_export_moda0')
+
+    def test_r_tb3_14_cdfx_export_modal_compact_stack_keys_and_keybar(tmp_path: Path) -> None:
+        """R-TB3.14: CdfxExportPatchScreen stacks vertically under -compact (< 110) with
+        #cdfx_exp_var_input and #cdfx_exp_file_input >= 12 cols and zero pane/footer clips
+        across all 4 sizes, supports input-guarded direct keys (c/s/a/y/w), and renders
+        markup=False #cdfx_exp_keybar (.modal-keybar)."""
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb.cdfx_export_modal import CdfxExportPatchScreen
+    
+        a2l_path, s19_path, cdfx_path = _build_cdfx_inc4_fixture(tmp_path)
+    
+        async def _probe(size: tuple[int, int], *, test_keys: bool = False) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"exp14_{size[0]}")
+            copied: list[str] = []
+            app.copy_to_clipboard = lambda t: copied.append(str(t))  # type: ignore[method-assign]
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                _seed_cdfx_app(app, a2l_path, s19_path)
+                app.action_open_cdfx_import()
+                await pilot.pause(0.1)
+                panel = app.query_one("#cdfx_import_panel", CdfxImportPanel)
+                panel.query_one("#cdfx_imp_path", OsClipboardInput).value = str(cdfx_path)
+                panel.query_one("#cdfx_imp_load_button", Button).press()
+                for _ in range(60):
+                    if panel.has_plan():
+                        break
+                    await pilot.pause(0.05)
+                await pilot.pause(0.1)
+                panel.query_one("#cdfx_imp_export_json_button", Button).press()
+                await pilot.pause(0.15)
+                modal = app.screen
+                assert isinstance(modal, CdfxExportPatchScreen)
+    
+                dlg = modal.query_one("#cdfx_exp_dialog")
+                cols = modal.query_one("#cdfx_exp_cols")
+                left = modal.query_one("#cdfx_exp_left")
+                var_row = modal.query_one("#cdfx_exp_var_row")
+                var_inp = modal.query_one("#cdfx_exp_var_input", OsClipboardInput)
+                set_btn = modal.query_one("#cdfx_exp_set_var", Button)
+                fun_scr = modal.query_one("#cdfx_exp_funnel_scroll")
+                foot = modal.query_one("#cdfx_exp_footer")
+                file_inp = modal.query_one("#cdfx_exp_file_input", OsClipboardInput)
+                cancel_btn = modal.query_one("#cdfx_exp_cancel_btn", Button)
+                keybar = modal.query_one("#cdfx_exp_keybar", Static)
+    
+                snap = {
+                    "compact": dlg.has_class("-compact"),
+                    "cols_layout": str(cols.styles.layout.name),
+                    "var_w": var_inp.region.width,
+                    "file_w": file_inp.region.width,
+                    "var_in_left": left.content_region.contains_region(var_row.region),
+                    "fun_in_left": left.content_region.contains_region(fun_scr.region),
+                    "set_in_var": var_row.content_region.contains_region(set_btn.region),
+                    "cancel_in_foot": foot.content_region.contains_region(cancel_btn.region),
+                    "keybar_vis": keybar.region.height >= 1 and keybar.region.bottom <= dlg.region.bottom,
+                    "keybar_markup": getattr(keybar, "_render_markup", True),
+                    "keybar_cls": keybar.has_class("modal-keybar"),
+                    "keybar_text": str(keybar.render()),
+                }
+    
+                if test_keys:
+                    tbl = modal.query_one("#cdfx_exp_table", DataTable)
+                    tbl.focus()
+                    await pilot.pause(0.05)
+                    c0, s0, a0 = modal._changed_only, modal._strict_a2l, modal._addressing
+                    await pilot.press("c")
+                    await pilot.pause(0.05)
+                    await pilot.press("s")
+                    await pilot.pause(0.05)
+                    await pilot.press("a")
+                    await pilot.pause(0.05)
+                    c1, s1, a1 = modal._changed_only, modal._strict_a2l, modal._addressing
+                    # Restore strict + changed_only, bind Funnel var, copy with 'y'
+                    await pilot.press("c", "s", "a", "space", "y")
+                    await pilot.pause(0.05)
+                    # Input suppression: typing 'c' inside var_inp must NOT toggle _changed_only
+                    var_inp.focus()
+                    await pilot.pause(0.05)
+                    c_before_inp = modal._changed_only
+                    await pilot.press("c")
+                    await pilot.pause(0.05)
+                    inp_suppressed = modal._changed_only == c_before_inp
+                    # Direct 'w' shortcut writes Patch JSON and dismisses modal
+                    tbl.focus()
+                    await pilot.pause(0.05)
+                    file_inp.value = "inc4_key_write.json"
+                    await pilot.press("w")
+                    await pilot.pause(0.15)
+                    dismissed_after_w = not isinstance(app.screen, CdfxExportPatchScreen)
+                    snap.update(
+                        {
+                            "toggled_csa": (c1 != c0) and (s1 != s0) and (a1 != a0),
+                            "copied_len": len(copied),
+                            "inp_suppressed": inp_suppressed,
+                            "dismissed_after_w": dismissed_after_w,
+                            "written_exists": (app.workarea / "patches" / "inc4_key_write.json").exists(),
+                        }
+                    )
+                return snap
+    
+        for sz in ((80, 24), (104, 30), (120, 34), (200, 44)):
+>           res = asyncio.run(_probe(sz, test_keys=(sz == (120, 34))))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b3_compare_reports.py:2186: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b3_compare_reports.py:2128: in _probe
+    keybar = modal.query_one("#cdfx_exp_keybar", Static)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = CdfxExportPatchScreen(), selector = '#cdfx_exp_keybar'
+expect_type = <class 'textual.widgets._static.Static'>
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#cdfx_exp_keybar' on CdfxExportPatchScreen()
+
+<HOME>/miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+=========================== short test summary info ============================
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_15_cdfx_scroll_accent_focus_and_zero_hex
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_13_cdfx_responsive_split_caps_and_async_import
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_12_cdfx_primary_cta_more_status_pills_and_limits_bounds
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_14_cdfx_export_modal_compact_stack_keys_and_keybar
+4 failed in 3.93s
+RED_RC=1

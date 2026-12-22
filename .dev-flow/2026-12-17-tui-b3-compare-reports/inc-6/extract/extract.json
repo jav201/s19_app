@@ -1,0 +1,3698 @@
+{
+  "marks": [],
+  "graph_nodes": [
+    {
+      "name": "CdfxImportPanel",
+      "reqs": [
+        "R-TB3.1",
+        "R-TB3.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CdfxImportPanel class",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container subclass with no `DEFAULT_CSS` raw hex literals; all styling resolved from centralized `CALM_DARK_THEME` `$` rules in",
+        "names": [
+          "`styles.tcss`"
+        ],
+        "raw": "Container subclass with no `DEFAULT_CSS` raw hex literals; all styling resolved from centralized `CALM_DARK_THEME` `$` rules in `styles.tcss`"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-1) `\"DEFAULT_CSS\" not in CdfxImportPanel.__dict__`; mounted `#cdfx_import_panel` resolves `background == \"#0f1525\"`, `color == \"#e9e9e9\"`, focused `#cdfx_imp_path` `background == \"#1b233a\"` and unfocused `background == \"#131a2c\"`, unfocused `.cdfx-imp-pane` border `== \"#1b233a\"` and `:focus-within` border `== \"#91abec\"`, and all 5 `sev-*` classes on `#cdfx_imp_status` match Calm Dark tokens with WCAG AA contrast >= 4.5:1"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "deletes `CdfxImportPanel.DEFAULT_CSS` (41 raw hex color declarations) so `CdfxImportPanel` delegates 100% of surface, input, focus, chip, border, and severity styling to `styles.tcss` matching `FullCalComparePanel` and `A2lComparePanel`, keeping standalone instantiation on a bare `App` free of `StylesheetError`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel"
+    },
+    {
+      "name": "ReportHubPanel",
+      "reqs": [
+        "R-TB3.1",
+        "R-TB3.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ReportHubPanel class",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container subclass with no `DEFAULT_CSS` raw hex literals; all styling resolved from centralized `CALM_DARK_THEME` `$` rules in",
+        "names": [
+          "`styles.tcss`"
+        ],
+        "raw": "Container subclass with no `DEFAULT_CSS` raw hex literals; all styling resolved from centralized `CALM_DARK_THEME` `$` rules in `styles.tcss`"
+      },
+      "module": "s19_app/tui/screens_directionb/report_hub.py",
+      "examples": [
+        "(T-2) `\"DEFAULT_CSS\" not in ReportHubPanel.__dict__`; mounted `#report_hub_panel` resolves `background == \"#0f1525\"`, unfocused `#rpt_hub_dest` `background == \"#131a2c\"` and focused `background == \"#1b233a\"`, `.rpt-hub-fmt-chip.-selected` `color == \"#91abec\"`, unfocused `.rpt-hub-pane` border `== \"#1b233a\"` and `:focus-within` border `== \"#91abec\"`, and all 5 `sev-*` classes on `#rpt_hub_status` match Calm Dark tokens with WCAG AA contrast >= 4.5:1"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "deletes `ReportHubPanel.DEFAULT_CSS` (41 raw hex color declarations) so `ReportHubPanel` delegates 100% of surface, input, focus, chip, border, and severity styling to `styles.tcss`, keeping standalone instantiation on a bare `App` free of `StylesheetError`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportHubPanel"
+    },
+    {
+      "name": "DiffHubHeader",
+      "reqs": [
+        "R-TB3.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "DiffHubHeader class",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Horizontal header widget with mode-switching `compose`, `set_active_mode`, and `on_button_pressed` and zero dead `on_input_changed`",
+        "names": [
+          "handler"
+        ],
+        "raw": "Horizontal header widget with mode-switching `compose`, `set_active_mode`, and `on_button_pressed` and zero dead `on_input_changed` handler"
+      },
+      "module": "s19_app/tui/screens_directionb/mac_compare.py",
+      "examples": [
+        "(T-3) `\"on_input_changed\" not in DiffHubHeader.__dict__` and pressing `#diff_mode_mac` posts `DiffHubHeader.ModeSelected(\"mac\")` cleanly"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "removes dead `DiffHubHeader.on_input_changed` (lines 191-198) that referenced nonexistent attributes on `DiffHubHeader`, preserving `ModeSelected` dispatch on chip press verbatim",
+      "volatile": [],
+      "oracle": [],
+      "key": "DiffHubHeader"
+    },
+    {
+      "name": "MacComparePanel",
+      "reqs": [
+        "R-TB3.1",
+        "R-TB3.2",
+        "R-TB3.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "MacComparePanel class",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container subclass with no `DEFAULT_CSS` raw hex literals and sole live `on_input_changed` handler for",
+        "names": [
+          "`#mac_cmp_search`"
+        ],
+        "raw": "Container subclass with no `DEFAULT_CSS` raw hex literals and sole live `on_input_changed` handler for `#mac_cmp_search`"
+      },
+      "module": "s19_app/tui/screens_directionb/mac_compare.py",
+      "examples": [
+        "(T-4) `\"DEFAULT_CSS\" not in MacComparePanel.__dict__`, unfocused `#mac_cmp_search` resolves `background == \"#131a2c\"` (`\"#1b233a\"` focused), at `80x24` `.mac-cmp-filter-chip` resolves `padding == (0, 0, 0, 0)` and `min_width == 3`, and typing into `#mac_cmp_search` filters `#mac_cmp_table_a`/`#mac_cmp_table_b` rows live"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "deletes `MacComparePanel.DEFAULT_CSS` (4 raw hex declarations on `#mac_cmp_filter_row Input` and narrow chip rule moved to `styles.tcss`) while preserving `MacComparePanel.on_input_changed` as the sole live filter handler on `#mac_cmp_search`",
+      "volatile": [],
+      "oracle": [],
+      "key": "MacComparePanel"
+    },
+    {
+      "name": "b3_tokenized_panels_css",
+      "reqs": [
+        "R-TB3.1",
+        "R-TB3.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "appended Batch 3 CSS rules in",
+          "name": "`s19_app/tui/styles.tcss`",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tokenized rules for `CdfxImportPanel`, `ReportHubPanel`, and `#mac_cmp_filter_row` / `#mac_compare_panel.mac-cmp-narrow .mac-cmp-filter-chip` using `CALM_DARK_THEME` `$` variables",
+        "names": [
+          "exclusively"
+        ],
+        "raw": "tokenized rules for `CdfxImportPanel`, `ReportHubPanel`, and `#mac_cmp_filter_row` / `#mac_compare_panel.mac-cmp-narrow .mac-cmp-filter-chip` using `CALM_DARK_THEME` `$` variables exclusively"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-5) unconditional in-repo AST+CSS sweep finds `0` raw hexes across all `DEFAULT_CSS`/`CSS` strings in `s19_app/tui/**/*.py` and `styles.tcss`, local `tui_lint.py --strict s19_app/tui` exits `0` with `0` errors and `0` warnings, and `test_r_tb1_6` baseline parity passes verbatim"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends all moved `CdfxImportPanel`, `ReportHubPanel`, and `#mac_cmp_filter_row Input` / `#mac_compare_panel.mac-cmp-narrow .mac-cmp-filter-chip` rules under a dedicated Batch 3 tail section mapping every `#hex` (`#0a0e1b`, `#0f1525`, `#131a2c`, `#1b233a`, `#223050`, `#e9e9e9`, `#91abec`, `#969aad`, `#7dd3fc`, `#54efae`, `#f6ff8f`, `#fd8383`) onto `$bg-base`, `$bg-panel`, `$odd-row`, `$rule`, `$fg-base`, `$accent-calm`, `$text-muted`, `$info`, `$ok`, `$warn`, `$err`, achieving `0` raw hex literals in any `DEFAULT_CSS`/`CSS` or `styles.tcss` rule across all 138 files of `s19_app/tui/` and `>= 4.5:1` WCAG AA contrast on all interactive and severity states while preserving all 794 baseline rules intact",
+      "volatile": [],
+      "oracle": [],
+      "key": "b3_tokenized_panels_css"
+    },
+    {
+      "name": "_highlight_diff_hex_text",
+      "reqs": [
+        "R-TB3.5"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "side_label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "header",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "plain_hex",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "start",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "end",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "highlight_style",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "styled_window"
+        ],
+        "raw": "Text styled_window"
+      },
+      "module": "s19_app/tui/screens_directionb/ab_diff.py",
+      "examples": [
+        "(T-1) calling `_highlight_diff_hex_text(\"Image A\", \"Run #0 ...\", notice_plus_hex, 0x1002, 0x1004, \"#d9a35b\")` yields identical `.plain`, 79-cell hex rows, zero markup interpretation on `[bold]` ASCII bytes, and 4 highlight spans aligned to parsed `0x00001000` despite a prepended notice line"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "constructs literal `Text(f\"{side_label} — {header}\\n{plain_hex}\")` (never `from_markup`, preserving 79-cell rows and literal `[`/`]` ASCII gutter bytes), scans each emitted line matching `^0x([0-9A-F]{8})  ` with `len(line) >= 79`, parses `row_addr = int(m.group(1), 16)` (immune to prepended `render_hex_view` notice lines, F-6), and stylizes hex bytes `[12 + col*3, 14 + col*3)` and ASCII `[62 + col, 63 + col)` with `f\"bold {highlight_style}\"` for every address `row_addr + col` in `[start, end)` when `start < end`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_highlight_diff_hex_text"
+    },
+    {
+      "name": "AbDiffPanel.apply_regime",
+      "reqs": [
+        "R-TB3.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "AbDiffPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "height",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "regime"
+        ],
+        "raw": "str regime"
+      },
+      "module": "s19_app/tui/screens_directionb/ab_diff.py",
+      "examples": [
+        "(T-2) `apply_regime(139, 40)` sets `diff-wide` without `-xwide`; `apply_regime(160, 40)` and `apply_regime(200, 44)` set `diff-wide` + `-xwide` while `[c for c in panel.classes if c.startswith(\"diff-\")] == [\"diff-wide\"]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "retains the existing 3-regime class selection (`_DIFF_WIDE_MIN=139`, `_DIFF_MIN_W=94`, `_DIFF_MIN_H=29`, returning `regime`) verbatim and toggles additive non-regime class `\"-xwide\"` when `regime == self._REGIME_WIDE and width >= 152` so `#diff_range_list` widens to `40` cols (`scrollbar-size-vertical: 1`, `35 >= 33` scrollable cols, F-4) without polluting `diff-*` regime class assertions",
+      "volatile": [],
+      "oracle": [],
+      "key": "AbDiffPanel.apply_regime"
+    },
+    {
+      "name": "AbDiffPanel.invalidate_comparison",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "AbDiffPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/ab_diff.py",
+      "examples": [
+        "(T-3) calling `invalidate_comparison()` increments `panel._compare_seq` by 1 and clears `_has_result`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clears cached comparison state and bumps monotonic `self._compare_seq += 1` so any in-flight off-thread compare result is discarded on return if sources changed mid-compare (F-1, R-BE.12)",
+      "volatile": [],
+      "oracle": [],
+      "key": "AbDiffPanel.invalidate_comparison"
+    },
+    {
+      "name": "AbDiffPanel._render_run_windows",
+      "reqs": [
+        "R-TB3.5"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "AbDiffPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "run_index",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/ab_diff.py",
+      "examples": [
+        "(T-4) rendering a `changed` run at `0x1000..0x1004` populates `#diff_hex_a` and `#diff_hex_b` with Rich `Text` containing `bold #d9a35b` highlight spans and exact 79-cell lines"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes `row_bases`, calls `render_hex_view` for A and B identically to base, and updates `#diff_hex_a` and `#diff_hex_b` with `_highlight_diff_hex_text(...)` using `self._KIND_MARKUP.get(kind, self._KIND_MARKUP[\"changed\"])` (F-8) so differing bytes stand out visually on both panes with zero plain-text or 79-cell row-width drift",
+      "volatile": [],
+      "oracle": [],
+      "key": "AbDiffPanel._render_run_windows"
+    },
+    {
+      "name": "FullCalComparePanel.compose",
+      "reqs": [
+        "R-TB3.8",
+        "R-TB3.11"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-15) mounted `#full_cal_compare_panel` exposes `#fcc_bank_minimap` and `left_square_bracket`/`right_square_bracket`/`ctrl+c` `BINDINGS`, keeping `#fcc_export_json_btn` inside `#fcc_port_card` across all 4 sizes and inside viewport at `120x34` & `200x44`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds canonical `BINDINGS` (`left_square_bracket` -> `prev_bank`, `right_square_bracket` -> `next_bank`, `ctrl+c` -> `copy_highlighted_row`, F-1), initializes `self._active_bank = 0` and `self._banks = ()`, and mounts 1-row `Static(\"\", id=\"fcc_bank_minimap\", classes=\"fcc-minimap\", markup=False)` (`display = False` until populated) directly below `#fcc_coverage_bar` without modifying `#fcc_deck` height (F-5)",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.compose"
+    },
+    {
+      "name": "FullCalComparePanel.on_resize",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-17) resizing `#full_cal_compare_panel` from `120x34` to `80x24` repaints `#fcc_bank_minimap` within `<= content_region.width`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "updates `_panel_width`, toggles `\"-narrow\"`, and repaints both `_render_coverage_ribbon(self._result)` and `_render_bank_minimap(self._result)` when a comparison is active",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.on_resize"
+    },
+    {
+      "name": "FullCalComparePanel._render_coverage_ribbon",
+      "reqs": [
+        "R-TB3.6"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Any",
+          "name": "result",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-7) at `80x24` rendered `#fcc_coverage_bar` plain text width is `<= 76` cells, at `120x34` `<= 118` cells, and both contain `\"A2L\"`, `\"MAC\"`, `\"Raw\"`, `\"100%\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "measures live width via `cov_bar.content_region.width or self._panel_width or self.size.width`, selects compact narrow format (`< 110c`: `bar_len=8`, `\"COV \"`, compact `\"A2L ..% (..B) MAC ..% Raw ..% │ 100% ..B\"` `<= 76` cells), medium (`110..134c`: `bar_len=14`, `\"COVERAGE \"`, `<= 118` cells), or wide (`>= 135c`: `bar_len=27`, `\"BINARY DIFF COVERAGE  \"`), guarantees `>= 1` cell for every positive bucket while keeping `w_a2l + w_mac + w_raw == bar_len` by deducting from the largest bucket (F-3), and preserves `\"A2L\"`, `\"MAC\"`, `\"Raw\"`, `\"100%\"`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel._render_coverage_ribbon"
+    },
+    {
+      "name": "FullCalComparePanel._update_filter_chip_labels",
+      "reqs": [
+        "R-TB3.6"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-8) after `render_comparison`, `#fcc_f_all` renders `\"All 14\"` on line 1 with `chip.content_region.width >= len(\"All 14\")` at all 4 breakpoints and `#fcc_filter_bar` scrolls horizontally at `80x24` with 0 `TUI-RUN-GEO-02` errors"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "assigns plain string `f\"{base_lbl} {counts[fkey]}\"` to `chip.label`, toggles `\"chip-selected\"`, and calls `chip.refresh(layout=True)` on every filter chip so Textual recomputes `width: auto` immediately and displays every live count on line 1 without wrapping onto an invisible second line",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel._update_filter_chip_labels"
+    },
+    {
+      "name": "FullCalComparePanel.on_button_pressed",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-9) with `\"out_dir\"` typed into `#fcc_report_dest`, pressing `#fcc_report_btn` posts `ReportRequested(dest_input=\"out_dir\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads `#fcc_report_dest` stripped value when `#fcc_report_btn` is pressed and posts `self.ReportRequested(dest_input=dest_val or None)` so no-project operators can target a custom output folder while active projects remain unaffected",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.on_button_pressed"
+    },
+    {
+      "name": "ChecksDiffMixin._apply_compare_request",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "AbDiffPanel.CompareRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/checks_diff.py",
+      "examples": [
+        "(T-10) monkeypatching `deps.compare_images` to record `threading.get_ident()` proves execution occurs on a non-event-loop worker thread, mid-compare `invalidate_comparison()` drops stale results, and exceptions surface bounded `type(exc).__name__`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "bumps `panel._compare_seq += 1` (snapshot `seq`), snapshots all `self.*` state (`_variant_set`, `base_dir`, `current_a2l_data`, `mac_records`, `src_a`, `src_b`) on the UI thread before calling `await asyncio.to_thread(deps.compare_images, ...)` and `await asyncio.to_thread(self._diff_load_maps, result)` inside `try/except Exception` (reporting bounded `type(exc).__name__` on error, F-7), checks `panel.is_mounted and panel._compare_seq == seq` after every `await` (including after `await panel.render_comparison(...)`, F-1), and keeps `self._diff_compare_generation += 1` strictly in `finally:` of `on_ab_diff_panel_compare_requested`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChecksDiffMixin._apply_compare_request"
+    },
+    {
+      "name": "ChecksDiffMixin.on_full_cal_compare_panel_compare_requested",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "FullCalComparePanel.CompareRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/checks_diff.py",
+      "examples": [
+        "(T-11) monkeypatching `compare_full_calibration_sets` to record `threading.get_ident()` proves execution occurs off the event-loop thread via `run_worker`, keeps UI events responsive, drops stale superseded runs, and preserves prior rows on refusal or exception"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "snapshots inputs and `base_dir` on the UI thread, bumps `panel._compare_seq += 1` (`seq`), sets `\"Comparing calibration sets...\"` on `#fcc_status`, and dispatches an async worker via `self.run_worker(..., exclusive=True, group=\"fcc_compare\")` running `await asyncio.to_thread(compare_full_calibration_sets, ...)` inside `try/except Exception` (bounded `type(exc).__name__`, F-7), checking `panel.is_mounted and panel._compare_seq == seq` before updating `_full_cal_compare_last_result` and `panel.render_comparison(result)` so `S19TuiApp`'s message pump stays responsive and overlapping compares cancel cleanly (F-1)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChecksDiffMixin.on_full_cal_compare_panel_compare_requested"
+    },
+    {
+      "name": "ChecksDiffMixin.on_full_cal_compare_panel_report_requested",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "FullCalComparePanel.ReportRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/checks_diff.py",
+      "examples": [
+        "(T-12) with `_active_project_dir() is None` and `dest_input=str(out_dir)`, both `.md` and `.html` reports write into `out_dir` from a worker thread and orphan `.md` is cleaned up if HTML generation raises"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "snapshots `result`, `project_dir`, `dest_input`, and `source_tag` on the UI thread and dispatches an async worker via `self.run_worker(..., exclusive=True, group=\"fcc_report\")` running `generate_full_cal_compare_report` and `generate_full_cal_compare_report_html` off the event loop via `await asyncio.to_thread(...)`, unlinking an orphan `.md` file if `.html` refuses or raises (F-7), reporting bounded `type(exc).__name__` on exception (C-17), and honoring `event.dest_input` strictly when `project_dir is None`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChecksDiffMixin.on_full_cal_compare_panel_report_requested"
+    },
+    {
+      "name": "b3_ab_diff_and_full_cal_css",
+      "reqs": [
+        "R-TB3.4",
+        "R-TB3.6",
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "appended Batch 3 Inc 2 CSS rules in",
+          "name": "`s19_app/tui/styles.tcss`",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tokenized rules using `CALM_DARK_THEME` `$` variables",
+        "names": [
+          "exclusively"
+        ],
+        "raw": "tokenized rules using `CALM_DARK_THEME` `$` variables exclusively"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-13) `tui_lint.py --strict s19_app/tui` reports `0` errors and `0` warnings across all 138 files and `test_r_tb1_6` baseline parity stays green"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "sets `#ab_diff_panel #diff_select_a, #ab_diff_panel #diff_select_b` `width: 24; min-width: 16; max-width: 28;`, `#diff_path_a, #diff_path_b, #diff_report_dest` `width: 1fr; min-width: 12; max-width: 72;`, `#ab_diff_panel.diff-wide.-xwide #diff_range_list` `width: 40; scrollbar-size-vertical: 1;` (F-4); adds `overflow-x: auto; scrollbar-size-horizontal: 0;` to `#full_cal_compare_panel .fcc-filter-row` (F-2), `text-wrap: nowrap` on `.fcc-chip`, distinct `:focus` contrast (`$fg-base` on `$bg-base`, `bold underline`) on `.fcc-chip.chip-selected:focus`, `.fcc-btn.-primary:focus`, `.fcc-btn.-ok:focus` and `$accent-calm`/`$bg-base` on unfocused `.fcc-btn:focus`/`.fcc-chip:focus` (F-5), zero-shift `outline-left: thick $accent-calm; background: $odd-row;` on `.fcc-deck-scroll:focus`, caps `.fcc-path-input` (`max-width: 52`), `.fcc-mac-input` (`max-width: 28`), `.fcc-search` (`max-width: 48`), `.fcc-dest-input` (`width: 1fr; min-width: 8; max-width: 30; margin-right: 0;`, F-8), compacts vertical margins on `#fcc_coverage_bar`/`.fcc-filter-row`/`.fcc-deck`/`.fcc-port-row` without out-specifying `#workspace_body.width-narrow #full_cal_compare_panel .fcc-chip`/`.fcc-search`",
+      "volatile": [],
+      "oracle": [],
+      "key": "b3_ab_diff_and_full_cal_css"
+    },
+    {
+      "name": "EcuBankCluster",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "lo",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "hi",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "count",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "diff_count",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "breaking_count",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "frozen dataclass",
+        "names": [
+          "EcuBankCluster"
+        ],
+        "raw": "frozen dataclass EcuBankCluster"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-1) clustering Flash entries at `0x00800000..0x00800400` and a RAM entry at `0x7FFF0030` yields two `EcuBankCluster` descriptors labeled `\"FLASH\"` and `\"RAM\"` with exact `lo`/`hi`/`count`; Aurix `0x80040000` classifies as `\"FLASH\"` (F-3)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "lightweight immutable descriptor returned alongside the rendered bank minimap so callers (`A2lComparePanel`, `FullCalComparePanel`) know the detected bank boundaries, labels (`FLASH`, `FLASH1`/`FLASH2`, `RAM`, `BANK N`), and per-bank counts for `[` / `]` bank navigation without importing any service or parser module (C-7 pure)",
+      "volatile": [],
+      "oracle": [],
+      "key": "EcuBankCluster"
+    },
+    {
+      "name": "build_ecu_bank_minimap",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[Tuple[Optional[int], Optional[int], str]]",
+          "name": "entries",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "active_bank",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "compact",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Tuple[Text, Tuple[EcuBankCluster,",
+        "names": [
+          "...]]"
+        ],
+        "raw": "Tuple[Text, Tuple[EcuBankCluster, ...]]"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-2) calling `build_ecu_bank_minimap` with 12 Flash addresses (`0x00800000..0x00800400`) + 1 RAM outlier (`0x7FFF0030`) at `width=76` and `width=116` yields 1 line with `cell_len <= width`, `2` banks (`FLASH`, `RAM`), `>= 4` Flash bins, and `*` marking `active_bank`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "C-7-pure strictly 1-line bank-clustered ECU address minimap renderer (F-3): collects valid non-bool integer addresses deduplicated per entry, splits contiguous clusters wherever adjacent gap exceeds `_ECU_BANK_GAP_THRESHOLD` (`0x10000` = 64 KiB), classifies Flash (`base < 0x10000000 or 0x80000000 <= base <= 0xAFFFFFFF`) before bounded RAM (`0x70000000 <= base < 0x80000000 or 0x20000000 <= base <= 0x3FFFFFFF or 0xD0000000 <= base <= 0xDFFFFFFF`, else `BANK N`), suffixes duplicate class names (`FLASH1`/`FLASH2`) only when `> 1` bank shares that class, windows displayed banks around clamped `active_bank` when `> 3` banks exist, allocates proportional bins (`>= 4` for multi-symbol banks when width allows so a RAM outlier never crushes Flash to 1 bin), paints coalesced 1-cell glyphs (`█` breaking/removed, `▓` shift/val, `▒` limits/def, `▄` added/low-density, `·` empty), highlights `active_bank` with `*`, and progressively compresses chrome (`range -> base-addr -> label-only -> window-trim`) to guarantee `cell_len(out.plain) <= width`",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_ecu_bank_minimap"
+    },
+    {
+      "name": "A2lComparePanel.compose",
+      "reqs": [
+        "R-TB3.10"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2lComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-3) mounted `#a2l_compare_panel` contains `#a2l_cmp_picker_pane` and `#a2l_cmp_mirrors` holding `#a2l_cmp_pane_a` and `#a2l_cmp_pane_b`, with `>= 4` `OsClipboardInput` widgets and `0` stock `Input` calls"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "initializes `self._active_bank = 0`, `self._banks = ()`, `self._panel_width = 0`, declares canonical `left_square_bracket` (`prev_bank`) and `right_square_bracket` (`next_bank`) `BINDINGS` alongside `ctrl+c` (F-1), and wraps `pane_a` and `pane_b` inside `Horizontal(pane_a, pane_b, id=\"a2l_cmp_mirrors\")` inside `#a2l_cmp_split` so `-compact-split` stacks `#a2l_cmp_picker_pane` above `#a2l_cmp_mirrors` while keeping all widget IDs, `0` stock `Input` calls, and `>= 4` `OsClipboardInput` calls intact",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2lComparePanel.compose"
+    },
+    {
+      "name": "A2lComparePanel.on_key",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2lComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Key",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-4) pressing `[` and `]` while `#a2l_cmp_table` has focus cycles `_active_bank` cleanly, while pressing `]` inside `#a2l_cmp_search` inserts `\"]\"` without changing bank"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "handles `left_square_bracket` and `right_square_bracket` during widget bubble BEFORE `S19TuiApp.on_key` intercepts `]` on `#screen_diff` (F-1): returns immediately when hidden, when a modal is pushed (`len(self.app.screen_stack) > 1`), or when `focused.check_consume_key(event.key, event.character)` is True (preserving literal `[`/`]` typing inside inputs), otherwise stops/prevents default and calls `action_prev_bank()` or `action_next_bank()` once",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2lComparePanel.on_key"
+    },
+    {
+      "name": "A2lComparePanel._apply_width_class",
+      "reqs": [
+        "R-TB3.10"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2lComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-5) at `80x24` both `a2l-cmp-narrow` and `-compact-split` are active; at `104x30` `a2l-cmp-narrow` is False and `-compact-split` is True; at `120x34` and `200x44` both are False"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "records `self._panel_width = width`, preserves `a2l-cmp-narrow` strictly at `width < _A2L_COMPARE_NARROW_COLS` (`85`, preserving `test_tui_a2l_compare.py:322`), and toggles additive `\"-compact-split\"` when `width < 110` (F-2, stacking picker above mirrors at both `80x24` and `104x30`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2lComparePanel._apply_width_class"
+    },
+    {
+      "name": "A2lComparePanel._render_address_map",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2lComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Any",
+          "name": "result",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-6) on an A2L compare with Flash + RAM symbols, `#a2l_cmp_map` emits 1 line at `80x24` and 2 lines at `104x30`/`120x34`/`200x44`, with every line `<= content_region.width` and distinct `FLASH`/`RAM` clusters"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "measures `avail_w = map_widget.content_region.width or max(20, (self._panel_width or self.size.width or 92) - 2)` (F-5), converts `result.rows` into `(row.addr_a, row.addr_b, severity_token)` entries, delegates line 1 to strictly 1-line `build_ecu_bank_minimap(..., width=avail_w, active_bank=self._active_bank, compact=narrow)` (F-3), stores `self._banks` (clamping `self._active_bank` and resetting to `0` on fresh `render_comparison`), preserves the empty-address fallback verbatim, and appends a single width-bounded Line 2 (active bank hex span + `[/] bank` hint + risk badges `✗ ◆ ▲ +`, `cell_len <= avail_w`) only when `not narrow`",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2lComparePanel._render_address_map"
+    },
+    {
+      "name": "A2lComparePanel.action_prev_bank",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2lComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-7) invoking `action_prev_bank()` with 2 banks wraps `_active_bank` from `0` to `1` and updates `#a2l_cmp_map`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "decrements `self._active_bank` modulo `len(self._banks)` when `len(self._banks) > 1`, repaints `#a2l_cmp_map`, and moves `#a2l_cmp_table` cursor to the first visible symbol whose address falls inside the selected bank (if any)",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2lComparePanel.action_prev_bank"
+    },
+    {
+      "name": "A2lComparePanel.action_next_bank",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2lComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-8) invoking `action_next_bank()` with 2 banks advances `_active_bank` from `0` to `1` and updates `#a2l_cmp_map`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "increments `self._active_bank` modulo `len(self._banks)` when `len(self._banks) > 1`, repaints `#a2l_cmp_map`, and moves `#a2l_cmp_table` cursor to the first visible symbol whose address falls inside the selected bank (if any)",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2lComparePanel.action_next_bank"
+    },
+    {
+      "name": "A2lComparePanel._populate_table",
+      "reqs": [
+        "R-TB3.10"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2lComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-9) across `80x24`, `104x30`, `120x34`, and `200x44`, `#a2l_cmp_table` has `max_scroll_x == 0` keeping `Delta` visible while preserving full 23-char hostile symbol names"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clips symbol names at `24` chars (`>= 23`, preserving `test_r_a2l_cmp_17`'s 23-char hostile symbol verbatim, F-2) so alongside `#a2l_cmp_picker_pane { min-width: 60; }` at `120x34` and full-width `-compact-split` stacking at `80x24` & `104x30`, all 4 columns (`Risk`, `Kind`, `Symbol`, `Delta`) fit within `#a2l_cmp_table` with `max_scroll_x == 0` across all 4 sizes",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2lComparePanel._populate_table"
+    },
+    {
+      "name": "A2lComparePanel._build_mirror_side",
+      "reqs": [
+        "R-TB3.10"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "A2lComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Any",
+          "name": "row",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "side",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "examples": [
+        "(T-10) for changed, added (absent A), removed (absent B), and unmatched-`block_diffs` rows, `_build_mirror_side(row, side=\"a\").plain.splitlines()` and `side=\"b\"` have identical line counts and identical field labels at every line index"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "unifies present and absent sides into ONE lockstep rendering path (F-4): builds symmetric `norm_a`/`norm_b` (including `changed_fields` fallback), renders line 0 as `badge + safe_text(row.name)` with inline `\"  (absent in A)\"` / `\"  (removed in B)\"` when that side lacks attributes (no extra shifting banner line), renders identical `display_fields` in identical order (`\"-\"` when absent), renders `\" Note     \"` consistently whenever `row.note` is present, and renders identical `shown_blocks` on BOTH sides using `safe_text(blk.summary_a or \"-\")` / `safe_text(blk.summary_b or \"-\")` (C-17)",
+      "volatile": [],
+      "oracle": [],
+      "key": "A2lComparePanel._build_mirror_side"
+    },
+    {
+      "name": "MacComparePanel._apply_width_class",
+      "reqs": [
+        "R-TB3.9"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MacComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/mac_compare.py",
+      "examples": [
+        "(T-11) at `80x24` both `mac-cmp-narrow` and `-compact-split` are active; at `104x30` only `-compact-split` is active; at `120x34` and `200x44` neither is active"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "records `self._panel_width = width`, preserves `mac-cmp-narrow` strictly at `width < _MAC_COMPARE_NARROW_COLS` (`85`, preserving `test_tui_mac_compare.py:202`), and toggles additive `\"-compact-split\"` when `width < 110` (F-2, stacking MAC A above MAC B vertically at `80x24` and `104x30`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MacComparePanel._apply_width_class"
+    },
+    {
+      "name": "MacComparePanel.on_resize",
+      "reqs": [
+        "R-TB3.9"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MacComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/mac_compare.py",
+      "examples": [
+        "(T-12) resizing `#mac_compare_panel` from `120x34` to `80x24` switches `#mac_cmp_hero` to 1-line compact mode fitting `<= content_region.width`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "updates `_apply_width_class(event.size.width)`, repaints `#mac_cmp_hero` via `_render_hero(self._result)`, and repopulates `_populate_tables()` when the Tag clip tier changes (`110..139` vs outside) while a comparison is loaded (F-2)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MacComparePanel.on_resize"
+    },
+    {
+      "name": "MacComparePanel._render_hero",
+      "reqs": [
+        "R-TB3.9"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MacComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Any",
+          "name": "result",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/screens_directionb/mac_compare.py",
+      "examples": [
+        "(T-13) rendered MAC hero uses distinct glyphs across all 6 classes, emits 1 line `<= content_region.width` at `80x24`, and emits 2 lines each `<= content_region.width` at `104x30`, `120x34`, and `200x44`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "maps all 6 MAC status classes to pairwise-distinct 1-cell greyscale glyphs (`Err: █`, `Rem: ▀`, `Move: ▓`, `Alias: ▒`, `Add: ░`, `Same: ·`, F-6), measures `avail_w = hero.content_region.width or max(20, (self._panel_width or self.size.width or 92) - 2)` (F-5), computes dynamic Line-1 `label_cap` and dynamic `bar_w` with progressive zero-count pruning so EVERY emitted line satisfies `cell_len(line) <= avail_w`, emitting 1 compact line when `avail_w < 85` (fitting `height: 1` with zero Line-2 clipping) and 2 unclipped lines when wide (`104x30`, `120x34`, `200x44`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MacComparePanel._render_hero"
+    },
+    {
+      "name": "MacComparePanel._populate_tables",
+      "reqs": [
+        "R-TB3.9"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MacComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/mac_compare.py",
+      "examples": [
+        "(T-14) across `80x24`, `104x30`, `120x34`, and `200x44`, `#mac_cmp_table_b` keeps `Address B` and `Offset` readable with `max_scroll_x == 0`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adapts Tag clip width (`20` when side-by-side at `110 <= panel_w < 140`, `24` in stacked `-compact-split` `< 110` or desktop `>= 140`, F-2) so `Line`, `Tag`, `Address B`, and `Offset` fit inside `#mac_cmp_table_b` with `max_scroll_x == 0` across all 4 sizes while preserving lockstep cursor sync",
+      "volatile": [],
+      "oracle": [],
+      "key": "MacComparePanel._populate_tables"
+    },
+    {
+      "name": "FullCalComparePanel.on_key",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Key",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-16) pressing `[` and `]` while `#fcc_table` has focus cycles `_active_bank` cleanly, while pressing `]` inside `#fcc_search` inserts `\"]\"` without changing bank"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "handles `left_square_bracket` and `right_square_bracket` during widget bubble BEFORE `S19TuiApp.on_key` intercepts `]` on `#screen_diff` (F-1), respecting hidden state, modal stack (`len(self.app.screen_stack) > 1`), and `focused.check_consume_key(event.key, event.character)` so inputs still accept literal `[`/`]`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.on_key"
+    },
+    {
+      "name": "FullCalComparePanel._render_bank_minimap",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Any",
+          "name": "result",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-18) after `render_comparison` with Flash + RAM symbols, `#fcc_bank_minimap` becomes visible and renders both `FLASH` and `RAM` banks within `content_region.width`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "extracts addresses from `result.rows` (`addr_a`/`addr_b`), `result.mac_only_rows` (`addr_a`/`addr_b`), `result.mac_drifts` (`mac_addr_a`/`mac_addr_b`), and `result.unattributed_spans` (`start`/`end`) (F-3), measures `avail_w = minimap.content_region.width or coverage_bar.content_region.width or max(20, (self._panel_width or self.size.width or 120) - 4)` (F-5), invokes `build_ecu_bank_minimap(..., width=avail_w, active_bank=self._active_bank, compact=True)`, toggles `minimap.display = bool(clusters)`, stores `self._banks = clusters` (resetting `_active_bank = 0` on fresh `render_comparison`), and updates `#fcc_bank_minimap`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel._render_bank_minimap"
+    },
+    {
+      "name": "FullCalComparePanel.action_prev_bank",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-19) pressing `[` on Full Cal Compare cycles `_active_bank` and updates `#fcc_bank_minimap` active marker"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "cycles `self._active_bank` backward modulo `len(self._banks)` when `len(self._banks) > 1`, repaints `#fcc_bank_minimap`, and moves `#fcc_table` cursor to the first visible item whose address falls inside the selected bank",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.action_prev_bank"
+    },
+    {
+      "name": "FullCalComparePanel.action_next_bank",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-20) pressing `]` on Full Cal Compare cycles `_active_bank` and updates `#fcc_bank_minimap` active marker"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "cycles `self._active_bank` forward modulo `len(self._banks)` when `len(self._banks) > 1`, repaints `#fcc_bank_minimap`, and moves `#fcc_table` cursor to the first visible item whose address falls inside the selected bank",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.action_next_bank"
+    },
+    {
+      "name": "FullCalComparePanel.action_copy_highlighted_row",
+      "reqs": [
+        "R-TB3.8"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-21) pressing `ctrl+c` or `#fcc_copy_btn` posts `CopyRequested` with the highlighted row's tab-separated summary"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "formats the currently highlighted Full Cal matrix row as TSV and posts `self.CopyRequested(tsv)` (extracted from `on_button_pressed` `#fcc_copy_btn` so both `ctrl+c` and `#fcc_copy_btn` share one clean action, F-1)",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.action_copy_highlighted_row"
+    },
+    {
+      "name": "b3_u3_minimap_and_a2l_mac_css",
+      "reqs": [
+        "R-TB3.8",
+        "R-TB3.9",
+        "R-TB3.10",
+        "R-TB3.11"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "appended Batch 3 Inc 3 CSS rules in",
+          "name": "`s19_app/tui/styles.tcss`",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tokenized rules using `CALM_DARK_THEME` `$` variables",
+        "names": [
+          "exclusively"
+        ],
+        "raw": "tokenized rules using `CALM_DARK_THEME` `$` variables exclusively"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-22) `tui_lint.py --strict s19_app/tui` reports `0` errors and `0` warnings across all 138 files and `test_r_tb1_6` stays green"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds `#a2l_cmp_picker_pane { width: 4fr; min-width: 60; }` and `#a2l_cmp_mirrors { layout: horizontal; width: 6fr; height: 1fr; }` (F-2), `#a2l_compare_panel.-compact-split #a2l_cmp_split { layout: vertical; }`, `#a2l_compare_panel.-compact-split #a2l_cmp_picker_pane { width: 100%; min-width: 0; height: 1fr; margin-right: 0; }` and `#a2l_compare_panel.-compact-split #a2l_cmp_mirrors { width: 100%; height: 1fr; }` (F-7), `.a2l-cmp-mirror-body { text-wrap: nowrap; text-overflow: ellipsis; }` (F-4), `#mac_compare_panel.-compact-split #mac_cmp_split { layout: vertical; }` and `#mac_compare_panel.-compact-split .mac-cmp-pane { width: 100%; height: 1fr; margin-right: 0; }` (F-7), wide desktop input caps (`#a2l_cmp_path_a`/`_b` `max-width: 56`, `#a2l_cmp_report_dest` `max-width: 48`, `#mac_cmp_path_a`/`_b` `max-width: 72`, `#mac_cmp_report_dest` `max-width: 48`, `#a2l_cmp_search` & `#mac_cmp_search` `min-width: 14; max-width: 48;`, F-7), `overflow-x: auto; scrollbar-size-horizontal: 0;` on `#a2l_cmp_filter_row` & `#mac_cmp_filter_row`, distinct `:focus` styling (`background: $fg-base; color: $bg-base; text-style: bold underline;`) on `#a2l_compare_panel .a2l-cmp-filter-chip.-selected:focus` & `#mac_compare_panel .mac-cmp-filter-chip.-selected:focus`, zero-shift `outline-left: thick $accent-calm` on `.a2l-cmp-mirror-scroll:focus`, and 1-row `#full_cal_compare_panel #fcc_bank_minimap` (with zero changes to `#fcc_deck`, F-5)",
+      "volatile": [],
+      "oracle": [],
+      "key": "b3_u3_minimap_and_a2l_mac_css"
+    },
+    {
+      "name": "CdfxImportPanel.compose",
+      "reqs": [
+        "R-TB3.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-1) mounted `#cdfx_import_panel` exposes `-primary` on `#cdfx_imp_load_button` and `#cdfx_imp_apply_patch`, `#cdfx_imp_more_button`, and all 4 `#cdfx_imp_st_*` pills while keeping 0 stock `Input()` calls"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "declares `ctrl+c` (`copy_highlighted_row`), `ctrl+e` (`export_json`), and `m` (`toggle_more_actions`) `BINDINGS` (zero stock `Input` import, F-7), initializes `self._status_filter = \"all\"`, `self._more_open_override: Optional[bool] = None`, `self._limits_by_symbol: Dict[str, Tuple[Optional[float], Optional[float]]] = {}`, `self._load_seq = 0`, `self._panel_width = 0`, marks `#cdfx_imp_load_button` and `#cdfx_imp_apply_patch` with `-primary`, adds `Button(\"⋯ More\", id=\"cdfx_imp_more_button\", classes=\"cdfx-imp-action-btn\", compact=True)` to `#cdfx_imp_action_row_primary`, and mounts `#cdfx_imp_status_row` holding status pills (`#cdfx_imp_st_all`, `#cdfx_imp_st_ready`, `#cdfx_imp_st_warning`, `#cdfx_imp_st_blocked`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel.compose"
+    },
+    {
+      "name": "CdfxImportPanel._apply_width_class",
+      "reqs": [
+        "R-TB3.12",
+        "R-TB3.13"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-2) unloaded at `80x24`, `#cdfx_imp_action_row_secondary` stays visible (`test_r_u2_2`); once a plan loads at `80x24` or `104x30`, `-compact-split` is True and secondary row auto-collapses until `[ ⋯ More ]` is toggled; at `120x34` & `200x44`, secondary row stays visible"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "records `self._panel_width = width`, preserves `cdfx-imp-narrow` strictly at `width < _CDFX_IMPORT_NARROW_COLS` (`85`, preserving `test_tui_cdfx_import.py:769`), toggles additive `\"-compact-split\"` when `width < 110` (stacking `#cdfx_imp_list_pane` above `#cdfx_imp_detail_pane`), and calls `_sync_secondary_action_row()` so unloaded panels stay expanded (`test_r_u2_2`, F-1) while loaded panels auto-collapse secondary actions below `110` cols unless overridden",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel._apply_width_class"
+    },
+    {
+      "name": "CdfxImportPanel.invalidate_load",
+      "reqs": [
+        "R-TB3.13"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-3) calling `panel.invalidate_load()` increments `panel._load_seq` by 1 and prevents an in-flight load from overwriting the panel"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "bumps monotonic `self._load_seq += 1` so any in-flight off-thread CDFX parse/reconcile discards stale results on return (F-5)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel.invalidate_load"
+    },
+    {
+      "name": "CdfxImportPanel.set_exported_patch",
+      "reqs": [
+        "R-TB3.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "written_path",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "funnel_snippet",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-4) calling `set_exported_patch(\"demo.json\", \"VAR=01\")` at `80x24` ensures `#cdfx_imp_action_row_secondary` and handoff buttons are visible"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "records exported path/snippet, reveals handoff buttons, and when `written_path` or `funnel_snippet` is non-empty sets `_more_open_override = True` and syncs secondary row visible so post-export handoff chips are never hidden (F-1)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel.set_exported_patch"
+    },
+    {
+      "name": "CdfxImportPanel.render_plan",
+      "reqs": [
+        "R-TB3.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Any",
+          "name": "plan",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[str, Tuple[Optional[float], Optional[float]]]]",
+          "name": "limits_by_symbol",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-5) calling `render_plan(plan, limits_by_symbol={\"TRQ_MAX_LIM\": (0.0, 500.0)})` updates `#cdfx_imp_st_*` live counts and passes `[0..500]` to `_build_preview_text`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "stores `plan`, resets `self._limits_by_symbol = dict(limits_by_symbol) if limits_by_symbol is not None else {}` (clearing stale bounds from prior loads, F-8), updates status pill labels with exact live counts derived from `plan.items` (`refresh(layout=True)`), calls `_sync_secondary_action_row()`, and repopulates table and detail panes",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel.render_plan"
+    },
+    {
+      "name": "CdfxImportPanel._filtered_items",
+      "reqs": [
+        "R-TB3.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "List[Any]"
+        ],
+        "raw": "List[Any]"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-6) selecting `#cdfx_imp_st_warning` narrows rows to warning items only; selecting `#cdfx_imp_st_blocked` isolates blocked items; selecting `#cdfx_imp_st_all` restores all category-matched items"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "filters `self._plan.items` by active category chip (`_category_filter`), active status pill (`_status_filter`: `\"all\"` or exact `item.status`), and live `ListFilterInput` search query in intersection order",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel._filtered_items"
+    },
+    {
+      "name": "CdfxImportPanel._build_preview_text",
+      "reqs": [
+        "R-TB3.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Any",
+          "name": "item",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-7) scalar `TRQ_MAX_LIM = 385.0` with `(0.0, 500.0)` renders `Limits [0..500]` + proportional ruler; `FUEL_CUT_RPM = 7200` with `(4000.0, 7000.0)` renders `[4000..7000]` with `▲` past the right rail (`├────────────┤▲`)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "resolves `(lo, hi)` from `self._limits_by_symbol.get(short_name)` (fallback `getattr(item, \"lower_limit\", None)` / `upper_limit`), skips numeric ruler positioning for `ASCII` / non-numeric values (F-8), formats finite bounds compactly (`[lo..hi]` via `:g`), and when finite `val` and `(lo, hi)` with `lo < hi` exist places `▲` left of `├` when `val < lo`, right of `┤` when `val > hi`, or proportionally at `0..12` on the 13-cell bar, keeping all untrusted strings escaped via `safe_text`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel._build_preview_text"
+    },
+    {
+      "name": "CdfxImportPanel.action_toggle_more_actions",
+      "reqs": [
+        "R-TB3.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-8) pressing `#cdfx_imp_more_button` while `#cdfx_imp_path` has focus toggles secondary row visibility, while typing `m` inside `#cdfx_imp_path` inserts `\"m\"` without toggling"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "keyboard-guarded `m` action checking `isinstance(focused, OsClipboardInput) or focused.check_consume_key(\"m\", \"m\")` (zero stock `Input` import, F-7) delegating to unconditional `_toggle_more_actions()` (which button presses call directly even when `#cdfx_imp_path` has focus)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel.action_toggle_more_actions"
+    },
+    {
+      "name": "CdfxImportPanel.action_export_json",
+      "reqs": [
+        "R-TB3.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-9) filtering to `Blocked` or zero-match search and clicking `Export JSON…` / pressing `ctrl+e` respects active status filter instead of silently exporting all items"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`ctrl+e` action delegating to shared `_emit_export_json()` (F-6), which checks `is_filtered = (category != \"all\" or status != \"all\" or bool(search))`, refuses cleanly via `set_status` if `is_filtered and not self._visible_rows`, and otherwise posts `ExportJsonRequested(selected_names)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel.action_export_json"
+    },
+    {
+      "name": "CdfxImportPanel.on_button_pressed",
+      "reqs": [
+        "R-TB3.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxImportPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-10) clicking `#cdfx_imp_st_ready` selects `#cdfx_imp_st_ready` and filters `#cdfx_imp_table` to ready rows"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "dispatches `#cdfx_imp_more_button` to unconditional `_toggle_more_actions()` (F-7), `#cdfx_imp_export_json_button` to `_emit_export_json()` (F-6), `#cdfx_imp_st_<key>` pills to status filter state + `_populate_table()`, alongside all existing category and target handlers",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel.on_button_pressed"
+    },
+    {
+      "name": "CdfxExportPatchScreen.compose",
+      "reqs": [
+        "R-TB3.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxExportPatchScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "examples": [
+        "(T-11) mounted `CdfxExportPatchScreen` contains `#cdfx_exp_keybar` with `markup=False` and all 7 bindings declared"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "registers direct bindings (`c` -> `toggle_changed`, `s` -> `toggle_strict`, `a` -> `toggle_addressing`, `y` -> `copy_funnel`, `w` -> `write_patch`, replacing unreachable `ctrl+s`, F-3) alongside `escape` and `space`, keeps all existing widget IDs intact, and appends 1-row `Static(\"Space Funnel ${VAR} · c Changed · s Strict · a Addr · y Copy · w Write · Esc Cancel\", id=\"cdfx_exp_keybar\", classes=\"modal-keybar\", markup=False)` inside `#cdfx_exp_dialog` (zero `#RRGGBB` literals anywhere in file, F-9)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxExportPatchScreen.compose"
+    },
+    {
+      "name": "CdfxExportPatchScreen.on_mount",
+      "reqs": [
+        "R-TB3.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxExportPatchScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "examples": [
+        "(T-12) mounting `CdfxExportPatchScreen` at `80x24` or `104x30` activates `-compact` immediately on `#cdfx_exp_dialog`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "installs table columns, refreshes plan, applies initial `_apply_width_class(self.size.width or self.app.size.width)` (F-11), and focuses `#cdfx_exp_table`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxExportPatchScreen.on_mount"
+    },
+    {
+      "name": "CdfxExportPatchScreen.on_resize",
+      "reqs": [
+        "R-TB3.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxExportPatchScreen",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "examples": [
+        "(T-13) resizing `CdfxExportPatchScreen` from `120x34` to `80x24` activates `-compact` and switches `#cdfx_exp_cols` to vertical layout"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `self._apply_width_class(event.size.width)` so live terminal resize switches cleanly between `< 110`-col vertical stack and `>= 110`-col 2-column layout",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxExportPatchScreen.on_resize"
+    },
+    {
+      "name": "CdfxExportPatchScreen._apply_width_class",
+      "reqs": [
+        "R-TB3.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxExportPatchScreen",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "examples": [
+        "(T-14) at `80x24` and `104x30`, `#cdfx_exp_dialog.has_class(\"-compact\")` is True, `#cdfx_exp_var_input.region.width >= 12`, `#cdfx_exp_file_input.region.width >= 12`, and all rows stay contained inside their parent panes"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `width > 0`, toggles `\"-compact\"` on `#cdfx_exp_dialog` for `width < 110` so `80x24` and `104x30` stack `#cdfx_exp_left` above `#cdfx_exp_right` giving `#cdfx_exp_var_input` and `#cdfx_exp_file_input` `>= 12` cols with zero clipping (F-4)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxExportPatchScreen._apply_width_class"
+    },
+    {
+      "name": "CdfxExportPatchScreen.action_toggle_changed",
+      "reqs": [
+        "R-TB3.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxExportPatchScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "examples": [
+        "(T-15) pressing `c` on `#cdfx_exp_table` flips `_changed_only`; typing `c` in `#cdfx_exp_var_input` does not toggle"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `not isinstance(self.focused, Input)`, delegates to unconditional `_toggle_changed()` (shared with `#cdfx_exp_opt_changed` button press, F-7)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxExportPatchScreen.action_toggle_changed"
+    },
+    {
+      "name": "CdfxExportPatchScreen.action_toggle_strict",
+      "reqs": [
+        "R-TB3.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxExportPatchScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "examples": [
+        "(T-16) pressing `s` on `#cdfx_exp_table` flips `_strict_a2l` and updates A2L gate bar"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `not isinstance(self.focused, Input)`, delegates to unconditional `_toggle_strict()` (shared with `#cdfx_exp_opt_strict` button press)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxExportPatchScreen.action_toggle_strict"
+    },
+    {
+      "name": "CdfxExportPatchScreen.action_toggle_addressing",
+      "reqs": [
+        "R-TB3.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxExportPatchScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "examples": [
+        "(T-17) pressing `a` on `#cdfx_exp_table` switches `_addressing` between `\"symbol\"` and `\"address\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `not isinstance(self.focused, Input)`, delegates to unconditional `_toggle_addressing()` (shared with `#cdfx_exp_opt_addr` button press)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxExportPatchScreen.action_toggle_addressing"
+    },
+    {
+      "name": "CdfxExportPatchScreen.action_copy_funnel",
+      "reqs": [
+        "R-TB3.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxExportPatchScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "examples": [
+        "(T-18) pressing `y` on `#cdfx_exp_table` after binding a Funnel var invokes `copy_fn` and sets status `\"ok\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `not isinstance(self.focused, Input)`, delegates to unconditional `_copy_funnel_snippet()` (shared with `#cdfx_exp_copy_funnel` button press)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxExportPatchScreen.action_copy_funnel"
+    },
+    {
+      "name": "CdfxExportPatchScreen.action_write_patch",
+      "reqs": [
+        "R-TB3.14"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "CdfxExportPatchScreen",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "examples": [
+        "(T-19) pressing `w` on `#cdfx_exp_table` when write is enabled invokes `_perform_write()` and dismisses with written result, while typing `w` inside `#cdfx_exp_var_input` does not submit"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `not isinstance(self.focused, Input)` and `#cdfx_exp_write_btn` is enabled, triggers `self._perform_write()` (`w` direct shortcut, F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxExportPatchScreen.action_write_patch"
+    },
+    {
+      "name": "PatchMixin._extract_a2l_limits_map",
+      "reqs": [
+        "R-TB3.12"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Any",
+          "name": "a2l_data",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Dict[str, Tuple[Optional[float],",
+        "names": [
+          "Optional[float]]]"
+        ],
+        "raw": "Dict[str, Tuple[Optional[float], Optional[float]]]"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-20) extracting limits from `ecu_modal.a2l` maps `\"TRQ_MAX_LIM\"` to `(0.0, 500.0)` and safely ignores `None`/`\"NaN\"`/`bool`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "safely parses string/numeric `lower_limit` and `upper_limit` from `a2l_data.get(\"tags\", ())` (rejecting `None`, `bool`, and non-finite `NaN`/`inf` via `math.isfinite`, F-8) and maps symbol name -> `(lo, hi)` whenever at least one bound is finite",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin._extract_a2l_limits_map"
+    },
+    {
+      "name": "PatchMixin.on_cdfx_import_panel_load_requested",
+      "reqs": [
+        "R-TB3.12",
+        "R-TB3.13"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "CdfxImportPanel.LoadRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/patch.py",
+      "examples": [
+        "(T-21) monkeypatching `parse_cdfx_file` proves off-thread execution (`tid != loop_tid`), calling `panel.invalidate_load()` mid-flight drops stale results, and raised exceptions with secret host paths emit only bounded `type(exc).__name__`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`async def` handler (importing `asyncio`/`math`, never `safe_text`, F-9) that validates path and loaded A2L on UI thread, snapshots `raw_path`, `base_dir`, `a2l_data`, `mem_map` copy (`dict(loaded.mem_map)` if present), and `limits_map`, bumps `panel._load_seq += 1` (`seq`), sets `\"Loading CDFX...\"` status, offloads relative path resolution + `parse_cdfx_file` + `reconcile_cdfx_with_a2l` via `await asyncio.to_thread(...)` inside `try/except Exception` (reporting bounded `f\"CDFX load failed: {type(exc).__name__}\"`, F-9), checks `panel.is_mounted and panel._load_seq == seq and self.current_a2l_data is a2l_data` after `await` (F-5), preserves prior valid plan on refusal/error, and calls `panel.render_plan(plan, limits_by_symbol=limits_map)` on success; `_set_patch_cdfx_mode(False)` also calls `panel.invalidate_load()`",
+      "volatile": [],
+      "oracle": [],
+      "key": "PatchMixin.on_cdfx_import_panel_load_requested"
+    },
+    {
+      "name": "b3_cdfx_import_and_modal_css",
+      "reqs": [
+        "R-TB3.12",
+        "R-TB3.13",
+        "R-TB3.14",
+        "R-TB3.15"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "appended Batch 3 Inc 4 CSS rules in",
+          "name": "`s19_app/tui/styles.tcss`",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tokenized rules using `CALM_DARK_THEME` `$` variables",
+        "names": [
+          "exclusively"
+        ],
+        "raw": "tokenized rules using `CALM_DARK_THEME` `$` variables exclusively"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-22) `tui_lint.py --strict s19_app/tui` reports `0` errors and `0` warnings across all 138 files and `test_r_tb1_6` stays green"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "prefixes all `CdfxImportPanel` rules with `#cdfx_import_panel` (F-11): `-primary` button accents & high-contrast `$fg-base`/`$bg-base` `:focus`, `#cdfx_imp_status_row` / `.cdfx-imp-status-chip` + `-selected` + `-selected:focus`, `overflow-x: auto; scrollbar-size-horizontal: 0;` on filter/status/action rows, `-compact-split` vertical stack (`width: 100%; height: 1fr; margin-right: 0;`), desktop input caps (`72`/`48`/`48`, search `min-width: 14`), zero-shift `outline-left: thick $accent-calm` on `.cdfx-imp-detail-scroll:focus`; adds empirically verified `#cdfx_exp_dialog.-compact` full-fit rules (`width: 98%; height: 100%; max-height: 100%; padding: 0;`, zeroed inter-row margins, vertical `#cdfx_exp_cols`, `#cdfx_exp_left { height: 2fr; }`, `#cdfx_exp_right { height: 1fr; }`, `#cdfx_exp_table { min-height: 3; }`, `#cdfx_exp_funnel_scroll { height: 2; }`, `#cdfx_exp_dest_lbl { max-width: 10; }`, compact buttons, F-4), `#cdfx_exp_var_input` & `#cdfx_exp_file_input` `min-width: 12`, `#cdfx_exp_json_scroll { padding: 0 0 0 1; }` (F-10), explicit `:focus` cues (`background: $rule; outline-left: thick $accent-calm;`) on `#cdfx_exp_funnel_scroll:focus` and `#cdfx_exp_json_scroll:focus`, `$fg-base`/`$bg-base` `:focus` on `#cdfx_exp_opts Button.cdfx-exp-chip.-on:focus` & `#cdfx_exp_footer Button.cdfx-exp-foot-btn.-primary:focus`, and compact 1-row `#cdfx_exp_keybar.modal-keybar`",
+      "volatile": [],
+      "oracle": [],
+      "key": "b3_cdfx_import_and_modal_css"
+    },
+    {
+      "name": "ReportHubPanel.compose",
+      "reqs": [
+        "R-TB3.16",
+        "R-TB3.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ReportHubPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens_directionb/report_hub.py",
+      "examples": [
+        "(T-1) mounted `#report_hub_panel` carries `-primary` on `#rpt_hub_gen_selected_button`, keeps `#rpt_hub_recent` as `Static` with `markup=False`, and exposes `OpenRecentRequested`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "initializes `self._gen_seq: int = 0` and `self._recent_index: int = 0`, marks `#rpt_hub_gen_selected_button` with `classes=\"rpt-hub-action-btn -primary\"`, keeps `#rpt_hub_recent` as `Static(..., markup=False)` inside `#rpt_hub_recent_scroll`, defines `OpenRecentRequested(Message)` carrying `path: Any`, and preserves all pinned widget IDs and zero stock `Input` usage",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportHubPanel.compose"
+    },
+    {
+      "name": "ReportHubPanel._apply_width_class",
+      "reqs": [
+        "R-TB3.16",
+        "R-TB3.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ReportHubPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/report_hub.py",
+      "examples": [
+        "(T-2) at `80x24` both `rpt-hub-narrow` and `-compact-split` are True; at `104x30` only `-compact-split` is True; at `110x30`, `120x34`, and `200x44` `-compact-split` is False (`-wide` True at `>= 120`) and `#rpt_hub_table.max_scroll_x == 0` across all sizes"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "preserves `rpt-hub-narrow` strictly at `width < _REPORT_HUB_NARROW_COLS` (`85`), toggles additive `\"-compact-split\"` strictly at `width < _REPORT_HUB_COMPACT_SPLIT_COLS` (`110`, stacking `#rpt_hub_catalog_pane` above `#rpt_hub_detail_pane` so `#rpt_hub_table` uses full width with `max_scroll_x == 0`), and toggles `\"-wide\"` at `width >= 120` for clean side-by-side catalog + docked detail/recent layout",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportHubPanel._apply_width_class"
+    },
+    {
+      "name": "ReportHubPanel.invalidate_gen",
+      "reqs": [
+        "R-TB3.18"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ReportHubPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/report_hub.py",
+      "examples": [
+        "(T-3) calling `panel.invalidate_gen()` increments `panel._gen_seq` by 1"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "bumps monotonic `self._gen_seq += 1` so any in-flight off-thread batch report generation discards stale UI status/refresh updates on completion",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportHubPanel.invalidate_gen"
+    },
+    {
+      "name": "ReportHubPanel._render_recent",
+      "reqs": [
+        "R-TB3.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ReportHubPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/report_hub.py",
+      "examples": [
+        "(T-4) rendering 4 timestamped recent report paths emits exactly 5 lines (header + 4 rows, no trailing newline) with `▸ ` on row `_recent_index` and full literal filenames preserved"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clamps `self._recent_index` within visible recent entries `self._recent_reports[:_MAX_RECENT_DISPLAY]`, renders a compact single-line header `RECENT REPORTS (<n>) · Enter open` and one strictly non-wrapping line per recent file (`▸ <name>` for the selected row, `· <name>` for others) joined by `\"\\n\"` with NO trailing newline (F-7) using `safe_text(name)` so full filenames remain intact and C-17 markup-safe",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportHubPanel._render_recent"
+    },
+    {
+      "name": "ReportHubPanel.on_key",
+      "reqs": [
+        "R-TB3.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "ReportHubPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Key",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/report_hub.py",
+      "examples": [
+        "(T-5) focusing `#rpt_hub_recent_scroll` and pressing `down` stops the key event, advances `_recent_index` from `0` to `1`, and keeps row 1 scrolled in view; pressing `enter` posts `OpenRecentRequested` with `self._recent_reports[1]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guards `len(self.app.screen_stack) == 1` and `not self.has_class(\"hidden\")`; when `self.app.focused is recent_scroll` (never when `OsClipboardInput` has focus) and visible recent reports `self._recent_reports[:_MAX_RECENT_DISPLAY]` are non-empty, handles `down`/`up` by stopping the event (`event.stop()`, `event.prevent_default()`), updating and clamping `self._recent_index`, re-rendering `_render_recent()`, and scrolling `#rpt_hub_recent_scroll` to keep the selected line in view (F-7); handles `enter` by stopping the event and posting `self.OpenRecentRequested(visible[self._recent_index])`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportHubPanel.on_key"
+    },
+    {
+      "name": "ReportsMixin._resolve_reports_hub_dest_input",
+      "reqs": [
+        "R-TB3.18"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "dest_input",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Optional[str]"
+        ],
+        "raw": "Optional[str]"
+      },
+      "module": "s19_app/tui/app/reports.py",
+      "examples": [
+        "(T-6) relative `\"rel_reports\"` resolves to `str(self.base_dir / \"rel_reports\")` even when a same-named `\"rel_reports\"` directory exists in process CWD; `\"~/...\"` expands home before absolute check"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "trims `dest_input`, returns `None` if blank, preserves NUL-containing strings verbatim for service refusal, runs `path_obj = Path(stripped).expanduser()` BEFORE checking `is_absolute()`, and whenever `not path_obj.is_absolute()` unconditionally returns `str(self.base_dir / path_obj)` with ZERO CWD fallback (F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportsMixin._resolve_reports_hub_dest_input"
+    },
+    {
+      "name": "ReportsMixin._is_reports_hub_symlink_or_reparse",
+      "reqs": [
+        "R-TB3.17",
+        "R-TB3.18"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Path",
+          "name": "candidate",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "bool"
+        ],
+        "raw": "bool"
+      },
+      "module": "s19_app/tui/app/reports.py",
+      "examples": [
+        "(T-7) returns True for both direct symlink `base_dir / \"link\"` and nested child under symlink parent `base_dir / \"link_dir\" / \"sub\"`, and False for real directories under `self.base_dir` even when OS `/tmp` lives under a symlinked parent"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "checks whether `candidate` is a symlink (`os.lstat` / `candidate.is_symlink()`) or traverses any symlink/reparse parent component via `_path_traverses_reparse_point(candidate, stop_at=stop_at)` where `stop_at` is `self.base_dir` when `candidate.is_relative_to(self.base_dir)` with no `\"..\"` parts else `None` (F-3), failing closed on `OSError`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportsMixin._is_reports_hub_symlink_or_reparse"
+    },
+    {
+      "name": "ReportsMixin._resolve_reports_hub_scan_dir",
+      "reqs": [
+        "R-TB3.18"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "dest_input",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Path]",
+          "name": "project_dir",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Optional[Path]"
+        ],
+        "raw": "Optional[Path]"
+      },
+      "module": "s19_app/tui/app/reports.py",
+      "examples": [
+        "(T-8) existing relative dir `\"rel_reports\"` under `self.base_dir` returns `self.base_dir / \"rel_reports\"`; symlink explicit dest returns `None` even when `project_dir` is active"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when explicit non-blank `dest_input` is supplied, resolves via `_resolve_reports_hub_dest_input` and returns `candidate` ONLY if it has no NUL byte, passes `not self._is_reports_hub_symlink_or_reparse(candidate)`, and `candidate.is_dir()` — returning `None` (never falling through to `project_dir`, F-3) when an explicit `dest_input` is refused; only falls back to `project_dir / REPORTS_DIR_NAME` when `dest_input` is blank/None",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportsMixin._resolve_reports_hub_scan_dir"
+    },
+    {
+      "name": "ReportsMixin._build_report_session_snapshot",
+      "reqs": [
+        "R-TB3.18"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "dest_input",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ReportSessionSnapshot"
+        ],
+        "raw": "ReportSessionSnapshot"
+      },
+      "module": "s19_app/tui/app/reports.py",
+      "examples": [
+        "(T-9) `snapshot.ab_diff_mem_map_a` is a distinct dict copy from `ab_panel.mem_map_a`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "captures immutable session snapshot including shallow-copied `dict(ab_panel.mem_map_a)` and `dict(ab_panel.mem_map_b)` when present (F-6) so off-thread batch generation never reads live mutable A2B dicts",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportsMixin._build_report_session_snapshot"
+    },
+    {
+      "name": "ReportsMixin._refresh_reports_hub",
+      "reqs": [
+        "R-TB3.18"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "dest_input",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "_from_gen",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/reports.py",
+      "examples": [
+        "(T-10) reopening Reports Hub after Escape calls `_refresh_reports_hub()` which bumps `_gen_seq` and drops any stale in-flight worker completion"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when called externally (`_from_gen=False`), calls `panel.invalidate_gen()` so an `Escape` -> reopen or manual Refresh race invalidates any prior in-flight generation (F-6), then rebuilds catalog and recent list into `panel.render_catalog`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportsMixin._refresh_reports_hub"
+    },
+    {
+      "name": "ReportsMixin.on_report_hub_panel_generate_requested",
+      "reqs": [
+        "R-TB3.18"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "ReportHubPanel.GenerateRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/reports.py",
+      "examples": [
+        "(T-11) pressing `#rpt_hub_close_button` OR `Escape` mid-flight closes `#screen_reports_hub` immediately and drops stale worker completion; symlink parent `\"link_dir/sub\"` is refused with 0 files written; `RuntimeError(\"/secret/path\")` surfaces `\"Reports Hub failed: RuntimeError\"` without leaking the path"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "synchronous handler (never importing `safe_text`, F-5) that resolves `resolved_dest = self._resolve_reports_hub_dest_input(dest_clean)`, guards `panel is None` cleanly (F-6), rejects explicit destinations failing `_is_reports_hub_symlink_or_reparse` BEFORE dispatching to `generate_selected_reports` (logging `refused` and setting warning status with 0 files written, F-3), snapshots session via `_build_report_session_snapshot`, bumps `panel._gen_seq += 1` (`seq`), sets `\"Generating selected reports...\"`, and schedules `self.run_worker(_run_hub_generate(), exclusive=True, group=\"reports_hub_gen\")` calling `await asyncio.to_thread(generate_selected_reports, snapshot, event.report_ids, fmt=event.fmt, dest_input=resolved_dest)`; checks `panel is not None and panel.is_mounted and panel._gen_seq == seq` AND `#screen_reports_hub` not `.hidden` (F-6) on BOTH exception (reporting bounded `f\"Reports Hub failed: {type(exc).__name__}\"`) and completion (logging metadata, calling `_refresh_reports_hub(dest_input=dest_clean, _from_gen=True)`, and reporting summary/refusal)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportsMixin.on_report_hub_panel_generate_requested"
+    },
+    {
+      "name": "ReportsMixin.on_report_hub_panel_open_recent_requested",
+      "reqs": [
+        "R-TB3.17"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "ReportHubPanel.OpenRecentRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/reports.py",
+      "examples": [
+        "(T-12) pressing `enter` on a generated `.md` file opens `ReportViewerScreen` with `reports[0] == selected_path`; symlink file or `[red]evil[@click=app.quit]-report.md` posts warning status and pushes no modal"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates `event.path` AND every sibling path added to `ordered_reports` via `os.lstat` (`not stat.S_ISLNK` and `stat.S_ISREG`), `not self._is_reports_hub_symlink_or_reparse(p)`, `\"\\x00\" not in str(p)`, `p.suffix.lower() in {\".md\", \".html\"}`, and rejects filenames containing `\"[\"` or control chars (`ord(c) < 32 or ord(c) == 127`, F-5) with a warning status; for valid files escapes the viewer header label via `rich.markup.escape(self.current_project or \"Reports Hub\")` and pushes `ReportViewerScreen(safe_label, ordered_reports, declared_regions=self._declared_regions)` with the selected file at index 0",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportsMixin.on_report_hub_panel_open_recent_requested"
+    },
+    {
+      "name": "ReportsMixin.on_report_hub_panel_close_requested",
+      "reqs": [
+        "R-TB3.18"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "ReportHubPanel.CloseRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/reports.py",
+      "examples": [
+        "(T-13) clicking `#rpt_hub_close_button` bumps `panel._gen_seq` and hides `#screen_reports_hub`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "invokes `panel.invalidate_gen()` on `#report_hub_panel` (guarded for missing panel) before restoring the prior rail screen via `action_show_screen(target)` so any in-flight batch generation cannot clobber UI state after close",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportsMixin.on_report_hub_panel_close_requested"
+    },
+    {
+      "name": "WINDOW_HELP_SECTIONS",
+      "reqs": [
+        "R-TB3.19"
+      ],
+      "in": [],
+      "out": {
+        "type": "Mapping[str, Mapping[str,",
+        "names": [
+          "object]]"
+        ],
+        "raw": "Mapping[str, Mapping[str, object]]"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-14) `open_window_help(app, \"reports_hub\")` opens `WindowHelpScreen` titled `\"Reports Hub\"` with `max_scroll_y >= 2` at `80x24` and passes `_census_defects`, `_numbering_defects`, and `_key_defects`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds authored `\"reports_hub\"` entry (`title=\"Reports Hub\"`, 11 concise non-empty steps free of Markdown marks, requirement IDs, and unbacked backticked keys per F-4, covering destination folder, format chips, selection toggles, batch generate, refresh, close, catalog columns, detail card, recent reports Enter open, and `?` help) guaranteeing overflow scroll (`max_scroll_y >= 2`) at `80x24`",
+      "volatile": [],
+      "oracle": [],
+      "key": "WINDOW_HELP_SECTIONS"
+    },
+    {
+      "name": "HELP_KEY_WINDOW",
+      "reqs": [
+        "R-TB3.19"
+      ],
+      "in": [],
+      "out": {
+        "type": "Mapping[str,",
+        "names": [
+          "Optional[str]]"
+        ],
+        "raw": "Mapping[str, Optional[str]]"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-15) `\"reports_hub\" in HELP_KEY_WINDOW and HELP_KEY_WINDOW[\"reports_hub\"] is None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "maps `\"reports_hub\": None` so `set(HELP_KEY_WINDOW) == set(WINDOW_HELP_SECTIONS)` stays exact without referencing a non-existent `WINDOW_KEYS` key",
+      "volatile": [],
+      "oracle": [],
+      "key": "HELP_KEY_WINDOW"
+    },
+    {
+      "name": "_container_id",
+      "reqs": [
+        "R-TB3.19"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "App",
+          "name": "app",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "window",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-16) `_container_id(app, \"patch_cdfx\") == \"cdfx_import_panel\"` and `KeyBar.on_mount()` completes with zero `NoMatches`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "consults `_SUBVIEW_CONTAINER_IDS = {\"patch_cdfx\": \"cdfx_import_panel\"}` (declared outside `GLOBAL_KEYS`/`WINDOW_KEYS`/`WINDOW_GO_KEYS`/`SUBVIEW_KEYS` per F-1) before falling back to `app.SCREEN_CONTAINER_IDS.get(window, f\"screen_{window}\")` so `owner_widget`, `KeyBar.on_mount`, `KeyBar._owner_live`, and `KeyBar.run_token` resolve `#cdfx_import_panel` cleanly without raising `NoMatches` for `#screen_patch_cdfx`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_container_id"
+    },
+    {
+      "name": "SUBVIEW_KEYS",
+      "reqs": [
+        "R-TB3.19"
+      ],
+      "in": [],
+      "out": {
+        "type": "Mapping[str, Tuple[KeyEntry,",
+        "names": [
+          "...]]"
+        ],
+        "raw": "Mapping[str, Tuple[KeyEntry, ...]]"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-17) opening Import CDFX paints `\"Import CDFX\"`, `\"^e Export JSON\"`, `\"m More actions\"`, and `\"^c Copy row\"` on KeyBar Row 2 with `dropped == 0` at `80x24`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "populates `SUBVIEW_KEYS[\"patch_cdfx\"]` with live `CdfxImportPanel` bindings `(KeyEntry(\"ctrl+e\", owner=\"#cdfx_import_panel\"), KeyEntry(\"m\", owner=\"#cdfx_import_panel\"), KeyEntry(\"ctrl+c\", owner=\"#cdfx_import_panel\"))` resolved dynamically from `CdfxImportPanel.BINDINGS` (zero hardcoded labels; 58 total Row 2 cells `<= 80`, F-1)",
+      "volatile": [],
+      "oracle": [],
+      "key": "SUBVIEW_KEYS"
+    },
+    {
+      "name": "b3_reports_hub_css",
+      "reqs": [
+        "R-TB3.16",
+        "R-TB3.17",
+        "R-TB3.19"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "styles.tcss CALM_DARK_THEME",
+          "name": "tokens",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tokenized CSS",
+        "names": [
+          "rules"
+        ],
+        "raw": "tokenized CSS rules"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-18) zero raw hex literals across `styles.tcss` and `report_hub.py`/`reports.py`/`window_help.py`; `#rpt_hub_detail_scroll` and `#rpt_hub_recent_scroll` stay visible (`rw > 0 and rh > 0`) at `80x24`/`104x30` with distinct `:focus` bg + thick outline; `#rpt_hub_recent` stays strictly 1 line per entry (`height == line_count`)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends pure-LF `$`-token-only rules strictly after line 7151 scoped under `#report_hub_panel` (zero raw hexes, zero `\"light\"` strings outside comments, F-7): `#rpt_hub_dest` `min-width: 14; max-width: 72;`, `#rpt_hub_dest_row`/`#rpt_hub_action_row` `overflow-x: auto; scrollbar-size-horizontal: 0;`, `.rpt-hub-action-btn.-primary` fill (`$accent-calm`/`$bg-base`) and `:focus` (`$fg-base`/`$bg-base` bold underline), `.rpt-hub-fmt-chip.-selected:focus` (`$fg-base`/`$bg-base` bold underline), `.rpt-hub-detail-scroll:focus` (`$odd-row` + `outline-left: thick $accent-calm`, preserving any `border-left`, F-2), `#rpt_hub_recent` (`width: auto; min-width: 100%; height: auto; text-wrap: nowrap;`) inside `#rpt_hub_recent_scroll { overflow-x: auto; }`, `.rpt-hub-catalog-pane { min-width: 70; }` closing the `110..116` dead-zone (F-7), `-compact-split` (`< 110`) vertical `#rpt_hub_split` with `#rpt_hub_catalog_pane { width: 100%; min-width: 0; height: 2fr; margin-right: 0; }`, `#rpt_hub_detail_pane { width: 100%; height: 1fr; layout: horizontal; }`, `.rpt-hub-detail-scroll { width: 1fr; height: 100%; }`, and `#rpt_hub_recent_scroll { border-top: none; border-left: solid $rule; }` (F-2), plus `-wide` (`>= 120`) docked catalog `3fr` + detail/recent `2fr` (`min-width: 44`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "b3_reports_hub_css"
+    },
+    {
+      "name": "MIN_TERMINAL_WIDTH",
+      "reqs": [
+        "R-TB3.20",
+        "R-TB3.21"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "int"
+        ],
+        "raw": "int"
+      },
+      "module": "s19_app/tui/screens_directionb/shared.py",
+      "examples": [
+        "(T-1) `MIN_TERMINAL_WIDTH == 80`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "module constant `80` defining the minimum supported terminal column floor (no upper cap)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MIN_TERMINAL_WIDTH"
+    },
+    {
+      "name": "MIN_TERMINAL_HEIGHT",
+      "reqs": [
+        "R-TB3.20",
+        "R-TB3.21"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "int"
+        ],
+        "raw": "int"
+      },
+      "module": "s19_app/tui/screens_directionb/shared.py",
+      "examples": [
+        "(T-2) `MIN_TERMINAL_HEIGHT == 24`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "module constant `24` defining the minimum supported terminal row floor (no upper cap)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MIN_TERMINAL_HEIGHT"
+    },
+    {
+      "name": "MinSizeGuard.compose",
+      "reqs": [
+        "R-TB3.20"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MinSizeGuard",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens_directionb/shared.py",
+      "examples": [
+        "(T-3) mounted `#min_size_guard` has `can_focus is False`, all four `Static` children have `_render_markup is False` and non-empty initial text, and each renders with `region.width > 0 and region.height > 0` when active"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "non-focusable (`can_focus = False`) overlay container (`id=\"min_size_guard\"`) yielding a centered framed `.min-size-guard-card` containing `markup=False` `Static` labels with non-empty default text (F-7) for title (`#min_size_guard_title`), live vs minimum dimensions (`#min_size_guard_dims`), exact expand delta (`#min_size_guard_delta`), and expansion-welcome reassurance (`#min_size_guard_hint`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "MinSizeGuard.compose"
+    },
+    {
+      "name": "MinSizeGuard.update_dimensions",
+      "reqs": [
+        "R-TB3.20",
+        "R-TB3.21"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "MinSizeGuard",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "height",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "bool"
+        ],
+        "raw": "bool"
+      },
+      "module": "s19_app/tui/screens_directionb/shared.py",
+      "examples": [
+        "(T-4) `(64, 19)` returns `True` with `\"+16 cols, +5 rows\"`; `(79, 24)` returns `True` with `\"+1 col\"`; `(80, 23)` returns `True` with `\"+1 row\"`; `(80, 24)` and `(320, 90)` return `False` and clear `\"-active\"`; pre-mount call raises no `NoMatches`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "evaluates `too_small = (width > 0 and width < self.min_width) or (height > 0 and height < self.min_height)` (treating non-positive unmeasured startup sizes `<= 0` as inactive), toggles `\"-active\"` class on `self`, guards child `query_one` updates behind `if self.is_mounted:` (F-7) updating `#min_size_guard_dims` (`f\"Current: {width} x {height}   Minimum: {self.min_width} x {self.min_height}\"`) and `#min_size_guard_delta` (singular/plural `+N col(s)` and/or `+M row(s)` when active, or `\"Terminal size OK\"` when inactive), and returns `too_small` without emitting any ANSI resize escape",
+      "volatile": [],
+      "oracle": [],
+      "key": "MinSizeGuard.update_dimensions"
+    },
+    {
+      "name": "EmptyStatePanel.compose",
+      "reqs": [
+        "R-TB3.23"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "EmptyStatePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens_directionb/shared.py",
+      "examples": [
+        "(T-5) zero-arg `EmptyStatePanel()` mounts `#empty_state_panel` with `.empty-cta-load`, `.empty-cta-project`, and `child_ids == []`; `EmptyStatePanel.for_context(\"[red]No Matches\", \"Reset.\", actions=((\"[Clear] \\x1b[31m\", \"clear_filters\"),))` mounts with `id is None`, literal `\"[Clear] \"` button text with zero spans, and `actions=()` omits `.empty-state-actions`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "accepts optional backwards-compatible constructor arguments `title: Optional[str] = None`, `prompt: Optional[str] = None`, `panel_id: Optional[str] = \"empty_state_panel\"`, and `actions: Optional[Sequence[Tuple[str, str]]] = None`, scrubbing ANSI OSC + 7-bit/8-bit CSI + C0/DEL/C1 control bytes (`0x00..0x1F`, `0x7F..0x9F`) via local `_scrub_plain` (never naming `safe_text` or `_CONTROL_SCRUB`, F-5) and rendering `markup=False` title/body `Static` widgets (zero static child `id=`) plus: when `actions is None`, legacy `Load Firmware (^L)` / `Open Project (p)` buttons; when `actions` is non-empty, contextual `.empty-cta-custom` buttons wrapped in `Button(Text(_scrub_plain(label)), compact=True, name=action_id, classes=\"empty-cta-custom\")` so brackets/markup never strip or execute (F-5); when `actions == ()`, omits the `.empty-state-actions` row cleanly",
+      "volatile": [],
+      "oracle": [],
+      "key": "EmptyStatePanel.compose"
+    },
+    {
+      "name": "EmptyStatePanel.for_context",
+      "reqs": [
+        "R-TB3.23"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "type",
+          "name": "cls",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "title",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "prompt",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Sequence[Tuple[str, str]]",
+          "name": "actions",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[str]",
+          "name": "panel_id",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "EmptyStatePanel"
+        ],
+        "raw": "EmptyStatePanel"
+      },
+      "module": "s19_app/tui/screens_directionb/shared.py",
+      "examples": [
+        "(T-6) `EmptyStatePanel.for_context(\"No Diffs\", \"Run Compare.\", actions=((\"Run Compare\", \"run_compare\"),))` returns a framed `EmptyStatePanel` with `id is None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "classmethod factory constructing a contextual framed 3-part `EmptyStatePanel` (default `panel_id=None` to avoid `DuplicateIds` across screens/sub-views) with custom title, guidance prompt, and optional CTA `(label, action_id)` pairs",
+      "volatile": [],
+      "oracle": [],
+      "key": "EmptyStatePanel.for_context"
+    },
+    {
+      "name": "EmptyStatePanel.on_button_pressed",
+      "reqs": [
+        "R-TB3.23"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "EmptyStatePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/shared.py",
+      "examples": [
+        "(T-7) pressing a contextual `.empty-cta-custom` button stops propagation and posts `EmptyStatePanel.ActionSelected(\"clear_filters\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "stops button propagation, preserves existing `.empty-cta-load` -> `action_load_file` and `.empty-cta-project` -> `action_load_project` dispatch, and for `.empty-cta-custom` buttons calls `event.stop()` and posts `EmptyStatePanel.ActionSelected(action_id)` carrying `str(event.button.name or \"\")` (F-5)",
+      "volatile": [],
+      "oracle": [],
+      "key": "EmptyStatePanel.on_button_pressed"
+    },
+    {
+      "name": "S19TuiApp.compose",
+      "reqs": [
+        "R-TB3.20",
+        "R-TB3.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/app/core.py",
+      "examples": [
+        "(T-8) mounted app contains `#min_size_guard` (`MinSizeGuard`) and `#screen_reports_hub._window_help_key == \"reports_hub\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "switches `#screen_reports_hub`'s `WindowSection` help key from `\"reports\"` to `\"reports_hub\"` (so focused `?` inside Reports Hub opens the authored Reports Hub guide while keeping legacy `\"reports\"` on `ReportViewerScreen`), and yields `MinSizeGuard(id=\"min_size_guard\")` on the root screen right after `KeyBar(id=\"key_bar\")` with zero new `self.*` attributes",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19TuiApp.compose"
+    },
+    {
+      "name": "S19TuiApp.on_mount",
+      "reqs": [
+        "R-TB3.20",
+        "R-TB3.21"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/core.py",
+      "examples": [
+        "(T-9) launching `S19TuiApp` at `(64, 19)` shows `#min_size_guard.-active` immediately on mount; launching at `(80, 24)` keeps it hidden"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "invokes `self._sync_min_size_guard(self.size.width, self.size.height)` during startup mount so a terminal launched already smaller than `80x24` activates `#min_size_guard` immediately and a terminal launched at `>= 80x24` keeps it hidden",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19TuiApp.on_mount"
+    },
+    {
+      "name": "S19TuiApp.on_diff_hub_header_mode_selected",
+      "reqs": [
+        "R-TB3.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "DiffHubHeader.ModeSelected",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/core.py",
+      "examples": [
+        "(T-10) clicking `#diff_mode_full_cal` moves focus from `#diff_mode_full_cal` onto `#fcc_run_btn` (or `#fcc_table` when populated)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "overrides `ChecksDiffMixin.on_diff_hub_header_mode_selected` calling `super().on_diff_hub_header_mode_selected(event)` and, when `event.mode == \"full_cal\"`, schedules `self.call_after_refresh(self._land_full_cal_focus)` so clicking or pressing Enter on `#diff_mode_full_cal` lands focus cleanly on `#fcc_table` / `#fcc_run_btn` (never `#fcc_swap_btn`) while keeping direct `_set_diff_hub_mode(...)` calls stationary (F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "S19TuiApp.on_diff_hub_header_mode_selected"
+    },
+    {
+      "name": "NavigationMixin._sync_min_size_guard",
+      "reqs": [
+        "R-TB3.20",
+        "R-TB3.21"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "height",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-11) `_sync_min_size_guard(70, 24)` activates `#min_size_guard`; `_sync_min_size_guard(200, 44)` deactivates it"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "queries `#min_size_guard` (tolerating unmounted trees safely) and calls `guard.update_dimensions(width, height)` with zero new `self.*` attributes",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._sync_min_size_guard"
+    },
+    {
+      "name": "NavigationMixin.on_resize",
+      "reqs": [
+        "R-TB3.20",
+        "R-TB3.21"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-12) `await pilot.resize_terminal(64, 19)` activates `#min_size_guard`, and `await pilot.resize_terminal(80, 24)` hides it immediately with active screen and input text preserved"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `self._sync_min_size_guard(event.size.width, event.size.height)` alongside existing `_apply_width_regime` and `_apply_diff_regime` so live shrink/expand transitions activate and dismiss `#min_size_guard` immediately using fresh `event.size` dimensions",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin.on_resize"
+    },
+    {
+      "name": "NavigationMixin._active_window_help_key",
+      "reqs": [
+        "R-TB3.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Optional[str]"
+        ],
+        "raw": "Optional[str]"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-13) with Reports Hub open, `app._active_window_help_key() == \"reports_hub\"` and clicking `#n1_help` pushes `WindowHelpScreen(\"reports_hub\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `\"reports_hub\"` (instead of legacy `\"reports\"`) whenever `#screen_reports_hub` is mounted and not hidden, so `#n1_help` opens the authored `WINDOW_HELP_SECTIONS[\"reports_hub\"]` modal",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._active_window_help_key"
+    },
+    {
+      "name": "NavigationMixin._open_compare_hub_mode",
+      "reqs": [
+        "R-TB3.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "mode",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-14) invoking `app.action_open_full_cal_compare()` while already on `diff` with focus on `#diff_mode_images` lands focus on `#fcc_run_btn`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "activates `diff` in `mode`, syncs header + top menu, and when `mode == \"full_cal\"` schedules `self.call_after_refresh(self._land_full_cal_focus)` so same-screen `action_open_full_cal_compare()` (e.g. from `#diff_mode_images`) also lands focus on `#fcc_run_btn` / `#fcc_table` (F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._open_compare_hub_mode"
+    },
+    {
+      "name": "NavigationMixin._resolve_subview_focus_target",
+      "reqs": [
+        "R-TB3.22"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Optional[Widget]"
+        ],
+        "raw": "Optional[Widget]"
+      },
+      "module": "s19_app/tui/app/navigation.py",
+      "examples": [
+        "(T-15) `app.action_open_full_cal_compare()` lands focus on `#fcc_run_btn` when unloaded (and `#fcc_table` when rows are present), never on `#fcc_swap_btn`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "when `panel_selector == \"#full_cal_compare_panel\"`, prefers `#fcc_table` (when `panel.has_comparison()` and `table.row_count > 0` and focusable/visible) else `#fcc_run_btn` (primary Compare action — non-Input so single-key bindings stay live per `R-U1.9`/`R-U1.16`), preventing landing focus from falling onto `#fcc_swap_btn`; paired helper `_land_full_cal_focus()` applies that target safely when `_active_screen_key == \"diff\"`, `_diff_hub_mode == \"full_cal\"`, `not _n1_open_group`, and `len(self.screen_stack) == 1` (F-3)",
+      "volatile": [],
+      "oracle": [],
+      "key": "NavigationMixin._resolve_subview_focus_target"
+    },
+    {
+      "name": "b3_min_size_guard_and_empty_css",
+      "reqs": [
+        "R-TB3.20",
+        "R-TB3.21",
+        "R-TB3.23"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "styles.tcss CALM_DARK_THEME",
+          "name": "tokens",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tokenized CSS",
+        "names": [
+          "rules"
+        ],
+        "raw": "tokenized CSS rules"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-16) `0` raw hex literals in `styles.tcss`, `navigation.py`, and all added/modified symbols of `shared.py` (outside pinned `PATCH_TEAL`) & `core.py` (outside `build_calm_dark_theme()`) with `tui_lint --strict` `0E/0W` across 138 files (F-6); `#min_size_guard` covers exact `(0, 0, w, h)` with zero root scrollbar and positive label regions below `80x24`, and `display: none` at `>= 80x24`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends pure-LF `$`-token-only rules strictly after line 7227 (zero raw hexes, zero `\"light\"` strings outside comments): adds `guard` to `Screen { layers: base overlay guard; }`, styles `#min_size_guard` (`layer: guard; dock: top; display: none; width: 100%; height: 100%; background: $bg-base; align: center middle; padding: 1 2;`, F-1) and `#min_size_guard.-active { display: block; }` with centered `.min-size-guard-card` (`border: heavy $warn; background: $bg-panel; color: $fg-base; width: 100%; max-width: 72; height: auto; padding: 1 2;`, F-2) and `.min-size-guard-card Static { width: 100%; height: auto; }` + styled title/dims/delta/hint lines, appends `EmptyStatePanel` framed base & `.hidden` rules so `panel_id=None` contextual cards render identically framed (F-4), plus `.empty-cta-custom` matching `.empty-cta-load` with `:focus` `$accent-calm`/`$bg-base` bold underline",
+      "volatile": [],
+      "oracle": [],
+      "key": "b3_min_size_guard_and_empty_css"
+    }
+  ],
+  "calls": [],
+  "top_level_sites": {},
+  "findings": [
+    {
+      "kind": "info_nodes_replaced",
+      "where": "graphs",
+      "msg": "2 replaced by a later graph: `FullCalComparePanel.compose`, `FullCalComparePanel.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/report_hub.py",
+      "msg": "`ReportHubPanel`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/mac_compare.py",
+      "msg": "`DiffHubHeader`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/mac_compare.py",
+      "msg": "`MacComparePanel`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b3_tokenized_panels_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/ab_diff.py",
+      "msg": "`_highlight_diff_hex_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/ab_diff.py",
+      "msg": "`AbDiffPanel.apply_regime`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/ab_diff.py",
+      "msg": "`AbDiffPanel.invalidate_comparison`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/ab_diff.py",
+      "msg": "`AbDiffPanel._render_run_windows`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel._render_coverage_ribbon`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel._update_filter_chip_labels`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.on_button_pressed`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/checks_diff.py",
+      "msg": "`ChecksDiffMixin._apply_compare_request`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/checks_diff.py",
+      "msg": "`ChecksDiffMixin.on_full_cal_compare_panel_compare_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/checks_diff.py",
+      "msg": "`ChecksDiffMixin.on_full_cal_compare_panel_report_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b3_ab_diff_and_full_cal_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`EcuBankCluster`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`build_ecu_bank_minimap`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`A2lComparePanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`A2lComparePanel.on_key`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`A2lComparePanel._apply_width_class`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`A2lComparePanel._render_address_map`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`A2lComparePanel.action_prev_bank`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`A2lComparePanel.action_next_bank`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`A2lComparePanel._populate_table`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/a2l_compare.py",
+      "msg": "`A2lComparePanel._build_mirror_side`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/mac_compare.py",
+      "msg": "`MacComparePanel._apply_width_class`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/mac_compare.py",
+      "msg": "`MacComparePanel.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/mac_compare.py",
+      "msg": "`MacComparePanel._render_hero`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/mac_compare.py",
+      "msg": "`MacComparePanel._populate_tables`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.on_key`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel._render_bank_minimap`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.action_prev_bank`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.action_next_bank`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.action_copy_highlighted_row`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b3_u3_minimap_and_a2l_mac_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel._apply_width_class`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel.invalidate_load`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel.set_exported_patch`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel.render_plan`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel._filtered_items`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel._build_preview_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel.action_toggle_more_actions`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel.action_export_json`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel.on_button_pressed`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "msg": "`CdfxExportPatchScreen.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "msg": "`CdfxExportPatchScreen.on_mount`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "msg": "`CdfxExportPatchScreen.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "msg": "`CdfxExportPatchScreen._apply_width_class`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "msg": "`CdfxExportPatchScreen.action_toggle_changed`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "msg": "`CdfxExportPatchScreen.action_toggle_strict`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "msg": "`CdfxExportPatchScreen.action_toggle_addressing`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "msg": "`CdfxExportPatchScreen.action_copy_funnel`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_export_modal.py",
+      "msg": "`CdfxExportPatchScreen.action_write_patch`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/patch.py",
+      "msg": "`PatchMixin._extract_a2l_limits_map`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/patch.py",
+      "msg": "`PatchMixin.on_cdfx_import_panel_load_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b3_cdfx_import_and_modal_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/report_hub.py",
+      "msg": "`ReportHubPanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/report_hub.py",
+      "msg": "`ReportHubPanel._apply_width_class`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/report_hub.py",
+      "msg": "`ReportHubPanel.invalidate_gen`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/report_hub.py",
+      "msg": "`ReportHubPanel._render_recent`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/report_hub.py",
+      "msg": "`ReportHubPanel.on_key`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/reports.py",
+      "msg": "`ReportsMixin._resolve_reports_hub_dest_input`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/reports.py",
+      "msg": "`ReportsMixin._is_reports_hub_symlink_or_reparse`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/reports.py",
+      "msg": "`ReportsMixin._resolve_reports_hub_scan_dir`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/reports.py",
+      "msg": "`ReportsMixin._build_report_session_snapshot`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/reports.py",
+      "msg": "`ReportsMixin._refresh_reports_hub`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/reports.py",
+      "msg": "`ReportsMixin.on_report_hub_panel_generate_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/reports.py",
+      "msg": "`ReportsMixin.on_report_hub_panel_open_recent_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/reports.py",
+      "msg": "`ReportsMixin.on_report_hub_panel_close_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/window_help.py",
+      "msg": "`WINDOW_HELP_SECTIONS`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/window_help.py",
+      "msg": "`HELP_KEY_WINDOW`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/window_help.py",
+      "msg": "`_container_id`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/window_help.py",
+      "msg": "`SUBVIEW_KEYS`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b3_reports_hub_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/shared.py",
+      "msg": "`MIN_TERMINAL_WIDTH`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/shared.py",
+      "msg": "`MIN_TERMINAL_HEIGHT`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/shared.py",
+      "msg": "`MinSizeGuard.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/shared.py",
+      "msg": "`MinSizeGuard.update_dimensions`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/shared.py",
+      "msg": "`EmptyStatePanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/shared.py",
+      "msg": "`EmptyStatePanel.for_context`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/shared.py",
+      "msg": "`EmptyStatePanel.on_button_pressed`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/core.py",
+      "msg": "`S19TuiApp.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/core.py",
+      "msg": "`S19TuiApp.on_mount`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/core.py",
+      "msg": "`S19TuiApp.on_diff_hub_header_mode_selected`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin._sync_min_size_guard`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin._active_window_help_key`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin._open_compare_hub_mode`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/navigation.py",
+      "msg": "`NavigationMixin._resolve_subview_focus_target`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b3_min_size_guard_and_empty_css`"
+    }
+  ],
+  "parse_failures": []
+}

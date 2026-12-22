@@ -28,6 +28,7 @@ from ..screens import ConfirmQuestionScreen, LoadDialog, SavePreview, SaveProjec
 from ..flow_screens import FlowExecutionPanel, fx_run_error_line
 from ..screens_directionb import PatchEditorPanel
 from ..screens_directionb.report_hub import ReportHubPanel
+from ..screens_directionb.shared import MinSizeGuard
 from ...validation import ValidationIssue, ValidationReport
 from ..services.change_service import ChangeService
 from ..services.report_addendum import DeclaredRegion
@@ -654,7 +655,7 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
                 self._compose_screen_crc_designer(),
                 self._compose_screen_split_join(),
                 WindowSection(
-                    "reports",
+                    "reports_hub",
                     ReportHubPanel(),
                     id="screen_reports_hub",
                     classes="db-screen hidden",
@@ -710,6 +711,7 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         # batch-97 Inc-8 (HLR-150, D26): the two-row key bar replaces the
         # one-row Footer — row 1 the global keys, row 2 the active window's.
         yield KeyBar(id="key_bar")
+        yield MinSizeGuard(id="min_size_guard")
 
     def on_flow_execution_panel_external_step_confirmed(
         self, event: "FlowExecutionPanel.ExternalStepConfirmed"
@@ -839,10 +841,17 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         # normally until the user explicitly focuses an input (LLR-004.5 —
         # suppression applies only *while* a command-bar input has focus).
         self._sync_top_menu()
+        self._sync_min_size_guard(self.size.width, self.size.height)
         self._focus_activity_rail()
         if self.load_path:
             self.logger.info("Startup load requested: %s", self.load_path)
             self._load_path_from_user_input(self.load_path)
+
+    def on_diff_hub_header_mode_selected(self, event: Any) -> None:
+        """Route Compare Hub mode-chip activation and land Full Cal focus cleanly (R-TB3.22)."""
+        super().on_diff_hub_header_mode_selected(event)
+        if getattr(event, "mode", None) == "full_cal":
+            self.call_after_refresh(self._land_full_cal_focus)
 
     #: Rail screen-key -> ``#workspace_body`` child container id (LLR-002.1).
     #: Ordered Workspace, A2L, MAC, Map, Issues, Patch, Check Editor, Diff,

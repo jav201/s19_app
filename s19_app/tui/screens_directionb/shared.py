@@ -4,12 +4,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import ceil
 from operator import ne
+import re
 from typing import List, NamedTuple, Optional, Sequence, Tuple
 from rich.cells import cell_len, set_cell_size
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Container, Horizontal, Vertical
+from textual.message import Message
 from textual.widgets import Button, Label, Static
 from ..color_policy import css_class_for_severity
 from ..entropy_style import ENTROPY_BAND_LABELS
@@ -19,18 +21,122 @@ from ..services.entropy_service import EntropyWindow
 from ...validation import ValidationSeverity
 
 
+#: Minimum supported terminal viewport width in columns (no upper cap).
+MIN_TERMINAL_WIDTH: int = 80
+
+#: Minimum supported terminal viewport height in rows (no upper cap).
+MIN_TERMINAL_HEIGHT: int = 24
+
+_ANSI_OSC_RE = re.compile(r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)")
+_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]")
+
+
+def _scrub_plain(text: str) -> str:
+    """Strip ANSI OSC/CSI sequences and C0/DEL/C1 control bytes for plain UI labels."""
+    cleaned = _ANSI_OSC_RE.sub("", str(text))
+    cleaned = _ANSI_CSI_RE.sub("", cleaned)
+    return "".join(
+        ch for ch in cleaned if not (ord(ch) < 32 or 0x7F <= ord(ch) <= 0x9F)
+    )
+
+
+class MinSizeGuard(Container):
+    """App-wide non-focusable minimum terminal size guard overlay (80x24 floor).
+
+    Renders on dedicated ``layer: guard`` with ``dock: top`` so activating below
+    ``80x24`` covers the full terminal cleanly without reflowing or unmounting
+    underlying session widgets and auto-dismisses immediately at ``>= 80x24``
+    with zero upper cap.
+    """
+
+    can_focus = False
+
+    def __init__(
+        self,
+        *,
+        min_width: int = MIN_TERMINAL_WIDTH,
+        min_height: int = MIN_TERMINAL_HEIGHT,
+        id: str = "min_size_guard",
+    ) -> None:
+        super().__init__(id=id)
+        self.min_width = int(min_width)
+        self.min_height = int(min_height)
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="min-size-guard-card"):
+            yield Static(
+                "Terminal Window Too Small",
+                id="min_size_guard_title",
+                markup=False,
+            )
+            yield Static(
+                f"Current: {self.min_width} x {self.min_height}   "
+                f"Minimum: {self.min_width} x {self.min_height}",
+                id="min_size_guard_dims",
+                markup=False,
+            )
+            yield Static(
+                "Terminal size OK",
+                id="min_size_guard_delta",
+                markup=False,
+            )
+            yield Static(
+                "Larger terminal windows are always welcome — session resumes automatically.",
+                id="min_size_guard_hint",
+                markup=False,
+            )
+
+    def update_dimensions(self, width: int, height: int) -> bool:
+        """Toggle guard visibility from live viewport size and refresh delta copy."""
+        w = int(width)
+        h = int(height)
+        too_small = (w > 0 and w < self.min_width) or (h > 0 and h < self.min_height)
+        tight = too_small and ((h > 0 and h < 16) or (w > 0 and w < 52))
+        self.set_class(too_small, "-active")
+        self.set_class(tight, "-tight")
+        if self.is_mounted:
+            dims_text = (
+                f"Current: {w} x {h}   Minimum: {self.min_width} x {self.min_height}"
+            )
+            parts: List[str] = []
+            if w > 0 and w < self.min_width:
+                dw = self.min_width - w
+                parts.append(f"+{dw} {'col' if dw == 1 else 'cols'}")
+            if h > 0 and h < self.min_height:
+                dh = self.min_height - h
+                parts.append(f"+{dh} {'row' if dh == 1 else 'rows'}")
+            delta_text = (
+                f"Expand window by {', '.join(parts)}"
+                if parts
+                else "Terminal size OK"
+            )
+            try:
+                self.query_one("#min_size_guard_dims", Static).update(dims_text)
+                self.query_one("#min_size_guard_delta", Static).update(delta_text)
+            except Exception:
+                pass
+        return too_small
+
+
 class EmptyStatePanel(Container):
-    """Framed 3-part empty-state card shown when a rail screen has no file loaded.
+    """Framed 3-part empty-state card shown when a rail or Batch 3 surface is empty.
 
     Summary:
         Renders the LLR-002.3 no-file-loaded prompt as a framed 3-part card
-        (title, guidance prompt, and compact focusable Load Firmware / Open
-        Project action buttons — R-TB2.18). Child widgets use CSS classes
-        rather than static IDs so mounting multiple instances across screens
-        never triggers ``DuplicateIds``. ``can_focus = True`` keeps DFS focus
-        landing on the card itself across empty-screen focus tests while Tab
-        advances into the two action buttons.
+        (title, guidance prompt, and compact focusable action buttons — R-TB2.18,
+        R-TB3.23). Zero-arg ``EmptyStatePanel()`` preserves exact default ID,
+        copy, and Load Firmware / Open Project buttons; ``EmptyStatePanel.for_context``
+        constructs contextual cards (default ``panel_id=None``) with markup-safe
+        scrubbed labels and ``ActionSelected`` dispatch. Child widgets carry zero
+        static IDs so multiple instances never trigger ``DuplicateIds``.
     """
+
+    class ActionSelected(Message):
+        """Posted when a contextual ``.empty-cta-custom`` button is pressed."""
+
+        def __init__(self, action_id: str) -> None:
+            super().__init__()
+            self.action_id = action_id
 
     can_focus = True
     TITLE_TEXT = "No Firmware Image Loaded"
@@ -39,25 +145,70 @@ class EmptyStatePanel(Container):
         "or 'p' to load a saved project."
     )
 
-    def __init__(self) -> None:
-        super().__init__(id="empty_state_panel")
+    def __init__(
+        self,
+        *,
+        title: Optional[str] = None,
+        prompt: Optional[str] = None,
+        panel_id: Optional[str] = "empty_state_panel",
+        actions: Optional[Sequence[Tuple[str, str]]] = None,
+    ) -> None:
+        super().__init__(id=panel_id)
+        self._custom_title = _scrub_plain(title) if title is not None else self.TITLE_TEXT
+        self._custom_prompt = _scrub_plain(prompt) if prompt is not None else self.PROMPT_TEXT
+        self._custom_actions: Optional[Tuple[Tuple[str, str], ...]] = (
+            tuple((_scrub_plain(lbl), str(act)) for lbl, act in actions)
+            if actions is not None
+            else None
+        )
+
+    @classmethod
+    def for_context(
+        cls,
+        title: str,
+        prompt: str,
+        *,
+        actions: Sequence[Tuple[str, str]] = (),
+        panel_id: Optional[str] = None,
+    ) -> "EmptyStatePanel":
+        """Build a framed contextual 3-part empty-state card (default ``panel_id=None``)."""
+        return cls(
+            title=title,
+            prompt=prompt,
+            panel_id=panel_id,
+            actions=tuple(actions),
+        )
 
     def compose(self) -> ComposeResult:
-        yield Static(self.TITLE_TEXT, classes="empty-state-title", markup=False)
-        yield Static(self.PROMPT_TEXT, classes="empty-state-body", markup=False)
-        yield Horizontal(
-            Button(
-                "Load Firmware (^L)",
-                compact=True,
-                classes="empty-cta-load",
-            ),
-            Button(
-                "Open Project (p)",
-                compact=True,
-                classes="empty-cta-project",
-            ),
-            classes="empty-state-actions",
-        )
+        yield Static(self._custom_title, classes="empty-state-title", markup=False)
+        yield Static(self._custom_prompt, classes="empty-state-body", markup=False)
+        if self._custom_actions is None:
+            yield Horizontal(
+                Button(
+                    "Load Firmware (^L)",
+                    compact=True,
+                    classes="empty-cta-load",
+                ),
+                Button(
+                    "Open Project (p)",
+                    compact=True,
+                    classes="empty-cta-project",
+                ),
+                classes="empty-state-actions",
+            )
+        elif self._custom_actions:
+            yield Horizontal(
+                *[
+                    Button(
+                        Text(label),
+                        compact=True,
+                        name=action_id,
+                        classes="empty-cta-custom",
+                    )
+                    for label, action_id in self._custom_actions
+                ],
+                classes="empty-state-actions",
+            )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Dispatch empty-state CTA presses without bubbling to app handlers."""
@@ -71,6 +222,9 @@ class EmptyStatePanel(Container):
             action = getattr(self.app, "action_load_project", None)
             if callable(action):
                 action()
+        elif event.button.has_class("empty-cta-custom"):
+            event.stop()
+            self.post_message(self.ActionSelected(str(event.button.name or "")))
 
 
 class ScreenScaffold(Container):

@@ -1,0 +1,14 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- ~/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: ~/Github/_parallel/s19-tui-b3
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 23 items / 19 deselected / 4 selected
+
+tests/test_tui_b3_compare_reports.py::test_r_tb3_20_min_size_guard_subminimum_activation_and_deltas PASSED [ 25%]
+tests/test_tui_b3_compare_reports.py::test_r_tb3_21_min_size_guard_deactivation_expansion_and_state_preservation PASSED [ 50%]
+tests/test_tui_b3_compare_reports.py::test_r_tb3_22_reports_hub_help_wiring_and_full_cal_landing_focus PASSED [ 75%]
+tests/test_tui_b3_compare_reports.py::test_r_tb3_23_contextual_empty_state_card_and_zero_hex PASSED [100%]
+
+====================== 4 passed, 19 deselected in 27.29s =======================

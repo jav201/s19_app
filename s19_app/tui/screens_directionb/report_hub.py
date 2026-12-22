@@ -54,6 +54,12 @@ from ..os_clipboard_input import OsClipboardInput
 #: Panel width breakpoint below which compact borderless R2 mode activates.
 _REPORT_HUB_NARROW_COLS: int = 85
 
+#: Panel width breakpoint below which catalog stacks vertically above detail/recent.
+_REPORT_HUB_COMPACT_SPLIT_COLS: int = 110
+
+#: Panel width breakpoint at or above which wide docked catalog + detail/recent layout applies.
+_REPORT_HUB_WIDE_COLS: int = 120
+
 #: Output format chip definitions in toolbar order (IDs: ``#rpt_hub_fmt_<key>``).
 _FORMAT_CHIPS: Tuple[Tuple[str, str], ...] = (
     ("both", "Both"),
@@ -166,214 +172,6 @@ class ReportHubPanel(Container):
         'report_hub_panel'
     """
 
-    DEFAULT_CSS = """
-    ReportHubPanel {
-        layout: vertical;
-        width: 100%;
-        height: 1fr;
-        background: #0f1525;
-        color: #e9e9e9;
-    }
-
-    ReportHubPanel.hidden {
-        display: none;
-    }
-
-    ReportHubPanel #rpt_hub_dest_row,
-    ReportHubPanel #rpt_hub_action_row {
-        height: 1;
-        width: 100%;
-        background: #0f1525;
-        margin-bottom: 0;
-    }
-
-    ReportHubPanel .rpt-hub-field-label {
-        width: 6;
-        height: 1;
-        color: #91abec;
-        background: #0f1525;
-    }
-
-    ReportHubPanel #rpt_hub_dest {
-        width: 1fr;
-        height: 1;
-        border: none;
-        background: #131a2c;
-        color: #e9e9e9;
-        padding: 0 1;
-    }
-
-    ReportHubPanel #rpt_hub_dest:focus {
-        background: #1b233a;
-        color: #e9e9e9;
-    }
-
-    ReportHubPanel .rpt-hub-fmt-chip {
-        height: 1;
-        min-width: 4;
-        width: auto;
-        border: none;
-        background: #131a2c;
-        color: #e9e9e9;
-        padding: 0 1;
-        margin-left: 1;
-    }
-
-    ReportHubPanel .rpt-hub-fmt-chip.-selected {
-        background: #1b233a;
-        color: #91abec;
-        text-style: bold;
-    }
-
-    ReportHubPanel .rpt-hub-fmt-chip:focus {
-        background: #91abec;
-        color: #0a0e1b;
-        text-style: bold underline;
-    }
-
-    ReportHubPanel .rpt-hub-btn {
-        height: 1;
-        min-width: 5;
-        width: auto;
-        border: none;
-        background: #131a2c;
-        color: #91abec;
-        padding: 0 1;
-        margin-left: 1;
-    }
-
-    ReportHubPanel .rpt-hub-action-btn {
-        height: 1;
-        min-width: 5;
-        width: auto;
-        border: none;
-        background: #131a2c;
-        color: #91abec;
-        padding: 0 1;
-        margin-right: 1;
-    }
-
-    ReportHubPanel .rpt-hub-btn:focus,
-    ReportHubPanel .rpt-hub-action-btn:focus {
-        background: #91abec;
-        color: #0a0e1b;
-        text-style: bold;
-    }
-
-    ReportHubPanel.rpt-hub-narrow .rpt-hub-fmt-chip,
-    ReportHubPanel.rpt-hub-narrow .rpt-hub-btn {
-        padding: 0;
-        margin-left: 1;
-    }
-
-    ReportHubPanel.rpt-hub-narrow .rpt-hub-action-btn {
-        padding: 0;
-        margin-right: 1;
-    }
-
-    ReportHubPanel #rpt_hub_status {
-        height: 1;
-        width: 100%;
-        background: #131a2c;
-        color: #7dd3fc;
-        padding: 0 1;
-    }
-
-    ReportHubPanel #rpt_hub_status.sev-ok {
-        color: #54efae;
-    }
-
-    ReportHubPanel #rpt_hub_status.sev-warning {
-        color: #f6ff8f;
-    }
-
-    ReportHubPanel #rpt_hub_status.sev-error {
-        color: #fd8383;
-    }
-
-    ReportHubPanel #rpt_hub_status.sev-info {
-        color: #7dd3fc;
-    }
-
-    ReportHubPanel #rpt_hub_status.sev-neutral {
-        color: #969aad;
-    }
-
-    ReportHubPanel #rpt_hub_split {
-        layout: horizontal;
-        width: 100%;
-        height: 1fr;
-    }
-
-    ReportHubPanel .rpt-hub-pane {
-        height: 1fr;
-        background: #0f1525;
-        color: #e9e9e9;
-        border: round #223050;
-        border-title-color: #91abec;
-        border-subtitle-color: #e9e9e9;
-        padding: 0 1;
-    }
-
-    ReportHubPanel .rpt-hub-catalog-pane {
-        width: 3fr;
-    }
-
-    ReportHubPanel .rpt-hub-detail-pane {
-        width: 2fr;
-        layout: vertical;
-    }
-
-    ReportHubPanel .rpt-hub-pane:focus-within {
-        border: round #91abec;
-    }
-
-    ReportHubPanel.rpt-hub-narrow .rpt-hub-pane {
-        border: none;
-        padding: 0;
-    }
-
-    ReportHubPanel.rpt-hub-narrow .rpt-hub-catalog-pane {
-        margin-right: 1;
-    }
-
-    ReportHubPanel #rpt_hub_table {
-        width: 100%;
-        height: 1fr;
-        background: #0f1525;
-        color: #e9e9e9;
-    }
-
-    ReportHubPanel #rpt_hub_table:focus {
-        background: #131a2c;
-    }
-
-    ReportHubPanel .rpt-hub-detail-scroll {
-        width: 100%;
-        height: 1fr;
-        background: #0f1525;
-    }
-
-    ReportHubPanel .rpt-hub-detail-scroll:focus {
-        background: #131a2c;
-    }
-
-    ReportHubPanel #rpt_hub_detail,
-    ReportHubPanel #rpt_hub_recent {
-        width: 100%;
-        height: auto;
-        color: #e9e9e9;
-    }
-
-    ReportHubPanel #rpt_hub_recent_scroll {
-        border-top: solid #223050;
-    }
-
-    ReportHubPanel.rpt-hub-narrow #rpt_hub_recent_scroll {
-        border-top: none;
-    }
-    """
-
     BINDINGS = [
         Binding("space", "toggle_selection", "Toggle selection", show=False),
     ]
@@ -399,6 +197,13 @@ class ReportHubPanel(Container):
             super().__init__()
             self.dest_input = dest_input
 
+    class OpenRecentRequested(Message):
+        """Posted when the operator presses Enter on a recent report entry."""
+
+        def __init__(self, path: Any) -> None:
+            super().__init__()
+            self.path = path
+
     class CloseRequested(Message):
         """Posted when the operator closes the Unified Reports Hub."""
 
@@ -415,6 +220,8 @@ class ReportHubPanel(Container):
         self._known_available_ids: Set[str] = set()
         self._highlighted_index: int = -1
         self._fmt: str = "both"
+        self._gen_seq: int = 0
+        self._recent_index: int = 0
 
     def compose(self) -> ComposeResult:
         """
@@ -500,7 +307,7 @@ class ReportHubPanel(Container):
             Button(
                 "Generate Selected",
                 id="rpt_hub_gen_selected_button",
-                classes="rpt-hub-action-btn",
+                classes="rpt-hub-action-btn -primary",
                 compact=True,
             ),
             Button(
@@ -570,10 +377,16 @@ class ReportHubPanel(Container):
         self._apply_width_class(event.size.width)
 
     def _apply_width_class(self, width: int) -> None:
-        """Apply or clear ``rpt-hub-narrow`` according to panel column width."""
+        """Apply ``rpt-hub-narrow`` (<85), ``-compact-split`` (<110), and ``-wide`` (>=120)."""
         if width <= 0:
             return
         self.set_class(width < _REPORT_HUB_NARROW_COLS, "rpt-hub-narrow")
+        self.set_class(width < _REPORT_HUB_COMPACT_SPLIT_COLS, "-compact-split")
+        self.set_class(width >= _REPORT_HUB_WIDE_COLS, "-wide")
+
+    def invalidate_gen(self) -> None:
+        """Bump generation sequence so any in-flight off-thread batch result is discarded."""
+        self._gen_seq += 1
 
     def selected_report_ids(self) -> Tuple[str, ...]:
         """
@@ -887,28 +700,76 @@ class ReportHubPanel(Container):
         detail_widget.update(out)
 
     def _render_recent(self) -> None:
-        """Update ``#rpt_hub_recent`` with markup-safe recent report filenames."""
+        """Update ``#rpt_hub_recent`` with single-line markup-safe recent report filenames."""
         recent_widget = self.query_one("#rpt_hub_recent", Static)
+        visible = self._recent_reports[:_MAX_RECENT_DISPLAY]
+        if visible:
+            self._recent_index = max(0, min(self._recent_index, len(visible) - 1))
+        else:
+            self._recent_index = 0
+
         out = Text()
         out.append(
-            f"RECENT REPORTS ({len(self._recent_reports)})\n",
+            f"RECENT REPORTS ({len(self._recent_reports)}) · Enter open",
             style=f"bold {HILITE}",
         )
-        if not self._recent_reports:
-            out.append("  (none in destination yet)", style=DGRAY)
+        if not visible:
+            out.append("\n  (none in destination yet)", style=DGRAY)
             recent_widget.update(out)
             return
 
-        for item in self._recent_reports[:_MAX_RECENT_DISPLAY]:
+        for idx, item in enumerate(visible):
             name = str(getattr(item, "name", "") or str(item))
-            out.append("  · ", style=LABEL)
-            out.append_text(safe_text(name, style=VALUE))
             out.append("\n")
+            if idx == self._recent_index:
+                out.append("▸ ", style=f"bold {CYAN}")
+                out.append_text(safe_text(name, style=f"bold {VALUE}"))
+            else:
+                out.append("  · ", style=LABEL)
+                out.append_text(safe_text(name, style=VALUE))
 
         overflow = len(self._recent_reports) - _MAX_RECENT_DISPLAY
         if overflow > 0:
-            out.append(f"  … (+{overflow} more)", style=DGRAY)
+            out.append(f"\n  … (+{overflow} more)", style=DGRAY)
         recent_widget.update(out)
+
+    def on_key(self, event: events.Key) -> None:
+        """Navigate single-line recent reports with Up/Down and open via Enter."""
+        if (
+            self.region.area <= 0
+            or any(anc.has_class("hidden") for anc in (self, *self.ancestors))
+            or len(self.app.screen_stack) != 1
+        ):
+            return
+        try:
+            recent_scroll = self.query_one("#rpt_hub_recent_scroll", VerticalScroll)
+        except Exception:
+            return
+        if self.app.focused is not recent_scroll:
+            return
+        visible = self._recent_reports[:_MAX_RECENT_DISPLAY]
+        if not visible:
+            return
+        if event.key == "down":
+            event.stop()
+            event.prevent_default()
+            self._recent_index = min(len(visible) - 1, self._recent_index + 1)
+            self._render_recent()
+            recent_scroll.scroll_to(y=max(0, self._recent_index), animate=False)
+            return
+        if event.key == "up":
+            event.stop()
+            event.prevent_default()
+            self._recent_index = max(0, self._recent_index - 1)
+            self._render_recent()
+            recent_scroll.scroll_to(y=max(0, self._recent_index), animate=False)
+            return
+        if event.key == "enter":
+            event.stop()
+            event.prevent_default()
+            idx = max(0, min(self._recent_index, len(visible) - 1))
+            self.post_message(self.OpenRecentRequested(visible[idx]))
+            return
 
     def on_data_table_row_highlighted(
         self, event: DataTable.RowHighlighted

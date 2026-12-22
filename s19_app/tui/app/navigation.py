@@ -405,10 +405,10 @@ class NavigationMixin:
         self._toggle_top_menu_group(event.group_id)
 
     def _active_window_help_key(self) -> Optional[str]:
-        """Resolve the authored ``WINDOW_HELP_SECTIONS`` key for the active surface (R-U1.21)."""
+        """Resolve the authored ``WINDOW_HELP_SECTIONS`` key for the active surface (R-U1.21, R-TB3.22)."""
         for rh in self.query("#screen_reports_hub"):
             if not rh.has_class("hidden"):
-                return "reports"
+                return "reports_hub"
         active = getattr(self, "_active_screen_key", "workspace") or "workspace"
         if active == "split_join":
             return "split_join_export"
@@ -557,6 +557,8 @@ class NavigationMixin:
             if callable(setter):
                 setter(mode)
         self._sync_top_menu()
+        if mode == "full_cal":
+            self.call_after_refresh(self._land_full_cal_focus)
 
     def action_open_full_cal_compare(self) -> None:
         """Open Compare Hub in Full Cal Set mode (R-U1.14)."""
@@ -1330,8 +1332,37 @@ class NavigationMixin:
             return None
         if panel.has_class("hidden") or not panel.display or panel.region.area <= 0:
             return None
+        if panel_selector == "#full_cal_compare_panel":
+            has_cmp = getattr(panel, "has_comparison", None)
+            if callable(has_cmp) and has_cmp():
+                try:
+                    tbl = panel.query_one("#fcc_table")
+                    if (
+                        getattr(tbl, "row_count", 0) > 0
+                        and tbl.focusable
+                        and tbl.region.area > 0
+                        and not self._focus_needs_rehome(tbl)
+                    ):
+                        return tbl
+                except Exception:
+                    pass
+            try:
+                run_btn = panel.query_one("#fcc_run_btn")
+                if (
+                    run_btn.focusable
+                    and run_btn.region.area > 0
+                    and not self._focus_needs_rehome(run_btn)
+                ):
+                    return run_btn
+            except Exception:
+                pass
         first_any: Optional[Widget] = None
         for candidate in panel.query(Widget):
+            if (
+                panel_selector == "#full_cal_compare_panel"
+                and getattr(candidate, "id", None) == "fcc_swap_btn"
+            ):
+                continue
             if (
                 candidate.focusable
                 and candidate.region.area > 0
@@ -2164,6 +2195,45 @@ class NavigationMixin:
                 return
         self.update_mac_hex_view()
 
+    def _land_full_cal_focus(self) -> None:
+        """Land focus on Full Cal Compare's table or Compare CTA (never #fcc_swap_btn, R-TB3.22)."""
+        if (
+            self._load_tree_gone()
+            or getattr(self, "_active_screen_key", None) != "diff"
+            or getattr(self, "_diff_hub_mode", None) != "full_cal"
+            or getattr(self, "_n1_open_group", None)
+            or len(self.screen_stack) != 1
+        ):
+            return
+        try:
+            for dd in self.query("#n1_dropdown"):
+                if dd.has_class("-open"):
+                    return
+        except Exception:
+            return
+        target = self._resolve_subview_focus_target()
+        if (
+            target is not None
+            and target.focusable
+            and target.region.area > 0
+            and not self._focus_needs_rehome(target)
+        ):
+            try:
+                self.set_focus(target)
+            except Exception:
+                pass
+
+    def _sync_min_size_guard(self, width: int, height: int) -> None:
+        """Sync the root ``#min_size_guard`` overlay against live viewport size (R-TB3.20, R-TB3.21)."""
+        try:
+            for guard in self.query("#min_size_guard"):
+                updater = getattr(guard, "update_dimensions", None)
+                if callable(updater):
+                    updater(width, height)
+                break
+        except Exception:
+            pass
+
     def on_resize(self, event: events.Resize) -> None:
         """Update the width/diff regimes AND recompose the context line.
 
@@ -2193,6 +2263,7 @@ class NavigationMixin:
         """
         self._apply_width_regime(event.size.width)
         self._apply_diff_regime(event.size.width, event.size.height)
+        self._sync_min_size_guard(event.size.width, event.size.height)
         self.call_after_refresh(self.update_project_labels)
         if getattr(self, "_active_screen_key", None) == "mac" and self.current_file is not None:
             self.call_after_refresh(self._refresh_mac_hex_for_viewport)

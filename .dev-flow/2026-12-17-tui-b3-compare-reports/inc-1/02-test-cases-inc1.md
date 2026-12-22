@@ -1,0 +1,7 @@
+# Test cases, TUI Design 0.8.0 Batch 3, increment 1
+
+| Case | Example | Test | Full or partial |
+|---|---|---|---|
+| R-TB3.1/1 | Unconditional in-repo AST + CSS sweep over every `DEFAULT_CSS`/`CSS` in `s19_app/tui/**/*.py` and `styles.tcss` finds 0 raw hex literals (covering all 86 declarations incl. border-title/subtitle), local `tui_lint.py --strict s19_app/tui` reports `0` errors/`0` warnings, `#223050` is removed from `tests/test_tui_patch_json.py::_EXCLUDED_LITERALS`, and `test_r_tb1_6` baseline parity + `test_id_registry.py` (`444`) stay green | `tests/test_tui_b3_compare_reports.py::test_r_tb3_1_repo_wide_zero_raw_hex_tokens` | full |
+| R-TB3.2/1 | Live headless Pilot mount of `CdfxImportPanel`, `ReportHubPanel`, and `MacComparePanel` under `CALM_DARK_THEME` explicitly controls focus to verify both unfocused (`#131a2c`/`#1b233a`) and focused (`#1b233a`/`#91abec`) surfaces/borders, all 5 `sev-*` status colors, `80x24` `.mac-cmp-filter-chip` narrow padding (`0`) & `min_width` (`3`), WCAG AA contrast >= 4.5:1, and bare-`App` instantiation with 0 `StylesheetError` | `tests/test_tui_b3_compare_reports.py::test_r_tb3_2_tokenized_b3_panels_live_colors_and_contrast` | full |
+| R-TB3.3/1 | `DiffHubHeader` defines no `on_input_changed` attribute in `DiffHubHeader.__dict__` while preserving `#diff_mode_mac` `ModeSelected` dispatch, and `MacComparePanel.on_input_changed` live-filters `#mac_cmp_table_a`/`#mac_cmp_table_b` on `#mac_cmp_search` edits | `tests/test_tui_b3_compare_reports.py::test_r_tb3_3_diff_hub_header_dead_handler_removed` | full |

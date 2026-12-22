@@ -310,13 +310,20 @@ def test_tc_b97_66_table_stores_no_labels() -> None:
     source = (ROOT / "s19_app" / "tui" / "window_help.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     allowed = {b.key for b in _bindings()} | {"has_image", "patch_history", "has_variants"}
-    for owner in ("#check_param_table", "#ab_diff_panel", "#screen_split_join", "#report_hub_panel"):
+    for owner in (
+        "#check_param_table",
+        "#ab_diff_panel",
+        "#screen_split_join",
+        "#report_hub_panel",
+        "#cdfx_import_panel",
+    ):
         allowed.add(owner)
     from s19_app.tui.screens_directionb import AbDiffPanel, IncludeTable
+    from s19_app.tui.screens_directionb.cdfx_import import CdfxImportPanel
     from s19_app.tui.screens_directionb.report_hub import ReportHubPanel
     from s19_app.tui.segment_split_view import SplitJoinWindow
 
-    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow, ReportHubPanel):
+    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow, ReportHubPanel, CdfxImportPanel):
         allowed |= {b.key for b in cls.BINDINGS}
     table_names = {"GLOBAL_KEYS", "WINDOW_KEYS", "WINDOW_GO_KEYS", "SUBVIEW_KEYS"}
     strings = []

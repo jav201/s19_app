@@ -1,0 +1,557 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+____________ test_r_tb3_4_ab_diff_selects_inputs_and_xwide_run_list ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4993/test_r_tb3_4_ab_diff_selects_i0')
+
+    def test_r_tb3_4_ab_diff_selects_inputs_and_xwide_run_list(tmp_path: Path) -> None:
+        """R-TB3.4: Across 80x24, 104x30, 120x34, and 200x44, #diff_select_a/#diff_select_b
+        receive readable content width >= 14, #diff_path_a/#diff_path_b/#diff_report_dest
+        stay inside their rows and cap <= 72 cols at 200x44, -xwide widens #diff_range_list
+        to >= 33 scrollable cols at 160x40 & 200x44 without polluting diff-* regime classes,
+        and _DIFF_WIDE_MIN=139 / _DIFF_MIN_W=94 / _DIFF_MIN_H=29 stay intact."""
+        from textual.widgets import ListView, Select
+    
+        from s19_app.tui.screens_directionb.ab_diff import (
+            _DIFF_MIN_H,
+            _DIFF_MIN_W,
+            _DIFF_WIDE_MIN,
+            AbDiffPanel,
+        )
+    
+        assert (_DIFF_WIDE_MIN, _DIFF_MIN_W, _DIFF_MIN_H) == (139, 94, 29)
+        pa, pb = _build_ab_diff_pair(tmp_path, num_runs=40)
+    
+        async def _probe(size: tuple[int, int], *, run_compare: bool = False) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"ab_{size[0]}x{size[1]}")
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.action_show_screen("diff")
+                await pilot.pause(0.15)
+                panel = app.query_one("#ab_diff_panel", AbDiffPanel)
+                if run_compare:
+                    panel.query_one("#diff_path_a", Input).value = str(pa)
+                    panel.query_one("#diff_path_b", Input).value = str(pb)
+                    before_gen = app._diff_compare_generation
+                    panel.query_one("#diff_compare_button", Button).press()
+                    for _ in range(40):
+                        if app._diff_compare_generation > before_gen:
+                            break
+                        await pilot.pause(0.05)
+                    await pilot.pause(0.1)
+    
+                row_a = panel.query_one("#diff_select_row_a")
+                row_b = panel.query_one("#diff_select_row_b")
+                act = panel.query_one("#diff_action_row")
+                sel_a = panel.query_one("#diff_select_a", Select)
+                sel_b = panel.query_one("#diff_select_b", Select)
+                cur_a = sel_a.query_one("SelectCurrent")
+                cur_b = sel_b.query_one("SelectCurrent")
+                inp_a = panel.query_one("#diff_path_a", Input)
+                inp_b = panel.query_one("#diff_path_b", Input)
+                dest = panel.query_one("#diff_report_dest", Input)
+                lst = panel.query_one("#diff_range_list", ListView)
+                hx_a = panel.query_one("#diff_hex_a", Static)
+                return {
+                    "diff_classes": sorted(c for c in panel.classes if c.startswith("diff-")),
+                    "xwide": panel.has_class("-xwide"),
+                    "sel_a_w": sel_a.region.width,
+                    "sel_b_w": sel_b.region.width,
+                    "sel_a_cw": cur_a.content_region.width,
+                    "sel_b_cw": cur_b.content_region.width,
+                    "inp_a_w": inp_a.region.width,
+                    "inp_b_w": inp_b.region.width,
+                    "dest_w": dest.region.width,
+                    "inp_a_in_row": inp_a.region.right <= row_a.region.right,
+                    "inp_b_in_row": inp_b.region.right <= row_b.region.right,
+                    "dest_in_row": dest.region.right <= act.region.right,
+                    "list_w": lst.region.width,
+                    "list_scroll_cw": lst.scrollable_content_region.width,
+                    "hex_a_cw": hx_a.content_region.width,
+                }
+    
+        for sz in ((80, 24), (104, 30), (120, 34)):
+            res = asyncio.run(_probe(sz))
+>           assert 16 <= int(res["sel_a_w"]) <= 28 and 16 <= int(res["sel_b_w"]) <= 28, (sz, res)
+E           AssertionError: ((80, 24), {'diff_classes': ['diff-notice'], 'xwide': False, 'sel_a_w': 1, 'sel_b_w': 1, ...})
+E           assert (16 <= 1)
+E            +  where 1 = int(1)
+
+tests/test_tui_b3_compare_reports.py:558: AssertionError
+_____________ test_r_tb3_5_ab_diff_hex_window_diff_byte_highlights _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4993/test_r_tb3_5_ab_diff_hex_windo0')
+
+    def test_r_tb3_5_ab_diff_hex_window_diff_byte_highlights(tmp_path: Path) -> None:
+        """R-TB3.5: _highlight_diff_hex_text parses row addresses from emitted hex lines
+        (staying aligned when notice lines precede hex rows and keeping [bold] ASCII bytes
+        literal), and AbDiffPanel paints Rich highlight spans on hex + ASCII cells for
+        changed / only_a / only_b runs while keeping exact 79-cell plain rows."""
+        from rich.cells import cell_len
+        from rich.text import Text
+    
+        from s19_app.render.hexview import render_hex_view
+        from s19_app.tui.screens_directionb import ab_diff as ab_mod
+    
+        helper = getattr(ab_mod, "_highlight_diff_hex_text", None)
+>       assert callable(helper), "_highlight_diff_hex_text must exist in ab_diff.py"
+E       AssertionError: _highlight_diff_hex_text must exist in ab_diff.py
+E       assert False
+E        +  where False = callable(None)
+
+tests/test_tui_b3_compare_reports.py:601: AssertionError
+_________ test_r_tb3_6_full_cal_live_chips_export_visibility_and_caps __________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4993/test_r_tb3_6_full_cal_live_chi0')
+
+    def test_r_tb3_6_full_cal_live_chips_export_visibility_and_caps(tmp_path: Path) -> None:
+        """R-TB3.6: Across 80x24, 104x30, 120x34, and 200x44, all 7 Full Cal filter chips
+        display live counts on line 1, #fcc_filter_bar allows horizontal scroll,
+        #fcc_export_json_btn sits inside #fcc_port_card (and inside screen viewport at
+        120x34 & 200x44 alongside revealed #fcc_open_patch_btn & #fcc_report_dest),
+        already-accented controls + deck scrolls have visible :focus deltas,
+        #fcc_coverage_bar fits its interior width keeping A2L/MAC/Raw/100%, and wide
+        inputs cap cleanly at 200x44."""
+        from rich.cells import cell_len
+        from textual.containers import VerticalScroll
+    
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb.full_cal_compare import _FCC_FILTERS, FullCalComparePanel
+    
+        fx = _build_fcc_sets(tmp_path)
+    
+        async def _probe(size: tuple[int, int], *, reveal_open: bool = False) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"fcc_{size[0]}x{size[1]}")
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.action_show_screen("diff")
+                await pilot.pause(0.1)
+                app._set_diff_hub_mode("full_cal")
+                await pilot.pause(0.15)
+                panel = app.query_one("#full_cal_compare_panel", FullCalComparePanel)
+                panel.query_one("#fcc_img_a", OsClipboardInput).value = str(fx["s19_a"])
+                panel.query_one("#fcc_a2l_a", OsClipboardInput).value = str(fx["a2l_a"])
+                panel.query_one("#fcc_mac_a", OsClipboardInput).value = str(fx["mac_a"])
+                panel.query_one("#fcc_img_b", OsClipboardInput).value = str(fx["s19_b"])
+                panel.query_one("#fcc_a2l_b", OsClipboardInput).value = str(fx["a2l_b"])
+                panel.query_one("#fcc_mac_b", OsClipboardInput).value = str(fx["mac_b"])
+    
+                panel.query_one("#fcc_run_btn", Button).press()
+                await app.workers.wait_for_complete()
+                await pilot.pause(0.15)
+                if reveal_open:
+                    panel.set_exported_patch(str(tmp_path / "exported.json"))
+                    await pilot.pause(0.1)
+    
+                fbar = panel.query_one("#fcc_filter_bar")
+                chips_fit: dict[str, tuple[str, int, int]] = {}
+                for _fkey, fid, _lbl in _FCC_FILTERS:
+                    ch = panel.query_one(f"#{fid}", Button)
+                    txt = str(ch.label)
+                    chips_fit[fid] = (txt, ch.content_region.width, cell_len(txt))
+    
+                cov = panel.query_one("#fcc_coverage_bar", Static)
+                cov_plain = str(cov.render())
+                cov_cw = cov.content_region.width
+                port_card = panel.query_one("#fcc_port_card")
+                exp_btn = panel.query_one("#fcc_export_json_btn", Button)
+                open_btn = panel.query_one("#fcc_open_patch_btn", Button)
+                dest_inp = panel.query_one("#fcc_report_dest", OsClipboardInput)
+                aud_scroll = panel.query_one("#fcc_audit_scroll", VerticalScroll)
+                ins_scroll = panel.query_one("#fcc_inspector_scroll", VerticalScroll)
+                search_inp = panel.query_one("#fcc_search", Input)
+                img_a_inp = panel.query_one("#fcc_img_a", OsClipboardInput)
+                all_chip = panel.query_one("#fcc_f_all", Button)
+                snap = {
+                    "fbar_overflow_x": str(fbar.styles.overflow_x),
+                    "fbar_hscroll": fbar.allow_horizontal_scroll,
+                    "fbar_fits_or_scrolls": (
+                        fbar.allow_horizontal_scroll
+                        or fbar.virtual_size.width <= fbar.content_region.width
+                    ),
+                    "cov_plain": cov_plain,
+                    "cov_len": cell_len(cov_plain),
+                    "cov_cw": cov_cw,
+                    "exp_in_card": (
+                        exp_btn.region.y >= port_card.content_region.y
+                        and exp_btn.region.bottom <= port_card.content_region.bottom
+                        and exp_btn.region.right <= port_card.content_region.right
+                    ),
+                    "exp_in_screen": (
+                        exp_btn.region.y >= 0
+                        and exp_btn.region.bottom <= size[1]
+                        and exp_btn.region.right <= size[0]
+                    ),
+                    "dest_in_card": dest_inp.region.right <= port_card.content_region.right and dest_inp.region.width >= 8,
+                    "open_in_card": (not reveal_open) or (open_btn.region.right <= port_card.content_region.right),
+                    "aud_in_scroll": aud_scroll in panel.query_one("#fcc_audit_body").ancestors,
+                    "ins_in_scroll": ins_scroll in panel.query_one("#fcc_inspector_body").ancestors,
+                    "search_w": search_inp.region.width,
+                    "img_a_w": img_a_inp.region.width,
+                }
+    
+                # Focus visual delta checks on already-accented buttons/chips & scroll containers
+                app.set_focus(None)
+                await pilot.pause(0.03)
+                exp_unfoc = (exp_btn.styles.background.hex.lower(), bool(exp_btn.styles.text_style.underline))
+                chip_unfoc = (all_chip.styles.background.hex.lower(), bool(all_chip.styles.text_style.underline))
+                scroll_unfoc = aud_scroll.styles.background.hex.lower()
+                open_unfoc = (
+                    (open_btn.styles.background.hex.lower(), bool(open_btn.styles.text_style.underline))
+                    if reveal_open
+                    else None
+                )
+    
+                exp_btn.focus()
+                await pilot.pause(0.03)
+                exp_foc = (exp_btn.styles.background.hex.lower(), bool(exp_btn.styles.text_style.underline))
+                all_chip.focus()
+                await pilot.pause(0.03)
+                chip_foc = (all_chip.styles.background.hex.lower(), bool(all_chip.styles.text_style.underline))
+                aud_scroll.focus()
+                await pilot.pause(0.03)
+                scroll_foc = aud_scroll.styles.background.hex.lower()
+                open_foc = None
+                if reveal_open:
+                    open_btn.focus()
+                    await pilot.pause(0.03)
+                    open_foc = (open_btn.styles.background.hex.lower(), bool(open_btn.styles.text_style.underline))
+    
+                resize_check = None
+                if size == (120, 34):
+                    await pilot.resize_terminal(80, 24)
+                    await pilot.pause(0.15)
+                    cov_after = str(cov.render())
+                    resize_check = {
+                        "narrow_after": panel.has_class("-narrow"),
+                        "cov_len_after": cell_len(cov_after),
+                        "cov_cw_after": cov.content_region.width,
+                        "cov_plain_after": cov_after,
+                    }
+    
+                return {
+                    "chips_fit": chips_fit,
+                    **snap,
+                    "exp_unfoc": exp_unfoc,
+                    "exp_foc": exp_foc,
+                    "chip_unfoc": chip_unfoc,
+                    "chip_foc": chip_foc,
+                    "open_unfoc": open_unfoc,
+                    "open_foc": open_foc,
+                    "resize_check": resize_check,
+                    "scroll_unfoc": scroll_unfoc,
+                    "scroll_foc": scroll_foc,
+                }
+    
+        for sz in ((80, 24), (104, 30), (120, 34), (200, 44)):
+>           res = asyncio.run(_probe(sz, reveal_open=(sz == (120, 34))))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b3_compare_reports.py:823: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b3_compare_reports.py:735: in _probe
+    dest_inp = panel.query_one("#fcc_report_dest", OsClipboardInput)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = FullCalComparePanel(id='full_cal_compare_panel')
+selector = '#fcc_report_dest'
+expect_type = <class 's19_app.tui.os_clipboard_input.OsClipboardInput'>
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#fcc_report_dest' on FullCalComparePanel(id='full_cal_compare_panel')
+
+<HOME>/miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4993/test_r_tb3_6_full_cal_live_chi0/fcc_80x24 workarea=/tmp/pytest-of-<user>/pytest-4993/test_r_tb3_6_full_cal_live_chi0/fcc_80x24/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+___________ test_r_tb3_7_full_cal_no_project_dest_and_async_workers ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-4993/test_r_tb3_7_full_cal_no_proje0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7784f146f150>
+
+    def test_r_tb3_7_full_cal_no_project_dest_and_async_workers(
+        tmp_path: Path, monkeypatch
+    ) -> None:
+        """R-TB3.7: #fcc_report_dest drives no-project H2 report output, orphan .md is
+        cleaned up if .html generation fails with bounded type(exc).__name__, and
+        A2B Diff compare + Full Cal compare/report execute off the event-loop thread
+        with stale-request superseding via _compare_seq."""
+        import threading
+        import time
+    
+        from s19_app.tui.app import checks_diff as cd_mod
+        from s19_app.tui.app import deps as app_deps
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb.ab_diff import AbDiffPanel
+        from s19_app.tui.screens_directionb.full_cal_compare import FullCalComparePanel
+    
+        fx = _build_fcc_sets(tmp_path)
+        pa, pb = _build_ab_diff_pair(tmp_path, num_runs=2)
+        out_dir = tmp_path / "custom_h2_out"
+        out_dir.mkdir()
+        orphan_dir = tmp_path / "orphan_h2_out"
+        orphan_dir.mkdir()
+    
+        seen_threads: dict[str, list[int]] = {"ab": [], "fcc": [], "rpt": []}
+        orig_ab = app_deps.compare_images
+        orig_fcc = cd_mod.compare_full_calibration_sets
+        orig_rpt_md = cd_mod.generate_full_cal_compare_report
+        orig_rpt_html = cd_mod.generate_full_cal_compare_report_html
+    
+        def _wrapped_ab(*args, **kwargs):
+            seen_threads["ab"].append(threading.get_ident())
+            return orig_ab(*args, **kwargs)
+    
+        def _wrapped_fcc(*args, **kwargs):
+            seen_threads["fcc"].append(threading.get_ident())
+            return orig_fcc(*args, **kwargs)
+    
+        def _wrapped_rpt_md(*args, **kwargs):
+            seen_threads["rpt"].append(threading.get_ident())
+            return orig_rpt_md(*args, **kwargs)
+    
+        monkeypatch.setattr(app_deps, "compare_images", _wrapped_ab)
+        monkeypatch.setattr(cd_mod, "compare_full_calibration_sets", _wrapped_fcc)
+        monkeypatch.setattr(cd_mod, "generate_full_cal_compare_report", _wrapped_rpt_md)
+    
+        async def _drive() -> dict[str, object]:
+            loop_tid = threading.get_ident()
+            app = S19TuiApp(base_dir=tmp_path / "async_app")
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause(0.1)
+                app._active_project_dir = lambda: None  # type: ignore[method-assign]
+                app.action_show_screen("diff")
+                await pilot.pause(0.1)
+    
+                # 1) A2B Diff off-thread compare + mid-flight invalidate_comparison drops stale result
+                ab = app.query_one("#ab_diff_panel", AbDiffPanel)
+                seq_before = ab._compare_seq
+                ab.invalidate_comparison()
+                seq_after_inv = ab._compare_seq
+                ab.query_one("#diff_path_a", Input).value = str(pa)
+                ab.query_one("#diff_path_b", Input).value = str(pb)
+    
+                ab_started = threading.Event()
+                ab_release = threading.Event()
+    
+                def _gated_ab(*args, **kwargs):
+                    seen_threads["ab"].append(threading.get_ident())
+                    ab_started.set()
+                    ab_release.wait(timeout=2.0)
+                    return orig_ab(*args, **kwargs)
+    
+                monkeypatch.setattr(app_deps, "compare_images", _gated_ab)
+                gen_stale0 = app._diff_compare_generation
+                ab.query_one("#diff_compare_button", Button).press()
+                for _ in range(40):
+                    if ab_started.is_set():
+                        break
+                    await pilot.pause(0.02)
+                assert ab_started.is_set(), "A2B compare did not start on worker thread"
+                ab.invalidate_comparison()
+                ab_release.set()
+                for _ in range(40):
+                    if app._diff_compare_generation > gen_stale0:
+                        break
+                    await pilot.pause(0.05)
+                await pilot.pause(0.05)
+                ab_dropped_stale = not ab.has_comparison()
+    
+                monkeypatch.setattr(app_deps, "compare_images", _wrapped_ab)
+                gen0 = app._diff_compare_generation
+                ab.query_one("#diff_compare_button", Button).press()
+                for _ in range(40):
+                    if app._diff_compare_generation > gen0:
+                        break
+                    await pilot.pause(0.05)
+                ab_valid_after = ab.has_comparison()
+    
+                # 2) Full Cal off-thread compare + no-project H2 dest export
+                app._set_diff_hub_mode("full_cal")
+                await pilot.pause(0.1)
+                fcc = app.query_one("#full_cal_compare_panel", FullCalComparePanel)
+                fcc.query_one("#fcc_img_a", OsClipboardInput).value = str(fx["s19_a"])
+                fcc.query_one("#fcc_a2l_a", OsClipboardInput).value = str(fx["a2l_a"])
+                fcc.query_one("#fcc_mac_a", OsClipboardInput).value = str(fx["mac_a"])
+                fcc.query_one("#fcc_img_b", OsClipboardInput).value = str(fx["s19_b"])
+                fcc.query_one("#fcc_a2l_b", OsClipboardInput).value = str(fx["a2l_b"])
+                fcc.query_one("#fcc_mac_b", OsClipboardInput).value = str(fx["mac_b"])
+    
+                fcc.query_one("#fcc_run_btn", Button).press()
+                await app.workers.wait_for_complete()
+                await pilot.pause(0.1)
+                fcc_rows = fcc.query_one("#fcc_table", DataTable).row_count
+    
+                fcc.query_one("#fcc_report_dest", OsClipboardInput).value = str(out_dir)
+                fcc.query_one("#fcc_report_btn", Button).press()
+                await app.workers.wait_for_complete()
+                await pilot.pause(0.1)
+                ok_status = str(fcc.query_one("#fcc_status", Static).render())
+    
+                # 3) Orphan .md cleanup & bounded C-17 error when HTML raises or refuses
+                def _boom_html(*_a, **_kw):
+                    raise RuntimeError("/secret/host/path/\x1b[31mboom")
+    
+                monkeypatch.setattr(cd_mod, "generate_full_cal_compare_report_html", _boom_html)
+                fcc.query_one("#fcc_report_dest", OsClipboardInput).value = str(orphan_dir)
+                fcc.query_one("#fcc_report_btn", Button).press()
+                await app.workers.wait_for_complete()
+                await pilot.pause(0.1)
+                err_status = str(fcc.query_one("#fcc_status", Static).render())
+    
+                refused_dir = tmp_path / "orphan_refused_out"
+                refused_dir.mkdir()
+    
+                def _refused_html(*_a, **_kw):
+                    class _Refused:
+                        refused = True
+                        path = None
+                        diagnostics = ("html write refused",)
+    
+                    return _Refused()
+    
+                monkeypatch.setattr(cd_mod, "generate_full_cal_compare_report_html", _refused_html)
+                fcc.query_one("#fcc_report_dest", OsClipboardInput).value = str(refused_dir)
+                fcc.query_one("#fcc_report_btn", Button).press()
+                await app.workers.wait_for_complete()
+                await pilot.pause(0.1)
+                refused_status = str(fcc.query_one("#fcc_status", Static).render())
+                monkeypatch.setattr(cd_mod, "generate_full_cal_compare_report_html", orig_rpt_html)
+    
+                # 4) Stale Full Cal compare cancelled cleanly when superseded by a newer request
+                calls: list[str] = []
+    
+                def _slow_then_fast(spec_a, spec_b, **kw):
+                    calls.append(spec_a.image_path)
+                    if "slow_marker" in spec_a.image_path:
+                        time.sleep(0.15)
+                    return orig_fcc(spec_a, spec_b, **kw)
+    
+                monkeypatch.setattr(cd_mod, "compare_full_calibration_sets", _slow_then_fast)
+                fcc.query_one("#fcc_img_a", OsClipboardInput).value = str(tmp_path / "slow_marker.s19")
+                fcc.query_one("#fcc_run_btn", Button).press()
+                await pilot.pause(0.02)
+                fcc.query_one("#fcc_img_a", OsClipboardInput).value = str(fx["s19_a"])
+                fcc.query_one("#fcc_run_btn", Button).press()
+                worker_outcomes = await asyncio.gather(
+                    *[w.wait() for w in list(app.workers)],
+                    return_exceptions=True,
+                )
+                await pilot.pause(0.1)
+                stale_status = str(fcc.query_one("#fcc_status", Static).render())
+    
+                return {
+                    "loop_tid": loop_tid,
+                    "seq_bumped": seq_after_inv == seq_before + 1,
+                    "ab_dropped_stale": ab_dropped_stale,
+                    "ab_valid_after": ab_valid_after,
+                    "worker_cancelled_count": sum(
+                        1 for o in worker_outcomes if type(o).__name__ == "WorkerCancelled"
+                    ),
+                    "calls": list(calls),
+                    "fcc_rows": fcc_rows,
+                    "ok_status": ok_status,
+                    "err_status": err_status,
+                    "refused_status": refused_status,
+                    "stale_status": stale_status,
+                    "out_files": sorted(p.suffix for p in out_dir.glob("*full-cal-compare-report.*")),
+                    "orphan_files": list(orphan_dir.glob("*")),
+                    "refused_orphan_files": list(refused_dir.glob("*")),
+                }
+    
+>       res = asyncio.run(_drive())
+              ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b3_compare_reports.py:1048: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive() -> dict[str, object]:
+        loop_tid = threading.get_ident()
+        app = S19TuiApp(base_dir=tmp_path / "async_app")
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app._active_project_dir = lambda: None  # type: ignore[method-assign]
+            app.action_show_screen("diff")
+            await pilot.pause(0.1)
+    
+            # 1) A2B Diff off-thread compare + mid-flight invalidate_comparison drops stale result
+            ab = app.query_one("#ab_diff_panel", AbDiffPanel)
+>           seq_before = ab._compare_seq
+                         ^^^^^^^^^^^^^^^
+E           AttributeError: 'AbDiffPanel' object has no attribute '_compare_seq'
+
+tests/test_tui_b3_compare_reports.py:914: AttributeError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-4993/test_r_tb3_7_full_cal_no_proje0/async_app workarea=/tmp/pytest-of-<user>/pytest-4993/test_r_tb3_7_full_cal_no_proje0/async_app/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+=========================== short test summary info ============================
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_4_ab_diff_selects_inputs_and_xwide_run_list
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_5_ab_diff_hex_window_diff_byte_highlights
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_6_full_cal_live_chips_export_visibility_and_caps
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_7_full_cal_no_project_dest_and_async_workers
+4 failed, 3 deselected in 6.17s

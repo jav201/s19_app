@@ -6568,3 +6568,1038 @@ StagingSheet #v2_btns.-narrow-btns .v2-btn {
 #patch_editor_panel #patch_doc_file_select {
     min-width: 28;
 }
+
+/* =========================================================================
+ * TUI Design 0.8.0 Batch 3 — Compare, Import & Reports (R-TB3.1..R-TB3.*)
+ * Append-only tokenized section using CALM_DARK_THEME variables exclusively
+ * (zero raw hex literals; preserves all 794 Batch 1 baseline rules intact).
+ * ========================================================================= */
+
+/* Inc 1 (R-TB3.1, R-TB3.2): CdfxImportPanel tokenized rules */
+CdfxImportPanel {
+    layout: vertical;
+    width: 100%;
+    height: 1fr;
+    background: $bg-panel;
+    color: $fg-base;
+}
+
+CdfxImportPanel.hidden {
+    display: none;
+}
+
+CdfxImportPanel #cdfx_imp_path_row,
+CdfxImportPanel #cdfx_imp_filter_row,
+CdfxImportPanel #cdfx_imp_action_row_primary,
+CdfxImportPanel #cdfx_imp_action_row_secondary {
+    height: 1;
+    width: 100%;
+    background: $bg-panel;
+    margin-bottom: 0;
+}
+
+CdfxImportPanel #cdfx_imp_action_row {
+    height: auto;
+    width: 100%;
+    margin-bottom: 0;
+}
+
+CdfxImportPanel .cdfx-imp-field-label {
+    width: 6;
+    height: 1;
+    color: $accent-calm;
+    background: $bg-panel;
+}
+
+CdfxImportPanel Input {
+    width: 1fr;
+    height: 1;
+    border: none;
+    background: $odd-row;
+    color: $fg-base;
+    padding: 0 1;
+}
+
+CdfxImportPanel Input:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+CdfxImportPanel .cdfx-imp-btn {
+    height: 1;
+    min-width: 5;
+    width: auto;
+    border: none;
+    background: $odd-row;
+    color: $accent-calm;
+    padding: 0 1;
+    margin-left: 1;
+}
+
+CdfxImportPanel .cdfx-imp-action-btn {
+    height: 1;
+    min-width: 5;
+    width: auto;
+    border: none;
+    background: $odd-row;
+    color: $accent-calm;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+CdfxImportPanel .cdfx-imp-btn:focus,
+CdfxImportPanel .cdfx-imp-action-btn:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+CdfxImportPanel .cdfx-imp-cat-chip {
+    height: 1;
+    min-width: 3;
+    width: auto;
+    border: none;
+    background: $odd-row;
+    color: $fg-base;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+CdfxImportPanel .cdfx-imp-cat-chip.-selected {
+    background: $rule;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+CdfxImportPanel .cdfx-imp-cat-chip:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-cat-chip,
+CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-action-btn {
+    padding: 0;
+    margin-right: 1;
+}
+
+CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-btn {
+    padding: 0;
+    margin-left: 1;
+}
+
+CdfxImportPanel #cdfx_imp_status {
+    height: 1;
+    width: 100%;
+    background: $odd-row;
+    color: $info;
+    padding: 0 1;
+}
+
+CdfxImportPanel #cdfx_imp_status.sev-ok {
+    color: $ok;
+}
+
+CdfxImportPanel #cdfx_imp_status.sev-warning {
+    color: $warn;
+}
+
+CdfxImportPanel #cdfx_imp_status.sev-error {
+    color: $err;
+}
+
+CdfxImportPanel #cdfx_imp_status.sev-info {
+    color: $info;
+}
+
+CdfxImportPanel #cdfx_imp_status.sev-neutral {
+    color: $text-muted;
+}
+
+CdfxImportPanel #cdfx_imp_split {
+    layout: horizontal;
+    width: 100%;
+    height: 1fr;
+}
+
+CdfxImportPanel .cdfx-imp-pane {
+    height: 1fr;
+    background: $bg-panel;
+    color: $fg-base;
+    border: round $rule;
+    border-title-color: $accent-calm;
+    border-subtitle-color: $fg-base;
+    padding: 0 1;
+}
+
+CdfxImportPanel .cdfx-imp-list-pane {
+    width: 5fr;
+}
+
+CdfxImportPanel .cdfx-imp-detail-pane {
+    width: 5fr;
+    layout: vertical;
+}
+
+CdfxImportPanel .cdfx-imp-pane:focus-within {
+    border: round $accent-calm;
+}
+
+CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-pane {
+    border: none;
+    padding: 0;
+}
+
+CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-list-pane {
+    margin-right: 1;
+}
+
+CdfxImportPanel #cdfx_imp_table {
+    width: 100%;
+    height: 1fr;
+    background: $bg-panel;
+    color: $fg-base;
+}
+
+CdfxImportPanel #cdfx_imp_table:focus {
+    background: $odd-row;
+}
+
+CdfxImportPanel .cdfx-imp-detail-scroll {
+    width: 100%;
+    height: 1fr;
+    background: $bg-panel;
+}
+
+CdfxImportPanel .cdfx-imp-detail-scroll:focus {
+    background: $odd-row;
+}
+
+CdfxImportPanel #cdfx_imp_preview,
+CdfxImportPanel #cdfx_imp_provenance {
+    width: 100%;
+    height: auto;
+    color: $fg-base;
+}
+
+CdfxImportPanel #cdfx_imp_provenance_scroll {
+    border-top: solid $rule;
+}
+
+CdfxImportPanel.cdfx-imp-narrow #cdfx_imp_provenance_scroll {
+    border-top: none;
+}
+
+/* Inc 1 (R-TB3.1, R-TB3.2): ReportHubPanel tokenized rules */
+ReportHubPanel {
+    layout: vertical;
+    width: 100%;
+    height: 1fr;
+    background: $bg-panel;
+    color: $fg-base;
+}
+
+ReportHubPanel.hidden {
+    display: none;
+}
+
+ReportHubPanel #rpt_hub_dest_row,
+ReportHubPanel #rpt_hub_action_row {
+    height: 1;
+    width: 100%;
+    background: $bg-panel;
+    margin-bottom: 0;
+}
+
+ReportHubPanel .rpt-hub-field-label {
+    width: 6;
+    height: 1;
+    color: $accent-calm;
+    background: $bg-panel;
+}
+
+ReportHubPanel #rpt_hub_dest {
+    width: 1fr;
+    height: 1;
+    border: none;
+    background: $odd-row;
+    color: $fg-base;
+    padding: 0 1;
+}
+
+ReportHubPanel #rpt_hub_dest:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+ReportHubPanel .rpt-hub-fmt-chip {
+    height: 1;
+    min-width: 4;
+    width: auto;
+    border: none;
+    background: $odd-row;
+    color: $fg-base;
+    padding: 0 1;
+    margin-left: 1;
+}
+
+ReportHubPanel .rpt-hub-fmt-chip.-selected {
+    background: $rule;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+ReportHubPanel .rpt-hub-fmt-chip:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+ReportHubPanel .rpt-hub-btn {
+    height: 1;
+    min-width: 5;
+    width: auto;
+    border: none;
+    background: $odd-row;
+    color: $accent-calm;
+    padding: 0 1;
+    margin-left: 1;
+}
+
+ReportHubPanel .rpt-hub-action-btn {
+    height: 1;
+    min-width: 5;
+    width: auto;
+    border: none;
+    background: $odd-row;
+    color: $accent-calm;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+ReportHubPanel .rpt-hub-btn:focus,
+ReportHubPanel .rpt-hub-action-btn:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+ReportHubPanel.rpt-hub-narrow .rpt-hub-fmt-chip,
+ReportHubPanel.rpt-hub-narrow .rpt-hub-btn {
+    padding: 0;
+    margin-left: 1;
+}
+
+ReportHubPanel.rpt-hub-narrow .rpt-hub-action-btn {
+    padding: 0;
+    margin-right: 1;
+}
+
+ReportHubPanel #rpt_hub_status {
+    height: 1;
+    width: 100%;
+    background: $odd-row;
+    color: $info;
+    padding: 0 1;
+}
+
+ReportHubPanel #rpt_hub_status.sev-ok {
+    color: $ok;
+}
+
+ReportHubPanel #rpt_hub_status.sev-warning {
+    color: $warn;
+}
+
+ReportHubPanel #rpt_hub_status.sev-error {
+    color: $err;
+}
+
+ReportHubPanel #rpt_hub_status.sev-info {
+    color: $info;
+}
+
+ReportHubPanel #rpt_hub_status.sev-neutral {
+    color: $text-muted;
+}
+
+ReportHubPanel #rpt_hub_split {
+    layout: horizontal;
+    width: 100%;
+    height: 1fr;
+}
+
+ReportHubPanel .rpt-hub-pane {
+    height: 1fr;
+    background: $bg-panel;
+    color: $fg-base;
+    border: round $rule;
+    border-title-color: $accent-calm;
+    border-subtitle-color: $fg-base;
+    padding: 0 1;
+}
+
+ReportHubPanel .rpt-hub-catalog-pane {
+    width: 3fr;
+}
+
+ReportHubPanel .rpt-hub-detail-pane {
+    width: 2fr;
+    layout: vertical;
+}
+
+ReportHubPanel .rpt-hub-pane:focus-within {
+    border: round $accent-calm;
+}
+
+ReportHubPanel.rpt-hub-narrow .rpt-hub-pane {
+    border: none;
+    padding: 0;
+}
+
+ReportHubPanel.rpt-hub-narrow .rpt-hub-catalog-pane {
+    margin-right: 1;
+}
+
+ReportHubPanel #rpt_hub_table {
+    width: 100%;
+    height: 1fr;
+    background: $bg-panel;
+    color: $fg-base;
+}
+
+ReportHubPanel #rpt_hub_table:focus {
+    background: $odd-row;
+}
+
+ReportHubPanel .rpt-hub-detail-scroll {
+    width: 100%;
+    height: 1fr;
+    background: $bg-panel;
+}
+
+ReportHubPanel .rpt-hub-detail-scroll:focus {
+    background: $odd-row;
+}
+
+ReportHubPanel #rpt_hub_detail,
+ReportHubPanel #rpt_hub_recent {
+    width: 100%;
+    height: auto;
+    color: $fg-base;
+}
+
+ReportHubPanel #rpt_hub_recent_scroll {
+    border-top: solid $rule;
+}
+
+ReportHubPanel.rpt-hub-narrow #rpt_hub_recent_scroll {
+    border-top: none;
+}
+
+/* Inc 1 (R-TB3.1, R-TB3.2): MacComparePanel tokenized filter input & narrow chips */
+#mac_cmp_filter_row Input {
+    width: 1fr;
+    min-width: 10;
+    height: 1;
+    border: none;
+    background: $odd-row;
+    color: $fg-base;
+    padding: 0 1;
+}
+
+#mac_cmp_filter_row Input:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+#mac_compare_panel.mac-cmp-narrow .mac-cmp-filter-chip {
+    min-width: 3;
+    padding: 0;
+    margin-right: 1;
+}
+
+/* Inc 2 (R-TB3.4): A2B Diff readable Selects, capped unclipped inputs & -xwide run list */
+#ab_diff_panel #diff_select_a,
+#ab_diff_panel #diff_select_b {
+    width: 24;
+    min-width: 16;
+    max-width: 28;
+}
+
+#ab_diff_panel #diff_path_a,
+#ab_diff_panel #diff_path_b,
+#ab_diff_panel #diff_report_dest {
+    width: 1fr;
+    min-width: 12;
+    max-width: 72;
+}
+
+#ab_diff_panel.diff-wide.-xwide #diff_range_list {
+    width: 40;
+    scrollbar-size-vertical: 1;
+}
+
+/* Inc 2 (R-TB3.6, R-TB3.7): Full Cal Compare live chips, scrollable deck, visible Export & wide caps */
+#full_cal_compare_panel .fcc-path-input {
+    max-width: 52;
+}
+
+#full_cal_compare_panel .fcc-mac-input {
+    max-width: 28;
+}
+
+#full_cal_compare_panel #fcc_coverage_bar {
+    margin-top: 0;
+    text-wrap: nowrap;
+}
+
+#full_cal_compare_panel .fcc-filter-row {
+    margin-top: 0;
+    margin-bottom: 0;
+    overflow-x: auto;
+    scrollbar-size-horizontal: 0;
+}
+
+#full_cal_compare_panel .fcc-chip {
+    text-wrap: nowrap;
+}
+
+#full_cal_compare_panel .fcc-chip:focus,
+#full_cal_compare_panel .fcc-btn:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#full_cal_compare_panel .fcc-chip.chip-selected:focus,
+#full_cal_compare_panel .fcc-btn.-primary:focus,
+#full_cal_compare_panel .fcc-btn.-ok:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#full_cal_compare_panel .fcc-search {
+    max-width: 48;
+}
+
+#full_cal_compare_panel.-narrow .fcc-matrix-box {
+    min-height: 5;
+}
+
+#full_cal_compare_panel .fcc-deck {
+    height: 9;
+    margin-top: 0;
+}
+
+#full_cal_compare_panel .fcc-deck-scroll {
+    width: 100%;
+    height: 1fr;
+    overflow-y: auto;
+    background: $bg-panel;
+    scrollbar-size-vertical: 1;
+}
+
+#full_cal_compare_panel .fcc-deck-scroll:focus {
+    background: $odd-row;
+    border-left: none;
+    outline-left: thick $accent-calm;
+}
+
+#full_cal_compare_panel .fcc-port-row {
+    margin-top: 0;
+    padding: 0;
+}
+
+#full_cal_compare_panel .fcc-dest-input {
+    width: 1fr;
+    min-width: 8;
+    max-width: 30;
+    height: 1;
+    border: none;
+    padding: 0 1;
+    margin-right: 0;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+#full_cal_compare_panel .fcc-dest-input:focus {
+    background: $rule;
+    color: $fg-base;
+}
+
+/* Inc 3 (R-TB3.8..11): U3 bank minimap, A2L/MAC responsive split, synced mirrors, filter overflow & focus */
+#full_cal_compare_panel #fcc_bank_minimap {
+    height: 1;
+    width: 100%;
+    background: $bg-panel;
+    color: $fg-base;
+    padding: 0 1;
+    margin-top: 0;
+    margin-bottom: 0;
+    text-wrap: nowrap;
+    overflow-x: hidden;
+}
+
+#a2l_compare_panel #a2l_cmp_path_a,
+#a2l_compare_panel #a2l_cmp_path_b {
+    max-width: 56;
+}
+
+#a2l_compare_panel #a2l_cmp_report_dest {
+    max-width: 48;
+}
+
+#a2l_compare_panel #a2l_cmp_filter_row {
+    overflow-x: auto;
+    scrollbar-size-horizontal: 0;
+}
+
+#a2l_compare_panel #a2l_cmp_search {
+    min-width: 14;
+    max-width: 48;
+}
+
+#a2l_compare_panel .a2l-cmp-filter-chip.-selected:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#a2l_compare_panel #a2l_cmp_picker_pane {
+    width: 4fr;
+    min-width: 60;
+}
+
+#a2l_compare_panel #a2l_cmp_mirrors {
+    layout: horizontal;
+    width: 6fr;
+    height: 1fr;
+}
+
+#a2l_compare_panel.-compact-split #a2l_cmp_split {
+    layout: vertical;
+}
+
+#a2l_compare_panel.-compact-split #a2l_cmp_picker_pane {
+    width: 100%;
+    min-width: 0;
+    height: 1fr;
+    margin-right: 0;
+}
+
+#a2l_compare_panel.-compact-split #a2l_cmp_mirrors {
+    width: 100%;
+    height: 1fr;
+}
+
+#a2l_compare_panel .a2l-cmp-mirror-body {
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#a2l_compare_panel .a2l-cmp-mirror-scroll:focus {
+    background: $odd-row;
+    border-left: none;
+    outline-left: thick $accent-calm;
+}
+
+#mac_compare_panel #mac_cmp_path_a,
+#mac_compare_panel #mac_cmp_path_b {
+    max-width: 72;
+}
+
+#mac_compare_panel #mac_cmp_report_dest {
+    max-width: 48;
+}
+
+#mac_compare_panel #mac_cmp_filter_row {
+    overflow-x: auto;
+    scrollbar-size-horizontal: 0;
+}
+
+#mac_compare_panel #mac_cmp_search {
+    min-width: 14;
+    max-width: 48;
+}
+
+#mac_compare_panel .mac-cmp-filter-chip.-selected:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#mac_compare_panel.-compact-split #mac_cmp_split {
+    layout: vertical;
+}
+
+#mac_compare_panel.-compact-split .mac-cmp-pane {
+    width: 100%;
+    height: 1fr;
+    margin-right: 0;
+}
+
+/* Inc 4 (R-TB3.12..15): CDFX Import primary CTA, status pills, responsive split, caps & Export Patch JSON modal compact/focus */
+#cdfx_import_panel #cdfx_imp_path {
+    max-width: 72;
+}
+
+#cdfx_import_panel #cdfx_imp_search {
+    min-width: 14;
+    max-width: 48;
+}
+
+#cdfx_import_panel #cdfx_imp_report_dest {
+    max-width: 48;
+}
+
+#cdfx_import_panel #cdfx_imp_filter_row,
+#cdfx_import_panel #cdfx_imp_status_row,
+#cdfx_import_panel #cdfx_imp_action_row_primary,
+#cdfx_import_panel #cdfx_imp_action_row_secondary {
+    height: 1;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-size-horizontal: 0;
+}
+
+#cdfx_import_panel .cdfx-imp-btn.-primary,
+#cdfx_import_panel .cdfx-imp-action-btn.-primary {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#cdfx_import_panel .cdfx-imp-btn.-primary:focus,
+#cdfx_import_panel .cdfx-imp-action-btn.-primary:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#cdfx_import_panel .cdfx-imp-status-chip {
+    height: 1;
+    min-width: 4;
+    width: auto;
+    border: none;
+    background: $bg-panel;
+    color: $fg-base;
+    padding: 0 1;
+    margin-right: 1;
+    text-wrap: nowrap;
+}
+
+#cdfx_import_panel .cdfx-imp-status-chip.-selected {
+    background: $rule;
+    color: $accent-calm;
+    text-style: bold;
+}
+
+#cdfx_import_panel .cdfx-imp-cat-chip.-selected:focus,
+#cdfx_import_panel .cdfx-imp-status-chip.-selected:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#cdfx_import_panel .cdfx-imp-status-chip:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#cdfx_import_panel.-compact-split #cdfx_imp_split {
+    layout: vertical;
+}
+
+#cdfx_import_panel.-compact-split .cdfx-imp-list-pane,
+#cdfx_import_panel.-compact-split .cdfx-imp-detail-pane {
+    width: 100%;
+    height: 1fr;
+    margin-right: 0;
+}
+
+#cdfx_import_panel .cdfx-imp-detail-scroll:focus {
+    background: $odd-row;
+    border-left: none;
+    outline-left: thick $accent-calm;
+}
+
+/* CdfxExportPatchScreen: < 110-col full-fit vertical stack, uncrushed inputs, scroll focus cues & keybar */
+#cdfx_exp_opts,
+#cdfx_exp_var_row,
+#cdfx_exp_footer {
+    overflow-x: auto;
+    scrollbar-size-horizontal: 0;
+}
+
+#cdfx_exp_var_row Button.cdfx-exp-mini-btn {
+    padding: 0;
+    min-width: 6;
+}
+
+#cdfx_exp_var_input,
+#cdfx_exp_file_input {
+    min-width: 12;
+}
+
+#cdfx_exp_json_scroll {
+    padding: 0 0 0 1;
+}
+
+#cdfx_exp_funnel_scroll:focus,
+#cdfx_exp_json_scroll:focus {
+    background: $rule;
+    border-left: none;
+    outline-left: thick $accent-calm;
+}
+
+#cdfx_exp_opts Button.cdfx-exp-chip.-on:focus,
+#cdfx_exp_footer Button.cdfx-exp-foot-btn.-primary:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#cdfx_exp_keybar.modal-keybar {
+    height: 1;
+    width: 100%;
+    background: $bg-base;
+    color: $text-muted;
+    padding: 0 1;
+    margin-top: 0;
+    text-wrap: nowrap;
+    overflow-x: hidden;
+}
+
+#cdfx_exp_dialog.-compact {
+    width: 98%;
+    height: 100%;
+    max-height: 100%;
+    padding: 0;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_gate_bar,
+#cdfx_exp_dialog.-compact #cdfx_exp_opts {
+    margin-bottom: 0;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_status,
+#cdfx_exp_dialog.-compact #cdfx_exp_footer {
+    margin-top: 0;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_cols {
+    layout: vertical;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_left {
+    width: 100%;
+    height: 2fr;
+    margin-right: 0;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_right {
+    width: 100%;
+    height: 1fr;
+    margin-right: 0;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_table {
+    min-height: 3;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_var_row {
+    margin-top: 0;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_funnel_scroll {
+    height: 2;
+    margin-top: 0;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_dest_lbl {
+    max-width: 10;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#cdfx_exp_dialog.-compact #cdfx_exp_footer Button.cdfx-exp-foot-btn {
+    padding: 0;
+    min-width: 6;
+}
+
+/* Inc 5 (R-TB3.16..19): Reports Hub responsive split, single-line recents, CTA, input cap & focus cues */
+#report_hub_panel #rpt_hub_dest_row,
+#report_hub_panel #rpt_hub_action_row {
+    overflow-x: auto;
+    scrollbar-size-horizontal: 0;
+}
+
+#report_hub_panel #rpt_hub_dest {
+    min-width: 14;
+    max-width: 72;
+}
+
+#report_hub_panel .rpt-hub-action-btn.-primary {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#report_hub_panel .rpt-hub-action-btn.-primary:focus,
+#report_hub_panel .rpt-hub-fmt-chip.-selected:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#report_hub_panel .rpt-hub-catalog-pane {
+    min-width: 70;
+}
+
+#report_hub_panel.-wide .rpt-hub-detail-pane {
+    min-width: 44;
+}
+
+#report_hub_panel .rpt-hub-detail-scroll:focus {
+    background: $odd-row;
+    outline-left: thick $accent-calm;
+}
+
+#report_hub_panel #rpt_hub_recent_scroll {
+    overflow-x: auto;
+}
+
+#report_hub_panel #rpt_hub_recent {
+    width: auto;
+    min-width: 100%;
+    height: auto;
+    text-wrap: nowrap;
+}
+
+#report_hub_panel.-compact-split #rpt_hub_split {
+    layout: vertical;
+}
+
+#report_hub_panel.-compact-split .rpt-hub-catalog-pane {
+    width: 100%;
+    min-width: 0;
+    height: 2fr;
+    margin-right: 0;
+}
+
+#report_hub_panel.-compact-split .rpt-hub-detail-pane {
+    width: 100%;
+    height: 1fr;
+    layout: horizontal;
+}
+
+#report_hub_panel.-compact-split .rpt-hub-detail-scroll {
+    width: 1fr;
+    height: 100%;
+}
+
+#report_hub_panel.-compact-split #rpt_hub_recent_scroll {
+    border-top: none;
+    border-left: solid $rule;
+}
+
+/* Inc 6 (R-TB3.20..23): App-wide MinSizeGuard overlay (80x24 floor) & framed contextual EmptyStatePanel */
+Screen {
+    layers: base overlay guard;
+}
+
+#min_size_guard {
+    layer: guard;
+    dock: top;
+    display: none;
+    width: 100%;
+    height: 100%;
+    background: $bg-base;
+    align: center middle;
+    padding: 1 2;
+}
+
+#min_size_guard.-active {
+    display: block;
+}
+
+#min_size_guard .min-size-guard-card {
+    width: 100%;
+    max-width: 72;
+    height: auto;
+    border: heavy $warn;
+    background: $bg-panel;
+    color: $fg-base;
+    padding: 1 2;
+}
+
+#min_size_guard .min-size-guard-card Static {
+    width: 100%;
+    height: auto;
+}
+
+#min_size_guard #min_size_guard_title {
+    color: $warn;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+#min_size_guard #min_size_guard_dims {
+    color: $fg-base;
+    text-style: bold;
+}
+
+#min_size_guard #min_size_guard_delta {
+    color: $accent-calm;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+#min_size_guard #min_size_guard_hint {
+    color: $text-muted;
+}
+
+EmptyStatePanel {
+    width: 100%;
+    height: auto;
+    border: round $rule;
+    background: $bg-panel;
+    color: $fg-base;
+    padding: 1 2;
+    margin: 1 2;
+}
+
+EmptyStatePanel.hidden {
+    display: none;
+}
+
+.empty-cta-custom {
+    height: 1;
+    min-width: 0;
+    padding: 0 1;
+    margin-right: 2;
+    background: $btn-surface;
+    color: $accent-calm;
+}
+
+.empty-cta-custom:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#min_size_guard.-tight {
+    padding: 0 1;
+}
+
+#min_size_guard.-tight .min-size-guard-card {
+    padding: 0 1;
+}
+
+#min_size_guard.-tight #min_size_guard_title,
+#min_size_guard.-tight #min_size_guard_delta {
+    margin-bottom: 0;
+}

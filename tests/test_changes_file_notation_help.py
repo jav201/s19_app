@@ -63,6 +63,7 @@ _ALL_KEYS = frozenset(
         "mac",
         "issues",
         "diff",
+        "reports_hub",
     }
 )
 

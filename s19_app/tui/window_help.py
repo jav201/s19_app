@@ -713,6 +713,22 @@ WINDOW_HELP_SECTIONS: Dict[str, Dict[str, object]] = {
             "Open the colour Legend (`k`) to decode diff highlight hues, or open Unified Reports Hub from the Flows menu or command palette (`^K`) to generate a print-first Markdown and HTML comparison report.",
         ),
     },
+    "reports_hub": {
+        "title": "Reports Hub",
+        "steps": (
+            "Generate print-first Markdown and HTML release dossiers for every active artifact in the current session from one unified catalog. Open Reports Hub from the Flows menu or command palette (`^K`).",
+            "Dest — enter an explicit folder path or a relative folder resolved inside the workspace base directory, or leave blank to write into the active project's reports folder. Press Enter in Dest to refresh the recent report list immediately.",
+            "Both / MD / HTML — choose the batch output format applied to all generated reports. The catalog subtitle reflects the active format and current selection count live.",
+            "SESSION REPORT CATALOG — lists all nine report families with selection checkboxes, report titles, categories, READY or N/A availability badges, and supported format capabilities.",
+            "Toggle — flips the highlighted catalog row between checked and unchecked; pressing Space on the catalog table toggles the same row.",
+            "Select All / Clear — checks every READY report in the catalog or clears all selections in one step before launching a batch run.",
+            "Generate Selected — writes the checked reports in the active format off the UI thread so you can close or navigate without freezing the terminal.",
+            "Generate All — writes every READY report currently available in the session using the chosen format and destination folder.",
+            "Refresh — rescan live session artifacts and recent files in the active destination folder without losing your window position.",
+            "RECENT REPORTS — shows one single-line entry per recent file in the destination folder; focus the recent pane, move with Up or Down, and press Enter to open a report directly in the built-in viewer.",
+            "Close — returns to the previous rail window without clearing session artifacts; press `?` whenever you need this guide again.",
+        ),
+    },
 }
 
 #: The shipped surfaces that seat an affordance (the ninth section,
@@ -1171,6 +1187,7 @@ HELP_KEY_WINDOW: Mapping[str, Optional[str]] = {
     **{key: key for key in WINDOW_HELP_SECTIONS if key in WINDOW_KEYS},
     "split_join_export": "split_join",
     "reports": None,
+    "reports_hub": None,
     "changes_file_notation": None,
 }
 
@@ -1186,7 +1203,17 @@ SUBVIEW_KEYS: Mapping[str, Tuple[KeyEntry, ...]] = {
     "diff_a2l": (KeyEntry("k"),),
     "diff_mac": (KeyEntry("k"),),
     "diff_full_cal": (KeyEntry("k"),),
-    "patch_cdfx": (),
+    "patch_cdfx": (
+        KeyEntry("ctrl+e", owner="#cdfx_import_panel"),
+        KeyEntry("m", owner="#cdfx_import_panel"),
+        KeyEntry("ctrl+c", owner="#cdfx_import_panel"),
+    ),
+}
+
+#: Non-default DOM container IDs for sub-view surfaces whose owner widget does
+#: not live under ``#screen_<surface>`` (kept outside key-bar tables).
+_SUBVIEW_CONTAINER_IDS: Mapping[str, str] = {
+    "patch_cdfx": "cdfx_import_panel",
 }
 
 #: Palette action id that supplies the display tag for each sub-view surface.
@@ -1247,6 +1274,8 @@ def _binding_for(bindings, key: str, where: str) -> Binding:
 
 
 def _container_id(app, window: str) -> str:
+    if window in _SUBVIEW_CONTAINER_IDS:
+        return _SUBVIEW_CONTAINER_IDS[window]
     return app.SCREEN_CONTAINER_IDS.get(window, f"screen_{window}")
 
 

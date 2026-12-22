@@ -1,6 +1,7 @@
 """s19_app.tui.screens_directionb.ab_diff — AbDiffPanel (moved verbatim from s19_app/tui/screens_directionb.py at 4f721985)."""
 from __future__ import annotations
 
+import re
 from typing import Any, List, Optional, Sequence, Tuple
 from rich.text import Text
 from textual.app import ComposeResult
@@ -66,6 +67,52 @@ _DIFF_MIN_W = 94
 #: the floor moves up one. Re-measured on the Inc-8 tree: 28 -> 0, **29 -> 1**,
 #: 30 -> 1 visible hex rows.
 _DIFF_MIN_H = 29
+#: Width threshold at which ``AbDiffPanel`` widens ``#diff_range_list`` via
+#: non-regime class ``-xwide`` so 33-char run labels never clip under the
+#: vertical scrollbar while preserving ``_DIFF_WIDE_MIN`` (139) and ``diff-*``
+#: regime assertions verbatim (R-TB3.4, E3 F-4).
+_DIFF_XWIDE_MIN = 152
+
+#: Matches standard 79-cell ``render_hex_view`` rows (``0xXXXXXXXX  ...``).
+_HEX_LINE_ADDR_RE = re.compile(r"^0x([0-9A-F]{8})  ")
+
+
+def _highlight_diff_hex_text(
+    side_label: str,
+    header: str,
+    plain_hex: str,
+    start: int,
+    end: int,
+    highlight_style: str,
+) -> Text:
+    """Build literal Rich ``Text`` highlighting differing bytes in ``[start, end)``.
+
+    Preserves ``render_hex_view`` plain text and 79-cell row width verbatim,
+    parses row addresses directly from emitted ``0xXXXXXXXX  `` lines (immune
+    to prepended notice lines, E3 F-6), and never interprets Rich markup so
+    firmware ``[`` / ``]`` ASCII bytes render literally (C-17).
+    """
+    full_plain = f"{side_label} — {header}\n{plain_hex}"
+    text = Text(full_plain)
+    if start >= end or not highlight_style:
+        return text
+    style = f"bold {highlight_style}"
+    offset = 0
+    for raw_line in full_plain.splitlines(keepends=True):
+        line = raw_line.rstrip("\r\n")
+        match = _HEX_LINE_ADDR_RE.match(line)
+        if match is not None and len(line) >= 79:
+            row_addr = int(match.group(1), 16)
+            if row_addr < end and row_addr + 16 > start:
+                for col in range(16):
+                    addr = row_addr + col
+                    if start <= addr < end:
+                        hex_pos = offset + 12 + col * 3
+                        asc_pos = offset + 62 + col
+                        text.stylize(style, hex_pos, hex_pos + 2)
+                        text.stylize(style, asc_pos, asc_pos + 1)
+        offset += len(raw_line)
+    return text
 
 
 class AbDiffPanel(Container):
@@ -155,6 +202,7 @@ class AbDiffPanel(Container):
     _REGIME_NOTICE = "diff-notice"
     _REGIME_CLASSES = (_REGIME_WIDE, _REGIME_FALLBACK, _REGIME_NOTICE)
     _RUNS_OPEN = "runs-open"
+    _XWIDE_CLASS = "-xwide"
 
     #: LLR-126.1's affordance text, named so the acceptance asserts the EMITTED
     #: string rather than a re-typed copy of the requirement's wording. It is
@@ -338,6 +386,10 @@ class AbDiffPanel(Container):
         #: (guards against Textual's mount-time ``Select.Changed("__external__")``
         #: being mistaken for an explicit operator external choice).
         self._has_variants: bool = False
+        #: Monotonic compare sequence bumped on request entry and source
+        #: invalidation so stale off-thread compare results never overwrite a
+        #: newer request or invalidated sources (R-TB3.7, E3 F-1).
+        self._compare_seq: int = 0
 
     def compose(self) -> ComposeResult:
         """Lay out the inline selection row, status line and result columns.
@@ -463,6 +515,10 @@ class AbDiffPanel(Container):
         regime = self._regime_for(width, height)
         for name in self._REGIME_CLASSES:
             self.set_class(name == regime, name)
+        self.set_class(
+            regime == self._REGIME_WIDE and width >= _DIFF_XWIDE_MIN,
+            self._XWIDE_CLASS,
+        )
         if regime != self._REGIME_FALLBACK:
             # The overlay exists only in the fallback regime; leaving the latch
             # set would make a later fallback resize open on a stale state.
@@ -811,6 +867,7 @@ class AbDiffPanel(Container):
 
     def invalidate_comparison(self) -> None:
         """Clear cached comparison state so Report refuses stale results (R-BE.12)."""
+        self._compare_seq += 1
         self._has_result = False
         self._runs = []
         self._mem_map_a = {}
@@ -1269,8 +1326,13 @@ class AbDiffPanel(Container):
             f"Run #{run_index} 0x{start:08X}-0x{end:08X} "
             f"{self._KIND_LABEL.get(kind, kind)}"
         )
-        self.query_one("#diff_hex_a", Static).update(f"Image A — {header}\n{text_a}")
-        self.query_one("#diff_hex_b", Static).update(f"Image B — {header}\n{text_b}")
+        hl_style = self._KIND_MARKUP.get(kind, self._KIND_MARKUP["changed"])
+        self.query_one("#diff_hex_a", Static).update(
+            _highlight_diff_hex_text("Image A", header, text_a, start, end, hl_style)
+        )
+        self.query_one("#diff_hex_b", Static).update(
+            _highlight_diff_hex_text("Image B", header, text_b, start, end, hl_style)
+        )
 
     def has_comparison(self) -> bool:
         """Return whether a comparison result is currently rendered (LLR-005.4).
