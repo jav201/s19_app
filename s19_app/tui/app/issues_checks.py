@@ -131,6 +131,22 @@ class IssuesChecksMixin:
             )
             scroll_box.scroll_to(x=0, y=max(0, target_line - 1), animate=False)
 
+    def _clear_issues_hex_pane(self) -> None:
+        """Reset ``#issues_hex_pane`` to its clean empty mount state on file load/unload."""
+        if not self.screen_stack:
+            return
+        matches = self.query("#issues_hex_pane")
+        if not matches:
+            return
+        pane = matches.first(Static)
+        if pane is not None:
+            pane.update("")
+        scroll_matches = self.query("#issues_hex_scroll")
+        if scroll_matches:
+            scroll_matches.first(ScrollableContainer).scroll_to(
+                x=0, y=0, animate=False
+            )
+
     def _deduplicate_issues(self, issues: list[ValidationIssue]) -> list[ValidationIssue]:
         """Drop duplicate issues by stable identity tuple while preserving order."""
         deduped: list[ValidationIssue] = []
@@ -584,6 +600,17 @@ class IssuesChecksMixin:
         pane.update(
             deps.render_hex_view_text(self.current_file.mem_map, address, row_bases, None)
         )
+
+    def _clear_checks_hex_pane(self) -> None:
+        """Reset ``#checks_hex_pane`` to its clean empty mount state on file load/unload."""
+        if not self.screen_stack:
+            return
+        matches = self.query("#checks_hex_pane")
+        if not matches:
+            return
+        pane = matches.first(Static)
+        if pane is not None:
+            pane.update("")
 
     def action_validation_issues_page_next(self) -> None:
         """Advance the validation-issues viewer window by one configured page."""

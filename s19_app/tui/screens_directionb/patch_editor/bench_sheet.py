@@ -1560,11 +1560,29 @@ class ArrayBenchSheet(StagingSheet):
         self.generation += 1
         selected_name = self.selected_name
         if image_changed:
-            # Image unload or reload invalidates every row's decoded values,
-            # axes, strips, and pending bench jobs — drop them before requeuing.
+            # Image unload or reload invalidates every row's image-derived
+            # decoded values, axes, strips, and queued jobs, while preserving
+            # operator edit/cursor state (R-PE-BENCH.78.2).
             self._view += 1
             self._pages += 1
-            self.states.clear()
+            for name, raw_state in list(self.states.items()):
+                st = self._as_axis_state(raw_state)
+                self.states[name] = replace(
+                    st,
+                    values=None,
+                    staged=None,
+                    axes=(),
+                    staged_axes=(),
+                    lo=0.0,
+                    hi=0.0,
+                    strip=None,
+                    labels=None,
+                    refusal=None,
+                    staged_delta=None,
+                    preview=None,
+                    runs=(),
+                    job=None,
+                )
             self._strip_widths.clear()
             self._records.clear()
             self._slot = []

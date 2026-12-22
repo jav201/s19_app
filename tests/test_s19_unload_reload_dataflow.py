@@ -280,13 +280,11 @@ def test_b5_issues_and_checks_hex_panes_clear_on_unload_and_reload(
             assert "FIRST_V1" in _widget_plain(checks_pane)
             assert "0x00001000" in _widget_plain(checks_pane)
 
-            # Unload primary -> both hex peek panes must clear.
+            # Unload primary -> both hex peek panes must clear to their empty mount state.
             app._apply_unload("primary")
             await _settle(pilot)
-            assert "FIRST_V1" not in _widget_plain(issues_pane)
-            assert "0x00001000" not in _widget_plain(issues_pane)
-            assert "FIRST_V1" not in _widget_plain(checks_pane)
-            assert "0x00001000" not in _widget_plain(checks_pane)
+            assert _widget_plain(issues_pane) == ""
+            assert _widget_plain(checks_pane) == ""
 
             # Load v1, peek again, then directly load v2 -> panes must clear v1 bytes.
             app.load_selected_file(v1)
@@ -299,10 +297,8 @@ def test_b5_issues_and_checks_hex_panes_clear_on_unload_and_reload(
 
             app.load_selected_file(v2)
             await _settle(pilot)
-            assert "FIRST_V1" not in _widget_plain(issues_pane)
-            assert "0x00001000" not in _widget_plain(issues_pane)
-            assert "FIRST_V1" not in _widget_plain(checks_pane)
-            assert "0x00001000" not in _widget_plain(checks_pane)
+            assert _widget_plain(issues_pane) == ""
+            assert _widget_plain(checks_pane) == ""
 
     asyncio.run(drive())
 

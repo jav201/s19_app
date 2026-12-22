@@ -437,8 +437,8 @@ class LoadedStateMixin:
                 self._hide_replaced_document_controls(panel)
                 self._refresh_patch_checks_tab(panel)
             self.update_checks_view()
-            self._update_issues_hex_pane(None)
-            self._update_checks_hex_pane(None)
+            self._clear_issues_hex_pane()
+            self._clear_checks_hex_pane()
             try:
                 check_panel = self.query_one("#check_editor_panel", CheckEditorPanel)
             except Exception:
@@ -450,10 +450,10 @@ class LoadedStateMixin:
             self._mac_first_visible_address = None
             self._mac_goto_focus_address = None
             self._validation_issues_window_start = 0
-            self._update_issues_hex_pane(None)
+            self._clear_issues_hex_pane()
         elif kind == "a2l":
             self._validation_issues_window_start = 0
-            self._update_issues_hex_pane(None)
+            self._clear_issues_hex_pane()
         # Mirror the load-path install: the MAC cache is keyed on the previous
         # records, and the empty-state panels key on `current_file is None`.
         self._invalidate_mac_view_cache()
@@ -786,11 +786,11 @@ class LoadedStateMixin:
         # Inc 6 (E3A-02, R-CHKS.4/R-CHKS.9): a displayed Checks screen
         # repaints with the no-run note (a guarded no-op when not mounted).
         self.update_checks_view()
-        self._update_issues_hex_pane(None)
+        self._clear_issues_hex_pane()
         if loaded.mem_map is not previous_map:
             self.last_search_address = None
             self.last_search_text = ""
-            self._update_checks_hex_pane(None)
+            self._clear_checks_hex_pane()
             try:
                 check_panel = self.query_one("#check_editor_panel", CheckEditorPanel)
             except Exception:
