@@ -187,6 +187,11 @@ class FullCalComparePanel(Container):
         self._port_direction: str = "a_to_b"
         self._selected_index: int = -1
         self._last_exported_path: str = ""
+        self._last_prefilled: dict[str, Optional[str]] = {
+            "#fcc_img_a": None,
+            "#fcc_a2l_a": None,
+            "#fcc_mac_a": None,
+        }
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="fcc_row_a", classes="fcc-input-row"):
@@ -320,29 +325,40 @@ class FullCalComparePanel(Container):
         a2l_path: Optional[str] = None,
         mac_path: Optional[str] = None,
     ) -> None:
-        """Prefill blank Set A inputs from the active session's loaded files."""
+        """Synchronize auto-prefilled Set A inputs with active session artifacts.
+
+        Blank inputs and inputs still holding the previous auto-prefilled path
+        update when a new file loads and clear when an artifact is unloaded;
+        any custom path typed by the operator is preserved intact.
+        """
         pairs = (
             ("#fcc_img_a", img_path),
             ("#fcc_a2l_a", a2l_path),
             ("#fcc_mac_a", mac_path),
         )
         for sel, val in pairs:
-            if not val:
-                continue
             try:
                 inp = self.query_one(sel, OsClipboardInput)
             except Exception:
                 continue
-            if not inp.value.strip():
-                inp.value = _clean(val)
+            cleaned = _clean(val) if val else ""
+            cur = inp.value.strip()
+            prev_auto = self._last_prefilled.get(sel)
+            if cleaned:
+                if not cur or (prev_auto is not None and cur == prev_auto):
+                    inp.value = cleaned
+                    self._last_prefilled[sel] = cleaned
 
-                def _scroll_tail(w: OsClipboardInput = inp) -> None:
-                    if not w.is_mounted:
-                        return
-                    w.cursor_position = len(w.value)
-                    w.scroll_to(x=w.max_scroll_x, animate=False)
+                    def _scroll_tail(w: OsClipboardInput = inp) -> None:
+                        if not w.is_mounted:
+                            return
+                        w.cursor_position = len(w.value)
+                        w.scroll_to(x=w.max_scroll_x, animate=False)
 
-                inp.call_after_refresh(_scroll_tail)
+                    inp.call_after_refresh(_scroll_tail)
+            elif prev_auto is not None and cur == prev_auto:
+                inp.value = ""
+                self._last_prefilled[sel] = None
 
     def set_status(self, message: str, severity_class: str = "sev-info") -> None:
         st = self.query_one("#fcc_status", Static)

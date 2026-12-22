@@ -432,3 +432,82 @@ def test_b7_bench_sheet_clears_all_rows_on_image_change_and_unload(
             assert sheet.states.get("CURVE_B", AxisBenchState()).values is None
 
     asyncio.run(drive())
+
+
+def test_b8_compare_hub_prefills_sync_on_reload_unload_and_respect_manual_edits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
+    v1 = _write_s19(tmp_path / "v1.s19", 0x1000, bytes(range(16)))
+    v2 = _write_s19(tmp_path / "v2.s19", 0x2000, bytes(range(16, 32)))
+    a1 = _write_a2l(tmp_path / "a1.a2l", [("TAG_A1", 0x1000, "VALUE")])
+    a2 = _write_a2l(tmp_path / "a2.a2l", [("TAG_A2", 0x2000, "VALUE")])
+    m1 = tmp_path / "m1.mac"
+    m1.write_text("MAC_TAG_1 0x1000\n", encoding="utf-8")
+    m2 = tmp_path / "m2.mac"
+    m2.write_text("MAC_TAG_2 0x2000\n", encoding="utf-8")
+
+    from textual.widgets import Input
+
+    async def drive() -> None:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 36)) as pilot:
+            app.load_selected_file(v1)
+            await _settle(pilot)
+            app.load_a2l_from_path(a1)
+            await _settle(pilot)
+            app.load_selected_file(m1)
+            await _settle(pilot)
+
+            fcc_img = app.query_one("#fcc_img_a", Input)
+            fcc_a2l = app.query_one("#fcc_a2l_a", Input)
+            fcc_mac = app.query_one("#fcc_mac_a", Input)
+            a2l_a = app.query_one("#a2l_cmp_path_a", Input)
+            mac_a = app.query_one("#mac_cmp_path_a", Input)
+
+            assert fcc_img.value.endswith("v1.s19"), fcc_img.value
+            assert fcc_a2l.value.endswith("a1.a2l"), fcc_a2l.value
+            assert fcc_mac.value.endswith("m1.mac"), fcc_mac.value
+            assert a2l_a.value.endswith("a1.a2l"), a2l_a.value
+            assert mac_a.value.endswith("m1.mac"), mac_a.value
+
+            # Unload primary while MAC stays loaded -> #fcc_img_a must clear,
+            # NEVER get prefilled with m1.mac!
+            app._apply_unload("primary")
+            await _settle(pilot)
+            assert fcc_img.value == "", fcc_img.value
+            assert fcc_mac.value.endswith("m1.mac"), fcc_mac.value
+            assert mac_a.value.endswith("m1.mac"), mac_a.value
+            assert fcc_a2l.value.endswith("a1.a2l"), fcc_a2l.value
+            assert a2l_a.value.endswith("a1.a2l"), a2l_a.value
+
+            # Load v2, a2, m2 -> auto-prefilled inputs update to the new files.
+            app.load_selected_file(v2)
+            await _settle(pilot)
+            app.load_a2l_from_path(a2)
+            await _settle(pilot)
+            app.load_selected_file(m2)
+            await _settle(pilot)
+            assert fcc_img.value.endswith("v2.s19"), fcc_img.value
+            assert fcc_a2l.value.endswith("a2.a2l"), fcc_a2l.value
+            assert fcc_mac.value.endswith("m2.mac"), fcc_mac.value
+            assert a2l_a.value.endswith("a2.a2l"), a2l_a.value
+            assert mac_a.value.endswith("m2.mac"), mac_a.value
+
+            # Operator-typed custom paths must survive unload & reload,
+            # while untouched auto-prefilled inputs clear on unload all.
+            fcc_img.value = "/custom/manual_img.s19"
+            a2l_a.value = "/custom/manual_a2l.a2l"
+            app._apply_unload("all")
+            await _settle(pilot)
+            assert fcc_img.value == "/custom/manual_img.s19"
+            assert a2l_a.value == "/custom/manual_a2l.a2l"
+            assert fcc_a2l.value == ""
+            assert fcc_mac.value == ""
+            assert mac_a.value == ""
+
+            app.load_selected_file(v1)
+            await _settle(pilot)
+            assert fcc_img.value == "/custom/manual_img.s19"
+
+    asyncio.run(drive())

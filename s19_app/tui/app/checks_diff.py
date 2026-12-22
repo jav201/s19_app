@@ -124,6 +124,7 @@ class ChecksDiffMixin:
             tag for tag in tags if isinstance(tag.get("address"), int)
         ]
         panel.set_a2l_parameters(measurable, self._a2l_enriched_key)
+        self._sync_compare_hub_prefills()
 
     def _check_items_to_document(
         self, items: Sequence[dict]
@@ -1026,46 +1027,43 @@ class ChecksDiffMixin:
                 self.query_one(selector).set_class(key != mode, "hidden")
             except Exception:
                 pass
-        if mode == "a2l":
-            loaded = self.current_file
-            a2l_path = (
-                getattr(loaded, "a2l_path", None) if loaded is not None else None
-            ) or getattr(self, "current_a2l_path", None)
-            if a2l_path:
-                try:
-                    self.query_one("#a2l_compare_panel", A2lComparePanel).prefill_path_a(
-                        str(a2l_path)
-                    )
-                except Exception:
-                    pass
-        elif mode == "mac":
-            loaded = self.current_file
-            mac_path = getattr(loaded, "mac_path", None) if loaded is not None else None
-            if mac_path:
-                try:
-                    self.query_one("#mac_compare_panel", MacComparePanel).prefill_path_a(
-                        str(mac_path)
-                    )
-                except Exception:
-                    pass
-        elif mode == "full_cal":
-            loaded = self.current_file
-            img_path = getattr(loaded, "path", None) if loaded is not None else None
-            a2l_path = (
-                getattr(loaded, "a2l_path", None) if loaded is not None else None
-            ) or getattr(self, "current_a2l_path", None)
-            mac_path = getattr(loaded, "mac_path", None) if loaded is not None else None
-            try:
-                self.query_one("#full_cal_compare_panel", FullCalComparePanel).prefill_set_a(
-                    img_path=str(img_path) if img_path else None,
-                    a2l_path=str(a2l_path) if a2l_path else None,
-                    mac_path=str(mac_path) if mac_path else None,
-                )
-            except Exception:
-                pass
+        self._sync_compare_hub_prefills()
         sync_menu = getattr(self, "_sync_top_menu", None)
         if callable(sync_menu):
             sync_menu()
+
+    def _sync_compare_hub_prefills(self) -> None:
+        """Keep auto-prefilled Compare Hub Set A / Path A inputs aligned with live artifacts."""
+        loaded = self.current_file
+        img_path = (
+            getattr(loaded, "path", None)
+            if loaded is not None and getattr(loaded, "file_type", None) in {"s19", "hex"}
+            else None
+        )
+        a2l_path = (
+            getattr(loaded, "a2l_path", None) if loaded is not None else None
+        ) or getattr(self, "current_a2l_path", None)
+        mac_path = getattr(loaded, "mac_path", None) if loaded is not None else None
+        try:
+            self.query_one("#a2l_compare_panel", A2lComparePanel).prefill_path_a(
+                str(a2l_path) if a2l_path else None
+            )
+        except Exception:
+            pass
+        try:
+            self.query_one("#mac_compare_panel", MacComparePanel).prefill_path_a(
+                str(mac_path) if mac_path else None
+            )
+        except Exception:
+            pass
+        try:
+            self.query_one("#full_cal_compare_panel", FullCalComparePanel).prefill_set_a(
+                img_path=str(img_path) if img_path else None,
+                a2l_path=str(a2l_path) if a2l_path else None,
+                mac_path=str(mac_path) if mac_path else None,
+            )
+        except Exception:
+            pass
 
     def on_diff_hub_header_mode_selected(
         self, event: DiffHubHeader.ModeSelected

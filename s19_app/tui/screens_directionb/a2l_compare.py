@@ -291,6 +291,7 @@ class A2lComparePanel(Container):
         self._search_query: str = ""
         self._visible_rows: List[Any] = []
         self._selected_index: int = -1
+        self._last_prefilled_a: Optional[str] = None
 
     def compose(self) -> ComposeResult:
         """
@@ -447,14 +448,17 @@ class A2lComparePanel(Container):
             return
         self.set_class(width < _A2L_COMPARE_NARROW_COLS, "a2l-cmp-narrow")
 
-    def prefill_path_a(self, path_text: str) -> None:
+    def prefill_path_a(self, path_text: Optional[str]) -> None:
         """
         Summary:
-            Populate A2L A input with the active loaded A2L path when the
-            field is currently blank.
+            Synchronize the A2L A input with the active loaded A2L path.
+            Blank inputs and inputs still holding the previous auto-prefilled
+            path update on reload and clear on unload; operator-typed paths
+            stay untouched.
 
         Args:
-            path_text (str): Path string of the currently loaded ``.a2l`` file.
+            path_text (Optional[str]): Active ``.a2l`` path, or ``None`` when
+                no A2L is loaded.
 
         Returns:
             None
@@ -463,23 +467,31 @@ class A2lComparePanel(Container):
             None
 
         Data Flow:
-            - Called by ``ChecksDiffMixin._set_diff_hub_mode`` when switching
-              to the ``A2L`` tab; leaves any operator-entered value intact.
+            - Called by ``ChecksDiffMixin._sync_compare_hub_prefills`` on tab
+              activation and artifact load/unload; leaves any operator-entered
+              value intact.
 
         Dependencies:
             Uses:
                 - ``#a2l_cmp_path_a`` (:class:`OsClipboardInput`)
             Used by:
-                - ``ChecksDiffMixin._set_diff_hub_mode``
+                - ``ChecksDiffMixin._sync_compare_hub_prefills``
 
         Example:
             >>> # panel.prefill_path_a("examples/case_00_public/ASAP2_Demo_V161.a2l")
         """
-        if not path_text:
-            return
         inp = self.query_one("#a2l_cmp_path_a", OsClipboardInput)
-        if not inp.value.strip():
-            inp.value = path_text
+        cleaned = path_text.strip() if isinstance(path_text, str) else ""
+        cur = inp.value.strip()
+        if cleaned:
+            if not cur or (
+                self._last_prefilled_a is not None and cur == self._last_prefilled_a
+            ):
+                inp.value = cleaned
+                self._last_prefilled_a = cleaned
+        elif self._last_prefilled_a is not None and cur == self._last_prefilled_a:
+            inp.value = ""
+            self._last_prefilled_a = None
 
     def has_comparison(self) -> bool:
         """Return True when a non-refused A2L comparison result is currently rendered."""
