@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "python",
+    "-m",
+    "pytest",
+    "tests/test_patch_f_inc3.py",
+    "-q",
+    "--tb=short"
+  ],
+  "form": "pytest",
+  "stream": "stdout",
+  "file_argv": [
+    "python",
+    "-m",
+    "pytest",
+    "{path}",
+    "-q",
+    "--tb=short"
+  ]
+}

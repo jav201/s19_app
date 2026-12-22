@@ -6,11 +6,11 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, DataTable, Input, Label, Select, Static
-from ...insight_style import DGRAY, PURPLE
+from ...insight_style import CYAN, DGRAY, GREEN, PURPLE, RED, VALUE
 from ...os_clipboard_input import OsClipboardInput
 from ...patch_raw_packer import DEFAULT_RAW_MAX_BYTES, format_raw_entry_reload
 from .layout import RawTargetPane
-from .shared import _Unset, _UNSET, CARD_NO_ENTRIES, BeforeAfterCard
+from .shared import _Unset, _UNSET, CARD_NO_ENTRIES, BeforeAfterCard, patch_layout
 
 
 class EntriesMixin:
@@ -171,7 +171,8 @@ class EntriesMixin:
             table.add_class("hidden")
             empty_state.remove_class("hidden")
             empty_state.update(self.EMPTY_STATE_TEXT)
-        self.query_one("#patch_doc_tally", Static).update(self._tally_text())
+        # R-PF2-006
+        self._refresh_doc_tally()
         self._render_before_after_card()
         raw_panes = self.query("#patch_raw_target_pane")
         if raw_panes:
@@ -275,6 +276,58 @@ class EntriesMixin:
                 markup=False,
             )
 
+    def _live_strip_bytes(self) -> int:
+        """Derive BeforeAfterCard bytes per row from live #patch_inspector width (R-PF2-006)."""
+        mounted = self._panel_mounted() if hasattr(self, "_panel_mounted") else False
+        if mounted:
+            insps = self.query("#patch_inspector")
+            if insps:
+                insp_w = insps.first().content_region.width
+                splits = self.query("#patch_workspace_split")
+                if splits and splits.first().has_class("-drawer-open"):
+                    split = splits.first()
+                    vp_w = (
+                        self._viewport_size()[0]
+                        if hasattr(self, "_viewport_size")
+                        else 0
+                    )
+                    if vp_w > 0 and (insp_w == 0 or insp_w > int(vp_w * 0.65)):
+                        ratio = 0.42 if split.has_class("-drawer-wide") else 0.44
+                        insp_w = max(24, int(vp_w * ratio) - 4)
+                if insp_w > 0:
+                    return patch_layout(max(40, insp_w), insp_w).strip_bytes
+        return self._widths().strip_bytes
+
+    def _refresh_doc_tally(self) -> None:
+        """Paint compact 1-line tally below 30 rows or full multi-line tally otherwise (R-PF2-006)."""
+        mounted = self._panel_mounted() if hasattr(self, "_panel_mounted") else False
+        if not mounted:
+            return
+        tallies = self.query("#patch_doc_tally")
+        if not tallies:
+            return
+        vp_h = self._viewport_size()[1] if hasattr(self, "_viewport_size") else 0
+        if 0 < vp_h < 30:
+            rows = self._entry_rows
+            n = len(rows)
+            inside = sum(
+                1 for r in rows if str(r.status_text).split(" / ", 1)[0] == "inside"
+            )
+            faults = sum(1 for r in rows if "fault" in str(r.status_text))
+            text = Text(no_wrap=True, overflow="ellipsis")
+            text.append("DOCUMENT  ", style=f"bold {CYAN}")
+            text.append(
+                f"{n} {'entry' if n == 1 else 'entries'}", style=f"bold {VALUE}"
+            )
+            if n > 0:
+                text.append(" · ", style=DGRAY)
+                text.append(f"{inside} inside", style=GREEN if inside else DGRAY)
+                text.append(" · ", style=DGRAY)
+                text.append(f"{faults} faults", style=RED if faults else DGRAY)
+            tallies.first(Static).update(text)
+            return
+        tallies.first(Static).update(self._tally_text())
+
     def _render_before_after_card(self, index: Optional[int] = None) -> None:
         """Render the before→after strip for one entry index (LLR-080.3, D5).
 
@@ -317,7 +370,8 @@ class EntriesMixin:
         if self._mem_map is None:
             card.show_entry(address, None, after)
             return
-        per_row = self._widths().strip_bytes
+        # R-PF2-006
+        per_row = self._live_strip_bytes()
         row_start = address - address % per_row
         span_end = address + len(after)
         rows = -(-(span_end - row_start) // per_row)
@@ -381,7 +435,7 @@ class EntriesMixin:
             )
 
     def _compose_file_row(self) -> ComposeResult:
-        """Compose helper: the change-file row (dropdown, path, Load, Refresh)."""
+        """Compose helper: the change-file row (dropdown, path, Load, Refresh, Import CDFX)."""
         with Horizontal(id="patch_doc_file_row", classes="patch-docked-row"):
             yield Label("File", classes="pe-label")
             with Horizontal(id="patch_doc_file_line1"):
@@ -404,6 +458,13 @@ class EntriesMixin:
             with Horizontal(id="patch_doc_file_line2"):
                 yield Button(
                     "Refresh", id="patch_doc_refresh_button", classes="patch-chip"
+                )
+                # R-PF3-001
+                yield Button(
+                    "Import CDFX",
+                    id="patch_import_cdfx_button",
+                    compact=True,
+                    classes="patch-chip",
                 )
                 # batch-35 (US-057): the section label stays mounted (census),
                 # its words carried by the ledger's border title.

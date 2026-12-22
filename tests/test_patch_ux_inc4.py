@@ -567,7 +567,7 @@ def test_pux4_001_funnel_button_and_studio_layout_fit_80x24_and_120x34(
         if size == WIDE_SIZE:
             assert init_lbl == "Funnel", init_lbl
         else:
-            assert init_lbl == "Fun", init_lbl
+            assert init_lbl == "${VAR}", init_lbl
 
         # Stage a >96-char symbol entry AND an 85-byte block entry to stress layout height/width
         svc = app._change_service
@@ -1649,7 +1649,7 @@ def test_pux4_007_pilot_bind_clear_live_json_ledger_badge_verdict_and_undo_redo(
         assert _label_text(fb).strip() == "Funnel (1)", _label_text(fb)
         await pilot.resize_terminal(*NARROW_SIZE)
         await settle(pilot, 4)
-        assert _label_text(fb).strip() == "Fun(1)", _label_text(fb)
+        assert _label_text(fb).strip() == "${VAR}(1)", _label_text(fb)
         await pilot.resize_terminal(*WIDE_SIZE)
         await settle(pilot, 4)
 

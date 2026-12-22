@@ -10,9 +10,11 @@ from __future__ import annotations
 import math
 import re
 import struct
+import unicodedata
 from dataclasses import dataclass, replace
 from typing import Mapping, Optional, Sequence
 
+from rich.cells import cell_len
 from rich.text import Text
 
 from .a2l_definition import (
@@ -1401,17 +1403,206 @@ def render_memory_context(pair: FourBasePair, width: int) -> list[Text]:
 # ---------------------------------------------------------------------------
 
 
+_ANSI_OSC_RE = re.compile(r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)")
+_ANSI_DCS_RE = re.compile(r"(?:\x1b[PX^_]|[\x90\x98\x9e\x9f])[^\x1b\x9c]*(?:\x1b\\|\x9c)")
+_ANSI_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]")
+_ANSI_ESC_RE = re.compile(r"\x1b[@-Z\\-_]")
+_UNSAFE_CATEGORIES = frozenset(("Cc", "Cf", "Zl", "Zp"))
+_MISSING_TOKENS = frozenset(("--", "-", ""))
+
+
+def _matrix_scrub(text: str, *, max_cells: int = 128) -> str:
+    """Strip ANSI CSI/OSC/DCS/ESC sequences and Cc/Cf/Zl/Zp controls, then bound to ``max_cells``."""
+    # R-PF1-009
+    cleaned = _ANSI_OSC_RE.sub("", str(text))
+    cleaned = _ANSI_DCS_RE.sub("", cleaned)
+    cleaned = _ANSI_CSI_RE.sub("", cleaned)
+    cleaned = _ANSI_ESC_RE.sub("", cleaned)
+    cleaned = "".join(ch for ch in cleaned if unicodedata.category(ch) not in _UNSAFE_CATEGORIES)
+    if max_cells <= 0:
+        return ""
+    if cell_len(cleaned) <= max_cells:
+        return cleaned
+    t = Text(cleaned, no_wrap=True)
+    t.truncate(max_cells, overflow="crop")
+    return t.plain
+
+
+def _pad_cells(text: str, width: int) -> str:
+    """Right-pad ``text`` with spaces to at least ``width`` terminal cells."""
+    pad = width - cell_len(text)
+    return text + (" " * pad if pad > 0 else "")
+
+
+def _wrap_cells(text: str, max_w: int) -> list[str]:
+    """Split ``text`` into chunks each at most ``max_w`` terminal cells with zero ellipsis loss."""
+    # R-PF1-001
+    cap = max(2, max_w)
+    if cell_len(text) <= cap:
+        return [text]
+    chunks: list[str] = []
+    cur: list[str] = []
+    cur_w = 0
+    for ch in text:
+        cw = cell_len(ch)
+        if cur and cur_w + cw > cap:
+            chunks.append("".join(cur))
+            cur = [ch]
+            cur_w = cw
+        else:
+            cur.append(ch)
+            cur_w += cw
+    if cur:
+        chunks.append("".join(cur))
+    return chunks or [""]
+
+
+def render_diff_matrix(
+    pair: FourBasePair,
+    pane_width: int,
+    *,
+    base_error: Optional[str] = None,
+    error_base: Optional[str] = None,
+    hex_label: str = "Hex",
+    phys_label: str = "Phys",
+) -> Text:
+    """Render the aligned INCA four-base comparison matrix without truncating scalar originals."""
+    # R-PF1-001
+    # R-PF1-002
+    # R-PF1-003
+    # R-PF1-004
+    # R-PF1-009
+    width = max(1, int(pane_width))
+    wide = width >= 44
+    lbl_w = 8 if wide else 7
+    clean_err = _matrix_scrub(base_error, max_cells=128) if base_error is not None else None
+    clean_phys_lbl = _matrix_scrub(phys_label, max_cells=lbl_w - 1)
+    clean_hex_lbl = _matrix_scrub(hex_label, max_cells=lbl_w - 1)
+    clean_unit = _matrix_scrub(pair.unit, max_cells=16)
+
+    def _with_unit(val: str) -> str:
+        s = _matrix_scrub(val, max_cells=128)
+        if clean_unit and s not in _MISSING_TOKENS and not s.endswith(f" {clean_unit}"):
+            return _matrix_scrub(f"{s} {clean_unit}", max_cells=128)
+        return s
+
+    phys_pend_raw = _with_unit(pair.phys_after) if wide else _matrix_scrub(pair.phys_after, max_cells=128)
+    dec_pend_raw = (
+        _matrix_scrub(pair.dec_after)
+        if wide
+        else _matrix_scrub(pair.dec_input or pair.dec_after.split(" (")[0])
+    )
+    rows_data = (
+        ("phys", clean_phys_lbl, _with_unit(pair.phys_before), phys_pend_raw, _with_unit(pair.phys_before) != _with_unit(pair.phys_after)),
+        ("dec", "Dec", _matrix_scrub(pair.dec_before), dec_pend_raw, _matrix_scrub(pair.dec_before) != _matrix_scrub(pair.dec_after)),
+        ("hex", clean_hex_lbl, _matrix_scrub(pair.hex_before), _matrix_scrub(pair.hex_after), _matrix_scrub(pair.hex_before) != _matrix_scrub(pair.hex_after)),
+        ("utf", "UTF-8", _matrix_scrub(pair.utf_before), _matrix_scrub(pair.utf_after), _matrix_scrub(pair.utf_before) != _matrix_scrub(pair.utf_after)),
+    )
+
+    max_orig = max((cell_len(o) for _, _, o, _, _ in rows_data), default=12)
+    if wide:
+        orig_col = max(16, min(max_orig, max(16, width - lbl_w - 12)))
+    else:
+        compact_floor = min(14, max(8, width - lbl_w - 4))
+        orig_col = max(compact_floor, min(max_orig, max(compact_floor, width - lbl_w - 8)))
+
+    out = Text(no_wrap=True)
+    if wide:
+        hdr = _pad_cells("BASE", lbl_w) + _pad_cells("ORIGINAL (IMAGE)", orig_col) + "  PENDING"
+    else:
+        hdr = _pad_cells("BASE", lbl_w) + _pad_cells("ORIGINAL", orig_col) + " NEW"
+    out.append(hdr, style=f"bold {CYAN}")
+
+    body_cap = max(4, width - lbl_w)
+    for key, label, orig, after, raw_changed in rows_data:
+        out.append("\n")
+        row_refused = (key == "phys" and pair.is_refused) or (
+            clean_err is not None and (error_base == key or (error_base is None and key == "phys"))
+        )
+        is_missing = (orig in _MISSING_TOKENS) and (after in _MISSING_TOKENS) and not row_refused
+        is_changed = raw_changed and not is_missing
+
+        if is_missing:
+            marker = "·"
+            pend = ""
+            m_style = DGRAY
+        elif row_refused:
+            marker = "→"
+            bounded_after = _matrix_scrub(after, max_cells=126)
+            pend = f"{bounded_after} ✗" if bounded_after else "✗"
+            m_style = RED
+        elif is_changed:
+            marker = "→"
+            pend = after
+            m_style = PURPLE
+        else:
+            marker = "="
+            pend = after if wide else ""
+            m_style = DGRAY
+
+        lbl_txt = _pad_cells(label, lbl_w)
+        orig_len = cell_len(orig)
+        sep = " " if wide else ""
+        inline_suffix_len = cell_len(marker) + (len(sep) + cell_len(pend) if pend else 0)
+        fits_aligned = (orig_len <= orig_col) and ((lbl_w + orig_col + 1 + inline_suffix_len) <= width)
+        fits_tight = (not wide) and ((lbl_w + orig_len + 1 + inline_suffix_len) <= width)
+
+        out.append(lbl_txt, style=DGRAY)
+        if fits_aligned or fits_tight:
+            col_w = orig_col if fits_aligned else orig_len
+            out.append(_pad_cells(orig, col_w), style=VALUE)
+            out.append(" ", style=DGRAY)
+            out.append(marker, style=f"bold {m_style}" if m_style != DGRAY else DGRAY)
+            if pend:
+                out.append(f"{sep}{pend}", style=m_style)
+        else:
+            orig_chunks = _wrap_cells(orig, body_cap)
+            out.append(orig_chunks[0], style=VALUE)
+            for extra in orig_chunks[1:]:
+                out.append("\n")
+                out.append(" " * lbl_w, style=DGRAY)
+                out.append(extra, style=VALUE)
+            out.append("\n")
+            out.append(" " * lbl_w, style=DGRAY)
+            out.append(marker, style=f"bold {m_style}" if m_style != DGRAY else DGRAY)
+            if pend:
+                pend_cap = max(4, body_cap - cell_len(marker) - len(sep))
+                pend_chunks = _wrap_cells(pend, pend_cap)
+                out.append(f"{sep}{pend_chunks[0]}", style=m_style)
+                pend_indent = " " * (lbl_w + cell_len(marker) + len(sep))
+                for extra in pend_chunks[1:]:
+                    out.append("\n")
+                    out.append(pend_indent, style=DGRAY)
+                    out.append(extra, style=m_style)
+
+    return out
+
+
 def fit_v2_widths(view_width: int) -> SheetWidths:
-    """Compute zero-overflow V2 left-pane column widths fitting ``view_width`` (R-PE-V2.7)."""
-    # Total cells = mark(2) + 6 columns + 6 gutters = 8 + sum(6 cols)
+    """Compute zero-overflow V2 left-pane column widths fitting ``view_width``."""
+    # R-PF1-008
+    if view_width < 48:
+        avail = max(24, view_width - 6)
+        w_unit = 4 if avail < 32 else 5
+        rem = avail - w_unit
+        w_name = max(8, int(rem * 0.40))
+        w_cur = max(6, int(rem * 0.30))
+        w_new = max(6, rem - w_name - w_cur)
+        return SheetWidths(2, w_name, 0, w_cur, w_new, w_unit, 0, 0)
     avail = max(40, view_width - 8)
     w_kind = 5 if avail < 52 else 6
     w_unit = 5 if avail < 52 else 6
     rem = max(30, avail - w_kind - w_unit)
-    w_name = max(10, int(rem * 0.28))
-    w_cur = max(7, int(rem * 0.22))
+    w_name = max(10, int(rem * 0.36))
+    w_cur = max(7, int(rem * 0.24))
     w_new = max(7, int(rem * 0.22))
     w_lim = max(6, rem - w_name - w_cur - w_new)
+    if w_name + w_cur + w_new + w_lim > rem:
+        excess = (w_name + w_cur + w_new + w_lim) - rem
+        take_cur = min(excess, w_cur - 7)
+        w_cur -= take_cur
+        excess -= take_cur
+        w_name = max(10, w_name - excess)
     return SheetWidths(2, w_name, w_kind, w_cur, w_new, w_unit, w_lim, 0)
 
 
@@ -1495,7 +1686,8 @@ def adaptive_limits_cell(row: SheetRow, value: object, width: int, tone: str = "
 
 
 def _v2_columns(widths: SheetWidths) -> tuple[tuple[str, int], ...]:
-    return (
+    # R-PF1-008
+    all_cols = (
         ("Parameter", widths.name),
         ("Kind", widths.kind),
         ("Current", widths.current),
@@ -1503,6 +1695,7 @@ def _v2_columns(widths: SheetWidths) -> tuple[tuple[str, int], ...]:
         ("Unit", widths.unit),
         ("Limits", widths.limits),
     )
+    return tuple((label, w) for label, w in all_cols if w > 0)
 
 
 def v2_header_line(widths: SheetWidths) -> Text:
@@ -1539,25 +1732,39 @@ def v2_row_line(
     tone = _tone(row, is_pending, preview, glyph)
     if ops.cells is not None:
         kind_c, current_c, new_c, _bench_lim, _delta_c = _bench_cells(row, state, widths)
-        lims = row.definition.limits
-        lim_raw = compact_range_cell(
-            None if lims.lower is None else _as_float(lims.lower),
-            None if lims.upper is None else _as_float(lims.upper),
-        )
-        limits_c = _fit(lim_raw, widths.limits)
+        if widths.limits > 0:
+            lims = row.definition.limits
+            lim_raw = compact_range_cell(
+                None if lims.lower is None else _as_float(lims.lower),
+                None if lims.upper is None else _as_float(lims.upper),
+            )
+            limits_c = _fit(lim_raw, widths.limits)
+        else:
+            limits_c = Text("")
     else:
         kind_c, current_c, new_c, _stock_lim, _delta_c = _stock_cells(
             row, widths, is_pending, pending, preview, new, tone
         )
-        shown = new if isinstance(new, Decoded) else None
-        limits_c = _fit(adaptive_limits_cell(row, shown, widths.limits, tone), widths.limits)
+        if widths.limits > 0:
+            shown = new if isinstance(new, Decoded) else None
+            limits_c = _fit(adaptive_limits_cell(row, shown, widths.limits, tone), widths.limits)
+        else:
+            limits_c = Text("")
 
     new_c.stylize(tone or DGRAY)
     name_c = _text_cell(row.name, widths.name, f"bold {VALUE}" if selected else VALUE)
     unit_c = _text_cell(row.definition.unit or "", widths.unit, DGRAY)
+    cells_by_name = {
+        "Parameter": name_c,
+        "Kind": kind_c,
+        "Current": current_c,
+        "New": new_c,
+        "Unit": unit_c,
+        "Limits": limits_c,
+    }
     line = _mark(selected, row.is_staged, is_pending, glyph)
-    for cell in (name_c, kind_c, current_c, new_c, unit_c, limits_c):
-        line.append_text(cell)
+    for label, _w in _v2_columns(widths):
+        line.append_text(cells_by_name[label])
         line.append("│", style=HILITE)
     ground = _SELECTED_GROUND if selected else _ODD_GROUND if odd else None
     if ground is not None:

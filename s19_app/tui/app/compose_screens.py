@@ -527,14 +527,16 @@ class ComposeScreensMixin:
             Used by:
                 - ``compose``
         """
+        # R-PF3-001
+        cdfx_bar = Horizontal(
+            id="patch_cdfx_bar",
+            classes="a2l-cmp-action-row hidden",
+        )
+        cdfx_bar.display = False
         return WindowSection(
             "patch",
             titled_header("Patch Editor"),
-            Horizontal(
-                Button("Import CDFX", id="patch_import_cdfx_button", compact=True),
-                id="patch_cdfx_bar",
-                classes="a2l-cmp-action-row",
-            ),
+            cdfx_bar,
             PatchEditorPanel(),
             CdfxImportPanel(classes="hidden"),
             id="screen_patch",

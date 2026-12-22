@@ -1,0 +1,78 @@
+{
+ "form": 2,
+ "skill": "dev-flow",
+ "stage": "E4",
+ "unit": "inc-2",
+ "title": "Build",
+ "result": "PASS",
+ "summary": "dev-flow E4 inc-2 Build \u00b7 checks 6 ran \u00b7 6 pass \u00b7 0 fail \u00b7 tests 27 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 links 4 \u00b7 gaps 0 \u00b7 cases 9 \u00b7 mutants 8 \u00b7 killed 8 \u00b7 ruled 0 \u00b7 scanned 58 \u00b7 patterns 0 \u00b7 waived 0 \u00b7 py_files 5 \u00b7 comments 20 \u00b7 comments_allowed 20 \u00b7 comments_ruled 0 \u00b7 after E2 \u00b7 PASS",
+ "time": "2026-12-21T18:46:03Z",
+ "checks_sha256": "32bf9a839e6a9b89049225315b0833df70cc0218ec1603d1b833791e19010f8d",
+ "inputs_sha256": "ded843d34daa525e61e08955631ac1960aa76886ac0b193a89e078c6afe2e86d",
+ "requires": [
+  "E2"
+ ],
+ "results": [
+  {
+   "id": "E4-suite",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "tests": 27,
+    "skipped": 0,
+    "expected": 0
+   }
+  },
+  {
+   "id": "E4-trace",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "links": 4,
+    "gaps": 0
+   }
+  },
+  {
+   "id": "E4-cases",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "cases": 9
+   }
+  },
+  {
+   "id": "E4-mutants",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "mutants": 8,
+    "killed": 8,
+    "ruled": 0
+   }
+  },
+  {
+   "id": "E4-scan",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "scanned": 58,
+    "patterns": 0,
+    "waived": 0,
+    "gaps": 0
+   }
+  },
+  {
+   "id": "E4-comments",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "py_files": 5,
+    "comments": 20,
+    "comments_allowed": 20,
+    "comments_ruled": 0,
+    "gaps": 0
+   }
+  }
+ ],
+ "seal": "478c45b197705c0e003f36f566908b7a340287b731e825e0f131bd4819ca35e0"
+}

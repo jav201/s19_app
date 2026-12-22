@@ -1,0 +1,143 @@
+{
+ "form": 2,
+ "skill": "dev-flow",
+ "stage": "E5",
+ "unit": "inc-1",
+ "title": "Validate",
+ "result": "FAIL",
+ "summary": "dev-flow E5 inc-1 Validate \u00b7 checks 13 ran \u00b7 11 pass \u00b7 2 fail \u00b7 tests 26 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 us 1 \u00b7 req 9 \u00b7 ears 9 \u00b7 slice 10 \u00b7 warnings 0 \u00b7 links 5 \u00b7 gaps 0 \u00b7 sections 5 \u00b7 evidence 6 \u00b7 cases 10 \u00b7 findings 10 \u00b7 major 4 \u00b7 ruled 10 \u00b7 py_files 2 \u00b7 comments 12 \u00b7 comments_allowed 12 \u00b7 comments_ruled 0 \u00b7 scanned 27 \u00b7 patterns 0 \u00b7 waived 0 \u00b7 guards 2 \u00b7 guard_tests 7 \u00b7 guards_removed 0 \u00b7 handbacks 1 \u00b7 not_run 1 \u00b7 evidence_files 14 \u00b7 pass_named 1 \u00b7 failed_runs 0 \u00b7 uncommitted 0 \u00b7 allowed 0 \u00b7 after E4 \u00b7 FAIL",
+ "time": "2026-12-21T15:20:51Z",
+ "checks_sha256": "32bf9a839e6a9b89049225315b0833df70cc0218ec1603d1b833791e19010f8d",
+ "inputs_sha256": "a8c6e62c5cfd97da31be75429bb5f8700a75c7c29c4a875b036d579f5c14b09d",
+ "requires": [
+  "E4"
+ ],
+ "results": [
+  {
+   "id": "E5-suite",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "tests": 26,
+    "skipped": 0,
+    "expected": 0
+   }
+  },
+  {
+   "id": "E5-req-lint",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "us": 1,
+    "req": 9,
+    "ears": 9,
+    "slice": 10,
+    "warnings": 0
+   }
+  },
+  {
+   "id": "E5-trace",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "links": 5,
+    "gaps": 0
+   }
+  },
+  {
+   "id": "E5-valid",
+   "exit": 1,
+   "passed": false,
+   "counts": {
+    "sections": 5,
+    "evidence": 6
+   }
+  },
+  {
+   "id": "E5-cases",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "cases": 10
+   }
+  },
+  {
+   "id": "E5-rulings",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "findings": 10,
+    "major": 4,
+    "ruled": 10
+   }
+  },
+  {
+   "id": "E5-comments",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "py_files": 2,
+    "comments": 12,
+    "comments_allowed": 12,
+    "comments_ruled": 0,
+    "gaps": 0
+   }
+  },
+  {
+   "id": "E5-scan",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "scanned": 27,
+    "patterns": 0,
+    "waived": 0,
+    "gaps": 0
+   }
+  },
+  {
+   "id": "E5-guards",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "guards": 2,
+    "guard_tests": 7,
+    "guards_removed": 0
+   }
+  },
+  {
+   "id": "E5-tests",
+   "exit": null,
+   "passed": false,
+   "counts": {}
+  },
+  {
+   "id": "E5-handbacks",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "handbacks": 1,
+    "not_run": 1
+   }
+  },
+  {
+   "id": "E5-evidence",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "evidence_files": 14,
+    "pass_named": 1,
+    "failed_runs": 0
+   }
+  },
+  {
+   "id": "E5-tree",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "uncommitted": 0,
+    "allowed": 0
+   }
+  }
+ ],
+ "seal": "0094f4c15534fc62e1f1b570362c4e2099188435f2ead580992af79217fe4cb8"
+}

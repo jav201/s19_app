@@ -1,0 +1,60 @@
+============================= test session starts ==============================
+created: 8/8 workers
+8 workers [26 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size1-True] 
+tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size4] 
+tests/test_patch_f_inc3.py::test_pf3_004_ultrawide_input_width_caps[size1] 
+tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size1-True] 
+tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size2] 
+tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size0] 
+tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size3-False] 
+tests/test_patch_f_inc3.py::test_pf3_001_cdfx_bar_hidden_live_button_in_file_row_and_doc_controls 
+[gw1] [  3%] PASSED tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size1-True] 
+tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size2-True] 
+[gw4] [  7%] PASSED tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size2] 
+tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size3] 
+[gw3] [ 11%] PASSED tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size0] 
+tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size1] 
+[gw2] [ 15%] PASSED tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size3-False] 
+tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size4-False] 
+[gw7] [ 19%] PASSED tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size1-True] 
+tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size2-True] 
+[gw6] [ 23%] PASSED tests/test_patch_f_inc3.py::test_pf3_004_ultrawide_input_width_caps[size1] 
+tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size0-False] 
+[gw0] [ 26%] PASSED tests/test_patch_f_inc3.py::test_pf3_001_cdfx_bar_hidden_live_button_in_file_row_and_doc_controls 
+tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size0-True] 
+[gw5] [ 30%] PASSED tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size4] 
+tests/test_patch_f_inc3.py::test_pf3_004_ultrawide_input_width_caps[size0] 
+[gw1] [ 34%] PASSED tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size2-True] 
+tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size3-True] 
+[gw2] [ 38%] PASSED tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size4-False] 
+tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size1-10] 
+[gw0] [ 42%] PASSED tests/test_patch_f_inc3.py::test_pf3_002_legend_auto_hides_below_34_rows_and_shows_at_34_plus[size0-True] 
+tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[\x1b[31mEVIL_CSI.json] 
+[gw4] [ 46%] PASSED tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size3] 
+tests/test_patch_f_inc3.py::test_pf3_006_funnel_narrow_stack_zero_overflow_back_pill_and_resize 
+[gw3] [ 50%] PASSED tests/test_patch_f_inc3.py::test_pf3_003_polaris_dirty_deck_live_count_and_zero_ellipsis[size1] 
+tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size0-5] 
+[gw6] [ 53%] PASSED tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size0-False] 
+tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size3-22] 
+[gw7] [ 57%] PASSED tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size2-True] 
+tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size2-12] 
+[gw5] [ 61%] PASSED tests/test_patch_f_inc3.py::test_pf3_004_ultrawide_input_width_caps[size0] 
+tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[\x1b]0;EVIL_OSC\x07p.json] 
+[gw1] [ 65%] PASSED tests/test_patch_f_inc3.py::test_pf3_005_funnel_compact_var_label_literal_and_zero_clip[size3-True] 
+tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[dir/\u202eEVIL_BIDI.json] 
+[gw0] [ 69%] PASSED tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[\x1b[31mEVIL_CSI.json] 
+[gw2] [ 73%] PASSED tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size1-10] 
+tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[[red]EVIL_MARKUP[/red].json] 
+[gw3] [ 76%] PASSED tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size0-5] 
+[gw7] [ 80%] PASSED tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size2-12] 
+[gw5] [ 84%] PASSED tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[\x1b]0;EVIL_OSC\x07p.json] 
+[gw6] [ 88%] PASSED tests/test_patch_f_inc3.py::test_pf3_007_four_breakpoint_five_view_variant_f_gate[size3-22] 
+[gw1] [ 92%] PASSED tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[dir/\u202eEVIL_BIDI.json] 
+[gw2] [ 96%] PASSED tests/test_patch_f_inc3.py::test_pf3_008_polaris_hints_hostile_path_isolation[[red]EVIL_MARKUP[/red].json] 
+[gw4] [100%] PASSED tests/test_patch_f_inc3.py::test_pf3_006_funnel_narrow_stack_zero_overflow_back_pill_and_resize 
+
+============================= 26 passed in 25.92s ==============================

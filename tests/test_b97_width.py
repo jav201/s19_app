@@ -546,11 +546,13 @@ async def _patch_reading(app, panel, pilot) -> dict:
     panel.query_one("#patch_tab_inspector").press()
     await settle(pilot, 3)
     strip = [len(r["offsets"]) for r in strip_reading(app, panel)]
+    # Variant F (R-PF2-006): measure strip_row_bytes while Inspector drawer/overlay is open.
+    strip_bytes = strip_row_bytes(panel)
     panel.query_one("#patch_tab_script").press()
     await settle(pilot, 3)
     return {
         "msx": msx, "values": values, "cursor_value": cursor_value, "strip": strip, "rows": rows,
-        "value_w": panel._widths().value, "strip_bytes": strip_row_bytes(panel),
+        "value_w": panel._widths().value, "strip_bytes": strip_bytes,
         "landing_h": landing.region.height, "table_h": table.region.height,
     }
 

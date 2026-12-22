@@ -105,20 +105,26 @@ TOP_ROWS = [("R-TUI-063.1/1", t.SIZE, False), ("R-TUI-063.1/2", t.SIZE, True),
 
 @pytest.mark.parametrize("case,size,with_prompt", TOP_ROWS, ids=[c[0] for c in TOP_ROWS])
 def test_r_tui_063_1_the_patch_editor_top_to_bottom_order(tmp_path, case, size, with_prompt):
-    """R-TUI-063.1/1..4: the shown parts' top rows strictly increase: ribbon, filter row, staging sheet,
-    landing pane, file row, document row, [prompt], legend.  Negative control: the prompt docked under the
-    legend -> /2 and /4 RED."""
+    """R-TUI-063.1/1..4 (reconciled for Variant F R-PF2-002): on patch_tab_inspector at >=118c the
+    landing pane docks side-by-side right of #patch_sheet_win sharing the same top row while every
+    other shown band strictly increases (ribbon, filter row, workspace split, file row, document row,
+    [prompt], legend). Negative control: the prompt docked under the legend -> /2 and /4 RED."""
     order = ORDER_SHOWN if with_prompt else ORDER_HIDDEN
 
     async def body(app, pilot):
-        return t.top_rows(app, order), t.prompt_is_shown(app)
+        regs = t.regions(app, order)
+        return regs, t.prompt_is_shown(app)
 
     if with_prompt:
-        rows, prompt = applied(tmp_path, size, "firmware.s19", "patch_tab_inspector", body)
+        regs, prompt = applied(tmp_path, size, "firmware.s19", "patch_tab_inspector", body)
     else:
-        rows, prompt = loaded(tmp_path, size, "firmware.s19", body)
+        regs, prompt = loaded(tmp_path, size, "firmware.s19", body)
     assert prompt is with_prompt, (case, "prompt shown state", prompt)
-    assert rows == sorted(set(rows)), (case, dict(zip(order, rows)))
+    assert regs["patch_inspector"].y == regs["patch_sheet_win"].y, (case, regs)
+    assert regs["patch_inspector"].x >= regs["patch_sheet_win"].right, (case, regs)
+    vertical_order = [wid for wid in order if wid != "patch_inspector"]
+    rows = [regs[wid].y for wid in vertical_order]
+    assert rows == sorted(set(rows)), (case, dict(zip(vertical_order, rows)))
 
 
 # ------------------------------------------------------------------ R-PE-EXPORT.2: no scrolling
