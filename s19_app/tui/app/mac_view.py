@@ -401,49 +401,67 @@ class MacViewMixin:
         records: list[dict],
         loaded: LoadedFile,
         a2l_data: Optional[dict],
+        *,
+        image_generation: Optional[int] = None,
+        a2l_view_generation: Optional[int] = None,
     ) -> tuple:
         """
         Summary:
             Build the MAC-view cache key shared by the load worker
             (``_prepare_load_payload``) and ``update_mac_view`` so both sides agree
-            on cache hits, including no-MAC sessions (LLR-037.4).
+            on cache hits, including no-MAC sessions (LLR-037.4), while
+            combining monotonic image/A2L generations with object identities so
+            ``id()`` reuse after unload+GC can never collide across reloads.
 
         Args:
             records (list[dict]): Normalized MAC record list (may be empty).
             loaded (LoadedFile): File the key describes (``current_file`` at render time).
             a2l_data (Optional[dict]): A2L payload identity component.
+            image_generation (Optional[int]): Explicit monotonic image generation
+                (worker prediction); defaults to live ``self._image_generation``.
+            a2l_view_generation (Optional[int]): Explicit monotonic A2L generation
+                (worker prediction); defaults to live ``self._a2l_view_generation``.
 
         Returns:
-            tuple: ``(records_identity, len(records), id(a2l_data), file_type,
-            ranges_tuple, mem_map_len)``.
+            tuple: ``((img_gen, records_identity), len(records),
+            (a2l_gen, id(a2l_data)), file_type, ranges_tuple, mem_map_len)``.
+            Indices ``[1]``, ``[3]``, ``[4]``, and ``[5]`` stay fixed for
+            ``_session_snapshot`` compatibility.
 
         Raises:
             None
 
         Data Flow:
-            - With records present, the identity component stays ``id(records)``
-              (pre-LLR-037.4 behavior, unchanged).
-            - With records EMPTY, ``mac_records or []`` builds a fresh list per call,
-              so ``id(records)`` would churn and force a full payload recompute
-              (including an S19 re-parse for the overlap set) on every render. The
-              stable substitute chosen at Phase 3 is ``id(loaded)``: the ``LoadedFile``
-              identity is shared by the worker (``loaded``) and the renderer
-              (``self.current_file``), so worker-precomputed no-MAC reports register
-              as cache HITS and repeat renders never recompute.
+            - Pair the monotonic image generation with ``id(records)`` (or
+              ``id(loaded)`` when records are empty) and pair the monotonic A2L
+              generation with ``id(a2l_data)``.
+            - Worker precomputes pass the predicted post-install generations so
+              worker-precomputed reports still register as cache HITS on the UI
+              thread while unload+GC+reload at a reused ``id()`` always misses.
 
         Dependencies:
             Uses:
-                - none
+                - ``self._image_generation`` / ``self._a2l_view_generation``
             Used by:
                 - ``_prepare_load_payload``
                 - ``update_mac_view``
                 - ``_refresh_no_mac_validation``
         """
-        records_identity = id(records) if records else id(loaded)
+        img_gen = (
+            self._image_generation
+            if image_generation is None
+            else image_generation
+        )
+        a2l_gen = (
+            self._a2l_view_generation
+            if a2l_view_generation is None
+            else a2l_view_generation
+        )
+        records_identity = (img_gen, id(records) if records else id(loaded))
         return (
             records_identity,
             len(records),
-            id(a2l_data),
+            (a2l_gen, id(a2l_data)),
             loaded.file_type,
             tuple(loaded.ranges),
             len(loaded.mem_map),

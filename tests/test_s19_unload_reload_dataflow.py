@@ -511,3 +511,57 @@ def test_b8_compare_hub_prefills_sync_on_reload_unload_and_respect_manual_edits(
             assert fcc_img.value == "/custom/manual_img.s19"
 
     asyncio.run(drive())
+
+
+def test_b4_mac_cache_key_prevents_id_reuse_collision_and_keeps_worker_hit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
+    v1 = _write_s19(tmp_path / "v1.s19", 0x1000, bytes(range(16)))
+    a1 = _write_a2l(tmp_path / "a1.a2l", [("TAG_A1", 0x1000, "VALUE")])
+
+    async def drive() -> None:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 36)) as pilot:
+            app.load_selected_file(v1)
+            await _settle(pilot)
+            app.load_a2l_from_path(a1)
+            await _settle(pilot)
+
+            loaded = app.current_file
+            assert loaded is not None
+            a2l = app.current_a2l_data
+            assert a2l is not None
+
+            # Exact same Python object identities (simulating id() reuse after
+            # unload + GC) must yield distinct keys once either monotonic
+            # generation advances.
+            k1 = app._mac_view_cache_key_for([], loaded, a2l)
+            k_img_bumped = app._mac_view_cache_key_for(
+                [], loaded, a2l, image_generation=app._image_generation + 1
+            )
+            k_a2l_bumped = app._mac_view_cache_key_for(
+                [], loaded, a2l, a2l_view_generation=app._a2l_view_generation + 1
+            )
+            assert len(k1) == 6
+            assert k1 != k_img_bumped
+            assert k1 != k_a2l_bumped
+            # Indices [1], [3], [4], [5] stay intact for _session_snapshot.
+            assert k1[1] == 0
+            assert k1[3] == "s19"
+            assert k1[4] == tuple(loaded.ranges)
+            assert k1[5] == len(loaded.mem_map)
+
+            # Worker-precomputed cache key must match post-install UI cache key (cache HIT).
+            prepared = app._prepare_load_payload(loaded)
+            expected_after_install = app._mac_view_cache_key_for(
+                loaded.mac_records or [],
+                loaded,
+                loaded.a2l_data,
+                image_generation=app._image_generation + 1,
+                a2l_view_generation=app._a2l_view_generation
+                + (1 if loaded.a2l_data else 0),
+            )
+            assert prepared.mac_cache_key == expected_after_install
+
+    asyncio.run(drive())
