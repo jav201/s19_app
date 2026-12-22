@@ -254,10 +254,23 @@ class NavigationMixin:
             tags = a2l.get("tags") or a2l.get("characteristics") or ()
             if tags:
                 badges["a2l"] = f"{len(tags)} tags"
-        issues = getattr(cur, "validation_issues", None) if cur is not None else None
+        issues = getattr(self, "_validation_issues", None)
         if issues:
-            err_n = sum(1 for i in issues if str(getattr(i, "severity", "")).lower() == "error")
-            badges["issues"] = f"{err_n} err"
+            err_n = 0
+            warn_n = 0
+            for i in issues:
+                sev = getattr(i, "severity", "")
+                sev_val = str(getattr(sev, "value", sev)).lower()
+                if sev_val == "error":
+                    err_n += 1
+                elif sev_val == "warning":
+                    warn_n += 1
+            if err_n:
+                badges["issues"] = f"{err_n} err"
+            elif warn_n:
+                badges["issues"] = f"{warn_n} warn"
+            else:
+                badges["issues"] = f"{len(issues)} info"
         svc = getattr(self, "_change_service", None)
         doc = getattr(svc, "document", None) if svc is not None else None
         entries = getattr(doc, "entries", None) if doc is not None else None
@@ -315,6 +328,8 @@ class NavigationMixin:
 
     def _sync_top_menu(self, *, rehome_subview: bool = True) -> None:
         """Synchronize the N1 TopMenuBar and floating TopDropdown with active screen state."""
+        if not getattr(self, "screen_stack", None) or self._load_tree_gone():
+            return
         active = getattr(self, "_active_screen_key", "workspace") or "workspace"
         open_group = getattr(self, "_n1_open_group", None)
         badges = self._n1_badges()

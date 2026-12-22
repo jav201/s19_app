@@ -1539,35 +1539,70 @@ class ArrayBenchSheet(StagingSheet):
                 self._page.append(("summary", row.name))
         self._start_next()
 
+    @staticmethod
+    def _same_image(prev, curr) -> bool:
+        """Return True when two memory-map references describe the same image snapshot."""
+        if prev is curr:
+            return True
+        if prev is None or curr is None:
+            return False
+        if getattr(prev, "_live", prev) is not getattr(curr, "_live", curr):
+            return False
+        return getattr(prev, "_journal", None) == getattr(curr, "_journal", None)
+
     def set_document(self, entries, image) -> None:
         """Rebuild the rows over the new document and requeue the changed bench work (F-1, F-2)."""
         self._end_inline_edit()
         self._pending_bench_operands.clear()
         self._bench_input_dirty.clear()
-        image_changed = image is not self._image
+        image_changed = not self._same_image(self._image, image)
         super().set_document(entries, image)
         self.generation += 1
         selected_name = self.selected_name
-        self._page = [p for p in self._page if p[0] == "summary"] + [
-            ("staged", r.name)
-            for r in self.rows
-            if r.kind in BENCH_KINDS
-            and r.name != selected_name
-            and r.definition.element_count <= BENCH_LARGE
-            and (
-                self._holds_entry(r.definition)
-                or self._staged_differs(r.name)
-            )
-        ]
+        if image_changed:
+            # Image unload or reload invalidates every row's decoded values,
+            # axes, strips, and pending bench jobs — drop them before requeuing.
+            self._view += 1
+            self._pages += 1
+            self.states.clear()
+            self._strip_widths.clear()
+            self._records.clear()
+            self._slot = []
+            self._page = []
+            for r in self.rows:
+                if (
+                    r.kind in BENCH_KINDS
+                    and r.name != selected_name
+                    and r.definition.element_count <= BENCH_LARGE
+                ):
+                    self.states[r.name] = replace(
+                        self._state_for(r.name), job="summary"
+                    )
+                    self._page.append(("summary", r.name))
+        else:
+            self._page = [p for p in self._page if p[0] == "summary"] + [
+                ("staged", r.name)
+                for r in self.rows
+                if r.kind in BENCH_KINDS
+                and r.name != selected_name
+                and r.definition.element_count <= BENCH_LARGE
+                and (
+                    self._holds_entry(r.definition)
+                    or self._staged_differs(r.name)
+                )
+            ]
         row = self._bench_row()
         if row is not None:
             state = self._state_for(row.name)
             if image_changed or state.job == "decode":
+                self.states[row.name] = replace(state, job="decode")
                 self._enqueue("decode", row.name)
             elif self._holds_entry(row.definition) or self._staged_differs(row.name):
                 self._enqueue("staged", row.name)
             if self._combined_edit(state):
                 self._enqueue("preview", row.name)
+        if image_changed:
+            self._paint()
         self._start_next()
 
     def _staged_differs(self, name) -> bool:

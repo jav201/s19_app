@@ -9,7 +9,11 @@ from typing import Any, List, Optional, Sequence
 from ...core import load_notice_code
 from ..models import LoadedFile
 from ..flow_screens import FlowBuilderPanel
-from ..screens_directionb import LoadedArtifactsPanel, PatchEditorPanel
+from ..screens_directionb import (
+    CheckEditorPanel,
+    LoadedArtifactsPanel,
+    PatchEditorPanel,
+)
 from ..services.project_gather_service import painted_names
 from .shared import (PreparedLoad, _INTEGRITY_NOTICE_CODES, _has_primary)
 
@@ -394,6 +398,24 @@ class LoadedStateMixin:
             # the tag rows the render below repaints.
             self._replace_current_a2l(None, None)
         if kind in ("primary", "all"):
+            # Dropping the primary image invalidates every check run, search
+            # highlight, viewport anchor, and hex peek bound to the outgoing
+            # image — mirror `_apply_prepared_load`'s generation bump so the
+            # Checks screen, Patch Editor Checks tab, and Check Editor never
+            # retain verdicts or bytes from the unloaded image.
+            self._image_generation += 1
+            self._change_service.set_image_generation(self._image_generation)
+            self._change_service.mark_saved(None)
+            self.last_search_address = None
+            self.last_search_text = ""
+            self._hex_window_start = 0
+            self._alt_first_visible_address = None
+            self._mac_first_visible_address = None
+            self._validation_issues_window_start = 0
+            self._a2l_tag_hex_highlight = None
+            self._goto_focus_address = None
+            self._alt_goto_focus_address = None
+            self._mac_goto_focus_address = None
             # batch-102 Inc 5 (E3 ruling 4): dropping the primary image
             # drops the memory map the Patch panel retained — push ``None``
             # so the before/after strip and the A2L tab's ``Use parameter``
@@ -405,7 +427,33 @@ class LoadedStateMixin:
                 # the load install tail documents.
                 pass
             else:
+                panel.refresh_entries(
+                    self._change_service.rows(None),
+                    mem_map=None,
+                    document=self._patch_document_view(),
+                )
                 panel.set_image_mem_map(None)
+                self.refresh_bindings()
+                self._hide_replaced_document_controls(panel)
+                self._refresh_patch_checks_tab(panel)
+            self.update_checks_view()
+            self._update_issues_hex_pane(None)
+            self._update_checks_hex_pane(None)
+            try:
+                check_panel = self.query_one("#check_editor_panel", CheckEditorPanel)
+            except Exception:
+                pass
+            else:
+                check_panel.clear_check_results()
+                check_panel._refresh_preview()
+        elif kind == "mac":
+            self._mac_first_visible_address = None
+            self._mac_goto_focus_address = None
+            self._validation_issues_window_start = 0
+            self._update_issues_hex_pane(None)
+        elif kind == "a2l":
+            self._validation_issues_window_start = 0
+            self._update_issues_hex_pane(None)
         # Mirror the load-path install: the MAC cache is keyed on the previous
         # records, and the empty-state panels key on `current_file is None`.
         self._invalidate_mac_view_cache()
@@ -418,6 +466,7 @@ class LoadedStateMixin:
         self.update_mac_hex_view()
         self._refresh_a2l_dependent_views()
         self.update_project_labels()
+        self._sync_top_menu(rehome_subview=False)
         self.call_after_refresh(self.set_file_status, f"Unloaded {label}.")
         self.call_after_refresh(self.set_status, f"Unloaded {label}.")
         # Inc 10a (E5, CR-3): stamped with the window shown now, so a rail
@@ -737,6 +786,18 @@ class LoadedStateMixin:
         # Inc 6 (E3A-02, R-CHKS.4/R-CHKS.9): a displayed Checks screen
         # repaints with the no-run note (a guarded no-op when not mounted).
         self.update_checks_view()
+        self._update_issues_hex_pane(None)
+        if loaded.mem_map is not previous_map:
+            self.last_search_address = None
+            self.last_search_text = ""
+            self._update_checks_hex_pane(None)
+            try:
+                check_panel = self.query_one("#check_editor_panel", CheckEditorPanel)
+            except Exception:
+                pass
+            else:
+                check_panel.clear_check_results()
+                check_panel._refresh_preview()
         # F-09 (LLR-056.3): every load path — project load, loose-file
         # load, variant activation — funnels through this install point,
         # so the sticky report-filter selection dies with the previous
@@ -861,6 +922,7 @@ class LoadedStateMixin:
                 return
             try:
                 self.update_project_labels()
+                self._sync_top_menu(rehome_subview=False)
                 # LLR-166.1: the install may have re-focused the Split / Join
                 # table through ``watch_current_file`` (``refresh_window``
                 # does so only while that window is shown); land the focus
