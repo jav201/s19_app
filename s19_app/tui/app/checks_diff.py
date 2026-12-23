@@ -24,6 +24,7 @@ from ..services.artifact_diff_report_service import (
     generate_mac_diff_report_html,
 )
 from ..services.check_report_service import (
+    _remove_orphan_report,
     build_a2l_lookup_index,
     format_check_detail_lines,
     write_check_report,
@@ -1507,16 +1508,10 @@ class ChecksDiffMixin:
                     result, project_dir=project_dir, dest_input=dest_input
                 )
             except Exception:
-                try:
-                    Path(md_out.path).unlink(missing_ok=True)
-                except OSError:
-                    pass
+                _remove_orphan_report(Path(md_out.path))
                 raise
             if html_out.refused or html_out.path is None:
-                try:
-                    Path(md_out.path).unlink(missing_ok=True)
-                except OSError:
-                    pass
+                _remove_orphan_report(Path(md_out.path))
             return md_out, html_out
 
         async def _run_fcc_report() -> None:

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 from pathlib import Path
 import stat
 from typing import List, Optional, Sequence, Tuple
@@ -1737,7 +1736,7 @@ class ReportsMixin:
     def _is_reports_hub_symlink_or_reparse(self, candidate: Path) -> bool:
         """Fail closed when ``candidate`` is a symlink or traverses a symlink/reparse parent."""
         try:
-            st = os.lstat(candidate)
+            st = deps.os.lstat(candidate)
         except FileNotFoundError:
             st = None
         except OSError:
@@ -2120,7 +2119,7 @@ class ReportsMixin:
         if path.suffix.lower() not in {".md", ".html"}:
             return None
         try:
-            st = os.lstat(path)
+            st = deps.os.lstat(path)
         except OSError:
             return None
         if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
