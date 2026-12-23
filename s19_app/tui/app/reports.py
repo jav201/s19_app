@@ -1,9 +1,11 @@
 """s19_app.tui.app.reports — S19TuiApp mixin: reports (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 import stat
 from typing import List, Optional, Sequence, Tuple
+from rich.markup import escape as _escape_markup
 from textual import work
 from ..changes.io import list_change_documents
 from ..models import ProjectVariantSet
@@ -1713,6 +1715,47 @@ class ReportsMixin:
     # Wave 4 Inc 7b — Unified Reports Hub controller (R-RPT-HUB.8..13)
     # ------------------------------------------------------------------
 
+    def _resolve_reports_hub_dest_input(
+        self,
+        dest_input: Optional[str],
+    ) -> Optional[str]:
+        """Resolve an optional Reports Hub destination string against ``self.base_dir`` (no CWD fallback)."""
+        stripped = (dest_input or "").strip()
+        if not stripped:
+            return None
+        if "\x00" in stripped:
+            return stripped
+        try:
+            path_obj = Path(stripped).expanduser()
+        except (OSError, ValueError, RuntimeError):
+            return stripped
+        if not path_obj.is_absolute():
+            return str(self.base_dir / path_obj)
+        return str(path_obj)
+
+    def _is_reports_hub_symlink_or_reparse(self, candidate: Path) -> bool:
+        """Fail closed when ``candidate`` is a symlink or traverses a symlink/reparse parent."""
+        try:
+            st = deps.os.lstat(candidate)
+        except FileNotFoundError:
+            st = None
+        except OSError:
+            return True
+        if st is not None and stat.S_ISLNK(st.st_mode):
+            return True
+        stop_at: Optional[Path] = None
+        try:
+            if candidate.is_relative_to(self.base_dir) and ".." not in candidate.parts:
+                stop_at = self.base_dir
+        except (OSError, ValueError):
+            stop_at = None
+        if stop_at is not None and candidate == stop_at:
+            return False
+        try:
+            return bool(_path_traverses_reparse_point(candidate, stop_at=stop_at))
+        except OSError:
+            return True
+
     def _resolve_reports_hub_scan_dir(
         self,
         dest_input: Optional[str],
@@ -1720,13 +1763,21 @@ class ReportsMixin:
     ) -> Optional[Path]:
         """Resolve the directory to scan for recent reports (explicit dir or project reports/)."""
         stripped = (dest_input or "").strip()
-        if stripped and "\x00" not in stripped:
+        if stripped:
+            if "\x00" in stripped:
+                return None
+            resolved = self._resolve_reports_hub_dest_input(stripped)
+            if not resolved:
+                return None
             try:
-                candidate = Path(stripped).expanduser()
-                if not candidate.is_symlink() and candidate.is_dir():
+                candidate = Path(resolved)
+                if self._is_reports_hub_symlink_or_reparse(candidate):
+                    return None
+                if candidate.is_dir():
                     return candidate
             except (OSError, ValueError, RuntimeError):
-                pass
+                return None
+            return None
         if project_dir is not None:
             return project_dir / REPORTS_DIR_NAME
         return None
@@ -1800,8 +1851,16 @@ class ReportsMixin:
         try:
             ab_panel = self.query_one("#ab_diff_panel", AbDiffPanel)
             if ab_panel.has_comparison():
-                ab_mem_map_a = ab_panel.mem_map_a
-                ab_mem_map_b = ab_panel.mem_map_b
+                ab_mem_map_a = (
+                    dict(ab_panel.mem_map_a)
+                    if ab_panel.mem_map_a is not None
+                    else None
+                )
+                ab_mem_map_b = (
+                    dict(ab_panel.mem_map_b)
+                    if ab_panel.mem_map_b is not None
+                    else None
+                )
         except Exception:
             ab_mem_map_a = None
             ab_mem_map_b = None
@@ -1869,42 +1928,14 @@ class ReportsMixin:
             a2l_name=a2l_name,
         )
 
-    def _refresh_reports_hub(self, *, dest_input: Optional[str] = None) -> None:
+    def _refresh_reports_hub(
+        self, *, dest_input: Optional[str] = None, _from_gen: bool = False
+    ) -> None:
         """
         Summary:
             Rebuild the 9-entry live report catalog and recent-reports list and
             render them into ``#report_hub_panel`` (``R-RPT-HUB.8``,
             ``R-RPT-HUB.9``).
-
-        Args:
-            dest_input (Optional[str]): Optional destination override; when
-                ``None``, reads ``#rpt_hub_dest`` if mounted.
-
-        Returns:
-            None
-
-        Raises:
-            None
-
-        Data Flow:
-            - Builds ``ReportSessionSnapshot`` via
-              :meth:`_build_report_session_snapshot`.
-            - Calls :func:`build_report_catalog`.
-            - Pushes ``(catalog, snapshot.recent_reports)`` to
-              ``#report_hub_panel.render_catalog``.
-
-        Dependencies:
-            Uses:
-                - :meth:`_build_report_session_snapshot`
-                - :func:`build_report_catalog`
-                - :class:`ReportHubPanel`
-            Used by:
-                - ``NavigationMixin.action_open_reports_hub``
-                - :meth:`on_report_hub_panel_generate_requested`
-                - :meth:`on_report_hub_panel_refresh_requested`
-
-        Example:
-            >>> # app._refresh_reports_hub()
         """
         effective_dest = dest_input
         if effective_dest is None:
@@ -1918,7 +1949,16 @@ class ReportsMixin:
             panel = self.query_one("#report_hub_panel", ReportHubPanel)
         except Exception:
             return
+        if not _from_gen:
+            panel.invalidate_gen()
         panel.render_catalog(catalog, snapshot.recent_reports)
+
+    def _reports_hub_is_visible(self) -> bool:
+        """Return True when ``#screen_reports_hub`` is mounted and not hidden."""
+        try:
+            return not self.query_one("#screen_reports_hub").has_class("hidden")
+        except Exception:
+            return False
 
     def on_report_hub_panel_generate_requested(
         self,
@@ -1926,44 +1966,13 @@ class ReportsMixin:
     ) -> None:
         """
         Summary:
-            Execute a Unified Reports Hub batch generation request via
+            Execute a Unified Reports Hub batch generation request in a
+            non-blocking exclusive worker off the UI thread via
             :func:`generate_selected_reports`, emit metadata-only audit log
             records via :meth:`_log_report_event`, refresh recent reports, and
             surface written counts or refusal diagnostics in
-            ``#rpt_hub_status`` (``R-RPT-HUB.10``, ``R-RPT-HUB.11``).
-
-        Args:
-            event (ReportHubPanel.GenerateRequested): Ordered ``report_ids``,
-                format token (``"md"``/``"html"``/``"both"``), and optional
-                destination string.
-
-        Returns:
-            None
-
-        Raises:
-            None
-
-        Data Flow:
-            - Builds a fresh session snapshot via
-              :meth:`_build_report_session_snapshot`.
-            - Dispatches :func:`generate_selected_reports`.
-            - On refusal: logs ``ok=False`` and updates ``#rpt_hub_status``
-              with severity ``"warning"``.
-            - On completion: logs metadata-only summary with
-              ``ok=(len(outcome.written_paths) > 0)``, refreshes the recent
-              reports list, and updates ``#rpt_hub_status``.
-
-        Dependencies:
-            Uses:
-                - :meth:`_build_report_session_snapshot`
-                - :func:`generate_selected_reports`
-                - :meth:`_log_report_event`
-                - :meth:`_refresh_reports_hub`
-            Used by:
-                - Textual message dispatch for :class:`ReportHubPanel`
-
-        Example:
-            >>> # triggered by Generate Selected / Generate All in #report_hub_panel
+            ``#rpt_hub_status`` (``R-RPT-HUB.10``, ``R-RPT-HUB.11``,
+            ``R-TB3.18``).
         """
         try:
             panel: Optional[ReportHubPanel] = self.query_one(
@@ -1972,79 +1981,190 @@ class ReportsMixin:
         except Exception:
             panel = None
         dest_clean = (event.dest_input or "").strip() or None
+        resolved_dest = self._resolve_reports_hub_dest_input(dest_clean)
+
+        if resolved_dest is not None and "\x00" not in resolved_dest:
+            try:
+                dest_path = Path(resolved_dest)
+                if self._is_reports_hub_symlink_or_reparse(dest_path):
+                    if panel is not None:
+                        panel.invalidate_gen()
+                    self.workers.cancel_group(self, "reports_hub_gen")
+                    self._log_report_event("reports_hub", "batch", "-", "refused", ok=False)
+                    if panel is not None:
+                        panel.set_status(
+                            "Reports Hub refused: destination traverses a symlink or reparse point.",
+                            "warning",
+                        )
+                    return
+            except (OSError, ValueError, RuntimeError):
+                pass
+
         snapshot = self._build_report_session_snapshot(dest_input=dest_clean)
-        try:
-            outcome = generate_selected_reports(
-                snapshot,
-                event.report_ids,
-                fmt=event.fmt,
-                dest_input=dest_clean,
+        seq = 0
+        if panel is not None:
+            panel._gen_seq += 1
+            seq = panel._gen_seq
+            panel.set_status("Generating selected reports...", "info")
+
+        report_ids = tuple(event.report_ids)
+        fmt = event.fmt
+
+        async def _run_hub_generate() -> None:
+            try:
+                outcome = await asyncio.to_thread(
+                    generate_selected_reports,
+                    snapshot,
+                    report_ids,
+                    fmt=fmt,
+                    dest_input=resolved_dest,
+                )
+            except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+                self._log_report_event(
+                    "reports_hub",
+                    "batch",
+                    "-",
+                    f"failed: {type(exc).__name__}",
+                    ok=False,
+                )
+                if (
+                    panel is not None
+                    and panel.is_mounted
+                    and panel._gen_seq == seq
+                    and self._reports_hub_is_visible()
+                ):
+                    panel.set_status(
+                        f"Reports Hub failed: {type(exc).__name__}",
+                        "error",
+                    )
+                return
+
+            if (
+                panel is not None
+                and (
+                    not panel.is_mounted
+                    or panel._gen_seq != seq
+                    or not self._reports_hub_is_visible()
+                )
+            ):
+                return
+
+            if outcome.refused:
+                detail = "; ".join(outcome.diagnostics) or "invalid request"
+                self._log_report_event("reports_hub", "batch", "-", "refused", ok=False)
+                if panel is not None:
+                    panel.set_status(f"Reports Hub refused: {detail}", "warning")
+                return
+
+            written_count = len(outcome.written_paths)
+            succeeded = sum(1 for item in outcome.items if item.ok)
+            skipped = sum(1 for item in outcome.items if item.skipped)
+            failed = sum(
+                1 for item in outcome.items if not item.ok and not item.skipped
             )
-        except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+            source_meta = ",".join(report_ids) or "-"
+            output_meta = (
+                "|".join(str(path) for path in outcome.written_paths)
+                if outcome.written_paths
+                else "-"
+            )
+            outcome_meta = (
+                "ok"
+                if (written_count > 0 and failed == 0)
+                else f"written={written_count},skipped={skipped},failed={failed}"
+            )
             self._log_report_event(
                 "reports_hub",
-                "batch",
-                "-",
-                f"failed: {type(exc).__name__}",
-                ok=False,
+                source_meta,
+                output_meta,
+                outcome_meta,
+                ok=(written_count > 0 and failed == 0),
             )
+            self._refresh_reports_hub(dest_input=dest_clean, _from_gen=True)
+
+            parts = [f"{succeeded} ok"]
+            if skipped:
+                parts.append(f"{skipped} skipped")
+            if failed:
+                parts.append(f"{failed} failed")
+            summary = (
+                f"Reports Hub: wrote {written_count} file(s) ({', '.join(parts)})"
+            )
+            if written_count == 0 and outcome.diagnostics:
+                summary += f" — {outcome.diagnostics[0]}"
+                sev = "error" if failed > 0 else "warning"
+            elif failed > 0:
+                sev = "warning"
+            else:
+                sev = "ok"
+            if panel is not None:
+                panel.set_status(summary, sev)
+
+        self.run_worker(_run_hub_generate, exclusive=True, group="reports_hub_gen")
+
+    def _is_safe_recent_report_file(self, candidate: object) -> Optional[Path]:
+        """Validate a recent report candidate for safe ReportViewerScreen display (C-17 + symlink check)."""
+        if candidate is None:
+            return None
+        raw = str(candidate)
+        if not raw or "\x00" in raw:
+            return None
+        try:
+            path = candidate if isinstance(candidate, Path) else Path(raw)
+        except (TypeError, ValueError):
+            return None
+        name = path.name
+        if not name or "[" in name or any(ord(ch) < 32 or 0x7F <= ord(ch) <= 0x9F for ch in name):
+            return None
+        if path.suffix.lower() not in {".md", ".html"}:
+            return None
+        try:
+            st = deps.os.lstat(path)
+        except OSError:
+            return None
+        if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+            return None
+        if self._is_reports_hub_symlink_or_reparse(path):
+            return None
+        return path
+
+    def on_report_hub_panel_open_recent_requested(
+        self,
+        event: ReportHubPanel.OpenRecentRequested,
+    ) -> None:
+        """Open the selected non-symlink recent report inside ``ReportViewerScreen`` (R-TB3.17)."""
+        try:
+            panel: Optional[ReportHubPanel] = self.query_one(
+                "#report_hub_panel", ReportHubPanel
+            )
+        except Exception:
+            panel = None
+        target = self._is_safe_recent_report_file(event.path)
+        if target is None:
             if panel is not None:
                 panel.set_status(
-                    f"Reports Hub failed: {type(exc).__name__}: {exc}",
-                    "error",
+                    "Reports Hub refused: recent report is missing, symlinked, or has an unsafe filename.",
+                    "warning",
                 )
             return
-
-        if outcome.refused:
-            detail = "; ".join(outcome.diagnostics) or "invalid request"
-            self._log_report_event("reports_hub", "batch", "-", "refused", ok=False)
-            if panel is not None:
-                panel.set_status(f"Reports Hub refused: {detail}", "warning")
-            return
-
-        written_count = len(outcome.written_paths)
-        succeeded = sum(1 for item in outcome.items if item.ok)
-        skipped = sum(1 for item in outcome.items if item.skipped)
-        failed = sum(
-            1 for item in outcome.items if not item.ok and not item.skipped
+        ordered: List[Path] = [target]
+        siblings = getattr(panel, "_recent_reports", ()) if panel is not None else ()
+        for item in siblings:
+            safe_sib = self._is_safe_recent_report_file(item)
+            if safe_sib is not None and safe_sib != target:
+                ordered.append(safe_sib)
+        raw_label = str(self.current_project or "Reports Hub")
+        scrubbed_label = "".join(
+            ch for ch in raw_label if not (ord(ch) < 32 or 0x7F <= ord(ch) <= 0x9F)
+        ) or "Reports Hub"
+        safe_label = _escape_markup(scrubbed_label)
+        self.push_screen(
+            ReportViewerScreen(
+                safe_label,
+                ordered,
+                declared_regions=self._declared_regions,
+            )
         )
-        source_meta = ",".join(event.report_ids) or "-"
-        output_meta = (
-            "|".join(str(path) for path in outcome.written_paths)
-            if outcome.written_paths
-            else "-"
-        )
-        outcome_meta = (
-            "ok"
-            if (written_count > 0 and failed == 0)
-            else f"written={written_count},skipped={skipped},failed={failed}"
-        )
-        self._log_report_event(
-            "reports_hub",
-            source_meta,
-            output_meta,
-            outcome_meta,
-            ok=(written_count > 0 and failed == 0),
-        )
-        self._refresh_reports_hub(dest_input=dest_clean)
-
-        parts = [f"{succeeded} ok"]
-        if skipped:
-            parts.append(f"{skipped} skipped")
-        if failed:
-            parts.append(f"{failed} failed")
-        summary = (
-            f"Reports Hub: wrote {written_count} file(s) ({', '.join(parts)})"
-        )
-        if written_count == 0 and outcome.diagnostics:
-            summary += f" — {outcome.diagnostics[0]}"
-            sev = "error" if failed > 0 else "warning"
-        elif failed > 0:
-            sev = "warning"
-        else:
-            sev = "ok"
-        if panel is not None:
-            panel.set_status(summary, sev)
 
     def on_report_hub_panel_refresh_requested(
         self,
@@ -2119,6 +2239,11 @@ class ReportsMixin:
         Example:
             >>> # triggered by Close button in #report_hub_panel
         """
+        try:
+            panel = self.query_one("#report_hub_panel", ReportHubPanel)
+            panel.invalidate_gen()
+        except Exception:
+            pass
         target = (
             self._active_screen_key
             if self._active_screen_key in self.SCREEN_CONTAINER_IDS

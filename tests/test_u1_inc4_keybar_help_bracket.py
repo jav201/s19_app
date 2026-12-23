@@ -374,7 +374,7 @@ def test_r_u1_21_window_help_all_14_surfaces_menubar_and_question_key(
                 ("mac", "mac"),
                 ("issues", "issues"),
                 ("diff", "diff"),
-                ("reports_hub", "reports"),
+                ("reports_hub", "reports_hub"),
             ):
                 if surf == "reports_hub":
                     app.action_open_reports_hub()
@@ -430,11 +430,11 @@ def test_r_u1_21_window_help_all_14_surfaces_menubar_and_question_key(
 
     n1_results, key_results, row1_help, unfocused_help = asyncio.run(_drive())
     for surf, (is_wh, sec, hp_cnt) in n1_results.items():
-        want = "split_join_export" if surf == "split_join" else ("reports" if surf == "reports_hub" else surf)
+        want = "split_join_export" if surf == "split_join" else surf
         assert is_wh is True and sec == want and hp_cnt == 0, (surf, is_wh, sec, want, hp_cnt)
 
     for surf, (is_wh, sec) in key_results.items():
-        want = "reports" if surf == "reports_hub" else surf
+        want = surf
         assert is_wh is True and sec == want, (surf, is_wh, sec, want)
 
     assert row1_help == (True, 1, False), f"KeyBar Row 1 ? Help click must still mount stock HelpPanel: {row1_help}"
@@ -715,14 +715,22 @@ def test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity() -> N
 
     subview_keys = getattr(wh, "SUBVIEW_KEYS", None)
     assert isinstance(subview_keys, dict) and subview_keys, "window_help.SUBVIEW_KEYS must exist"
+    from s19_app.tui.screens_directionb.cdfx_import import CdfxImportPanel
+
     allowed_table_strings = (
         {b.key if hasattr(b, "key") else b[0] for b in S19TuiApp.BINDINGS}
         | {"has_image", "patch_history", "has_variants"}
-        | {"#check_param_table", "#ab_diff_panel", "#screen_split_join", "#report_hub_panel"}
+        | {
+            "#check_param_table",
+            "#ab_diff_panel",
+            "#screen_split_join",
+            "#report_hub_panel",
+            "#cdfx_import_panel",
+        }
         | set(WINDOW_KEYS)
         | set(subview_keys)
     )
-    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow, ReportHubPanel):
+    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow, ReportHubPanel, CdfxImportPanel):
         allowed_table_strings |= {b.key if hasattr(b, "key") else b[0] for b in cls.BINDINGS}
     table_strings: set[str] = set()
     for node in ast.walk(wh_tree):
@@ -747,6 +755,7 @@ def test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity() -> N
                 "s19_app/tui/app/navigation.py",
                 "s19_app/tui/app/compose_screens.py",
                 "s19_app/tui/app/core.py",
+                "s19_app/tui/styles.tcss",
             ],
             cwd=REPO_ROOT,
             capture_output=True,

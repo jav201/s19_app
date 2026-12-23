@@ -1,0 +1,732 @@
+{
+  "marks": [],
+  "graph_nodes": [
+    {
+      "name": "CdfxImportPanel",
+      "reqs": [
+        "R-TB3.1",
+        "R-TB3.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CdfxImportPanel class",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container subclass with no `DEFAULT_CSS` raw hex literals; all styling resolved from centralized `CALM_DARK_THEME` `$` rules in",
+        "names": [
+          "`styles.tcss`"
+        ],
+        "raw": "Container subclass with no `DEFAULT_CSS` raw hex literals; all styling resolved from centralized `CALM_DARK_THEME` `$` rules in `styles.tcss`"
+      },
+      "module": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "examples": [
+        "(T-1) `\"DEFAULT_CSS\" not in CdfxImportPanel.__dict__`; mounted `#cdfx_import_panel` resolves `background == \"#0f1525\"`, `color == \"#e9e9e9\"`, focused `#cdfx_imp_path` `background == \"#1b233a\"` and unfocused `background == \"#131a2c\"`, unfocused `.cdfx-imp-pane` border `== \"#1b233a\"` and `:focus-within` border `== \"#91abec\"`, and all 5 `sev-*` classes on `#cdfx_imp_status` match Calm Dark tokens with WCAG AA contrast >= 4.5:1"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "deletes `CdfxImportPanel.DEFAULT_CSS` (41 raw hex color declarations) so `CdfxImportPanel` delegates 100% of surface, input, focus, chip, border, and severity styling to `styles.tcss` matching `FullCalComparePanel` and `A2lComparePanel`, keeping standalone instantiation on a bare `App` free of `StylesheetError`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CdfxImportPanel"
+    },
+    {
+      "name": "ReportHubPanel",
+      "reqs": [
+        "R-TB3.1",
+        "R-TB3.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "ReportHubPanel class",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container subclass with no `DEFAULT_CSS` raw hex literals; all styling resolved from centralized `CALM_DARK_THEME` `$` rules in",
+        "names": [
+          "`styles.tcss`"
+        ],
+        "raw": "Container subclass with no `DEFAULT_CSS` raw hex literals; all styling resolved from centralized `CALM_DARK_THEME` `$` rules in `styles.tcss`"
+      },
+      "module": "s19_app/tui/screens_directionb/report_hub.py",
+      "examples": [
+        "(T-2) `\"DEFAULT_CSS\" not in ReportHubPanel.__dict__`; mounted `#report_hub_panel` resolves `background == \"#0f1525\"`, unfocused `#rpt_hub_dest` `background == \"#131a2c\"` and focused `background == \"#1b233a\"`, `.rpt-hub-fmt-chip.-selected` `color == \"#91abec\"`, unfocused `.rpt-hub-pane` border `== \"#1b233a\"` and `:focus-within` border `== \"#91abec\"`, and all 5 `sev-*` classes on `#rpt_hub_status` match Calm Dark tokens with WCAG AA contrast >= 4.5:1"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "deletes `ReportHubPanel.DEFAULT_CSS` (41 raw hex color declarations) so `ReportHubPanel` delegates 100% of surface, input, focus, chip, border, and severity styling to `styles.tcss`, keeping standalone instantiation on a bare `App` free of `StylesheetError`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ReportHubPanel"
+    },
+    {
+      "name": "DiffHubHeader",
+      "reqs": [
+        "R-TB3.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "DiffHubHeader class",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Horizontal header widget with mode-switching `compose`, `set_active_mode`, and `on_button_pressed` and zero dead `on_input_changed`",
+        "names": [
+          "handler"
+        ],
+        "raw": "Horizontal header widget with mode-switching `compose`, `set_active_mode`, and `on_button_pressed` and zero dead `on_input_changed` handler"
+      },
+      "module": "s19_app/tui/screens_directionb/mac_compare.py",
+      "examples": [
+        "(T-3) `\"on_input_changed\" not in DiffHubHeader.__dict__` and pressing `#diff_mode_mac` posts `DiffHubHeader.ModeSelected(\"mac\")` cleanly"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "removes dead `DiffHubHeader.on_input_changed` (lines 191-198) that referenced nonexistent attributes on `DiffHubHeader`, preserving `ModeSelected` dispatch on chip press verbatim",
+      "volatile": [],
+      "oracle": [],
+      "key": "DiffHubHeader"
+    },
+    {
+      "name": "MacComparePanel",
+      "reqs": [
+        "R-TB3.1",
+        "R-TB3.2",
+        "R-TB3.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "MacComparePanel class",
+          "name": "definition",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Container subclass with no `DEFAULT_CSS` raw hex literals and sole live `on_input_changed` handler for",
+        "names": [
+          "`#mac_cmp_search`"
+        ],
+        "raw": "Container subclass with no `DEFAULT_CSS` raw hex literals and sole live `on_input_changed` handler for `#mac_cmp_search`"
+      },
+      "module": "s19_app/tui/screens_directionb/mac_compare.py",
+      "examples": [
+        "(T-4) `\"DEFAULT_CSS\" not in MacComparePanel.__dict__`, unfocused `#mac_cmp_search` resolves `background == \"#131a2c\"` (`\"#1b233a\"` focused), at `80x24` `.mac-cmp-filter-chip` resolves `padding == (0, 0, 0, 0)` and `min_width == 3`, and typing into `#mac_cmp_search` filters `#mac_cmp_table_a`/`#mac_cmp_table_b` rows live"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "deletes `MacComparePanel.DEFAULT_CSS` (4 raw hex declarations on `#mac_cmp_filter_row Input` and narrow chip rule moved to `styles.tcss`) while preserving `MacComparePanel.on_input_changed` as the sole live filter handler on `#mac_cmp_search`",
+      "volatile": [],
+      "oracle": [],
+      "key": "MacComparePanel"
+    },
+    {
+      "name": "b3_tokenized_panels_css",
+      "reqs": [
+        "R-TB3.1",
+        "R-TB3.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "appended Batch 3 CSS rules in",
+          "name": "`s19_app/tui/styles.tcss`",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tokenized rules for `CdfxImportPanel`, `ReportHubPanel`, and `#mac_cmp_filter_row` / `#mac_compare_panel.mac-cmp-narrow .mac-cmp-filter-chip` using `CALM_DARK_THEME` `$` variables",
+        "names": [
+          "exclusively"
+        ],
+        "raw": "tokenized rules for `CdfxImportPanel`, `ReportHubPanel`, and `#mac_cmp_filter_row` / `#mac_compare_panel.mac-cmp-narrow .mac-cmp-filter-chip` using `CALM_DARK_THEME` `$` variables exclusively"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-5) unconditional in-repo AST+CSS sweep finds `0` raw hexes across all `DEFAULT_CSS`/`CSS` strings in `s19_app/tui/**/*.py` and `styles.tcss`, local `tui_lint.py --strict s19_app/tui` exits `0` with `0` errors and `0` warnings, and `test_r_tb1_6` baseline parity passes verbatim"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends all moved `CdfxImportPanel`, `ReportHubPanel`, and `#mac_cmp_filter_row Input` / `#mac_compare_panel.mac-cmp-narrow .mac-cmp-filter-chip` rules under a dedicated Batch 3 tail section mapping every `#hex` (`#0a0e1b`, `#0f1525`, `#131a2c`, `#1b233a`, `#223050`, `#e9e9e9`, `#91abec`, `#969aad`, `#7dd3fc`, `#54efae`, `#f6ff8f`, `#fd8383`) onto `$bg-base`, `$bg-panel`, `$odd-row`, `$rule`, `$fg-base`, `$accent-calm`, `$text-muted`, `$info`, `$ok`, `$warn`, `$err`, achieving `0` raw hex literals in any `DEFAULT_CSS`/`CSS` or `styles.tcss` rule across all 138 files of `s19_app/tui/` and `>= 4.5:1` WCAG AA contrast on all interactive and severity states while preserving all 794 baseline rules intact",
+      "volatile": [],
+      "oracle": [],
+      "key": "b3_tokenized_panels_css"
+    },
+    {
+      "name": "_highlight_diff_hex_text",
+      "reqs": [
+        "R-TB3.5"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "side_label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "header",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "plain_hex",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "start",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "end",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "highlight_style",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Text",
+        "names": [
+          "styled_window"
+        ],
+        "raw": "Text styled_window"
+      },
+      "module": "s19_app/tui/screens_directionb/ab_diff.py",
+      "examples": [
+        "(T-1) calling `_highlight_diff_hex_text(\"Image A\", \"Run #0 ...\", notice_plus_hex, 0x1002, 0x1004, \"#d9a35b\")` yields identical `.plain`, 79-cell hex rows, zero markup interpretation on `[bold]` ASCII bytes, and 4 highlight spans aligned to parsed `0x00001000` despite a prepended notice line"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "constructs literal `Text(f\"{side_label} — {header}\\n{plain_hex}\")` (never `from_markup`, preserving 79-cell rows and literal `[`/`]` ASCII gutter bytes), scans each emitted line matching `^0x([0-9A-F]{8})  ` with `len(line) >= 79`, parses `row_addr = int(m.group(1), 16)` (immune to prepended `render_hex_view` notice lines, F-6), and stylizes hex bytes `[12 + col*3, 14 + col*3)` and ASCII `[62 + col, 63 + col)` with `f\"bold {highlight_style}\"` for every address `row_addr + col` in `[start, end)` when `start < end`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_highlight_diff_hex_text"
+    },
+    {
+      "name": "AbDiffPanel.apply_regime",
+      "reqs": [
+        "R-TB3.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "AbDiffPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "height",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "str",
+        "names": [
+          "regime"
+        ],
+        "raw": "str regime"
+      },
+      "module": "s19_app/tui/screens_directionb/ab_diff.py",
+      "examples": [
+        "(T-2) `apply_regime(139, 40)` sets `diff-wide` without `-xwide`; `apply_regime(160, 40)` and `apply_regime(200, 44)` set `diff-wide` + `-xwide` while `[c for c in panel.classes if c.startswith(\"diff-\")] == [\"diff-wide\"]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "retains the existing 3-regime class selection (`_DIFF_WIDE_MIN=139`, `_DIFF_MIN_W=94`, `_DIFF_MIN_H=29`, returning `regime`) verbatim and toggles additive non-regime class `\"-xwide\"` when `regime == self._REGIME_WIDE and width >= 152` so `#diff_range_list` widens to `40` cols (`scrollbar-size-vertical: 1`, `35 >= 33` scrollable cols, F-4) without polluting `diff-*` regime class assertions",
+      "volatile": [],
+      "oracle": [],
+      "key": "AbDiffPanel.apply_regime"
+    },
+    {
+      "name": "AbDiffPanel.invalidate_comparison",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "AbDiffPanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/ab_diff.py",
+      "examples": [
+        "(T-3) calling `invalidate_comparison()` increments `panel._compare_seq` by 1 and clears `_has_result`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clears cached comparison state and bumps monotonic `self._compare_seq += 1` so any in-flight off-thread compare result is discarded on return if sources changed mid-compare (F-1, R-BE.12)",
+      "volatile": [],
+      "oracle": [],
+      "key": "AbDiffPanel.invalidate_comparison"
+    },
+    {
+      "name": "AbDiffPanel._render_run_windows",
+      "reqs": [
+        "R-TB3.5"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "AbDiffPanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "run_index",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/ab_diff.py",
+      "examples": [
+        "(T-4) rendering a `changed` run at `0x1000..0x1004` populates `#diff_hex_a` and `#diff_hex_b` with Rich `Text` containing `bold #d9a35b` highlight spans and exact 79-cell lines"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes `row_bases`, calls `render_hex_view` for A and B identically to base, and updates `#diff_hex_a` and `#diff_hex_b` with `_highlight_diff_hex_text(...)` using `self._KIND_MARKUP.get(kind, self._KIND_MARKUP[\"changed\"])` (F-8) so differing bytes stand out visually on both panes with zero plain-text or 79-cell row-width drift",
+      "volatile": [],
+      "oracle": [],
+      "key": "AbDiffPanel._render_run_windows"
+    },
+    {
+      "name": "FullCalComparePanel.compose",
+      "reqs": [
+        "R-TB3.6",
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-5) mounted `#full_cal_compare_panel` contains `#fcc_inspector_scroll`, `#fcc_audit_scroll`, `#fcc_export_json_btn` inside `#fcc_port_card` bounds, and `#fcc_report_dest` fitting cleanly alongside revealed `#fcc_open_patch_btn` at `120x34`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "initializes `self._compare_seq = 0`, `self._panel_width = 0`, wraps `#fcc_inspector_body` in `VerticalScroll(id=\"fcc_inspector_scroll\", classes=\"fcc-deck-scroll\")` and `#fcc_audit_body` in `VerticalScroll(id=\"fcc_audit_scroll\", classes=\"fcc-deck-scroll\")` (`height: 1fr`), keeps the two compact `.fcc-port-row` bars below `#fcc_audit_scroll` so `#fcc_export_json_btn` stays inside `#fcc_port_card` across all 4 sizes, and adds compact `OsClipboardInput(placeholder=\"H2 dir (no-proj)\", id=\"fcc_report_dest\", classes=\"fcc-dest-input\")` inside the second `.fcc-port-row` beside `Export Δ JSON` and hidden `Open Patch →`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.compose"
+    },
+    {
+      "name": "FullCalComparePanel.on_resize",
+      "reqs": [
+        "R-TB3.6"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "events.Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-6) resizing `#full_cal_compare_panel` from `120x34` to `80x24` toggles `\"-narrow\"` on and compacts `#fcc_coverage_bar` length to fit within `76` interior columns"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "records `self._panel_width = event.size.width`, toggles `\"-narrow\"` when `event.size.width < 110`, and re-renders `#fcc_coverage_bar` via `_render_coverage_ribbon(self._result)` when a comparison is active so the coverage bar adapts cleanly across all 4 breakpoints",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.on_resize"
+    },
+    {
+      "name": "FullCalComparePanel._render_coverage_ribbon",
+      "reqs": [
+        "R-TB3.6"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Any",
+          "name": "result",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-7) at `80x24` rendered `#fcc_coverage_bar` plain text width is `<= 76` cells, at `120x34` `<= 118` cells, and both contain `\"A2L\"`, `\"MAC\"`, `\"Raw\"`, `\"100%\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "measures live width via `cov_bar.content_region.width or self._panel_width or self.size.width`, selects compact narrow format (`< 110c`: `bar_len=8`, `\"COV \"`, compact `\"A2L ..% (..B) MAC ..% Raw ..% │ 100% ..B\"` `<= 76` cells), medium (`110..134c`: `bar_len=14`, `\"COVERAGE \"`, `<= 118` cells), or wide (`>= 135c`: `bar_len=27`, `\"BINARY DIFF COVERAGE  \"`), guarantees `>= 1` cell for every positive bucket while keeping `w_a2l + w_mac + w_raw == bar_len` by deducting from the largest bucket (F-3), and preserves `\"A2L\"`, `\"MAC\"`, `\"Raw\"`, `\"100%\"`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel._render_coverage_ribbon"
+    },
+    {
+      "name": "FullCalComparePanel._update_filter_chip_labels",
+      "reqs": [
+        "R-TB3.6"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-8) after `render_comparison`, `#fcc_f_all` renders `\"All 14\"` on line 1 with `chip.content_region.width >= len(\"All 14\")` at all 4 breakpoints and `#fcc_filter_bar` scrolls horizontally at `80x24` with 0 `TUI-RUN-GEO-02` errors"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "assigns plain string `f\"{base_lbl} {counts[fkey]}\"` to `chip.label`, toggles `\"chip-selected\"`, and calls `chip.refresh(layout=True)` on every filter chip so Textual recomputes `width: auto` immediately and displays every live count on line 1 without wrapping onto an invisible second line",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel._update_filter_chip_labels"
+    },
+    {
+      "name": "FullCalComparePanel.on_button_pressed",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "FullCalComparePanel",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "examples": [
+        "(T-9) with `\"out_dir\"` typed into `#fcc_report_dest`, pressing `#fcc_report_btn` posts `ReportRequested(dest_input=\"out_dir\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads `#fcc_report_dest` stripped value when `#fcc_report_btn` is pressed and posts `self.ReportRequested(dest_input=dest_val or None)` so no-project operators can target a custom output folder while active projects remain unaffected",
+      "volatile": [],
+      "oracle": [],
+      "key": "FullCalComparePanel.on_button_pressed"
+    },
+    {
+      "name": "ChecksDiffMixin._apply_compare_request",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "AbDiffPanel.CompareRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/checks_diff.py",
+      "examples": [
+        "(T-10) monkeypatching `deps.compare_images` to record `threading.get_ident()` proves execution occurs on a non-event-loop worker thread, mid-compare `invalidate_comparison()` drops stale results, and exceptions surface bounded `type(exc).__name__`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "bumps `panel._compare_seq += 1` (snapshot `seq`), snapshots all `self.*` state (`_variant_set`, `base_dir`, `current_a2l_data`, `mac_records`, `src_a`, `src_b`) on the UI thread before calling `await asyncio.to_thread(deps.compare_images, ...)` and `await asyncio.to_thread(self._diff_load_maps, result)` inside `try/except Exception` (reporting bounded `type(exc).__name__` on error, F-7), checks `panel.is_mounted and panel._compare_seq == seq` after every `await` (including after `await panel.render_comparison(...)`, F-1), and keeps `self._diff_compare_generation += 1` strictly in `finally:` of `on_ab_diff_panel_compare_requested`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChecksDiffMixin._apply_compare_request"
+    },
+    {
+      "name": "ChecksDiffMixin.on_full_cal_compare_panel_compare_requested",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "FullCalComparePanel.CompareRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/checks_diff.py",
+      "examples": [
+        "(T-11) monkeypatching `compare_full_calibration_sets` to record `threading.get_ident()` proves execution occurs off the event-loop thread via `run_worker`, keeps UI events responsive, drops stale superseded runs, and preserves prior rows on refusal or exception"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "snapshots inputs and `base_dir` on the UI thread, bumps `panel._compare_seq += 1` (`seq`), sets `\"Comparing calibration sets...\"` on `#fcc_status`, and dispatches an async worker via `self.run_worker(..., exclusive=True, group=\"fcc_compare\")` running `await asyncio.to_thread(compare_full_calibration_sets, ...)` inside `try/except Exception` (bounded `type(exc).__name__`, F-7), checking `panel.is_mounted and panel._compare_seq == seq` before updating `_full_cal_compare_last_result` and `panel.render_comparison(result)` so `S19TuiApp`'s message pump stays responsive and overlapping compares cancel cleanly (F-1)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChecksDiffMixin.on_full_cal_compare_panel_compare_requested"
+    },
+    {
+      "name": "ChecksDiffMixin.on_full_cal_compare_panel_report_requested",
+      "reqs": [
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "S19TuiApp",
+          "name": "self",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "FullCalComparePanel.ReportRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/checks_diff.py",
+      "examples": [
+        "(T-12) with `_active_project_dir() is None` and `dest_input=str(out_dir)`, both `.md` and `.html` reports write into `out_dir` from a worker thread and orphan `.md` is cleaned up if HTML generation raises"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "snapshots `result`, `project_dir`, `dest_input`, and `source_tag` on the UI thread and dispatches an async worker via `self.run_worker(..., exclusive=True, group=\"fcc_report\")` running `generate_full_cal_compare_report` and `generate_full_cal_compare_report_html` off the event loop via `await asyncio.to_thread(...)`, unlinking an orphan `.md` file if `.html` refuses or raises (F-7), reporting bounded `type(exc).__name__` on exception (C-17), and honoring `event.dest_input` strictly when `project_dir is None`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChecksDiffMixin.on_full_cal_compare_panel_report_requested"
+    },
+    {
+      "name": "b3_ab_diff_and_full_cal_css",
+      "reqs": [
+        "R-TB3.4",
+        "R-TB3.6",
+        "R-TB3.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "appended Batch 3 Inc 2 CSS rules in",
+          "name": "`s19_app/tui/styles.tcss`",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "tokenized rules using `CALM_DARK_THEME` `$` variables",
+        "names": [
+          "exclusively"
+        ],
+        "raw": "tokenized rules using `CALM_DARK_THEME` `$` variables exclusively"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-13) `tui_lint.py --strict s19_app/tui` reports `0` errors and `0` warnings across all 138 files and `test_r_tb1_6` baseline parity stays green"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "sets `#ab_diff_panel #diff_select_a, #ab_diff_panel #diff_select_b` `width: 24; min-width: 16; max-width: 28;`, `#diff_path_a, #diff_path_b, #diff_report_dest` `width: 1fr; min-width: 12; max-width: 72;`, `#ab_diff_panel.diff-wide.-xwide #diff_range_list` `width: 40; scrollbar-size-vertical: 1;` (F-4); adds `overflow-x: auto; scrollbar-size-horizontal: 0;` to `#full_cal_compare_panel .fcc-filter-row` (F-2), `text-wrap: nowrap` on `.fcc-chip`, distinct `:focus` contrast (`$fg-base` on `$bg-base`, `bold underline`) on `.fcc-chip.chip-selected:focus`, `.fcc-btn.-primary:focus`, `.fcc-btn.-ok:focus` and `$accent-calm`/`$bg-base` on unfocused `.fcc-btn:focus`/`.fcc-chip:focus` (F-5), zero-shift `outline-left: thick $accent-calm; background: $odd-row;` on `.fcc-deck-scroll:focus`, caps `.fcc-path-input` (`max-width: 52`), `.fcc-mac-input` (`max-width: 28`), `.fcc-search` (`max-width: 48`), `.fcc-dest-input` (`width: 1fr; min-width: 8; max-width: 30; margin-right: 0;`, F-8), compacts vertical margins on `#fcc_coverage_bar`/`.fcc-filter-row`/`.fcc-deck`/`.fcc-port-row` without out-specifying `#workspace_body.width-narrow #full_cal_compare_panel .fcc-chip`/`.fcc-search`",
+      "volatile": [],
+      "oracle": [],
+      "key": "b3_ab_diff_and_full_cal_css"
+    }
+  ],
+  "calls": [],
+  "top_level_sites": {},
+  "findings": [
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/cdfx_import.py",
+      "msg": "`CdfxImportPanel`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/report_hub.py",
+      "msg": "`ReportHubPanel`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/mac_compare.py",
+      "msg": "`DiffHubHeader`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/mac_compare.py",
+      "msg": "`MacComparePanel`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b3_tokenized_panels_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/ab_diff.py",
+      "msg": "`_highlight_diff_hex_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/ab_diff.py",
+      "msg": "`AbDiffPanel.apply_regime`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/ab_diff.py",
+      "msg": "`AbDiffPanel.invalidate_comparison`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/ab_diff.py",
+      "msg": "`AbDiffPanel._render_run_windows`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel._render_coverage_ribbon`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel._update_filter_chip_labels`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/full_cal_compare.py",
+      "msg": "`FullCalComparePanel.on_button_pressed`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/checks_diff.py",
+      "msg": "`ChecksDiffMixin._apply_compare_request`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/checks_diff.py",
+      "msg": "`ChecksDiffMixin.on_full_cal_compare_panel_compare_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/checks_diff.py",
+      "msg": "`ChecksDiffMixin.on_full_cal_compare_panel_report_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b3_ab_diff_and_full_cal_css`"
+    }
+  ],
+  "parse_failures": []
+}

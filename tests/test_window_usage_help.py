@@ -209,6 +209,7 @@ _ALL_SECTION_KEYS = frozenset(
         "mac",
         "issues",
         "diff",
+        "reports_hub",
     }
 )
 
@@ -237,6 +238,7 @@ _PINNED_STEP_COUNTS = {
     "mac": 5,
     "issues": 5,
     "diff": 5,
+    "reports_hub": 11,
 }
 
 

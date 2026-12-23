@@ -76,6 +76,7 @@ SECTION_KEYS = (
     "mac",
     "issues",
     "diff",
+    "reports_hub",
 )
 
 
@@ -160,6 +161,7 @@ _SECTION_WINDOW = {
     "mac": "mac",
     "issues": "issues",
     "diff": "diff",
+    "reports_hub": None,
 }
 
 

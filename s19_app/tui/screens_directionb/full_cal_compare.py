@@ -24,9 +24,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, List, Optional, Tuple
 
+from rich.cells import cell_len
 from rich.text import Text
+from textual import events
 from textual.app import ComposeResult
-from textual.containers import Container, Horizontal, Vertical
+from textual.binding import Binding
+from textual.containers import Container, Horizontal, Vertical, VerticalScroll
 from textual.message import Message
 from textual.widgets import Button, DataTable, Input, Static
 
@@ -44,6 +47,7 @@ from ..insight_style import (
     YELLOW,
 )
 from ..os_clipboard_input import OsClipboardInput
+from .a2l_compare import EcuBankCluster, build_ecu_bank_minimap
 from .shared import TabChip
 
 #: Category filter chip definitions: (filter_key, widget_id, base_label).
@@ -120,6 +124,12 @@ class _MatrixItem:
 class FullCalComparePanel(Container):
     """Option C2 Full Calibration Set Compare workbench for Compare Hub mode ``full_cal``."""
 
+    BINDINGS = [
+        Binding("left_square_bracket", "prev_bank", "Prev bank", show=False),
+        Binding("right_square_bracket", "next_bank", "Next bank", show=False),
+        Binding("ctrl+c", "copy_highlighted_row", "Copy row", show=False),
+    ]
+
     class CompareRequested(Message):
         """Posted when the operator submits Set A and Set B paths for comparison."""
 
@@ -192,6 +202,10 @@ class FullCalComparePanel(Container):
             "#fcc_a2l_a": None,
             "#fcc_mac_a": None,
         }
+        self._compare_seq: int = 0
+        self._panel_width: int = 0
+        self._active_bank: int = 0
+        self._banks: Tuple[EcuBankCluster, ...] = ()
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="fcc_row_a", classes="fcc-input-row"):
@@ -239,6 +253,9 @@ class FullCalComparePanel(Container):
             id="fcc_coverage_bar",
             markup=False,
         )
+        minimap = Static("", id="fcc_bank_minimap", classes="fcc-minimap", markup=False)
+        minimap.display = False
+        yield minimap
 
         with Horizontal(id="fcc_filter_bar", classes="fcc-filter-row"):
             for fkey, fid, flbl in _FCC_FILTERS:
@@ -263,21 +280,23 @@ class FullCalComparePanel(Container):
             left.border_title = Text("ACTIVE INSPECTOR", style=f"bold {HILITE}")
             left.border_subtitle = Text("Select a row to inspect 2D Map / 1D Curve / 4-Base values", style=DGRAY)
             with left:
-                yield Static(
-                    Text("Run a comparison to inspect scalar 4-base values, 2D Maps, 1D Curves, MAC drifts, and raw bytes.", style=DGRAY),
-                    id="fcc_inspector_body",
-                    markup=False,
-                )
+                with VerticalScroll(id="fcc_inspector_scroll", classes="fcc-deck-scroll"):
+                    yield Static(
+                        Text("Run a comparison to inspect scalar 4-base values, 2D Maps, 1D Curves, MAC drifts, and raw bytes.", style=DGRAY),
+                        id="fcc_inspector_body",
+                        markup=False,
+                    )
 
             right = Vertical(id="fcc_port_card", classes="fcc-deck-right")
             right.border_title = Text("3-LAYER AUDIT & PATCH PORT", style=f"bold {HILITE}")
             right.border_subtitle = Text("Target A2L rule + cross-symbol overlap guard", style=DGRAY)
             with right:
-                yield Static(
-                    Text("Load Set A & Set B to compute 3-layer audit and bidirectional patch export.", style=DGRAY),
-                    id="fcc_audit_body",
-                    markup=False,
-                )
+                with VerticalScroll(id="fcc_audit_scroll", classes="fcc-deck-scroll"):
+                    yield Static(
+                        Text("Load Set A & Set B to compute 3-layer audit and bidirectional patch export.", style=DGRAY),
+                        id="fcc_audit_body",
+                        markup=False,
+                    )
                 with Horizontal(classes="fcc-port-row"):
                     yield TabChip("Port A->B", id="fcc_dir_a2b", classes="fcc-chip chip-selected", compact=True)
                     yield TabChip("Port B->A", id="fcc_dir_b2a", classes="fcc-chip", compact=True)
@@ -301,6 +320,11 @@ class FullCalComparePanel(Container):
                     )
                     open_btn.display = False
                     yield open_btn
+                    yield OsClipboardInput(
+                        placeholder="H2 dir (no-proj)",
+                        id="fcc_report_dest",
+                        classes="fcc-dest-input",
+                    )
 
         yield Static("", id="fcc_status", markup=False)
 
@@ -315,6 +339,33 @@ class FullCalComparePanel(Container):
             "ADDR A -> B (Δ)",
             "MAC",
         )
+        if self.size.width > 0:
+            self._panel_width = self.size.width
+            self.set_class(self._panel_width < 110, "-narrow")
+
+    def on_key(self, event: events.Key) -> None:
+        """Handle '[' and ']' bank jumps before S19TuiApp.on_key swallows ']' (E3 F-1)."""
+        if self.has_class("hidden") or len(self.app.screen_stack) > 1:
+            return
+        focused = self.app.focused
+        if focused is not None and focused.check_consume_key(event.key, event.character):
+            return
+        if event.key == "left_square_bracket":
+            event.stop()
+            event.prevent_default()
+            self.action_prev_bank()
+        elif event.key == "right_square_bracket":
+            event.stop()
+            event.prevent_default()
+            self.action_next_bank()
+
+    def on_resize(self, event: events.Resize) -> None:
+        """Adapt narrow regime, coverage ribbon, and bank minimap budget on resize."""
+        self._panel_width = event.size.width
+        self.set_class(self._panel_width < 110, "-narrow")
+        if self._result is not None:
+            self._render_coverage_ribbon(self._result)
+            self._render_bank_minimap(self._result)
 
     def has_comparison(self) -> bool:
         return self._result is not None and not getattr(self._result, "refused", True)
@@ -498,6 +549,7 @@ class FullCalComparePanel(Container):
     def render_comparison(self, result: Any) -> None:
         """Render a completed :class:`FullCalCompareResult` across all Option C2 regions."""
         self._result = result
+        self._active_bank = 0
         self._last_exported_path = ""
         try:
             self.query_one("#fcc_open_patch_btn", Button).display = False
@@ -505,6 +557,7 @@ class FullCalComparePanel(Container):
             pass
         self._all_items = self._build_items(result)
         self._render_coverage_ribbon(result)
+        self._render_bank_minimap(result)
         self._update_filter_chip_labels()
         self._render_audit_card(result)
         self._populate_table()
@@ -518,37 +571,179 @@ class FullCalComparePanel(Container):
 
     def _render_coverage_ribbon(self, result: Any) -> None:
         cov = result.coverage
-        bar_len = 27
+        cov_widget = self.query_one("#fcc_coverage_bar", Static)
+        avail = cov_widget.content_region.width or self._panel_width or self.size.width
+        if avail <= 0:
+            avail = 120
+        if avail < 110:
+            bar_len = 8
+        elif avail < 135:
+            bar_len = 14
+        else:
+            bar_len = 27
         total = int(cov.total_changed_bytes)
         if total > 0:
-            w_a2l = max(0, int(round(bar_len * cov.a2l_changed_bytes / total)))
-            w_mac = max(0, int(round(bar_len * cov.mac_only_changed_bytes / total)))
-            w_raw = max(0, bar_len - w_a2l - w_mac)
-            if cov.unattributed_changed_bytes > 0 and w_raw == 0:
-                w_raw = 1
-                w_a2l = max(0, w_a2l - 1)
+            raw_vals = [
+                max(0, int(cov.a2l_changed_bytes)),
+                max(0, int(cov.mac_only_changed_bytes)),
+                max(0, int(cov.unattributed_changed_bytes)),
+            ]
+            widths = [int(round(bar_len * v / total)) for v in raw_vals]
+            # Floor every positive bucket to >= 1 cell while preserving sum == bar_len
+            for idx, v in enumerate(raw_vals):
+                if v > 0 and widths[idx] == 0:
+                    widths[idx] = 1
+            while sum(widths) > bar_len:
+                donor = max(range(3), key=lambda i: widths[i])
+                if widths[donor] <= 1:
+                    break
+                widths[donor] -= 1
+            while sum(widths) < bar_len:
+                target = max(range(3), key=lambda i: raw_vals[i])
+                widths[target] += 1
+            w_a2l, w_mac, w_raw = widths
         else:
             w_a2l = w_mac = w_raw = 0
 
-        t = Text()
-        t.append("BINARY DIFF COVERAGE  ", style=f"bold {HILITE}")
-        if total > 0:
-            t.append("▓" * w_a2l, style=CYAN)
-            t.append("▒" * w_mac, style=PURPLE)
-            t.append("░" * w_raw, style=YELLOW)
+        def _build_ribbon(mode: str) -> Text:
+            t = Text()
+            if mode == "wide":
+                t.append("BINARY DIFF COVERAGE  ", style=f"bold {HILITE}")
+            elif mode == "med":
+                t.append("COVERAGE  ", style=f"bold {HILITE}")
+            else:
+                t.append("COV ", style=f"bold {HILITE}")
+            if total > 0:
+                t.append("▓" * w_a2l, style=CYAN)
+                t.append("▒" * w_mac, style=PURPLE)
+                t.append("░" * w_raw, style=YELLOW)
+            else:
+                t.append("·" * bar_len, style=DGRAY)
+            if mode == "wide":
+                t.append("  A2L Cal ", style=DGRAY)
+                t.append(f"{cov.a2l_pct:.1f}% ({cov.a2l_changed_bytes}B)", style=f"bold {CYAN}")
+                t.append(" · MAC ", style=DGRAY)
+                t.append(f"{cov.mac_pct:.1f}% ({cov.mac_only_changed_bytes}B)", style=f"bold {PURPLE}")
+                t.append(" · Raw ", style=DGRAY)
+                t.append(f"{cov.unattributed_pct:.1f}% ({cov.unattributed_changed_bytes}B)", style=f"bold {YELLOW}")
+                if total > 0:
+                    t.append(f"  │  100% of {total}B accounted", style=GREEN)
+                else:
+                    t.append("  │  0 changed bytes", style=GREEN)
+            elif mode == "med":
+                t.append(" A2L ", style=DGRAY)
+                t.append(f"{cov.a2l_pct:.1f}%({cov.a2l_changed_bytes}B)", style=f"bold {CYAN}")
+                t.append(" MAC ", style=DGRAY)
+                t.append(f"{cov.mac_pct:.1f}%({cov.mac_only_changed_bytes}B)", style=f"bold {PURPLE}")
+                t.append(" Raw ", style=DGRAY)
+                t.append(f"{cov.unattributed_pct:.1f}%({cov.unattributed_changed_bytes}B)", style=f"bold {YELLOW}")
+                t.append(f" │ 100% {total}B" if total > 0 else " │ 0B", style=GREEN)
+            elif mode == "compact":
+                t.append(" A2L ", style=DGRAY)
+                t.append(f"{cov.a2l_pct:.0f}%({cov.a2l_changed_bytes}B)", style=f"bold {CYAN}")
+                t.append(" MAC ", style=DGRAY)
+                t.append(f"{cov.mac_pct:.0f}%", style=f"bold {PURPLE}")
+                t.append(" Raw ", style=DGRAY)
+                t.append(f"{cov.unattributed_pct:.0f}%({cov.unattributed_changed_bytes}B)", style=f"bold {YELLOW}")
+                t.append(f" │ 100% {total}B" if total > 0 else " │ 0B", style=GREEN)
+            else:
+                t.append(" A2L ", style=DGRAY)
+                t.append(f"{cov.a2l_pct:.0f}%", style=f"bold {CYAN}")
+                t.append(" MAC ", style=DGRAY)
+                t.append(f"{cov.mac_pct:.0f}%", style=f"bold {PURPLE}")
+                t.append(" Raw ", style=DGRAY)
+                t.append(f"{cov.unattributed_pct:.0f}%", style=f"bold {YELLOW}")
+                t.append(" 100%" if total > 0 else " 0B", style=GREEN)
+            return t
+
+        order = (
+            ("wide", "med", "compact", "tight")
+            if avail >= 135
+            else (("med", "compact", "tight") if avail >= 110 else ("compact", "tight"))
+        )
+        chosen = _build_ribbon(order[-1])
+        for candidate_mode in order:
+            cand = _build_ribbon(candidate_mode)
+            if cell_len(cand.plain) <= avail:
+                chosen = cand
+                break
+        cov_widget.update(chosen)
+
+    def _render_bank_minimap(self, result: Any) -> None:
+        """Render Upgrade U3 1-line bank-clustered ECU minimap (R-TB3.8, E3 F-3/F-5)."""
+        entries: List[Tuple[Optional[int], Optional[int], str]] = []
+        for row in getattr(result, "rows", ()):
+            entries.append((row.addr_a, row.addr_b, str(getattr(row, "status", "unchanged"))))
+        for mrow in getattr(result, "mac_only_rows", ()):
+            entries.append((mrow.addr_a, mrow.addr_b, "mac_only"))
+        for drift in getattr(result, "mac_drifts", ()):
+            entries.append((drift.mac_addr_a, drift.mac_addr_b, "mac_drift"))
+        for span in getattr(result, "unattributed_spans", ()):
+            entries.append((span.start, span.end, "unattributed"))
+
+        mm = self.query_one("#fcc_bank_minimap", Static)
+        cov_cw = self.query_one("#fcc_coverage_bar", Static).content_region.width
+        avail_w = mm.content_region.width or cov_cw or max(20, (self._panel_width or self.size.width or 120) - 4)
+        line, banks = build_ecu_bank_minimap(
+            entries,
+            width=avail_w,
+            active_bank=self._active_bank,
+            compact=True,
+        )
+        self._banks = banks
+        if banks:
+            self._active_bank = self._active_bank % len(banks)
+            mm.update(line)
+            mm.display = True
         else:
-            t.append("·" * bar_len, style=DGRAY)
-        t.append("  A2L Cal ", style=DGRAY)
-        t.append(f"{cov.a2l_pct:.1f}% ({cov.a2l_changed_bytes}B)", style=f"bold {CYAN}")
-        t.append(" · MAC ", style=DGRAY)
-        t.append(f"{cov.mac_pct:.1f}% ({cov.mac_only_changed_bytes}B)", style=f"bold {PURPLE}")
-        t.append(" · Raw ", style=DGRAY)
-        t.append(f"{cov.unattributed_pct:.1f}% ({cov.unattributed_changed_bytes}B)", style=f"bold {YELLOW}")
-        if total > 0:
-            t.append(f"  │  100% of {total}B accounted", style=GREEN)
+            mm.display = False
+
+    def _jump_to_active_bank(self) -> None:
+        """Repaint minimap and jump #fcc_table cursor to first visible row inside active bank."""
+        if self._result is None or not self._banks:
+            return
+        self._render_bank_minimap(self._result)
+        bank = self._banks[self._active_bank]
+        for idx, it in enumerate(self._visible_items):
+            p = it.payload
+            candidates = (
+                getattr(p, "addr_a", None),
+                getattr(p, "addr_b", None),
+                getattr(p, "mac_addr_a", None),
+                getattr(p, "mac_addr_b", None),
+                getattr(p, "start", None),
+            )
+            if any(
+                isinstance(a, int) and not isinstance(a, bool) and bank.lo <= a <= bank.hi
+                for a in candidates
+            ):
+                self._selected_index = idx
+                tbl = self.query_one("#fcc_table", DataTable)
+                tbl.move_cursor(row=idx, animate=False)
+                self._render_inspector(it)
+                return
+
+    def action_prev_bank(self) -> None:
+        """Cycle to previous ECU memory bank cluster (`[`, R-TB3.8)."""
+        if len(self._banks) > 1:
+            self._active_bank = (self._active_bank - 1) % len(self._banks)
+            self._jump_to_active_bank()
+
+    def action_next_bank(self) -> None:
+        """Cycle to next ECU memory bank cluster (`]`, R-TB3.8)."""
+        if len(self._banks) > 1:
+            self._active_bank = (self._active_bank + 1) % len(self._banks)
+            self._jump_to_active_bank()
+
+    def action_copy_highlighted_row(self) -> None:
+        """Copy the highlighted calibration delta matrix row as TSV (`ctrl+c` / Copy button)."""
+        if 0 <= self._selected_index < len(self._visible_items):
+            it = self._visible_items[self._selected_index]
+            payload = "\t".join([it.status_key, it.symbol, it.kind_label, it.phys_col, it.hex_col, it.addr_col, it.mac_col])
+            self.post_message(self.CopyRequested(payload))
+            self.set_status(f"Copied row '{it.symbol}' to clipboard.", "sev-ok")
         else:
-            t.append("  │  0 changed bytes", style=GREEN)
-        self.query_one("#fcc_coverage_bar", Static).update(t)
+            self.set_status("No active row to copy.", "sev-warning")
 
     def _update_filter_chip_labels(self) -> None:
         counts = {
@@ -570,8 +765,9 @@ class FullCalComparePanel(Container):
                 chip = self.query_one(f"#{fid}", TabChip)
             except Exception:
                 continue
-            chip.label = Text(f"{base_lbl} {counts[fkey]}")
+            chip.label = f"{base_lbl} {counts[fkey]}"
             chip.set_class(fkey == self._active_filter, "chip-selected")
+            chip.refresh(layout=True)
 
     def _matches_filter(self, item: _MatrixItem) -> bool:
         if self._active_filter != "all":
@@ -893,16 +1089,11 @@ class FullCalComparePanel(Container):
 
         if bid == "fcc_report_btn":
             event.stop()
-            self.post_message(self.ReportRequested())
+            dest_val = self.query_one("#fcc_report_dest", OsClipboardInput).value.strip() or None
+            self.post_message(self.ReportRequested(dest_input=dest_val))
             return
 
         if bid == "fcc_copy_btn":
             event.stop()
-            if 0 <= self._selected_index < len(self._visible_items):
-                it = self._visible_items[self._selected_index]
-                payload = "\t".join([it.status_key, it.symbol, it.kind_label, it.phys_col, it.hex_col, it.addr_col, it.mac_col])
-                self.post_message(self.CopyRequested(payload))
-                self.set_status(f"Copied row '{it.symbol}' to clipboard.", "sev-ok")
-            else:
-                self.set_status("No active row to copy.", "sev-warning")
+            self.action_copy_highlighted_row()
             return

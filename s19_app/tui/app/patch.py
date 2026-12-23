@@ -1,6 +1,8 @@
 """s19_app.tui.app.patch — S19TuiApp mixin: patch (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
+import asyncio
+import math
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Callable, List, Mapping, Optional
@@ -2853,6 +2855,7 @@ class PatchMixin:
             cdfx_bar.add_class("hidden")
             cdfx_panel.remove_class("hidden")
         else:
+            cdfx_panel.invalidate_load()
             cdfx_panel.add_class("hidden")
             cdfx_bar.remove_class("hidden")
             patch_panel.remove_class("hidden")
@@ -2892,89 +2895,126 @@ class PatchMixin:
         """
         self._set_patch_cdfx_mode(False)
 
+    def _extract_a2l_limits_map(
+        self, a2l_data: object
+    ) -> dict[str, tuple[Optional[float], Optional[float]]]:
+        """Extract finite ``(lower_limit, upper_limit)`` bounds per A2L symbol (R-TB3.12, E3 F-8)."""
+        limits_map: dict[str, tuple[Optional[float], Optional[float]]] = {}
+        if not isinstance(a2l_data, Mapping):
+            return limits_map
+        tags = a2l_data.get("tags")
+        if not isinstance(tags, (list, tuple)):
+            return limits_map
+        for tag in tags:
+            if not isinstance(tag, Mapping):
+                continue
+            name = str(tag.get("name") or "").strip()
+            if not name:
+                continue
+            lo_val: Optional[float] = None
+            hi_val: Optional[float] = None
+            for key, is_lo in (("lower_limit", True), ("upper_limit", False)):
+                raw = tag.get(key)
+                if raw is None or isinstance(raw, bool):
+                    continue
+                try:
+                    parsed = float(raw)
+                except (TypeError, ValueError):
+                    continue
+                if math.isfinite(parsed):
+                    if is_lo:
+                        lo_val = parsed
+                    else:
+                        hi_val = parsed
+            if lo_val is not None or hi_val is not None:
+                limits_map[name] = (lo_val, hi_val)
+        return limits_map
+
     def on_cdfx_import_panel_load_requested(
         self, event: CdfxImportPanel.LoadRequested
     ) -> None:
-        """
-        Summary:
-            Parse a ``.cdfx`` file through :func:`parse_cdfx_file` and
-            reconcile it against the active A2L and firmware memory map via
-            :func:`reconcile_cdfx_with_a2l`, rendering accepted plans and
-            surfacing refusals without clearing any prior valid plan.
-
-        Args:
-            event (CdfxImportPanel.LoadRequested): Carries the operator-entered
-                ``.cdfx`` path text.
-
-        Returns:
-            None
-
-        Raises:
-            None
-
-        Data Flow:
-            - Refuses cleanly if ``event.path`` is blank or no A2L is loaded,
-              leaving ``self._cdfx_last_plan`` and any prior rendered plan
-              untouched (``R-CDFX.21``).
-            - Resolves relative paths against ``self.base_dir`` when appropriate
-              and invokes ``parse_cdfx_file`` then ``reconcile_cdfx_with_a2l``.
-            - Refused documents or plans surface diagnostics in
-              ``#cdfx_imp_status`` without clearing prior state; valid plans
-              update ``self._cdfx_last_plan`` and call ``panel.render_plan``.
-
-        Dependencies:
-            Uses:
-                - :func:`parse_cdfx_file`
-                - :func:`reconcile_cdfx_with_a2l`
-                - ``CdfxImportPanel.render_plan`` / ``set_status``
-            Used by:
-                - Textual message dispatch for ``CdfxImportPanel``
-
-        Example:
-            >>> # triggered by Load button inside #cdfx_import_panel
-        """
+        """Parse and reconcile a ``.cdfx`` file in an exclusive worker off the UI thread (R-TB3.12, R-TB3.13, E5 F-12)."""
         panel = self.query_one("#cdfx_import_panel", CdfxImportPanel)
         raw_path = (event.path or "").strip()
         if not raw_path:
             panel.set_status("CDFX load refused: enter a .cdfx file path.", "warning")
             return
-        if not self.current_a2l_data:
+        a2l_data = self.current_a2l_data
+        if not a2l_data:
             panel.set_status(
                 "CDFX load refused: no A2L is loaded — load an A2L file first.",
                 "warning",
             )
             return
 
-        candidate: str | Path = raw_path
-        if "\x00" not in raw_path:
+        base_dir = self.base_dir
+        loaded = self.current_file
+        mem_map = (
+            dict(loaded.mem_map)
+            if (loaded is not None and loaded.mem_map is not None)
+            else None
+        )
+        limits_map = self._extract_a2l_limits_map(a2l_data)
+        panel._load_seq += 1
+        seq = panel._load_seq
+        panel.set_status("Loading CDFX...", "info")
+
+        def _load_and_reconcile() -> tuple[object, object]:
+            candidate: str | Path = raw_path
+            if "\x00" not in raw_path:
+                try:
+                    path_obj = Path(raw_path)
+                    if not path_obj.is_absolute():
+                        base_candidate = base_dir / path_obj
+                        if (
+                            base_candidate.exists()
+                            or base_candidate.is_symlink()
+                            or not path_obj.exists()
+                        ):
+                            candidate = base_candidate
+                except OSError:
+                    pass
+            doc = parse_cdfx_file(candidate)
+            if doc.refused:
+                return doc, None
+            plan = reconcile_cdfx_with_a2l(doc, a2l_data, mem_map=mem_map)
+            return doc, plan
+
+        async def _run_cdfx_load() -> None:
             try:
-                path_obj = Path(raw_path)
-                if not path_obj.is_absolute():
-                    base_candidate = self.base_dir / path_obj
-                    if (
-                        base_candidate.exists()
-                        or base_candidate.is_symlink()
-                        or not path_obj.exists()
-                    ):
-                        candidate = base_candidate
-            except OSError:
-                pass
+                doc, plan = await asyncio.to_thread(_load_and_reconcile)
+            except Exception as exc:  # noqa: BLE001 — UI isolation boundary (E3 F-9, E5 F-12)
+                if (
+                    panel.is_mounted
+                    and panel._load_seq == seq
+                    and self.current_a2l_data is a2l_data
+                ):
+                    panel.set_status(f"CDFX load failed: {type(exc).__name__}", "error")
+                return
 
-        doc = parse_cdfx_file(candidate)
-        if doc.refused:
-            detail = "; ".join(doc.diagnostics) or "CDFX file refused."
-            panel.set_status(f"CDFX load refused: {detail}", "warning")
-            return
+            if (
+                not panel.is_mounted
+                or panel._load_seq != seq
+                or self.current_a2l_data is not a2l_data
+            ):
+                return
+            if getattr(doc, "refused", False):
+                detail = "; ".join(getattr(doc, "diagnostics", ()) or ()) or "CDFX file refused."
+                panel.set_status(f"CDFX load refused: {detail}", "warning")
+                return
+            if plan is None or getattr(plan, "refused", False):
+                detail = (
+                    "; ".join(getattr(plan, "diagnostics", ()) or ())
+                    if plan is not None
+                    else ""
+                ) or "CDFX reconciliation refused."
+                panel.set_status(f"CDFX load refused: {detail}", "warning")
+                return
 
-        mem_map = self.current_file.mem_map if self.current_file is not None else None
-        plan = reconcile_cdfx_with_a2l(doc, self.current_a2l_data, mem_map=mem_map)
-        if plan.refused:
-            detail = "; ".join(plan.diagnostics) or "CDFX reconciliation refused."
-            panel.set_status(f"CDFX load refused: {detail}", "warning")
-            return
+            self._cdfx_last_plan = plan
+            panel.render_plan(plan, limits_by_symbol=limits_map)
 
-        self._cdfx_last_plan = plan
-        panel.render_plan(plan)
+        self.run_worker(_run_cdfx_load(), exclusive=True, group="cdfx_load")
 
     def on_cdfx_import_panel_apply_target_requested(
         self, event: CdfxImportPanel.ApplyTargetRequested

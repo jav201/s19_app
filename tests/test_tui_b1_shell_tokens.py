@@ -1424,8 +1424,8 @@ def test_r_tb1_16_window_help_styled_key_badges_and_c17_safety(tmp_path: Path) -
                 mod = node.module or ""
                 assert "services" not in mod and "app" not in mod.split("."), (rel, mod)
 
-    # 2) All 15 sections: zero raw backticks in formatted plain text, styled spans where backticks existed
-    assert len(wh.WINDOW_HELP_SECTIONS) == 15
+    # 2) All 16 sections (B3-Inc 5 R-TB3.19 added reports_hub): zero raw backticks in formatted plain text
+    assert len(wh.WINDOW_HELP_SECTIONS) == 16
     assert "`^L`" in wh.section_body_text("patch")
     assert "```json\n" in wh.section_body_text("changes_file_notation")
     for key in wh.WINDOW_HELP_SECTIONS:

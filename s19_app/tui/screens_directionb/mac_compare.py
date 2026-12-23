@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from typing import Any, List, Optional, Sequence, Tuple
 
+from rich.cells import cell_len
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
@@ -57,6 +58,19 @@ DIFF_HUB_MODES: Tuple[Tuple[str, str, str], ...] = (
 
 #: Panel width breakpoint below which compact borderless M3 mode activates.
 _MAC_COMPARE_NARROW_COLS = 85
+
+#: Panel width breakpoint below which MAC A/B tables stack vertically (R-TB3.9, E3 F-2).
+_MAC_COMPARE_COMPACT_SPLIT_COLS = 110
+
+#: Pairwise-distinct 1-cell greyscale-safe ramp glyphs across all 6 MAC classes (E3 F-6).
+_MAC_HERO_GLYPH = {
+    "parse_error": "█",
+    "removed": "▀",
+    "moved": "▓",
+    "alias_changed": "▒",
+    "added": "░",
+    "unchanged": "·",
+}
 
 #: Filter keys in chip order.
 _MAC_FILTER_CHIPS: Tuple[Tuple[str, str], ...] = (
@@ -188,15 +202,6 @@ class DiffHubHeader(Horizontal):
                 continue
             chip.set_class(mode_key == mode, "chip-selected")
 
-    def on_input_changed(self, event: OsClipboardInput.Changed) -> None:
-        """Live-filter both MAC Compare tables as ``#mac_cmp_search`` changes (R-LIST-FLT.7)."""
-        if (event.input.id or "") != "mac_cmp_search":
-            return
-        event.stop()
-        self._search_query = event.value
-        if self._result is not None:
-            self._populate_tables()
-
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Translate a mode-chip press into :class:`ModeSelected`."""
         bid = event.button.id or ""
@@ -254,27 +259,6 @@ class MacComparePanel(Container):
         Binding("ctrl+c", "copy_highlighted_row", "Copy row", show=False),
     ]
 
-    DEFAULT_CSS = """
-    #mac_cmp_filter_row Input {
-        width: 1fr;
-        min-width: 10;
-        height: 1;
-        border: none;
-        background: #131a2c;
-        color: #e9e9e9;
-        padding: 0 1;
-    }
-    #mac_cmp_filter_row Input:focus {
-        background: #1b233a;
-        color: #e9e9e9;
-    }
-    #mac_compare_panel.mac-cmp-narrow .mac-cmp-filter-chip {
-        min-width: 3;
-        padding: 0;
-        margin-right: 1;
-    }
-    """
-
     class CompareRequested(Message):
         """Posted when the operator presses Compare with MAC A / MAC B paths."""
 
@@ -306,6 +290,8 @@ class MacComparePanel(Container):
         self._selected_index: int = -1
         self._last_prefilled_a: Optional[str] = None
         self._syncing_cursor: bool = False
+        self._panel_width: int = 0
+        self._tag_clip_tier: int = 24
         self._pending_sync_rows: dict[str, List[int]] = {
             "mac_cmp_table_a": [],
             "mac_cmp_table_b": [],
@@ -409,13 +395,21 @@ class MacComparePanel(Container):
         self._apply_width_class(self.size.width)
 
     def on_resize(self, event: events.Resize) -> None:
-        """Toggle compact narrow mode below ``_MAC_COMPARE_NARROW_COLS``."""
+        """Toggle compact/narrow regimes, repaint hero, and refresh table clip on tier change."""
+        prev_tier = self._tag_clip_tier
         self._apply_width_class(event.size.width)
+        if self._result is not None:
+            self.query_one("#mac_cmp_hero", Static).update(self._render_hero(self._result))
+            if self._tag_clip_tier != prev_tier:
+                self._populate_tables()
 
     def _apply_width_class(self, width: int) -> None:
         if width <= 0:
             return
+        self._panel_width = width
+        self._tag_clip_tier = 20 if _MAC_COMPARE_COMPACT_SPLIT_COLS <= width < 140 else 24
         self.set_class(width < _MAC_COMPARE_NARROW_COLS, "mac-cmp-narrow")
+        self.set_class(width < _MAC_COMPARE_COMPACT_SPLIT_COLS, "-compact-split")
 
     def prefill_path_a(self, path_text: Optional[str]) -> None:
         """
@@ -550,52 +544,113 @@ class MacComparePanel(Container):
         self.set_status(summary, sev)
 
     def _render_hero(self, result: Any) -> Text:
-        out = Text()
-        out.append("MAC A: ", style=LABEL)
-        out.append(_clip(result.mac_a.label, 28), style=f"bold {CYAN}")
-        out.append(f" ({result.mac_a.total_records})  →  MAC B: ", style=LABEL)
-        out.append(_clip(result.mac_b.label, 28), style=f"bold {HILITE}")
-        out.append(f" ({result.mac_b.total_records})", style=LABEL)
-        if result.a2l_checked or result.mem_checked:
-            out.append("  |  Cross: ", style=LABEL)
-            parts: List[str] = []
-            if result.a2l_checked:
-                parts.append("A2L")
-            if result.mem_checked:
-                parts.append("Mem")
-            out.append("+".join(parts), style=GREEN)
-        out.append("\n")
+        """Render width-bounded MAC summary hero with 6 distinct greyscale glyphs (R-TB3.9, E3 F-6)."""
+        panel_w = self._panel_width or self.size.width or 92
+        narrow = panel_w < _MAC_COMPARE_NARROW_COLS
+        try:
+            hero_cw = self.query_one("#mac_cmp_hero", Static).content_region.width
+        except Exception:
+            hero_cw = 0
+        avail_w = hero_cw if hero_cw > 0 else max(20, panel_w - 2)
 
         c = result.counts
         segments = [
-            ("Err", c.get("parse_error", 0), RED),
-            ("Move", c.get("moved", 0), PURPLE),
-            ("Alias", c.get("alias_changed", 0), YELLOW),
-            ("Rem", c.get("removed", 0), RED),
-            ("Add", c.get("added", 0), GREEN),
-            ("Same", c.get("unchanged", 0), LABEL),
+            ("parse_error", "Err", "E", c.get("parse_error", 0), RED),
+            ("removed", "Rem", "R", c.get("removed", 0), RED),
+            ("moved", "Move", "M", c.get("moved", 0), PURPLE),
+            ("alias_changed", "Alias", "Al", c.get("alias_changed", 0), YELLOW),
+            ("added", "Add", "+", c.get("added", 0), GREEN),
+            ("unchanged", "Same", "=", c.get("unchanged", 0), LABEL),
         ]
-        total = sum(cnt for _, cnt, _ in segments)
-        bar_w = 28
-        if total <= 0:
-            out.append("░" * bar_w, style=DGRAY)
-        else:
-            non_zero = [(lbl, cnt, col) for lbl, cnt, col in segments if cnt > 0]
-            used = 0
-            for idx, (_lbl, cnt, col) in enumerate(non_zero):
-                if idx == len(non_zero) - 1:
-                    cells = max(1, bar_w - used)
+        total = sum(cnt for _, _, _, cnt, _ in segments)
+        non_zero = [seg for seg in segments if seg[3] > 0]
+
+        def _build_bar_line(short_lbls: bool, prune_zeros: bool) -> Text:
+            shown_segs = [s for s in segments if (not prune_zeros or s[3] > 0)] or segments
+            legend = Text()
+            for idx, (_key, long_l, short_l, cnt, col) in enumerate(shown_segs):
+                if idx:
+                    legend.append(" " if short_lbls else " · ", style=LABEL)
+                if short_lbls:
+                    legend.append(f"{short_l}{cnt}", style=f"bold {col}")
                 else:
-                    cells = max(1, round((cnt / total) * bar_w))
-                    cells = min(cells, max(1, bar_w - used - (len(non_zero) - idx - 1)))
-                used += cells
-                out.append("█" * cells, style=col)
-        out.append("  ", style=LABEL)
-        for idx, (lbl, cnt, col) in enumerate(segments):
-            if idx:
-                out.append(" · ", style=LABEL)
-            out.append(f"{lbl} ", style=LABEL)
-            out.append(str(cnt), style=f"bold {col}")
+                    legend.append(f"{long_l} ", style=LABEL)
+                    legend.append(str(cnt), style=f"bold {col}")
+            gap_str = " " if short_lbls else "  "
+            prefix_str = "MAC " if short_lbls else ""
+            min_bar = max(6, len(non_zero))
+            bar_w = max(min_bar, min(28, avail_w - cell_len(prefix_str) - cell_len(gap_str) - cell_len(legend.plain)))
+            line = Text()
+            if prefix_str:
+                line.append(prefix_str, style=f"bold {HILITE}")
+            if total <= 0:
+                line.append("·" * bar_w, style=DGRAY)
+            else:
+                alloc = [max(1, int(round((cnt / total) * bar_w))) for _, _, _, cnt, _ in non_zero]
+                while sum(alloc) > bar_w:
+                    donor = max(range(len(alloc)), key=lambda i: alloc[i])
+                    if alloc[donor] <= 1:
+                        break
+                    alloc[donor] -= 1
+                while sum(alloc) < bar_w:
+                    target = max(range(len(alloc)), key=lambda i: non_zero[i][3])
+                    alloc[target] += 1
+                for (key, _ll, _sl, _cnt, col), cells in zip(non_zero, alloc):
+                    line.append(_MAC_HERO_GLYPH[key] * cells, style=col)
+            line.append(gap_str, style=LABEL)
+            line.append_text(legend)
+            return line
+
+        def _pick_bar_line(prefer_short: bool) -> Text:
+            order = (
+                ((True, False), (True, True))
+                if prefer_short
+                else ((False, False), (True, False), (True, True))
+            )
+            chosen = _build_bar_line(*order[-1])
+            for args in order:
+                cand = _build_bar_line(*args)
+                if cell_len(cand.plain) <= avail_w:
+                    chosen = cand
+                    break
+            if cell_len(chosen.plain) > avail_w:
+                chosen = Text(chosen.plain[: max(1, avail_w - 1)] + "…", style=LABEL)
+            return chosen
+
+        if narrow:
+            return _pick_bar_line(prefer_short=True)
+
+        # Wide 2-line hero: dynamically cap MAC A / MAC B labels so Line 1 never wraps (E3 F-6)
+        cross_parts: List[str] = []
+        if result.a2l_checked:
+            cross_parts.append("A2L")
+        if result.mem_checked:
+            cross_parts.append("Mem")
+        cross_suffix = f"  |  Cross: {'+'.join(cross_parts)}" if cross_parts else ""
+        fixed_overhead = (
+            cell_len("MAC A: ")
+            + cell_len(f" ({result.mac_a.total_records})  →  MAC B: ")
+            + cell_len(f" ({result.mac_b.total_records})")
+            + cell_len(cross_suffix)
+        )
+        label_cap = max(8, min(28, (avail_w - fixed_overhead) // 2))
+        line1 = Text()
+        line1.append("MAC A: ", style=LABEL)
+        line1.append(_clip(result.mac_a.label, label_cap), style=f"bold {CYAN}")
+        line1.append(f" ({result.mac_a.total_records})  →  MAC B: ", style=LABEL)
+        line1.append(_clip(result.mac_b.label, label_cap), style=f"bold {HILITE}")
+        line1.append(f" ({result.mac_b.total_records})", style=LABEL)
+        if cross_suffix and cell_len(line1.plain) + cell_len(cross_suffix) <= avail_w:
+            line1.append("  |  Cross: ", style=LABEL)
+            line1.append("+".join(cross_parts), style=GREEN)
+        if cell_len(line1.plain) > avail_w:
+            line1 = Text(line1.plain[: max(1, avail_w - 1)] + "…", style=LABEL)
+
+        line2 = _pick_bar_line(prefer_short=False)
+        out = Text()
+        out.append_text(line1)
+        out.append("\n")
+        out.append_text(line2)
         return out
 
     def _filtered_rows(self) -> List[Any]:
@@ -624,10 +679,11 @@ class MacComparePanel(Container):
         try:
             table_a.clear()
             table_b.clear()
+            tag_cap = self._tag_clip_tier
             for idx, row in enumerate(self._visible_rows):
                 _badge, bstyle = _STATUS_BADGE.get(row.status, ("· ?", LABEL))
-                tag_a = _clip(row.name, 26) if row.line_a is not None else "─── (absent)"
-                tag_b = _clip(row.name, 24) if row.line_b is not None else "─── (removed)"
+                tag_a = _clip(row.name, tag_cap) if row.line_a is not None else "─── (absent)"
+                tag_b = _clip(row.name, tag_cap) if row.line_b is not None else "─── (removed)"
                 table_a.add_row(
                     Text(str(row.line_a) if row.line_a is not None else "-", style=LABEL),
                     Text(tag_a, style=VALUE if row.line_a is not None else LABEL),

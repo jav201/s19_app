@@ -1,0 +1,54 @@
+mutant-run: 18 mutant(s)
+R-TB3.12/1: KILLED
+    1 failed in 4.00s
+
+R-TB3.12/2: KILLED
+    1 failed in 3.98s
+
+R-TB3.12/3: KILLED
+    1 failed in 4.01s
+
+R-TB3.12/4: KILLED
+    1 failed in 4.08s
+
+R-TB3.12/5: KILLED
+    1 failed in 3.95s
+
+R-TB3.12/6: KILLED
+    1 failed in 3.97s
+
+R-TB3.12/7: KILLED
+    1 failed in 4.03s
+
+R-TB3.13/1: KILLED
+    1 failed in 2.46s
+
+R-TB3.13/2: KILLED
+    1 failed, 1 warning in 17.08s
+
+R-TB3.13/3: KILLED
+    1 failed, 1 warning in 11.02s
+
+R-TB3.13/4: KILLED
+    1 failed in 11.51s
+
+R-TB3.13/5: KILLED
+    1 failed in 11.05s
+
+R-TB3.14/1: KILLED
+    1 failed in 2.92s
+
+R-TB3.14/2: KILLED
+    1 failed in 8.68s
+
+R-TB3.14/3: KILLED
+    1 failed in 10.92s
+
+R-TB3.15/1: KILLED
+    1 failed in 3.46s
+
+R-TB3.15/2: KILLED
+    1 failed in 3.36s
+
+R-TB3.15/3: KILLED
+    1 failed in 12.68s

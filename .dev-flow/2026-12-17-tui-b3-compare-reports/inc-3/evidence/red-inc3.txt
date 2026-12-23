@@ -1,0 +1,249 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+______________ test_r_tb3_8_u3_bank_clustered_ecu_minimap_and_nav ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5042/test_r_tb3_8_u3_bank_clustered0')
+
+    def test_r_tb3_8_u3_bank_clustered_ecu_minimap_and_nav(tmp_path: Path) -> None:
+        """R-TB3.8: Upgrade U3 build_ecu_bank_minimap clusters Flash vs RAM without outlier
+        collapse, classifies Aurix 0x80040000 as FLASH, disambiguates multi-Flash banks,
+        renders strictly 1 line <= width, mounts cleanly on A2L & Full Cal across all 4 sizes,
+        and supports real '[' / ']' bank navigation without breaking input typing."""
+        from rich.cells import cell_len
+        from textual.widgets import DataTable
+    
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb import a2l_compare as a2l_mod
+        from s19_app.tui.screens_directionb.full_cal_compare import FullCalComparePanel
+    
+        fn = getattr(a2l_mod, "build_ecu_bank_minimap", None)
+        cluster_cls = getattr(a2l_mod, "EcuBankCluster", None)
+>       assert callable(fn) and cluster_cls is not None, "build_ecu_bank_minimap / EcuBankCluster missing"
+E       AssertionError: build_ecu_bank_minimap / EcuBankCluster missing
+E       assert (False)
+E        +  where False = callable(None)
+
+tests/test_tui_b3_compare_reports.py:1191: AssertionError
+_________ test_r_tb3_9_mac_compare_greyscale_hero_and_responsive_split _________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5042/test_r_tb3_9_mac_compare_greys0')
+
+    def test_r_tb3_9_mac_compare_greyscale_hero_and_responsive_split(tmp_path: Path) -> None:
+        """R-TB3.9: MAC Compare uses 6 pairwise-distinct greyscale glyphs (█▀▓▒░·), fits hero
+        within width at all 4 sizes (1 line at 80x24, 2 lines at >=104x30), stacks tables
+        vertically under -compact-split (< 110) preserving mac-cmp-narrow (< 85) so Offset
+        stays unclipped (max_scroll_x == 0), and caps desktop input widths."""
+        from rich.cells import cell_len
+        from textual.widgets import DataTable
+    
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb.mac_compare import MacComparePanel
+    
+        mac_a, mac_b = _build_six_class_mac_pair(tmp_path)
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"mac_{size[0]}x{size[1]}")
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.action_show_screen("diff")
+                await pilot.pause(0.1)
+                app._set_diff_hub_mode("mac")
+                await pilot.pause(0.1)
+                panel = app.query_one("#mac_compare_panel", MacComparePanel)
+                panel.query_one("#mac_cmp_path_a", OsClipboardInput).value = str(mac_a)
+                panel.query_one("#mac_cmp_path_b", OsClipboardInput).value = str(mac_b)
+                panel.query_one("#mac_cmp_run_button", Button).press()
+                for _ in range(60):
+                    if panel.has_comparison():
+                        break
+                    await pilot.pause(0.05)
+                await pilot.pause(0.1)
+                hero = panel.query_one("#mac_cmp_hero", Static)
+                hero_lines = str(hero.render()).splitlines()
+                ta = panel.query_one("#mac_cmp_table_a", DataTable)
+                tb = panel.query_one("#mac_cmp_table_b", DataTable)
+                split = panel.query_one("#mac_cmp_split")
+                return {
+                    "narrow": panel.has_class("mac-cmp-narrow"),
+                    "compact_split": panel.has_class("-compact-split"),
+                    "split_layout": str(split.styles.layout.name),
+                    "hero_lines": hero_lines,
+                    "hero_cw": hero.content_region.width,
+                    "ta_wh": (ta.region.width, ta.region.height),
+                    "tb_wh": (tb.region.width, tb.region.height),
+                    "tb_max_sx": tb.max_scroll_x,
+                    "path_a_w": panel.query_one("#mac_cmp_path_a", OsClipboardInput).region.width,
+                    "path_b_w": panel.query_one("#mac_cmp_path_b", OsClipboardInput).region.width,
+                    "search_w": panel.query_one("#mac_cmp_search", Input).region.width,
+                }
+    
+        for sz in ((80, 24), (104, 30), (120, 34), (200, 44)):
+            res = asyncio.run(_probe(sz))
+            assert res["narrow"] is (sz[0] < 85), (sz, res)
+>           assert res["compact_split"] is (sz[0] < 110), (sz, res)
+E           AssertionError: ((80, 24), {'narrow': True, 'compact_split': False, 'split_layout': 'horizontal', 'hero_lines': ['MAC A: six_a.mac (7)  →  MAC B: six_b.mac (7)', '████████████████████████████  Err 2 · Move 1 · Alias 1 · Rem 2 · Add 2 · Same 2'], ...})
+E           assert False is (80 < 110)
+
+tests/test_tui_b3_compare_reports.py:1435: AssertionError
+________ test_r_tb3_10_a2l_compare_synced_mirrors_and_delta_visibility _________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5042/test_r_tb3_10_a2l_compare_sync0')
+
+    def test_r_tb3_10_a2l_compare_synced_mirrors_and_delta_visibility(tmp_path: Path) -> None:
+        """R-TB3.10: A2L Compare mirrors align line-for-line across changed/added/removed/
+        unmatched-block_diffs rows with nowrap body, stack picker above mirrors under
+        -compact-split (< 110) preserving a2l-cmp-narrow (< 85), keep Delta unclipped
+        (max_scroll_x == 0) across all 4 sizes with 23-char hostile symbols intact, and cap
+        wide desktop inputs."""
+        from types import SimpleNamespace
+        from textual.widgets import DataTable
+    
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb.a2l_compare import A2lComparePanel
+    
+        # 1) Direct unit check on _build_mirror_side vertical parity across all 4 row shapes + block_diffs
+        panel_unit = A2lComparePanel()
+        block_diff = SimpleNamespace(
+            block_type="COMPU_METHOD",
+            name="CM_UNMATCHED_BLK",
+            status="changed",
+            summary_a="COEFFS 0 1 0",
+            summary_b="COEFFS 0 2 0",
+        )
+        panel_unit._result = SimpleNamespace(block_diffs=(block_diff,))
+    
+        test_rows = [
+            SimpleNamespace(
+                name="SYM_CHANGED",
+                risk_tier="limits",
+                addr_a=0x00800000,
+                addr_b=0x00800000,
+                addr_offset=0,
+                attrs_a={"section": "CHARACTERISTIC", "address": "0x00800000", "upper_limit": "500.0"},
+                attrs_b={"section": "CHARACTERISTIC", "address": "0x00800000", "upper_limit": "600.0"},
+                changed_fields=(("upper_limit", "500.0", "600.0"),),
+                note="Upper limit raised",
+            ),
+            SimpleNamespace(
+                name="SYM_ADDED_ONLY_B",
+                risk_tier="added",
+                addr_a=None,
+                addr_b=0x00800100,
+                addr_offset=None,
+                attrs_a={},
+                attrs_b={"section": "CHARACTERISTIC", "address": "0x00800100", "datatype": "UWORD"},
+                changed_fields=(),
+                note="New in B",
+            ),
+            SimpleNamespace(
+                name="SYM_REMOVED_ONLY_A",
+                risk_tier="removed",
+                addr_a=0x00800200,
+                addr_b=None,
+                addr_offset=None,
+                attrs_a={"section": "CHARACTERISTIC", "address": "0x00800200", "datatype": "UWORD"},
+                attrs_b={},
+                changed_fields=(),
+                note="Removed from B",
+            ),
+        ]
+        for row in test_rows:
+            la = panel_unit._build_mirror_side(row, side="a").plain.splitlines()
+            lb = panel_unit._build_mirror_side(row, side="b").plain.splitlines()
+>           assert len(la) == len(lb), (row.name, len(la), len(lb), la, lb)
+E           AssertionError: ('SYM_CHANGED', 14, 17, ['▲ LIM SYM_CHANGED', ' Section  CHARACTERISTIC', ' CharType -', ' Address  0x00800000', ' Dat...IM SYM_CHANGED', ' Section  CHARACTERISTIC', ' CharType -', ' Address  0x00800000', ' Datatype -', ' Length   -', ...])
+E           assert 14 == 17
+E            +  where 14 = len(['▲ LIM SYM_CHANGED', ' Section  CHARACTERISTIC', ' CharType -', ' Address  0x00800000', ' Datatype -', ' Length   -', ...])
+E            +  and   17 = len(['▲ LIM SYM_CHANGED', ' Section  CHARACTERISTIC', ' CharType -', ' Address  0x00800000', ' Datatype -', ' Length   -', ...])
+
+tests/test_tui_b3_compare_reports.py:1513: AssertionError
+____________ test_r_tb3_11_a2l_mac_fcc_overflow_focus_and_zero_hex _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5042/test_r_tb3_11_a2l_mac_fcc_over0')
+
+    def test_r_tb3_11_a2l_mac_fcc_overflow_focus_and_zero_hex(tmp_path: Path) -> None:
+        """R-TB3.11: A2L & MAC filter bars scroll horizontally with search min-width >= 14,
+        selected chips & mirror scroll show distinct :focus deltas, Full Cal Export button stays
+        inside card/viewport even with #fcc_bank_minimap visible, and repo-wide tui_lint passes 0E/0W."""
+        import subprocess
+        import sys
+    
+        from textual.containers import VerticalScroll
+    
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb.full_cal_compare import FullCalComparePanel
+    
+        fx = _build_fcc_sets(tmp_path)
+    
+        async def _probe() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / "ovf_app")
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause(0.1)
+                app.action_show_screen("diff")
+                await pilot.pause(0.1)
+    
+                app._set_diff_hub_mode("a2l")
+                await pilot.pause(0.1)
+                a2l_frow = app.query_one("#a2l_cmp_filter_row")
+                a2l_search = app.query_one("#a2l_cmp_search", Input)
+                a2l_ovx = str(a2l_frow.styles.overflow_x)
+                a2l_sw = a2l_search.region.width
+                a2l_chip = app.query_one("#a2l_cmp_f_all", Button)
+                a2l_scroll = app.query_one("#a2l_cmp_scroll_a", VerticalScroll)
+                app.set_focus(None)
+                await pilot.pause(0.03)
+                a2l_chip_u = (a2l_chip.styles.background.hex.lower(), bool(a2l_chip.styles.text_style.underline))
+                a2l_scr_u = a2l_scroll.styles.background.hex.lower()
+                a2l_chip.focus()
+                await pilot.pause(0.03)
+                a2l_chip_f = (a2l_chip.styles.background.hex.lower(), bool(a2l_chip.styles.text_style.underline))
+                a2l_scroll.focus()
+                await pilot.pause(0.03)
+                a2l_scr_f = a2l_scroll.styles.background.hex.lower()
+                a2l_scr_out = str(a2l_scroll.styles.outline_left)
+    
+                app._set_diff_hub_mode("mac")
+                await pilot.pause(0.1)
+                mac_frow = app.query_one("#mac_cmp_filter_row")
+                mac_search = app.query_one("#mac_cmp_search", Input)
+                mac_chip = app.query_one("#mac_cmp_f_all", Button)
+                app.set_focus(None)
+                await pilot.pause(0.03)
+                mac_chip_u = (mac_chip.styles.background.hex.lower(), bool(mac_chip.styles.text_style.underline))
+                mac_chip.focus()
+                await pilot.pause(0.03)
+                mac_chip_f = (mac_chip.styles.background.hex.lower(), bool(mac_chip.styles.text_style.underline))
+    
+                return {
+                    "a2l_ovx": a2l_ovx,
+                    "a2l_sw": a2l_sw,
+                    "a2l_chip_u": a2l_chip_u,
+                    "a2l_chip_f": a2l_chip_f,
+                    "a2l_scr_u": a2l_scr_u,
+                    "a2l_scr_f": a2l_scr_f,
+                    "a2l_scr_out": a2l_scr_out,
+                    "mac_ovx": str(mac_frow.styles.overflow_x),
+                    "mac_sw": mac_search.region.width,
+                    "mac_chip_u": mac_chip_u,
+                    "mac_chip_f": mac_chip_f,
+                }
+    
+        res = asyncio.run(_probe())
+>       assert res["a2l_ovx"] == "auto" and int(res["a2l_sw"]) >= 14, res
+E       AssertionError: {'a2l_ovx': 'hidden', 'a2l_sw': 18, 'a2l_chip_u': ('#1b233a', False), 'a2l_chip_f': ('#91abec', True), ...}
+E       assert ('hidden' == 'auto'
+E         
+E         - auto
+E         + hidden)
+
+tests/test_tui_b3_compare_reports.py:1651: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:571 App initialized. base_dir=/tmp/pytest-of-<user>/pytest-5042/test_r_tb3_11_a2l_mac_fcc_over0/ovf_app workarea=/tmp/pytest-of-<user>/pytest-5042/test_r_tb3_11_a2l_mac_fcc_over0/ovf_app/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.007
+=========================== short test summary info ============================
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_8_u3_bank_clustered_ecu_minimap_and_nav
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_9_mac_compare_greyscale_hero_and_responsive_split
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_10_a2l_compare_synced_mirrors_and_delta_visibility
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_11_a2l_mac_fcc_overflow_focus_and_zero_hex
+4 failed, 7 deselected in 6.32s

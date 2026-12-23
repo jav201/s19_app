@@ -1,0 +1,2 @@
+tui_lint: 0 error(s), 0 warning(s) · files 138 · rules 25: inspected 20 · none present 5 · unplaced 0 · ignored 0 · suppressed 0 · PASS
+tui_lint: none present: TUI-COL-01, TUI-COL-02, TUI-COL-03, TUI-CSS-06, TUI-PY-01

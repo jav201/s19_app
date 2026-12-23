@@ -1,6 +1,7 @@
 """s19_app.tui.app.checks_diff — S19TuiApp mixin: checks_diff (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Optional, Sequence
 from ...core import S19File
@@ -23,6 +24,7 @@ from ..services.artifact_diff_report_service import (
     generate_mac_diff_report_html,
 )
 from ..services.check_report_service import (
+    _remove_orphan_report,
     build_a2l_lookup_index,
     format_check_detail_lines,
     write_check_report,
@@ -681,21 +683,52 @@ class ChecksDiffMixin:
             return
         loaded = self.current_file
         mac_records = loaded.mac_records if loaded is not None else None
-        result = deps.compare_images(
-            self._diff_image_source(event.variant_a, event.path_a),
-            self._diff_image_source(event.variant_b, event.path_b),
-            variant_set=self._variant_set,
-            base_dir=self.base_dir,
-            a2l_data=self.current_a2l_data,
-            mac_records=mac_records,
-        )
+        src_a = self._diff_image_source(event.variant_a, event.path_a)
+        src_b = self._diff_image_source(event.variant_b, event.path_b)
+        variant_set = self._variant_set
+        base_dir = self.base_dir
+        a2l_data = self.current_a2l_data
+        panel._compare_seq += 1
+        seq = panel._compare_seq
+        panel.set_status("Comparing images...", "sev-info")
+        try:
+            result = await asyncio.to_thread(
+                deps.compare_images,
+                src_a,
+                src_b,
+                variant_set=variant_set,
+                base_dir=base_dir,
+                a2l_data=a2l_data,
+                mac_records=mac_records,
+            )
+        except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+            if panel.is_mounted and panel._compare_seq == seq:
+                panel.set_status(
+                    f"Compare failed: {type(exc).__name__}",
+                    "sev-error",
+                )
+            return
+        if not panel.is_mounted or panel._compare_seq != seq:
+            return
         if result.refused:
             panel.set_status(
                 "Compare refused: " + "; ".join(result.diagnostics),
                 "sev-error",
             )
             return
-        mem_map_a, mem_map_b, failed_sides = self._diff_load_maps(result)
+        try:
+            mem_map_a, mem_map_b, failed_sides = await asyncio.to_thread(
+                self._diff_load_maps, result
+            )
+        except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+            if panel.is_mounted and panel._compare_seq == seq:
+                panel.set_status(
+                    f"Compare failed: {type(exc).__name__}",
+                    "sev-error",
+                )
+            return
+        if not panel.is_mounted or panel._compare_seq != seq:
+            return
         runs = [(run.start, run.end, run.kind) for run in result.runs]
         usage_a = result.notes.get("image_a")
         usage_b = result.notes.get("image_b")
@@ -709,6 +742,8 @@ class ChecksDiffMixin:
             usage_a.summary if usage_a is not None else "none",
             usage_b.summary if usage_b is not None else "none",
         )
+        if not panel.is_mounted or panel._compare_seq != seq:
+            return
         if failed_sides:
             # R-BE.12 / R-E3-3: block Report via panel.invalidate_comparison()
             # while retaining ``self._diff_last_result = result`` below for
@@ -1350,27 +1385,48 @@ class ChecksDiffMixin:
     def on_full_cal_compare_panel_compare_requested(
         self, event: FullCalComparePanel.CompareRequested
     ) -> None:
-        """Execute headless full calibration comparison and update Option C2 panel."""
+        """Execute headless full calibration comparison off the UI thread (R-TB3.7)."""
         panel = self.query_one("#full_cal_compare_panel", FullCalComparePanel)
-        result = compare_full_calibration_sets(
-            CalibrationSetSpec(
-                image_path=event.img_a,
-                a2l_path=event.a2l_a,
-                mac_path=event.mac_a or None,
-            ),
-            CalibrationSetSpec(
-                image_path=event.img_b,
-                a2l_path=event.a2l_b,
-                mac_path=event.mac_b or None,
-            ),
-            base_dir=self.base_dir,
+        spec_a = CalibrationSetSpec(
+            image_path=event.img_a,
+            a2l_path=event.a2l_a,
+            mac_path=event.mac_a or None,
         )
-        if result.refused:
-            detail = "; ".join(result.diagnostics) or "Full calibration compare refused."
-            panel.set_status(f"Full Cal compare refused: {detail}", "sev-warning")
-            return
-        self._full_cal_compare_last_result = result
-        panel.render_comparison(result)
+        spec_b = CalibrationSetSpec(
+            image_path=event.img_b,
+            a2l_path=event.a2l_b,
+            mac_path=event.mac_b or None,
+        )
+        base_dir = self.base_dir
+        panel._compare_seq += 1
+        seq = panel._compare_seq
+        panel.set_status("Comparing calibration sets...", "sev-info")
+
+        async def _run_fcc_compare() -> None:
+            try:
+                result = await asyncio.to_thread(
+                    compare_full_calibration_sets,
+                    spec_a,
+                    spec_b,
+                    base_dir=base_dir,
+                )
+            except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+                if panel.is_mounted and panel._compare_seq == seq:
+                    panel.set_status(
+                        f"Full Cal compare failed: {type(exc).__name__}",
+                        "sev-error",
+                    )
+                return
+            if not panel.is_mounted or panel._compare_seq != seq:
+                return
+            if result.refused:
+                detail = "; ".join(result.diagnostics) or "Full calibration compare refused."
+                panel.set_status(f"Full Cal compare refused: {detail}", "sev-warning")
+                return
+            self._full_cal_compare_last_result = result
+            panel.render_comparison(result)
+
+        self.run_worker(_run_fcc_compare(), exclusive=True, group="fcc_compare")
 
     def on_full_cal_compare_panel_export_patch_requested(
         self, event: FullCalComparePanel.ExportPatchRequested
@@ -1430,7 +1486,7 @@ class ChecksDiffMixin:
     def on_full_cal_compare_panel_report_requested(
         self, event: FullCalComparePanel.ReportRequested
     ) -> None:
-        """Export Markdown + Option H2 Print-First Release Dossier HTML reports."""
+        """Export Markdown + Option H2 Print-First Release Dossier HTML off UI thread."""
         panel = self.query_one("#full_cal_compare_panel", FullCalComparePanel)
         result = getattr(self, "_full_cal_compare_last_result", None)
         if result is None or not panel.has_comparison():
@@ -1439,27 +1495,56 @@ class ChecksDiffMixin:
         project_dir = self._active_project_dir()
         dest_input = event.dest_input if project_dir is None else None
         source_tag = f"{result.set_a.label}|{result.set_b.label}"
-        try:
+        panel.set_status("Generating Full Cal H2 reports...", "sev-info")
+
+        def _generate_pair():
             md_out = generate_full_cal_compare_report(
                 result, project_dir=project_dir, dest_input=dest_input
             )
-            html_out = generate_full_cal_compare_report_html(
-                result, project_dir=project_dir, dest_input=dest_input
-            )
-        except Exception as exc:  # noqa: BLE001 — UI isolation boundary
-            panel.set_status(f"Full Cal report failed: {exc}", "sev-error")
-            self._log_report_event(
-                "full-cal-compare", source_tag, "-", f"failed: {type(exc).__name__}", ok=False
-            )
-            return
-        if md_out.refused or html_out.refused or md_out.path is None or html_out.path is None:
-            reasons = "; ".join(md_out.diagnostics or html_out.diagnostics) or "refused"
-            panel.set_status(f"Full Cal report refused: {reasons}", "sev-warning")
-            self._log_report_event("full-cal-compare", source_tag, "-", "refused", ok=False)
-            return
-        written_text = f"{md_out.path} | {html_out.path}"
-        self._log_report_event("full-cal-compare", source_tag, written_text, "ok", ok=True)
-        panel.set_status(f"Full Cal H2 reports written: {written_text}", "sev-ok")
+            if md_out.refused or md_out.path is None:
+                return md_out, None
+            try:
+                html_out = generate_full_cal_compare_report_html(
+                    result, project_dir=project_dir, dest_input=dest_input
+                )
+            except Exception:
+                _remove_orphan_report(Path(md_out.path))
+                raise
+            if html_out.refused or html_out.path is None:
+                _remove_orphan_report(Path(md_out.path))
+            return md_out, html_out
+
+        async def _run_fcc_report() -> None:
+            try:
+                md_out, html_out = await asyncio.to_thread(_generate_pair)
+            except Exception as exc:  # noqa: BLE001 — UI isolation boundary
+                if panel.is_mounted:
+                    panel.set_status(f"Full Cal report failed: {type(exc).__name__}", "sev-error")
+                self._log_report_event(
+                    "full-cal-compare", source_tag, "-", f"failed: {type(exc).__name__}", ok=False
+                )
+                return
+            if not panel.is_mounted:
+                return
+            if (
+                md_out.refused
+                or md_out.path is None
+                or html_out is None
+                or html_out.refused
+                or html_out.path is None
+            ):
+                reasons = "; ".join(
+                    (md_out.diagnostics or ())
+                    + ((html_out.diagnostics or ()) if html_out is not None else ())
+                ) or "refused"
+                panel.set_status(f"Full Cal report refused: {reasons}", "sev-warning")
+                self._log_report_event("full-cal-compare", source_tag, "-", "refused", ok=False)
+                return
+            written_text = f"{md_out.path} | {html_out.path}"
+            self._log_report_event("full-cal-compare", source_tag, written_text, "ok", ok=True)
+            panel.set_status(f"Full Cal H2 reports written: {written_text}", "sev-ok")
+
+        self.run_worker(_run_fcc_report(), exclusive=True, group="fcc_report")
 
     def on_full_cal_compare_panel_copy_requested(
         self, event: FullCalComparePanel.CopyRequested

@@ -337,9 +337,11 @@ from tools.id_registry import (
 # 447 -> 451 after merging origin/main (#229+#230), measured with scanned_test_files().
 # batch-2026-12-21-patch-editor-variant-f inc-1..inc-3: +3 (tests/test_patch_f_inc1..3.py);
 # 451 -> 454, measured with scanned_test_files().
-# fix/a2b-reports-and-s19-reload: +1 (tests/test_s19_unload_reload_dataflow.py);
+# fix/a2b-reports-and-s19-reload (#234): +1 (tests/test_s19_unload_reload_dataflow.py);
 # 454 -> 455, measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 455
+# batch-2026-12-17-tui-b3-compare-reports inc-1: +1 (tests/test_tui_b3_compare_reports.py);
+# 455 -> 456 after rebasing onto origin/main (#234), measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 456
 
 """Test modules scanned, including this one.
 

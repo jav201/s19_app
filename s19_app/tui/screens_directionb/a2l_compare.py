@@ -25,8 +25,10 @@ actions.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
+from rich.cells import cell_len
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
@@ -52,6 +54,259 @@ from ..os_clipboard_input import OsClipboardInput
 
 #: Panel width breakpoint below which compact borderless A3 mode activates.
 _A2L_COMPARE_NARROW_COLS: int = 85
+
+#: Panel width breakpoint below which picker stacks above mirrors (R-TB3.10, E3 F-2).
+_A2L_COMPARE_COMPACT_SPLIT_COLS: int = 110
+
+#: Address gap above which consecutive ECU symbols split into separate banks (64 KiB).
+_ECU_BANK_GAP_THRESHOLD: int = 0x10000
+
+#: Severity priority for bank minimap bin painting (higher wins within a bin).
+_MINIMAP_SEV_RANK: Dict[str, int] = {
+    "unchanged": 0,
+    "meta": 1,
+    "added": 2,
+    "limits": 3,
+    "def": 3,
+    "def_changed": 3,
+    "address": 4,
+    "relocated_only": 4,
+    "val": 4,
+    "val_changed": 4,
+    "mac": 4,
+    "mac_drift": 4,
+    "mac_only": 4,
+    "raw": 3,
+    "unattributed": 3,
+    "removed": 5,
+    "breaking": 6,
+}
+
+
+@dataclass(frozen=True)
+class EcuBankCluster:
+    """Immutable descriptor for one detected ECU memory bank cluster (R-TB3.8, C-7 pure)."""
+
+    label: str
+    lo: int
+    hi: int
+    count: int
+    diff_count: int
+    breaking_count: int
+
+
+def _classify_bank_base(base: int) -> str:
+    """Classify an ECU bank base address with Flash checked before bounded RAM (E3 F-3)."""
+    if base < 0x10000000 or 0x80000000 <= base <= 0xAFFFFFFF:
+        return "FLASH"
+    if (
+        0x70000000 <= base < 0x80000000
+        or 0x20000000 <= base <= 0x3FFFFFFF
+        or 0xD0000000 <= base <= 0xDFFFFFFF
+    ):
+        return "RAM"
+    return "BANK"
+
+
+def _fmt_short_addr(addr: int) -> str:
+    """Format an integer address compactly for narrow bank labels."""
+    return f"0x{addr:X}" if addr <= 0xFFFF else f"0x{addr:08X}"
+
+
+def build_ecu_bank_minimap(
+    entries: Sequence[Tuple[Optional[int], Optional[int], str]],
+    *,
+    width: int = 80,
+    active_bank: int = 0,
+    compact: bool = False,
+) -> Tuple[Text, Tuple[EcuBankCluster, ...]]:
+    """Build a strictly 1-line C-7-pure bank-clustered ECU address minimap (R-TB3.8).
+
+    Clusters integer addresses separated by more than ``_ECU_BANK_GAP_THRESHOLD``
+    so a distant RAM outlier never crushes Flash density into 1 bin, disambiguates
+    duplicate bank class names (``FLASH1``/``FLASH2``) only when > 1 cluster shares
+    a class, highlights ``active_bank`` with ``*``, and guarantees
+    ``cell_len(out.plain) <= width``.
+    """
+    max_w = max(1, int(width))
+    # Collect deduplicated valid non-bool integer addresses per entry.
+    norm_entries: List[Tuple[Tuple[int, ...], str]] = []
+    all_addrs: Set[int] = set()
+    for a_addr, b_addr, sev in entries:
+        pts: List[int] = []
+        for candidate in (a_addr, b_addr):
+            if isinstance(candidate, int) and not isinstance(candidate, bool) and candidate >= 0:
+                if candidate not in pts:
+                    pts.append(candidate)
+                    all_addrs.add(candidate)
+        if pts:
+            norm_entries.append((tuple(pts), str(sev or "unchanged")))
+
+    if not all_addrs:
+        empty_txt = "ECU Banks: none"
+        if cell_len(empty_txt) > max_w:
+            empty_txt = "…" if max_w == 1 else empty_txt[: max_w - 1] + "…"
+        return Text(empty_txt, style=LABEL), ()
+
+    sorted_addrs = sorted(all_addrs)
+    raw_spans: List[List[int]] = [[sorted_addrs[0], sorted_addrs[0]]]
+    for addr in sorted_addrs[1:]:
+        if addr - raw_spans[-1][1] > _ECU_BANK_GAP_THRESHOLD:
+            raw_spans.append([addr, addr])
+        else:
+            raw_spans[-1][1] = addr
+
+    base_classes = [_classify_bank_base(lo) for lo, _hi in raw_spans]
+    class_totals: Dict[str, int] = {}
+    for cls in base_classes:
+        class_totals[cls] = class_totals.get(cls, 0) + 1
+    class_seen: Dict[str, int] = {}
+    labels: List[str] = []
+    for cls in base_classes:
+        class_seen[cls] = class_seen.get(cls, 0) + 1
+        if cls == "BANK" or class_totals[cls] > 1:
+            labels.append(f"{cls}{class_seen[cls]}")
+        else:
+            labels.append(cls)
+
+    bank_hits: List[List[Tuple[int, str]]] = [[] for _ in raw_spans]
+    bank_counts = [0] * len(raw_spans)
+    bank_diffs = [0] * len(raw_spans)
+    bank_brks = [0] * len(raw_spans)
+
+    def _find_bank(addr: int) -> int:
+        for bi, (blo, bhi) in enumerate(raw_spans):
+            if blo <= addr <= bhi:
+                return bi
+        return 0
+
+    for pts, sev in norm_entries:
+        touched_banks: Set[int] = set()
+        for pt in pts:
+            bi = _find_bank(pt)
+            bank_hits[bi].append((pt, sev))
+            touched_banks.add(bi)
+        rank = _MINIMAP_SEV_RANK.get(sev, 0)
+        for bi in touched_banks:
+            bank_counts[bi] += 1
+            if rank >= 1:
+                bank_diffs[bi] += 1
+            if rank >= 5:
+                bank_brks[bi] += 1
+
+    clusters = tuple(
+        EcuBankCluster(
+            label=labels[i],
+            lo=raw_spans[i][0],
+            hi=raw_spans[i][1],
+            count=bank_counts[i],
+            diff_count=bank_diffs[i],
+            breaking_count=bank_brks[i],
+        )
+        for i in range(len(raw_spans))
+    )
+
+    n_banks = len(clusters)
+    clamped_active = active_bank % n_banks if n_banks > 0 else 0
+
+    # Window displayed banks to at most 3 centered on active_bank so narrow bars keep bins.
+    max_shown = 2 if (compact and max_w < 68) else 3
+    if n_banks <= max_shown:
+        shown_indices = list(range(n_banks))
+    else:
+        start_i = max(0, min(clamped_active - max_shown // 2, n_banks - max_shown))
+        shown_indices = list(range(start_i, start_i + max_shown))
+
+    def _paint_bank_cells(bi: int, bins: int) -> List[Tuple[str, str]]:
+        cl = clusters[bi]
+        span = max(1, cl.hi - cl.lo)
+        counts = [0] * bins
+        top_rank = [-1] * bins
+        for addr, sev in bank_hits[bi]:
+            pos = 0 if cl.hi == cl.lo else int(((addr - cl.lo) / span) * (bins - 1))
+            pos = max(0, min(bins - 1, pos))
+            counts[pos] += 1
+            rk = _MINIMAP_SEV_RANK.get(sev, 0)
+            if rk > top_rank[pos]:
+                top_rank[pos] = rk
+        cells: List[Tuple[str, str]] = []
+        for idx in range(bins):
+            if counts[idx] == 0:
+                cells.append(("·", DGRAY))
+            elif top_rank[idx] >= 5:
+                cells.append(("█", RED))
+            elif top_rank[idx] >= 4:
+                cells.append(("▓", PURPLE))
+            elif top_rank[idx] >= 3:
+                cells.append(("▒", YELLOW))
+            elif top_rank[idx] >= 2:
+                cells.append(("▄", GREEN))
+            elif counts[idx] <= 1:
+                cells.append(("▄", CYAN))
+            else:
+                cells.append(("▓", HILITE))
+        return cells
+
+    def _render_variant(indices: Sequence[int], mode: str) -> Text:
+        out = Text()
+        prefix = f"BANKS {clamped_active + 1}/{n_banks} " if (n_banks > len(indices)) else ""
+        if prefix:
+            out.append(prefix, style=LABEL)
+
+        tags: List[str] = []
+        for bi in indices:
+            cl = clusters[bi]
+            star = "*" if bi == clamped_active else ""
+            if mode == "range":
+                tags.append(f"{star}{cl.label} {_fmt_short_addr(cl.lo)}..{_fmt_short_addr(cl.hi)} ")
+            elif mode == "base":
+                tags.append(f"{star}{cl.label} {_fmt_short_addr(cl.lo)} ")
+            else:
+                tags.append(f"{star}{cl.label} ")
+
+        sep = " │ "
+        chrome_len = cell_len(prefix) + sum(cell_len(tg) for tg in tags) + cell_len(sep) * max(0, len(indices) - 1)
+        avail_bins = max_w - chrome_len
+        if avail_bins < len(indices):
+            return Text("X" * (max_w + 1))
+
+        # Proportional bin allocation guaranteeing >= 4 bins to multi-symbol banks when budget allows.
+        weights = [max(1, min(clusters[bi].count, 16)) for bi in indices]
+        total_w = sum(weights)
+        alloc = [max(1, int(round(avail_bins * w / total_w))) for w in weights]
+        for k, bi in enumerate(indices):
+            if clusters[bi].count >= 2 and alloc[k] < 4 and avail_bins >= len(indices) + 3:
+                alloc[k] = 4
+        while sum(alloc) > avail_bins:
+            donor = max(range(len(alloc)), key=lambda i: alloc[i])
+            if alloc[donor] <= 1:
+                break
+            alloc[donor] -= 1
+        while sum(alloc) < avail_bins:
+            target = max(range(len(alloc)), key=lambda i: weights[i])
+            alloc[target] += 1
+
+        for k, bi in enumerate(indices):
+            if k > 0:
+                out.append(sep, style=DGRAY)
+            lbl_style = f"bold {HILITE}" if bi == clamped_active else LABEL
+            out.append(tags[k], style=lbl_style)
+            _append_coalesced_runs(out, _paint_bank_cells(bi, alloc[k]))
+        return out
+
+    mode_order = ("base", "label") if compact else ("range", "base", "label")
+    for candidate_indices in (shown_indices, [clamped_active]):
+        for mode in mode_order:
+            cand = _render_variant(candidate_indices, mode)
+            if cell_len(cand.plain) <= max_w:
+                return cand, clusters
+
+    # Final ultra-tight fallback strictly <= max_w
+    cl = clusters[clamped_active]
+    fallback = f"*{cl.label} ({cl.count})"
+    if cell_len(fallback) > max_w:
+        fallback = "…" if max_w == 1 else fallback[: max_w - 1] + "…"
+    return Text(fallback, style=f"bold {HILITE}"), clusters
 
 #: Risk-tier filter chips in bar order (IDs: ``#a2l_cmp_f_<key>``).
 _A2L_FILTER_CHIPS: Tuple[Tuple[str, str], ...] = (
@@ -260,6 +515,8 @@ class A2lComparePanel(Container):
 
     BINDINGS = [
         Binding("ctrl+c", "copy_highlighted_row", "Copy row", show=False),
+        Binding("left_square_bracket", "prev_bank", "Prev bank", show=False),
+        Binding("right_square_bracket", "next_bank", "Next bank", show=False),
     ]
 
     class CompareRequested(Message):
@@ -292,6 +549,9 @@ class A2lComparePanel(Container):
         self._visible_rows: List[Any] = []
         self._selected_index: int = -1
         self._last_prefilled_a: Optional[str] = None
+        self._active_bank: int = 0
+        self._banks: Tuple[EcuBankCluster, ...] = ()
+        self._panel_width: int = 0
 
     def compose(self) -> ComposeResult:
         """
@@ -425,7 +685,24 @@ class A2lComparePanel(Container):
         )
         pane_b.border_title = Text("CANDIDATE B")
 
-        yield Horizontal(picker_pane, pane_a, pane_b, id="a2l_cmp_split")
+        mirrors = Horizontal(pane_a, pane_b, id="a2l_cmp_mirrors")
+        yield Horizontal(picker_pane, mirrors, id="a2l_cmp_split")
+
+    def on_key(self, event: events.Key) -> None:
+        """Handle '[' and ']' bank jumps before S19TuiApp.on_key swallows ']' (E3 F-1)."""
+        if self.has_class("hidden") or len(self.app.screen_stack) > 1:
+            return
+        focused = self.app.focused
+        if focused is not None and focused.check_consume_key(event.key, event.character):
+            return
+        if event.key == "left_square_bracket":
+            event.stop()
+            event.prevent_default()
+            self.action_prev_bank()
+        elif event.key == "right_square_bracket":
+            event.stop()
+            event.prevent_default()
+            self.action_next_bank()
 
     def on_mount(self) -> None:
         """Install fixed ``DataTable`` columns once at mount and apply width regime."""
@@ -443,10 +720,12 @@ class A2lComparePanel(Container):
             )
 
     def _apply_width_class(self, width: int) -> None:
-        """Apply or clear ``a2l-cmp-narrow`` according to panel column width."""
+        """Apply or clear ``a2l-cmp-narrow`` (<85) and ``-compact-split`` (<110)."""
         if width <= 0:
             return
+        self._panel_width = width
         self.set_class(width < _A2L_COMPARE_NARROW_COLS, "a2l-cmp-narrow")
+        self.set_class(width < _A2L_COMPARE_COMPACT_SPLIT_COLS, "-compact-split")
 
     def prefill_path_a(self, path_text: Optional[str]) -> None:
         """
@@ -570,6 +849,7 @@ class A2lComparePanel(Container):
             >>> # panel.render_comparison(result)
         """
         self._result = result
+        self._active_bank = 0
         pane_a = self.query_one("#a2l_cmp_pane_a", Container)
         pane_b = self.query_one("#a2l_cmp_pane_b", Container)
         pane_a.border_title = Text(f"A: {_clip(result.a2l_a.label, 30)}")
@@ -609,185 +889,118 @@ class A2lComparePanel(Container):
         self.set_status(summary, sev)
 
     def _render_address_map(self, result: Any) -> Text:
-        """
-        Summary:
-            Build the two-row half-block ECU address-space shift map across
-            ``[addr_min, addr_max]`` showing Baseline A density beside
-            Candidate B shifted/breaking/added/removed markers.
-
-        Args:
-            result (Any): Completed ``A2lCompareResult``.
-
-        Returns:
-            Text: Two-line Rich ``Text`` with coalesced style runs and literal
-            file-derived labels.
-
-        Raises:
-            None
-
-        Data Flow:
-            - Buckets every integer ``addr_a`` and ``addr_b`` linearly into
-              ``bins`` columns across ``[addr_min, addr_max]``.
-            - Tracks per-bin counts and highest-priority risk marker
-              (breaking/removed, address shift, limits, added).
-            - Coalesces adjacent identical-style glyphs via
-              :func:`_append_coalesced_runs`.
-
-        Dependencies:
-            Uses:
-                - :func:`_append_coalesced_runs`
-                - :func:`_fmt_addr`
-            Used by:
-                - :meth:`render_comparison`
-                - :meth:`on_resize`
-
-        Example:
-            >>> # map_text = panel._render_address_map(result)
-        """
-        lo = result.addr_min
-        hi = result.addr_max
-        if lo is None or hi is None:
-            addrs = [
-                addr
-                for row in result.rows
-                for addr in (row.addr_a, row.addr_b)
-                if isinstance(addr, int) and not isinstance(addr, bool)
-            ]
-            if not addrs:
-                out = Text()
-                out.append("ECU Map: no integer symbol addresses in either A2L.\n", style=LABEL)
-                c = result.counts or {}
-                out.append(
-                    f"Brk {c.get('breaking', 0)} · Rem {c.get('removed', 0)} · "
-                    f"Adr {c.get('address', 0)} · Lim {c.get('limits', 0)} · "
-                    f"Add {c.get('added', 0)} · Eq {c.get('unchanged', 0)}",
-                    style=VALUE,
-                )
-                return out
-            lo, hi = min(addrs), max(addrs)
-
-        avail_w = self.size.width if self.size.width > 0 else 92
-        narrow = avail_w < _A2L_COMPARE_NARROW_COLS
-        # Reserve space for range hex endpoints + legend/counts so neither line wraps.
-        bins = max(16, min(24, avail_w - 50)) if narrow else max(18, min(42, avail_w - 46))
-        span = max(1, hi - lo)
-
-        cnt_a = [0] * bins
-        cnt_b = [0] * bins
-        brk_a = [False] * bins
-        rem_a = [False] * bins
-        brk_b = [False] * bins
-        shift_b = [False] * bins
-        lim_b = [False] * bins
-        add_b = [False] * bins
-
-        def _bin_index(addr: int) -> int:
-            if hi == lo:
-                return 0
-            pos = int(((addr - lo) / span) * (bins - 1))
-            return max(0, min(bins - 1, pos))
-
-        for row in result.rows:
-            tier = row.risk_tier
-            if isinstance(row.addr_a, int) and not isinstance(row.addr_a, bool):
-                bi = _bin_index(row.addr_a)
-                cnt_a[bi] += 1
-                if tier == "breaking":
-                    brk_a[bi] = True
-                elif tier == "removed":
-                    rem_a[bi] = True
-            if isinstance(row.addr_b, int) and not isinstance(row.addr_b, bool):
-                bi = _bin_index(row.addr_b)
-                cnt_b[bi] += 1
-                if tier == "breaking":
-                    brk_b[bi] = True
-                elif tier == "address" or row.addr_offset not in (None, 0):
-                    shift_b[bi] = True
-                elif tier == "limits":
-                    lim_b[bi] = True
-                elif tier == "added":
-                    add_b[bi] = True
-
+        """Build the bank-clustered ECU address-space shift map (R-TB3.8, E3 F-3/F-5)."""
+        entries = [
+            (
+                row.addr_a,
+                row.addr_b,
+                "address"
+                if (row.risk_tier == "unchanged" and row.addr_offset not in (None, 0))
+                else str(row.risk_tier or "unchanged"),
+            )
+            for row in result.rows
+        ]
+        has_any_addr = any(
+            (isinstance(a, int) and not isinstance(a, bool))
+            or (isinstance(b, int) and not isinstance(b, bool))
+            for a, b, _ in entries
+        )
         c = result.counts or {}
-        if narrow:
-            cells_ab: List[Tuple[str, str]] = []
-            for i in range(bins):
-                if cnt_a[i] == 0 and cnt_b[i] == 0:
-                    cells_ab.append(("·", DGRAY))
-                elif brk_a[i] or brk_b[i] or rem_a[i]:
-                    cells_ab.append(("█", RED))
-                elif shift_b[i]:
-                    cells_ab.append(("█", PURPLE))
-                elif lim_b[i]:
-                    cells_ab.append(("▀", YELLOW))
-                elif add_b[i]:
-                    cells_ab.append(("▀", GREEN))
-                elif cnt_a[i] + cnt_b[i] <= 2:
-                    cells_ab.append(("▄", CYAN))
-                else:
-                    cells_ab.append(("█", HILITE))
+        if not has_any_addr:
+            self._banks = ()
             out = Text()
-            out.append(f"AB {_fmt_addr(lo)} ", style=LABEL)
-            _append_coalesced_runs(out, cells_ab)
-            out.append(f" {_fmt_addr(hi)} ", style=LABEL)
-            out.append(f"✗{c.get('breaking', 0) + c.get('removed', 0)} ", style=f"bold {RED}")
-            out.append(f"◆{c.get('address', 0)} ", style=f"bold {PURPLE}")
-            out.append(f"▲{c.get('limits', 0)} ", style=f"bold {YELLOW}")
-            out.append(f"+{c.get('added', 0)}", style=f"bold {GREEN}")
+            out.append("ECU Map: no integer symbol addresses in either A2L.\n", style=LABEL)
+            out.append(
+                f"Brk {c.get('breaking', 0)} · Rem {c.get('removed', 0)} · "
+                f"Adr {c.get('address', 0)} · Lim {c.get('limits', 0)} · "
+                f"Add {c.get('added', 0)} · Eq {c.get('unchanged', 0)}",
+                style=VALUE,
+            )
             return out
 
-        cells_a: List[Tuple[str, str]] = []
-        for i in range(bins):
-            if cnt_a[i] == 0:
-                cells_a.append(("·", DGRAY))
-            elif brk_a[i] or rem_a[i]:
-                cells_a.append(("█", RED))
-            elif cnt_a[i] <= 2:
-                cells_a.append(("▄", CYAN))
-            else:
-                cells_a.append(("█", CYAN))
+        panel_w = self._panel_width or self.size.width or 92
+        narrow = panel_w < _A2L_COMPARE_NARROW_COLS
+        try:
+            map_cw = self.query_one("#a2l_cmp_map", Static).content_region.width
+        except Exception:
+            map_cw = 0
+        avail_w = map_cw if map_cw > 0 else max(20, panel_w - 2)
 
-        cells_b: List[Tuple[str, str]] = []
-        for i in range(bins):
-            if cnt_b[i] == 0:
-                cells_b.append(("·", DGRAY))
-            elif brk_b[i]:
-                cells_b.append(("█", RED))
-            elif shift_b[i]:
-                cells_b.append(("█", PURPLE))
-            elif lim_b[i]:
-                cells_b.append(("▀", YELLOW))
-            elif add_b[i]:
-                cells_b.append(("▀", GREEN))
-            elif cnt_b[i] <= 2:
-                cells_b.append(("▄", HILITE))
+        line1, banks = build_ecu_bank_minimap(
+            entries,
+            width=avail_w,
+            active_bank=self._active_bank,
+            compact=narrow,
+        )
+        self._banks = banks
+        if banks:
+            self._active_bank = self._active_bank % len(banks)
+        if narrow or not banks:
+            return line1
+
+        active = banks[self._active_bank]
+        brk_cnt = c.get("breaking", 0) + c.get("removed", 0)
+        adr_cnt = c.get("address", 0)
+        lim_cnt = c.get("limits", 0)
+        add_cnt = c.get("added", 0)
+
+        def _build_line2(verbose: bool) -> Text:
+            l2 = Text()
+            if verbose:
+                l2.append(
+                    f"[{self._active_bank + 1}/{len(banks)}] {active.label} "
+                    f"{_fmt_addr(active.lo)}..{_fmt_addr(active.hi)} ({active.count})  [/] bank  ",
+                    style=LABEL,
+                )
             else:
-                cells_b.append(("█", HILITE))
+                l2.append(
+                    f"[{self._active_bank + 1}/{len(banks)}] {active.label} ({active.count}) [/] ",
+                    style=LABEL,
+                )
+            l2.append(f"✗{brk_cnt} ", style=f"bold {RED}")
+            l2.append(f"◆{adr_cnt} ", style=f"bold {PURPLE}")
+            l2.append(f"▲{lim_cnt} ", style=f"bold {YELLOW}")
+            l2.append(f"+{add_cnt}", style=f"bold {GREEN}")
+            return l2
+
+        line2 = _build_line2(True)
+        if cell_len(line2.plain) > avail_w:
+            line2 = _build_line2(False)
+        if cell_len(line2.plain) > avail_w:
+            line2 = Text(line2.plain[: max(1, avail_w - 1)] + "…", style=LABEL)
 
         out = Text()
-        out.append(f"A {_fmt_addr(lo)} ", style=LABEL)
-        _append_coalesced_runs(out, cells_a)
-        out.append(f" {_fmt_addr(hi)}", style=LABEL)
-        out.append("  ", style=LABEL)
-        out.append(f"✗{c.get('breaking', 0) + c.get('removed', 0)}", style=f"bold {RED}")
-        out.append(" ", style=LABEL)
-        out.append(f"◆{c.get('address', 0)}", style=f"bold {PURPLE}")
-        out.append(" ", style=LABEL)
-        out.append(f"▲{c.get('limits', 0)}", style=f"bold {YELLOW}")
-        out.append(" ", style=LABEL)
-        out.append(f"+{c.get('added', 0)}", style=f"bold {GREEN}")
+        out.append_text(line1)
         out.append("\n")
-
-        out.append(f"B {_fmt_addr(lo)} ", style=LABEL)
-        _append_coalesced_runs(out, cells_b)
-        out.append("  ", style=LABEL)
-        out.append("█", style=RED)
-        out.append("brk/rem ", style=LABEL)
-        out.append("█", style=PURPLE)
-        out.append("shift ", style=LABEL)
-        out.append("▀", style=GREEN)
-        out.append("add", style=LABEL)
+        out.append_text(line2)
         return out
+
+    def _jump_to_active_bank(self) -> None:
+        """Repaint bank minimap and jump table cursor to first visible symbol in active bank."""
+        if self._result is None or not self._banks:
+            return
+        self.query_one("#a2l_cmp_map", Static).update(self._render_address_map(self._result))
+        bank = self._banks[self._active_bank]
+        for idx, row in enumerate(self._visible_rows):
+            for addr in (row.addr_a, row.addr_b):
+                if isinstance(addr, int) and not isinstance(addr, bool) and bank.lo <= addr <= bank.hi:
+                    self._selected_index = idx
+                    table = self.query_one("#a2l_cmp_table", DataTable)
+                    table.move_cursor(row=idx, animate=False)
+                    self._render_mirror(row)
+                    return
+
+    def action_prev_bank(self) -> None:
+        """Cycle to previous ECU memory bank cluster (`[`, R-TB3.8)."""
+        if len(self._banks) > 1:
+            self._active_bank = (self._active_bank - 1) % len(self._banks)
+            self._jump_to_active_bank()
+
+    def action_next_bank(self) -> None:
+        """Cycle to next ECU memory bank cluster (`]`, R-TB3.8)."""
+        if len(self._banks) > 1:
+            self._active_bank = (self._active_bank + 1) % len(self._banks)
+            self._jump_to_active_bank()
 
     def _filtered_rows(self) -> List[Any]:
         """
@@ -893,7 +1106,7 @@ class A2lComparePanel(Container):
         for idx, row in enumerate(self._visible_rows):
             badge, bstyle = _RISK_BADGE.get(row.risk_tier, ("· ?", LABEL))
             kind_txt = _KIND_ABBR.get(row.kind, _clip(row.kind, 4))
-            sym_txt = _clip(row.name, 26)
+            sym_txt = _clip(row.name, 24)
             delta_txt, delta_style = self._format_row_delta(row)
             table.add_row(
                 Text(badge, style=bstyle),
@@ -915,79 +1128,41 @@ class A2lComparePanel(Container):
             self._render_mirror(None)
 
     def _build_mirror_side(self, row: Any, *, side: str) -> Text:
-        """
-        Summary:
-            Render either the Baseline A (``side="a"``) or Candidate B
-            (``side="b"``) attribute inspector card for ``row`` with differing
-            attributes highlighted and every value passed through
-            :func:`safe_text`.
-
-        Args:
-            row (Any): Highlighted ``A2lCompareRow``.
-            side (str): ``"a"`` for Baseline A or ``"b"`` for Candidate B.
-
-        Returns:
-            Text: Markup-safe Rich ``Text`` ready for ``#a2l_cmp_mirror_a`` or
-            ``#a2l_cmp_mirror_b``.
-
-        Raises:
-            None
-
-        Data Flow:
-            - Identifies ``changed_keys`` from ``row.changed_fields`` and
-              side-to-side differences.
-            - Emits aligned attribute lines in :data:`_MIRROR_ATTR_ORDER`,
-              appending signed address delta on side B when shifted.
-            - Appends symbol note and relevant supporting ``block_diffs``.
-
-        Dependencies:
-            Uses:
-                - :func:`safe_text`
-                - :func:`_fmt_addr` / :func:`_fmt_offset`
-            Used by:
-                - :meth:`_render_mirror`
-
-        Example:
-            >>> # text_a = panel._build_mirror_side(row, side="a")
-        """
+        """Render Baseline A or Candidate B inspector with lockstep vertical parity (R-TB3.10, E3 F-4)."""
         out = Text()
         badge, bstyle = _RISK_BADGE.get(row.risk_tier, ("· ?", LABEL))
-        out.append(badge + " ", style=bstyle)
-        out.append_text(safe_text(str(row.name), style=f"bold {VALUE}"))
-        out.append("\n")
-
-        attrs_a: Mapping[str, str] = getattr(row, "attrs_a", None) or {}
-        attrs_b: Mapping[str, str] = getattr(row, "attrs_b", None) or {}
+        attrs_a_raw: Mapping[str, str] = getattr(row, "attrs_a", None) or {}
+        attrs_b_raw: Mapping[str, str] = getattr(row, "attrs_b", None) or {}
         changed_fields: Sequence[Tuple[str, str, str]] = getattr(row, "changed_fields", None) or ()
 
-        attrs: Dict[str, str] = dict(attrs_a if side == "a" else attrs_b)
-        other: Dict[str, str] = dict(attrs_b if side == "a" else attrs_a)
-
-        # Fallback for minimal synthetic rows carrying changed_fields without attrs dicts.
-        if not attrs and changed_fields:
+        norm_a: Dict[str, str] = dict(attrs_a_raw)
+        norm_b: Dict[str, str] = dict(attrs_b_raw)
+        if not norm_a and changed_fields:
             for cf in changed_fields:
                 if len(cf) >= 3:
-                    attrs[str(cf[0])] = str(cf[1] if side == "a" else cf[2])
-        if not other and changed_fields:
+                    norm_a[str(cf[0])] = str(cf[1])
+        if not norm_b and changed_fields:
             for cf in changed_fields:
                 if len(cf) >= 3:
-                    other[str(cf[0])] = str(cf[2] if side == "a" else cf[1])
+                    norm_b[str(cf[0])] = str(cf[2])
 
+        attrs: Dict[str, str] = norm_a if side == "a" else norm_b
+        other: Dict[str, str] = norm_b if side == "a" else norm_a
+
+        # Line 0: inline absence badge keeps every subsequent field line aligned 1:1 (E3 F-4)
+        out.append(badge + " ", style=bstyle)
+        out.append_text(safe_text(str(row.name), style=f"bold {VALUE}"))
         if not attrs:
             if side == "a":
-                out.append(" (absent in Baseline A)\n", style=f"bold {GREEN}")
+                out.append("  (absent in A)", style=f"bold {GREEN}")
             else:
-                out.append(" (removed in Candidate B)\n", style=f"bold {RED}")
-            if row.note:
-                out.append(" Note    ", style=LABEL)
-                out.append_text(safe_text(str(row.note), style=YELLOW))
-                out.append("\n")
-            return out
+                out.append("  (removed in B)", style=f"bold {RED}")
+        out.append("\n")
 
         changed_keys: Set[str] = {str(cf[0]) for cf in changed_fields if len(cf) >= 1}
-        if attrs_a and attrs_b:
-            for key in set(attrs_a) | set(attrs_b):
-                if attrs_a.get(key, "") != attrs_b.get(key, ""):
+        if norm_a and norm_b:
+            for key in set(norm_a) | set(norm_b):
+                if norm_a.get(key, "") != norm_b.get(key, ""):
                     changed_keys.add(key)
 
         known_keys = {key for _lbl, key in _MIRROR_ATTR_ORDER}
@@ -996,17 +1171,17 @@ class A2lComparePanel(Container):
             if (
                 key in _MIRROR_CORE_KEYS
                 or key in changed_keys
-                or bool(attrs_a.get(key))
-                or bool(attrs_b.get(key))
+                or bool(norm_a.get(key))
+                or bool(norm_b.get(key))
             ):
                 display_fields.append((label, key))
-        for extra_key in sorted((set(attrs_a) | set(attrs_b)) - known_keys):
+        for extra_key in sorted((set(norm_a) | set(norm_b)) - known_keys):
             display_fields.append((safe_text(extra_key).plain[:8], extra_key))
 
         for label, key in display_fields:
             is_changed = key in changed_keys
             raw_val = attrs.get(key, "")
-            if key == "address" and not raw_val:
+            if key == "address" and not raw_val and attrs:
                 raw_val = _fmt_addr(row.addr_a if side == "a" else row.addr_b)
             val_text = str(raw_val) if raw_val else "-"
 
@@ -1022,7 +1197,14 @@ class A2lComparePanel(Container):
                     marker_style = f"bold {YELLOW}"
                 out.append("*", style=marker_style)
             else:
-                val_style = GREEN if (not other and side == "b") else (RED if (not other and side == "a") else VALUE)
+                if not attrs:
+                    val_style = DGRAY
+                elif not other and side == "b":
+                    val_style = GREEN
+                elif not other and side == "a":
+                    val_style = RED
+                else:
+                    val_style = VALUE
                 out.append(" ", style=LABEL)
 
             out.append(f"{label:<8} ", style=LABEL)
@@ -1048,15 +1230,13 @@ class A2lComparePanel(Container):
         )
         if block_diffs:
             refs = {
-                attrs.get("conversion", ""),
-                attrs.get("record_layout_name", ""),
-                other.get("conversion", ""),
-                other.get("record_layout_name", ""),
+                norm_a.get("conversion", ""),
+                norm_a.get("record_layout_name", ""),
+                norm_b.get("conversion", ""),
+                norm_b.get("record_layout_name", ""),
             } - {""}
             matched_blocks = [b for b in block_diffs if b.name in refs]
-            shown_blocks = matched_blocks[:3] if matched_blocks else (
-                list(block_diffs[:3]) if side == "b" else []
-            )
+            shown_blocks = matched_blocks[:3] if matched_blocks else list(block_diffs[:3])
             if shown_blocks:
                 heading = "Ref Block Δ" if matched_blocks else f"Blocks Δ ({len(block_diffs)})"
                 out.append(f"\n {heading}\n", style=f"bold {HILITE}")
@@ -1070,9 +1250,8 @@ class A2lComparePanel(Container):
                     out.append(f" {sym} ", style=f"bold {b_col}")
                     out.append_text(safe_text(f"[{blk.block_type}] {blk.name}", style=VALUE))
                     blk_sum = blk.summary_a if side == "a" else blk.summary_b
-                    if blk_sum:
-                        out.append(": ", style=LABEL)
-                        out.append_text(safe_text(_clip(blk_sum, 48), style=LABEL))
+                    out.append(": ", style=LABEL)
+                    out.append_text(safe_text(_clip(blk_sum or "-", 48), style=LABEL))
                     out.append("\n")
         return out
 

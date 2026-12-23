@@ -1,0 +1,193 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+____________ test_r_tb3_23_contextual_empty_state_card_and_zero_hex ____________
+[gw3] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-23/popen-gw3/test_r_tb3_23_contextual_empty0')
+
+    def test_r_tb3_23_contextual_empty_state_card_and_zero_hex(tmp_path: Path) -> None:
+        """R-TB3.23: Zero-arg EmptyStatePanel preserves defaults & child_ids == [];
+        EmptyStatePanel.for_context mounts framed (id=None), strips ANSI OSC/CSI/C0/DEL/C1,
+        renders literal brackets via markup=False and Button(Text(...)) with zero spans, omits
+        .empty-state-actions when actions == (), dispatches EmptyStatePanel.ActionSelected on
+        press, and introduces zero new raw hex literals across all 4 touched files."""
+        import ast
+        import subprocess
+        import sys
+        from textual.app import App, ComposeResult
+    
+        from s19_app.tui.screens_directionb.shared import EmptyStatePanel
+    
+>       assert hasattr(EmptyStatePanel, "for_context"), "EmptyStatePanel.for_context missing"
+E       AssertionError: EmptyStatePanel.for_context missing
+E       assert False
+E        +  where False = hasattr(<class 's19_app.tui.screens_directionb.shared.EmptyStatePanel'>, 'for_context')
+
+tests/test_tui_b3_compare_reports.py:3471: AssertionError
+__ test_r_tb3_21_min_size_guard_deactivation_expansion_and_state_preservation __
+[gw1] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-23/popen-gw1/test_r_tb3_21_min_size_guard_d0')
+
+    def test_r_tb3_21_min_size_guard_deactivation_expansion_and_state_preservation(
+        tmp_path: Path,
+    ) -> None:
+        """R-TB3.21: At >= 80x24 (80x24, 104x30, 120x34, 200x44, ultrawide 320x90) #min_size_guard
+        stays hidden with zero upper cap; shrinking 120x34 -> 64x19 activates the guard and
+        expanding back to 80x24 / 200x44 dismisses it immediately with zero session state loss;
+        standing 80x13/80x14/80x18 viewport widths stay unshrunk (80 cols)."""
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb import shared as shared_mod
+    
+        guard_cls = getattr(shared_mod, "MinSizeGuard", None)
+>       assert guard_cls is not None, "MinSizeGuard missing from screens_directionb/shared.py"
+E       AssertionError: MinSizeGuard missing from screens_directionb/shared.py
+E       assert None is not None
+
+tests/test_tui_b3_compare_reports.py:3278: AssertionError
+________ test_r_tb3_20_min_size_guard_subminimum_activation_and_deltas _________
+[gw0] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-23/popen-gw0/test_r_tb3_20_min_size_guard_s0')
+
+    def test_r_tb3_20_min_size_guard_subminimum_activation_and_deltas(tmp_path: Path) -> None:
+        """R-TB3.20: Below 80x24 (64x19, 79x24, 80x23), #min_size_guard activates on layer 'guard'
+        with dock: top, can_focus=False, exact Region(0, 0, w, h) coverage, zero root vertical
+        scrollbar, zero #workspace_body width shrink, positive regions on all 4 markup=False Static
+        labels, exact singular/plural expand deltas, welcome-expansion copy, zero ANSI resize
+        escapes, and safe pre-mount update_dimensions() tolerance."""
+        from s19_app.tui.screens_directionb import shared as shared_mod
+    
+>       assert getattr(shared_mod, "MIN_TERMINAL_WIDTH", None) == 80
+E       AssertionError: assert None == 80
+E        +  where None = getattr(<module 's19_app.tui.screens_directionb.shared' from '<HOME>/Github/_parallel/s19-tui-b3/s19_app/tui/screens_directionb/shared.py'>, 'MIN_TERMINAL_WIDTH', None)
+
+tests/test_tui_b3_compare_reports.py:3197: AssertionError
+_______ test_r_tb3_22_reports_hub_help_wiring_and_full_cal_landing_focus _______
+[gw2] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-23/popen-gw2/test_r_tb3_22_reports_hub_help0')
+
+    def test_r_tb3_22_reports_hub_help_wiring_and_full_cal_landing_focus(tmp_path: Path) -> None:
+        """R-TB3.22: Reports Hub #n1_help and focused '?' open WindowHelpScreen('reports_hub')
+        while ReportViewerScreen's '?' chip still opens 'reports'; entering Full Cal Compare via
+        action_open_full_cal_compare (cross-screen and same-screen from #diff_mode_images) OR
+        clicking #diff_mode_full_cal lands focus on #fcc_run_btn (or #fcc_table when populated)
+        and never on #fcc_swap_btn, while direct _set_diff_hub_mode leaves header focus stationary."""
+        from s19_app.tui.screens import ReportViewerScreen
+        from s19_app.tui.screens_directionb.full_cal_compare import FullCalComparePanel
+        from s19_app.tui.window_help import WindowHelpChip, WindowHelpScreen
+    
+        async def _probe() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / "wired22")
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause(0.1)
+    
+                # 1) Reports Hub #n1_help -> 'reports_hub'
+                app.action_open_reports_hub()
+                await pilot.pause(0.1)
+                help_key = app._active_window_help_key()
+                app.query_one("#n1_help", Button).press()
+                await pilot.pause(0.1)
+                n1_sec = getattr(app.screen, "section_key", None) if isinstance(app.screen, WindowHelpScreen) else None
+                if isinstance(app.screen, WindowHelpScreen):
+                    await pilot.press("escape")
+                    await pilot.pause(0.06)
+    
+                # 2) Reports Hub focused '?' -> 'reports_hub'
+                app.query_one("#rpt_hub_table").focus()
+                await pilot.pause(0.05)
+                await pilot.press("question_mark")
+                await pilot.pause(0.1)
+                q_sec = getattr(app.screen, "section_key", None) if isinstance(app.screen, WindowHelpScreen) else None
+                if isinstance(app.screen, WindowHelpScreen):
+                    await pilot.press("escape")
+                    await pilot.pause(0.06)
+    
+                # 3) Legacy ReportViewerScreen '?' chip still opens 'reports'
+                app.push_screen(ReportViewerScreen("proj", []))
+                await pilot.pause(0.1)
+                app.screen.query_one("#window_help_reports", WindowHelpChip).press()
+                await pilot.pause(0.1)
+                legacy_sec = getattr(app.screen, "section_key", None) if isinstance(app.screen, WindowHelpScreen) else None
+                while len(app.screen_stack) > 1:
+                    await pilot.press("escape")
+                    await pilot.pause(0.05)
+    
+                # 4) Cross-screen action_open_full_cal_compare() -> lands on #fcc_run_btn (not #fcc_swap_btn)
+                app.action_show_screen("workspace")
+                await pilot.pause(0.08)
+                app.action_open_full_cal_compare()
+                await pilot.pause(0.15)
+                foc_cross = getattr(app.focused, "id", None)
+    
+                # 5) Same-screen action_open_full_cal_compare() while focused on #diff_mode_images -> #fcc_run_btn
+                app._set_diff_hub_mode("images")
+                await pilot.pause(0.08)
+                app.query_one("#diff_mode_images", Button).focus()
+                await pilot.pause(0.05)
+                app.action_open_full_cal_compare()
+                await pilot.pause(0.15)
+                foc_same_screen = getattr(app.focused, "id", None)
+    
+                # 6) Clicking #diff_mode_full_cal chip -> lands on #fcc_run_btn
+                app._set_diff_hub_mode("images")
+                await pilot.pause(0.08)
+                await pilot.click("#diff_mode_full_cal")
+                await pilot.pause(0.15)
+                foc_chip = getattr(app.focused, "id", None)
+    
+                # 7) Direct _set_diff_hub_mode("full_cal") keeps header focus stationary (U1 contract)
+                app._set_diff_hub_mode("images")
+                await pilot.pause(0.08)
+                app.query_one("#diff_mode_images", Button).focus()
+                await pilot.pause(0.05)
+                app._set_diff_hub_mode("full_cal")
+                await pilot.pause(0.1)
+                foc_direct = getattr(app.focused, "id", None)
+    
+                # 8) When #fcc_table has comparison rows, Full Cal landing prefers #fcc_table
+                fcc = app.query_one("#full_cal_compare_panel", FullCalComparePanel)
+                fcc._last_result = object()
+                fcc_tbl = fcc.query_one("#fcc_table", DataTable)
+                if not fcc_tbl.columns:
+                    fcc_tbl.add_columns("Sym", "Val")
+                fcc_tbl.add_row("CAL_TEST", "1")
+                app._set_diff_hub_mode("images")
+                await pilot.pause(0.08)
+                await pilot.click("#diff_mode_full_cal")
+                await pilot.pause(0.15)
+                foc_populated = getattr(app.focused, "id", None)
+    
+                return {
+                    "help_key": help_key,
+                    "n1_sec": n1_sec,
+                    "q_sec": q_sec,
+                    "legacy_sec": legacy_sec,
+                    "foc_cross": foc_cross,
+                    "foc_same_screen": foc_same_screen,
+                    "foc_chip": foc_chip,
+                    "foc_direct": foc_direct,
+                    "foc_populated": foc_populated,
+                }
+    
+        res = asyncio.run(_probe())
+>       assert res["help_key"] == "reports_hub", res
+E       AssertionError: {'help_key': 'reports', 'n1_sec': 'reports', 'q_sec': 'reports', 'legacy_sec': 'reports', ...}
+E       assert 'reports' == 'reports_hub'
+E         
+E         - reports_hub
+E         ?        ----
+E         + reports
+
+tests/test_tui_b3_compare_reports.py:3448: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_23_contextual_empty_state_card_and_zero_hex
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_21_min_size_guard_deactivation_expansion_and_state_preservation
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_20_min_size_guard_subminimum_activation_and_deltas
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_22_reports_hub_help_wiring_and_full_cal_landing_focus
+4 failed in 7.24s
+RED_RC=1

@@ -29,8 +29,9 @@ refs, or history remarks can never inject Rich markup or ``@click`` actions.
 
 from __future__ import annotations
 
+import math
 import re
-from typing import Any, Dict, List, Optional, Self, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Self, Sequence, Tuple
 
 from rich.text import Text
 from textual import events
@@ -57,6 +58,17 @@ from ..os_clipboard_input import OsClipboardInput
 
 #: Panel width breakpoint below which compact borderless C2 mode activates.
 _CDFX_IMPORT_NARROW_COLS: int = 85
+
+#: Panel width breakpoint below which table stacks above detail panes (R-TB3.13, E3 F-1).
+_CDFX_IMPORT_COMPACT_SPLIT_COLS: int = 110
+
+#: Status filter pills in bar order (IDs: ``#cdfx_imp_st_<key>``).
+_CDFX_STATUS_PILLS: Tuple[Tuple[str, str], ...] = (
+    ("all", "All"),
+    ("ready", "Ready"),
+    ("warning", "Warn"),
+    ("blocked", "Blocked"),
+)
 
 #: Category filter chips in bar order (IDs: ``#cdfx_imp_cat_<key>``).
 _CDFX_CATEGORY_CHIPS: Tuple[Tuple[str, str], ...] = (
@@ -261,224 +273,10 @@ class CdfxImportPanel(Container):
         'cdfx_import_panel'
     """
 
-    DEFAULT_CSS = """
-    CdfxImportPanel {
-        layout: vertical;
-        width: 100%;
-        height: 1fr;
-        background: #0f1525;
-        color: #e9e9e9;
-    }
-
-    CdfxImportPanel.hidden {
-        display: none;
-    }
-
-    CdfxImportPanel #cdfx_imp_path_row,
-    CdfxImportPanel #cdfx_imp_filter_row,
-    CdfxImportPanel #cdfx_imp_action_row_primary,
-    CdfxImportPanel #cdfx_imp_action_row_secondary {
-        height: 1;
-        width: 100%;
-        background: #0f1525;
-        margin-bottom: 0;
-    }
-
-    CdfxImportPanel #cdfx_imp_action_row {
-        height: auto;
-        width: 100%;
-        margin-bottom: 0;
-    }
-
-    CdfxImportPanel .cdfx-imp-field-label {
-        width: 6;
-        height: 1;
-        color: #91abec;
-        background: #0f1525;
-    }
-
-    CdfxImportPanel Input {
-        width: 1fr;
-        height: 1;
-        border: none;
-        background: #131a2c;
-        color: #e9e9e9;
-        padding: 0 1;
-    }
-
-    CdfxImportPanel Input:focus {
-        background: #1b233a;
-        color: #e9e9e9;
-    }
-
-    CdfxImportPanel .cdfx-imp-btn {
-        height: 1;
-        min-width: 5;
-        width: auto;
-        border: none;
-        background: #131a2c;
-        color: #91abec;
-        padding: 0 1;
-        margin-left: 1;
-    }
-
-    CdfxImportPanel .cdfx-imp-action-btn {
-        height: 1;
-        min-width: 5;
-        width: auto;
-        border: none;
-        background: #131a2c;
-        color: #91abec;
-        padding: 0 1;
-        margin-right: 1;
-    }
-
-    CdfxImportPanel .cdfx-imp-btn:focus,
-    CdfxImportPanel .cdfx-imp-action-btn:focus {
-        background: #91abec;
-        color: #0a0e1b;
-        text-style: bold;
-    }
-
-    CdfxImportPanel .cdfx-imp-cat-chip {
-        height: 1;
-        min-width: 3;
-        width: auto;
-        border: none;
-        background: #131a2c;
-        color: #e9e9e9;
-        padding: 0 1;
-        margin-right: 1;
-    }
-
-    CdfxImportPanel .cdfx-imp-cat-chip.-selected {
-        background: #1b233a;
-        color: #91abec;
-        text-style: bold;
-    }
-
-    CdfxImportPanel .cdfx-imp-cat-chip:focus {
-        background: #91abec;
-        color: #0a0e1b;
-        text-style: bold underline;
-    }
-
-    CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-cat-chip,
-    CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-action-btn {
-        padding: 0;
-        margin-right: 1;
-    }
-
-    CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-btn {
-        padding: 0;
-        margin-left: 1;
-    }
-
-    CdfxImportPanel #cdfx_imp_status {
-        height: 1;
-        width: 100%;
-        background: #131a2c;
-        color: #7dd3fc;
-        padding: 0 1;
-    }
-
-    CdfxImportPanel #cdfx_imp_status.sev-ok {
-        color: #54efae;
-    }
-
-    CdfxImportPanel #cdfx_imp_status.sev-warning {
-        color: #f6ff8f;
-    }
-
-    CdfxImportPanel #cdfx_imp_status.sev-error {
-        color: #fd8383;
-    }
-
-    CdfxImportPanel #cdfx_imp_status.sev-info {
-        color: #7dd3fc;
-    }
-
-    CdfxImportPanel #cdfx_imp_status.sev-neutral {
-        color: #969aad;
-    }
-
-    CdfxImportPanel #cdfx_imp_split {
-        layout: horizontal;
-        width: 100%;
-        height: 1fr;
-    }
-
-    CdfxImportPanel .cdfx-imp-pane {
-        height: 1fr;
-        background: #0f1525;
-        color: #e9e9e9;
-        border: round #223050;
-        border-title-color: #91abec;
-        border-subtitle-color: #e9e9e9;
-        padding: 0 1;
-    }
-
-    CdfxImportPanel .cdfx-imp-list-pane {
-        width: 5fr;
-    }
-
-    CdfxImportPanel .cdfx-imp-detail-pane {
-        width: 5fr;
-        layout: vertical;
-    }
-
-    CdfxImportPanel .cdfx-imp-pane:focus-within {
-        border: round #91abec;
-    }
-
-    CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-pane {
-        border: none;
-        padding: 0;
-    }
-
-    CdfxImportPanel.cdfx-imp-narrow .cdfx-imp-list-pane {
-        margin-right: 1;
-    }
-
-    CdfxImportPanel #cdfx_imp_table {
-        width: 100%;
-        height: 1fr;
-        background: #0f1525;
-        color: #e9e9e9;
-    }
-
-    CdfxImportPanel #cdfx_imp_table:focus {
-        background: #131a2c;
-    }
-
-    CdfxImportPanel .cdfx-imp-detail-scroll {
-        width: 100%;
-        height: 1fr;
-        background: #0f1525;
-    }
-
-    CdfxImportPanel .cdfx-imp-detail-scroll:focus {
-        background: #131a2c;
-    }
-
-    CdfxImportPanel #cdfx_imp_preview,
-    CdfxImportPanel #cdfx_imp_provenance {
-        width: 100%;
-        height: auto;
-        color: #e9e9e9;
-    }
-
-    CdfxImportPanel #cdfx_imp_provenance_scroll {
-        border-top: solid #223050;
-    }
-
-    CdfxImportPanel.cdfx-imp-narrow #cdfx_imp_provenance_scroll {
-        border-top: none;
-    }
-    """
-
     BINDINGS = [
         Binding("ctrl+c", "copy_highlighted_row", "Copy row", show=False),
+        Binding("ctrl+e", "export_json", "Export JSON", show=False),
+        Binding("m", "toggle_more_actions", "More actions", show=False),
     ]
 
     class LoadRequested(Message):
@@ -541,11 +339,16 @@ class CdfxImportPanel(Container):
         super().__init__(id="cdfx_import_panel", classes=classes)
         self._plan: Any = None
         self._category_filter: str = "all"
+        self._status_filter: str = "all"
         self._search_query: str = ""
         self._visible_rows: List[Any] = []
         self._selected_index: int = -1
         self._last_exported_path: str = ""
         self._last_funnel_snippet: str = ""
+        self._more_open_override: Optional[bool] = None
+        self._limits_by_symbol: Dict[str, Tuple[Optional[float], Optional[float]]] = {}
+        self._load_seq: int = 0
+        self._panel_width: int = 0
 
     def compose(self) -> ComposeResult:
         """
@@ -586,7 +389,7 @@ class CdfxImportPanel(Container):
                 id="cdfx_imp_path",
                 compact=True,
             ),
-            Button("Load", id="cdfx_imp_load_button", classes="cdfx-imp-btn", compact=True),
+            Button("Load", id="cdfx_imp_load_button", classes="cdfx-imp-btn -primary", compact=True),
             Button("Close", id="cdfx_imp_close_button", classes="cdfx-imp-btn", compact=True),
             id="cdfx_imp_path_row",
         )
@@ -611,12 +414,28 @@ class CdfxImportPanel(Container):
             ),
             id="cdfx_imp_filter_row",
         )
+        yield Horizontal(
+            *[
+                Button(
+                    label,
+                    id=f"cdfx_imp_st_{key}",
+                    classes=(
+                        "cdfx-imp-status-chip -selected"
+                        if key == self._status_filter
+                        else "cdfx-imp-status-chip"
+                    ),
+                    compact=True,
+                )
+                for key, label in _CDFX_STATUS_PILLS
+            ],
+            id="cdfx_imp_status_row",
+        )
         yield Vertical(
             Horizontal(
                 Button(
                     "Stage Patch",
                     id="cdfx_imp_apply_patch",
-                    classes="cdfx-imp-action-btn",
+                    classes="cdfx-imp-action-btn -primary",
                     compact=True,
                 ),
                 Button(
@@ -634,6 +453,12 @@ class CdfxImportPanel(Container):
                 Button(
                     "Watchlist",
                     id="cdfx_imp_apply_watchlist",
+                    classes="cdfx-imp-action-btn",
+                    compact=True,
+                ),
+                Button(
+                    "⋯ More",
+                    id="cdfx_imp_more_button",
                     classes="cdfx-imp-action-btn",
                     compact=True,
                 ),
@@ -728,16 +553,44 @@ class CdfxImportPanel(Container):
         self._last_funnel_snippet = str(funnel_snippet or "").strip()
         self.query_one("#cdfx_handoff_open_patch", Button).display = bool(self._last_exported_path)
         self.query_one("#cdfx_handoff_copy_funnel", Button).display = bool(self._last_funnel_snippet)
+        if self._last_exported_path or self._last_funnel_snippet:
+            self._more_open_override = True
+            self._sync_secondary_action_row()
+
+    def invalidate_load(self) -> None:
+        """Bump monotonic load sequence so any in-flight off-thread load discards stale results."""
+        self._load_seq += 1
 
     def on_resize(self, event: events.Resize) -> None:
-        """Toggle compact narrow mode below ``_CDFX_IMPORT_NARROW_COLS``."""
+        """Toggle compact narrow/split regimes and sync secondary overflow bar."""
         self._apply_width_class(event.size.width)
 
+    def _sync_secondary_action_row(self) -> None:
+        """Show/hide secondary action row cleanly (unloaded stays visible for R-U2.2, E3 F-1)."""
+        try:
+            sec_row = self.query_one("#cdfx_imp_action_row_secondary")
+            more_btn = self.query_one("#cdfx_imp_more_button", Button)
+        except Exception:
+            return
+        if self._more_open_override is not None:
+            show_sec = self._more_open_override
+        elif self._plan is None:
+            show_sec = True
+        else:
+            width = self._panel_width or self.size.width or 120
+            show_sec = width >= _CDFX_IMPORT_COMPACT_SPLIT_COLS
+        sec_row.display = show_sec
+        more_btn.label = "⋯ Less" if show_sec else "⋯ More"
+        more_btn.refresh(layout=True)
+
     def _apply_width_class(self, width: int) -> None:
-        """Apply or clear ``cdfx-imp-narrow`` according to panel column width."""
+        """Apply ``cdfx-imp-narrow`` (<85) and ``-compact-split`` (<110) regimes."""
         if width <= 0:
             return
+        self._panel_width = width
         self.set_class(width < _CDFX_IMPORT_NARROW_COLS, "cdfx-imp-narrow")
+        self.set_class(width < _CDFX_IMPORT_COMPACT_SPLIT_COLS, "-compact-split")
+        self._sync_secondary_action_row()
 
     def remove_class(self, *class_names: str, update: bool = True) -> Self:
         """Focus ``#cdfx_imp_path`` when revealed with no loaded CDFX plan (R-U2.2)."""
@@ -880,46 +733,23 @@ class CdfxImportPanel(Container):
         for cls in ("sev-info", "sev-ok", "sev-warning", "sev-error", "sev-neutral"):
             status.set_class(cls == css_class, cls)
 
-    def render_plan(self, plan: Any) -> None:
-        """
-        Summary:
-            Render a completed ``CdfxImportPlan`` into the left instance
-            ``DataTable``, pane ``Text`` border titles/subtitles, right-hand
-            Visual Preview and Provenance card, and status summary.
-
-        Args:
-            plan (Any): ``CdfxImportPlan`` returned by
-                ``cdfx_import_service.reconcile_cdfx_with_a2l``.
-
-        Returns:
-            None
-
-        Raises:
-            None
-
-        Data Flow:
-            - Stores ``plan`` as ``self._plan``.
-            - Updates ``#cdfx_imp_list_pane`` ``border_subtitle`` with a
-              markup-safe ``Text`` containing ``plan.source_label``.
-            - Populates ``#cdfx_imp_table`` under the active category chip and
-              search query, synchronizes preview/provenance, and updates
-              ``#cdfx_imp_status``.
-
-        Dependencies:
-            Uses:
-                - :meth:`_populate_table`
-                - :meth:`set_status`
-            Used by:
-                - ``PatchMixin.on_cdfx_import_panel_load_requested``
-
-        Example:
-            >>> # panel.render_plan(plan)
-        """
+    def render_plan(
+        self,
+        plan: Any,
+        *,
+        limits_by_symbol: Optional[Mapping[str, Tuple[Optional[float], Optional[float]]]] = None,
+    ) -> None:
+        """Render a completed ``CdfxImportPlan`` with optional A2L limits bounds (R-TB3.12)."""
         self._plan = plan
+        self._limits_by_symbol = (
+            dict(limits_by_symbol) if limits_by_symbol is not None else {}
+        )
         label = str(getattr(plan, "source_label", "") or "cdfx")
         list_pane = self.query_one("#cdfx_imp_list_pane", Container)
         list_pane.border_subtitle = Text(_clip(label, 48))
 
+        self._update_status_pill_labels(plan)
+        self._sync_secondary_action_row()
         self._populate_table()
 
         counts = getattr(plan, "counts", None) or {}
@@ -940,43 +770,36 @@ class CdfxImportPanel(Container):
             summary += f" Note: {diags[0]}"
         self.set_status(summary, sev)
 
+    def _update_status_pill_labels(self, plan: Any) -> None:
+        """Update live status pill counts directly from ``plan.items`` (E3 F-8)."""
+        items: Sequence[Any] = getattr(plan, "items", ()) or ()
+        st_counts = {
+            "all": len(items),
+            "ready": sum(1 for it in items if str(getattr(it, "status", "")) == "ready"),
+            "warning": sum(1 for it in items if str(getattr(it, "status", "")) == "warning"),
+            "blocked": sum(1 for it in items if str(getattr(it, "status", "")) == "blocked"),
+        }
+        for key, base_lbl in _CDFX_STATUS_PILLS:
+            try:
+                pill = self.query_one(f"#cdfx_imp_st_{key}", Button)
+            except Exception:
+                continue
+            pill.label = f"{base_lbl} {st_counts[key]}"
+            pill.set_class(key == self._status_filter, "-selected")
+            pill.refresh(layout=True)
+
     def _filtered_items(self) -> List[Any]:
-        """
-        Summary:
-            Filter ``self._plan.items`` by ``self._category_filter`` and
-            case-insensitive substring match against ``short_name``,
-            ``long_name``, ``feature_ref``, and ``variant_id``.
-
-        Args:
-            None
-
-        Returns:
-            List[Any]: Subset of ``CdfxImportItem`` objects matching both
-            the active category chip and search query.
-
-        Raises:
-            None
-
-        Data Flow:
-            - Applies :func:`_matches_category` first (mapping ``BOOLEAN`` into
-              the ``value`` chip and showing all categories under ``all``).
-            - Narrows further when ``self._search_query`` is non-blank.
-
-        Dependencies:
-            Uses:
-                - :func:`_matches_category`
-            Used by:
-                - :meth:`_populate_table`
-
-        Example:
-            >>> panel = CdfxImportPanel()
-            >>> panel._filtered_items()
-            []
-        """
+        """Filter ``self._plan.items`` by category chip, status pill, and search query."""
         if self._plan is None:
             return []
         items: Sequence[Any] = getattr(self._plan, "items", ()) or ()
         matched = [it for it in items if _matches_category(it, self._category_filter)]
+        if self._status_filter != "all":
+            matched = [
+                it
+                for it in matched
+                if str(getattr(it, "status", "") or "") == self._status_filter
+            ]
         return filter_rows_by_query(
             matched,
             self._search_query,
@@ -1199,8 +1022,63 @@ class CdfxImportPanel(Container):
                 kw in joined_warn for kw in ("limit", "below", "above", "range", "bound")
             )
             out.append("Limits ", style=LABEL)
+            lo_hi = self._limits_by_symbol.get(short_name)
+            if lo_hi is None:
+                raw_lo = getattr(item, "lower_limit", None)
+                raw_hi = getattr(item, "upper_limit", None)
+                if raw_lo is not None or raw_hi is not None:
+                    lo_hi = (raw_lo, raw_hi)
+            lo_val: Optional[float] = None
+            hi_val: Optional[float] = None
+            if lo_hi is not None:
+                for idx_b, raw_b in enumerate(lo_hi[:2]):
+                    if raw_b is None or isinstance(raw_b, bool):
+                        continue
+                    try:
+                        parsed_b = float(raw_b)
+                    except (TypeError, ValueError):
+                        continue
+                    if math.isfinite(parsed_b):
+                        if idx_b == 0:
+                            lo_val = parsed_b
+                        else:
+                            hi_val = parsed_b
+            scalar_num: Optional[float] = None
+            if cat != "ASCII":
+                for cand_tok in (values_raw[0] if values_raw else None, scalar_val):
+                    if cand_tok is None or isinstance(cand_tok, bool):
+                        continue
+                    try:
+                        parsed_v = float(str(cand_tok).strip())
+                    except (TypeError, ValueError):
+                        continue
+                    if math.isfinite(parsed_v):
+                        scalar_num = parsed_v
+                        break
+            if cat != "ASCII" and (lo_val is not None or hi_val is not None):
+                lo_s = f"{lo_val:g}" if lo_val is not None else "-inf"
+                hi_s = f"{hi_val:g}" if hi_val is not None else "+inf"
+                out.append(f"[{lo_s}..{hi_s}] ", style=LABEL)
+
             if status == "blocked":
                 out.append("├──────✗──────┤ BLOCKED\n", style=f"bold {RED}")
+            elif (
+                scalar_num is not None
+                and lo_val is not None
+                and hi_val is not None
+                and lo_val < hi_val
+            ):
+                if scalar_num < lo_val:
+                    out.append("▲├────────────┤ LIMIT WARN\n", style=f"bold {YELLOW}")
+                elif scalar_num > hi_val:
+                    out.append("├────────────┤▲ LIMIT WARN\n", style=f"bold {YELLOW}")
+                else:
+                    pos = max(0, min(12, int(round(((scalar_num - lo_val) / (hi_val - lo_val)) * 12))))
+                    marker = "▲" if (has_limit_warn or warnings) else "●"
+                    bar = "─" * pos + marker + "─" * (12 - pos)
+                    tag = "LIMIT WARN" if has_limit_warn else ("WARN" if warnings else "OK")
+                    st_col = f"bold {YELLOW}" if (has_limit_warn or warnings) else f"bold {GREEN}"
+                    out.append(f"├{bar}┤ {tag}\n", style=st_col)
             elif has_limit_warn:
                 if "below" in joined_warn or "lower" in joined_warn:
                     out.append("▲├────────────┤ LIMIT WARN\n", style=f"bold {YELLOW}")
@@ -1501,8 +1379,57 @@ class CdfxImportPanel(Container):
         event.stop()
         self.post_message(self.LoadRequested(event.value))
 
+    def _toggle_more_actions(self) -> None:
+        """Unconditionally flip secondary action row visibility (used by button press & `m`)."""
+        try:
+            cur_vis = bool(self.query_one("#cdfx_imp_action_row_secondary").display)
+        except Exception:
+            cur_vis = True
+        self._more_open_override = not cur_vis
+        self._sync_secondary_action_row()
+
+    def action_toggle_more_actions(self) -> None:
+        """Keyboard `m` action to toggle secondary overflow bar (suppressed in text inputs)."""
+        focused = self.app.focused if self.is_mounted else None
+        if isinstance(focused, OsClipboardInput) or (
+            focused is not None and focused.check_consume_key("m", "m")
+        ):
+            return
+        self._toggle_more_actions()
+
+    def _emit_export_json(self) -> None:
+        """Emit ``ExportJsonRequested`` honoring category, status, and search filters (E3 F-6)."""
+        if not self.has_plan():
+            self.set_status(
+                "Load a valid .cdfx file before exporting Patch JSON.",
+                "warning",
+            )
+            return
+        is_filtered = (
+            self._category_filter != "all"
+            or self._status_filter != "all"
+            or bool(self._search_query.strip())
+        )
+        if is_filtered and not self._visible_rows:
+            self.set_status("No visible CDFX items match the active filter.", "warning")
+            return
+        selected_names: Tuple[str, ...] = (
+            tuple(
+                str(getattr(it, "short_name", ""))
+                for it in self._visible_rows
+                if getattr(it, "short_name", "")
+            )
+            if is_filtered
+            else ()
+        )
+        self.post_message(self.ExportJsonRequested(selected_names))
+
+    def action_export_json(self) -> None:
+        """Keyboard `ctrl+e` action opening validated CDFX Patch JSON export modal."""
+        self._emit_export_json()
+
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        """Dispatch Load, Close, category chips, target buttons, Report, and Copy."""
+        """Dispatch Load, Close, More overflow, category/status filters, targets, Report, and Copy."""
         bid = event.button.id or ""
         if bid == "cdfx_imp_load_button":
             event.stop()
@@ -1513,29 +1440,17 @@ class CdfxImportPanel(Container):
             event.stop()
             self.post_message(self.CloseRequested())
             return
+        if bid == "cdfx_imp_more_button":
+            event.stop()
+            self._toggle_more_actions()
+            return
         if bid == "cdfx_imp_apply_patch":
             event.stop()
             self._emit_apply_target("patch")
             return
         if bid == "cdfx_imp_export_json_button":
             event.stop()
-            if not self.has_plan():
-                self.set_status(
-                    "Load a valid .cdfx file before exporting Patch JSON.",
-                    "warning",
-                )
-                return
-            is_filtered = self._category_filter != "all" or bool(self._search_query.strip())
-            selected_names: Tuple[str, ...] = (
-                tuple(
-                    str(getattr(it, "short_name", ""))
-                    for it in self._visible_rows
-                    if getattr(it, "short_name", "")
-                )
-                if is_filtered
-                else ()
-            )
-            self.post_message(self.ExportJsonRequested(selected_names))
+            self._emit_export_json()
             return
         if bid == "cdfx_imp_apply_check":
             event.stop()
@@ -1570,5 +1485,14 @@ class CdfxImportPanel(Container):
             for key, _label in _CDFX_CATEGORY_CHIPS:
                 btn = self.query_one(f"#cdfx_imp_cat_{key}", Button)
                 btn.set_class(key == self._category_filter, "-selected")
+            if self._plan is not None:
+                self._populate_table()
+            return
+        if bid.startswith("cdfx_imp_st_"):
+            event.stop()
+            self._status_filter = bid.removeprefix("cdfx_imp_st_")
+            for key, _label in _CDFX_STATUS_PILLS:
+                btn = self.query_one(f"#cdfx_imp_st_{key}", Button)
+                btn.set_class(key == self._status_filter, "-selected")
             if self._plan is not None:
                 self._populate_table()

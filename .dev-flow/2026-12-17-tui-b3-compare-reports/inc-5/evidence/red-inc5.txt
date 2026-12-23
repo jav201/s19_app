@@ -1,0 +1,463 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+________ test_r_tb3_19_reports_hub_help_cdfx_keybar_focus_and_zero_hex _________
+[gw3] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5203/popen-gw3/test_r_tb3_19_reports_hub_help0')
+
+    def test_r_tb3_19_reports_hub_help_cdfx_keybar_focus_and_zero_hex(tmp_path: Path) -> None:
+        """R-TB3.19: WINDOW_HELP_SECTIONS['reports_hub'] exists with >= 10 steps & overflow scroll
+        at 80x24 and HELP_KEY_WINDOW['reports_hub'] is None; SUBVIEW_KEYS['patch_cdfx'] resolves
+        live CdfxImportPanel bindings painted on KeyBar Row 2 with dropped == 0 at 80x24; Reports
+        Hub scroll panes and accented controls show distinct :focus deltas; zero raw hex literals."""
+        import subprocess
+        import sys
+        from textual.containers import VerticalScroll
+    
+        from s19_app.tui.screens_directionb.report_hub import ReportHubPanel
+        from s19_app.tui.window_help import (
+            HELP_KEY_WINDOW,
+            KeyRow,
+            SUBVIEW_KEYS,
+            WINDOW_HELP_SECTIONS,
+            WindowHelpScreen,
+            open_window_help,
+        )
+    
+>       assert "reports_hub" in WINDOW_HELP_SECTIONS
+E       assert 'reports_hub' in {'patch': {'title': 'Patch Editor', 'steps': ('Edit a change-set: the top lifecycle stepper tracks Draft → Staged → Ap...one Markdown file, `<time>-report.md`, into the project's `reports\\` folder; Open reports/ opens that folder.")}, ...}
+
+tests/test_tui_b3_compare_reports.py:2860: AssertionError
+__________ test_r_tb3_16_reports_hub_responsive_columns_cta_and_caps ___________
+[gw0] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5203/popen-gw0/test_r_tb3_16_reports_hub_resp0')
+
+    def test_r_tb3_16_reports_hub_responsive_columns_cta_and_caps(tmp_path: Path) -> None:
+        """R-TB3.16: Reports Hub toggles -compact-split (< 110, preserving rpt-hub-narrow < 85),
+        keeps #rpt_hub_table.max_scroll_x == 0 across 80x24/104x30/110x30/120x34/200x44 so
+        Status/Fmt never clip, keeps detail & recent uncollapsed side by side in compact mode,
+        highlights #rpt_hub_gen_selected_button (-primary), and caps #rpt_hub_dest at 200x44."""
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb.report_hub import ReportHubPanel
+    
+        mac_res = _seed_reports_hub_mac_fixture(tmp_path)
+    
+        async def _probe(size: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"rh16_{size[0]}")
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app._mac_diff_last_result = mac_res
+                app.action_open_reports_hub()
+                await pilot.pause(0.15)
+                panel = app.query_one("#report_hub_panel", ReportHubPanel)
+                split = panel.query_one("#rpt_hub_split")
+                cat_pane = panel.query_one("#rpt_hub_catalog_pane")
+                det_pane = panel.query_one("#rpt_hub_detail_pane")
+                tbl = panel.query_one("#rpt_hub_table", DataTable)
+                det = panel.query_one("#rpt_hub_detail", Static)
+                rec = panel.query_one("#rpt_hub_recent", Static)
+                rec_scr = panel.query_one("#rpt_hub_recent_scroll")
+                gen_btn = panel.query_one("#rpt_hub_gen_selected_button", Button)
+                dest = panel.query_one("#rpt_hub_dest", OsClipboardInput)
+                return {
+                    "narrow": panel.has_class("rpt-hub-narrow"),
+                    "compact_split": panel.has_class("-compact-split"),
+                    "wide": panel.has_class("-wide"),
+                    "split_layout": str(split.styles.layout.name),
+                    "det_layout": str(det_pane.styles.layout.name),
+                    "max_scroll_x": tbl.max_scroll_x,
+                    "cat_bottom_le_det_y": cat_pane.region.bottom <= det_pane.region.y,
+                    "cat_right_le_det_x": cat_pane.region.right <= det_pane.region.x,
+                    "det_wh": (det.region.width, det.region.height),
+                    "rec_wh": (rec.region.width, rec.region.height),
+                    "rec_border_top": rec_scr.styles.border_top[0],
+                    "gen_primary": gen_btn.has_class("-primary"),
+                    "dest_w": dest.region.width,
+                }
+    
+        for sz in ((80, 24), (104, 30), (110, 30), (120, 34), (200, 44)):
+            g = asyncio.run(_probe(sz))
+            assert g["narrow"] is (sz[0] < 85), (sz, g)
+>           assert g["compact_split"] is (sz[0] < 110), (sz, g)
+E           AssertionError: ((80, 24), {'narrow': True, 'compact_split': False, 'wide': False, 'split_layout': 'horizontal', ...})
+E           assert False is (80 < 110)
+
+tests/test_tui_b3_compare_reports.py:2516: AssertionError
+______ test_r_tb3_17_reports_hub_single_line_recents_dock_and_enter_open _______
+[gw1] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5203/popen-gw1/test_r_tb3_17_reports_hub_sing0')
+
+    def test_r_tb3_17_reports_hub_single_line_recents_dock_and_enter_open(tmp_path: Path) -> None:
+        """R-TB3.17: Recent Reports renders strictly 1 non-wrapping line per filename (no trailing
+        blank line, C-17 safe), docks beside catalog at >= 120 cols, moves selection with Down/Up
+        stopping scroll fights, opens valid non-symlink .md/.html via Enter in ReportViewerScreen,
+        and refuses symlinks or hostile bracket filenames without pushing the viewer."""
+        from s19_app.tui.screens import ReportViewerScreen
+        from s19_app.tui.screens_directionb.report_hub import ReportHubPanel
+    
+        exp_dir = tmp_path / "rec_dir"
+        exp_dir.mkdir()
+        r1 = exp_dir / "20261217T120001Z-mac-diff-report.md"
+        r2 = exp_dir / "20261217T120002Z-a2l-diff-report.html"
+        r1.write_text("# MAC Diff Report\n\nAll good.\n", encoding="utf-8")
+        r2.write_text("<html><body>ok</body></html>", encoding="utf-8")
+    
+        ext_file = tmp_path / "outside.md"
+        ext_file.write_text("# Outside\n", encoding="utf-8")
+        sym_file = exp_dir / "20261217T120003Z-report.md"
+        sym_file.symlink_to(ext_file)
+    
+        hostile_file = exp_dir / "[red]evil[@click=app.quit]-report.md"
+        hostile_file.write_text("# Hostile\n", encoding="utf-8")
+    
+        async def _probe(size: tuple[int, int], *, drive_open: bool = False) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                app.action_open_reports_hub()
+                await pilot.pause(0.1)
+                panel = app.query_one("#report_hub_panel", ReportHubPanel)
+                panel.render_catalog((), recent_reports=(r1, r2, sym_file, hostile_file))
+                await pilot.pause(0.1)
+    
+                rec = panel.query_one("#rpt_hub_recent", Static)
+                rec_scr = panel.query_one("#rpt_hub_recent_scroll")
+                cat_pane = panel.query_one("#rpt_hub_catalog_pane")
+                det_pane = panel.query_one("#rpt_hub_detail_pane")
+                rendered = str(rec.render())
+                lines = rendered.split("\n")
+    
+                snap: dict[str, object] = {
+                    "rendered": rendered,
+                    "line_count": len(lines),
+                    "rec_h": rec.region.height,
+                    "nowrap": str(rec.styles.text_wrap) == "nowrap",
+                    "rec_ovx": str(rec_scr.styles.overflow_x),
+                    "docked_right": cat_pane.region.right <= det_pane.region.x,
+                }
+    
+                if drive_open:
+                    rec_scr.focus()
+                    await pilot.pause(0.05)
+                    idx0 = panel._recent_index
+                    # Move down to r2 (.html) and press Enter -> opens ReportViewerScreen
+                    await pilot.press("down")
+                    await pilot.pause(0.05)
+                    idx1 = panel._recent_index
+                    await pilot.press("enter")
+                    for _ in range(40):
+                        if isinstance(app.screen, ReportViewerScreen):
+                            break
+                        await pilot.pause(0.05)
+                    opened_r2 = isinstance(app.screen, ReportViewerScreen)
+                    viewer_first = app.screen.reports[0] if opened_r2 else None
+                    viewer_list = list(app.screen.reports) if opened_r2 else []
+                    if opened_r2:
+                        await pilot.press("escape")
+                        for _ in range(30):
+                            if not isinstance(app.screen, ReportViewerScreen):
+                                break
+                            await pilot.pause(0.03)
+    
+                    # Move down to sym_file -> Enter must refuse without pushing viewer
+                    rec_scr.focus()
+                    await pilot.pause(0.05)
+                    await pilot.press("down")
+                    await pilot.pause(0.05)
+                    await pilot.press("enter")
+                    await pilot.pause(0.1)
+                    sym_opened = isinstance(app.screen, ReportViewerScreen)
+                    sym_status = str(panel.query_one("#rpt_hub_status", Static).render())
+    
+                    # Move down to hostile_file -> Enter must refuse '[' filename without pushing viewer
+                    await pilot.press("down")
+                    await pilot.pause(0.05)
+                    await pilot.press("enter")
+                    await pilot.pause(0.1)
+                    hostile_opened = isinstance(app.screen, ReportViewerScreen)
+                    hostile_status = str(panel.query_one("#rpt_hub_status", Static).render())
+    
+                    # Up arrow returns index back cleanly
+                    await pilot.press("up")
+                    await pilot.pause(0.05)
+                    idx_after_up = panel._recent_index
+    
+                    snap.update(
+                        {
+                            "idx0": idx0,
+                            "idx1": idx1,
+                            "idx_after_up": idx_after_up,
+                            "opened_r2": opened_r2,
+                            "viewer_first": viewer_first,
+                            "viewer_excludes_bad": (sym_file not in viewer_list) and (hostile_file not in viewer_list),
+                            "sym_opened": sym_opened,
+                            "sym_status": sym_status,
+                            "hostile_opened": hostile_opened,
+                            "hostile_status": hostile_status,
+                        }
+                    )
+                return snap
+    
+        for sz in ((80, 24), (120, 34), (200, 44)):
+            res = asyncio.run(_probe(sz, drive_open=(sz == (120, 34))))
+>           assert res["nowrap"] is True and res["rec_ovx"] == "auto", (sz, res)
+E           AssertionError: ((80, 24), {'rendered': 'RECENT REPORTS (4)
+E               · 20261217T120001Z-mac-diff-report.md
+E               · 20261217T120002Z-a2l-diff-re...17T120003Z-report.md
+E               · [red]evil[@click=app.quit]-report.md
+E             ', 'line_count': 6, 'rec_h': 12, 'nowrap': False, ...})
+E           assert (False is True)
+
+tests/test_tui_b3_compare_reports.py:2645: AssertionError
+_________ test_r_tb3_18_reports_hub_base_dir_rel_dest_and_async_worker _________
+[gw2] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-5203/popen-gw2/test_r_tb3_18_reports_hub_base0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e1c0fa991d0>
+
+    def test_r_tb3_18_reports_hub_base_dir_rel_dest_and_async_worker(
+        tmp_path: Path, monkeypatch
+    ) -> None:
+        """R-TB3.18: Relative dest resolves unconditionally against app.base_dir (no CWD fallback),
+        symlink target AND symlink parent dir (link_dir/sub) are refused fail-closed without
+        project fallthrough or writes, batch generation runs in a non-blocking exclusive worker
+        off the event loop dropping stale completions on UI Close or Escape, and generator
+        exceptions emit bounded type(exc).__name__ with zero path/message leakage."""
+        import threading
+    
+        from s19_app.tui.app import reports as reports_mod
+        from s19_app.tui.os_clipboard_input import OsClipboardInput
+        from s19_app.tui.screens_directionb.report_hub import ReportHubPanel
+    
+        base_dir = tmp_path / "app_base"
+        base_dir.mkdir()
+        rel_dest = base_dir / "rel_exports"
+        rel_dest.mkdir()
+    
+        # Decoy CWD directory with same name to prove zero CWD fallback (E3 F-3)
+        decoy_cwd = tmp_path / "other_cwd"
+        decoy_cwd.mkdir()
+        decoy_only = decoy_cwd / "cwd_only_dir"
+        decoy_only.mkdir()
+        monkeypatch.chdir(decoy_cwd)
+    
+        # Symlink parent traversal trap: base_dir/link_parent -> outside/real_dir/sub (E3 F-3)
+        outside_dir = tmp_path / "outside_target"
+        outside_sub = outside_dir / "sub"
+        outside_sub.mkdir(parents=True)
+        link_parent = base_dir / "link_parent"
+        link_parent.symlink_to(outside_dir)
+    
+        # Project directory with its own report to verify scan refuses symlink without project fallthrough
+        fake_proj = tmp_path / "proj_dir"
+        (fake_proj / "reports").mkdir(parents=True)
+    
+        mac_res = _seed_reports_hub_mac_fixture(tmp_path)
+        orig_gen = reports_mod.generate_selected_reports
+        seen_tids: list[int] = []
+    
+        async def _probe() -> dict[str, object]:
+            loop_tid = threading.get_ident()
+            app = S19TuiApp(base_dir=base_dir)
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause(0.1)
+                app._mac_diff_last_result = mac_res
+                app.action_open_reports_hub()
+                await pilot.pause(0.1)
+                panel = app.query_one("#report_hub_panel", ReportHubPanel)
+                dest_inp = panel.query_one("#rpt_hub_dest", OsClipboardInput)
+    
+                # 1) Relative path resolution against base_dir (no CWD fallback) & scan_dir symlink refusal
+                scan_rel = app._resolve_reports_hub_scan_dir("rel_exports", fake_proj)
+                scan_cwd_only = app._resolve_reports_hub_scan_dir("cwd_only_dir", fake_proj)
+                scan_sym_parent = app._resolve_reports_hub_scan_dir("link_parent/sub", fake_proj)
+    
+                # 2) Pre-dispatch symlink parent refusal on batch generate (0 files written outside)
+                dest_inp.value = "link_parent/sub"
+                await pilot.pause(0.03)
+                panel.query_one("#rpt_hub_gen_all_button", Button).press()
+                await pilot.pause(0.15)
+                sym_gen_status = str(panel.query_one("#rpt_hub_status", Static).render())
+                outside_files = list(outside_sub.iterdir())
+    
+                # 3) Non-blocking off-thread worker: UI Close mid-flight closes immediately & drops stale update
+                started = threading.Event()
+                release = threading.Event()
+    
+                def _gated_gen(snap, ids, **kw):
+                    seen_tids.append(threading.get_ident())
+                    started.set()
+                    release.wait(timeout=3.0)
+                    return orig_gen(snap, ids, **kw)
+    
+                monkeypatch.setattr(reports_mod, "generate_selected_reports", _gated_gen)
+                dest_inp.value = "rel_exports"
+                await pilot.pause(0.03)
+                panel.query_one("#rpt_hub_gen_all_button", Button).press()
+                for _ in range(60):
+                    if started.is_set():
+                        break
+                    await pilot.pause(0.02)
+                assert started.is_set(), "generate_selected_reports did not start off-thread"
+                seq_before_close = panel._gen_seq
+                panel.query_one("#rpt_hub_close_button", Button).press()
+                for _ in range(40):
+                    if app.query_one("#screen_reports_hub").has_class("hidden"):
+                        break
+                    await pilot.pause(0.02)
+                closed_mid_flight = (
+                    app.query_one("#screen_reports_hub").has_class("hidden")
+                    and panel._gen_seq > seq_before_close
+                )
+                release.set()
+                await asyncio.gather(*[w.wait() for w in list(app.workers)], return_exceptions=True)
+                await pilot.pause(0.1)
+                stale_status_after_close = str(panel.query_one("#rpt_hub_status", Static).render())
+    
+                # 4) Escape mid-flight closes #screen_reports_hub immediately & drops stale update (E3 F-6)
+                app.action_open_reports_hub()
+                await pilot.pause(0.1)
+                started.clear()
+                release.clear()
+                panel.set_status("Before escape run.", "info")
+                panel.query_one("#rpt_hub_gen_all_button", Button).press()
+                for _ in range(60):
+                    if started.is_set():
+                        break
+                    await pilot.pause(0.02)
+                assert started.is_set()
+                await pilot.press("escape")
+                for _ in range(40):
+                    if app.query_one("#screen_reports_hub").has_class("hidden"):
+                        break
+                    await pilot.pause(0.02)
+                escaped_mid_flight = app.query_one("#screen_reports_hub").has_class("hidden")
+                release.set()
+                await asyncio.gather(*[w.wait() for w in list(app.workers)], return_exceptions=True)
+                await pilot.pause(0.1)
+                stale_status_after_esc = str(panel.query_one("#rpt_hub_status", Static).render())
+    
+                # 5) Clean off-thread generation into relative base_dir/rel_exports
+                app.action_open_reports_hub()
+                await pilot.pause(0.1)
+    
+                def _wrapped_gen(snap, ids, **kw):
+                    seen_tids.append(threading.get_ident())
+                    return orig_gen(snap, ids, **kw)
+    
+                monkeypatch.setattr(reports_mod, "generate_selected_reports", _wrapped_gen)
+                dest_inp.value = "rel_exports"
+                await pilot.pause(0.03)
+                panel.query_one("#rpt_hub_gen_all_button", Button).press()
+                for _ in range(60):
+                    if "wrote" in str(panel.query_one("#rpt_hub_status", Static).render()).lower():
+                        break
+                    await pilot.pause(0.05)
+                ok_status = str(panel.query_one("#rpt_hub_status", Static).render())
+                rel_written = sorted(p.name for p in rel_dest.iterdir() if p.is_file())
+    
+                # 6) Unexpected generator exception reports bounded type(exc).__name__ without leaking path
+                def _boom_gen(*_a, **_kw):
+                    raise RuntimeError("/secret/hub/path/\x1b[31mleak")
+    
+                monkeypatch.setattr(reports_mod, "generate_selected_reports", _boom_gen)
+                panel.query_one("#rpt_hub_gen_all_button", Button).press()
+                for _ in range(40):
+                    if "RuntimeError" in str(panel.query_one("#rpt_hub_status", Static).render()):
+                        break
+                    await pilot.pause(0.05)
+                err_status = str(panel.query_one("#rpt_hub_status", Static).render())
+                monkeypatch.setattr(reports_mod, "generate_selected_reports", orig_gen)
+    
+                return {
+                    "loop_tid": loop_tid,
+                    "scan_rel": scan_rel,
+                    "scan_cwd_only": scan_cwd_only,
+                    "scan_sym_parent": scan_sym_parent,
+                    "sym_gen_status": sym_gen_status,
+                    "outside_files": outside_files,
+                    "closed_mid_flight": closed_mid_flight,
+                    "stale_status_after_close": stale_status_after_close,
+                    "escaped_mid_flight": escaped_mid_flight,
+                    "stale_status_after_esc": stale_status_after_esc,
+                    "ok_status": ok_status,
+                    "rel_written": rel_written,
+                    "err_status": err_status,
+                }
+    
+>       res = asyncio.run(_probe())
+              ^^^^^^^^^^^^^^^^^^^^^
+
+<HOME>/Github/_parallel/s19-tui-b3/tests/test_tui_b3_compare_reports.py:2829: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<HOME>/miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _probe() -> dict[str, object]:
+        loop_tid = threading.get_ident()
+        app = S19TuiApp(base_dir=base_dir)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause(0.1)
+            app._mac_diff_last_result = mac_res
+            app.action_open_reports_hub()
+            await pilot.pause(0.1)
+            panel = app.query_one("#report_hub_panel", ReportHubPanel)
+            dest_inp = panel.query_one("#rpt_hub_dest", OsClipboardInput)
+    
+            # 1) Relative path resolution against base_dir (no CWD fallback) & scan_dir symlink refusal
+            scan_rel = app._resolve_reports_hub_scan_dir("rel_exports", fake_proj)
+            scan_cwd_only = app._resolve_reports_hub_scan_dir("cwd_only_dir", fake_proj)
+            scan_sym_parent = app._resolve_reports_hub_scan_dir("link_parent/sub", fake_proj)
+    
+            # 2) Pre-dispatch symlink parent refusal on batch generate (0 files written outside)
+            dest_inp.value = "link_parent/sub"
+            await pilot.pause(0.03)
+            panel.query_one("#rpt_hub_gen_all_button", Button).press()
+            await pilot.pause(0.15)
+            sym_gen_status = str(panel.query_one("#rpt_hub_status", Static).render())
+            outside_files = list(outside_sub.iterdir())
+    
+            # 3) Non-blocking off-thread worker: UI Close mid-flight closes immediately & drops stale update
+            started = threading.Event()
+            release = threading.Event()
+    
+            def _gated_gen(snap, ids, **kw):
+                seen_tids.append(threading.get_ident())
+                started.set()
+                release.wait(timeout=3.0)
+                return orig_gen(snap, ids, **kw)
+    
+            monkeypatch.setattr(reports_mod, "generate_selected_reports", _gated_gen)
+            dest_inp.value = "rel_exports"
+            await pilot.pause(0.03)
+            panel.query_one("#rpt_hub_gen_all_button", Button).press()
+            for _ in range(60):
+                if started.is_set():
+                    break
+                await pilot.pause(0.02)
+            assert started.is_set(), "generate_selected_reports did not start off-thread"
+>           seq_before_close = panel._gen_seq
+                               ^^^^^^^^^^^^^^
+E           AttributeError: 'ReportHubPanel' object has no attribute '_gen_seq'
+
+<HOME>/Github/_parallel/s19-tui-b3/tests/test_tui_b3_compare_reports.py:2743: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_19_reports_hub_help_cdfx_keybar_focus_and_zero_hex
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_16_reports_hub_responsive_columns_cta_and_caps
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_17_reports_hub_single_line_recents_dock_and_enter_open
+FAILED tests/test_tui_b3_compare_reports.py::test_r_tb3_18_reports_hub_base_dir_rel_dest_and_async_worker
+4 failed in 6.02s
+RED_RC=1
