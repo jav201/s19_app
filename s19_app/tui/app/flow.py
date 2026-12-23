@@ -1,9 +1,11 @@
 """s19_app.tui.app.flow — S19TuiApp mixin: flow (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 import stat
 from typing import List, Optional, Tuple
+from textual.css.query import NoMatches
 from ...utils import safe_text
 from ..screens import (
     ConfirmDiscardScreen,
@@ -68,6 +70,14 @@ class FlowMixin:
         )
 
         panel = self.query_one("#flow_panel", FlowBuilderPanel)
+        if panel.is_running:
+            return
+        try:
+            if self.query_one("#fx_panel", FlowExecutionPanel).is_busy:
+                self.set_status("Another flow run is in progress - wait for it to finish.")
+                return
+        except NoMatches:
+            pass
         project_dir = self._active_project_dir()
         if project_dir is None:
             panel.render_result(
@@ -77,13 +87,57 @@ class FlowMixin:
                 )
             )
             return
-        # batch-95 inc-004b (LLR-143.2): retain the run result so the A2B
-        # diff report can later attribute an image B this flow produced —
-        # the provenance seat mirrors the retained _diff_last_result.
-        self._last_flow_run = run_flow(
-            event.flow, FlowContext(project_dir=project_dir, auto_report=True)
+        seq = panel.begin_run_busy()
+        flow_obj = event.flow
+
+        async def _run_builder() -> None:
+            try:
+                try:
+                    result = await asyncio.to_thread(
+                        run_flow,
+                        flow_obj,
+                        FlowContext(project_dir=project_dir, auto_report=True),
+                    )
+                except asyncio.CancelledError:
+                    if panel.is_mounted and panel.run_seq == seq:
+                        panel.end_run_busy()
+                    raise
+                except Exception as exc:  # noqa: BLE001 - UI isolation boundary
+                    if (
+                        panel.is_mounted
+                        and panel.run_seq == seq
+                        and self._active_project_dir() == project_dir
+                    ):
+                        panel.render_result(
+                            FlowRunResult(
+                                status=FLOW_STATUS_ERROR,
+                                diagnostics=[fx_run_error_line(exc)],
+                            )
+                        )
+                    elif panel.is_mounted and panel.run_seq == seq:
+                        panel.end_run_busy()
+                    return
+                if (
+                    not panel.is_mounted
+                    or panel.run_seq != seq
+                    or self._active_project_dir() != project_dir
+                ):
+                    if panel.is_mounted and panel.run_seq == seq:
+                        panel.end_run_busy()
+                    return
+                # batch-95 inc-004b (LLR-143.2): retain the run result so the A2B
+                # diff report can later attribute an image B this flow produced.
+                self._last_flow_run = result
+                panel.render_result(result)
+            finally:
+                panel.mark_worker_done()
+
+        self.run_worker(
+            _run_builder(),
+            exclusive=False,
+            group="flow_builder_run",
+            exit_on_error=False,
         )
-        panel.render_result(self._last_flow_run)
 
     def _flow_no_project_error(self, panel: "FlowBuilderPanel") -> None:
         """Render the no-project error card on the flow panel (mirrors Run)."""
@@ -589,6 +643,15 @@ class FlowMixin:
         from ..services.flow_model import FlowContext
 
         panel = self.query_one("#fx_panel", FlowExecutionPanel)
+        if panel.is_busy:
+            return
+        try:
+            if self.query_one("#flow_panel", FlowBuilderPanel).is_running:
+                panel.cancel_stale_run()
+                self.set_status("Another flow run is in progress - wait for it to finish.")
+                return
+        except NoMatches:
+            pass
         project_dir = self._active_project_dir()
         if project_dir is None:
             panel.render_run_error(
@@ -618,29 +681,62 @@ class FlowMixin:
             if included_chains is not None
             else {}
         )
-        # batch-97 D14: a run that raises paints one English line and
-        # enables Run again; it never escapes the handler.
-        try:
-            record = run_chain_set(
-                chains,
-                FlowContext(project_dir=project_dir, auto_report=True),
-                mode=event.mode,
-                set_name=event.set_name,
-                **extra_kwargs,
-            )
-        except Exception as exc:  # noqa: BLE001 - every raise becomes one line
-            panel.render_run_error(fx_run_error_line(exc))
-            return
-        panel.render_run(record)
-        if not record.outcomes and record.diagnostics:
-            # HLR-155 D7 / LLR-155.5 (review finding F2): a refused set's
-            # outcome-first line must reach the status line (#log_line_4),
-            # not only the run log — the label's markup stays off, so the
-            # lane names paint literally (UX-C10) and the outcome leads
-            # inside UX-C4's first 50 characters. (The confirm re-run below
-            # drives ONE lane, which D7 can never refuse — a collision needs
-            # two lanes — so it needs no such paint.)
-            self.set_status(record.diagnostics[0])
+        run_mode = event.mode
+        set_name = event.set_name
+        lanes_ver = panel.lanes_version
+        seq = panel.begin_run_busy("Running set", worker_live=True)
+
+        async def _run_fx_set() -> None:
+            # batch-97 D14 + R-TB4.24: off-thread execution; a run that raises
+            # paints one English line and enables Run again.
+            try:
+                try:
+                    record = await asyncio.to_thread(
+                        run_chain_set,
+                        chains,
+                        FlowContext(project_dir=project_dir, auto_report=True),
+                        mode=run_mode,
+                        set_name=set_name,
+                        **extra_kwargs,
+                    )
+                except asyncio.CancelledError:
+                    if panel.is_mounted and panel.run_seq == seq:
+                        panel.cancel_stale_run()
+                    raise
+                except Exception as exc:  # noqa: BLE001 - every raise becomes one line
+                    if (
+                        panel.is_mounted
+                        and panel.run_seq == seq
+                        and panel.lanes_version == lanes_ver
+                        and self._active_project_dir() == project_dir
+                    ):
+                        panel.render_run_error(fx_run_error_line(exc))
+                    elif panel.is_mounted and panel.run_seq == seq:
+                        panel.cancel_stale_run()
+                    return
+                if (
+                    not panel.is_mounted
+                    or panel.run_seq != seq
+                    or panel.lanes_version != lanes_ver
+                    or self._active_project_dir() != project_dir
+                ):
+                    if panel.is_mounted and panel.run_seq == seq:
+                        panel.cancel_stale_run()
+                    return
+                panel.render_run(record)
+                if not record.outcomes and record.diagnostics:
+                    # HLR-155 D7 / LLR-155.5 (review finding F2): a refused set's
+                    # outcome-first line must reach the status line (#log_line_4).
+                    self.set_status(record.diagnostics[0])
+            finally:
+                panel.mark_worker_done()
+
+        self.run_worker(
+            _run_fx_set(),
+            exclusive=False,
+            group="fx_run",
+            exit_on_error=False,
+        )
 
     def on_flow_execution_panel_save_requested(
         self, event: "FlowExecutionPanel.SaveRequested"

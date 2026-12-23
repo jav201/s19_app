@@ -818,13 +818,10 @@ _CLAIMED_HUES = {
     "band-high + AbDiffPanel only_a (tcss:579, screens_directionb.py:4269)": "#e06c75",
     "AbDiffPanel only_b (screens_directionb.py:4270)": "#4ec9d4",
     "band-low (styles.tcss:571)": "#5fb98a",
-    # batch-95 inc-004a (the SJE Split/Join/Export window): the visor band's
-    # "ctx" class tint — a FOREGROUND glyph cue (the · context marks painted
-    # by S_CTX at segment_split_view.py:91, HSL sat ~27%). That is above the
-    # ~20% achromatic floor the exclusions below rely on, and it rides the
-    # band's hue+glyph encoding, so an analyst CAN read it as a chromatic cue
-    # — it claims, like every other live foreground hue.
-    "SJE band ctx tint (segment_split_view.py:91 foreground '·' cue)": "#46557a",
+    # batch-95 inc-004a / B4-Inc 1 (R-TB4.1): SJE visor "ctx" tint lifted to
+    # WCAG AA insight_style.SJE_CTX (#6b7fa8, HLS sat 26.0%, HSV sat 36.3%,
+    # CR 4.53:1 on DEPTH_PANEL) — a live foreground '·' glyph cue, so it claims.
+    "SJE band ctx tint (insight_style.SJE_CTX foreground '·' cue)": "#6b7fa8",
     # batch-97 Inc-2 (LLR-146.6): the two flow-screen role tokens. Declared in
     # insight_style now, painted on the flow cards from Inc-5; foreground cues,
     # so they claim. Both sit inside the RED..YELLOW flank, far from MAGENTA.
@@ -928,6 +925,7 @@ _EXCLUDED_LITERALS = {
     "#e9e9e9": "achromatic (sat 0%) — insight_style.VALUE",
     "#c5c7d2": "near-achromatic (sat 6.2%) — insight_style.LABEL",
     "#969aad": "near-achromatic (sat 13.3%) — insight_style.DGRAY",
+    "#8b94a8": "near-achromatic (sat 17.3%, HLS sat 14.3%) — insight_style.SJE_FILL (R-TB4.1)",
     "#6b7280": "near-achromatic (sat 16.4%) — .band-constant / truncation note",
     # --- folio_plugin (batch 2026-12-15-folio-s19-plugin): fallback host palette
     # tokens and docstring examples rendered inside the external ``folio`` host,

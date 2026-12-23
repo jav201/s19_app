@@ -471,9 +471,9 @@ def test_visor_class_glyph_and_hex_mapping_exact() -> None:
 
     expected = {
         "data": ("▓", "#91abec"),
-        "fill": ("░", "#6b7280"),
+        "fill": ("░", "#8b94a8"),
         "conflict": ("▒", "#f6ff8f"),
-        "ctx": ("·", "#46557a"),
+        "ctx": ("·", "#6b7fa8"),
         "none": (" ", None),
     }
     for cls, (glyph, hex_) in expected.items():
@@ -1791,7 +1791,7 @@ def test_visor_four_class_hexes_render_in_the_frame(tmp_path: Path) -> None:
             return app.export_screenshot()
 
     svg = asyncio.run(_drive())  # export_screenshot() RETURNS the SVG text
-    for hex_ in ("#91abec", "#6b7280", "#f6ff8f", "#46557a"):
+    for hex_ in ("#91abec", "#8b94a8", "#f6ff8f", "#6b7fa8"):
         assert hex_ in svg, f"the rendered frame must carry {hex_}"
 
 

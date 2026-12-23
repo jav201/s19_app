@@ -274,6 +274,10 @@ class ChecksDiffMixin:
                 mac_records,
                 a2l_tags,
             )
+            self._change_service.publish_external_check_result(
+                result, source="check_editor"
+            )
+            self.update_checks_view()
             if result.run_blocked_reason_code is not None:
                 self.set_status(
                     f"Check Editor: run blocked — {result.run_blocked_reason}"
@@ -451,6 +455,21 @@ class ChecksDiffMixin:
             f"Check Editor: loaded {display_name!r} "
             f"({len(items)} fields)."
         )
+
+    def on_check_editor_panel_jump_to_address_requested(
+        self, event: CheckEditorPanel.JumpToAddressRequested
+    ) -> None:
+        """Jump from Check Editor to Workspace hex focused on ``event.address`` (R-TB4.8)."""
+        event.stop()
+        if self.current_file is None:
+            self.set_status("Check Editor: load a firmware image before jumping to hex.")
+            return
+        address = event.address
+        if not isinstance(address, int) or isinstance(address, bool) or address < 0:
+            return
+        self._record_nav_origin("check_editor")
+        self.action_show_screen("workspace")
+        self.update_hex_view(focus_address=address)
 
     def on_check_editor_panel_spec_file_selected(
         self, event: CheckEditorPanel.SpecFileSelected

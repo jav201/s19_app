@@ -82,6 +82,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Callable, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
+from rich.cells import cell_len
 from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
@@ -94,6 +95,7 @@ from textual.containers import (
     VerticalScroll,
 )
 from textual.css.query import NoMatches
+from textual.geometry import Size
 from textual.message import Message
 from textual.widget import Widget
 from textual.widgets import (
@@ -111,6 +113,7 @@ from .insight_style import (
     GREEN,
     HILITE,
     LBLUE,
+    PATCH_TEAL,
     PURPLE,
     RED,
     VALUE,
@@ -727,22 +730,23 @@ FLOW_KIND_GLYPHS: Mapping[str, str] = {
 #: The cable between two cards (D7): ``─`` run, ``▶`` into the next card.
 FLOW_CABLE_GLYPHS: Mapping[str, str] = {"─": "cable", "▶": "feeds the next block"}
 
-#: The PATCH family teal (``screens_directionb.PATCH_TEAL``, in the hue
-#: census); ``flow_screens`` imports nothing from ``screens_directionb``.
-_PATCH_TEAL = "#56e0d6"
-
 #: kind -> (glyph, chip and card label, family colour, what the block does).
 #: CRC paints in ``CRC_FAMILY``, never in the waiting colour (LLR-146.6).
 _KIND_LOOK: Mapping[str, Tuple[str, str, str, str]] = {
     BLOCK_SOURCE: ("◉", "LOAD", HILITE, "reads an image"),
-    BLOCK_PATCH: ("▣", "PATCH", _PATCH_TEAL, "applies a change doc"),
-    BLOCK_CHECK: ("✓", "CHECK", GREEN, "verifies addresses"),
+    BLOCK_PATCH: ("▣", "PATCH", PATCH_TEAL, "applies a change doc"),
+    BLOCK_CHECK: ("✓", "CHECK", CYAN, "verifies addresses"),
     BLOCK_CRC: ("⊕", "CRC", CRC_FAMILY, "stamps a CRC"),
-    BLOCK_WRITE_OUT: ("▼", "WRITE-OUT", GREEN, "writes the image"),
+    BLOCK_WRITE_OUT: ("▼", "WRITE-OUT", LBLUE, "writes the image"),
     BLOCK_A2B: ("⏚", "A2B-DIFF", PURPLE, "diffs two images"),
     BLOCK_EXTERNAL_STEP: ("»", "EXT-STEP", LBLUE, "human: log + file"),
     BLOCK_REPORT: ("≡", "REPORT", LBLUE, "writes flow report"),
 }
+
+
+def flow_kind_look(kind: str) -> Tuple[str, str, str, str]:
+    """Return ``(glyph, chip_label, role_color, short_desc)`` for ``kind`` (R-TB4.19/.20)."""
+    return _KIND_LOOK.get(kind, ("·", kind.upper(), DGRAY, ""))
 
 #: The single-ref input's field label and placeholder, per kind (fb_A: the
 #: contextual add form names what the kind needs).
@@ -987,12 +991,10 @@ def _annotated_file_refs(block: FlowBlock) -> List[Tuple[str, str]]:
     return []
 
 
-#: The ``missing`` annotation's style (tui-design): BOLD weight sets it
-#: apart from the dim source annotations — the pipeline palette is a
-#: closed set (the batch-97 paint census whitelists its hues), so the
-#: alert semantics ride the ``missing:`` word and the bold weight, never
-#: a foreign hue.
-_S_MISSING = "bold " + DGRAY
+#: The ``missing`` annotation's style (R-TB4.19): bold alert RED (``insight_style.RED``,
+#: 39.3° from ``WAITING_HUMAN``, distinct from Rich ``[red]``) sets unresolved file
+#: references apart from dim resolved origin annotations.
+_S_MISSING = "bold " + RED
 
 
 def _card_annotation(
@@ -1003,14 +1005,15 @@ def _card_annotation(
     noise).
 
     Resolved origins paint dim as ``↳ <source>: <ref>``; ``missing``
-    paints bold and names the ref (``missing: <ref>``) so a bare ref can
-    never read as resolved. Every file-derived string rides
+    paints bold alert RED and names the ref (``missing: <ref>``) so a bare
+    ref can never read as resolved. Every file-derived string rides
     ``safe_text`` — literal text, zero markup spans (R-B102-FILE.7).
     """
     pairs = _annotated_file_refs(block)
     if not pairs:
         return None
     multi = len(pairs) > 1
+    slot_w = max(6, (width - 2 * (len(pairs) - 1)) // len(pairs) - (2 if multi else 0)) if multi else width
     line = Text()
     for index, (label, ref) in enumerate(pairs):
         if index:
@@ -1019,15 +1022,26 @@ def _card_annotation(
             line.append(f"{label} ", style=_S_DIM)
         source = resolver(ref)
         if source == "missing":
-            name = clip_head(safe_text(ref).plain, max(6, width - 12))
-            line.append("missing: ", style=_S_MISSING)
-            line.append(name, style=_S_MISSING)
+            if multi and slot_w < 11:
+                line.append("miss", style=_S_MISSING)
+            else:
+                name = clip_head(safe_text(ref).plain, max(4, slot_w - 9))
+                line.append("missing: ", style=_S_MISSING)
+                line.append(name, style=_S_MISSING)
         else:
             rendered = clip_head(
-                f"↳ {source}: {safe_text(ref).plain}", max(6, width)
+                f"↳ {source}: {safe_text(ref).plain}", max(6, slot_w)
             )
             line.append(rendered, style=_S_DIM)
     return line
+
+
+def _is_a2b_flow_slot(block: FlowBlock, slot_name: str) -> bool:
+    """Return True iff ``block`` is an ``A2BBlock`` whose ``slot_name`` binding is typed ``A2B_INPUT_FLOW``."""
+    if not isinstance(block, A2BBlock):
+        return False
+    binding = block.image_a if slot_name == "A" else (block.image_b if slot_name == "B" else None)
+    return binding is not None and binding.source == A2B_INPUT_FLOW
 
 
 def _card_lines(
@@ -1038,44 +1052,91 @@ def _card_lines(
     annotation: Optional[Text] = None,
     annotation_row: bool = False,
     selected: bool = False,
+    compact: bool = False,
 ) -> List[Text]:
-    """One card as ``7 + 2·rows_in (+ 1)`` lines, each exactly ``card_w``
-    cells.  The optional annotation row (batch-102 Inc 7, only when the
-    renderer supplies a context resolver, E3 ruling 7) sits between the
-    input rows and the note row; ``annotation_row`` is the CHAIN-level
-    flag (every card shares the height — a card without an annotated ref
-    paints a blank row there)."""
+    """One card of exact ``card_w`` cells in full (``7 + 2·rows_in (+1)`` lines) or
+    compact (``6 (+1)`` lines) density (R-TB4.17, R-TB4.19)."""
     block = blocks[index]
-    glyph, label, colour, does = _KIND_LOOK.get(block.kind, ("·", block.kind.upper(), DGRAY, ""))
+    glyph, label, colour, does = flow_kind_look(block.kind)
     ins, (out_label, out_value), note = _card_rows(blocks, index)
     inner = card_w - 4
     ext = isinstance(block, ExternalStepBlock)
     rule_style = ("bold " + HILITE) if selected else _S_RULE
 
-    def row(text: str = "", style: str = VALUE) -> Text:
+    def row_text(text: Text) -> Text:
+        t = text.copy()
+        if t.cell_len > inner:
+            t.truncate(inner, overflow="ellipsis")
         line = Text("│ ", style=rule_style)
-        line.append(text, style=style)
-        line.append(" " * (inner - len(text)) + " │", style=rule_style)
+        line.append_text(t)
+        line.append(" " * max(0, inner - t.cell_len) + " │", style=rule_style)
         return line
 
-    def row_text(text: Text) -> Text:
-        line = Text("│ ", style=rule_style)
-        line.append_text(text)
-        line.append(" " * max(0, inner - len(text.plain)) + " │", style=rule_style)
-        return line
+    def row(text: str = "", style: str = VALUE) -> Text:
+        return row_text(Text(text, style=style))
 
     number = str(index + 1)
     head = Text("╭─ ", style=rule_style)
     head.append(number, style=("bold " + HILITE) if selected else _S_DIM)
     head.append(" " + "─" * (card_w - 5 - len(number)) + "╮", style=rule_style)
+
+    if compact:
+        lines: List[Text] = [
+            head,
+            row(clip_head(f"{glyph} {label}", inner), "bold " + colour),
+        ]
+        if isinstance(block, A2BBlock):
+            a_val = ins[0][1] if len(ins) > 0 else "—"
+            b_val = ins[1][1] if len(ins) > 1 else "—"
+            a_is_flow = _is_a2b_flow_slot(block, "A")
+            b_is_flow = _is_a2b_flow_slot(block, "B")
+            a_budget = max(2, inner - len("A  · in · B"))
+            a_shown = a_val if a_is_flow else clip_tail(a_val, a_budget)
+            if cell_len(a_shown) > a_budget:
+                _a_trunc = Text(a_shown)
+                _a_trunc.truncate(a_budget, overflow="ellipsis")
+                a_shown = _a_trunc.plain
+            lbl_line = Text("A ", style=_S_DIM)
+            lbl_line.append(a_shown, style=LBLUE if a_is_flow else VALUE)
+            lbl_line.append(" · in · B", style=_S_DIM)
+            lines.append(row_text(lbl_line))
+            lines.append(row(clip_tail(b_val, inner), LBLUE if b_is_flow else VALUE))
+        elif ext:
+            cmd_val = ins[1][1] if len(ins) > 1 else ""
+            lines.append(row(clip_head(f"{block.mode} · human", inner), _S_DIM))
+            lines.append(row(clip_head(cmd_val, inner), VALUE))
+        elif isinstance(block, ReportBlock):
+            feeds = ins[0][1] if len(ins) > 0 else ""
+            fmt_s = ins[1][1] if len(ins) > 1 else ""
+            lines.append(row(clip_head("in · feeds", inner), _S_DIM))
+            lines.append(row(clip_head(f"{feeds} · {fmt_s}" if fmt_s else feeds, inner), VALUE))
+        elif isinstance(block, (PatchBlock, CheckBlock, CrcBlock)) and len(ins) >= 2:
+            pname, pval = ins[1]
+            lines.append(row(clip_head(f"in · {pname}", inner), _S_DIM))
+            lines.append(row(clip_tail(pval, inner), VALUE))
+        elif ins:
+            pname, pval = ins[0]
+            lines.append(row(clip_head(f"in · {pname}", inner), _S_DIM))
+            lines.append(row(clip_tail(pval, inner), VALUE))
+        else:
+            lines.extend([row(), row()])
+        if annotation_row:
+            lines.append(row_text(annotation) if annotation is not None else row())
+        out_line = Text("out · ", style=_S_DIM)
+        out_line.append(clip_tail(out_value, max(1, inner - 6)), style=_S_OUT)
+        lines.append(row_text(out_line))
+        lines.append(Text("╰" + "─" * (card_w - 2) + "╯", style=rule_style))
+        return lines
+
     sub = f"{block.mode} · human" if ext else does
     lines = [head, row(clip_head(f"{glyph} {label}", inner), "bold " + colour), row(clip_head(sub, inner), _S_DIM)]
     for slot in range(rows_in):
         if slot < len(ins):
             name, value = ins[slot]
             keep = clip_head if ext and name in ("cmd", "instr") else clip_tail
+            val_style = LBLUE if _is_a2b_flow_slot(block, name) else VALUE
             lines.append(row(clip_head(f"in · {name}", inner), _S_DIM))
-            lines.append(row(keep(value, inner)))
+            lines.append(row(keep(value, inner), val_style))
         else:
             lines.extend([row(), row()])
     if annotation_row:
@@ -1085,6 +1146,18 @@ def _card_lines(
     lines.append(row(clip_tail(out_value, inner), _S_OUT))
     lines.append(Text("╰" + "─" * (card_w - 2) + "╯", style=rule_style))
     return lines
+
+
+def pipeline_card_x_span(
+    index: int, count: int, card_w: int, spare: int = 0
+) -> Optional[Tuple[int, int]]:
+    """Return ``(start_x, end_x)`` of 0-based card ``index`` inside ``#flow_pipeline``, or ``None`` (R-TB4.18)."""
+    if count <= 0 or card_w <= 0 or not (0 <= index < count):
+        return None
+    cursor = 0
+    for idx in range(index):
+        cursor += card_w + CABLE_W + (1 if idx < spare else 0)
+    return (cursor, cursor + card_w)
 
 
 def pipeline_card_index_at(
@@ -1107,6 +1180,7 @@ def pipeline_text(
     spare: int = 0,
     resolver: Optional[Callable[[str], str]] = None,
     selected_index: Optional[int] = None,
+    compact: bool = False,
 ) -> Text:
     """The chain as one row of equal-height cards joined by cables (fb_A).
 
@@ -1164,6 +1238,7 @@ def pipeline_text(
             annotations[i] if annotations is not None else None,
             annotation_row=annotations is not None,
             selected=(selected_index == i),
+            compact=compact,
         )
         for i in range(len(blocks))
     ]
@@ -1300,20 +1375,27 @@ class FlowChip(Button):
 
 class KindChip(FlowChip):
     """A one-row block-kind chip: ``enter`` (Button's own) and ``space`` set
-    the kind (LLR-146.13). Declared here, not reused from
-    ``screens_directionb.TabChip``, so ``flow_screens`` gains no import edge.
-
-    Data Flow:
-        - ``enter`` / ``space`` / click → ``Button.Pressed`` →
-          ``FlowBuilderPanel.on_button_pressed`` (``flow_palette_<kind>``) →
-          the panel's kind set → the add form shows that kind's inputs.
-
-    Dependencies:
-        Uses:
-            - ``FlowChip`` (the ``space`` binding)
-        Used by:
-            - ``FlowBuilderPanel.compose`` (one per ``_KIND_OPTIONS`` kind)
+    the kind (LLR-146.13). Supports narrow zero-pad width at ``< 100`` cols
+    so all 8 full labels fit on one unclipped row at ``80x24`` (R-TB4.17).
     """
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._narrow: bool = False
+
+    def set_narrow(self, narrow: bool) -> None:
+        """Toggle compact zero-line-pad width for narrow ``< 100`` col palettes (R-TB4.17)."""
+        flag = bool(narrow)
+        if self._narrow == flag:
+            return
+        self._narrow = flag
+        self.styles.line_pad = 0 if flag else 1
+        self.refresh(layout=True)
+
+    def get_content_width(self, container: Size, viewport: Size) -> int:
+        if self._narrow:
+            return max(1, cell_len(self.label.plain))
+        return super().get_content_width(container, viewport)
 
 
 #: The run modes the toggle offers, in label order (LLR-019.1: sequential is
@@ -1398,7 +1480,9 @@ class ModeToggle(FlowChip):
 
 
 class FlowPipelineCanvas(Static):
-    """Clickable Static canvas for ``#flow_pipeline`` block cards (R-BE.4a)."""
+    """Focusable & clickable Static canvas for ``#flow_pipeline`` block cards (R-BE.4a, R-TB4.18)."""
+
+    can_focus = True
 
     class CardClicked(Message):
         """Posted when a pipeline block card is clicked or double-clicked."""
@@ -1407,6 +1491,23 @@ class FlowPipelineCanvas(Static):
             super().__init__()
             self.index = index
             self.activate = activate
+
+    class KeyAction(Message):
+        """Posted when keyboard navigation/edit/remove fires on a focused pipeline canvas."""
+
+        def __init__(self, action: str) -> None:
+            super().__init__()
+            self.action = action
+
+    _KEY_MAP: Mapping[str, str] = {
+        "left": "prev",
+        "right": "next",
+        "home": "first",
+        "end": "last",
+        "enter": "edit",
+        "delete": "remove",
+        "backspace": "remove",
+    }
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -1419,14 +1520,38 @@ class FlowPipelineCanvas(Static):
         self._card_w = card_w
         self._spare = spare
 
+    def _is_interactive(self) -> bool:
+        """Return True iff visible, non-empty, and on the active top screen (SR2-1)."""
+        if not self.is_mounted or self._card_count <= 0 or not self.display:
+            return False
+        if self.region.area <= 0:
+            return False
+        try:
+            if self.app.screen is not self.screen:
+                return False
+        except Exception:
+            return False
+        return all(getattr(anc, "display", True) for anc in self.ancestors)
+
     def on_click(self, event: events.Click) -> None:
+        if not self._is_interactive():
+            return
         idx = pipeline_card_index_at(
             int(event.x), self._card_count, self._card_w, self._spare
         )
         if idx is None:
             return
         event.stop()
+        self.focus(scroll_visible=False)
         self.post_message(self.CardClicked(idx, activate=event.chain >= 2))
+
+    def on_key(self, event: events.Key) -> None:
+        action = self._KEY_MAP.get(event.key)
+        if action is None or not self.has_focus or not self._is_interactive():
+            return
+        event.stop()
+        event.prevent_default()
+        self.post_message(self.KeyAction(action))
 
 
 class FlowBuilderPanel(ScrollableContainer):
@@ -1630,9 +1755,8 @@ class FlowBuilderPanel(ScrollableContainer):
         #: ONE block (the ``flow_to_dict`` projection), never a live
         #: instance, so a paste always builds a fresh block object.
         self._clipboard: Optional[dict] = None
-        #: D21 layout state: the measured (rail width, ribbon width) of the
-        #: last layout pass, and the card width it derived for the chain.
-        self._layout_key: Optional[Tuple[int, int]] = None
+        #: D21 layout state: ``(rail_w, ribbon_w, compact_cards, compact_h, narrow_w)``.
+        self._layout_key: Optional[tuple] = None
         self._card_w: int = CARD_MIN_W
         self._spare: int = 0
         self._selected_block_idx: Optional[int] = None
@@ -1645,6 +1769,93 @@ class FlowBuilderPanel(ScrollableContainer):
         self._ref_provider: Optional[
             Callable[[], Optional[FlowRefContext]]
         ] = None
+        #: Off-thread worker busy state & generation token (R-TB4.24).
+        self._in_flight: bool = False
+        self._worker_live: bool = False
+        self._run_seq: int = 0
+        self._busy_started: Optional[float] = None
+        self._busy_timer = None
+        self._busy_static: Optional[Static] = None
+
+    @property
+    def is_running(self) -> bool:
+        """True while a Flow Builder worker run or background thread is active (R-TB4.24)."""
+        return self._in_flight or self._worker_live
+
+    @property
+    def run_seq(self) -> int:
+        """Monotonic generation counter for rejecting stale worker completions."""
+        return self._run_seq
+
+    def begin_run_busy(self) -> int:
+        """Enter off-thread busy state, disable ``#flow_run``, and start elapsed timer."""
+        self._end_run_busy()
+        self._run_seq += 1
+        self._in_flight = True
+        self._worker_live = True
+        self._busy_started = _fx_clock()
+        try:
+            run_btn = self.query_one("#flow_run")
+            run_btn.set_reactive(Widget.disabled, True)
+            run_btn.update_node_styles()
+        except NoMatches:
+            pass
+        try:
+            container = self.query_one("#flow_result", VerticalScroll)
+            container.remove_children()
+            busy = Static(
+                Text("Running flow · 00:00.0", style=_S_DIM),
+                markup=False,
+                classes="flow-busy-line",
+            )
+            container.mount(busy)
+            self._busy_static = busy
+        except NoMatches:
+            self._busy_static = None
+        self._busy_timer = self.set_interval(0.2, self._tick_run_busy)
+        return self._run_seq
+
+    def _tick_run_busy(self) -> None:
+        if not self.is_mounted or not self._in_flight or self._busy_started is None:
+            self._end_run_busy()
+            return
+        busy = self._busy_static
+        if busy is None or not busy.is_mounted:
+            return
+        elapsed = _fx_stamp(_fx_clock() - self._busy_started)[:7]
+        busy.update(Text(f"Running flow · {elapsed}", style=_S_DIM))
+
+    def _end_run_busy(self) -> None:
+        if self._busy_timer is not None:
+            self._busy_timer.stop()
+            self._busy_timer = None
+        busy = self._busy_static
+        self._busy_started = None
+        self._busy_static = None
+        self._in_flight = False
+        if busy is not None and busy.is_mounted:
+            busy.remove()
+
+    def end_run_busy(self) -> None:
+        """Stop busy timer, remove busy widget, and re-enable ``#flow_run`` once thread exits."""
+        self._end_run_busy()
+        if self.is_mounted and not self._worker_live:
+            try:
+                self.query_one("#flow_run").disabled = False
+            except NoMatches:
+                pass
+
+    def mark_worker_done(self) -> None:
+        """Clear ``_worker_live`` from worker ``finally`` and re-enable ``#flow_run``."""
+        self._worker_live = False
+        if self.is_mounted and not self._in_flight:
+            try:
+                self.query_one("#flow_run").disabled = False
+            except NoMatches:
+                pass
+
+    def on_unmount(self) -> None:
+        self._end_run_busy()
 
     def set_ref_context_provider(
         self, provider: Callable[[], Optional[FlowRefContext]]
@@ -1691,7 +1902,7 @@ class FlowBuilderPanel(ScrollableContainer):
                 classes="nowrap-pipeline",
             )
         with Horizontal(id="flow_palette"):
-            yield Label("add block", classes="flow-field-label")
+            yield Label("add block", classes="flow-field-label flow-palette-label")
             for _label, kind in self._KIND_OPTIONS:
                 glyph, name, _colour, _does = _KIND_LOOK[kind]
                 yield KindChip(f"{glyph} {name}", id=f"flow_palette_{kind}", classes="kind-chip")
@@ -1867,6 +2078,8 @@ class FlowBuilderPanel(ScrollableContainer):
         self._funnel = list(flow.funnel)
         self._dirty = False
         self._selected_block_idx = None
+        self._run_seq += 1
+        self.end_run_busy()
         self.query_one("#flow_pipeline_scroll").border_subtitle = None
         self._refresh_blocks()
         self._refresh_funnel_list()
@@ -1948,6 +2161,17 @@ class FlowBuilderPanel(ScrollableContainer):
             Container(*children, classes="flow-quarantine sev-error")
         )
 
+    def _is_compact_cards(self) -> bool:
+        """Return True iff terminal height is below 36 rows (R-TB4.17)."""
+        h = 0
+        try:
+            h = int(self.app.size.height)
+        except Exception:
+            h = 0
+        if h <= 0:
+            h = int(self.size.height)
+        return 0 < h < 36
+
     def _refresh_blocks(self) -> None:
         """Repaint the pipeline, its frame title, the legend and the ribbon."""
         count = len(self._blocks)
@@ -1967,6 +2191,7 @@ class FlowBuilderPanel(ScrollableContainer):
                 self._spare,
                 self._ref_resolver(),
                 selected_index=self._selected_block_idx,
+                compact=self._is_compact_cards(),
             )
         )
         self.query_one("#flow_pipeline_scroll").border_title = f"chain · {count} block{'' if count == 1 else 's'}"
@@ -1975,22 +2200,67 @@ class FlowBuilderPanel(ScrollableContainer):
         )
         self._refresh_name_strip()
 
+    def _select_block_index(self, index: int, *, scroll_into_view: bool = True) -> None:
+        """Select 0-based card ``index`` without marking dirty and scroll into view (R-TB4.18)."""
+        count = len(self._blocks)
+        if not 0 <= index < count:
+            return
+        self._selected_block_idx = index
+        pick_inp = self.query_one("#flow_pick", Input)
+        with pick_inp.prevent(Input.Changed):
+            pick_inp.value = str(index + 1)
+        block = self._blocks[index]
+        self._refresh_clip_status(f"selected block #{index + 1} ({block.kind})")
+        self._refresh_blocks()
+        if scroll_into_view:
+            span = pipeline_card_x_span(index, count, self._card_w, self._spare)
+            if span is not None:
+                scroller = self.query_one("#flow_pipeline_scroll")
+                view_w = scroller.scrollable_content_region.width
+                if view_w > 0:
+                    sx = int(scroller.scroll_x)
+                    if span[0] < sx:
+                        scroller.scroll_to(x=span[0], animate=False)
+                    elif span[1] > sx + view_w:
+                        scroller.scroll_to(x=max(0, span[1] - view_w), animate=False)
+
     def on_flow_pipeline_canvas_card_clicked(
         self, event: FlowPipelineCanvas.CardClicked
     ) -> None:
-        """Select a clicked block card and open Edit on double-click (R-BE.4a)."""
+        """Select a clicked block card without jumping scroll; open Edit on double-click (R-BE.4a, R-TB4.18)."""
         event.stop()
         if not 0 <= event.index < len(self._blocks):
             return
-        self._selected_block_idx = event.index
-        pick_inp = self.query_one("#flow_pick", Input)
-        with pick_inp.prevent(Input.Changed):
-            pick_inp.value = str(event.index + 1)
-        block = self._blocks[event.index]
-        self._refresh_clip_status(f"selected block #{event.index + 1} ({block.kind})")
-        self._refresh_blocks()
+        self._select_block_index(event.index, scroll_into_view=False)
         if event.activate:
             self._edit_block()
+
+    def on_flow_pipeline_canvas_key_action(
+        self, event: FlowPipelineCanvas.KeyAction
+    ) -> None:
+        """Handle keyboard navigation, edit, and remove on ``#flow_pipeline`` (R-TB4.18)."""
+        event.stop()
+        count = len(self._blocks)
+        if count <= 0:
+            return
+        action = event.action
+        cur = self._selected_block_idx
+        if action == "next":
+            target = 0 if cur is None else min(count - 1, cur + 1)
+            self._select_block_index(target, scroll_into_view=True)
+        elif action == "prev":
+            target = count - 1 if cur is None else max(0, cur - 1)
+            self._select_block_index(target, scroll_into_view=True)
+        elif action == "first":
+            self._select_block_index(0, scroll_into_view=True)
+        elif action == "last":
+            self._select_block_index(count - 1, scroll_into_view=True)
+        elif action == "edit":
+            if cur is not None and 0 <= cur < count:
+                self._edit_block()
+        elif action == "remove":
+            if cur is not None and 0 <= cur < count:
+                self._remove_block()
 
     def on_input_changed(self, event: Input.Changed) -> None:
         """Sync card highlight when ``#flow_pick`` changes without marking dirty (R-BE.4a)."""
@@ -2015,22 +2285,36 @@ class FlowBuilderPanel(ScrollableContainer):
         self.call_after_refresh(self._apply_layout)
 
     def _apply_layout(self) -> None:
-        """Derive the card width from the rail's measured width and recompose
-        the width-dependent text (cards, ribbon tail); an equal reading
-        repaints nothing."""
+        """Derive card width and responsive density regimes from measured sizes."""
         rail = self.query_one("#flow_pipeline_scroll").scrollable_content_region.width
         ribbon = self.query_one("#flow_name_strip").content_region.width
-        if rail <= 0 or ribbon <= 0 or (rail, ribbon) == self._layout_key:
-            return
-        self._layout_key = (rail, ribbon)
+        try:
+            app_w, app_h = int(self.app.size.width), int(self.app.size.height)
+        except Exception:
+            app_w, app_h = int(self.size.width), int(self.size.height)
+        if app_w <= 0:
+            app_w = int(self.size.width)
+        if app_h <= 0:
+            app_h = int(self.size.height)
+        compact_cards = 0 < app_h < 36
+        compact_h = 0 < app_h < 28
+        narrow_w = 0 < app_w < 100
         panel_w = self.content_region.width or ribbon
         narrow_funnel = 0 < panel_w < 96
+        key = (rail, ribbon, compact_cards, compact_h, narrow_w, narrow_funnel)
+        if rail <= 0 or ribbon <= 0 or key == self._layout_key:
+            return
+        self._layout_key = key
         self.set_class(narrow_funnel, "-narrow-funnel")
         name_inp = self.query_one("#flow_funnel_name", Input)
         name_inp.styles.width = 12 if narrow_funnel else None
         detect_btns = self.query("#flow_funnel_detect")
         if detect_btns:
             detect_btns.first(Button).styles.margin = (0, 0, 0, 0)
+        self.set_class(compact_h, "flow-compact-h")
+        self.set_class(narrow_w, "flow-narrow-w")
+        for chip in self.query(KindChip):
+            chip.set_narrow(narrow_w)
         self._refresh_blocks()
         for line, path in zip(self.query(".flow-wrote-path"), self._wrote_paths):
             line.update(safe_text(self._wrote_line(path)))
@@ -2828,6 +3112,8 @@ class FlowBuilderPanel(ScrollableContainer):
             self._refresh_blocks()
             self._mark_dirty()
         elif event.button.id == "flow_run":
+            if self.is_running:
+                return
             self._show_wiring_notice("")
             self.post_message(self.RunRequested(self.current_flow, FLOW_SCOPE_SINGLE))
         elif event.button.id == "flow_save":
@@ -2836,6 +3122,8 @@ class FlowBuilderPanel(ScrollableContainer):
             self.post_message(self.LoadRequested())
         elif event.button.id == "flow_clear":
             had_blocks = bool(self._blocks)
+            self._run_seq += 1
+            self.end_run_busy()
             self._blocks.clear()
             self._funnel.clear()
             self._clipboard = None
@@ -2969,6 +3257,7 @@ class FlowBuilderPanel(ScrollableContainer):
         Returns:
             None
         """
+        self.end_run_busy()
         container = self.query_one("#flow_result", VerticalScroll)
         container.remove_children()
 
@@ -3472,6 +3761,58 @@ def _fx_kind_title(block: FlowBlock) -> Text:
     return Text(f"{glyph} {label}", style="bold " + colour)
 
 
+def _lane_progress_tracker(lane: _FxLane, *, compact: bool = False) -> Text:
+    """Compact block-by-block lane tracker using strictly closed ``FX_CABLE_GLYPHS``
+    and ``FLOW_CABLE_GLYPHS`` (R-TB4.22)."""
+    blocks = lane.flow.blocks
+    if not blocks:
+        return Text()
+
+    def _entry(idx: int) -> Tuple[str, str]:
+        st = lane.block_status.get(idx)
+        mark, _word, colour = _FX_BLOCK_STYLE.get(st, _FX_BLOCK_STYLE[None])
+        if st == BLOCK_STATUS_WAITING:
+            return (mark, "bold " + _S_WAIT)
+        return (mark, colour)
+
+    n = len(blocks)
+    if n > 16:
+        items: List[Tuple[str, str]] = [_entry(i) for i in range(8)]
+        items.append(("─", _S_DIM))
+        items.extend(_entry(i) for i in range(n - 7, n))
+        dashed = False
+    else:
+        items = [_entry(i) for i in range(n)]
+        dashed = (not compact) and n <= 8
+
+    out = Text()
+    for pos, (glyph, style) in enumerate(items):
+        if dashed and pos > 0:
+            out.append("─", style=_S_DIM)
+        out.append(glyph, style=style)
+    return out
+
+
+class _FxRequiredBar(Horizontal):
+    """Single-row REQUIRED banner hosting literal text and docked ``Confirm: #N (c)`` (R-TB4.21).
+
+    ``BLANK = True`` stops Textual's compositor from painting ``render()`` behind
+    children into gap cells while keeping ``render()`` available for C-17 span audits.
+    """
+
+    BLANK = True
+
+    def compose(self) -> ComposeResult:
+        yield Static("", id="fx_required_text", markup=False, classes="nowrap-log")
+        yield FlowChip("Confirm: #1 (c)", id="fx_dock_confirm", classes="fx-dock-confirm")
+
+    def render(self) -> object:
+        try:
+            return self.query_one("#fx_required_text", Static).render()
+        except NoMatches:
+            return Text("")
+
+
 class FlowExecutionPanel(ScrollableContainer):
     """Rail Flow Execution — one pipeline per lane (batch-97 Inc-6, fx_A).
 
@@ -3602,6 +3943,31 @@ class FlowExecutionPanel(ScrollableContainer):
         self._run_start: float = 0.0
         #: D14: a run (set run or confirm re-run) is in flight.
         self._in_flight = False
+        #: Off-thread worker generation & busy timer state (R-TB4.24).
+        self._run_seq: int = 0
+        self._busy_active: bool = False
+        self._worker_live: bool = False
+        self._busy_started: Optional[float] = None
+        self._busy_label: str = ""
+        self._busy_timer = None
+
+    @property
+    def is_busy(self) -> bool:
+        """True while an off-thread Flow Execution worker or thread is active (R-TB4.24)."""
+        return self._busy_active or self._worker_live
+
+    @property
+    def run_seq(self) -> int:
+        """Monotonic generation counter for stale worker rejection."""
+        return self._run_seq
+
+    @property
+    def lanes_version(self) -> int:
+        """Current lane-list mutation generation."""
+        return self._lanes_version
+
+    def on_unmount(self) -> None:
+        self._end_run_busy()
 
     def set_session_dir(self, path: str) -> None:
         """Publish the session artifact dir; it rides the ribbon."""
@@ -3642,8 +4008,8 @@ class FlowExecutionPanel(ScrollableContainer):
         with ScrollableContainer(id="fx_lanes_scroll"):
             with Vertical(id="fx_lanes"):
                 yield Static(self._lanes_empty_text(), id="fx_empty", classes="nowrap-pipeline")
-        yield Static("", id="fx_required", markup=False, classes="nowrap-log")
-        yield Static(Text(FX_LOG_EMPTY, style=_S_DIM), id="fx_log", classes="nowrap-log")
+        yield _FxRequiredBar(id="fx_required")
+        yield Static(Text(FX_LOG_EMPTY, style=_S_DIM), id="fx_log", markup=False, classes="nowrap-log")
         yield Static(fx_legend_text(), id="fx_legend", classes="glyph-legend nowrap-legend")
 
     def on_mount(self) -> None:
@@ -3923,28 +4289,55 @@ class FlowExecutionPanel(ScrollableContainer):
         return text
 
     def _lane_head_text(self, index: int) -> Text:
-        """``<mark> <chain> · <status> · <elapsed> · N blocks · wrote <names>``
-        (LLR-147.12: the worst-status mark reads at scroll 0)."""
+        """``<mark> <chain> · <status> · <tracker> [· <elapsed>] · N blocks · wrote <names>``
+        (LLR-147.12, R-TB4.22: leading worst-status mark and block tracker read at scroll 0)."""
         lane = self._lanes[index]
         mark, word, colour = _FX_STATUS_STYLE.get(lane.last_status, _FX_STATUS_STYLE[""])
+        waiting = lane.last_status == FLOW_STATUS_PAUSED and lane.paused_block is not None
+        status_word = word + (f" at #{lane.paused_block + 1}" if waiting else "")
+        width = self._viewport_w
+        chip_w = len(self._rpt_toggle_label(lane)) + 3
+        avail = width - chip_w if width > chip_w + 8 else width
+        tracker = _lane_progress_tracker(lane, compact=(avail > 0 and avail < 70))
+        stamp_str = (
+            f" · {_fx_stamp(lane.last_finished - self._run_start)}"
+            if (lane.last_status and not waiting)
+            else ""
+        )
+        chain_name = safe_text(lane.name).plain
+        if avail > 8:
+            fixed_len = (
+                cell_len(mark)
+                + 1
+                + 3
+                + cell_len(status_word)
+                + (3 + tracker.cell_len if tracker.cell_len else 0)
+                + (cell_len(stamp_str) if stamp_str else 0)
+            )
+            if fixed_len + cell_len(chain_name) > avail:
+                max_chain = max(8, avail - fixed_len)
+                if cell_len(chain_name) > max_chain:
+                    _ct = Text(chain_name)
+                    _ct.truncate(max_chain, overflow="ellipsis")
+                    chain_name = _ct.plain
         text = Text(mark, style="bold " + colour)
         text.append(" ")
-        text.append(safe_text(lane.name).plain, style="bold " + VALUE)
+        text.append(chain_name, style="bold " + VALUE)
         text.append(" · ", style=_S_DIM)
-        waiting = lane.last_status == FLOW_STATUS_PAUSED and lane.paused_block is not None
-        text.append(word + (f" at #{lane.paused_block + 1}" if waiting else ""), style=colour)
-        if lane.last_status and not waiting:
-            text.append(f" · {_fx_stamp(lane.last_finished - self._run_start)}", style=_S_DIM)
-        count = len(lane.flow.blocks)
-        text.append(f" · {count} block{'' if count == 1 else 's'}", style=_S_DIM)
-        if lane.template != lane.name:
-            text.append(f" · tpl {safe_text(lane.template).plain}", style=_S_DIM)
-        if lane.last_outputs:
-            text.append(" · wrote ", style=_S_DIM)
-            text.append(safe_text(", ".join(path.name for path in lane.last_outputs)).plain, style=_S_OUT)
-        width = self._viewport_w
-        chip_w = len(self._rpt_toggle_label(lane)) + 2
-        avail = width - chip_w if width > chip_w + 8 else width
+        text.append(status_word, style=colour)
+        if tracker.cell_len:
+            text.append(" · ", style=_S_DIM)
+            text.append_text(tracker)
+        if stamp_str:
+            text.append(stamp_str, style=_S_DIM)
+        if avail <= 8 or text.cell_len < avail - 2:
+            count = len(lane.flow.blocks)
+            text.append(f" · {count} block{'' if count == 1 else 's'}", style=_S_DIM)
+            if lane.template != lane.name:
+                text.append(f" · tpl {safe_text(lane.template).plain}", style=_S_DIM)
+            if lane.last_outputs:
+                text.append(" · wrote ", style=_S_DIM)
+                text.append(safe_text(", ".join(path.name for path in lane.last_outputs)).plain, style=_S_OUT)
         if avail > 8 and text.cell_len > avail:
             text.truncate(avail, overflow="ellipsis")
         return text
@@ -4096,6 +4489,8 @@ class FlowExecutionPanel(ScrollableContainer):
         self._layout = layout
         self._viewport_w = viewport
         self._refresh_name_strip()
+        if self._attention is not None:
+            self._refresh_required_text(self._attention)
         composed = [self._repaint_lane(index) for index in range(len(self._lanes))]
         if not all(composed):
             # A lane mounted this tick is not composed yet: derive again
@@ -4319,6 +4714,81 @@ class FlowExecutionPanel(ScrollableContainer):
         if lane.paused_block is not None:
             lane.fail_block = lane.paused_block
 
+    def begin_run_busy(self, label: str = "Running set", *, worker_live: bool = False) -> int:
+        """Enter off-thread busy state and paint a transient elapsed indicator without
+        mutating ``self._log`` (R-TB4.24)."""
+        self._end_run_busy()
+        self._run_seq += 1
+        self._busy_active = True
+        if worker_live:
+            self._worker_live = True
+        self._busy_started = _fx_clock()
+        self._busy_label = clip_head(safe_text(label).plain, 48)
+        self._paint_busy_log()
+        self._busy_timer = self.set_interval(0.2, self._tick_run_busy)
+        return self._run_seq
+
+    def _paint_busy_log(self) -> None:
+        if not self.is_mounted or self._busy_started is None:
+            return
+        elapsed = _fx_stamp(_fx_clock() - self._busy_started)[:7]
+        busy_line = Text(f"{self._busy_label} · {elapsed}", style=_S_DIM)
+        lines = list(self._log) + [busy_line]
+        if len(lines) > FX_LOG_MAX_ROWS:
+            kept = lines[-(FX_LOG_MAX_ROWS - 1):]
+            earlier = len(lines) - len(kept)
+            painted = [Text(f"… {earlier} earlier lines — the full log is in the run report", style=_S_DIM)] + kept
+        else:
+            painted = lines
+        try:
+            self.query_one("#fx_log", Static).update(_join_lines(painted))
+        except NoMatches:
+            pass
+
+    def _tick_run_busy(self) -> None:
+        if not self.is_mounted or not self._busy_active or self._busy_started is None:
+            self._end_run_busy()
+            return
+        self._paint_busy_log()
+
+    def _end_run_busy(self) -> None:
+        if self._busy_timer is not None:
+            self._busy_timer.stop()
+            self._busy_timer = None
+        self._busy_started = None
+        self._busy_active = False
+
+    def cancel_stale_run(
+        self,
+        *,
+        rollback_lane: Optional[int] = None,
+        rollback_block: Optional[int] = None,
+    ) -> None:
+        """Clean up busy state after a stale/cancelled worker exit (R-TB4.24)."""
+        self._end_run_busy()
+        if (
+            rollback_lane is not None
+            and rollback_block is not None
+            and 0 <= rollback_lane < len(self._lanes)
+        ):
+            lane = self._lanes[rollback_lane]
+            lane.confirmed = tuple(b for b in lane.confirmed if b != rollback_block)
+            if self.is_mounted:
+                self._repaint_lane(rollback_lane)
+                self._rearm_attention()
+        if self.is_mounted:
+            try:
+                self._paint_log()
+            except NoMatches:
+                pass
+            self._enable_runs()
+
+    def mark_worker_done(self) -> None:
+        """Clear ``_worker_live`` from worker ``finally`` and re-enable controls once idle."""
+        self._worker_live = False
+        if self.is_mounted and not self._busy_active:
+            self.call_after_refresh(self._enable_runs)
+
     def render_run(self, record) -> None:
         """Paint the lanes + the run log from the set run record.
 
@@ -4331,6 +4801,7 @@ class FlowExecutionPanel(ScrollableContainer):
             record (ChainSetRunRecord): The completed run — one outcome per
                 lane in lane order, the captured mode, and the report path.
         """
+        self._end_run_busy()
         self._last_record = record
         self._run_start = min((outcome.started_at for outcome in record.outcomes), default=0.0)
         lines: List[Text] = []
@@ -4365,6 +4836,10 @@ class FlowExecutionPanel(ScrollableContainer):
             ``<chain> failed at block i/n — <reason>; Run re-runs the set.``
             (gate fold ux M2) — else ``None``.
         """
+        self._end_run_busy()
+        if not (0 <= lane_index < len(self._lanes)) or not getattr(record, "outcomes", None):
+            self.call_after_refresh(self._enable_runs)
+            return None
         lane = self._lanes[lane_index]
         confirmed_block = lane.paused_block
         outcome = record.outcomes[0]
@@ -4390,6 +4865,7 @@ class FlowExecutionPanel(ScrollableContainer):
     def render_run_error(self, message: str) -> None:
         """Replace the log with one ``✗`` line (a refused or raised set run,
         LLR-148.9) and enable Run again after the paint (D14)."""
+        self._end_run_busy()
         line = Text("✗ ", style=_S_ERR)
         line.append_text(safe_text(message))
         self._log = [line]
@@ -4402,6 +4878,7 @@ class FlowExecutionPanel(ScrollableContainer):
         lane waiting at the same entry, unconfirmed (it can be confirmed
         again), re-arm the attention and enable Run / Confirm after the
         paint."""
+        self._end_run_busy()
         if 0 <= lane_index < len(self._lanes):
             lane = self._lanes[lane_index]
             chain = safe_text(lane.name)
@@ -4469,6 +4946,35 @@ class FlowExecutionPanel(ScrollableContainer):
 
     # -- the attention lane (I-7 (b)–(c), PC-21) -----------------------------
 
+    def _refresh_required_text(self, lane_index: int) -> None:
+        """Paint `#fx_required_text` and docked `#fx_dock_confirm` label for `lane_index`."""
+        if not 0 <= lane_index < len(self._lanes):
+            return
+        try:
+            req_text = self.query_one("#fx_required_text", Static)
+            dock_btn = self.query_one("#fx_dock_confirm", Button)
+        except NoMatches:
+            return
+        w = self._viewport_w
+        if w <= 0:
+            try:
+                w = int(self.app.size.width) - 6
+            except Exception:
+                w = 100
+        # Narrow copy threshold: _viewport_w < 88 corresponds to terminal width < 92
+        # after subtracting 4-6 cells of shell chrome and lanes frame padding (E3 F-5).
+        chain = safe_text(self._lanes[lane_index].name).plain
+        if 0 < w < 88:
+            line = Text("REQUIRED for ", style="bold " + _S_WAIT)
+            line.append(chain, style="bold " + _S_WAIT)
+            line.append(" · press c", style="bold " + _S_WAIT)
+        else:
+            line = Text("log + output file: REQUIRED for ", style="bold " + _S_WAIT)
+            line.append(chain, style="bold " + _S_WAIT)
+            line.append(" · press c to confirm", style="bold " + _S_WAIT)
+        req_text.update(line)
+        dock_btn.label = f"Confirm: #{lane_index + 1} (c)"
+
     def _rearm_attention(self, restart: bool = False) -> None:
         """Recompute the attention lane — the first lane, in lane order,
         waiting at an entry it has not confirmed — and, when it moved, move
@@ -4500,11 +5006,12 @@ class FlowExecutionPanel(ScrollableContainer):
         for confirm in self.query(".fx-confirm"):
             confirm.remove_class("fx-attention")
         self._attention_since = None
-        required = self.query_one("#fx_required", Static)
+        required = self.query_one("#fx_required")
+        req_text = self.query_one("#fx_required_text", Static)
         if target is None:
             self._attention = None
             self._attention_block = None
-            required.update("")
+            req_text.update("")
             required.display = False
             self.call_after_refresh(self._scroll_lanes_home)
             return
@@ -4512,10 +5019,7 @@ class FlowExecutionPanel(ScrollableContainer):
         self._attention, self._attention_block = lane_index, block
         for confirm in self.query(f"#fx_confirm_{lane_index}"):
             confirm.add_class("fx-attention")
-        line = Text("log + output file: REQUIRED for ", style="bold " + _S_WAIT)
-        line.append(safe_text(self._lanes[lane_index].name).plain, style="bold " + _S_WAIT)
-        line.append(" · press c to confirm", style="bold " + _S_WAIT)
-        required.update(line)
+        self._refresh_required_text(lane_index)
         required.display = True
         self.call_after_refresh(self._bring_attention_into_view, lane_index, block)
         self.call_after_refresh(self._stamp_attention, lane_index, block)
@@ -4621,13 +5125,15 @@ class FlowExecutionPanel(ScrollableContainer):
 
     def _run_controls(self) -> List[Widget]:
         controls: List[Widget] = [self.query_one("#fx_run")]
+        for dock in self.query("#fx_dock_confirm"):
+            controls.append(dock)
         controls.extend(confirm for confirm in self.query(".fx-confirm") if confirm.display)
         return controls
 
     def _disable_runs(self) -> None:
         """A run starts: Run and every displayed Confirm are disabled, so a
-        press or key queued during the synchronous run reaches a disabled
-        button and does nothing (P-44).
+        press or key queued during the run reaches a disabled button and does
+        nothing (P-44).
 
         The flag is set without Textual's ``disabled`` watcher, which would
         blur a focused button and hand the focus — and the queued key — to
@@ -4641,9 +5147,13 @@ class FlowExecutionPanel(ScrollableContainer):
             control.update_node_styles()
 
     def _enable_runs(self) -> None:
-        """The run ended or raised: enable Run and every Confirm again."""
+        """The run ended or raised: enable Run, docked Confirm, and every Confirm once no thread is live."""
+        if self._worker_live:
+            return
         self._in_flight = False
         self.query_one("#fx_run").disabled = False
+        for dock in self.query("#fx_dock_confirm"):
+            dock.disabled = False
         for confirm in self.query(".fx-confirm"):
             confirm.disabled = False
 
@@ -4667,6 +5177,9 @@ class FlowExecutionPanel(ScrollableContainer):
         caller mounts the restored lanes — mounting into a half-removed tree
         would collide on the lane ids.
         """
+        self._run_seq += 1
+        self._end_run_busy()
+        self._enable_runs()
         await self.query_one("#fx_lanes", Vertical).remove_children(".fx-lane")
         self._lanes.clear()
         self._lanes_version += 1
@@ -4699,12 +5212,17 @@ class FlowExecutionPanel(ScrollableContainer):
         if button_id == "fx_import":
             self.post_message(self.ImportRequested())
         elif button_id == "fx_run":
+            if self._in_flight or self.is_busy:
+                return
             if not self._lanes:
                 self._log = [Text(FX_NO_LANES_RUN, style=_S_DIM)]
                 self._paint_log()
                 return
             self._disable_runs()
             self.post_message(self.RunRequested(self.lane_specs(), self.mode, self._set_name))
+        elif button_id == "fx_dock_confirm":
+            if self._attention is not None:
+                self._post_confirm(self._attention)
         elif button_id == "fx_save":
             self.post_message(
                 self.SaveRequested(

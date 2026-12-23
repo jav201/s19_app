@@ -118,7 +118,7 @@ from .services.flow_model import (
     resolve_report_sources,
 )
 from .services.entropy_service import ENTROPY_WINDOW_BYTES
-from .flow_screens import BrowseRequested
+from .flow_screens import BrowseRequested, flow_kind_look
 from .services.report_addendum import DeclaredRegion
 from .services.report_service import (
     REPORT_CONTEXT_BYTES_DEFAULT,
@@ -2052,7 +2052,10 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
           envelope → ``dict_to_flow`` → dismiss(replacement) | paint refusal.
     """
 
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    BINDINGS = [
+        Binding("escape", "cancel", "Cancel", show=False),
+        Binding("alt+s", "save", "Save", show=False, priority=True),
+    ]
 
     def __init__(
         self,
@@ -2104,11 +2107,15 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
             if isinstance(self._block, ReportBlock)
             else "modal-dialog"
         )
+        glyph, _chip_lbl, role_color, _desc = flow_kind_look(self._block.kind)
+        title_text = Text(f"EDIT BLOCK #{self._index + 1} — ")
+        title_text.append(
+            f"{glyph} {safe_text(self._block.kind).plain.upper()}",
+            style=role_color,
+        )
         with Container(id="block_edit_dialog", classes=dialog_classes):
             yield Static(
-                safe_text(
-                    f"EDIT BLOCK #{self._index + 1} — {self._block.kind.upper()}"
-                ),
+                title_text,
                 classes="modal-title",
                 markup=False,
             )
@@ -2148,7 +2155,7 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
             elif isinstance(block, WriteOutBlock):
                 yield from self._ref_row(
                     "output file", block.output_name, "flow_edit_ref",
-                    "e.g. fw_app_patched.s19", browse=True,
+                    "e.g. fw_app_patched.s19", browse=False,
                 )
             elif isinstance(block, A2BBlock):
                 # Bindings display as the operator grammar (#n 1-based); the
@@ -2313,8 +2320,24 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
         }
         return titles.get(self._block.kind, self._block.kind.upper())
 
+    def _sync_narrow_regime(self) -> None:
+        """Toggle ``.rpt-modal-narrow`` on dialog & zones below 112 cols (R-TB4.20)."""
+        if not isinstance(self._block, ReportBlock):
+            return
+        try:
+            w = int(self.app.size.width)
+        except Exception:
+            w = int(self.size.width)
+        if w <= 0:
+            w = int(self.size.width)
+        narrow = 0 < w < 112
+        for sel in ("#block_edit_dialog", "#flow_edit_rpt_zones"):
+            for widget in self.query(sel):
+                widget.set_class(narrow, "rpt-modal-narrow")
+
     def on_mount(self) -> None:
         self.query_one("#block_edit_refusal", Static).display = False
+        self._sync_narrow_regime()
         if isinstance(self._block, ReportBlock):
             matrix = self.query_one("#flow_edit_rpt_matrix", DataTable)
             matrix.add_columns(
@@ -2329,6 +2352,9 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
             self._refresh_report_f2_zones()
         first_field = self._first_field
         self.query_one(first_field).focus()
+
+    def on_resize(self) -> None:
+        self._sync_narrow_regime()
 
     def _current_draft_report_block(self) -> ReportBlock:
         """Assemble the in-modal draft ReportBlock from current F2 UI state."""
@@ -2544,6 +2570,15 @@ class FlowBlockEditScreen(ModalScreen[Optional[FlowBlock]]):
 
     def action_cancel(self) -> None:
         self.dismiss(None)
+
+    def action_save(self) -> None:
+        """Validate and save via priority ``alt+s`` on the active top dialog (R-TB4.20)."""
+        try:
+            if self.app.screen is not self:
+                return
+        except Exception:
+            return
+        self._save()
 
     def _save(self) -> None:
         """Validate the merged candidate against the chain; dismiss or refuse.

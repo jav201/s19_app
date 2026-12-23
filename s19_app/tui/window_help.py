@@ -1156,7 +1156,12 @@ WINDOW_KEYS: Mapping[str, Tuple[KeyEntry, ...]] = {
     "flow": (),
     "flow_execution": (KeyEntry("c"),),
     "checks": (KeyEntry("k"),),
-    "crc_designer": (),
+    "crc_designer": (
+        KeyEntry("alt+s", owner="#crc_designer_panel"),
+        KeyEntry("alt+l", owner="#crc_designer_panel"),
+        KeyEntry("left_square_bracket", owner="#crc_designer_panel"),
+        KeyEntry("right_square_bracket", owner="#crc_designer_panel"),
+    ),
     "split_join": tuple(
         KeyEntry(key, owner="#screen_split_join")
         for key in ("space", "a", "n", "t", "m", "g", "f", "p", "d", "e", "escape")

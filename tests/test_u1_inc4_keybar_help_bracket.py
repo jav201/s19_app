@@ -715,6 +715,7 @@ def test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity() -> N
 
     subview_keys = getattr(wh, "SUBVIEW_KEYS", None)
     assert isinstance(subview_keys, dict) and subview_keys, "window_help.SUBVIEW_KEYS must exist"
+    from s19_app.tui.crc_designer_view import CrcDesignerPanel
     from s19_app.tui.screens_directionb.cdfx_import import CdfxImportPanel
 
     allowed_table_strings = (
@@ -726,11 +727,12 @@ def test_r_u1_23_inc4_law_guards_zero_attrs_frozen_surfaces_and_c7_purity() -> N
             "#screen_split_join",
             "#report_hub_panel",
             "#cdfx_import_panel",
+            "#crc_designer_panel",
         }
         | set(WINDOW_KEYS)
         | set(subview_keys)
     )
-    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow, ReportHubPanel, CdfxImportPanel):
+    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow, ReportHubPanel, CdfxImportPanel, CrcDesignerPanel):
         allowed_table_strings |= {b.key if hasattr(b, "key") else b[0] for b in cls.BINDINGS}
     table_strings: set[str] = set()
     for node in ast.walk(wh_tree):

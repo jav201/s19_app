@@ -1,0 +1,52 @@
+mutant-run: 17 mutant(s)
+R-TB4.5/1: KILLED
+    1 failed, 3 passed in 22.56s
+
+R-TB4.5/2: KILLED
+    1 failed, 3 passed in 21.51s
+
+R-TB4.5/3: KILLED
+    1 failed, 3 passed in 21.63s
+
+R-TB4.5/4: KILLED
+    1 failed, 3 passed in 23.50s
+
+R-TB4.6/1: KILLED
+    1 failed, 3 passed in 16.90s
+
+R-TB4.6/5: KILLED
+    1 failed, 3 passed in 15.36s
+
+R-TB4.6/2: KILLED
+    2 failed, 2 passed in 16.07s
+
+R-TB4.6/3: KILLED
+    1 failed, 3 passed in 16.25s
+
+R-TB4.6/4: KILLED
+    1 failed, 3 passed in 15.88s
+
+R-TB4.7/1: KILLED
+    1 failed, 3 passed in 18.31s
+
+R-TB4.7/2: KILLED
+    1 failed, 3 passed in 17.39s
+
+R-TB4.7/3: KILLED
+    1 failed, 3 passed in 17.21s
+
+R-TB4.7/4: KILLED
+    1 failed, 3 passed in 17.31s
+
+R-TB4.8/1: KILLED
+    1 failed, 3 passed in 17.06s
+
+R-TB4.8/2: KILLED
+    1 failed, 3 passed in 16.89s
+
+R-TB4.8/3: KILLED
+    1 failed, 3 passed in 17.12s
+
+R-TB4.8/4: KILLED
+    1 failed, 3 passed in 17.79s
+

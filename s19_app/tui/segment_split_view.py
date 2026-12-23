@@ -13,8 +13,8 @@ floor and outside the cap). The preview visor is the entry point: one visual
 variable per cell (the 2-colors-per-cell law, C-10) — OUTPUT CONTENT CLASS
 encoded redundantly as glyph density + hue:
 
-    ``▓`` data ``#91abec`` · ``░`` fill ``#6b7280`` · ``▒`` conflict
-    ``#f6ff8f`` · ``·`` context ``#46557a`` · (space) absent
+    ``▓`` data ``HILITE`` · ``░`` fill ``SJE_FILL`` · ``▒`` conflict
+    ``YELLOW`` · ``·`` context ``SJE_CTX`` · (space) absent
 
 The window is a VIEW over :mod:`s19_app.segment_ops` (inc-001, HLR-137) — the
 range slicer, the pad-byte fill emitter, the join and the S19/HEX/BIN emit
@@ -65,6 +65,19 @@ from textual.widgets import TextArea
 from ..utils import safe_text
 from .a2l import extract_memory_segments
 from .capped_text_area import CappedTextArea
+from .insight_style import (
+    DEPTH_BORDER,
+    DEPTH_ODD_ROW,
+    DGRAY,
+    GREEN,
+    HILITE,
+    MAC_WARN,
+    RED,
+    SJE_CTX,
+    SJE_FILL,
+    VALUE,
+    YELLOW,
+)
 from .open_folder_chip import titled_header
 from .services.project_gather_service import (
     scoped_home,
@@ -100,24 +113,23 @@ def _engine_attr(name: str):
     return getattr(segment_ops, name)
 
 # ---------------------------------------------------------------------------
-# Visor vocabulary — the Calm Dark tokens + the two verified context tints,
-# copied 1:1 from styles.tcss ($accent-calm etc.) and the signed prototype's
-# palette verification (design_notes.md §2).
+# Visor vocabulary — centralized Calm Dark & WCAG AA tokens from insight_style
+# (zero raw hex literals; R-TB4.1).
 # ---------------------------------------------------------------------------
 
 _ACCENTS = {
-    "data": "#91abec",
-    "fill": "#6b7280",
-    "conflict": "#f6ff8f",
-    "ctx": "#46557a",
+    "data": HILITE,
+    "fill": SJE_FILL,
+    "conflict": YELLOW,
+    "ctx": SJE_CTX,
 }
-_DIM = "#969aad"
-_FG = "#e9e9e9"
-_RULE = "#1b233a"
-_ODD = "#131a2c"
-_OK = "#54efae"
-_ERR = "#fd8383"
-_AMBER = "#d9a35b"
+_DIM = DGRAY
+_FG = VALUE
+_RULE = DEPTH_BORDER
+_ODD = DEPTH_ODD_ROW
+_OK = GREEN
+_ERR = RED
+_AMBER = MAC_WARN
 
 S_DATA = Style(color=_ACCENTS["data"])
 S_FILL = Style(color=_ACCENTS["fill"])
@@ -154,8 +166,11 @@ GANTT_CAP = 6
 
 #: The measured-width regimes (LLR-135.3): >= 118 the wide pane (58/54 cells),
 #: < 100 the narrow floor (30), between them the base 40-column pane.
+#: Above XWIDE_WIDTH_MIN (170), ``-xwide`` scales the preview pane proportionally
+#: (preserving 160x48 at exact 58/54 while rescuing 200x44 whitespace, R-TB4.4).
 WIDE_WIDTH_MIN = 118
 NARROW_WIDTH_MAX = 100
+XWIDE_WIDTH_MIN = 170
 
 #: The segment sources (LLR-135.7) — ranges is the default in all cases.
 TABS = ("a2l", "ranges", "manual")
@@ -267,6 +282,8 @@ class OutFile:
     pad: int  # fill bytes
     conflicts: int  # conflict bytes (the engine's abort would fire)
     empty: bool
+    span_lo: Optional[int] = None
+    span_hi: Optional[int] = None
 
 
 @dataclass
@@ -501,7 +518,18 @@ def build_plan(
             # files — LLR-136.1's byte assertion).
             pad = r.size - data
         label = f"{stem}_{r.name}.{ext}" if not joined else f"{stem}_joined.{ext}"
-        files.append(OutFile(label, fblocks, data, pad, 0, data == 0))
+        files.append(
+            OutFile(
+                label,
+                fblocks,
+                data,
+                pad,
+                0,
+                data == 0,
+                span_lo=r.base,
+                span_hi=r.base + r.size,
+            )
+        )
         total_packed += data
         total_pad += pad
     if joined:
@@ -516,6 +544,8 @@ def build_plan(
                 total_pad,
                 total_conf,
                 total_packed == 0,
+                span_lo=lo,
+                span_hi=hi,
             )
         ]
 
@@ -1109,43 +1139,108 @@ def ruler_text(lo: int, hi: int, width: int) -> Text:
     t.append(left, style=S_DIM)
     rpos = width - len(right)
     mpos = (width - len(mid)) // 2
-    if mpos > len(left) + 1:
+    drew_mid = (mpos > len(left) + 1) and (rpos > mpos + len(mid) + 1)
+    if drew_mid:
         t.append(" " * (mpos - len(left)), style=S_DIM)
         t.append(mid, style=S_DIM)
-    if rpos > max(len(left), mpos + len(mid)) + 1:
+    last_end = (mpos + len(mid)) if drew_mid else len(left)
+    if rpos > last_end + 1:
         cur = len(t)
         t.append(" " * (rpos - cur), style=S_DIM)
         t.append(right, style=S_DIM)
     return t
 
 
+_GANTT_EMPTY_FULL = "∅ empty — 0 B of source in span"
+_GANTT_EMPTY_SHORT = "∅ empty (0 B)"
+
+
 def gantt_text(plan: Plan, width: int) -> Text:
-    """The split-mode per-file gantt (LLR-135.4): one row per output file —
-    label · the file's own byte band · size; an empty file renders its
-    ``∅ empty — 0 B of source in span`` row."""
-    label_w = 24
+    """The split-mode per-file gantt (LLR-135.4, R-TB4.2): one row per output
+    file — label · shared-union-axis byte band · size; an empty file renders
+    ``∅ empty — 0 B of source in span`` whenever space allows (preserving
+    ``width=54`` verbatim) and a compact clamped note below."""
+    if width <= 0:
+        return Text()
+    if plan.nothing_selected:
+        return _fit(
+            Text(
+                "· nothing selected — tick a row with ␣ or press a for all",
+                style=S_DIM,
+            ),
+            width,
+        )
+    label_w = 24 if width >= 56 else (22 if width >= 48 else max(4, min(16, width // 2 - 2)))
+    size_w = max(
+        (len(fmtB(f.packed + f.pad)) for f in plan.files if not f.empty and f.blocks),
+        default=5,
+    )
+    band_w = width - label_w - 2 - size_w
+    if band_w < 4 and width > size_w + 6:
+        label_w = max(6, width - size_w - 6)
+        band_w = width - label_w - 2 - size_w
+    band_w = max(band_w, 1)
+
     text = Text()
-    band_w = max(width - label_w - 12, 8)
     for i, f in enumerate(plan.files):
         if i:
             text.append("\n")
-        name = f.label if len(f.label) <= label_w - 2 else f.label[: label_w - 3] + "…"
+        name = (
+            f.label
+            if len(f.label) <= label_w - 2
+            else (f.label[: max(label_w - 3, 1)] + "…" if label_w >= 4 else f.label[:label_w])
+        )
         text.append(f"{name:<{label_w}} ", style=S_FG)
         if f.empty:
-            text.append("∅ empty — 0 B of source in span", style=S_DIM)
+            rem = max(width - label_w - 1, 1)
+            if rem >= len(_GANTT_EMPTY_FULL):
+                text.append(_GANTT_EMPTY_FULL, style=S_DIM)
+            else:
+                msg = _GANTT_EMPTY_SHORT if rem >= len(_GANTT_EMPTY_SHORT) else (_GANTT_EMPTY_SHORT[: max(rem - 1, 1)] + "…")
+                text.append(msg[:rem], style=S_DIM)
             continue
         if not f.blocks:
             text.append("—", style=S_DIM)
             continue
-        _append_blocks(text, f.blocks, band_w)
+
+        # Project onto shared union axis [plan.band_lo, plan.band_hi) when
+        # address-preserving and bounds are valid; otherwise fall back to f.blocks.
+        if (
+            plan.address_preserving
+            and f.span_lo is not None
+            and f.span_hi is not None
+            and plan.band_hi > plan.band_lo
+            and plan.band_lo <= f.span_lo < f.span_hi <= plan.band_hi
+        ):
+            lead = f.span_lo - plan.band_lo
+            trail = plan.band_hi - f.span_hi
+            projected: List[Block] = []
+            if lead > 0:
+                projected.append(Block("ctx", lead))
+            projected.extend(f.blocks)
+            if trail > 0:
+                projected.append(Block("ctx", trail))
+            if len(projected) > band_w:
+                projected = []
+                if lead > 0:
+                    projected.append(Block("ctx", lead))
+                projected.append(Block("data", f.span_hi - f.span_lo))
+                if trail > 0:
+                    projected.append(Block("ctx", trail))
+                if len(projected) > band_w:
+                    projected = [Block("data", f.span_hi - f.span_lo)]
+        else:
+            projected = f.blocks
+            if len(projected) > band_w:
+                projected = [Block("data", max(f.packed + f.pad, 1))]
+
+        _append_blocks(text, projected, band_w)
         text.append(" ")
-        text.append(fmtB(f.packed + f.pad), style=S_DIM)
-    if plan.nothing_selected:
-        text.append(
-            "· nothing selected — tick a row with ␣ or press a for all",
-            style=S_DIM,
-        )
-    return text
+        size_lbl = fmtB(f.packed + f.pad)
+        rem_sz = max(width - label_w - 1 - band_w - 1, 0)
+        if rem_sz > 0:
+            text.append(size_lbl[:rem_sz], style=S_DIM)
+    return _fit_lines(text, width) if width < 14 else text
 
 
 # ---------------------------------------------------------------------------
@@ -1391,20 +1486,91 @@ def _fit_lines(t: Text, width: int) -> Text:
     return out
 
 
+class _ChipRow(Static):
+    """Interactive keyboard-focusable and clickable SJE setting chip strip (R-TB4.3).
+
+    Subclasses ``Static`` so standing ``query_one(..., Static)`` selectors and
+    exact chassis DOM order stay intact while making every setting row directly
+    discoverable and operable via Tab + Enter/Space or mouse click. Obeys the
+    ``SR2-1`` / ``R-SEG-OPEN.7`` hidden-window guard strictly.
+    """
+
+    can_focus = True
+
+    def __init__(
+        self,
+        *,
+        action_name: str,
+        click_zones: Tuple[Tuple[str, str], ...] = (),
+        tail_zone: Optional[Tuple[str, str]] = None,
+        **kw,
+    ) -> None:
+        super().__init__(**kw)
+        self._action_name = action_name
+        self._click_zones = click_zones
+        self._tail_zone = tail_zone
+
+    def _host_window(self) -> Optional["SplitJoinWindow"]:
+        for anc in self.ancestors:
+            if isinstance(anc, SplitJoinWindow):
+                return anc
+        return None
+
+    def _invoke(self, action_name: str) -> None:
+        win = self._host_window()
+        if win is None or win.has_class("hidden"):
+            return
+        fn = getattr(win, action_name, None)
+        if callable(fn):
+            fn()
+
+    def on_key(self, event: events.Key) -> None:
+        win = self._host_window()
+        if win is None or win.has_class("hidden"):
+            return
+        if event.key in ("enter", "space"):
+            event.stop()
+            event.prevent_default()
+            self._invoke(self._action_name)
+
+    def on_click(self, event: events.Click) -> None:
+        win = self._host_window()
+        if win is None or win.has_class("hidden"):
+            return
+        event.stop()
+        try:
+            plain = str(self.render())
+        except Exception:
+            plain = ""
+        x = event.x - self.gutter.left
+        for token, zone_action in self._click_zones:
+            pos = plain.find(token)
+            if pos >= 0 and pos <= x < pos + len(token):
+                self._invoke(zone_action)
+                return
+        if self._tail_zone is not None:
+            token, zone_action = self._tail_zone
+            pos = plain.find(token)
+            if pos >= 0 and x >= pos:
+                self._invoke(zone_action)
+                return
+        self._invoke(self._action_name)
+
+
 def _chips_tabs(compact: bool, tab: str, counts: Dict[str, int]) -> Text:
     t = Text()
-    t.append("SEG  " if compact else "SEGMENTS  ", style=S_DIM)
+    t.append("[t] " if compact else "SEGMENTS [t] ", style=S_DIM)
     for i, name in enumerate(TABS):
         if i:
             t.append(" ", style=S_FG)
         _opt(t, f"{name}({counts[name]})", name == tab)
-    t.append("   [a]ll [n]one", style=S_DIM)
+    t.append(" [a]ll [n]one" if compact else "  [a]ll [n]one", style=S_DIM)
     return t
 
 
 def _chips_mode(compact: bool, mode: str) -> Text:
     t = Text()
-    t.append("MODE  ", style=S_DIM)
+    t.append("[m] MODE  ", style=S_DIM)
     _opt(t, "split", mode == "split")
     t.append(" ", style=S_FG)
     _opt(t, "join", mode == "join")
@@ -1414,8 +1580,8 @@ def _chips_mode(compact: bool, mode: str) -> Text:
 def _chips_gap(compact: bool, mode: str, gap: str, pad: str) -> Text:
     t = Text()
     t.append(
-        "JOIN GAPS  " if (mode == "join" and not compact) else
-        ("GAPS  " if compact else "INTRA GAP  "),
+        "[g] JOIN GAPS  " if (mode == "join" and not compact) else
+        ("[g] GAPS  " if compact else "[g] INTRA GAP  "),
         style=S_DIM,
     )
     vals = ("concat", "fill") if mode == "join" else ("skip", "fill")
@@ -1424,14 +1590,14 @@ def _chips_gap(compact: bool, mode: str, gap: str, pad: str) -> Text:
             t.append(" ", style=S_FG)
         _opt(t, v, gap == v)
     if gap == "fill":
-        t.append("   PAD  ", style=S_DIM)
+        t.append("  [p] PAD " if compact else "   [p] PAD  ", style=S_DIM)
         t.append(f"‹{pad}›", style=S_ACCENT)
     return t
 
 
 def _chips_fmt(compact: bool, fmt: str) -> Text:
     t = Text()
-    t.append("FORMAT  ", style=S_DIM)
+    t.append("[f] FORMAT  ", style=S_DIM)
     for i, f in enumerate(_engine_attr("EXPORT_FORMATS")):
         if i:
             t.append(" ", style=S_FG)
@@ -1441,7 +1607,7 @@ def _chips_fmt(compact: bool, fmt: str) -> Text:
 
 def _chips_dest(compact: bool, dst: str) -> Text:
     t = Text()
-    t.append("DEST  ", style=S_DIM)
+    t.append("[d] DEST  ", style=S_DIM)
     _opt(t, "project", dst == "project")
     t.append(" ", style=S_FG)
     _opt(t, "common", dst == "common")
@@ -1546,13 +1712,38 @@ class SplitJoinWindow(WindowSection):
         yield titled_header("Split / Join / Export")
         with Horizontal(id="sje_body"):
             with Vertical(id="sje_left"):
-                yield Static(id="sje_tabs", classes="sje-chips")
+                yield _ChipRow(
+                    id="sje_tabs",
+                    classes="sje-chips",
+                    action_name="action_cycle_tab",
+                    click_zones=(
+                        ("[a]ll", "action_select_all"),
+                        ("[n]one", "action_select_none"),
+                    ),
+                )
                 yield _SegTable(id="sje_table")
                 yield CappedTextArea("", id="sje_manual")
-                yield Static(id="sje_mode", classes="sje-chips")
-                yield Static(id="sje_gap", classes="sje-chips")
-                yield Static(id="sje_fmt", classes="sje-chips")
-                yield Static(id="sje_dest", classes="sje-chips")
+                yield _ChipRow(
+                    id="sje_mode",
+                    classes="sje-chips",
+                    action_name="action_toggle_mode",
+                )
+                yield _ChipRow(
+                    id="sje_gap",
+                    classes="sje-chips",
+                    action_name="action_cycle_gap",
+                    tail_zone=("[p]", "action_cycle_pad"),
+                )
+                yield _ChipRow(
+                    id="sje_fmt",
+                    classes="sje-chips",
+                    action_name="action_cycle_format",
+                )
+                yield _ChipRow(
+                    id="sje_dest",
+                    classes="sje-chips",
+                    action_name="action_cycle_dest",
+                )
                 yield Static(id="sje_naming", classes="sje-chips")
             with Vertical(id="sje_right", classes="db-pane"):
                 yield Static(id="sje_outlabel", classes="sje-outlabel")
@@ -1569,6 +1760,7 @@ class SplitJoinWindow(WindowSection):
         pane = self.query_one("#sje_right", Vertical)
         pane.border_title = " PREVIEW "
         self.query_one("#sje_manual", TextArea).add_class("hidden")
+        self._apply_regime()
         self._sync()
 
     # ------------------------------------------------------------------ #
@@ -1758,6 +1950,7 @@ class SplitJoinWindow(WindowSection):
                     self._sel[key] = set()
                     self._cursor[key] = 0
                 self._armed = False
+        self._apply_regime()
         self._sync()
         # One settled re-sync: the first pass may run before the freshly
         # unhidden window has real measured widths (content_size 0 — the
@@ -1812,8 +2005,12 @@ class SplitJoinWindow(WindowSection):
         return super().check_action(action, parameters)
 
     def on_resize(self, event: events.Resize) -> None:
+        was = (self.has_class("narrow"), self.has_class("wide"), self.has_class("-xwide"))
         self._apply_regime()
+        now = (self.has_class("narrow"), self.has_class("wide"), self.has_class("-xwide"))
         self._sync()
+        if now != was:
+            self.call_after_refresh(self._sync)
 
     def _apply_regime(self) -> None:
         # The thresholds read the MEASURED screen (LLR-135.3): run_test's
@@ -1821,6 +2018,7 @@ class SplitJoinWindow(WindowSection):
         width = self.screen.size.width
         self.set_class(width < NARROW_WIDTH_MAX, "narrow")
         self.set_class(width >= WIDE_WIDTH_MIN, "wide")
+        self.set_class(width >= XWIDE_WIDTH_MIN, "-xwide")
 
     def _table_note(self) -> Optional[str]:
         if self._tab == "a2l" and not self._a2l_rows():
@@ -1956,6 +2154,23 @@ class SplitJoinWindow(WindowSection):
             t.append(dst, style=S_DIM)
         return t
 
+    def _narrow_summary_text(self, plan: Plan, rows: List[SegRow]) -> Text:
+        """Compact 1-line C-17-safe summary for 80x24 narrow preview pane (R-TB4.4)."""
+        picked = self._valid_picked(rows)
+        t = Text()
+        if not picked:
+            t.append("0/", style=S_DIM)
+            t.append(f"{len(rows)} · {self._fmt.upper()} · {self._dest}", style=S_DIM)
+            return t
+        if self._mode == "split":
+            data = sum(f.packed for f in plan.files)
+            t.append(f"{len(picked)}/{len(rows)} ", style=S_FG)
+            t.append(f"· {fmtB(data)} · {self._fmt.upper()}", style=S_DIM)
+            return t
+        t.append(f"Join {len(picked)} ", style=S_FG)
+        t.append(f"· {fmtB(plan.packed)} · {self._fmt.upper()}", style=S_DIM)
+        return t
+
     def _sync(self) -> None:
         if not self.is_mounted:
             return
@@ -1969,7 +2184,7 @@ class SplitJoinWindow(WindowSection):
         # first layout the region is 0 and the screen regime answers.
         left_w = self.query_one("#sje_left").content_size.width
         compact = (
-            left_w < 58
+            left_w < 60
             if left_w > 0
             else self.screen.size.width < NARROW_WIDTH_MAX + 20
         )
@@ -2028,9 +2243,13 @@ class SplitJoinWindow(WindowSection):
         stats_w = stats.content_size.width
         stats.update(_fit_lines(self._stats_text(plan, stats_w), stats_w))
         summary = self.query_one("#sje_summary", Static)
-        summary.update(
-            _fit_lines(self._summary_text(plan, rows), summary.content_size.width)
-        )
+        if self.has_class("narrow"):
+            sum_w = summary.content_size.width or 26
+            summary.update(_fit(self._narrow_summary_text(plan, rows), sum_w))
+        else:
+            summary.update(
+                _fit_lines(self._summary_text(plan, rows), summary.content_size.width)
+            )
         # The graft delta: split mode renders the per-file gantt only when
         # 1..6 files are selected (LLR-135.4); the floor hides the wrap by CSS.
         show = (
