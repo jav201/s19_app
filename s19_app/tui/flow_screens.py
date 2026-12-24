@@ -4332,12 +4332,34 @@ class FlowExecutionPanel(ScrollableContainer):
             text.append(stamp_str, style=_S_DIM)
         if avail <= 8 or text.cell_len < avail - 2:
             count = len(lane.flow.blocks)
-            text.append(f" · {count} block{'' if count == 1 else 's'}", style=_S_DIM)
-            if lane.template != lane.name:
-                text.append(f" · tpl {safe_text(lane.template).plain}", style=_S_DIM)
-            if lane.last_outputs:
+            count_seg = f" · {count} block{'' if count == 1 else 's'}"
+            tpl_seg = (
+                f" · tpl {safe_text(lane.template).plain}"
+                if lane.template != lane.name
+                else ""
+            )
+            wrote_names = (
+                safe_text(", ".join(path.name for path in lane.last_outputs)).plain
+                if lane.last_outputs
+                else ""
+            )
+            wrote_seg_len = len(" · wrote ") + cell_len(wrote_names) if wrote_names else 0
+            include_count = (
+                not wrote_names
+                or avail <= 8
+                or text.cell_len + cell_len(count_seg) + cell_len(tpl_seg) + wrote_seg_len <= avail
+            )
+            if include_count:
+                text.append(count_seg, style=_S_DIM)
+            if tpl_seg and (
+                not wrote_names
+                or avail <= 8
+                or text.cell_len + cell_len(tpl_seg) + wrote_seg_len <= avail
+            ):
+                text.append(tpl_seg, style=_S_DIM)
+            if wrote_names:
                 text.append(" · wrote ", style=_S_DIM)
-                text.append(safe_text(", ".join(path.name for path in lane.last_outputs)).plain, style=_S_OUT)
+                text.append(wrote_names, style=_S_OUT)
         if avail > 8 and text.cell_len > avail:
             text.truncate(avail, overflow="ellipsis")
         return text
