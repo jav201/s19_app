@@ -2206,8 +2206,11 @@ _DIFF_BREAKDOWN_EXTRA_CSS: str = (
     "#runs table.data th,#runs table.data td{padding:4px 8px;font-size:12px}"
     "#a2l-breakdown table.data{table-layout:fixed;width:100%}"
     "#a2l-breakdown table.data th,#a2l-breakdown table.data td{padding:5px 8px;vertical-align:top}"
-    "#a2l-breakdown .col-idx{width:34px}#a2l-breakdown .col-sym{width:26%}"
-    "#a2l-breakdown .col-val{width:29%}#a2l-breakdown .col-delta{width:13%}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(1){width:34px}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(2){width:26%}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(3){width:29%}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(4){width:29%}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(5){width:13%}"
     ".sym-meta{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35;overflow-wrap:anywhere}"
     ".sym-sub{font:11px var(--font-mono);color:var(--muted);margin-top:2px}"
     ".ab-grid{display:grid;grid-template-columns:38px minmax(0,1fr);gap:2px 6px;font:11.5px/1.4 var(--font-mono);align-items:baseline;font-variant-ligatures:none}"
@@ -2751,8 +2754,6 @@ def _html_a2l_run_breakdown(rows: Sequence[_RunBreakdownRow]) -> List[str]:
         "<h2>A2L &amp; multi-base run breakdown</h2>",
         '<div class="table-wrap">',
         '<table class="data">',
-        '<colgroup><col class="col-idx"><col class="col-sym">'
-        '<col class="col-val"><col class="col-val"><col class="col-delta"></colgroup>',
         "<thead><tr><th>#</th><th>Symbol &amp; Range</th>"
         "<th>Before (A)</th><th>After (B)</th><th>Delta</th></tr></thead>",
         "<tbody>",
