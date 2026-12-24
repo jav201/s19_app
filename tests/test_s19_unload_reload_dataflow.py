@@ -561,3 +561,116 @@ def test_b4_mac_cache_key_prevents_id_reuse_collision_and_keeps_worker_hit(
             assert prepared.mac_cache_key == expected_after_install
 
     asyncio.run(drive())
+
+
+def test_mouse_down_and_move_on_detached_widget_do_not_crash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Guard Textual 8.2.8 Screen._forward_event when compositor returns a detached widget."""
+    from textual import events
+    from textual.geometry import Offset
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
+
+    async def drive() -> None:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 36)) as pilot:
+            await _settle(pilot)
+            screen = app.screen
+            detached = Label("stale")
+            assert detached.parent is None and not detached.is_attached
+
+            orig_lookup = screen.get_widget_and_offset_at
+            monkeypatch.setattr(
+                screen,
+                "get_widget_and_offset_at",
+                lambda _x, _y: (detached, Offset(0, 0)),
+            )
+
+            # Exact crash vector from Scan_20261223_155458.pdf: MouseDown on detached Label
+            md = events.MouseDown(
+                widget=None,
+                x=21,
+                y=12,
+                delta_x=0,
+                delta_y=0,
+                button=1,
+                shift=False,
+                meta=False,
+                ctrl=False,
+                screen_x=21,
+                screen_y=12,
+            )
+            await app.on_event(md)
+
+            # Also verify MouseMove while selecting against a detached widget does not crash
+            screen._selecting = True
+            mm = events.MouseMove(
+                widget=None,
+                x=22,
+                y=12,
+                delta_x=1,
+                delta_y=0,
+                button=1,
+                shift=False,
+                meta=False,
+                ctrl=False,
+                screen_x=22,
+                screen_y=12,
+            )
+            await app.on_event(mm)
+            assert screen._selecting is False or screen._select_state is None
+
+            # Restore live compositor lookup and verify app remains healthy and interactive
+            monkeypatch.setattr(screen, "get_widget_and_offset_at", orig_lookup)
+            app.action_show_screen("diff")
+            await _settle(pilot)
+            assert app._active_screen_key == "diff"
+
+    asyncio.run(drive())
+
+
+def test_fcc_report_no_project_blank_dest_focuses_report_folder_input(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pressing H2 Report with no open project and blank Report folder focuses #fcc_report_dest."""
+    from textual.widgets import Button
+    from s19_app.tui.os_clipboard_input import OsClipboardInput
+
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
+    s19_a = _write_s19(tmp_path / "a.s19", 0x1000, bytes([0x10, 0x00] * 8))
+    s19_b = _write_s19(tmp_path / "b.s19", 0x1000, bytes([0x20, 0x00] * 8))
+    a2l_a = _write_a2l(tmp_path / "a.a2l", [("CAL_ONE", 0x1000, "VALUE")])
+    a2l_b = _write_a2l(tmp_path / "b.a2l", [("CAL_ONE", 0x1000, "VALUE")])
+
+    async def drive() -> None:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(136, 40)) as pilot:
+            await _settle(pilot)
+            assert app._active_project_dir() is None
+            app.action_show_screen("diff")
+            await _settle(pilot)
+            await pilot.click("#diff_mode_full_cal")
+            await _settle(pilot)
+
+            dest_inp = app.query_one("#fcc_report_dest", OsClipboardInput)
+            assert dest_inp.placeholder == "Report folder (no project)"
+            assert dest_inp.value == ""
+
+            app.query_one("#fcc_img_a", OsClipboardInput).value = str(s19_a)
+            app.query_one("#fcc_a2l_a", OsClipboardInput).value = str(a2l_a)
+            app.query_one("#fcc_img_b", OsClipboardInput).value = str(s19_b)
+            app.query_one("#fcc_a2l_b", OsClipboardInput).value = str(a2l_b)
+
+            await pilot.click("#fcc_run_btn")
+            await _settle(pilot, ticks=16)
+
+            app.query_one("#fcc_report_btn", Button).press()
+            await _settle(pilot)
+
+            assert app.focused is dest_inp
+            status = _widget_plain(app.query_one("#fcc_status", Static))
+            assert "refused" in status.lower()
+            assert "report folder" in status.lower()
+
+    asyncio.run(drive())

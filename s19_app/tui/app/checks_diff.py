@@ -1495,6 +1495,17 @@ class ChecksDiffMixin:
         project_dir = self._active_project_dir()
         dest_input = event.dest_input if project_dir is None else None
         source_tag = f"{result.set_a.label}|{result.set_b.label}"
+        if project_dir is None and not (dest_input and dest_input.strip()):
+            try:
+                panel.query_one("#fcc_report_dest").focus()
+            except Exception:
+                pass
+            panel.set_status(
+                "Full Cal report refused: enter Report folder (focused below) or open a project, then press H2 Report.",
+                "sev-warning",
+            )
+            self._log_report_event("full-cal-compare", source_tag, "-", "refused", ok=False)
+            return
         panel.set_status("Generating Full Cal H2 reports...", "sev-info")
 
         def _generate_pair():

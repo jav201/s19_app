@@ -320,11 +320,15 @@ class FullCalComparePanel(Container):
                     )
                     open_btn.display = False
                     yield open_btn
-                    yield OsClipboardInput(
-                        placeholder="H2 dir (no-proj)",
+                    report_dest = OsClipboardInput(
+                        placeholder="Report folder (no project)",
                         id="fcc_report_dest",
                         classes="fcc-dest-input",
                     )
+                    report_dest.tooltip = (
+                        "Destination folder for Full Cal H2 report when no project is open"
+                    )
+                    yield report_dest
 
         yield Static("", id="fcc_status", markup=False)
 

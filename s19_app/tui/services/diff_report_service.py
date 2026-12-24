@@ -1660,7 +1660,11 @@ def _hex_windows_lines(
 #: Maximum byte span decoded per run/check entry in multi-base breakdowns (R-E3-7).
 _DIFF_BREAKDOWN_MAX_BYTES = 4096
 _DIFF_BREAKDOWN_NO_A2L_MAX_BYTES = 64
-_MAX_ARRAY_DIFF_SHOW = 24
+_MAX_ARRAY_DIFF_SHOW = 64
+_INLINE_ELEM_DIFF_ROWS = 8
+_INLINE_HEX_LIMIT = 16
+_INLINE_ARRAY_COMPACT_MAX_ELEMS = 4
+_INLINE_ARRAY_COMPACT_MAX_CHARS = 44
 _MAX_MD_ELEM_DIFFS = 6
 
 
@@ -2199,17 +2203,41 @@ def _format_scalar_delta_plain(
 
 #: Report-local extra CSS for the A2L symbol diff breakdown (pure CSS custom properties; zero hex literals).
 _DIFF_BREAKDOWN_EXTRA_CSS: str = (
-    ".sym-meta{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.35}"
+    "#runs table.data th,#runs table.data td{padding:4px 8px;font-size:12px}"
+    "#a2l-breakdown table.data{table-layout:fixed;width:100%}"
+    "#a2l-breakdown table.data th,#a2l-breakdown table.data td{padding:5px 8px;vertical-align:top}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(1){width:34px}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(2){width:26%}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(3){width:29%}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(4){width:29%}"
+    "#a2l-breakdown table.data>thead>tr>th:nth-child(5){width:13%}"
+    ".sym-meta{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35;overflow-wrap:anywhere}"
     ".sym-sub{font:11px var(--font-mono);color:var(--muted);margin-top:2px}"
-    ".ab-grid{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 8px;font:12px/1.45 var(--font-mono);align-items:baseline;font-variant-ligatures:none}"
-    ".ab-k{color:var(--muted);font-size:10.5px;text-transform:uppercase;white-space:nowrap}"
+    ".ab-grid{display:grid;grid-template-columns:38px minmax(0,1fr);gap:2px 6px;font:11.5px/1.4 var(--font-mono);align-items:baseline;font-variant-ligatures:none}"
+    ".ab-k{color:var(--muted);font-size:10px;text-transform:uppercase;white-space:nowrap}"
     ".ab-v{color:var(--text);overflow-wrap:anywhere}"
     ".ab-pri-a{font-weight:700;color:var(--err)}.ab-pri-b{font-weight:700;color:var(--ok)}"
-    ".elem-diff-tr td{background:var(--surface-alt) !important;padding:6px 10px !important;border-bottom:1px solid var(--border-strong)}"
-    ".elem-diffs{display:flex;flex-wrap:wrap;gap:4px 12px;font:11.5px/1.45 var(--font-mono);align-items:baseline}"
-    ".elem-diffs-hdr{color:var(--muted);font-weight:700;font-size:10.5px;text-transform:uppercase;margin-right:4px}"
-    ".elem-chip{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 6px;white-space:nowrap}"
-    ".elem-idx{color:var(--accent);font-weight:700}.elem-a{color:var(--err)}.elem-b{color:var(--ok)}.elem-arr{color:var(--muted)}"
+    ".ab-sum{font:11.5px/1.4 var(--font-mono);color:var(--text)}"
+    ".ab-sum-meta{color:var(--muted);font-size:10.5px;margin-top:1px}"
+    ".ab-raw{margin-top:3px}"
+    ".ab-raw summary{cursor:pointer;font:11px var(--font-sans);color:var(--accent);list-style:none}"
+    ".ab-raw summary::-webkit-details-marker{display:none}"
+    ".ab-raw summary::before{content:\"▸ \";font-size:10px}"
+    ".ab-raw[open] summary::before{content:\"▾ \"}"
+    ".ab-raw-body{margin-top:4px;padding:4px 6px;background:var(--surface-alt);border:1px solid var(--border);border-radius:4px}"
+    ".elem-diff-tr td{background:var(--surface-alt) !important;padding:6px 10px 8px !important;border-bottom:1px solid var(--border-strong)}"
+    ".elem-diffs-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin-bottom:5px}"
+    ".elem-diffs-hdr{color:var(--muted);font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}"
+    "#a2l-breakdown table.elem-tbl{width:100%;max-width:680px;table-layout:auto;border-collapse:collapse;font:11.5px/1.35 var(--font-mono);font-variant-numeric:tabular-nums;background:var(--surface);border:1px solid var(--border);border-radius:4px}"
+    "#a2l-breakdown table.elem-tbl th{background:var(--surface-alt);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.03em;padding:3px 10px;border-bottom:1px solid var(--border);text-align:right;font-weight:700}"
+    "#a2l-breakdown table.elem-tbl th:first-child,#a2l-breakdown table.elem-tbl td:first-child{text-align:left;width:88px}"
+    "#a2l-breakdown table.elem-tbl td{padding:3px 10px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}"
+    "#a2l-breakdown table.elem-tbl tr:last-child td{border-bottom:none}"
+    ".elem-idx{color:var(--accent);font-weight:700}.elem-a{color:var(--err)}.elem-b{color:var(--ok)}.elem-d{font-weight:600}"
+    ".elem-more{margin-top:5px}"
+    ".elem-more summary{cursor:pointer;font:11.5px var(--font-sans);color:var(--accent);padding:2px 0}"
+    ".elem-more[open] summary{margin-bottom:5px}"
+    ".elem-foot{font:11px var(--font-sans);color:var(--muted);margin-top:4px}"
 )
 
 #: Report-local extra CSS for multi-run merged hex window headers (pure CSS custom properties; zero hex literals).
@@ -2415,10 +2443,162 @@ def _html_inline_array_diff(
     return "[" + ", ".join(rendered) + "]" + _esc(suffix_own)
 
 
-def _has_printable_ascii(data: Optional[Tuple[int, ...]]) -> bool:
+def _is_readable_ascii(data: Optional[Tuple[int, ...]]) -> bool:
+    """Return True only when raw bytes resemble readable ASCII (>=3 bytes, >=75% printable)."""
     if not data:
         return False
-    return any(0x20 <= (int(b) & 0xFF) <= 0x7E for b in data[:48])
+    sample = [int(b) & 0xFF for b in data[:48]]
+    while sample and sample[-1] == 0x00:
+        sample.pop()
+    if len(sample) < 3:
+        return False
+    printable = sum(1 for b in sample if 0x20 <= b <= 0x7E)
+    return (printable / len(sample)) >= 0.75
+
+
+def _parse_total_elems_from_summary(summary: str) -> Optional[int]:
+    """Extract total element count from summaries like ``'18/64 elems'``."""
+    parts = str(summary or "").strip().split()
+    if len(parts) >= 2 and parts[1].startswith("elem") and "/" in parts[0]:
+        try:
+            total = int(parts[0].split("/", 1)[1])
+            return total if total > 0 else None
+        except ValueError:
+            return None
+    return None
+
+
+def _html_array_value_cell(
+    row: _RunBreakdownRow,
+    dec_own: MultiBaseDecoded,
+    dec_other: Optional[MultiBaseDecoded],
+    bytes_own: Optional[Tuple[int, ...]],
+    bytes_other: Optional[Tuple[int, ...]],
+    diff_cls: str,
+    note_own: str,
+) -> str:
+    """Render a compact Before (A) or After (B) cell for array / curve / map symbols."""
+    has_phys = bool(dec_own.phys_str and dec_own.phys_str != "-")
+    has_dec = bool(dec_own.dec_str and dec_own.dec_str != "-" and dec_own.dec_str != dec_own.phys_str)
+    primary_label = "Phys" if has_phys else "Dec"
+    primary_own = dec_own.phys_str if has_phys else dec_own.dec_str
+    primary_other = (
+        (dec_other.phys_str if has_phys else dec_other.dec_str)
+        if dec_other is not None
+        else None
+    )
+    norm_primary = _normalise(primary_own) if primary_own and primary_own != "-" else ""
+    parsed = _split_bracket_items(norm_primary) if norm_primary else None
+    n_bytes = len(bytes_own) if bytes_own else 0
+
+    is_short = (
+        parsed is not None
+        and len(parsed[0]) <= _INLINE_ARRAY_COMPACT_MAX_ELEMS
+        and not any(it.startswith("…") for it in parsed[0])
+        and len(norm_primary) <= _INLINE_ARRAY_COMPACT_MAX_CHARS
+    )
+
+    if is_short:
+        items: List[Tuple[str, str]] = [
+            (primary_label, _html_inline_array_diff(primary_own, primary_other, diff_cls))
+        ]
+        if n_bytes and n_bytes <= 8:
+            items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls, limit=8)))
+        if note_own:
+            items.append(("Note", f'<span class="muted">{_esc(_normalise(note_own))}</span>'))
+        cells = "".join(
+            f'<span class="ab-k">{_esc(k)}:</span><span class="ab-v">{v_html}</span>'
+            for k, v_html in items
+        )
+        raw_html = ""
+        if n_bytes > 8 or has_dec:
+            raw_items: List[Tuple[str, str]] = []
+            if has_dec:
+                d_other = dec_other.dec_str if dec_other is not None else None
+                raw_items.append(("Dec", _html_inline_array_diff(dec_own.dec_str, d_other, diff_cls)))
+            if n_bytes > 8:
+                raw_items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls, limit=_INLINE_HEX_LIMIT)))
+            if raw_items:
+                raw_cells = "".join(
+                    f'<span class="ab-k">{_esc(k)}:</span><span class="ab-v">{v_html}</span>'
+                    for k, v_html in raw_items
+                )
+                raw_html = (
+                    f'<details class="ab-raw"><summary>Raw &amp; hex ({n_bytes} B)</summary>'
+                    f'<div class="ab-raw-body"><div class="ab-grid">{raw_cells}</div></div></details>'
+                )
+        return f'<div class="ab-grid">{cells}</div>{raw_html}'
+
+    # Long array / curve / map: concise 1-line summary + collapsible raw/hex details.
+    total_elems = _parse_total_elems_from_summary(row.change_summary)
+    headline = ""
+    if parsed is not None:
+        items_own, suffix_own = parsed
+        clean_items = [it for it in items_own if not it.startswith("…")]
+        truncated = len(clean_items) < len(items_own)
+        if not truncated and total_elems is None:
+            total_elems = len(clean_items)
+        parsed_nums: List[float] = []
+        if not truncated and clean_items:
+            all_num = True
+            for it in clean_items:
+                try:
+                    val = float(it)
+                except ValueError:
+                    all_num = False
+                    break
+                if not math.isfinite(val):
+                    all_num = False
+                    break
+                parsed_nums.append(val)
+            if all_num and parsed_nums:
+                lo, hi = min(parsed_nums), max(parsed_nums)
+                headline = f"range {lo:g}..{hi:g}{suffix_own}"
+        if not headline:
+            head_preview = ", ".join(clean_items[:3]) if clean_items else norm_primary[:36]
+            ellipsis = ", …" if (truncated or len(clean_items) > 3) else ""
+            headline = f"[{head_preview}{ellipsis}]{suffix_own}"
+    elif norm_primary:
+        headline = norm_primary[:40] + ("…" if len(norm_primary) > 40 else "")
+    else:
+        headline = f"{n_bytes} B"
+
+    meta_bits: List[str] = []
+    if total_elems is not None:
+        meta_bits.append(f"{total_elems} elems")
+    if n_bytes:
+        meta_bits.append(f"{n_bytes} B")
+    if note_own:
+        meta_bits.append(_normalise(note_own))
+    meta_html = (
+        f'<div class="ab-sum-meta">{_esc(" · ".join(meta_bits))}</div>'
+        if meta_bits
+        else ""
+    )
+
+    raw_items_long: List[Tuple[str, str]] = []
+    if has_phys:
+        p_other = dec_other.phys_str if dec_other is not None else None
+        raw_items_long.append(("Phys", _html_inline_array_diff(dec_own.phys_str, p_other, diff_cls)))
+    if has_dec:
+        d_other = dec_other.dec_str if dec_other is not None else None
+        raw_items_long.append(("Dec", _html_inline_array_diff(dec_own.dec_str, d_other, diff_cls)))
+    if bytes_own:
+        raw_items_long.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls, limit=_INLINE_HEX_LIMIT)))
+    raw_details = ""
+    if raw_items_long:
+        raw_cells = "".join(
+            f'<span class="ab-k">{_esc(k)}:</span><span class="ab-v">{v_html}</span>'
+            for k, v_html in raw_items_long
+        )
+        raw_details = (
+            f'<details class="ab-raw"><summary>Values &amp; hex ({n_bytes} B)</summary>'
+            f'<div class="ab-raw-body"><div class="ab-grid">{raw_cells}</div></div></details>'
+        )
+    return (
+        f'<div class="ab-sum"><div>{_esc(headline)}</div>{meta_html}</div>'
+        f"{raw_details}"
+    )
 
 
 def _html_ab_value_cell(row: _RunBreakdownRow, *, side: str) -> str:
@@ -2455,8 +2635,14 @@ def _html_ab_value_cell(row: _RunBreakdownRow, *, side: str) -> str:
     if dec_own is None:
         return '<span class="muted">(absent)</span>'
 
-    items: List[Tuple[str, str]] = []
     vk = row.value_kind
+    if vk in ("array", "curve", "map"):
+        return _html_array_value_cell(
+            row, dec_own, dec_other, bytes_own, bytes_other, diff_cls, note_own
+        )
+
+    items: List[Tuple[str, str]] = []
+    raw_dec_details = ""
     if vk == "text":
         t_own = dec_own.phys_str if dec_own.phys_str != "-" else dec_own.utf8_str
         t_oth = (
@@ -2465,7 +2651,7 @@ def _html_ab_value_cell(row: _RunBreakdownRow, *, side: str) -> str:
             else None
         )
         items.append(("Text", _html_inline_text_diff(t_own, t_oth, diff_cls)))
-        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls)))
+        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls, limit=_INLINE_HEX_LIMIT)))
     elif vk in ("number", "enum"):
         if dec_own.phys_str and dec_own.phys_str != "-":
             p_other = dec_other.phys_str if dec_other is not None else None
@@ -2478,22 +2664,22 @@ def _html_ab_value_cell(row: _RunBreakdownRow, *, side: str) -> str:
             items.append(("Phys", p_html))
         if dec_own.dec_str and dec_own.dec_str != "-" and dec_own.dec_str != dec_own.phys_str:
             items.append(("Dec", _esc(_normalise(dec_own.dec_str))))
-        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls)))
-    elif vk in ("array", "curve", "map"):
-        if dec_own.phys_str and dec_own.phys_str != "-":
-            p_other = dec_other.phys_str if dec_other is not None else None
-            items.append(("Phys", _html_inline_array_diff(dec_own.phys_str, p_other, diff_cls)))
-        if dec_own.dec_str and dec_own.dec_str != "-" and dec_own.dec_str != dec_own.phys_str:
-            d_other = dec_other.dec_str if dec_other is not None else None
-            items.append(("Dec", _html_inline_array_diff(dec_own.dec_str, d_other, diff_cls)))
-        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls)))
+        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls, limit=_INLINE_HEX_LIMIT)))
     else:
-        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls)))
+        items.append(("Hex", _html_inline_hex_diff(bytes_own, bytes_other, diff_cls, limit=_INLINE_HEX_LIMIT)))
         if dec_own.dec_str and dec_own.dec_str != "-":
-            items.append(("Dec", _esc(_normalise(dec_own.dec_str))))
+            if bytes_own is None or len(bytes_own) <= 8:
+                items.append(("Dec", _esc(_normalise(dec_own.dec_str))))
+            else:
+                raw_dec_details = (
+                    '<details class="ab-raw"><summary>Raw decimal</summary>'
+                    '<div class="ab-raw-body"><div class="ab-grid">'
+                    f'<span class="ab-k">Dec:</span><span class="ab-v">{_esc(_normalise(dec_own.dec_str))}</span>'
+                    "</div></div></details>"
+                )
         if dec_own.phys_str and dec_own.phys_str != "-":
             items.append(("Phys", _esc(_normalise(dec_own.phys_str))))
-        if dec_own.utf8_str and dec_own.utf8_str != "-" and _has_printable_ascii(bytes_own):
+        if dec_own.utf8_str and dec_own.utf8_str != "-" and _is_readable_ascii(bytes_own):
             items.append(("Text", _esc(_normalise(dec_own.utf8_str))))
 
     if note_own:
@@ -2503,33 +2689,60 @@ def _html_ab_value_cell(row: _RunBreakdownRow, *, side: str) -> str:
         f'<span class="ab-k">{_esc(k)}:</span><span class="ab-v">{v_html}</span>'
         for k, v_html in items
     )
-    return f'<div class="ab-grid">{cells}</div>'
+    return f'<div class="ab-grid">{cells}</div>{raw_dec_details}'
+
+
+def _html_elem_diff_rows(diffs: Sequence[_ElementDiff]) -> str:
+    """Render aligned ``<tr>`` rows for an ordered element-diff sub-table."""
+    out: List[str] = []
+    for ed in diffs:
+        if ed.delta:
+            d_cls = {"pos": "delta-pos", "neg": "delta-neg", "mod": "delta-mod"}.get(ed.tone, "delta-mod")
+            delta_cell = f'<span class="{d_cls}">{_esc(ed.delta)}</span>'
+        else:
+            delta_cell = '<span class="muted">—</span>'
+        out.append(
+            "<tr>"
+            f'<td class="elem-idx">{_esc(ed.label)}</td>'
+            f'<td class="elem-a">{_esc(ed.before)}</td>'
+            f'<td class="elem-b">{_esc(ed.after)}</td>'
+            f'<td class="elem-d">{delta_cell}</td>'
+            "</tr>"
+        )
+    return "".join(out)
 
 
 def _html_elem_diff_subrow(row: _RunBreakdownRow) -> str:
-    """Render a compact full-width changed-element strip beneath a curve/map/array row."""
-    chips: List[str] = []
-    for ed in row.elem_diffs:
-        delta_part = ""
-        if ed.delta:
-            d_cls = {"pos": "delta-pos", "neg": "delta-neg", "mod": "delta-mod"}.get(ed.tone, "delta-mod")
-            delta_part = f' <span class="{d_cls}">{_esc(ed.delta)}</span>'
-        chips.append(
-            f'<span class="elem-chip"><span class="elem-idx">{_esc(ed.label)}</span> '
-            f'<span class="elem-a">{_esc(ed.before)}</span> '
-            f'<span class="elem-arr">→</span> '
-            f'<span class="elem-b">{_esc(ed.after)}</span>{delta_part}</span>'
-        )
-    if row.elem_diffs_omitted > 0:
-        chips.append(f'<span class="muted">… +{row.elem_diffs_omitted} more</span>')
+    """Render an ordered, column-aligned changed-element table beneath a curve/map/array row."""
+    hdr_bits = ['<span class="elem-diffs-hdr">Changed elements (A → B)</span>']
+    if row.change_summary:
+        hdr_bits.append(f'<span class="muted">{_esc(_normalise(row.change_summary))}</span>')
     if row.axis_note:
-        chips.append(f'<span class="muted">({_esc(row.axis_note)})</span>')
-    return (
-        '<tr class="elem-diff-tr"><td></td><td colspan="4">'
-        '<div class="elem-diffs"><span class="elem-diffs-hdr">Changed elements (A → B)</span>'
-        + "".join(chips)
-        + "</div></td></tr>"
-    )
+        hdr_bits.append(f'<span class="muted">({_esc(row.axis_note)})</span>')
+    parts: List[str] = [f'<div class="elem-diffs-top">{"".join(hdr_bits)}</div>']
+
+    if row.elem_diffs:
+        head = row.elem_diffs[:_INLINE_ELEM_DIFF_ROWS]
+        tail = row.elem_diffs[_INLINE_ELEM_DIFF_ROWS:]
+        parts.append(
+            '<table class="elem-tbl">'
+            "<thead><tr><th>Index</th><th>Before (A)</th><th>After (B)</th><th>Delta</th></tr></thead>"
+            f"<tbody>{_html_elem_diff_rows(head)}</tbody>"
+            "</table>"
+        )
+        if tail:
+            parts.append(
+                '<details class="elem-more">'
+                f"<summary>+{len(tail)} more changed elements ({len(row.elem_diffs)} listed)</summary>"
+                f'<table class="elem-tbl"><tbody>{_html_elem_diff_rows(tail)}</tbody></table>'
+                "</details>"
+            )
+    if row.elem_diffs_omitted > 0:
+        parts.append(
+            f'<div class="elem-foot">… +{row.elem_diffs_omitted} additional changed elements '
+            f"(showing first {len(row.elem_diffs)}).</div>"
+        )
+    return '<tr class="elem-diff-tr"><td></td><td colspan="4">' + "".join(parts) + "</td></tr>"
 
 
 def _html_a2l_run_breakdown(rows: Sequence[_RunBreakdownRow]) -> List[str]:

@@ -1314,6 +1314,73 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
             raise SkipAction
         self.run_worker(deps._mirror_and_write_os_clipboard(self, text))
 
+    def _mouse_hit_detached_widget(self, event: events.MouseEvent) -> bool:
+        """Guard Textual 8.2.8 ``Screen._forward_event`` against stale detached hits.
+
+        After an unload/reload or dynamic widget replacement, Textual's
+        previous-frame compositor map can still return a detached widget
+        (``parent is None`` or ``not is_attached``) for one frame.  In Textual
+        8.2.8, ``Screen._forward_event`` dereferences
+        ``content_widget.parent.region`` unchecked on ``MouseDown`` and stores
+        ``None`` as ``SelectEnd.container`` on ``MouseMove``, raising
+        ``AttributeError``.
+        """
+        try:
+            screen = self.screen
+        except Exception:
+            return False
+        if screen is None:
+            return False
+        if isinstance(event, events.MouseMove):
+            sel_state = getattr(screen, "_select_state", None)
+            if sel_state is not None:
+                start = getattr(sel_state, "start", None)
+                start_container = getattr(start, "container", None)
+                if (
+                    start_container is not None
+                    and not isinstance(start_container, Screen)
+                    and (
+                        getattr(start_container, "parent", None) is None
+                        or not getattr(start_container, "is_attached", True)
+                    )
+                ):
+                    try:
+                        screen.clear_selection()
+                    except Exception:
+                        pass
+                    return True
+        captured = self.mouse_captured
+        if captured is not None:
+            if not isinstance(captured, Screen) and (
+                getattr(captured, "parent", None) is None
+                or not getattr(captured, "is_attached", True)
+            ):
+                try:
+                    self.release_mouse()
+                except Exception:
+                    pass
+                return True
+            return False
+        try:
+            hit_widget, _hit_offset = screen.get_widget_and_offset_at(event.x, event.y)
+        except Exception:
+            return False
+        if (
+            hit_widget is not None
+            and not isinstance(hit_widget, Screen)
+            and (
+                getattr(hit_widget, "parent", None) is None
+                or not getattr(hit_widget, "is_attached", True)
+            )
+        ):
+            if isinstance(event, events.MouseMove) and getattr(screen, "_selecting", False):
+                try:
+                    screen.clear_selection()
+                except Exception:
+                    pass
+            return True
+        return False
+
     async def on_event(self, event: events.Event) -> None:
         """
         Summary:
@@ -1361,6 +1428,11 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
             event.prevent_default()
             self.action_toggle_log_drawer()
             return
+        if isinstance(event, (events.MouseDown, events.MouseMove)) and not event.is_forwarded:
+            if self._mouse_hit_detached_widget(event):
+                if isinstance(event, events.MouseDown):
+                    self._right_gesture = None
+                return
         if isinstance(event, events.MouseDown) and not event.is_forwarded:
             self._right_gesture = None
             if event.button == 3:
