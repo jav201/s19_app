@@ -1475,11 +1475,14 @@ def test_r_seg_prev_22_1_preview_refresh_keeps_the_focus(tmp_path: Path) -> None
     async def scenario(app, pilot, log):
         await sj_scene(pilot, app, log, tmp_path)
         assert app.focused is not None and app.focused.id == "sje_table", app.focused
-        await pilot.press("tab")
+        # B4-Inc 1 (R-TB4.3): #sje_mode..#sje_dest are focusable _ChipRow stops
+        # between #sje_table and #sje_export; focus #sje_export directly to keep
+        # the exact R-SEG-PREV.22 non-#sje_table discriminator intact.
+        app.query_one("#sje_export").focus()
         await wait_until(
             pilot,
             lambda: app.focused is not None and app.focused.id == "sje_export",
-            lambda: f"tab did not move the focus to #sje_export: {app.focused!r}",
+            lambda: f"focus did not move to #sje_export: {app.focused!r}",
         )
         before = app.focused.id
         await save_project(pilot, app, log)

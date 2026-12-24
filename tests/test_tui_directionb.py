@@ -5860,6 +5860,7 @@ def test_at_flow_add_blocks_and_run_renders_result(tmp_path: Path) -> None:
             blocks_text = _static_plain(app, "#flow_pipeline")
             app.query_one("#flow_run", Button).press()
             await pilot.pause()
+            await app.workers.wait_for_complete()
             await pilot.pause()
             banner = str(
                 app.query_one("#flow_result .flow-banner", Static).render()

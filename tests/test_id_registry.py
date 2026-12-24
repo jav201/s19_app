@@ -341,7 +341,9 @@ from tools.id_registry import (
 # 454 -> 455, measured with scanned_test_files().
 # batch-2026-12-17-tui-b3-compare-reports inc-1: +1 (tests/test_tui_b3_compare_reports.py);
 # 455 -> 456 after rebasing onto origin/main (#234), measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 456
+# batch-2026-12-17-tui-b4-verify-flows inc-1: +1 (tests/test_tui_b4_verify_flows.py);
+# 456 -> 457 after transplanting onto origin/main (#235), measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 457
 
 """Test modules scanned, including this one.
 

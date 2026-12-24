@@ -7603,3 +7603,447 @@ EmptyStatePanel.hidden {
 #min_size_guard.-tight #min_size_guard_delta {
     margin-bottom: 0;
 }
+
+/* =========================================================================
+ * TUI Design 0.8.0 Batch 4 (Verification, Flows & Export)
+ * Appended strictly after Batch 3 rules; uses Calm Dark theme variables only.
+ * ========================================================================= */
+
+/* B4-Inc 1: WCAG AA Select dropdown caret contrast (CR 6.21:1 on $odd-row) */
+SelectCurrent .arrow {
+    color: $text-muted;
+}
+
+/* B4-Inc 1: SJE stats padding preservation, narrow 1-line summary, focusable chips, and -xwide scaling */
+#sje_stats {
+    padding: 1 1 0 1;
+}
+
+#screen_split_join.narrow #sje_stats {
+    padding: 0 1;
+}
+
+#screen_split_join.narrow #sje_summary {
+    display: block;
+    margin-top: 0;
+    max-height: 1;
+}
+
+#screen_split_join.-xwide #sje_right {
+    width: 45%;
+    max-width: 92;
+}
+
+.sje-chips:hover {
+    background: $odd-row;
+}
+
+.sje-chips:focus {
+    background: $rule;
+    color: $fg-base;
+    text-style: bold;
+}
+
+/* B4-Inc 2: Check Editor responsive rescue (<92c stacked, <108c narrow picker, <110c hint hide) and wide caps */
+#check_editor_panel #check_param_filter,
+#check_editor_panel #check_spec_path_input {
+    max-width: 72;
+}
+
+#check_editor_panel #check_file_name_input,
+#check_editor_panel #check_mem_address_input,
+#check_editor_panel #check_mem_label_input {
+    max-width: 48;
+}
+
+#check_editor_panel.-hide-apply-hint #check_apply_hint {
+    display: none;
+}
+
+#check_editor_panel.-narrow .ce-hint {
+    display: none;
+}
+
+#check_editor_panel.-narrow #check_param_controls Button {
+    min-width: 3;
+}
+
+#check_editor_panel.-stacked #check_columns {
+    layout: vertical;
+    height: 1fr;
+    min-height: 16;
+}
+
+#check_editor_panel.-stacked #check_left_column {
+    width: 100%;
+    height: 1fr;
+    min-height: 9;
+}
+
+#check_editor_panel.-stacked #check_right_column {
+    width: 100%;
+    min-width: 0;
+    height: 1fr;
+    min-height: 7;
+}
+
+#check_editor_panel.-stacked #check_spec_file_select {
+    width: 24;
+    margin-right: 1;
+}
+
+#check_editor_panel.-stacked #check_dock Button {
+    padding: 0;
+    min-width: 4;
+    margin-right: 1;
+}
+
+#check_editor_panel.-stacked #check_apply_ghost {
+    padding: 0;
+    margin-right: 1;
+}
+
+#check_editor_panel.-stacked #check_fields_count {
+    padding: 0;
+}
+
+/* --- Batch 4 Inc 3: Checks View adaptive hex peek, compact toggle & CTAs (R-TB4.10..11) --- */
+#checks_hex_pane {
+    min-width: 53;
+    border-subtitle-color: $text-muted;
+}
+
+#workspace_body.width-narrow #checks_hex_pane {
+    min-width: 37;
+}
+
+#checks_columns.checks-wide #checks_hex_pane {
+    width: 85;
+    min-width: 85;
+}
+
+#checks_columns.checks-pane-collapsed #checks_hex_pane {
+    display: none;
+}
+
+#workspace_body.width-compact #checks_columns #checks_hex_pane {
+    display: none;
+}
+
+#workspace_body.width-compact #checks_columns.checks-peek-open {
+    layout: vertical;
+}
+
+#workspace_body.width-compact #checks_columns.checks-peek-open #checks_grouped {
+    width: 100%;
+    height: 1fr;
+}
+
+#workspace_body.width-compact #checks_columns.checks-peek-open #checks_hex_pane {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 9;
+}
+
+#workspace_body.width-compact #checks_columns.checks-peek-open.checks-pane-collapsed #checks_hex_pane {
+    display: none;
+}
+
+.check-row:focus {
+    background: $odd-row;
+    text-style: bold underline;
+}
+
+.checks-no-run-hint {
+    width: 100%;
+    height: auto;
+    color: $text-muted;
+    padding: 0 1 1 1;
+}
+
+.checks-no-run-actions {
+    layout: horizontal;
+    width: 100%;
+    height: auto;
+    padding: 0 1;
+}
+
+.checks-cta-btn {
+    margin-right: 1;
+}
+
+/* --- Batch 4 Inc 4: CRC Designer compact bench, Calm Dark toggles & U4 (R-TB4.13..16) --- */
+#crc_designer_help {
+    margin-bottom: 0;
+}
+
+#crc_form_status {
+    width: 100%;
+    height: auto;
+    max-height: 2;
+    padding: 0 1;
+}
+
+#crc_form_status.hidden {
+    display: none;
+}
+
+#crc_form_status.crc-status-error {
+    color: $error;
+    background: $bg-panel;
+    text-style: bold;
+}
+
+#crc_form_status.crc-status-dirty {
+    color: $warning;
+    background: $bg-panel;
+}
+
+#crc_hero_row {
+    margin-bottom: 0;
+}
+
+#crc_coverage_window {
+    min-height: 5;
+    max-height: 6;
+    padding: 0 1;
+}
+
+.crc-field-group {
+    margin-bottom: 0;
+}
+
+#crc_bench_c1 {
+    width: 13fr;
+}
+
+#crc_bench_c2 {
+    width: 11fr;
+}
+
+#crc_bench_c3 {
+    width: 10fr;
+}
+
+.crc-field-input {
+    width: 1fr;
+}
+
+.crc-field-row .crc-verdict {
+    width: 1fr;
+}
+
+.crc-in-xs {
+    max-width: 10;
+}
+
+.crc-in-hex {
+    max-width: 22;
+}
+
+.crc-in-wide {
+    max-width: 48;
+}
+
+#crc_coverage_preview {
+    max-height: 4;
+}
+
+#crc_reflection_row .crc-field-label {
+    width: 11;
+}
+
+#crc_serialization_fields .crc-field-label {
+    width: 17;
+}
+
+.crc-field-switch {
+    border: none;
+    height: 1;
+    padding: 0;
+    background: $background;
+}
+
+.crc-field-switch > .switch--slider {
+    color: $text-muted;
+    background: $background;
+}
+
+.crc-field-switch.-on > .switch--slider {
+    color: $accent-calm;
+    background: $background;
+}
+
+.crc-field-switch:focus {
+    background: $rule;
+}
+
+.crc-toggle-state {
+    width: auto;
+    height: 1;
+    padding-right: 1;
+    color: $text-muted;
+}
+
+.crc-toggle-state.crc-toggle-on {
+    color: $accent-calm;
+}
+
+#workspace_body.width-narrow #crc_coverage_window {
+    min-height: 5;
+    max-height: 6;
+    padding: 0 1;
+}
+
+#workspace_body.width-narrow #crc_bench_c1,
+#workspace_body.width-narrow #crc_bench_c2,
+#workspace_body.width-narrow #crc_bench_c3 {
+    width: 100%;
+    padding: 0;
+}
+
+/* --- Batch 4 Inc 5: Flow Builder compact density, keyboard canvas & modal reflow (R-TB4.17..20) --- */
+#flow_panel.flow-compact-h #flow_palette,
+#flow_panel.flow-compact-h #flow_clip_row,
+#flow_panel.flow-compact-h #flow_run_row {
+    margin-top: 0;
+}
+
+#flow_panel.flow-narrow-w #flow_palette {
+    height: 1;
+    min-height: 1;
+    overflow-x: hidden;
+    overflow-y: hidden;
+}
+
+#flow_panel.flow-narrow-w #flow_palette .flow-palette-label {
+    display: none;
+}
+
+#flow_panel.flow-narrow-w #flow_palette .kind-chip {
+    min-width: 1;
+    margin-right: 1;
+    padding: 0;
+}
+
+#flow_panel.flow-narrow-w #flow_palette #flow_palette_report {
+    margin-right: 0;
+}
+
+#flow_panel #flow_ref {
+    max-width: 64;
+}
+
+#flow_panel #flow_pipeline_scroll:focus-within {
+    border: round $accent-calm;
+}
+
+#block_edit_dialog.report-f2-dialog.rpt-modal-narrow {
+    width: 96%;
+    height: 23;
+    max-height: 23;
+    padding: 0 1;
+}
+
+#block_edit_dialog.report-f2-dialog.rpt-modal-narrow .modal-title {
+    margin-bottom: 0;
+}
+
+#block_edit_dialog.report-f2-dialog.rpt-modal-narrow .modal-buttons {
+    height: auto;
+    padding: 0;
+    margin-top: 0;
+}
+
+#flow_edit_rpt_zones.rpt-modal-narrow {
+    layout: vertical;
+    height: 1fr;
+    max-height: 1fr;
+    overflow-y: auto;
+    margin-bottom: 0;
+}
+
+#flow_edit_rpt_zones.rpt-modal-narrow #flow_edit_rpt_left {
+    width: 100%;
+    max-height: 3;
+    overflow-y: auto;
+    border-right: none;
+    padding: 0;
+}
+
+#flow_edit_rpt_zones.rpt-modal-narrow #flow_edit_rpt_center {
+    width: 100%;
+    height: auto;
+    padding: 0;
+}
+
+#flow_edit_rpt_zones.rpt-modal-narrow #flow_edit_rpt_presets {
+    height: 1;
+    margin-bottom: 0;
+    overflow-x: hidden;
+}
+
+#flow_edit_rpt_zones.rpt-modal-narrow #flow_edit_rpt_matrix {
+    max-height: 5;
+}
+
+#flow_edit_rpt_zones.rpt-modal-narrow #flow_edit_rpt_right {
+    width: 100%;
+    height: auto;
+    border-left: none;
+    padding: 0;
+}
+
+#flow_edit_rpt_zones.rpt-modal-narrow #flow_edit_rpt_contract {
+    height: auto;
+}
+
+/* --- Batch 4 Inc 6: Flow Execution docked confirm, 1-row set selector & name cap (R-TB4.21..24) --- */
+#fx_panel #fx_set_name {
+    max-width: 36;
+}
+
+#fx_panel #fx_set_select {
+    height: 1;
+    max-height: 1;
+}
+
+#fx_panel #fx_set_select > SelectCurrent {
+    height: 1;
+    border: none;
+    padding: 0 1;
+}
+
+#fx_panel #fx_set_select > SelectCurrent > Static#label {
+    height: 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#fx_panel #fx_required {
+    height: 1;
+    padding: 0 1;
+}
+
+#fx_panel #fx_required_text {
+    width: 1fr;
+    height: 1;
+    padding: 0 1 0 0;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#fx_panel .fx-dock-confirm {
+    width: auto;
+    height: 1;
+    margin: 0 0 0 1;
+    padding: 0;
+    background: $waiting-human;
+    color: $bg-base;
+    text-style: bold;
+}
+
+#fx_panel .fx-dock-confirm:focus {
+    text-style: bold reverse;
+}

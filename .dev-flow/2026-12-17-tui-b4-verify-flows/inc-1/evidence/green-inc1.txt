@@ -1,0 +1,20 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- <HOME>/miniforge3/envs/s19env/bin/python
+rootdir: <HOME>/Github/_parallel/s19-tui-b4
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+created: 4/4 workers
+4 workers [4 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_tui_b4_verify_flows.py::test_r_tb4_4_sje_padding_narrow_summary_and_xwide 
+tests/test_tui_b4_verify_flows.py::test_r_tb4_3_sje_focusable_interactive_chips 
+tests/test_tui_b4_verify_flows.py::test_r_tb4_2_sje_ruler_and_shared_scale_gantt 
+tests/test_tui_b4_verify_flows.py::test_r_tb4_1_python_hex_centralization_and_aa_contrast 
+[gw1] [ 25%] PASSED tests/test_tui_b4_verify_flows.py::test_r_tb4_2_sje_ruler_and_shared_scale_gantt 
+[gw0] [ 50%] PASSED tests/test_tui_b4_verify_flows.py::test_r_tb4_1_python_hex_centralization_and_aa_contrast 
+[gw2] [ 75%] PASSED tests/test_tui_b4_verify_flows.py::test_r_tb4_3_sje_focusable_interactive_chips 
+[gw3] [100%] PASSED tests/test_tui_b4_verify_flows.py::test_r_tb4_4_sje_padding_narrow_summary_and_xwide 
+
+============================== 4 passed in 22.83s ==============================
