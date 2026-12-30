@@ -2,9 +2,9 @@ name: tui-ci
 
 # Two-tier gate (batch-07 CI-1, operator decision 2026-06-10), two lanes each
 # (batch-101 Inc 2, R-TST.10, R-TST.11):
-#  - tui-ci runs as 4 shard jobs (CI-green batch inc-1, R-TST.204); each
+#  - tui-ci runs as 8 shard jobs (R-TST.204); each
 #    first compiles every source on Python 3.11 (R-TST.208), then runs its
-#    shard (S19_TEST_SHARD=<index>/4) of both lanes.
+#    shard (S19_TEST_SHARD=<index>/8) of both lanes.
 #  - PRs run the lean suite (-m "not slow"): lane 1 in parallel over the
 #    runner's CPUs without the wall-clock timing arms, then lane 2 the timing
 #    arms serially (-m "serial_timing and not slow").
@@ -37,16 +37,16 @@ concurrency:
 
 jobs:
   tui-ci:
-    # Four shard jobs (CI-green batch inc-1, R-TST.204): the full suite needs
-    # about 235 min of wall time at 4 workers, above any one step's limit, so
-    # each job runs the tests whose CRC-32 of the test id modulo 4 is its
-    # index (tests/support/shard.py). A red shard does not cancel the others.
+    # Eight shard jobs (R-TST.204): the full suite outgrew 4 shards after
+    # Batches 3-4, so each job runs the tests whose CRC-32 of the test id
+    # modulo 8 is its index (tests/support/shard.py). A red shard does not
+    # cancel the others.
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -85,28 +85,28 @@ jobs:
         if: github.event_name == 'pull_request'
         timeout-minutes: 120
         env:
-          S19_TEST_SHARD: ${{ matrix.shard }}/4
+          S19_TEST_SHARD: ${{ matrix.shard }}/8
         run: pytest -v -rs -n auto -m "not slow and not serial_timing"
 
       - name: Run timing arms (pull requests)
         if: github.event_name == 'pull_request' && !cancelled() && steps.install.outcome == 'success' && steps.compile.outcome == 'success'
         timeout-minutes: 45
         env:
-          S19_TEST_SHARD: ${{ matrix.shard }}/4
+          S19_TEST_SHARD: ${{ matrix.shard }}/8
         run: pytest -q -rs -m "serial_timing and not slow"
 
       - name: Run full test suite (pushes)
         if: github.event_name == 'push'
         timeout-minutes: 120
         env:
-          S19_TEST_SHARD: ${{ matrix.shard }}/4
+          S19_TEST_SHARD: ${{ matrix.shard }}/8
         run: pytest -v -rs -n auto -m "not serial_timing"
 
       - name: Run timing arms (pushes)
         if: github.event_name == 'push' && !cancelled() && steps.install.outcome == 'success' && steps.compile.outcome == 'success'
         timeout-minutes: 45
         env:
-          S19_TEST_SHARD: ${{ matrix.shard }}/4
+          S19_TEST_SHARD: ${{ matrix.shard }}/8
         run: pytest -q -rs -m "serial_timing and not slow"
 
   # The heavy case_06 timing arms (slow and serial_timing) in their own
@@ -157,7 +157,7 @@ jobs:
         run: pytest -q -rs -m "slow and serial_timing"
 
   # Fan-in gate (R-TST.222, R-TST.223) — the single check branch protection
-  # requires on main. Needs the 4-shard tui-ci matrix and push-only tui-ci-heavy,
+  # requires on main. Needs the 8-shard tui-ci matrix and push-only tui-ci-heavy,
   # runs on every outcome with empty permissions, no checkout and no pytest, and
   # fails unless every shard concluded success and heavy concluded success or
   # skipped (heavy is skipped on pull requests).

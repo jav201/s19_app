@@ -93,8 +93,8 @@ XDIST_INSTALL_LINE = 'python -m pip install "pytest-xdist==3.8.0"'
 # (R-TST.204) and the shard setting each lane reads from its env (R-TST.209).
 COMPILE_RUN_LINE = "python -m compileall -q -f s19_app tests"
 SHARD_ENV_NAME = "S19_TEST_SHARD"
-SHARD_ENV_VALUE = "${{ matrix.shard }}/4"
-SHARD_INDICES = [0, 1, 2, 3]
+SHARD_ENV_VALUE = "${{ matrix.shard }}/8"
+SHARD_INDICES = [0, 1, 2, 3, 4, 5, 6, 7]
 LANE_1_LIMIT = 120
 SERIAL_LANE_LIMIT = 45
 JOB_LIMIT = 300
@@ -894,12 +894,12 @@ def _step_env(step) -> dict:
 
 
 def _tui_ci_shard_steps(text: str) -> list:
-    """The ``tui-ci`` steps, once the job is checked to be the 4 shard jobs
-    (matrix ``shard`` over 0..3) and no step is gated on a shard index, so
-    every step runs in each of the 4 shard jobs."""
+    """The ``tui-ci`` steps, once the job is checked to be the 8 shard jobs
+    (matrix ``shard`` over 0..7) and no step is gated on a shard index, so
+    every step runs in each of the 8 shard jobs."""
     lines = _workflow_jobs(text)["tui-ci"]
     _, matrix = _strategy(lines)
-    assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 4 shard jobs: {matrix}"
+    assert matrix == {"shard": SHARD_INDICES}, f"tui-ci is not the 8 shard jobs: {matrix}"
     steps = _job_steps(lines)
     gated = [
         _step_value(step, "name")
@@ -1265,7 +1265,7 @@ def test_r_tst_018_ci_installs_pinned_xdist() -> None:
 
 
 def test_r_tst_204_tui_ci_runs_as_four_shard_jobs() -> None:
-    """R-TST.204: tui-ci is exactly 4 shard jobs, indices 0, 1, 2 and 3 (one
+    """R-TST.204: tui-ci is exactly 8 shard jobs, indices 0..7 (one
     matrix key, no include or exclude), with fail-fast disabled."""
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
     fail_fast, matrix = _strategy(_workflow_jobs(text)["tui-ci"])
@@ -1275,7 +1275,7 @@ def test_r_tst_204_tui_ci_runs_as_four_shard_jobs() -> None:
 
 def test_r_tst_209_lanes_take_the_shard_from_env() -> None:
     """R-TST.209: each of the 4 lane steps carries S19_TEST_SHARD
-    ``${{ matrix.shard }}/4`` in its env and no ``${{`` in its run line."""
+    ``${{ matrix.shard }}/8`` in its env and no ``${{`` in its run line."""
     text = WORKFLOW_PATH.read_text(encoding="utf-8")
     lanes = _tui_ci_lanes(_tui_ci_shard_steps(text))
     values = {key: _step_env(step).get(SHARD_ENV_NAME) for key, step in lanes.items()}
