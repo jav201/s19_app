@@ -1,0 +1,55 @@
+{
+ "form": 2,
+ "skill": "dev-flow",
+ "stage": "E4",
+ "unit": "inc-5",
+ "title": "Build",
+ "result": "PASS",
+ "summary": "dev-flow E4 inc-5 Build \u00b7 checks 4 ran \u00b7 4 pass \u00b7 0 fail \u00b7 tests 319 \u00b7 skipped 0 \u00b7 expected 0 \u00b7 links 4 \u00b7 gaps 0 \u00b7 cases 4 \u00b7 mutants 32 \u00b7 killed 32 \u00b7 ruled 0 \u00b7 after E2 \u00b7 PASS",
+ "time": "2026-12-18T05:04:37Z",
+ "checks_sha256": "a326af5ffe0f85da2b79bc038098d61dd529a89957218c85252cd24ed0f22bdb",
+ "inputs_sha256": "86d6b991ec04eb38ea557293bd64fbbb184e7adc1bd2e4e59f7d9cf0e64f420d",
+ "requires": [
+  "E2"
+ ],
+ "results": [
+  {
+   "id": "E4-suite",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "tests": 319,
+    "skipped": 0,
+    "expected": 0
+   }
+  },
+  {
+   "id": "E4-trace",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "links": 4,
+    "gaps": 0
+   }
+  },
+  {
+   "id": "E4-cases",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "cases": 4
+   }
+  },
+  {
+   "id": "E4-mutants",
+   "exit": 0,
+   "passed": true,
+   "counts": {
+    "mutants": 32,
+    "killed": 32,
+    "ruled": 0
+   }
+  }
+ ],
+ "seal": "f95b021d54bdc6203c4d6878ee4da20be061fb0b66cf672e32e565be6edd3df1"
+}

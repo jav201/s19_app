@@ -1,6 +1,7 @@
 """s19_app.tui.app.core — S19TuiApp core (moved verbatim from s19_app/tui/app.py at 4f721985)."""
 from __future__ import annotations
 
+import asyncio
 from collections import deque
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -9,6 +10,7 @@ from textual import events
 from rich.text import Text
 from textual.actions import SkipAction
 from textual.app import App, ComposeResult
+from textual.css.query import NoMatches
 from textual.geometry import Offset
 from textual.binding import Binding
 from textual.screen import Screen
@@ -25,7 +27,7 @@ from ..models import LoadedFile, ProjectVariantSet
 from ..rail import Rail, RailEntry, RAIL_ENTRIES
 from ..top_menu import TopDropdown, TopMenuBar
 from ..screens import ConfirmQuestionScreen, LoadDialog, SavePreview, SaveProjectScreen
-from ..flow_screens import FlowExecutionPanel, fx_run_error_line
+from ..flow_screens import FlowBuilderPanel, FlowExecutionPanel, fx_run_error_line
 from ..screens_directionb import PatchEditorPanel
 from ..screens_directionb.report_hub import ReportHubPanel
 from ..screens_directionb.shared import MinSizeGuard
@@ -750,6 +752,17 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
 
         panel = self.query_one("#fx_panel", FlowExecutionPanel)
         lane_index, block_index = event.lane_index, event.block_index
+        if panel.is_busy:
+            return
+        try:
+            if self.query_one("#flow_panel", FlowBuilderPanel).is_running:
+                panel.render_confirm_error(
+                    lane_index,
+                    "another flow run is in progress - wait for it to finish",
+                )
+                return
+        except NoMatches:
+            pass
         project_dir = self._active_project_dir()
         if project_dir is None:
             panel.render_confirm_error(
@@ -795,19 +808,74 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
             project_dir=project_dir,
             external_confirmations=confirmations,
         )
-        try:
-            record = run_chain_set(
-                chains,
-                ctx,
-                mode=CHAIN_RUN_CONFIRM_RERUN,
-                set_name=str(self.query_one("#fx_set_name", Input).value),
-            )
-        except Exception as exc:  # noqa: BLE001 - every raise becomes one line
-            panel.render_confirm_error(lane_index, fx_run_error_line(exc))
-            return
-        failed = panel.apply_confirmed_run(lane_index, record)
-        if failed:
-            self.set_status(failed)
+        set_name = str(self.query_one("#fx_set_name", Input).value)
+        lanes_ver = panel.lanes_version
+        seq = panel.begin_run_busy(f"Re-running {spec.name}", worker_live=True)
+
+        async def _run_fx_confirm() -> None:
+            try:
+                try:
+                    record = await asyncio.to_thread(
+                        run_chain_set,
+                        chains,
+                        ctx,
+                        mode=CHAIN_RUN_CONFIRM_RERUN,
+                        set_name=set_name,
+                    )
+                except asyncio.CancelledError:
+                    if panel.is_mounted and panel.run_seq == seq:
+                        if panel.lanes_version == lanes_ver:
+                            panel.cancel_stale_run(
+                                rollback_lane=lane_index,
+                                rollback_block=block_index,
+                            )
+                        else:
+                            panel.cancel_stale_run()
+                    raise
+                except Exception as exc:  # noqa: BLE001 - every raise becomes one line
+                    if (
+                        panel.is_mounted
+                        and panel.run_seq == seq
+                        and panel.lanes_version == lanes_ver
+                        and self._active_project_dir() == project_dir
+                    ):
+                        panel.render_confirm_error(lane_index, fx_run_error_line(exc))
+                    elif panel.is_mounted and panel.run_seq == seq:
+                        if panel.lanes_version == lanes_ver:
+                            panel.cancel_stale_run(
+                                rollback_lane=lane_index,
+                                rollback_block=block_index,
+                            )
+                        else:
+                            panel.cancel_stale_run()
+                    return
+                if (
+                    not panel.is_mounted
+                    or panel.run_seq != seq
+                    or panel.lanes_version != lanes_ver
+                    or self._active_project_dir() != project_dir
+                ):
+                    if panel.is_mounted and panel.run_seq == seq:
+                        if panel.lanes_version == lanes_ver:
+                            panel.cancel_stale_run(
+                                rollback_lane=lane_index,
+                                rollback_block=block_index,
+                            )
+                        else:
+                            panel.cancel_stale_run()
+                    return
+                failed = panel.apply_confirmed_run(lane_index, record)
+                if failed:
+                    self.set_status(failed)
+            finally:
+                panel.mark_worker_done()
+
+        self.run_worker(
+            _run_fx_confirm(),
+            exclusive=False,
+            group="fx_run",
+            exit_on_error=False,
+        )
 
     def on_mount(self) -> None:
         self._setup_datatable_columns()

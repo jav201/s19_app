@@ -939,6 +939,14 @@ class ChangeService:
         #: while that run is still current (Inc 6, R-CHK-PE.10). Empty before
         #: any run and whenever the run is no longer current.
         self._last_check_message: str = ""
+        #: Isolated external check-run slot (B4-Inc 2, R-TB4.7): stores runs
+        #: published from Check Editor so Patch Editor entry glyphs, Patch
+        #: Checks tab rows/strip/status, Patch undo/redo, and Reports Hub stay
+        #: 100% isolated from external verification runs.
+        self._external_check_result: Optional[object] = None
+        self._external_check_source: str = ""
+        self._external_check_generation: Optional[int] = None
+        self._active_checks_view_source: str = ""
         #: The change-set undo history (US-068a / LLR-068a.1): a bounded stack
         #: of DEEP-COPY :class:`ChangeDocument` snapshots, each captured
         #: immediately before a document-mutating operation. :meth:`undo` pops
@@ -1101,6 +1109,8 @@ class ChangeService:
         self.document = self._undo_stack.pop()
         self.last_summary = None
         self.last_check_result = None
+        if self._active_checks_view_source == "patch":
+            self._active_checks_view_source = ""
         # HLR-157: the restored change-set no longer necessarily matches the
         # last apply — the next save names every document entry against a
         # fresh applied set.
@@ -1137,6 +1147,8 @@ class ChangeService:
         self.document = self._redo_stack.pop()
         self.last_summary = None
         self.last_check_result = None
+        if self._active_checks_view_source == "patch":
+            self._active_checks_view_source = ""
         # HLR-157: the re-applied change-set gets a fresh applied set at the
         # next apply/save — until then no entry is "applied before the save".
         self._applied_addresses = None
@@ -3973,6 +3985,26 @@ class ChangeService:
     # Run checks — the E4 engine through the injectable seam (LLR-004.5)
     # ------------------------------------------------------------------
 
+    def _format_check_message(self, result: object) -> Tuple[str, bool]:
+        """Format the canonical check-run status sentence and ok flag (shared)."""
+        aggregates = dict(getattr(result, "aggregates", {}) or {})
+        passed = int(aggregates.get("passed", 0))
+        failed = int(aggregates.get("failed", 0))
+        uncheckable = int(aggregates.get("uncheckable", 0))
+        blocked_reason = getattr(result, "run_blocked_reason", None)
+        if blocked_reason:
+            return (
+                f"Checks: not run — {blocked_reason} "
+                f"({passed} passed, {failed} failed, "
+                f"{uncheckable} uncheckable)",
+                False,
+            )
+        return (
+            f"Checks: {passed} passed, {failed} failed, "
+            f"{uncheckable} uncheckable",
+            failed == 0,
+        )
+
     def run_checks(
         self,
         mem_map: Optional[Dict[int, int]],
@@ -4032,38 +4064,64 @@ class ChangeService:
             self._document_signature(),
             self.image_generation,
         )
-        aggregates = dict(getattr(result, "aggregates", {}) or {})
-        passed = int(aggregates.get("passed", 0))
-        failed = int(aggregates.get("failed", 0))
-        uncheckable = int(aggregates.get("uncheckable", 0))
-        # batch-33 (LLR-051.4 / AT-051b): a BLOCKED run explains itself
-        # loudly in the status message (the untruncated `result.message`
-        # reaches `#patch_checks_status`; the app log shows only the
-        # capped prefix) and reports ok=False on the returned result — the
-        # counts still follow so report consumers keep their anchors.
-        blocked_reason = getattr(result, "run_blocked_reason", None)
-        if blocked_reason:
-            message = (
-                f"Checks: not run — {blocked_reason} "
-                f"({passed} passed, {failed} failed, "
-                f"{uncheckable} uncheckable)"
-            )
-            self._last_check_message = message
-            return ChangeActionResult(
-                message=message,
-                issues=list(getattr(result, "issues", []) or []),
-                ok=False,
-            )
-        message = (
-            f"Checks: {passed} passed, {failed} failed, "
-            f"{uncheckable} uncheckable"
-        )
+        self._active_checks_view_source = "patch"
+        message, ok = self._format_check_message(result)
         self._last_check_message = message
         return ChangeActionResult(
             message=message,
             issues=list(getattr(result, "issues", []) or []),
-            ok=failed == 0,
+            ok=ok,
         )
+
+    def publish_external_check_result(
+        self,
+        result: object,
+        *,
+        source: str = "check_editor",
+    ) -> str:
+        """Publish an external verification result into the isolated Checks View slot (R-TB4.7).
+
+        Never mutates ``last_check_result``, ``_last_check_stamp``, or
+        ``_last_check_message``, so Patch Editor glyphs, Patch Checks rows/strip,
+        Patch undo/redo, and Reports Hub snapshots stay 100% isolated.
+        """
+        if not isinstance(source, str):
+            raise ValueError(f"invalid external check source: {source!r}")
+        source_key = source.strip().lower()
+        if not source_key or source_key == "patch":
+            raise ValueError(f"invalid external check source: {source!r}")
+        message, _ok = self._format_check_message(result)
+        self._external_check_result = result
+        self._external_check_source = source_key
+        self._external_check_generation = self.image_generation
+        self._active_checks_view_source = source_key
+        return message
+
+    def checks_view_is_current(self) -> bool:
+        """Return whether the dedicated Checks screen has a live verification run (R-TB4.7)."""
+        if self._active_checks_view_source not in ("", "patch"):
+            return (
+                self._external_check_result is not None
+                and self._external_check_generation == self.image_generation
+            )
+        return self.check_run_is_current()
+
+    def checks_view_aggregates(self) -> dict[str, int]:
+        """Return aggregate counts for the dedicated Checks screen (R-TB4.7)."""
+        if self._active_checks_view_source not in ("", "patch"):
+            if not self.checks_view_is_current():
+                return {key: 0 for key in CHECK_AGGREGATE_KEYS}
+            aggregates = getattr(self._external_check_result, "aggregates", None) or {}
+            return {key: int(aggregates.get(key, 0)) for key in CHECK_AGGREGATE_KEYS}
+        return self.check_aggregates()
+
+    def checks_view_display_rows(self) -> list[CheckDisplayRow]:
+        """Return grouped display rows for the dedicated Checks screen (R-TB4.7)."""
+        if self._active_checks_view_source not in ("", "patch"):
+            if not self.checks_view_is_current():
+                return []
+            return self._display_rows_for_result(self._external_check_result)
+        return self.check_display_rows()
 
     def check_run_is_current(self) -> bool:
         """
@@ -4167,6 +4225,10 @@ class ChangeService:
         """
         self.last_check_result = None
         self._last_check_message = ""
+        self._external_check_result = None
+        self._external_check_source = ""
+        self._external_check_generation = None
+        self._active_checks_view_source = ""
 
     def check_aggregates(self) -> dict[str, int]:
         """
@@ -4276,6 +4338,44 @@ class ChangeService:
             )
         return rows
 
+    def _display_rows_for_result(self, result: Optional[object]) -> list[CheckDisplayRow]:
+        """Shape any check-run result object into grouped ``CheckDisplayRow`` records."""
+        if result is None:
+            return []
+        rows: list[CheckDisplayRow] = []
+        for record in getattr(result, "entries", []) or []:
+            token = str(getattr(record, "result", "uncheckable"))
+            severity = _CHECK_RESULT_SEVERITY.get(
+                token, ValidationSeverity.WARNING
+            )
+            start = int(getattr(record, "address_start", 0))
+            end = int(getattr(record, "address_end", start + 1))
+            expected = " ".join(
+                f"{byte:02X}"
+                for byte in (getattr(record, "expected_bytes", ()) or ())
+            )
+            actual_bytes = getattr(record, "actual_bytes", None)
+            actual = (
+                " ".join(f"{byte:02X}" for byte in actual_bytes)
+                if actual_bytes is not None
+                else "-"
+            )
+            reason = getattr(record, "reason", None)
+            suffix = f" ({reason})" if reason else ""
+            rows.append(
+                CheckDisplayRow(
+                    result=token,
+                    address=start,
+                    text=(
+                        f"0x{start:X}-0x{end - 1:X} expected [{expected}] "
+                        f"actual [{actual}] -> {token}{suffix}"
+                    ),
+                    css_class=css_class_for_severity(severity),
+                    linkage_symbol=getattr(record, "linkage_symbol", None),
+                )
+            )
+        return rows
+
     def check_display_rows(self) -> list[CheckDisplayRow]:
         """
         Summary:
@@ -4319,42 +4419,7 @@ class ChangeService:
             >>> service.check_display_rows()
             []
         """
-        result = self.last_check_result
-        if result is None:
-            return []
-        rows: list[CheckDisplayRow] = []
-        for record in getattr(result, "entries", []) or []:
-            token = str(getattr(record, "result", "uncheckable"))
-            severity = _CHECK_RESULT_SEVERITY.get(
-                token, ValidationSeverity.WARNING
-            )
-            start = int(getattr(record, "address_start", 0))
-            end = int(getattr(record, "address_end", start + 1))
-            expected = " ".join(
-                f"{byte:02X}"
-                for byte in (getattr(record, "expected_bytes", ()) or ())
-            )
-            actual_bytes = getattr(record, "actual_bytes", None)
-            actual = (
-                " ".join(f"{byte:02X}" for byte in actual_bytes)
-                if actual_bytes is not None
-                else "-"
-            )
-            reason = getattr(record, "reason", None)
-            suffix = f" ({reason})" if reason else ""
-            rows.append(
-                CheckDisplayRow(
-                    result=token,
-                    address=start,
-                    text=(
-                        f"0x{start:X}-0x{end - 1:X} expected [{expected}] "
-                        f"actual [{actual}] -> {token}{suffix}"
-                    ),
-                    css_class=css_class_for_severity(severity),
-                    linkage_symbol=getattr(record, "linkage_symbol", None),
-                )
-            )
-        return rows
+        return self._display_rows_for_result(self.last_check_result)
 
     # ------------------------------------------------------------------
     # Check-result provenance (batch-48 LLR-077.2)

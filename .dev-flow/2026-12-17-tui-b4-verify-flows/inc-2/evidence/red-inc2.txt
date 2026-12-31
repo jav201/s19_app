@@ -1,0 +1,685 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+____________ test_r_tb4_5_check_editor_narrow_rescue_and_zero_clip _____________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_5_check_editor_narr0')
+
+    def test_r_tb4_5_check_editor_narrow_rescue_and_zero_clip(tmp_path: Path) -> None:
+        """R-TB4.5: Check Editor <108c compact picker & <92c stacked layout keep all controls unclipped."""
+        from textual.widgets import DataTable
+    
+        from tests.b97_fixtures import CE_IDS_9C7BEAF, DEMO_A2L, open_check_editor
+        from tests.b97_probes import is_displayed, settle
+    
+        picker_ctrl_ids = (
+            "check_param_page_prev_button",
+            "check_param_page_label",
+            "check_param_page_next_button",
+            "check_param_include_button",
+            "check_param_bulk_button",
+        )
+        dock_ids = (
+            "check_validate_button",
+            "check_write_button",
+            "check_report_button",
+            "check_apply_ghost",
+            "check_fields_count",
+        )
+    
+        async def _drive() -> dict:
+            out: dict = {}
+            # 1) 80x24 stacked + narrow rescue
+            app80 = S19TuiApp(base_dir=tmp_path / "w80")
+            async with app80.run_test(size=(80, 24)) as pilot:
+                panel = await open_check_editor(app80, pilot, a2l=DEMO_A2L)
+                await settle(pilot, 6)
+                left = panel.query_one("#check_left_column")
+                right = panel.query_one("#check_right_column")
+                ids = {panel.id} | {w.id for w in panel.query("*") if w.id}
+                applies = [b.id for b in panel.query(Button) if b.id and "apply" in b.id.lower()]
+                hints = [w for w in panel.query(".ce-hint")]
+                out["80"] = {
+                    "size": (panel.size.width, panel.size.height),
+                    "classes": (
+                        panel.has_class("-stacked"),
+                        panel.has_class("-narrow"),
+                        panel.has_class("-hide-apply-hint"),
+                    ),
+                    "left": left.region,
+                    "right": right.region,
+                    "left_content": left.content_region,
+                    "panel_region": panel.region,
+                    "max_scroll_y": panel.max_scroll_y,
+                    "picker_contained": {
+                        cid: left.content_region.contains_region(panel.query_one(f"#{cid}").region)
+                        for cid in picker_ctrl_ids
+                    },
+                    "picker_labels": {
+                        cid: str(panel.query_one(f"#{cid}", Button).label)
+                        for cid in (
+                            "check_param_page_prev_button",
+                            "check_param_page_next_button",
+                            "check_param_include_button",
+                            "check_param_bulk_button",
+                        )
+                    },
+                    "hint_displayed": [is_displayed(h) for h in hints],
+                    "dock_contained": {
+                        did: panel.region.contains_region(panel.query_one(f"#{did}").region)
+                        for did in dock_ids
+                    },
+                    "ghost_text": panel.query_one("#check_apply_ghost", Static).render().plain,
+                    "missing_ce_ids": sorted(CE_IDS_9C7BEAF - ids),
+                    "applies": applies,
+                    "table_rows": panel.query_one("#check_param_table", DataTable).row_count,
+                }
+    
+            # 2) 104x30 compact side-by-side rescue
+            app104 = S19TuiApp(base_dir=tmp_path / "w104")
+            async with app104.run_test(size=(104, 30)) as pilot:
+                panel = await open_check_editor(app104, pilot, a2l=DEMO_A2L)
+                await settle(pilot, 6)
+                left = panel.query_one("#check_left_column")
+                right = panel.query_one("#check_right_column")
+                hints = [w for w in panel.query(".ce-hint")]
+                out["104"] = {
+                    "size": (panel.size.width, panel.size.height),
+                    "classes": (
+                        panel.has_class("-stacked"),
+                        panel.has_class("-narrow"),
+                        panel.has_class("-hide-apply-hint"),
+                    ),
+                    "left": left.region,
+                    "right": right.region,
+                    "picker_contained": {
+                        cid: left.content_region.contains_region(panel.query_one(f"#{cid}").region)
+                        for cid in picker_ctrl_ids
+                    },
+                    "picker_labels": {
+                        cid: str(panel.query_one(f"#{cid}", Button).label)
+                        for cid in (
+                            "check_param_page_prev_button",
+                            "check_param_page_next_button",
+                            "check_param_include_button",
+                            "check_param_bulk_button",
+                        )
+                    },
+                    "hint_displayed": [is_displayed(h) for h in hints],
+                    "dock_contained": {
+                        did: panel.region.contains_region(panel.query_one(f"#{did}").region)
+                        for did in dock_ids
+                    },
+                    "ghost_text": panel.query_one("#check_apply_ghost", Static).render().plain,
+                }
+    
+            # 3) Dynamic resize round-trip 120x34 -> 80x24 -> 120x34 + Patch Editor isolation
+            app_rt = S19TuiApp(base_dir=tmp_path / "wrt")
+            async with app_rt.run_test(size=(120, 34)) as pilot:
+                panel = await open_check_editor(app_rt, pilot, a2l=DEMO_A2L)
+                await settle(pilot, 6)
+    
+                def _snap() -> dict:
+                    left = panel.query_one("#check_left_column")
+                    right = panel.query_one("#check_right_column")
+                    hints = [w for w in panel.query(".ce-hint")]
+                    return {
+                        "classes": (
+                            panel.has_class("-stacked"),
+                            panel.has_class("-narrow"),
+                            panel.has_class("-hide-apply-hint"),
+                        ),
+                        "stacked_geom": right.region.y >= left.region.bottom,
+                        "include_label": str(panel.query_one("#check_param_include_button", Button).label),
+                        "prev_label": str(panel.query_one("#check_param_page_prev_button", Button).label),
+                        "next_label": str(panel.query_one("#check_param_page_next_button", Button).label),
+                        "hint_displayed": [is_displayed(h) for h in hints],
+                        "ghost_text": panel.query_one("#check_apply_ghost", Static).render().plain,
+                    }
+    
+                out["rt_before"] = _snap()
+                await pilot.resize_terminal(80, 24)
+                await settle(pilot, 8)
+                out["rt_mid"] = _snap()
+                await pilot.resize_terminal(120, 34)
+                await settle(pilot, 8)
+                out["rt_after"] = _snap()
+                app_rt.action_show_screen("patch")
+                await settle(pilot, 4)
+                out["patch_include_label"] = str(
+                    app_rt.query_one("#patch_param_include_button", Button).label
+                )
+    
+            return out
+    
+        data = asyncio.run(_drive())
+    
+        s80 = data["80"]
+>       assert s80["size"] == (80, 20), s80["size"]
+E       AssertionError: (79, 20)
+E       assert (79, 20) == (80, 20)
+E         
+E         At index 0 diff: 79 != 80
+E         Use -v to get more diff
+
+tests/test_tui_b4_verify_flows.py:639: AssertionError
+____________ test_r_tb4_6_check_editor_aa_ghost_hint_and_input_caps ____________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0')
+
+    def test_r_tb4_6_check_editor_aa_ghost_hint_and_input_caps(tmp_path: Path) -> None:
+        """R-TB4.6: AA NO-APPLY ghost, exact 109/110 hint hide, wide field caps, and strict lint."""
+        from s19_app.tui.insight_style import calm_dark_tokens
+        from tests.b97_fixtures import DEMO_A2L, open_check_editor
+        from tests.b97_probes import is_displayed, settle
+    
+        bg_panel = calm_dark_tokens()["bg-panel"]
+    
+        async def _drive() -> dict:
+            out: dict = {}
+            # 1) Desktop mount + boundary 109 vs 110 + 80x24 ghost
+            app = S19TuiApp(base_dir=tmp_path / "aa")
+            async with app.run_test(size=(120, 34)) as pilot:
+                panel = await open_check_editor(app, pilot, a2l=DEMO_A2L)
+                await settle(pilot, 6)
+                ghost = panel.query_one("#check_apply_ghost", Static)
+                out["mount_ghost_spans"] = [str(s.style) for s in ghost.render().spans]
+                out["mount_ghost_fg"] = ghost.styles.color.hex
+                out["mount_bg"] = panel.styles.background.hex if panel.styles.background.a else bg_panel
+                out["120_hint"] = is_displayed(panel.query_one("#check_apply_hint"))
+    
+                await pilot.resize_terminal(109, 30)
+                await settle(pilot, 6)
+                out["109"] = (
+                    panel.size.width,
+                    is_displayed(panel.query_one("#check_apply_hint")),
+                    panel.has_class("-hide-apply-hint"),
+                )
+    
+                await pilot.resize_terminal(110, 30)
+                await settle(pilot, 6)
+                out["110"] = (
+                    panel.size.width,
+                    is_displayed(panel.query_one("#check_apply_hint")),
+                    panel.has_class("-hide-apply-hint"),
+                )
+    
+                await pilot.resize_terminal(80, 24)
+                await settle(pilot, 6)
+                out["80_ghost_spans"] = [str(s.style) for s in ghost.render().spans]
+                out["80_ghost_fg"] = ghost.styles.color.hex
+    
+            # 2) Wide 200x44 input caps
+            app200 = S19TuiApp(base_dir=tmp_path / "w200")
+            async with app200.run_test(size=(200, 44)) as pilot:
+                panel = await open_check_editor(app200, pilot, a2l=DEMO_A2L)
+                await settle(pilot, 6)
+                out["200"] = {
+                    "filter_w": panel.query_one("#check_param_filter").region.width,
+                    "spec_path_w": panel.query_one("#check_spec_path_input").region.width,
+                    "file_name_w": panel.query_one("#check_file_name_input").region.width,
+                    "mem_addr_w": panel.query_one("#check_mem_address_input").region.width,
+                    "mem_label_w": panel.query_one("#check_mem_label_input").region.width,
+                    "hint_displayed": is_displayed(panel.query_one("#check_apply_hint")),
+                }
+            return out
+    
+        data = asyncio.run(_drive())
+    
+        for key in ("mount_ghost_spans", "80_ghost_spans"):
+            joined = " ".join(data[key]).lower()
+            assert "strike" in joined, (key, data[key])
+>           assert "dim" not in joined, (key, data[key])
+E           AssertionError: ('mount_ghost_spans', ['strike dim'])
+E           assert 'dim' not in 'strike dim'
+E             
+E             'dim' is contained here:
+E               strike dim
+E             ?        +++
+
+tests/test_tui_b4_verify_flows.py:747: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:572 App initialized. base_dir=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/aa workarea=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/aa/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:file_load.py:988 A2L copy complete: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/aa/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l size_bytes=157606 copy_seconds=0.005
+INFO     s19tui:deps.py:237 A2L cache miss: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/aa/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l size_bytes=157606
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=157606 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=139766 write_seconds=0.001
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/aa/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=75
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/aa/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l elapsed_seconds=0.016 sections=1 tags=75 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:830 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=75 total=75 elapsed=0.002
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/aa/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l elapsed_seconds=0.047
+INFO     s19tui:file_load.py:1306 A2L loaded: ~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/aa/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l
+INFO     s19tui:core.py:572 App initialized. base_dir=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/w200 workarea=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/w200/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:file_load.py:988 A2L copy complete: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/w200/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l size_bytes=157606 copy_seconds=0.001
+INFO     s19tui:deps.py:237 A2L cache miss: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/w200/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l size_bytes=157606
+INFO     s19tui:deps.py:130 A2L parse cache hit: entry_bytes=139766 read_seconds=0.003
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/w200/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=75
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/w200/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l elapsed_seconds=0.010 sections=1 tags=75 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:830 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=75 total=75 elapsed=0.002
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/w200/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l elapsed_seconds=0.045
+INFO     s19tui:file_load.py:1306 A2L loaded: ~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_6_check_editor_aa_g0/w200/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l
+___________ test_r_tb4_7_check_editor_validate_populates_checks_view ___________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_7_check_editor_vali0')
+
+    def test_r_tb4_7_check_editor_validate_populates_checks_view(tmp_path: Path) -> None:
+        """R-TB4.7: Check Editor Validate/Report publish to isolated external slot with zero Patch/Reports leak."""
+        import pytest
+    
+        from s19_app.tui.changes.model import CheckRunEntry, CheckRunResult
+        from s19_app.tui.screens_directionb import CheckEditorPanel
+        from s19_app.tui.services.change_service import GLYPH_NO_RESULT
+        from tests.b97_probes import settle
+        from tests.test_tui_patch_editor_v2 import _load_image, _make_s19_image, _set_entry_inputs
+    
+        s19_path = _make_s19_image(tmp_path)
+    
+        async def _drive() -> dict:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause()
+                _load_image(app, s19_path)
+                await settle(pilot, 3)
+    
+                service = app._change_service
+                pub_fn = getattr(service, "publish_external_check_result", None)
+                is_curr_fn = getattr(service, "checks_view_is_current", None)
+                disp_fn = getattr(service, "checks_view_display_rows", None)
+                agg_fn = getattr(service, "checks_view_aggregates", None)
+                assert callable(pub_fn), "ChangeService.publish_external_check_result missing"
+                assert callable(is_curr_fn), "ChangeService.checks_view_is_current missing"
+                assert callable(disp_fn), "ChangeService.checks_view_display_rows missing"
+                assert callable(agg_fn), "ChangeService.checks_view_aggregates missing"
+    
+                # Source validation: empty, whitespace, None, and patch/PATCH must raise ValueError
+                dummy_res = CheckRunResult(
+                    source_path=None,
+                    timestamp_utc="2026-12-17T00:00:00Z",
+                    variant_id=None,
+                    aggregates={"passed": 0, "failed": 0, "uncheckable": 0},
+                    entries=[],
+                )
+                bad_sources = ("", "   ", "patch", "PATCH", " Patch ", None)
+                rejected = []
+                for bad in bad_sources:
+                    try:
+                        pub_fn(dummy_res, source=bad)
+                    except ValueError:
+                        rejected.append(bad)
+    
+                # Stage a Patch Editor entry (+ undo step) so cross-contamination is observable
+                app.action_show_screen("patch")
+                await settle(pilot, 3)
+                _set_entry_inputs(app, address="0x100", bytes_text="AA")
+                app.query_one("#patch_entry_add_button", Button).press()
+                await settle(pilot, 3)
+                _set_entry_inputs(app, address="0x101", bytes_text="BB")
+                app.query_one("#patch_entry_add_button", Button).press()
+                await settle(pilot, 3)
+                patch_entry_count = len(service.document.entries)
+    
+                # Open Check Editor and load an asymmetric 1 pass / 1 fail / 1 uncheckable spec
+                app.action_show_screen("check_editor")
+                await settle(pilot, 4)
+                panel = app.query_one("#check_editor_panel", CheckEditorPanel)
+                panel.load_spec(
+                    [
+                        {"address": 0x100, "size": 1, "name": "ok_byte", "expected": (0x00,)},
+                        {"address": 0x102, "size": 1, "name": "bad_byte", "expected": (0xFF,)},
+                        {"address": 0x9000, "size": 1, "name": "oob_byte", "expected": (0xEE,)},
+                    ],
+                    "asym.chk.json",
+                )
+                await settle(pilot, 3)
+    
+                # 1) Validate publishes to external Checks View slot
+                panel.query_one("#check_validate_button", Button).press()
+                await settle(pilot, 4)
+                after_validate = {
+                    "cv_current": is_curr_fn(),
+                    "cv_aggs": agg_fn(),
+                    "cv_tokens": sorted(r.result for r in disp_fn()),
+                    "patch_current": service.check_run_is_current(),
+                    "patch_last_result": service.last_check_result,
+                    "patch_rows": service.check_rows(),
+                    "patch_status": service.check_status_line(),
+                    "patch_aggs": service.check_aggregates(),
+                    "patch_glyphs": [r.check_glyph for r in service.rows(app.current_file.ranges)],
+                    "reports_hub_result": app._build_report_session_snapshot().check_run_result,
+                }
+    
+                # 2) Patch undo & redo MUST preserve the Check Editor external run
+                service.undo()
+                after_patch_undo = is_curr_fn()
+                service.redo()
+                after_patch_redo = is_curr_fn()
+    
+                # 3) end_check_run clears the external slot cleanly
+                service.end_check_run()
+                after_end = {
+                    "cv_current": is_curr_fn(),
+                    "cv_aggs": agg_fn(),
+                    "cv_rows": disp_fn(),
+                }
+    
+                # 4) Report (after end_check_run) independently publishes to external slot
+                panel.query_one("#check_report_button", Button).press()
+                await settle(pilot, 4)
+                after_report = {
+                    "cv_current": is_curr_fn(),
+                    "cv_aggs": agg_fn(),
+                    "cv_tokens": sorted(r.result for r in disp_fn()),
+                    "patch_current": service.check_run_is_current(),
+                    "patch_aggs": service.check_aggregates(),
+                }
+    
+                # 5) Image generation bump invalidates the external slot
+                service.set_image_generation(service.image_generation + 1)
+                after_gen_bump = {
+                    "cv_current": is_curr_fn(),
+                    "cv_aggs": agg_fn(),
+                    "cv_rows": disp_fn(),
+                }
+    
+                # 6) Patch run_checks + undo still clears Patch branch cleanly
+                service.run_checks(app.current_file.mem_map, app.current_file.ranges)
+                after_patch_run = is_curr_fn()
+                service.undo()
+                after_patch_run_undo = is_curr_fn()
+    
+                return {
+                    "rejected": rejected,
+                    "bad_sources": list(bad_sources),
+                    "patch_entry_count": patch_entry_count,
+                    "after_validate": after_validate,
+                    "after_patch_undo": after_patch_undo,
+                    "after_patch_redo": after_patch_redo,
+                    "after_end": after_end,
+                    "after_report": after_report,
+                    "after_gen_bump": after_gen_bump,
+                    "after_patch_run": after_patch_run,
+                    "after_patch_run_undo": after_patch_run_undo,
+                }
+    
+>       data = asyncio.run(_drive())
+               ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b4_verify_flows.py:916: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive() -> dict:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            await pilot.pause()
+            _load_image(app, s19_path)
+            await settle(pilot, 3)
+    
+            service = app._change_service
+            pub_fn = getattr(service, "publish_external_check_result", None)
+            is_curr_fn = getattr(service, "checks_view_is_current", None)
+            disp_fn = getattr(service, "checks_view_display_rows", None)
+            agg_fn = getattr(service, "checks_view_aggregates", None)
+>           assert callable(pub_fn), "ChangeService.publish_external_check_result missing"
+E           AssertionError: ChangeService.publish_external_check_result missing
+E           assert False
+E            +  where False = callable(None)
+
+tests/test_tui_b4_verify_flows.py:801: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:572 App initialized. base_dir=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_7_check_editor_vali0 workarea=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_7_check_editor_vali0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+________________ test_r_tb4_8_check_editor_u4_g_jump_and_guards ________________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0')
+
+    def test_r_tb4_8_check_editor_u4_g_jump_and_guards(tmp_path: Path) -> None:
+        """R-TB4.8: Upgrade U4 g jump on param/mem/button with Back round-trip and SR2-1/input/no-image guards."""
+        from textual.actions import SkipAction
+        from textual.widgets import DataTable, Input
+    
+        from s19_app.tui.screens_directionb import CheckEditorPanel
+        from tests.b97_fixtures import DEMO_A2L, open_check_editor
+        from tests.b97_probes import is_displayed, settle
+    
+        async def _drive() -> dict:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(120, 34)) as pilot:
+                panel = await open_check_editor(app, pilot, a2l=DEMO_A2L, cover_image=True)
+                await settle(pilot, 4)
+    
+                jump_cls = getattr(CheckEditorPanel, "JumpToAddressRequested", None)
+                jump_action = getattr(panel, "action_jump_to_hex", None)
+                assert jump_cls is not None, "CheckEditorPanel.JumpToAddressRequested missing"
+                assert callable(jump_action), "CheckEditorPanel.action_jump_to_hex missing"
+    
+                # Add a memory row at 0x00000200 (distinct from highlighted A2L param address)
+                panel.query_one("#check_mem_address_input", Input).value = "0x200"
+                panel.query_one("#check_mem_label_input", Input).value = "mem_probe"
+                panel.query_one("#check_mem_size_input", Input).value = "2"
+                panel.query_one("#check_mem_add_button", Button).press()
+                await settle(pilot, 3)
+    
+                param_table = panel.query_one("#check_param_table", DataTable)
+                mem_table = panel.query_one("#check_mem_table", DataTable)
+                param_table.move_cursor(row=2)
+                await settle(pilot, 2)
+                param_rec = panel._picker.highlighted_parameter
+                assert isinstance(param_rec, dict) and isinstance(param_rec.get("address"), int)
+                param_addr = param_rec["address"]
+                assert param_addr != 0x200
+    
+                # Arm 1: g on focused #check_param_table jumps to param_addr + Back returns
+                param_table.focus()
+                await settle(pilot, 2)
+                await pilot.press("g")
+                await settle(pilot, 4)
+                back_btn = app.query_one("#ws_decoder_back_button", Button)
+                arm1_screen = app._active_screen_key
+                arm1_focus_addr = app.query_one("#ws_decoder_bar")._current_address
+                arm1_back_visible = is_displayed(back_btn)
+                arm1_back_label = str(back_btn.label)
+                back_btn.press()
+                await settle(pilot, 4)
+                arm1_returned = app._active_screen_key
+    
+                # Arm 2: g on focused #check_mem_table (while #check_param_table highlights param_addr) jumps to 0x200
+                mem_table.move_cursor(row=0)
+                mem_table.focus()
+                await settle(pilot, 2)
+                await pilot.press("g")
+                await settle(pilot, 4)
+                arm2_screen = app._active_screen_key
+                arm2_focus_addr = app.query_one("#ws_decoder_bar")._current_address
+                back_btn.press()
+                await settle(pilot, 4)
+                arm2_returned = app._active_screen_key
+    
+                # Arm 3: g on non-table button fallback jumps to highlighted param_addr
+                panel.query_one("#check_param_include_button", Button).focus()
+                await settle(pilot, 2)
+                await pilot.press("g")
+                await settle(pilot, 4)
+                arm3_screen = app._active_screen_key
+                arm3_focus_addr = app.query_one("#ws_decoder_bar")._current_address
+                back_btn.press()
+                await settle(pilot, 4)
+    
+                # Arm 4: typing g inside #check_param_filter types 'g', does NOT jump
+                filt = panel.query_one("#check_param_filter", Input)
+                filt.value = ""
+                filt.focus()
+                await settle(pilot, 2)
+                await pilot.press("g")
+                await settle(pilot, 3)
+                arm4_screen = app._active_screen_key
+                arm4_filter_val = filt.value
+                filt.value = ""
+                await settle(pilot, 2)
+    
+                # Arm 5: active modal guard (SR2-1) raises SkipAction
+                panel.query_one("#check_param_bulk_button", Button).press()
+                await settle(pilot, 3)
+                modal_skipped = False
+                try:
+                    panel.action_jump_to_hex()
+                except SkipAction:
+                    modal_skipped = True
+                await pilot.press("escape")
+                await settle(pilot, 3)
+    
+                # Arm 6: hidden screen guard (SR2-1) raises SkipAction
+                app.action_show_screen("workspace")
+                await settle(pilot, 3)
+                hidden_skipped = False
+                try:
+                    panel.action_jump_to_hex()
+                except SkipAction:
+                    hidden_skipped = True
+                app.action_show_screen("check_editor")
+                await settle(pilot, 3)
+    
+                # Arm 7: blurred g preserves app-level go-to notice parity
+                captured: list[str] = []
+                orig_status = app.set_status
+                app.set_status = lambda msg: (captured.append(msg), orig_status(msg))[1]  # type: ignore[method-assign]
+                app.set_focus(None)
+                await settle(pilot, 2)
+                before_blur = len(captured)
+                await pilot.press("g")
+                await settle(pilot, 3)
+                blur_screen = app._active_screen_key
+                blur_notices = captured[before_blur:]
+    
+                # Arm 8: bool / negative address and no-image refusal stay on check_editor
+                panel.post_message(jump_cls(True))
+                panel.post_message(jump_cls(-1))
+                await settle(pilot, 3)
+                invalid_addr_screen = app._active_screen_key
+    
+                app.current_file = None
+                before_no_img = len(captured)
+                param_table.focus()
+                await settle(pilot, 2)
+                await pilot.press("g")
+                await settle(pilot, 3)
+                no_img_screen = app._active_screen_key
+                no_img_notices = captured[before_no_img:]
+                app.set_status = orig_status  # type: ignore[method-assign]
+    
+                return {
+                    "param_addr": param_addr,
+                    "arm1": (arm1_screen, arm1_focus_addr, arm1_back_visible, arm1_back_label, arm1_returned),
+                    "arm2": (arm2_screen, arm2_focus_addr, arm2_returned),
+                    "arm3": (arm3_screen, arm3_focus_addr),
+                    "arm4": (arm4_screen, arm4_filter_val),
+                    "modal_skipped": modal_skipped,
+                    "hidden_skipped": hidden_skipped,
+                    "blur": (blur_screen, blur_notices),
+                    "invalid_addr_screen": invalid_addr_screen,
+                    "no_img": (no_img_screen, no_img_notices),
+                }
+    
+>       data = asyncio.run(_drive())
+               ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b4_verify_flows.py:1104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def _drive() -> dict:
+        app = S19TuiApp(base_dir=tmp_path)
+        async with app.run_test(size=(120, 34)) as pilot:
+            panel = await open_check_editor(app, pilot, a2l=DEMO_A2L, cover_image=True)
+            await settle(pilot, 4)
+    
+            jump_cls = getattr(CheckEditorPanel, "JumpToAddressRequested", None)
+            jump_action = getattr(panel, "action_jump_to_hex", None)
+>           assert jump_cls is not None, "CheckEditorPanel.JumpToAddressRequested missing"
+E           AssertionError: CheckEditorPanel.JumpToAddressRequested missing
+E           assert None is not None
+
+tests/test_tui_b4_verify_flows.py:974: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:572 App initialized. base_dir=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0 workarea=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:file_load.py:988 A2L copy complete: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l size_bytes=157606 copy_seconds=0.004
+INFO     s19tui:deps.py:237 A2L cache miss: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l size_bytes=157606
+INFO     s19tui:deps.py:107 A2L parse cache miss: file_bytes=157606 hash_seconds=0.000
+INFO     s19tui:deps.py:182 A2L parse cache stored: entry_bytes=139766 write_seconds=0.001
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l a2l_generation=1 image_generation=0 mem_size=-1 names=75
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=1
+INFO     s19tui:a2l_view.py:685 A2L parse summary: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l elapsed_seconds=0.016 sections=1 tags=75 errors=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+INFO     s19tui:mac_view.py:830 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.006
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=75 total=75 elapsed=0.002
+INFO     s19tui:file_load.py:1298 A2L view refresh complete: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l elapsed_seconds=0.051
+INFO     s19tui:file_load.py:1306 A2L loaded: ~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l
+INFO     s19tui:file_load.py:589 Load phase boundary: dialog_callback_entry path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/a2l_cover.s19
+INFO     s19tui:file_load.py:610 Load phase boundary: copy_started path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/a2l_cover.s19
+INFO     s19tui:file_load.py:623 Load phase boundary: copy_done path=a2l_cover.s19 elapsed=0.001s
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=2
+INFO     s19tui:file_load.py:681 File copied to temp: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/a2l_cover.s19 size_bytes=2529 copy_seconds=0.001
+INFO     s19tui:file_load.py:687 Load phase boundary: worker_spawned path=a2l_cover.s19
+INFO     s19tui:file_load.py:1980 Load phase boundary: worker_parse_start path=a2l_cover.s19
+INFO     s19tui:file_load.py:1675 Loading file (captured context): path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/a2l_cover.s19 suffix=.s19
+INFO     s19tui:deps.py:235 A2L cache hit: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l size_bytes=157606
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=a2l_cover.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/a2l_cover.s19 addresses=167 range_count=26 range_bytes=167 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=a2l_cover.s19 branch=s19
+INFO     s19tui:file_load.py:2005 Load phase boundary: worker_parse_done path=a2l_cover.s19 elapsed=0.027s
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=a2l_cover.s19 file_type=s19
+INFO     s19tui:file_load.py:1158 A2L attach snapshot prepared: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/ASAP2_Demo_V161.a2l a2l_generation=2 image_generation=1 mem_size=167 names=75
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=True enriched_tags=75
+INFO     s19tui:mac_view.py:655 MAC validation computed: records=0 issues=88 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=88
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=29
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:file_load.py:2056 Load phase boundary: worker_compute_done path=a2l_cover.s19 precomputed=True elapsed=0.008s
+INFO     s19tui:file_load.py:2063 Load phase boundary: call_from_thread_apply_dispatched path=a2l_cover.s19
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=a2l_cover.s19 precomputed=True
+INFO     s19tui:issues_checks.py:412 Load phase boundary: populate_issues_table_done rows=40 total=88 elapsed=0.011
+INFO     s19tui:mac_view.py:830 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.011
+INFO     s19tui:a2l_view.py:1452 Load phase boundary: populate_a2l_table_done rows=75 total=75 elapsed=0.004
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=26
+INFO     s19tui:workspace_view.py:540 Sections updated. count=26 rendered_ranges=26 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=a2l_cover.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=a2l_cover.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-173/test_r_tb4_8_check_editor_u4_g0/.s19tool/workarea/temp/a2l_cover.s19 file_type=s19 elapsed_seconds=0.640 has_mac=False precomputed=True
+=========================== short test summary info ============================
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_5_check_editor_narrow_rescue_and_zero_clip
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_6_check_editor_aa_ghost_hint_and_input_caps
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_7_check_editor_validate_populates_checks_view
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_8_check_editor_u4_g_jump_and_guards
+4 failed, 4 deselected in 28.50s

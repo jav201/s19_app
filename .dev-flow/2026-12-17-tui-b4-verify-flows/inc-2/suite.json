@@ -1,0 +1,9 @@
+{
+  "argv": [
+    "python",
+    "-B",
+    ".dev-flow/2026-12-17-tui-b4-verify-flows/inc-2/evidence/suite_runner.py"
+  ],
+  "form": "line",
+  "stream": "stdout"
+}

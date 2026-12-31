@@ -581,7 +581,7 @@ def _expected_state(image: str, width: str, join: str, conflict: str) -> dict:
             f"concat: 0x{FIXTURE_CONCAT:08X}\n"
             f"fill:   0x{FIXTURE_FILL:08X}"
         )
-        tail = ["store " + active.to_bytes(4, "little").hex(" ").upper()]
+        tail = ["store " + active.to_bytes(4, "little").hex(" ").upper() + "  ○ unmapped"]
         if warned:
             preview += "\n" + GAP_NOTE_WARN
             tail.append(GAP_NOTE_WARN)

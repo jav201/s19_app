@@ -1,0 +1,3817 @@
+{
+  "marks": [],
+  "graph_nodes": [
+    {
+      "name": "PATCH_TEAL",
+      "reqs": [
+        "R-TB4.1"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/tui/insight_style.py",
+      "examples": [
+        "(T-1) `PATCH_TEAL == \"#56e0d6\"` and `_KIND_LOOK[BLOCK_PATCH][2] == PATCH_TEAL`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "module constant `\"#56e0d6\"` centralizing the PATCH family teal accent for Flow Builder and Patch Editor consumers",
+      "volatile": [],
+      "oracle": [],
+      "key": "PATCH_TEAL"
+    },
+    {
+      "name": "SJE_FILL",
+      "reqs": [
+        "R-TB4.1"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/tui/insight_style.py",
+      "examples": [
+        "(T-2) `SJE_FILL == \"#8b94a8\"` and WCAG contrast against `#0f1525` is `>= 5.9`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "module constant `\"#8b94a8\"` providing WCAG AA contrast (`5.98:1` on `$bg-panel`, `6.32:1` on `$bg-base`) for the SJE visor pad/fill glyph `░`",
+      "volatile": [],
+      "oracle": [],
+      "key": "SJE_FILL"
+    },
+    {
+      "name": "SJE_CTX",
+      "reqs": [
+        "R-TB4.1"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/tui/insight_style.py",
+      "examples": [
+        "(T-3) `SJE_CTX == \"#6b7fa8\"` and WCAG contrast against `#0f1525` is `>= 4.5`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "module constant `\"#6b7fa8\"` providing WCAG AA contrast (`4.53:1` on `$bg-panel`, `4.79:1` on `$bg-base`, HLS saturation `0.260`) for the SJE visor source-context and unlit-track glyph `·`",
+      "volatile": [],
+      "oracle": [],
+      "key": "SJE_CTX"
+    },
+    {
+      "name": "_KIND_LOOK",
+      "reqs": [
+        "R-TB4.19"
+      ],
+      "in": [],
+      "out": {
+        "type": "Mapping[str, Tuple[str, str, str,",
+        "names": [
+          "str]]"
+        ],
+        "raw": "Mapping[str, Tuple[str, str, str, str]]"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-1) `_KIND_LOOK[BLOCK_CHECK][2] == CYAN` and `_KIND_LOOK[BLOCK_WRITE_OUT][2] == LBLUE`; `_KIND_LOOK[BLOCK_CRC][2] == CRC_FAMILY`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "maps all 8 block kinds to `(glyph, label, colour, short_desc)` with `BLOCK_CHECK` on `CYAN` (`#7dd3fc`, 160.1 deg from `WAITING_HUMAN`) and `BLOCK_WRITE_OUT` on `LBLUE` (`#bbc8e8`, 176.6 deg from `WAITING_HUMAN`), moving both off verdict `GREEN` while keeping `BLOCK_CRC` on `CRC_FAMILY` (23.0 deg from `WAITING_HUMAN`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_KIND_LOOK"
+    },
+    {
+      "name": "BAND_STYLES",
+      "reqs": [
+        "R-TB4.1"
+      ],
+      "in": [],
+      "out": {
+        "type": "Dict[str,",
+        "names": [
+          "Style]"
+        ],
+        "raw": "Dict[str, Style]"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-5) regex scan for `#[0-9a-fA-F]{6}` in `segment_split_view.py` returns `[]` and `BAND_STYLES[\"fill\"] == Style(color=SJE_FILL)` and `BAND_STYLES[\"ctx\"] == Style(color=SJE_CTX)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds all SJE visor and table `Rich.Style` constants exclusively from `insight_style` constants (`HILITE`, `SJE_FILL`, `YELLOW`, `SJE_CTX`, `DGRAY`, `VALUE`, `DEPTH_BORDER`, `DEPTH_ODD_ROW`, `GREEN`, `RED`, `MAC_WARN`) and updates module docstring lines 16-17 to constant names (F-5), leaving zero raw `#RRGGBB` literals anywhere in `segment_split_view.py`",
+      "volatile": [],
+      "oracle": [],
+      "key": "BAND_STYLES"
+    },
+    {
+      "name": "OutFile",
+      "reqs": [
+        "R-TB4.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "List[Block]",
+          "name": "blocks",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "packed",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "pad",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "conflicts",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "empty",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "span_lo",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "span_hi",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "OutFile"
+        ],
+        "raw": "OutFile"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-6) positional 6-arg `OutFile(\"a.s19\", [], 0, 0, 0, True)` succeeds with `span_lo is None` and `span_hi is None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "backward-compatible dataclass storing each planned output file plus optional `[span_lo, span_hi)` address bounds (default `None`) for shared-axis Gantt projection",
+      "volatile": [],
+      "oracle": [],
+      "key": "OutFile"
+    },
+    {
+      "name": "build_plan",
+      "reqs": [
+        "R-TB4.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "List[SegRow]",
+          "name": "rows",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "set",
+          "name": "sel",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "List[Tuple[int, int]]",
+          "name": "src",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "mode",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "gap",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "stem",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "ext",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "pad_byte",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Plan"
+        ],
+        "raw": "Plan"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-7) split plan over 34B, 16B, 32B segments records exact `span_lo` and `span_hi` on all 3 `OutFile` records"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "populates `span_lo=r.base` and `span_hi=r.base + r.size` on every split `OutFile` (and `span_lo=lo, span_hi=hi` on joined `OutFile`) so downstream Gantt rendering shares exact union coordinates `[plan.band_lo, plan.band_hi)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "build_plan"
+    },
+    {
+      "name": "ruler_text",
+      "reqs": [
+        "R-TB4.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "lo",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "hi",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-8) `ruler_text(0x80010000, 0x80010140, 26).plain` starts with `\"0x80010000\"`, ends with `\"0x8001013F\"`, and has length `26`; width `54` retains midpoint `\"0x800100A0\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guards `drew_mid = (mpos > len(left) + 1) and (rpos > mpos + len(mid) + 1)` (F-6, protecting >32-bit addresses) and tracks `last_end = (mpos + len(mid)) if drew_mid else len(left)` so narrow widths (`22..33`, including `26` at `80x24`) draw both start and end `0xXXXXXXXX` addresses while wider widths keep start, midpoint, and end",
+      "volatile": [],
+      "oracle": [],
+      "key": "ruler_text"
+    },
+    {
+      "name": "gantt_text",
+      "reqs": [
+        "R-TB4.2"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Plan",
+          "name": "plan",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-9) 34B/16B/32B split files across `0x80010000..0x80010140` at widths `36`, `54`, and `86` draw strictly increasing start offsets (`0 < idx1 < idx2`), proportional data bar counts (`w34 > w16` and `w32 > w16` at width `54`/`86`), `·` track cells, verbatim empty-file text at width `54`, and every line length `<= width`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "sizes `label_w = 24 if width >= 56 else (22 if width >= 48 else max(10, min(16, width // 2 - 2)))` so `width=54` preserves verbatim `\"∅ empty — 0 B of source in span\"` (`22 + 1 + 31 == 54`, F-3) while `< 48` renders compact `\"∅ empty (0 B)\"` clamped to remaining width; computes uniform `size_w = max((len(fmtB(f.packed + f.pad)) for f in plan.files if not f.empty and f.blocks), default=5)` and `band_w` (shrinking `label_w` first if `< 4`) guaranteeing every row `<= width`; projects non-empty split files onto `[plan.band_lo, plan.band_hi)` only when `plan.address_preserving and f.span_lo is not None and f.span_hi is not None and plan.band_lo <= f.span_lo < f.span_hi <= plan.band_hi` (else falls back to `f.blocks`), prepending/appending `Block(\"ctx\", delta)` strictly when `delta > 0`, collapsing interior blocks to `Block(\"data\", f.span_hi - f.span_lo)` when `len(projected) > band_w`, and clamping `plan.nothing_selected` via `_fit(..., width)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "gantt_text"
+    },
+    {
+      "name": "_ChipRow",
+      "reqs": [
+        "R-TB4.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "action_name",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Tuple[Tuple[str, str], ...]",
+          "name": "click_zones",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Tuple[str, str]]",
+          "name": "tail_zone",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "_ChipRow"
+        ],
+        "raw": "_ChipRow"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-10) focusing `#sje_mode` (`_ChipRow`) and pressing `Enter`/`Space` or clicking toggles `window._mode` without toggling a table row; clicking `\"[a]ll\"`/`\"[n]one\"` on `#sje_tabs` or `\"[p] PAD\"` on `#sje_gap` invokes the exact secondary action; activating while `SplitJoinWindow` has `.hidden` is a no-op"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "`Static` subclass with `can_focus = True` that resolves its ancestor `SplitJoinWindow` and returns immediately without calling any action or stopping/preventing events whenever `win is None or win.has_class(\"hidden\")` (F-2, `SR2-1`/`R-SEG-OPEN.7`); when visible, handles `Enter`/`Space` with `event.stop()` + `event.prevent_default()` and handles `on_click` against `self.render().plain` at `x = event.x - self.gutter.left` matching exact token `click_zones` (`\"[a]ll\"` -> `action_select_all`, `\"[n]one\"` -> `action_select_none`) or `tail_zone` (`\"[p]\"` to end-of-line -> `action_cycle_pad` on `#sje_gap`, F-4) before falling back to `action_name`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_ChipRow"
+    },
+    {
+      "name": "_chips_tabs",
+      "reqs": [
+        "R-TB4.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "compact",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "tab",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Dict[str, int]",
+          "name": "counts",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-11) `\"[t]\"`, `\"[a]ll\"`, and `\"[n]one\"` appear unclipped in `_chips_tabs(True, \"ranges\", counts).plain` with `len <= 49` even for 2-digit tab counts"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `\"[t] a2l(n) ranges(n) manual(n) [a]ll [n]one\"` (`<= 45` cols fitting 49-col `#sje_tabs` at `80x24` unclipped with full styles intact, F-4) when `compact=True`, and `\"SEGMENTS [t]  a2l(n) ranges(n) manual(n)   [a]ll [n]one\"` when `compact=False`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_chips_tabs"
+    },
+    {
+      "name": "_chips_mode",
+      "reqs": [
+        "R-TB4.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "compact",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "mode",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-12) `\"[m]\"` appears in `_chips_mode(True, \"split\").plain`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `[m]` inline shortcut tag beside `MODE` and `split` / `join`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_chips_mode"
+    },
+    {
+      "name": "_chips_gap",
+      "reqs": [
+        "R-TB4.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "compact",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "mode",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "gap",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "pad",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-13) `\"[g]\"` and `\"[p]\"` appear in `_chips_gap(False, \"split\", \"fill\", \"0x00\").plain`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `[g]` inline shortcut tag beside gap mode and `[p]` beside `PAD ‹0xXX›` when `gap == \"fill\"`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_chips_gap"
+    },
+    {
+      "name": "_chips_fmt",
+      "reqs": [
+        "R-TB4.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "compact",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "fmt",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-14) `\"[f]\"` appears in `_chips_fmt(True, \"s19\").plain`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `[f]` inline shortcut tag beside `FORMAT` and `S19` / `HEX` / `BIN`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_chips_fmt"
+    },
+    {
+      "name": "_chips_dest",
+      "reqs": [
+        "R-TB4.3"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "compact",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "dst",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-15) `\"[d]\"` appears in `_chips_dest(True, \"project\").plain`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders `[d]` inline shortcut tag beside `DEST` and `project` / `common`",
+      "volatile": [],
+      "oracle": [],
+      "key": "_chips_dest"
+    },
+    {
+      "name": "SplitJoinWindow.compose",
+      "reqs": [
+        "R-TB4.3"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "SplitJoinWindow",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-16) `left_ids == [\"sje_tabs\", \"sje_table\", \"sje_manual\", \"sje_mode\", \"sje_gap\", \"sje_fmt\", \"sje_dest\", \"sje_naming\"]` and all 5 setting rows have `can_focus is True`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "composes `#sje_tabs`, `#sje_mode`, `#sje_gap`, `#sje_fmt`, `#sje_dest` as `_ChipRow` widgets preserving exact 8-child `expected_left` / `expected_right` chassis DOM order",
+      "volatile": [],
+      "oracle": [],
+      "key": "SplitJoinWindow.compose"
+    },
+    {
+      "name": "SplitJoinWindow._apply_regime",
+      "reqs": [
+        "R-TB4.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "SplitJoinWindow",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-17) `160x48` has `wide=True, -xwide=False, pane=58`; `200x44` has `wide=True, -xwide=True, 76 <= pane <= 92`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "preserves `narrow` (`width < 100`) and `wide` (`width >= 118`) verbatim and toggles `\"-xwide\"` at `width >= XWIDE_WIDTH_MIN` (`170`) so `160x48` keeps `pane == 58, band == 54` while `200x44` scales `#sje_right` proportionally",
+      "volatile": [],
+      "oracle": [],
+      "key": "SplitJoinWindow._apply_regime"
+    },
+    {
+      "name": "SplitJoinWindow._sync",
+      "reqs": [
+        "R-TB4.3",
+        "R-TB4.4"
+      ],
+      "in": [
+        {
+          "kind": "self",
+          "type": "SplitJoinWindow",
+          "name": "self",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/segment_split_view.py",
+      "examples": [
+        "(T-18) at `80x24` (both initial launch and dynamic `120x34 -> 80x24` resize), `#sje_summary` has `display is True`, `region.height == 1`, non-empty summary text `<= 26` cols, `#sje_export.region.bottom <= 24`, and `TC-709` wrap audit reports `0` defects"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "called from `refresh_window()` (after `self._apply_regime()`) and `on_resize()` (scheduling `self.call_after_refresh(self._sync)` when regime changes, F-6); renders a C-17-safe `Text.append()` compact single-line summary into `#sje_summary` when `narrow` is active (clamped to `summary.content_size.width or 26`), and updates all interactive chip rows, stats, ruler, and Gantt without line overflow",
+      "volatile": [],
+      "oracle": [],
+      "key": "SplitJoinWindow._sync"
+    },
+    {
+      "name": "b4_sje_and_select_caret_css",
+      "reqs": [
+        "R-TB4.1",
+        "R-TB4.3",
+        "R-TB4.4"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "tcss"
+        ],
+        "raw": "tcss"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-19) live `SelectCurrent .arrow` resolves to `#969aad` (`CR >= 6.2` on `$odd-row`), `#sje_stats` has `padding.left == 1` across all 4 sizes, `.sje-chips:focus` changes background from unfocused, and `tui_lint --strict` exits `0` with `0E/0W`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends Batch 4 Increment 1 stylesheet rules strictly after line 7325 of `styles.tcss` using `$` theme tokens only (0 raw hexes, 0 `\"light\"` substrings): `SelectCurrent .arrow { color: $text-muted; }`, `#sje_stats { padding: 1 1 0 1; }`, `#screen_split_join.narrow #sje_stats { padding: 0 1; }`, `#screen_split_join.narrow #sje_summary { display: block; margin-top: 0; max-height: 1; }`, `#screen_split_join.-xwide #sje_right { width: 45%; max-width: 92; }`, and `.sje-chips:focus` / `.sje-chips:hover` Calm Dark focus/hover accent without layout shift",
+      "volatile": [],
+      "oracle": [],
+      "key": "b4_sje_and_select_caret_css"
+    },
+    {
+      "name": "ChangeService._format_check_message",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "result",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Tuple[str,",
+        "names": [
+          "bool]"
+        ],
+        "raw": "Tuple[str, bool]"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-1) normal `(2, 1, 1)` returns `(\"Checks: 2 passed, 1 failed, 1 uncheckable\", False)`; blocked returns `(\"Checks: not run — ...\", False)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "single shared helper deriving `(message, ok)` from `result.aggregates` and `result.run_blocked_reason` (`\"Checks: not run — {reason} ({p} passed, {f} failed, {u} uncheckable)\"` with `ok=False` when blocked, else `\"Checks: {p} passed, {f} failed, {u} uncheckable\"` with `ok=(failed == 0)`) used by both `run_checks` and `publish_external_check_result`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService._format_check_message"
+    },
+    {
+      "name": "ChangeService._display_rows_for_result",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[object]",
+          "name": "result",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "list[CheckDisplayRow]"
+        ],
+        "raw": "list[CheckDisplayRow]"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-2) `None` returns `[]`; a 4-entry asymmetric result maps fail/uncheckable/pass rows identically to `check_display_rows()`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "single shared helper mapping any `CheckRunResult`-shaped object's `entries` into grouped `CheckDisplayRow` records (`result`, `address`, `text`, `css_class`, `linkage_symbol`), reused by both `check_display_rows()` and `checks_view_display_rows()`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService._display_rows_for_result"
+    },
+    {
+      "name": "ChangeService.run_checks",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[Dict[int, int]]",
+          "name": "mem_map",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[Tuple[int, int]]]",
+          "name": "ranges",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[dict]]",
+          "name": "mac_records",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Sequence[dict]]",
+          "name": "a2l_tags",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "ChangeActionResult"
+        ],
+        "raw": "ChangeActionResult"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-3) `run_checks(...)` sets `_active_checks_view_source == \"patch\"`, keeps `check_run_is_current() == True`, and feeds both Patch Editor and `checks_view_*`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "executes `self.check_runner`, stores `last_check_result = result`, `_last_check_stamp = (self._document_signature(), self.image_generation)`, sets `_active_checks_view_source = \"patch\"`, formats `(message, ok)` via `_format_check_message(result)`, and stores `_last_check_message = message`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.run_checks"
+    },
+    {
+      "name": "ChangeService.publish_external_check_result",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "result",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "source",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-4) `publish_external_check_result(res, source=\"check_editor\")` makes `checks_view_is_current() == True` while leaving `check_run_is_current()`, `check_rows()`, `check_aggregates()`, and `last_check_result` untouched; `source=\"\"`, `None`, or `\"patch\"`/`\"PATCH\"` raises `ValueError`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates `isinstance(source, str)` and `source_key = source.strip().lower()`, raising `ValueError` when `not source_key or source_key == \"patch\"` (C-3); computes formatted status message from `_format_check_message(result)` first (exception-safe), then stores `result` into isolated `_external_check_result`, `_external_check_source = source_key`, `_external_check_generation = self.image_generation`, and sets `_active_checks_view_source = source_key` without mutating `last_check_result`, `_last_check_stamp`, or `_last_check_message`; returns `message`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.publish_external_check_result"
+    },
+    {
+      "name": "ChangeService.checks_view_is_current",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "bool"
+        ],
+        "raw": "bool"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-5) after `publish_external_check_result(...)`, returns `True` until `end_check_run()` or `set_image_generation(gen + 1)`, while `check_run_is_current()` stays `False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "dedicated Checks View liveness check; when `_active_checks_view_source not in (\"\", \"patch\")`, returns `_external_check_result is not None and _external_check_generation == self.image_generation`; otherwise delegates to `self.check_run_is_current()` (serving Patch Editor runs and legacy direct-injection tests seamlessly)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.checks_view_is_current"
+    },
+    {
+      "name": "ChangeService.checks_view_display_rows",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "list[CheckDisplayRow]"
+        ],
+        "raw": "list[CheckDisplayRow]"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-6) after `publish_external_check_result(res)` returns all Check Editor rows while `service.check_rows() == []`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `_display_rows_for_result(self._external_check_result)` when `_active_checks_view_source not in (\"\", \"patch\")` and `checks_view_is_current()`, `[]` when external run is stale, or `self.check_display_rows()` on the Patch / legacy branch",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.checks_view_display_rows"
+    },
+    {
+      "name": "ChangeService.checks_view_aggregates",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [],
+      "out": {
+        "type": "dict[str,",
+        "names": [
+          "int]"
+        ],
+        "raw": "dict[str, int]"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-7) after `publish_external_check_result(res)` returns Check Editor counts while `service.check_aggregates()` stays `{passed: 0, failed: 0, uncheckable: 0}` (or Patch's own prior counts)"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns canonical `CHECK_AGGREGATE_KEYS` counts from `_external_check_result.aggregates` when `_active_checks_view_source not in (\"\", \"patch\")` and `checks_view_is_current()`, all-zero when stale, or `self.check_aggregates()` on the Patch / legacy branch",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.checks_view_aggregates"
+    },
+    {
+      "name": "ChangeService.check_display_rows",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "list[CheckDisplayRow]"
+        ],
+        "raw": "list[CheckDisplayRow]"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-8) setting `last_check_result = res` directly returns identical `CheckDisplayRow` records"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates to `_display_rows_for_result(self.last_check_result)` preserving exact Patch / legacy direct-injection behavior",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.check_display_rows"
+    },
+    {
+      "name": "ChangeService.end_check_run",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-9) `end_check_run()` makes both `check_run_is_current()` and `checks_view_is_current()` return `False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clears both Patch (`last_check_result = None`, `_last_check_message = \"\"`) and external (`_external_check_result = None`, `_external_check_source = \"\"`, `_external_check_generation = None`, `_active_checks_view_source = \"\"`) check state on in-place image byte writes",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.end_check_run"
+    },
+    {
+      "name": "ChangeService.undo",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "ChangeDocument"
+        ],
+        "raw": "ChangeDocument"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-10) after `publish_external_check_result(...)`, Patch `undo()` keeps `checks_view_is_current() == True`; after Patch `run_checks(...)`, Patch `undo()` resets `checks_view_is_current() == False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "restores undo snapshot and clears Patch `last_check_result = None`; resets `_active_checks_view_source = \"\"` ONLY when `_active_checks_view_source == \"patch\"`, never wiping a published Check Editor external run (C-4)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.undo"
+    },
+    {
+      "name": "ChangeService.redo",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "ChangeDocument"
+        ],
+        "raw": "ChangeDocument"
+      },
+      "module": "s19_app/tui/services/change_service.py",
+      "examples": [
+        "(T-11) after `publish_external_check_result(...)`, Patch `redo()` keeps `checks_view_is_current() == True`; after Patch `run_checks(...)`, Patch `redo()` resets `checks_view_is_current() == False`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "restores redo snapshot and clears Patch `last_check_result = None`; resets `_active_checks_view_source = \"\"` ONLY when `_active_checks_view_source == \"patch\"`, never wiping a published Check Editor external run (C-4)",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChangeService.redo"
+    },
+    {
+      "name": "CheckEditorPanel.JumpToAddressRequested",
+      "reqs": [
+        "R-TB4.8"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "address",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Message"
+        ],
+        "raw": "Message"
+      },
+      "module": "s19_app/tui/screens_directionb/check_editor.py",
+      "examples": [
+        "(T-12) `CheckEditorPanel.JumpToAddressRequested(0x00013A00).address == 0x00013A00`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "presentational Textual Message (C-7) carrying integer `address` posted on Upgrade U4 `g` jump to inspect the active Check Editor row in Workspace hex",
+      "volatile": [],
+      "oracle": [],
+      "key": "CheckEditorPanel.JumpToAddressRequested"
+    },
+    {
+      "name": "CheckEditorPanel.action_jump_to_hex",
+      "reqs": [
+        "R-TB4.8"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/check_editor.py",
+      "examples": [
+        "(T-13) pressing `g` on `#check_param_table`, `#check_mem_table` (over concurrent parameter highlight), or `#check_param_include_button` posts the exact expected address; hidden screen, active modal, and `Input` raise `SkipAction`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "widget binding handler for `\"g\"` (`BINDINGS = [Binding(\"g\", \"jump_to_hex\", \"Inspect in Hex\", show=False)]`); enforces `SR2-1` guard (`if not self.is_mounted or self.app.screen is not self.screen or any(anc.has_class(\"hidden\") or anc.display is False for anc in self.ancestors_with_self): raise SkipAction()`), skips `(Input, TextArea, Select)` (`raise SkipAction()`), resolves integer address deterministically (`focused is mem_table` -> `#check_mem_table` cursor row only; `focused is param_table` -> `self._picker.highlighted_parameter` property dict `address` only; other non-text focused Check Editor child -> `highlighted_parameter` falling back to `#check_mem_table` cursor row only when every ancestor of `#check_mem_table` is visible), validates `isinstance(addr, int) and not isinstance(addr, bool) and addr >= 0`, posts `JumpToAddressRequested(addr)`, or updates `#check_status` non-destructively when unaddressed",
+      "volatile": [],
+      "oracle": [],
+      "key": "CheckEditorPanel.action_jump_to_hex"
+    },
+    {
+      "name": "CheckEditorPanel._sync_responsive_regime",
+      "reqs": [
+        "R-TB4.5",
+        "R-TB4.6"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "bool"
+        ],
+        "raw": "bool"
+      },
+      "module": "s19_app/tui/screens_directionb/check_editor.py",
+      "examples": [
+        "(T-14) at `80x24` (`panel_w=80`), `-stacked -narrow -hide-apply-hint` active, labels `\"<\"`/`\">\"`/`\"Include\"`, ghost `\"APPLY — n/a\"` (`strike`, no `dim`); at `104x30` (`panel_w=104`), `-narrow -hide-apply-hint` active (`-stacked` off); at `109` hint hidden, at `110` hint visible; at `118x54`/`120x34`/`200x44` all rescue classes off and full labels preserved"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "measures outer `panel_w = self.outer_size.width` (returning `False` if `<= 0` so border/scrollbar widths never cause off-by-1 shifts or resize oscillation); computes `stacked = panel_w < 92`, `narrow = panel_w < 108`, `hide_hint = panel_w < 110`; toggles `-stacked`, `-narrow`, `-hide-apply-hint` on `self`; toggles Check Editor's canonical picker buttons (`#check_param_page_prev_button` `\"<\"`/`\"Prev\"`, `#check_param_page_next_button` `\">\"`/`\"Next\"`, `#check_param_include_button` `\"Include\"`/`\"Include parameter\"`) only when `str(btn.label) != target` calling `btn.refresh(layout=True)`; updates `#check_apply_ghost` via explicit `self._ghost_text` tracking to `Text(\"APPLY — n/a\" if stacked else self._APPLY_GHOST_TEXT, style=\"strike\")` (no `dim`, WCAG AA `6.52:1` on `$bg-panel` / `6.89:1` on `$bg-base`) only when text differs; returns `True` iff any regime class or label changed",
+      "volatile": [],
+      "oracle": [],
+      "key": "CheckEditorPanel._sync_responsive_regime"
+    },
+    {
+      "name": "CheckEditorPanel._apply_layout",
+      "reqs": [
+        "R-TB4.5",
+        "R-TB4.6"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens_directionb/check_editor.py",
+      "examples": [
+        "(T-15) resizing `120x34 -> 80x24 -> 120x34` converges cleanly with updated column widths, picker labels, and zero overflow"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `if self._sync_responsive_regime(): self._layout = None; self.call_after_refresh(self._apply_layout); return` before reading column content widths so Textual re-measures stacked/unstacked geometry cleanly without painting stale widths or oscillating",
+      "volatile": [],
+      "oracle": [],
+      "key": "CheckEditorPanel._apply_layout"
+    },
+    {
+      "name": "CheckEditorPanel.compose",
+      "reqs": [
+        "R-TB4.6"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens_directionb/check_editor.py",
+      "examples": [
+        "(T-16) freshly mounted `#check_apply_ghost` render spans contain `\"strike\"`, never `\"dim\"`, and resolved luminance contrast against `$bg-panel` is `>= 4.5`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "composes `#check_apply_ghost` with `Text(self._APPLY_GHOST_TEXT, style=\"strike\")` (dropping `\"dim\"` for WCAG AA `6.52:1`/`6.89:1` contrast while preserving struck NO-APPLY doctrine and all 35 `CE_IDS_9C7BEAF` IDs)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CheckEditorPanel.compose"
+    },
+    {
+      "name": "ChecksDiffMixin.on_check_editor_panel_action_requested",
+      "reqs": [
+        "R-TB4.7"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CheckEditorPanel.ActionRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/checks_diff.py",
+      "examples": [
+        "(T-17) pressing `#check_validate_button` or `#check_report_button` publishes into `_change_service`'s external slot (`checks_view_is_current() == True`) without altering Patch Editor or Reports Hub state"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `self._change_service.publish_external_check_result(result, source=\"check_editor\")` and `self.update_checks_view()` right after `run_check_document(...)` for both `validate_doc` and `report_doc`, preserving `write_doc`, existing status lines, Check Editor result rows, and report-writing behavior without importing `safe_text`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChecksDiffMixin.on_check_editor_panel_action_requested"
+    },
+    {
+      "name": "ChecksDiffMixin.on_check_editor_panel_jump_to_address_requested",
+      "reqs": [
+        "R-TB4.8"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CheckEditorPanel.JumpToAddressRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/checks_diff.py",
+      "examples": [
+        "(T-18) with an image loaded, `JumpToAddressRequested(0x13A00)` opens Workspace focused on `0x13A00` with `← Check` Back breadcrumb; with `current_file is None` or `address=True`/`-1`, stays on Check Editor"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "stops the message; if `self.current_file is None`, emits one author-constant status notice refusing the jump without leaving Check Editor; if `event.address` is a valid non-negative `int` (not `bool`), calls `self._record_nav_origin(\"check_editor\")`, `self.action_show_screen(\"workspace\")`, and `self.update_hex_view(focus_address=event.address)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "ChecksDiffMixin.on_check_editor_panel_jump_to_address_requested"
+    },
+    {
+      "name": "b4_check_editor_responsive_css",
+      "reqs": [
+        "R-TB4.5",
+        "R-TB4.6"
+      ],
+      "in": [],
+      "out": {
+        "type": "CSS",
+        "names": [
+          "rules"
+        ],
+        "raw": "CSS rules"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-19) at `80x24`, `104x30`, `120x34`, and `200x44`, zero Check Editor buttons overflow their column or viewport, stacked columns span full width fitting `20` rows at `scroll_y=0`, desktop inputs obey `72`/`48` caps, and `tui_lint --strict` reports `0E/0W`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appended `#check_editor_panel`-rooted CSS rules (zero `.patch-chip` selectors, zero raw hexes, zero `\"light\"` substrings, pure LF) capping `#check_param_filter` and `#check_spec_path_input` at `max-width: 72` and `#check_file_name_input`, `#check_mem_address_input`, `#check_mem_label_input` at `max-width: 48`; hiding `#check_apply_hint` under `-hide-apply-hint`; hiding `.ce-hint` and setting `#check_param_controls Button { min-width: 3; }` under `-narrow`; and under `-stacked` setting `#check_columns { layout: vertical; height: 1fr; min-height: 16; }`, `#check_left_column { width: 100%; height: 1fr; min-height: 9; }`, `#check_right_column { width: 100%; min-width: 0; height: 1fr; min-height: 7; }`, `#check_spec_file_select { width: 24; margin-right: 1; }`, and tightened `#check_dock` padding/margins",
+      "volatile": [],
+      "oracle": [],
+      "key": "b4_check_editor_responsive_css"
+    },
+    {
+      "name": "adaptive_peek_bytes_per_row",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "interior_width",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "int"
+        ],
+        "raw": "int"
+      },
+      "module": "s19_app/render/hexview.py",
+      "examples": [
+        "(T-1) `33 -> 4`, `49 -> 4`, `50 -> 8`, `81 -> 8`, `82 -> 16`, `0 -> 8`, `-1 -> 8`, `None -> 8`, `True -> 8`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates `type(interior_width) is int`; selects wrap-free peek hex stride (`4` for `0 < interior_width < 50`, `8` for `50 <= interior_width < 82` or non-positive/non-int headless fallback, `16` for `interior_width >= 82`) while leaving `adaptive_hex_bytes_per_row` untouched",
+      "volatile": [],
+      "oracle": [],
+      "key": "adaptive_peek_bytes_per_row"
+    },
+    {
+      "name": "render_hex_view_text",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Dict[int, int]",
+          "name": "mem_map",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "focus_address",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[List[int]]",
+          "name": "row_bases",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Tuple[int, int]]",
+          "name": "highlight",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "bytes_per_row",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/render/hexview.py",
+      "examples": [
+        "(T-2) `bytes_per_row=4` with `focus_row_marker_address=0x102` emits `\"> 0x00000100  ...\"` at 33 cells with 0 lines over 33 cells; `0x106` marks `\"> 0x00000104  ...\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "splits 16-byte rows into `chunk_width = bytes_per_row` sub-rows whenever `bytes_per_row in (HEX_WIDTH_NARROW, HEX_WIDTH_COMPACT)` (4B -> 33 cells, 8B -> 49 cells, 16B -> 81 cells) preserving `focus_row_marker_address`, MAC highlights, and empty-slice fallback",
+      "volatile": [],
+      "oracle": [],
+      "key": "render_hex_view_text"
+    },
+    {
+      "name": "_valid_address",
+      "reqs": [
+        "R-TB4.10",
+        "R-TB4.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "object",
+          "name": "value",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Optional[int]"
+        ],
+        "raw": "Optional[int]"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-3) `_valid_address(0x102) == 0x102`; `_valid_address(0) == 0`; `_valid_address(0xFFFFFFFF) == 0xFFFFFFFF`; `True`, `False`, `-1`, `2**32`, `\"1\"`, `1.0`, `None` all return `None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "single source of truth for Checks address validation — returns `value` iff `type(value) is int and 0 <= value <= 0xFFFFFFFF`, else `None` (rejecting `bool`, negatives, >32-bit overflow ints, floats, strings, `None`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "_valid_address"
+    },
+    {
+      "name": "CheckRow.__init__",
+      "reqs": [
+        "R-TB4.10",
+        "R-TB4.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CheckDisplayRow",
+          "name": "row",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-4) `CheckRow` with `address=True` or `-1` sets `self.address is None`; valid `0x102` preserves `0x102`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "stores `self.row = row`, validates `self.address = _valid_address(row.address)`, sets `self._sev_class = row.css_class`, and initializes horizontal row with `check-row {sev}` classes",
+      "volatile": [],
+      "oracle": [],
+      "key": "CheckRow.__init__"
+    },
+    {
+      "name": "CheckRow.on_click",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-5) clicking an unfocused row posts `Selected` once via `on_focus`; clicking an already-focused row still posts `Selected` once"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "checks `was_focused = self.has_focus`, calls `self.focus()`, and posts `Selected(self.address)` directly only when `was_focused` was already True (otherwise `on_focus` fires once on focus acquisition, avoiding duplicate renders)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CheckRow.on_click"
+    },
+    {
+      "name": "CheckRow.on_focus",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-6) focusing `CheckRow(address=0x102)` sets parent `_selected_address == 0x102` and posts `Selected(0x102)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "updates parent `GroupedChecksPanel._selected_address = _valid_address(self.address)` and posts `CheckRow.Selected(self.address)` so keyboard traversal updates `#checks_hex_pane` live without ever triggering a jump",
+      "volatile": [],
+      "oracle": [],
+      "key": "CheckRow.on_focus"
+    },
+    {
+      "name": "CheckRow.on_key",
+      "reqs": [
+        "R-TB4.10",
+        "R-TB4.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Key",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-7) pressing `j` moves focus to next `CheckRow`; pressing `k` on row 0 or 1-row run stops event without opening Legend; pressing `g` on focused visible row at `0x102` posts `JumpToAddressRequested(0x102)`; pressing `g` on focused unaddressed row stops event without jumping; pressing `g` while hidden or behind modal is ignored"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guards visibility and no covering modal (`self.app.screen is self.screen` and all ancestors visible/unhidden); on `enter` stops event and posts `Selected(self.address)`; on `up`/`down`/`j`/`k` unconditionally calls `event.prevent_default()` and `event.stop()` even at bounds or 1-row runs and moves focus across `[c for c in self.parent.children if isinstance(c, CheckRow)]` with `scroll_visible()`; on `g` when `self.has_focus` stops event and posts `GroupedChecksPanel.JumpToAddressRequested(addr)` only if `addr = _valid_address(self.address)` is not `None` (never intercepting blurred/hidden/modal `g`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CheckRow.on_key"
+    },
+    {
+      "name": "GroupedChecksPanel.JumpToAddressRequested",
+      "reqs": [
+        "R-TB4.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "address",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Message"
+        ],
+        "raw": "Message"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-8) `GroupedChecksPanel.JumpToAddressRequested(0x102).address == 0x102`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "presentational Textual message carrying the active check row's validated 32-bit unsigned integer address for Workspace hex jump",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedChecksPanel.JumpToAddressRequested"
+    },
+    {
+      "name": "GroupedChecksPanel.OpenScreenRequested",
+      "reqs": [
+        "R-TB4.11"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "screen_key",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Message"
+        ],
+        "raw": "Message"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-9) `GroupedChecksPanel.OpenScreenRequested(\"check_editor\").screen_key == \"check_editor\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "presentational Textual message carrying the chosen no-run CTA screen key (`\"check_editor\"` or `\"patch\"`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedChecksPanel.OpenScreenRequested"
+    },
+    {
+      "name": "GroupedChecksPanel.PeekRefreshRequested",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "address",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Message"
+        ],
+        "raw": "Message"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-10) `GroupedChecksPanel.PeekRefreshRequested(0x102).address == 0x102`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "presentational Textual message requesting `#checks_hex_pane` re-render for `address` after viewport resize, layout settle, or compact `i`-key toggle",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedChecksPanel.PeekRefreshRequested"
+    },
+    {
+      "name": "GroupedChecksPanel.render_groups",
+      "reqs": [
+        "R-TB4.9",
+        "R-TB4.11"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[CheckDisplayRow]",
+          "name": "rows",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Mapping[str, int]]",
+          "name": "group_counts",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-11) 4-row asymmetric run mounts 3 headers + 4 rows with `_selected_address` equal to the first fail row's address; empty list mounts `.checks-empty-note` and sets `_selected_address = None`; unaddressed first row sets `_selected_address = None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clears children, tracks `has_first_row = False` latch so `_selected_address` records the first rendered row's `_valid_address(row.address)` (staying `None` if row 1 is unaddressed rather than falling through to row 2), and mounts `CheckGroupHeader` + `CheckRow` widgets in fail->uncheckable->pass order capped at `_CHECK_DISPLAY_MAX` using `safe_text`",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedChecksPanel.render_groups"
+    },
+    {
+      "name": "GroupedChecksPanel.render_no_run",
+      "reqs": [
+        "R-TB4.11"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-12) `render_no_run()` yields `len(query(\".checks-no-run-note\")) == 1`, `len(query(\".checks-empty-note\")) == 0`, and 2 focusable CTA buttons"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "clears children and `_selected_address = None`, mounts exactly one `.checks-no-run-note` Static (`NO_RUN_TEXT`), one author-constant hint Static (`.checks-no-run-hint`), and a `.checks-no-run-actions` Horizontal with two focusable class-keyed Buttons (`Open Check Editor (=)` `.checks-cta-check-editor`, `Patch Editor (6)` `.checks-cta-patch`) without fixed widget IDs",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedChecksPanel.render_no_run"
+    },
+    {
+      "name": "GroupedChecksPanel.on_key",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Key",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-13) pressing `j` or `k` right after `9` on a populated run focuses a `CheckRow` without opening Legend; pressing `i` at `80x24` with a populated run toggles `.checks-peek-open` and schedules `PeekRefreshRequested`; pressing `i` on no-run, desktop width, or under a modal is a no-op"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guards visibility and no covering modal; when `CheckRow` children exist, `down`/`j` focuses first `CheckRow` and `up`/`k` focuses last/first `CheckRow` with `event.prevent_default()` and `event.stop()` (leaving `k` unhandled when 0 rows exist so Legend still works on no-run); on `i` when `#workspace_body` is `.width-compact` and `#checks_columns` is not `.checks-pane-collapsed`, toggles `.checks-peek-open` on `#checks_columns`, calls `event.stop()`, and dispatches `PeekRefreshRequested(self._selected_address)` via `self.call_after_refresh`",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedChecksPanel.on_key"
+    },
+    {
+      "name": "GroupedChecksPanel.on_button_pressed",
+      "reqs": [
+        "R-TB4.11"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Button.Pressed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-14) pressing `.checks-cta-check-editor` stops event and posts `OpenScreenRequested(\"check_editor\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "routes `.checks-cta-check-editor` to `OpenScreenRequested(\"check_editor\")` and `.checks-cta-patch` to `OpenScreenRequested(\"patch\")`, stopping the button event",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedChecksPanel.on_button_pressed"
+    },
+    {
+      "name": "GroupedChecksPanel.on_resize",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Resize",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-15) resizing `104x30 -> 200x44` or settling `.checks-wide` (`pane_inner_w` `64 -> 83`) triggers `PeekRefreshRequested` so `200x44` renders `16B/row`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `changed = sync_layout_regime()`; reads `(cols_w, pane_inner_w)` safely (no-op on standalone `_ChecksHarness` mounts); when `changed` or `(cols_w, pane_inner_w)` differs from `_last_layout_sig` and mounted `CheckRow`s exist, updates `_last_layout_sig` and schedules `self.call_after_refresh(self.post_message, self.PeekRefreshRequested(self._selected_address))`",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedChecksPanel.on_resize"
+    },
+    {
+      "name": "GroupedChecksPanel.sync_layout_regime",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "bool"
+        ],
+        "raw": "bool"
+      },
+      "module": "s19_app/tui/checks_view.py",
+      "examples": [
+        "(T-16) at `200x44` sets `.checks-wide` and returns `True` on change; resizing `80x24 -> 104x30` clears `.checks-peek-open`; standalone `_ChecksHarness` mount returns `False` without raising"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "safely queries `#checks_columns` and `#workspace_body` (returning `False` on `NoMatches`/headless); toggles `.checks-wide` (`cols_w >= 160`) on `#checks_columns`, clears `.checks-peek-open` whenever `#workspace_body` is not `.width-compact`, updates `#checks_grouped.border_subtitle` (`\"i: peek · g: hex\"` when compact with rows, else `\"grouped\"`), and returns `True` iff `.checks-wide` or `.checks-peek-open` changed",
+      "volatile": [],
+      "oracle": [],
+      "key": "GroupedChecksPanel.sync_layout_regime"
+    },
+    {
+      "name": "IssuesChecksMixin.update_checks_view",
+      "reqs": [
+        "R-TB4.9",
+        "R-TB4.11"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-17) after Check Editor Validate, `update_checks_view()` mounts rows and updates `#checks_aggregate_strip`; with no run or Patch undo, mounts `.checks-no-run-note` + CTAs, adds `.checks-pane-collapsed`, clears `.checks-peek-open`, and clears `#checks_hex_pane`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "reads `checks_view_is_current()`, `checks_view_display_rows()`, and `checks_view_aggregates()` from `_change_service`; when not current or zero rows, mounts `render_no_run()` / `render_groups([])`, adds `.checks-pane-collapsed` and removes `.checks-peek-open` on `#checks_columns`, clears `#checks_hex_pane` text and `border_subtitle`; on non-empty run removes `.checks-pane-collapsed` and `.checks-peek-open`, mounts grouped rows, calls `panel.sync_layout_regime()`, renders initial peek for `panel._selected_address`, and schedules `self.call_after_refresh(self._refresh_checks_hex_for_viewport)`; always updates `#checks_aggregate_strip` (guarded for headless fakes)",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin.update_checks_view"
+    },
+    {
+      "name": "IssuesChecksMixin.on_check_row_selected",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CheckRow.Selected",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-18) `CheckRow.Selected(0x102)` refreshes `#checks_hex_pane` around `0x102`; `Selected(True)` or `Selected(-5)` renders `\"(check has no address)\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates `addr = _valid_address(event.address)` and calls `_update_checks_hex_pane(addr)` (keeping panel `_selected_address` single-written by panel/row focus)",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin.on_check_row_selected"
+    },
+    {
+      "name": "IssuesChecksMixin._update_checks_hex_pane",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "address",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-19) `0x102` renders `4B` at `104x30`, `8B` at `120x34` and `80x24` stacked, `16B` at `200x44`, all with `\"> \"` inside visible `inner_h` lines and 0 wrapped lines; `None` renders `\"(check has no address)\"` with empty subtitle"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "validates `addr = _valid_address(address)`; on `None` or no `current_file`, clears `pane.border_subtitle = \"\"` and updates `\"(check has no address)\"`; otherwise measures `inner_w = pane.content_size.width` (fallback `max(0, pane.size.width - 2)`), selects `stride = adaptive_peek_bytes_per_row(inner_w)`, computes height-bounded `context_rows` from `pane.content_size.height` (`rows_per_16 = max(1, 16 // stride)`, `max(0, min(6, ((inner_h - 1) // 2) // rows_per_16))` when `inner_h > 0` else `max(1, 6 // rows_per_16)`), builds `row_bases`, sets `pane.border_subtitle = f\"{stride}B/row\"`, renders `deps.render_hex_view_text(..., focus_row_marker_address=addr, bytes_per_row=stride)` with `no_wrap=True, overflow=\"crop\"`, and updates `pane`",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin._update_checks_hex_pane"
+    },
+    {
+      "name": "IssuesChecksMixin._refresh_checks_hex_for_viewport",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "_hops",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-20) entering Checks at `200x44` toggles `.checks-wide`, re-hops one refresh, measures `inner_w == 83`, and renders `16B/row`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "post-refresh callback verifying Checks run is current with non-empty rows; calls `changed = panel.sync_layout_regime()`; if `changed` and `_hops > 0`, schedules one more `call_after_refresh(self._refresh_checks_hex_for_viewport, _hops - 1)` so CSS class width settles before measuring; then calls `_update_checks_hex_pane(panel._selected_address)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin._refresh_checks_hex_for_viewport"
+    },
+    {
+      "name": "IssuesChecksMixin.on_grouped_checks_panel_jump_to_address_requested",
+      "reqs": [
+        "R-TB4.12"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "GroupedChecksPanel.JumpToAddressRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-21) `JumpToAddressRequested(0x102)` with image loaded switches to Workspace focused on `0x102` with `Back: Checks` breadcrumb; `True`, `-1`, `2**32`, hidden screen, or active modal is ignored"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "stops event; enforces app-side defense-in-depth modal (`len(self.screen_stack) > 1`) and hidden (`#screen_checks.has_class(\"hidden\")`) guards; refuses when `self.current_file is None` (setting status) or `_valid_address(event.address) is None`; records `_record_nav_origin(\"checks\")`, calls `action_show_screen(\"workspace\")`, and calls `update_hex_view(focus_address=addr)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin.on_grouped_checks_panel_jump_to_address_requested"
+    },
+    {
+      "name": "IssuesChecksMixin.on_grouped_checks_panel_open_screen_requested",
+      "reqs": [
+        "R-TB4.11"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "GroupedChecksPanel.OpenScreenRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-22) `\"check_editor\"` opens Check Editor; `\"patch\"` opens Patch Editor; `\"workspace\"` or hidden/modal dispatch is ignored"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "stops event; guards modal (`len(self.screen_stack) > 1`) and hidden (`#screen_checks.has_class(\"hidden\")`); calls `action_show_screen(event.screen_key)` only when `event.screen_key in (\"check_editor\", \"patch\")`",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin.on_grouped_checks_panel_open_screen_requested"
+    },
+    {
+      "name": "IssuesChecksMixin.on_grouped_checks_panel_peek_refresh_requested",
+      "reqs": [
+        "R-TB4.10"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "GroupedChecksPanel.PeekRefreshRequested",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/app/issues_checks.py",
+      "examples": [
+        "(T-23) `PeekRefreshRequested(0x102)` updates `#checks_hex_pane` at current interior width on populated run; no-op on 0-row or collapsed run"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "stops event; verifies `checks_view_is_current()` and non-empty `checks_view_display_rows()` and `#checks_columns` not `.checks-pane-collapsed`, then calls `_update_checks_hex_pane(event.address)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "IssuesChecksMixin.on_grouped_checks_panel_peek_refresh_requested"
+    },
+    {
+      "name": "b4_checks_view_responsive_css",
+      "reqs": [
+        "R-TB4.10",
+        "R-TB4.11"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "styles.tcss append-only",
+          "name": "rules",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "CSS",
+        "names": [
+          "rules"
+        ],
+        "raw": "CSS rules"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-24) zero raw hex literals in Batch 4 CSS; `tui_lint --strict` reports 0 errors 0 warnings"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "hides `#checks_hex_pane` under `#checks_columns.checks-pane-collapsed` and by default under `#workspace_body.width-compact #checks_columns`; under `#workspace_body.width-compact #checks_columns.checks-peek-open` stacks vertically with `#checks_hex_pane { display: block; min-width: 0; width: 100%; height: 9; }`; overrides `#workspace_body.width-compact #checks_columns.checks-peek-open.checks-pane-collapsed #checks_hex_pane { display: none; }` (`(3, 3, 0)`); sets `#checks_hex_pane` `min-width: 53; border-subtitle-color: $text-muted;`, `#workspace_body.width-narrow #checks_hex_pane { min-width: 37; }`, and `#checks_columns.checks-wide #checks_hex_pane { width: 85; }`; upgrades `.check-row:focus` (`background: $odd-row; text-style: bold underline;`) and styles `.checks-no-run-hint`, `.checks-no-run-actions { height: auto; width: 100%; }`, `.checks-cta-btn` using Calm Dark tokens only",
+      "volatile": [],
+      "oracle": [],
+      "key": "b4_checks_view_responsive_css"
+    },
+    {
+      "name": "CrcDesignerPanel.BINDINGS",
+      "reqs": [
+        "R-TB4.15"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "list[Binding]"
+        ],
+        "raw": "list[Binding]"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-1) `CrcDesignerPanel.BINDINGS` exposes `alt+s`, `alt+l`, `left_square_bracket`, `right_square_bracket` with non-empty descriptions"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "class-level list declaring 4 panel-owned bindings (`alt+s` `\"Save template\"`, `alt+l` `\"Load template\"`, `left_square_bracket` `\"Preset -\"`, `right_square_bracket` `\"Preset +\"`, all `show=False`) in exact order matching `WINDOW_KEYS[\"crc_designer\"]` and TC-B97-69",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel.BINDINGS"
+    },
+    {
+      "name": "CrcDesignerPanel.compose",
+      "reqs": [
+        "R-TB4.13",
+        "R-TB4.14"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-2) all 6 `Select`s carry `compact=True`; Reflection row keeps exact `Label` list `[\"Reflection\", \"in\", \"out\"]` plus `[on]`/`[off]` `Static` badges; `#crc_form_status` is `markup=False` and member of `_RECOMPUTE_SURFACE_IDS`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "composes `#crc_designer_help`, `#crc_form_status` (`Static(\"\", id=\"crc_form_status\", markup=False, classes=\"crc-form-status hidden\")`), `#crc_hero_row` (`#crc_coverage_window` + `#crc_top_right` holding `#crc_warnings_group` alone), `#crc_bench` (3 columns with `compact=True` `#crc_preset_select` and 5 compact enum `Select`s, `Endianness` 1-row label, `max-width`-classed inputs, and `#crc_reflection_row` holding `#crc_field_refin` / `#crc_field_refout` `Switch`es each paired with `markup=False` `Static` badge `#crc_refin_state` / `#crc_refout_state` keeping `row.query(Label) == [\"Reflection\", \"in\", \"out\"]`), and `#crc_json_preview_group`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel.compose"
+    },
+    {
+      "name": "CrcDesignerPanel._text_row",
+      "reqs": [
+        "R-TB4.13"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "field_id",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "value",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "placeholder",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "size_class",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Horizontal"
+        ],
+        "raw": "Horizontal"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-3) `_text_row(\"Width (bits)\", \"crc_field_width\", \"32\", size_class=\"crc-in-xs\")` attaches `crc-in-xs` to `#crc_field_width`; `#crc_field_store_width` uses `\"auto\"` placeholder"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds a labelled `OsClipboardInput` row attaching optional `max-width` `size_class` (`crc-in-xs`, `crc-in-hex`, `crc-in-wide`) alongside `crc-field-input` (`width: 1fr`) so inputs never overflow narrow columns or stretch unboundedly at `200x44`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._text_row"
+    },
+    {
+      "name": "CrcDesignerPanel._select_row",
+      "reqs": [
+        "R-TB4.13"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "label",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "field_id",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "tuple[str, ...]",
+          "name": "values",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Horizontal"
+        ],
+        "raw": "Horizontal"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-4) `_select_row(\"Join gaps\", \"crc_coverage_join\", JOIN_VALUES)` composes a 1-row compact `Select` with `value == \"concat\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds a labelled 1-row `Select(..., compact=True, allow_blank=False, id=field_id)` row seeded to `values[0]`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._select_row"
+    },
+    {
+      "name": "CrcDesignerPanel._sync_reflection_badges",
+      "reqs": [
+        "R-TB4.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[bool]",
+          "name": "refin",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[bool]",
+          "name": "refout",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-5) `refin=True, refout=False` renders `\"[on]\"` with `.crc-toggle-on` on `#crc_refin_state` and `\"[off]\"` without `.crc-toggle-on` on `#crc_refout_state`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "updates `#crc_refin_state` and `#crc_refout_state` (`markup=False` `Static`s) to `\"[on]\"` or `\"[off]\"` with `.crc-toggle-on` class synced to each `Switch`'s boolean value (safe no-op on `NoMatches` mid-mount)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._sync_reflection_badges"
+    },
+    {
+      "name": "CrcDesignerPanel._is_dirty_from_baseline",
+      "reqs": [
+        "R-TB4.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CrcAlgorithm",
+          "name": "algo",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Optional[str]"
+        ],
+        "raw": "Optional[str]"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-6) unchanged seed or freshly loaded/saved template returns `None`; changing `xorout` to `0x00000000` returns `\"CRC-32/ISO-HDLC\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "compares `algo` core parameters (`width`, `poly`, `init`, `refin`, `refout`, `xorout`, `check` — excluding template `name` so renaming for save does not fight parameter edits) against `self._baseline_algo` (updated on seed, preset apply, template load, and template save); returns `self._baseline_label` when any parameter differs, else `None`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._is_dirty_from_baseline"
+    },
+    {
+      "name": "CrcDesignerPanel._is_visible_active",
+      "reqs": [
+        "R-TB4.15"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "bool"
+        ],
+        "raw": "bool"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-7) returns `True` on active CRC Designer screen with no modal; `False` when unmounted, hidden on Workspace, or covered by a `ModalScreen`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `True` iff `self.is_mounted`, `self.app.screen is self.screen`, and every ancestor in `self.ancestors_with_self` has `display is not False`, `\"hidden\" not in anc.classes`, and `anc.styles.display != \"none\"` (SR2-1 guard)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._is_visible_active"
+    },
+    {
+      "name": "CrcDesignerPanel.check_action",
+      "reqs": [
+        "R-TB4.15"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "action",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "tuple[object, ...]",
+          "name": "parameters",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Optional[bool]"
+        ],
+        "raw": "Optional[bool]"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-8) when `#screen_crc_designer` is hidden, `check_action(\"next_preset\", ())` returns `False`, allowing `]` to route to Flow Execution"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "gates `(\"save_template\", \"load_template\", \"prev_preset\", \"next_preset\")` on `self._is_visible_active()` so a hidden or modal-covered CRC Designer never swallows `]` or other bindings from `S19TuiApp`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel.check_action"
+    },
+    {
+      "name": "CrcDesignerPanel._step_preset",
+      "reqs": [
+        "R-TB4.15"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "delta",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-9) `_step_preset(+1)` from `PRESETS[0]` selects `PRESETS[1]` incrementing `designer_recomputes()` by exactly 1; `_step_preset(-1)` wraps to `PRESETS[-1]`; no-op while focused in `#crc_field_name`, with an expanded `Select`, hidden, or behind a modal"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guards `_is_visible_active()`, skips when `self.app.focused` is an `Input` or `OptionList` or any `Select` in `self.query(Select)` has `.expanded`; resolves `idx = names.index(cur) if cur in names else 0` safely (handling `Select.NULL` or custom names); updates `preset_select.value = target.name` inside `with preset_select.prevent(Select.Changed):`, populates via `with self.prevent(Input.Changed, Switch.Changed): self._apply_algorithm(target)`, and calls `self._recompute()` exactly once",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._step_preset"
+    },
+    {
+      "name": "CrcDesignerPanel.action_save_template",
+      "reqs": [
+        "R-TB4.15"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-10) pressing `alt+s` on visible CRC Designer saves `<name>.crc.json` and updates `#crc_loadsave_status`; ignored when hidden or covered by modal"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guards `_is_visible_active()` and delegates to `_save_template()` when `alt+s` fires (including while an `Input` like `#crc_load_path` holds focus)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel.action_save_template"
+    },
+    {
+      "name": "CrcDesignerPanel.action_load_template",
+      "reqs": [
+        "R-TB4.15"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-11) pressing `alt+l` on visible CRC Designer loads `#crc_load_path` (or reports missing path); ignored when hidden or covered by modal"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guards `_is_visible_active()` and delegates to `_load_template()` when `alt+l` fires (including while `#crc_load_path` holds focus)",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel.action_load_template"
+    },
+    {
+      "name": "CrcDesignerPanel.action_prev_preset",
+      "reqs": [
+        "R-TB4.15"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-12) pressing `[` outside text widgets steps to the previous preset in `PRESETS`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates to `_step_preset(-1)` on `[`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel.action_prev_preset"
+    },
+    {
+      "name": "CrcDesignerPanel.action_next_preset",
+      "reqs": [
+        "R-TB4.15"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-13) pressing `]` outside text widgets steps to the next preset in `PRESETS`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates to `_step_preset(+1)` on `]`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel.action_next_preset"
+    },
+    {
+      "name": "CrcDesignerPanel._apply_algorithm",
+      "reqs": [
+        "R-TB4.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CrcAlgorithm",
+          "name": "algo",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-14) applying `CRC-16/CCITT-FALSE` (`refin=False, refout=False`) updates both badges to `\"[off]\"` and resets dirty baseline"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "populates all algorithm fields and `store_width` from `algo`, records `self._baseline_algo = algo` and `self._baseline_label = algo.name`, and calls `_sync_reflection_badges(algo.refin, algo.refout)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._apply_algorithm"
+    },
+    {
+      "name": "CrcDesignerPanel.on_switch_changed",
+      "reqs": [
+        "R-TB4.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Switch.Changed",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-15) toggling `#crc_field_refin` from `True` to `False` immediately flips `#crc_refin_state` to `\"[off]\"`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "calls `_sync_reflection_badges()` and `_recompute()` whenever `#crc_field_refin` or `#crc_field_refout` toggles",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel.on_switch_changed"
+    },
+    {
+      "name": "CrcDesignerPanel._compute_coverage",
+      "reqs": [
+        "R-TB4.16"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "CrcAlgorithm",
+          "name": "algo",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Optional[_CoverageRun]"
+        ],
+        "raw": "Optional[_CoverageRun]"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-16) all-mapped span populates `tuple[int, ...]`; partial span carries ints and `None`s; unmapped span carries all `None`s; `mem_map` is identical before and after"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "takes one local `mem_map` snapshot per call, computes the shared `_CoverageRun`, and on non-refused valid runs with `1 <= target.store_width <= 8` and `target.output_address >= 0`, reads `tuple(mem_map.get(target.output_address + i) for i in range(target.store_width))` read-only (never mutating `mem_map`, never storing `mem_map` on `self`) into `stored_image_span: Optional[tuple[Optional[int], ...]]` on the local `_CoverageRun`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._compute_coverage"
+    },
+    {
+      "name": "CrcDesignerPanel._render_coverage_window",
+      "reqs": [
+        "R-TB4.16"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Optional[_CoverageRun]",
+          "name": "run",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-17) matching bytes emit `\"✓ match\"`; differing bytes emit `\"✗ img 00 00 00 00\"` (endianness-sensitive); partial span emits `\"◐ partial 76 -- -- --\"`; unmapped emits `\"○ unmapped\"`; abort refusal emits no store bytes"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "renders the 3-line coverage hero (glyph bar, concat/fill, store bytes) and on non-refused runs appends the 4-state U4 comparison onto the store line via `Text.append` (never `from_markup`): `\"  ○ unmapped\"` (`DGRAY`) when all span entries are `None`, `\"  ◐ partial <HH/-- ...>\"` (`YELLOW`) when partially mapped, `\"  ✓ match\"` (`GREEN`) when all mapped and `bytes(span) == store_bytes`, or `\"  ✗ img <HEX>\"` (`RED`) when all mapped and different (<= 60 chars even for 64-bit mismatch at `80x24`); refusal branch returns before emitting store bytes",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._render_coverage_window"
+    },
+    {
+      "name": "CrcDesignerPanel._recompute",
+      "reqs": [
+        "R-TB4.14"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/crc_designer_view.py",
+      "examples": [
+        "(T-18) typing hostile `\"[bold]ZZZ[/]\"` into `#crc_field_poly` renders literal bounded error once in `#crc_form_status` (`spans == []`, not repeated in preview/coverage/window); valid dirty edit shows `.crc-status-dirty`; pristine seed/load/save hides `#crc_form_status`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "resolves all 7 `_RECOMPUTE_SURFACE_IDS` (including `#crc_form_status`) FIRST so `AT-219` early-return gate stays exact, then syncs reflection badges; on `ValueError` truncates `str(exc)[:80]`, updates `#crc_form_status` via plain `str` + `.crc-status-error` (unhiding it) with concise `✗ INVALID` / `—` placeholders on other surfaces (zero 4x spam, C-17 literal safe); on valid parameters sets plain `str` `\"Modified (differs from <baseline>)\"` + `.crc-status-dirty` when `_is_dirty_from_baseline(algo)` is non-None, else clears `#crc_form_status` and adds `.hidden`",
+      "volatile": [],
+      "oracle": [],
+      "key": "CrcDesignerPanel._recompute"
+    },
+    {
+      "name": "WINDOW_KEYS",
+      "reqs": [
+        "R-TB4.15"
+      ],
+      "in": [],
+      "out": {
+        "type": "Mapping[str, Tuple[KeyEntry,",
+        "names": [
+          "...]]"
+        ],
+        "raw": "Mapping[str, Tuple[KeyEntry, ...]]"
+      },
+      "module": "s19_app/tui/window_help.py",
+      "examples": [
+        "(T-19) `[e.key for e in WINDOW_KEYS[\"crc_designer\"]] == [\"alt+s\", \"alt+l\", \"left_square_bracket\", \"right_square_bracket\"]`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "registers the 4 owned CRC Designer shortcuts (`alt+s`, `alt+l`, `left_square_bracket`, `right_square_bracket`, all `owner=\"#crc_designer_panel\"`) under `WINDOW_KEYS[\"crc_designer\"]` so KeyBar row 2 and `?` Help modal paint them automatically with zero hex literals in `window_help.py`",
+      "volatile": [],
+      "oracle": [],
+      "key": "WINDOW_KEYS"
+    },
+    {
+      "name": "b4_crc_designer_compact_css",
+      "reqs": [
+        "R-TB4.13",
+        "R-TB4.14"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "styles.tcss append-only",
+          "name": "rules",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "CSS",
+        "names": [
+          "rules"
+        ],
+        "raw": "CSS rules"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-20) `#crc_json_preview` sits visibly inside `panel.region` at `120x34` & `200x44`, zero clipped row children across all 4 sizes, `AT-213`/`AT-214`/`TC-510`/`TC-513` pass, `tui_lint --strict` reports `0E/0W`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "compacts CRC Designer vertical chrome (`margin-bottom: 0` on `#crc_designer_help`, `#crc_hero_row`, `.crc-field-group`; desktop `#crc_coverage_window` `padding: 0 1; min-height: 5; max-height: 6;`; `#crc_coverage_preview { max-height: 4; }`; `#crc_form_status { max-height: 2; }` + `#crc_form_status.hidden { display: none; }`), widens desktop `#crc_bench_c1` (`13fr`/`11fr`/`10fr`), sets narrow `#crc_coverage_window` `min-height: 5; max-height: 6;`, sets `.crc-field-input { width: 1fr; }` with `max-width` size classes (`10`/`22`/`48`), styles `.crc-field-switch` (`padding: 0`) and `> .switch--slider` / `.-on > .switch--slider` in Calm Dark (`$text-muted`/`$accent-calm`, never verdict green), styles `#crc_reflection_row .crc-field-label { width: 11; }` and `.crc-toggle-state`, with zero raw hexes and zero retired selector names",
+      "volatile": [],
+      "oracle": [],
+      "key": "b4_crc_designer_compact_css"
+    },
+    {
+      "name": "flow_kind_look",
+      "reqs": [
+        "R-TB4.19",
+        "R-TB4.20"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "str",
+          "name": "kind",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Tuple[str, str, str,",
+        "names": [
+          "str]"
+        ],
+        "raw": "Tuple[str, str, str, str]"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-2) `flow_kind_look(BLOCK_CHECK) == (\"✓\", \"CHECK\", CYAN, \"verifies addresses\")`; unknown kind falls back to `(\"·\", \"CUSTOM\", DGRAY, \"\")`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `_KIND_LOOK.get(kind, (\"·\", kind.upper(), DGRAY, \"\"))` for single-source glyph and role-color continuity between Flow Builder and `FlowBlockEditScreen`",
+      "volatile": [],
+      "oracle": [],
+      "key": "flow_kind_look"
+    },
+    {
+      "name": "_S_MISSING",
+      "reqs": [
+        "R-TB4.19"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "str"
+        ],
+        "raw": "str"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-3) `_S_MISSING == \"bold \" + RED` and differs from `_S_DIM`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "alert-red style `\"bold \" + RED` (`#fd8383`, 39.3 deg from `WAITING_HUMAN`) for unresolved `missing: <ref>` file origin annotations on cards",
+      "volatile": [],
+      "oracle": [],
+      "key": "_S_MISSING"
+    },
+    {
+      "name": "_card_lines",
+      "reqs": [
+        "R-TB4.17",
+        "R-TB4.19"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[FlowBlock]",
+          "name": "blocks",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "index",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "card_w",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "rows_in",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Text]",
+          "name": "annotation",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "annotation_row",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "selected",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "compact",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "List[Text]"
+        ],
+        "raw": "List[Text]"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-4) `compact=True` on a 4-block chain with annotations returns 7 lines of exact `card_w` cells preserving `in · doc` / `in · B` / `out`; typed `A2B_INPUT_FLOW` `#1` renders in `LBLUE` while literal FILE ref `#1.s19` renders in `VALUE`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds one card of exact `card_w` cells (`cell_len`-clamped `row_text`) in full mode (`7 + 2*rows_in (+1)` lines) or compact mode (`6 (+1)` lines: top `#N`, glyph+label, primary `in · <label>` or `A <val_a> · in · B` or `<mode> · human`, isolated primary value row, optional annotation row, `out · <value>` on `out_row = height - 2`, and bottom border); styles `#N` in `LBLUE` ONLY when `isinstance(block, A2BBlock)` and `binding.source == A2B_INPUT_FLOW` (never regex/prefix on untrusted filenames), using only `_FLOW_STRUCTURE` glyphs",
+      "volatile": [],
+      "oracle": [],
+      "key": "_card_lines"
+    },
+    {
+      "name": "pipeline_text",
+      "reqs": [
+        "R-TB4.17",
+        "R-TB4.19"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Sequence[FlowBlock]",
+          "name": "blocks",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "card_w",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "spare",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[Callable[[str], str]]",
+          "name": "resolver",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Optional[int]",
+          "name": "selected_index",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "compact",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "Text"
+        ],
+        "raw": "Text"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-5) `pipeline_text(blocks, 21, compact=True)` renders 6-row cards (7 with annotations) with every row equal `cell_len` and cables on `height - 2`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "joins all `_card_lines(..., compact=compact)` horizontally with `───▶` cables aligned on `out_row = height - 2`, clamping multi-file annotation budget within `inner = card_w - 4`",
+      "volatile": [],
+      "oracle": [],
+      "key": "pipeline_text"
+    },
+    {
+      "name": "pipeline_card_x_span",
+      "reqs": [
+        "R-TB4.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "index",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "count",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "card_w",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "spare",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "Optional[Tuple[int,",
+        "names": [
+          "int]]"
+        ],
+        "raw": "Optional[Tuple[int, int]]"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-6) `pipeline_card_x_span(0, 3, 21, 0) == (0, 21)`; `pipeline_card_x_span(1, 3, 21, 1) == (26, 47)`; `pipeline_card_x_span(3, 3, 21, 0) is None`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "computes 0-based horizontal `(start_x, end_x)` span of card `index` accounting for `CABLE_W` and `spare` cells, returning `None` when out of bounds",
+      "volatile": [],
+      "oracle": [],
+      "key": "pipeline_card_x_span"
+    },
+    {
+      "name": "KindChip.set_narrow",
+      "reqs": [
+        "R-TB4.17"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "bool",
+          "name": "narrow",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-7) `chip.set_narrow(True)` sets `styles.line_pad == 0`; `chip.set_narrow(False)` restores `line_pad == 1`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "toggles `self._narrow` and sets `self.styles.line_pad = 0 if narrow else 1` so all 8 full palette chip labels fit on one unclipped row at `80x24` (`71 <= 75 <= 77` cells) without invalid TCSS `line-pad` declarations",
+      "volatile": [],
+      "oracle": [],
+      "key": "KindChip.set_narrow"
+    },
+    {
+      "name": "KindChip.get_content_width",
+      "reqs": [
+        "R-TB4.17"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "Size",
+          "name": "container",
+          "default": null
+        },
+        {
+          "kind": "value",
+          "type": "Size",
+          "name": "viewport",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": null,
+        "names": [
+          "int"
+        ],
+        "raw": "int"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-8) narrow `KindChip(\"≡ REPORT\")` reports width `8` instead of `10`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns exact `cell_len(self.label.plain)` when `self._narrow` is `True` (bypassing `Button`'s hardcoded `+ 2`), else delegates to `super().get_content_width(container, viewport)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "KindChip.get_content_width"
+    },
+    {
+      "name": "FlowPipelineCanvas",
+      "reqs": [
+        "R-TB4.18"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "Static"
+        ],
+        "raw": "Static"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-9) `FlowPipelineCanvas(id=\"flow_pipeline\").can_focus is True`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "focusable (`can_focus = True`) pipeline canvas posting `CardClicked(index, activate)` and `KeyAction(action)` messages for keyboard card navigation, edit, and remove",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowPipelineCanvas"
+    },
+    {
+      "name": "FlowPipelineCanvas._is_interactive",
+      "reqs": [
+        "R-TB4.18"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "bool"
+        ],
+        "raw": "bool"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-10) returns `False` when `#screen_flow` is hidden, when a modal is open, or when `_card_count == 0`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns `True` iff mounted, `_card_count > 0`, `self.display`, `self.region.area > 0`, `self.app.screen is self.screen` (no covering modal), and every ancestor has `display` truthy (blocks stale focus when `#screen_flow` is hidden)",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowPipelineCanvas._is_interactive"
+    },
+    {
+      "name": "FlowPipelineCanvas.on_click",
+      "reqs": [
+        "R-TB4.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "events.Click",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-11) clicking card 5 while scrolled focuses `#flow_pipeline` without changing `scroll_x` and posts `CardClicked(4, activate=False)`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "guards with `_is_interactive()`, maps `event.x` via `pipeline_card_index_at`, calls `self.focus(scroll_visible=False)` (never jumping `scroll_x` on scrolled clicks), stops the event, and posts `CardClicked(idx, activate=event.chain >= 2)`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowPipelineCanvas.on_click"
+    },
+    {
+      "name": "FlowPipelineCanvas.on_key",
+      "reqs": [
+        "R-TB4.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "events.Key",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-12) pressing `right` on a focused 3-card canvas posts `KeyAction(\"next\")`; pressing `right` when hidden or empty does not stop event or post"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "requires `self.has_focus and self._is_interactive()`, maps only `left`/`right`/`home`/`end`/`enter`/`delete`/`backspace` to `KeyAction`, calling `event.stop()` and `event.prevent_default()`; returns untouched for all other keys or when guard fails",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowPipelineCanvas.on_key"
+    },
+    {
+      "name": "FlowBuilderPanel.compose",
+      "reqs": [
+        "R-TB4.17",
+        "R-TB4.18"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-13) `#flow_palette .flow-palette-label` hides below 100 terminal cols while all 8 chips remain visible"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "adds `.flow-palette-label` to the `\"add block\"` prefix `Label` so narrow regime hides only the prefix while preserving all 8 full `KindChip` widgets and standing focus order",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBuilderPanel.compose"
+    },
+    {
+      "name": "FlowBuilderPanel._is_compact_cards",
+      "reqs": [
+        "R-TB4.17"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "bool"
+        ],
+        "raw": "bool"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-14) returns `True` at `80x24`/`104x30`/`120x34` and `False` at `120x36`/`200x44`/`118x54`/`220x60`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "derives compact card mode from `app.size.height` (fallback `self.size.height`), returning `True` iff `0 < h < 36` (`80x24`, `104x30`, `120x30`, `120x34` compact; `120x36`, `200x44`, `118x54`, `220x60` full)",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBuilderPanel._is_compact_cards"
+    },
+    {
+      "name": "FlowBuilderPanel._refresh_blocks",
+      "reqs": [
+        "R-TB4.17",
+        "R-TB4.18"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-15) at `80x24`, `#flow_pipeline` paints 6-to-7-row cards; at `118x54`, full 11-to-14-row cards"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "passes `compact=self._is_compact_cards()` into `pipeline_text(...)` and updates `FlowPipelineCanvas` geometry",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBuilderPanel._refresh_blocks"
+    },
+    {
+      "name": "FlowBuilderPanel._select_block_index",
+      "reqs": [
+        "R-TB4.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "int",
+          "name": "index",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-16) `_select_block_index(4)` on a 6-block chain at `80x24` sets `#flow_pick` to `\"5\"`, keeps `is_dirty is False`, and scrolls `#flow_pipeline_scroll` deterministically"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "selects 0-based `index`, syncs `#flow_pick` with `prevent(Input.Changed)`, updates `#flow_clip_status` without marking dirty, repaints `#flow_pipeline`, and calls `scroller.scroll_to(x=..., animate=False)` when `pipeline_card_x_span(index, ...)` lies outside the visible horizontal viewport",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBuilderPanel._select_block_index"
+    },
+    {
+      "name": "FlowBuilderPanel.on_flow_pipeline_canvas_card_clicked",
+      "reqs": [
+        "R-TB4.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "FlowPipelineCanvas.CardClicked",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-17) single click selects card; double click selects and posts `EditRequested`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "delegates selection to `_select_block_index(event.index)` and opens Edit on `event.activate`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBuilderPanel.on_flow_pipeline_canvas_card_clicked"
+    },
+    {
+      "name": "FlowBuilderPanel.on_flow_pipeline_canvas_key_action",
+      "reqs": [
+        "R-TB4.18"
+      ],
+      "in": [
+        {
+          "kind": "value",
+          "type": "FlowPipelineCanvas.KeyAction",
+          "name": "event",
+          "default": null
+        }
+      ],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-18) `next` moves `None -> 0 -> 1` and clamps at `count - 1`; `remove` when `_selected_block_idx is None` is a no-op; `edit`/`remove` when selected posts `EditRequested`/`RemoveRequested`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "handles `prev`/`next`/`first`/`last` (clamped to `[0, count - 1]`; when unselected `next`/`first` selects `0` and `prev`/`last` selects `count - 1`) and `edit`/`remove` (acting ONLY when `_selected_block_idx` is already set so Delete never removes an unselected block)",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBuilderPanel.on_flow_pipeline_canvas_key_action"
+    },
+    {
+      "name": "FlowBuilderPanel._apply_layout",
+      "reqs": [
+        "R-TB4.17"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/flow_screens.py",
+      "examples": [
+        "(T-19) resizing `118x54 -> 80x24 -> 118x54` activates compact cards + 1-row narrow palette + collapsed margins at `80x24` and restores full desktop layout on return"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "derives `compact_cards` (`0 < app_h < 36`), `compact_h` (`0 < app_h < 28`), and `narrow_w` (`0 < app_w < 100`) from `app.size`, stores `(rail, ribbon, compact_cards, compact_h, narrow_w)` in `_layout_key` (preserving `[0]=rail`, `[1]=ribbon`), toggles `.flow-compact-h` / `.flow-narrow-w` on `self` and `KindChip.set_narrow(narrow_w)`, and repaints cards on any change",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBuilderPanel._apply_layout"
+    },
+    {
+      "name": "FlowBlockEditScreen.BINDINGS",
+      "reqs": [
+        "R-TB4.20"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "list[Binding]"
+        ],
+        "raw": "list[Binding]"
+      },
+      "module": "s19_app/tui/screens.py",
+      "examples": [
+        "(T-20) pressing `alt+s` in focused `#flow_edit_ref` leaves Input value free of stray `\"s\"` and submits save"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "binds `escape -> cancel` and `Binding(\"alt+s\", \"save\", \"Save\", show=False, priority=True)` so `alt+s` saves cleanly even from focused `Input`, `Select`, or `DataTable`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBlockEditScreen.BINDINGS"
+    },
+    {
+      "name": "FlowBlockEditScreen.compose",
+      "reqs": [
+        "R-TB4.20"
+      ],
+      "in": [],
+      "out": {
+        "type": null,
+        "names": [
+          "ComposeResult"
+        ],
+        "raw": "ComposeResult"
+      },
+      "module": "s19_app/tui/screens.py",
+      "examples": [
+        "(T-21) `WriteOutBlock` modal has 0 `#flow_edit_browse` widgets; all 8 kinds render `EDIT BLOCK #<n> — <glyph> <KIND>` with Calm Dark role color and 0 forbidden markup spans"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "builds `Text(f\"EDIT BLOCK #{self._index + 1} — \")` + `Text(f\"{glyph} {safe_text(self._block.kind).plain.upper()}\", style=role_color)` from `flow_kind_look` (no `\"bold\"` in Rich span so `TC-B102-FB-06` passes; keeps `block.kind` so `TC-B102-FB-01` passes), omits `browse=True` on `WriteOutBlock`, and composes `#flow_edit_rpt_zones` for narrow reflow",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBlockEditScreen.compose"
+    },
+    {
+      "name": "FlowBlockEditScreen.on_mount",
+      "reqs": [
+        "R-TB4.20"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens.py",
+      "examples": [
+        "(T-22) opening `ReportBlock` edit modal at `80x24` or `104x30` sets `.rpt-modal-narrow`; at `120x30` keeps 3-column layout"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "toggles `.rpt-modal-narrow` on both `#block_edit_dialog` and `#flow_edit_rpt_zones` (if present) when `app.size.width < 112` (unclipping Report modal at `80x24` and `104x30` while preserving 3-column desktop at `120x30+`)",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBlockEditScreen.on_mount"
+    },
+    {
+      "name": "FlowBlockEditScreen.on_resize",
+      "reqs": [
+        "R-TB4.20"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens.py",
+      "examples": [
+        "(T-23) resizing an open `ReportBlock` modal between `120x30` and `80x24` switches reflow cleanly"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "syncs `.rpt-modal-narrow` on both `#block_edit_dialog` and `#flow_edit_rpt_zones` (if present) whenever terminal width crosses 112 columns",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBlockEditScreen.on_resize"
+    },
+    {
+      "name": "FlowBlockEditScreen.action_save",
+      "reqs": [
+        "R-TB4.20"
+      ],
+      "in": [],
+      "out": {
+        "type": "None",
+        "names": [],
+        "raw": "None"
+      },
+      "module": "s19_app/tui/screens.py",
+      "examples": [
+        "(T-24) `alt+s` while `FileRefChooserScreen` covers `FlowBlockEditScreen` is a no-op; on top-most edit dialog validates and saves"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "returns immediately if `self.app.screen is not self` (guarding against child `FileRefChooserScreen`), else delegates `alt+s` to `self._save()`",
+      "volatile": [],
+      "oracle": [],
+      "key": "FlowBlockEditScreen.action_save"
+    },
+    {
+      "name": "b4_flow_builder_modal_css",
+      "reqs": [
+        "R-TB4.17",
+        "R-TB4.18",
+        "R-TB4.20"
+      ],
+      "in": [],
+      "out": {
+        "type": "styles.tcss",
+        "names": [
+          "rules"
+        ],
+        "raw": "styles.tcss rules"
+      },
+      "module": "s19_app/tui/styles.tcss",
+      "examples": [
+        "(T-25) `_stray_flow_selectors` passes, `tui_lint --strict` 0E/0W, `80x24` palette `height == 1`/`max_scroll_x == 0`, `#flow_run` inside `#flow_panel` at scroll 0, `#flow_ref <= 64` at `200x44`, and `ReportBlock` presets/title/contract/Save/Cancel unclipped at `80x24` and `104x30`"
+      ],
+      "modify": [],
+      "assign": [],
+      "func": "appends Calm Dark token-only CSS (zero raw hexes, strictly respecting `_stray_flow_selectors`): `#flow_panel.flow-compact-h` margin collapse, `#flow_panel.flow-narrow-w` hidden `.flow-palette-label` + 1-row tight `.kind-chip` spacing (`#flow_palette_report { margin-right: 0; }`), `#flow_panel #flow_ref { max-width: 64; }`, `#flow_panel #flow_pipeline_scroll:focus-within { border: round $accent-calm; }`, `#block_edit_dialog.report-f2-dialog.rpt-modal-narrow` 23-row compact frame (0 `#flow_*` IDs), and `#flow_edit_rpt_zones.rpt-modal-narrow` 16/17-row vertical zone stack (keeping all 4 presets at `max_scroll_x == 0`, matrix, title, contract, and Save/Cancel painted at `80x24` scroll 0)",
+      "volatile": [],
+      "oracle": [],
+      "key": "b4_flow_builder_modal_css"
+    }
+  ],
+  "calls": [],
+  "top_level_sites": {},
+  "findings": [
+    {
+      "kind": "info_nodes_replaced",
+      "where": "graphs",
+      "msg": "1 replaced by a later graph: `_KIND_LOOK`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/insight_style.py",
+      "msg": "`PATCH_TEAL`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/insight_style.py",
+      "msg": "`SJE_FILL`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/insight_style.py",
+      "msg": "`SJE_CTX`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`_KIND_LOOK`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`BAND_STYLES`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`OutFile`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`build_plan`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`ruler_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`gantt_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`_ChipRow`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`_chips_tabs`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`_chips_mode`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`_chips_gap`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`_chips_fmt`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`_chips_dest`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`SplitJoinWindow.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`SplitJoinWindow._apply_regime`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/segment_split_view.py",
+      "msg": "`SplitJoinWindow._sync`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b4_sje_and_select_caret_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService._format_check_message`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService._display_rows_for_result`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService.run_checks`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService.publish_external_check_result`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService.checks_view_is_current`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService.checks_view_display_rows`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService.checks_view_aggregates`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService.check_display_rows`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService.end_check_run`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService.undo`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/services/change_service.py",
+      "msg": "`ChangeService.redo`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/check_editor.py",
+      "msg": "`CheckEditorPanel.JumpToAddressRequested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/check_editor.py",
+      "msg": "`CheckEditorPanel.action_jump_to_hex`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/check_editor.py",
+      "msg": "`CheckEditorPanel._sync_responsive_regime`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/check_editor.py",
+      "msg": "`CheckEditorPanel._apply_layout`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens_directionb/check_editor.py",
+      "msg": "`CheckEditorPanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/checks_diff.py",
+      "msg": "`ChecksDiffMixin.on_check_editor_panel_action_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/checks_diff.py",
+      "msg": "`ChecksDiffMixin.on_check_editor_panel_jump_to_address_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b4_check_editor_responsive_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/render/hexview.py",
+      "msg": "`adaptive_peek_bytes_per_row`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/render/hexview.py",
+      "msg": "`render_hex_view_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`_valid_address`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`CheckRow.__init__`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`CheckRow.on_click`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`CheckRow.on_focus`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`CheckRow.on_key`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`GroupedChecksPanel.JumpToAddressRequested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`GroupedChecksPanel.OpenScreenRequested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`GroupedChecksPanel.PeekRefreshRequested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`GroupedChecksPanel.render_groups`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`GroupedChecksPanel.render_no_run`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`GroupedChecksPanel.on_key`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`GroupedChecksPanel.on_button_pressed`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`GroupedChecksPanel.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/checks_view.py",
+      "msg": "`GroupedChecksPanel.sync_layout_regime`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin.update_checks_view`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin.on_check_row_selected`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin._update_checks_hex_pane`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin._refresh_checks_hex_for_viewport`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin.on_grouped_checks_panel_jump_to_address_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin.on_grouped_checks_panel_open_screen_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/app/issues_checks.py",
+      "msg": "`IssuesChecksMixin.on_grouped_checks_panel_peek_refresh_requested`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b4_checks_view_responsive_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel.BINDINGS`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._text_row`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._select_row`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._sync_reflection_badges`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._is_dirty_from_baseline`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._is_visible_active`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel.check_action`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._step_preset`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel.action_save_template`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel.action_load_template`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel.action_prev_preset`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel.action_next_preset`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._apply_algorithm`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel.on_switch_changed`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._compute_coverage`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._render_coverage_window`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/crc_designer_view.py",
+      "msg": "`CrcDesignerPanel._recompute`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/window_help.py",
+      "msg": "`WINDOW_KEYS`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b4_crc_designer_compact_css`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`flow_kind_look`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`_S_MISSING`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`_card_lines`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`pipeline_text`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`pipeline_card_x_span`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`KindChip.set_narrow`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`KindChip.get_content_width`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowPipelineCanvas`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowPipelineCanvas._is_interactive`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowPipelineCanvas.on_click`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowPipelineCanvas.on_key`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowBuilderPanel.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowBuilderPanel._is_compact_cards`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowBuilderPanel._refresh_blocks`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowBuilderPanel._select_block_index`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowBuilderPanel.on_flow_pipeline_canvas_card_clicked`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowBuilderPanel.on_flow_pipeline_canvas_key_action`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/flow_screens.py",
+      "msg": "`FlowBuilderPanel._apply_layout`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens.py",
+      "msg": "`FlowBlockEditScreen.BINDINGS`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens.py",
+      "msg": "`FlowBlockEditScreen.compose`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens.py",
+      "msg": "`FlowBlockEditScreen.on_mount`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens.py",
+      "msg": "`FlowBlockEditScreen.on_resize`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/screens.py",
+      "msg": "`FlowBlockEditScreen.action_save`"
+    },
+    {
+      "kind": "graph_node_without_mark",
+      "where": "s19_app/tui/styles.tcss",
+      "msg": "`b4_flow_builder_modal_css`"
+    }
+  ],
+  "parse_failures": []
+}

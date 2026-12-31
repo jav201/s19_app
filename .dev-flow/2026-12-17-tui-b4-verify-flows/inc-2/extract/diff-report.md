@@ -1,0 +1,64 @@
+# Code-Wire extractor report
+
+- Marks found: 0
+- Graph nodes parsed: 38
+- Real calls between marked nodes: 0
+- Findings: 38 (38 drift, 0 info)
+- Ambiguous call resolutions (a name matched several defs): 66
+- Files that failed to parse: 0
+
+Type normalisation: spaces and quotes dropped; `List/Dict/Tuple/Set` -> builtins; `X | None` and graph `X?` -> `Optional[X]`; graph `(Callable) A->B` -> `Callable[[A], B]`; graph `tuple(A a, B b)` -> `tuple[A, B]`. A bare graph container (`dict`) against a parameterised code type (`dict[str, Any]`) is info (loose match), not drift.
+
+Call resolution is name-based (`f()`, `Class()` -> `__init__`, `self.m()`, `x.m()` -> top-level `m` or a marked method `m`); dynamic calls and callables passed as values are not seen. Tests excluded.
+
+## Counts
+
+| Kind | Count |
+|---|---|
+| Graph node without mark (no code yet) | 38 |
+
+## Real calls between marked nodes
+
+| Caller | Callee | Sites |
+|---|---|---|
+
+## Graph node without mark (no code yet)
+
+- `s19_app/tui/insight_style.py` — `PATCH_TEAL`
+- `s19_app/tui/insight_style.py` — `SJE_FILL`
+- `s19_app/tui/insight_style.py` — `SJE_CTX`
+- `s19_app/tui/flow_screens.py` — `_KIND_LOOK`
+- `s19_app/tui/segment_split_view.py` — `BAND_STYLES`
+- `s19_app/tui/segment_split_view.py` — `OutFile`
+- `s19_app/tui/segment_split_view.py` — `build_plan`
+- `s19_app/tui/segment_split_view.py` — `ruler_text`
+- `s19_app/tui/segment_split_view.py` — `gantt_text`
+- `s19_app/tui/segment_split_view.py` — `_ChipRow`
+- `s19_app/tui/segment_split_view.py` — `_chips_tabs`
+- `s19_app/tui/segment_split_view.py` — `_chips_mode`
+- `s19_app/tui/segment_split_view.py` — `_chips_gap`
+- `s19_app/tui/segment_split_view.py` — `_chips_fmt`
+- `s19_app/tui/segment_split_view.py` — `_chips_dest`
+- `s19_app/tui/segment_split_view.py` — `SplitJoinWindow.compose`
+- `s19_app/tui/segment_split_view.py` — `SplitJoinWindow._apply_regime`
+- `s19_app/tui/segment_split_view.py` — `SplitJoinWindow._sync`
+- `s19_app/tui/styles.tcss` — `b4_sje_and_select_caret_css`
+- `s19_app/tui/services/change_service.py` — `ChangeService._format_check_message`
+- `s19_app/tui/services/change_service.py` — `ChangeService._display_rows_for_result`
+- `s19_app/tui/services/change_service.py` — `ChangeService.run_checks`
+- `s19_app/tui/services/change_service.py` — `ChangeService.publish_external_check_result`
+- `s19_app/tui/services/change_service.py` — `ChangeService.checks_view_is_current`
+- `s19_app/tui/services/change_service.py` — `ChangeService.checks_view_display_rows`
+- `s19_app/tui/services/change_service.py` — `ChangeService.checks_view_aggregates`
+- `s19_app/tui/services/change_service.py` — `ChangeService.check_display_rows`
+- `s19_app/tui/services/change_service.py` — `ChangeService.end_check_run`
+- `s19_app/tui/services/change_service.py` — `ChangeService.undo`
+- `s19_app/tui/services/change_service.py` — `ChangeService.redo`
+- `s19_app/tui/screens_directionb/check_editor.py` — `CheckEditorPanel.JumpToAddressRequested`
+- `s19_app/tui/screens_directionb/check_editor.py` — `CheckEditorPanel.action_jump_to_hex`
+- `s19_app/tui/screens_directionb/check_editor.py` — `CheckEditorPanel._sync_responsive_regime`
+- `s19_app/tui/screens_directionb/check_editor.py` — `CheckEditorPanel._apply_layout`
+- `s19_app/tui/screens_directionb/check_editor.py` — `CheckEditorPanel.compose`
+- `s19_app/tui/app/checks_diff.py` — `ChecksDiffMixin.on_check_editor_panel_action_requested`
+- `s19_app/tui/app/checks_diff.py` — `ChecksDiffMixin.on_check_editor_panel_jump_to_address_requested`
+- `s19_app/tui/styles.tcss` — `b4_check_editor_responsive_css`

@@ -7,10 +7,12 @@ from typing import Mapping, Optional, Sequence
 from rich.cells import cell_len
 from rich.text import Text
 from textual import events
+from textual.actions import SkipAction
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.containers import Container, Horizontal, ScrollableContainer, Vertical, VerticalScroll
 from textual.message import Message
-from textual.widgets import Button, ContentSwitcher, DataTable, Input, Label, Select, Static
+from textual.widgets import Button, ContentSwitcher, DataTable, Input, Label, Select, Static, TextArea
 from ..a2l_parameter_picker import A2LParameterPicker, clip_tail
 from ..screens import BulkParameterAddScreen
 from ..changes.io import MF_RUN_LENGTH_CEILING, is_check_spec_name
@@ -86,7 +88,9 @@ class CheckEditorPanel(ScrollableContainer):
     """
 
     _APPLY_GHOST_TEXT = "APPLY — not available"
+    _APPLY_GHOST_COMPACT = "APPLY — n/a"
     _APPLY_HINT = "apply: n/a — check spec"
+    BINDINGS = [Binding("g", "jump_to_hex", "Inspect in Hex", show=False)]
     _PREVIEW_CAP = 6
     _STATUS_HINT = "Validate compares fields to the image"
     _EMPTY_LEDGER = "No A2L parameters — load an A2L (^L) to list them."
@@ -151,6 +155,13 @@ class CheckEditorPanel(ScrollableContainer):
     class SpecListRefreshRequested(Message):
         """The operator clicked Refresh to rescan check-spec homes (R-BE.8c)."""
 
+    class JumpToAddressRequested(Message):
+        """The operator pressed ``g`` to inspect the active row in Workspace hex (R-TB4.8)."""
+
+        def __init__(self, address: int) -> None:
+            super().__init__()
+            self.address = address
+
     def __init__(self) -> None:
         super().__init__(id="check_editor_panel")
         #: The shared A2L parameter picker (batch-102 Inc 3): it owns the
@@ -171,6 +182,8 @@ class CheckEditorPanel(ScrollableContainer):
         self._spec_symbols: dict[str, tuple[int, int, str]] = {}
         #: The last derived widths; ``None`` until the panel is measured.
         self._layout: Optional[CheckLayout] = None
+        #: Last painted text of ``#check_apply_ghost`` (avoids render-repr drift).
+        self._ghost_text: str = self._APPLY_GHOST_TEXT
 
     # ------------------------------------------------------------------
     # Picker state (compatibility properties — existing callers and tests
@@ -681,6 +694,42 @@ class CheckEditorPanel(ScrollableContainer):
     # Width derivation (D21: mount, resize, show)
     # ------------------------------------------------------------------
 
+    def _sync_responsive_regime(self) -> bool:
+        """Apply Check Editor responsive rescue classes, compact picker labels, and AA ghost (R-TB4.5/.6)."""
+        panel_w = self.outer_size.width
+        if panel_w <= 0:
+            return False
+        stacked = panel_w < 92
+        narrow = panel_w < 108
+        hide_hint = panel_w < 110
+        changed = False
+        for cls_name, active in (
+            ("-stacked", stacked),
+            ("-narrow", narrow),
+            ("-hide-apply-hint", hide_hint),
+        ):
+            if self.has_class(cls_name) != active:
+                self.set_class(active, cls_name)
+                changed = True
+        label_targets = (
+            ("#check_param_page_prev_button", "<" if narrow else "Prev"),
+            ("#check_param_page_next_button", ">" if narrow else "Next"),
+            ("#check_param_include_button", "Include" if narrow else "Include parameter"),
+        )
+        for selector, target in label_targets:
+            btn = self.query_one(selector, Button)
+            if str(btn.label) != target:
+                btn.label = target
+                btn.refresh(layout=True)
+                changed = True
+        ghost = self.query_one("#check_apply_ghost", Static)
+        ghost_target = self._APPLY_GHOST_COMPACT if stacked else self._APPLY_GHOST_TEXT
+        if self._ghost_text != ghost_target:
+            ghost.update(Text(ghost_target, style="strike"))
+            self._ghost_text = ghost_target
+            changed = True
+        return changed
+
     def _apply_layout(self) -> None:
         """Re-derive the widths and repaint every width-dependent text.
 
@@ -692,6 +741,10 @@ class CheckEditorPanel(ScrollableContainer):
         the PC-8 spike measured); it never adds a column. The Fields lines
         and the memory Label cells are rebuilt by their own painters.
         """
+        if self._sync_responsive_regime():
+            self._layout = None
+            self.call_after_refresh(self._apply_layout)
+            return
         table = self.query_one("#check_param_table", DataTable)
         card = self.query_one("#check_right_column")
         if table.content_region.width == 0 or card.content_region.width == 0:
@@ -876,9 +929,9 @@ class CheckEditorPanel(ScrollableContainer):
                     classes="patch-chip",
                 )
                 # The struck-APPLY ghost — a STATIC, not a Button: the
-                # no-apply doctrine made visible (C-ux-2).
+                # no-apply doctrine made visible (C-ux-2, WCAG AA R-TB4.6).
                 yield Static(
-                    Text(self._APPLY_GHOST_TEXT, style="strike dim"),
+                    Text(self._APPLY_GHOST_TEXT, style="strike"),
                     id="check_apply_ghost",
                 )
             with Horizontal(id="check_actions_row2", classes="patch-docked-row"):
@@ -909,6 +962,56 @@ class CheckEditorPanel(ScrollableContainer):
     # ------------------------------------------------------------------
     # Events
     # ------------------------------------------------------------------
+
+    def action_jump_to_hex(self) -> None:
+        """Post :class:`JumpToAddressRequested` for the active parameter or memory row (R-TB4.8)."""
+        if (
+            not self.is_mounted
+            or self.app.screen is not self.screen
+            or any(
+                anc.has_class("hidden") or anc.display is False
+                for anc in self.ancestors_with_self
+            )
+        ):
+            raise SkipAction()
+        focused = getattr(self.app, "focused", None)
+        if isinstance(focused, (Input, TextArea, Select)):
+            raise SkipAction()
+        mem_table = self.query_one("#check_mem_table", DataTable)
+        param_table = self.query_one("#check_param_table", DataTable)
+
+        def _mem_addr() -> Optional[int]:
+            if mem_table.row_count > 0:
+                cursor = mem_table.cursor_row
+                if 0 <= cursor < len(self._memory_rows):
+                    return self._memory_rows[cursor][0]
+            return None
+
+        def _param_addr() -> Optional[int]:
+            rec = self._picker.highlighted_parameter
+            return rec.get("address") if isinstance(rec, dict) else None
+
+        if focused is mem_table:
+            addr = _mem_addr()
+        elif focused is param_table:
+            addr = _param_addr()
+        else:
+            addr = _param_addr()
+            if (
+                not (isinstance(addr, int) and not isinstance(addr, bool) and addr >= 0)
+                and all(
+                    anc.display is not False and not anc.has_class("hidden")
+                    for anc in mem_table.ancestors_with_self
+                )
+            ):
+                addr = _mem_addr()
+
+        if isinstance(addr, int) and not isinstance(addr, bool) and addr >= 0:
+            self.post_message(self.JumpToAddressRequested(addr))
+            return
+        self.query_one("#check_status", Label).update(
+            "Check Editor: no addressed field selected to inspect in hex."
+        )
 
     def _show_tab(self, chip_id: str) -> None:
         """Switch the card to ``chip_id``'s pane and mark that chip selected."""

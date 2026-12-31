@@ -35,7 +35,7 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, ScrollableContainer
 from textual.message import Message
-from textual.widgets import Static
+from textual.widgets import Button, Static
 
 from .insight_style import GREEN, microbar
 from ..utils import safe_text
@@ -77,6 +77,28 @@ _CHECK_GROUP_GLYPH: Dict[str, str] = {
 #: Micro-bar cell count for the CHECKS aggregate strip (LLR-084.4) — the fixed
 #: small scale reused from the Patch Editor's ``_CHECK_STRIP_BAR_CELLS`` (8).
 _CHECKS_STRIP_BAR_CELLS: int = 8
+
+#: Minimum columns on ``#checks_columns`` for the wide 16B/row hex peek layout (R-TB4.10).
+_CHECKS_WIDE_MIN_COLS: int = 160
+
+
+def _valid_address(value: object) -> Optional[int]:
+    """Return ``value`` iff it is a non-bool 32-bit unsigned integer, else ``None``."""
+    if type(value) is int and 0 <= value <= 0xFFFFFFFF:
+        return value
+    return None
+
+
+def _widget_is_visible_active(widget: object) -> bool:
+    """Return True iff ``widget`` sits on the active top screen with all ancestors visible."""
+    app = getattr(widget, "app", None)
+    scr = getattr(widget, "screen", None)
+    if app is None or scr is None or getattr(app, "screen", None) is not scr:
+        return False
+    return all(
+        getattr(anc, "display", True) is not False and not anc.has_class("hidden")
+        for anc in widget.ancestors_with_self
+    )
 
 
 def build_checks_aggregate_strip(aggregates: Mapping[str, int]) -> Text:
@@ -238,9 +260,7 @@ class CheckRow(Horizontal):
 
     def __init__(self, row: "CheckDisplayRow") -> None:
         self.row = row
-        self.address: Optional[int] = (
-            row.address if isinstance(row.address, int) else None
-        )
+        self.address: Optional[int] = _valid_address(row.address)
         self._sev_class = row.css_class
         super().__init__(classes=f"check-row {self._sev_class}")
 
@@ -255,15 +275,49 @@ class CheckRow(Horizontal):
             yield Static(safe_text(linkage), classes="check-linkage")
 
     def on_click(self) -> None:
-        """Focus and post :class:`Selected` on a real pointer click."""
+        """Focus and post :class:`Selected` once on a real pointer click."""
+        was_focused = self.has_focus
         self.focus()
+        if was_focused:
+            self.post_message(self.Selected(self.address))
+
+    def on_focus(self) -> None:
+        """Sync parent selection and emit :class:`Selected` for live hex peek."""
+        parent = self.parent
+        if isinstance(parent, GroupedChecksPanel):
+            parent._selected_address = _valid_address(self.address)
         self.post_message(self.Selected(self.address))
 
     def on_key(self, event) -> None:  # type: ignore[no-untyped-def]
-        """Post :class:`Selected` on ``Enter`` (consumed); other keys pass."""
-        if event.key == "enter":
+        """Handle Enter, up/down/j/k row traversal, and U4 ``g`` Workspace jump."""
+        if not _widget_is_visible_active(self):
+            return
+        key = event.key
+        if key == "enter":
             event.stop()
             self.post_message(self.Selected(self.address))
+            return
+        if key in ("up", "down", "j", "k"):
+            event.prevent_default()
+            event.stop()
+            if self.parent is None:
+                return
+            sibs = [c for c in self.parent.children if isinstance(c, CheckRow)]
+            if self not in sibs:
+                return
+            idx = sibs.index(self)
+            target_idx = (
+                max(0, idx - 1) if key in ("up", "k") else min(len(sibs) - 1, idx + 1)
+            )
+            target = sibs[target_idx]
+            target.focus()
+            target.scroll_visible()
+            return
+        if key == "g" and self.has_focus:
+            event.stop()
+            addr = _valid_address(self.address)
+            if addr is not None:
+                self.post_message(GroupedChecksPanel.JumpToAddressRequested(addr))
 
 
 class GroupedChecksPanel(ScrollableContainer):
@@ -308,7 +362,38 @@ class GroupedChecksPanel(ScrollableContainer):
     #: The file-loaded-but-no-run empty state (LLR-084.6): distinct from a real
     #: 0/0/0 run so the two never conflate.
     NO_RUN_TEXT = "No check run yet — run checks from the Patch Editor."
+    NO_RUN_HINT = (
+        "Validate a check spec in Check Editor (=) or run Patch checks (6) "
+        "to inspect verdicts here."
+    )
     TRUNCATION_NOTE = "More check entries than shown — see the Patch Editor."
+
+    class JumpToAddressRequested(Message):
+        """User pressed ``g`` on a focused, addressed check row (R-TB4.12)."""
+
+        def __init__(self, address: int) -> None:
+            super().__init__()
+            self.address = address
+
+    class OpenScreenRequested(Message):
+        """User activated a no-run CTA button to open Check Editor or Patch Editor (R-TB4.11)."""
+
+        def __init__(self, screen_key: str) -> None:
+            super().__init__()
+            self.screen_key = screen_key
+
+    class PeekRefreshRequested(Message):
+        """Request ``#checks_hex_pane`` re-render after resize or compact ``i`` toggle (R-TB4.10)."""
+
+        def __init__(self, address: Optional[int]) -> None:
+            super().__init__()
+            self.address = address
+
+    def __init__(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
+        super().__init__(*args, **kwargs)
+        self._selected_address: Optional[int] = None
+        self._has_rows: bool = False
+        self._last_layout_sig: tuple[int, int, int] = (0, 0, 0)
 
     def render_groups(
         self,
@@ -348,6 +433,8 @@ class GroupedChecksPanel(ScrollableContainer):
                 - ``S19TuiApp.update_checks_view``
         """
         self.remove_children()
+        self._selected_address = None
+        self._has_rows = False
         if not rows:
             self.mount(
                 Static(
@@ -356,9 +443,10 @@ class GroupedChecksPanel(ScrollableContainer):
                 )
             )
             return
-        widgets: List[Static] = []
+        widgets: List[object] = []
         remaining = _CHECK_DISPLAY_MAX
         capped = False
+        has_first_row = False
         for token in CHECK_GROUP_ORDER:
             group_rows = [row for row in rows if row.result == token]
             if not group_rows:
@@ -372,10 +460,15 @@ class GroupedChecksPanel(ScrollableContainer):
                 CheckGroupHeader(token, count, css_class=group_rows[0].css_class)
             )
             shown = group_rows[:remaining] if remaining > 0 else []
-            widgets.extend(CheckRow(row) for row in shown)
+            for row in shown:
+                if not has_first_row:
+                    self._selected_address = _valid_address(row.address)
+                    has_first_row = True
+                widgets.append(CheckRow(row))
             remaining -= len(shown)
             if len(shown) < len(group_rows):
                 capped = True
+        self._has_rows = has_first_row
         if capped:
             widgets.append(
                 Static(
@@ -387,26 +480,115 @@ class GroupedChecksPanel(ScrollableContainer):
             self.mount(*widgets)
 
     def render_no_run(self) -> None:
-        """Render the file-loaded-but-no-run note (:data:`NO_RUN_TEXT`).
-
-        Summary:
-            Clear the mounted children and mount the single
-            :data:`NO_RUN_TEXT` note — the LLR-084.6 state that is distinct
-            from a real 0/0/0 run (which ``render_groups`` shows as
-            :data:`EMPTY_TEXT`). ``S19TuiApp.update_checks_view`` calls this
-            when a file is loaded but ``last_check_result is None``.
-
-        Returns:
-            None
-
-        Dependencies:
-            Used by:
-                - ``S19TuiApp.update_checks_view``
-        """
+        """Render the 3-part file-loaded-but-no-run prompt and guided CTAs (LLR-084.6, R-TB4.11)."""
         self.remove_children()
+        self._selected_address = None
+        self._has_rows = False
         self.mount(
             Static(
                 safe_text(self.NO_RUN_TEXT),
                 classes="checks-no-run-note sev-neutral",
-            )
+            ),
+            Static(
+                safe_text(self.NO_RUN_HINT),
+                classes="checks-no-run-hint",
+            ),
+            Horizontal(
+                Button(
+                    "Open Check Editor (=)",
+                    compact=True,
+                    classes="checks-cta-btn checks-cta-check-editor",
+                ),
+                Button(
+                    "Patch Editor (6)",
+                    compact=True,
+                    classes="checks-cta-btn checks-cta-patch",
+                ),
+                classes="checks-no-run-actions",
+            ),
         )
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        """Emit :class:`OpenScreenRequested` when a no-run CTA button activates."""
+        if event.button.has_class("checks-cta-check-editor"):
+            event.stop()
+            self.post_message(self.OpenScreenRequested("check_editor"))
+        elif event.button.has_class("checks-cta-patch"):
+            event.stop()
+            self.post_message(self.OpenScreenRequested("patch"))
+
+    def on_key(self, event) -> None:  # type: ignore[no-untyped-def]
+        """Enter row traversal on up/down/j/k and toggle compact hex peek on ``i``."""
+        if not _widget_is_visible_active(self):
+            return
+        key = event.key
+        if key in ("down", "up", "j", "k"):
+            rows = [c for c in self.children if isinstance(c, CheckRow)]
+            if rows:
+                event.prevent_default()
+                event.stop()
+                target = rows[0] if key in ("down", "j") else rows[-1]
+                target.focus()
+                target.scroll_visible()
+            return
+        if key == "i":
+            try:
+                body = self.app.query_one("#workspace_body")
+                cols = self.app.query_one("#checks_columns")
+            except Exception:
+                return
+            if body is None or cols is None:
+                return
+            if not body.has_class("width-compact") or cols.has_class("checks-pane-collapsed"):
+                return
+            event.stop()
+            cols.toggle_class("checks-peek-open")
+            self.call_after_refresh(
+                lambda: self.post_message(
+                    self.PeekRefreshRequested(self._selected_address)
+                )
+            )
+
+    def sync_layout_regime(self) -> bool:
+        """Sync ``.checks-wide`` and compact subtitle on ``#checks_columns``; return True if classes changed."""
+        try:
+            cols = self.app.query_one("#checks_columns")
+            body = self.app.query_one("#workspace_body")
+        except Exception:
+            return False
+        if cols is None or body is None:
+            return False
+        cols_w = int(getattr(getattr(cols, "size", None), "width", 0) or 0)
+        wide = cols_w >= _CHECKS_WIDE_MIN_COLS
+        compact = body.has_class("width-compact")
+        changed = False
+        if cols.has_class("checks-wide") != wide:
+            cols.set_class(wide, "checks-wide")
+            changed = True
+        if not compact and cols.has_class("checks-peek-open"):
+            cols.remove_class("checks-peek-open")
+            changed = True
+        self.border_subtitle = "i: peek · g: hex" if (compact and self._has_rows) else "grouped"
+        return changed
+
+    def on_resize(self, _event) -> None:  # type: ignore[no-untyped-def]
+        """Keep wide/compact regime synced and re-stride hex peek on geometry changes."""
+        changed = self.sync_layout_regime()
+        try:
+            cols = self.app.query_one("#checks_columns")
+            pane = self.app.query_one("#checks_hex_pane")
+        except Exception:
+            return
+        if cols is None or pane is None:
+            return
+        cols_w = int(getattr(getattr(cols, "size", None), "width", 0) or 0)
+        pane_inner_w = int(getattr(getattr(pane, "content_size", None), "width", 0) or 0)
+        pane_inner_h = int(getattr(getattr(pane, "content_size", None), "height", 0) or 0)
+        sig = (cols_w, pane_inner_w, pane_inner_h)
+        if self._has_rows and (changed or sig != self._last_layout_sig):
+            self._last_layout_sig = sig
+            self.call_after_refresh(
+                lambda: self.post_message(
+                    self.PeekRefreshRequested(self._selected_address)
+                )
+            )

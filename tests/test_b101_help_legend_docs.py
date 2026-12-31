@@ -560,11 +560,11 @@ def test_r_whelp_7_2_question_mark_paints_the_approved_copy(tmp_path: Path) -> N
     assert defects == {}, defects
     for key, s in seen.items():
         assert s["keys"] == s["keys_block"], key
-    # the windows with keys of their own paint key lines; CRC Designer, Flow
-    # Builder and the Reports dialog have none (``WINDOW_KEYS`` holds no entry
-    # for them, and Reports maps to no window)
+    # the windows with keys of their own paint key lines; Flow Builder and the
+    # Reports dialog have none (``WINDOW_KEYS`` holds no entry for Flow, and
+    # Reports maps to no window; CRC Designer gained panel shortcuts in Batch 4).
     without = sorted(key for key, s in seen.items() if not s["keys"].strip())
-    assert without == ["crc_designer", "flow", "reports"], without
+    assert without == ["flow", "reports"], without
     # negative control: a painted body with one step dropped is reported
     body = seen["a2l"]["body"].split("\n\n")
     assert _expected_help_defects("a2l", seen["a2l"]["title"], "\n\n".join(body[:-1]))

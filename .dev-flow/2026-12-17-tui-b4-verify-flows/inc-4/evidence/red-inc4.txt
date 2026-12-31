@@ -1,0 +1,328 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+____________ test_r_tb4_13_crc_compact_bench_fold_and_zero_clipping ____________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-357/test_r_tb4_13_crc_compact_benc0')
+
+    def test_r_tb4_13_crc_compact_bench_fold_and_zero_clipping(tmp_path: Path) -> None:
+        """R-TB4.13: All 6 CRC Designer Selects use compact=True (height 1), #crc_json_preview
+        sits above the fold at 120x34 & 200x44 across pristine/dirty/refusal/error states,
+        narrow hero stays >= 5 outer rows unclipping store (even 64-bit mismatch at 80x24),
+        and zero .crc-field-row children clip horizontally across all 4 sizes."""
+        from textual.widgets import Input
+    
+        from s19_app.tui.models import LoadedFile
+        from s19_app.tui.operations.crc_kernel import PRESETS
+    
+        select_ids = (
+            "crc_preset_select",
+            "crc_field_store_endianness",
+            "crc_coverage_intra_gap",
+            "crc_coverage_join",
+            "crc_coverage_on_gap_conflict",
+            "crc_custom_vector_mode",
+        )
+    
+        # Dense memory at 0x8000..0x8018 with a dirty gap byte at 0x800A for abort-refusal test
+        mem_clean = {0x8000 + i: ord(c) for i, c in enumerate("12345678")}
+        mem_clean.update({0x8010 + i: ord(c) for i, c in enumerate("ABCDEFGH")})
+        mem_clean.update({0x0000 + i: 0xAA for i in range(8)})
+    
+        def _loaded(mem: dict[int, int]) -> LoadedFile:
+            return LoadedFile(
+                path=tmp_path / "crc_demo.s19",
+                kind="s19",
+                ranges=[(0x0000, 0x0008), (0x8000, 0x8008), (0x8010, 0x8018)],
+                mem_map=dict(mem),
+                total_bytes=len(mem),
+            )
+    
+        async def _probe_size(sz: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=sz) as pilot:
+                await pilot.pause()
+                app.current_file = _loaded(mem_clean)
+                await pilot.press("0")
+                await pilot.pause()
+                await pilot.pause()
+                panel = app.query_one("#crc_designer_panel")
+                hero = app.query_one("#crc_coverage_window", Static)
+                jp = app.query_one("#crc_json_preview", Static)
+                compact_flags = {
+                    sid: (app.query_one(f"#{sid}", Select).compact, app.query_one(f"#{sid}", Select).region.height)
+                    for sid in select_ids
+                }
+                clipped: list[tuple[str, int, int]] = []
+                for row in panel.query(".crc-field-row"):
+                    row_r = row.region.right
+                    for child in row.children:
+                        if child.display is False or child.has_class("hidden"):
+                            continue
+                        if child.region.width <= 0 or child.region.right > row_r:
+                            clipped.append((child.id or type(child).__name__, child.region.right, row_r))
+                widths = {
+                    fid: app.query_one(f"#{fid}", Input).region.width
+                    for fid in ("crc_field_width", "crc_field_poly", "crc_coverage_ranges")
+                }
+                hero_plain = hero.render().plain
+                hero_lines = hero_plain.splitlines()
+                fold_pristine = (jp.region.y, panel.region.bottom)
+                hero_geom = (hero.region.height, hero.content_size.height, hero.content_size.width)
+    
+                # Check 64-bit mismatch wrap safety at 80x24
+                max_64_len = 0
+                if sz == (80, 24):
+                    crc64 = next((p.name for p in PRESETS if p.width == 64), None)
+                    if crc64:
+                        app.query_one("#crc_preset_select", Select).value = crc64
+                        await pilot.pause()
+                        await pilot.pause()
+                        lines64 = hero.render().plain.splitlines()
+                        max_64_len = max((cell_len(ln) for ln in lines64), default=0)
+    
+                # Check 120x34 fold under dirty, abort-refusal, and invalid-param states
+                fold_states: dict[str, tuple[int, int]] = {}
+                if sz == (120, 34):
+                    # dirty
+                    app.query_one("#crc_field_xorout", Input).value = "0x00000000"
+                    await pilot.pause(0.25)
+                    fold_states["dirty"] = (jp.region.y, panel.region.bottom)
+                    # invalid
+                    app.query_one("#crc_field_poly", Input).value = "ZZZ"
+                    await pilot.pause(0.25)
+                    fold_states["invalid"] = (jp.region.y, panel.region.bottom)
+                    # restore + abort refusal with dirty gap
+                    app.query_one("#crc_preset_select", Select).value = "CRC-32/ISO-HDLC"
+                    dirty_mem = dict(mem_clean)
+                    dirty_mem[0x800A] = 0x55
+                    app.current_file = _loaded(dirty_mem)
+                    app.query_one("#crc_coverage_join", Select).value = "fill"
+                    app.query_one("#crc_coverage_on_gap_conflict", Select).value = "abort"
+                    await pilot.pause(0.25)
+                    fold_states["abort"] = (jp.region.y, panel.region.bottom)
+    
+                return {
+                    "compact": compact_flags,
+                    "clipped": clipped,
+                    "widths": widths,
+                    "hero_geom": hero_geom,
+                    "hero_plain": hero_plain,
+                    "hero_lines": len(hero_lines),
+                    "max_64_len": max_64_len,
+                    "fold_pristine": fold_pristine,
+                    "fold_states": fold_states,
+                }
+    
+>       p80 = asyncio.run(_probe_size((80, 24)))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b4_verify_flows.py:2288: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b4_verify_flows.py:2216: in _probe_size
+    app.current_file = _loaded(mem_clean)
+                       ^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+mem = {32768: 49, 32769: 50, 32770: 51, 32771: 52, ...}
+
+    def _loaded(mem: dict[int, int]) -> LoadedFile:
+>       return LoadedFile(
+            path=tmp_path / "crc_demo.s19",
+            kind="s19",
+            ranges=[(0x0000, 0x0008), (0x8000, 0x8008), (0x8010, 0x8018)],
+            mem_map=dict(mem),
+            total_bytes=len(mem),
+        )
+E       TypeError: LoadedFile.__init__() got an unexpected keyword argument 'kind'
+
+tests/test_tui_b4_verify_flows.py:2204: TypeError
+_______ test_r_tb4_14_crc_calm_dark_toggles_badges_and_single_status_bar _______
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-357/test_r_tb4_14_crc_calm_dark_to0')
+
+    def test_r_tb4_14_crc_calm_dark_toggles_badges_and_single_status_bar(
+        tmp_path: Path,
+    ) -> None:
+        """R-TB4.14: Calm Dark Switch slider CSS (no verdict green), synchronized [on]/[off]
+        non-markup Static badges preserving TC-510 Label list, single bounded C-17 safe
+        #crc_form_status in _RECOMPUTE_SURFACE_IDS for errors & dirty baseline across save/load."""
+        from textual.widgets import Input, Label, Switch
+    
+        from s19_app.tui import crc_designer_view as cdv
+    
+        css_text = STYLES_PATH.read_text(encoding="utf-8")
+>       assert ".crc-field-switch > .switch--slider" in css_text
+E       assert '.crc-field-switch > .switch--slider' in '/* s19_app/tui/styles.tcss\n *\n * Direction B "Calm Dark" theme for the s19tui Textual app.\n *\n * Origin: extracte...horizontal;\n    width: 100%;\n    height: auto;\n    padding: 0 1;\n}\n\n.checks-cta-btn {\n    margin-right: 1;\n}\n'
+
+tests/test_tui_b4_verify_flows.py:2335: AssertionError
+_______________ test_r_tb4_15_crc_keybar_bindings_and_sr2_guards _______________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-357/test_r_tb4_15_crc_keybar_bindi0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x73ebdba8b210>
+
+    def test_r_tb4_15_crc_keybar_bindings_and_sr2_guards(
+        tmp_path: Path, monkeypatch
+    ) -> None:
+        """R-TB4.15: WINDOW_KEYS['crc_designer'] and CrcDesignerPanel.BINDINGS expose
+        alt+s, alt+l, [, ]; live entry from Workspace and Rail cycles presets with single
+        recompute without jumping to Flow Execution; alt+s/alt+l work from Input; Input [,
+        expanded Select, hidden screen, and covering modal guards all hold."""
+        from textual.widgets import Input
+    
+        from s19_app.tui import crc_designer_view as cdv
+        from s19_app.tui import window_help as wh
+        from s19_app.tui.operations.crc_kernel import PRESETS
+        from s19_app.tui.rail import Rail
+    
+        expected_keys = ["alt+s", "alt+l", "left_square_bracket", "right_square_bracket"]
+>       assert [e.key for e in wh.WINDOW_KEYS["crc_designer"]] == expected_keys
+E       AssertionError: assert [] == ['alt+s', 'al...uare_bracket']
+E         
+E         Right contains 4 more items, first extra item: 'alt+s'
+E         Use -v to get more diff
+
+tests/test_tui_b4_verify_flows.py:2444: AssertionError
+_______________ test_r_tb4_16_crc_u4_live_stored_word_comparator _______________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-357/test_r_tb4_16_crc_u4_live_stor0')
+
+    def test_r_tb4_16_crc_u4_live_stored_word_comparator(tmp_path: Path) -> None:
+        """R-TB4.16: Upgrade U4 live read-only 4-state stored-word comparator inside
+        #crc_coverage_window: ✓ match, ✗ img <HEX>, endianness sensitivity, ◐ partial,
+        ○ unmapped, clean abort refusal, and zero mem_map mutation."""
+        import copy
+        import zlib
+    
+        from textual.widgets import Input
+    
+        from s19_app.tui.models import LoadedFile
+    
+        payload = b"12345678"
+        expected_crc = zlib.crc32(payload)
+        le_bytes = expected_crc.to_bytes(4, "little")
+        be_bytes = expected_crc.to_bytes(4, "big")
+        assert le_bytes != be_bytes
+    
+        def _make_loaded(extra: dict[int, int]) -> LoadedFile:
+            mem = {0x8000 + i: b for i, b in enumerate(payload)}
+            mem.update(extra)
+            return LoadedFile(
+                path=tmp_path / "u4_crc.s19",
+                kind="s19",
+                ranges=[(0x8000, 0x8008)],
+                mem_map=mem,
+                total_bytes=len(mem),
+            )
+    
+        async def _drive() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause()
+                await pilot.press("0")
+                await pilot.pause()
+    
+                win = app.query_one("#crc_coverage_window", Static)
+                app.query_one("#crc_coverage_ranges", Input).value = "0x00008000-0x00008008"
+                app.query_one("#crc_field_output_address", Input).value = "0x00008100"
+                app.query_one("#crc_field_store_endianness", Select).value = "little"
+                await pilot.pause(0.25)
+    
+                # 1. Matching little-endian bytes -> ✓ match, zero mem_map mutation
+                loaded_match = _make_loaded({0x8100 + i: le_bytes[i] for i in range(4)})
+                snap_match = copy.deepcopy(loaded_match.mem_map)
+                app.current_file = loaded_match
+                await pilot.pause(0.25)
+                txt_match = win.render().plain
+                mutated_match = loaded_match.mem_map != snap_match
+    
+                # 2. Switch endianness to big -> same image bytes now mismatch (✗ img <LE_HEX>)
+                app.query_one("#crc_field_store_endianness", Select).value = "big"
+                await pilot.pause(0.25)
+                txt_endian_mismatch = win.render().plain
+    
+                # 3. Partial mapping (only bytes 0..1 present, 2..3 absent) -> ◐ partial
+                app.query_one("#crc_field_store_endianness", Select).value = "little"
+                loaded_partial = _make_loaded({0x8100: le_bytes[0], 0x8101: le_bytes[1]})
+                app.current_file = loaded_partial
+                await pilot.pause(0.25)
+                txt_partial = win.render().plain
+    
+                # 4. Unmapped output address (0 bytes present at 0x9000) -> ○ unmapped
+                app.query_one("#crc_field_output_address", Input).value = "0x00009000"
+                await pilot.pause(0.25)
+                txt_unmapped = win.render().plain
+    
+                # 5. Abort refusal on dirty gap emits NO store bytes and NO comparator tokens
+                app.query_one("#crc_coverage_ranges", Input).value = "0x00008000-0x00008008, 0x00008010-0x00008018"
+                app.query_one("#crc_field_output_address", Input).value = "0x00008100"
+                dirty_loaded = _make_loaded(
+                    {0x800A: 0x77, **{0x8010 + i: 0x11 for i in range(8)}, **{0x8100 + i: le_bytes[i] for i in range(4)}}
+                )
+                app.current_file = dirty_loaded
+                app.query_one("#crc_coverage_join", Select).value = "fill"
+                app.query_one("#crc_coverage_on_gap_conflict", Select).value = "abort"
+                await pilot.pause(0.25)
+                txt_refused = win.render().plain
+    
+                return {
+                    "txt_match": txt_match,
+                    "mutated_match": mutated_match,
+                    "txt_endian_mismatch": txt_endian_mismatch,
+                    "txt_partial": txt_partial,
+                    "txt_unmapped": txt_unmapped,
+                    "txt_refused": txt_refused,
+                }
+    
+>       res = asyncio.run(_drive())
+              ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b4_verify_flows.py:2673: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b4_verify_flows.py:2628: in _drive
+    loaded_match = _make_loaded({0x8100 + i: le_bytes[i] for i in range(4)})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+extra = {33024: 175, 33025: 218, 33026: 224, 33027: 154}
+
+    def _make_loaded(extra: dict[int, int]) -> LoadedFile:
+        mem = {0x8000 + i: b for i, b in enumerate(payload)}
+        mem.update(extra)
+>       return LoadedFile(
+            path=tmp_path / "u4_crc.s19",
+            kind="s19",
+            ranges=[(0x8000, 0x8008)],
+            mem_map=mem,
+            total_bytes=len(mem),
+        )
+E       TypeError: LoadedFile.__init__() got an unexpected keyword argument 'kind'
+
+tests/test_tui_b4_verify_flows.py:2606: TypeError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:572 App initialized. base_dir=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-357/test_r_tb4_16_crc_u4_live_stor0 workarea=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-357/test_r_tb4_16_crc_u4_live_stor0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:422 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+=========================== short test summary info ============================
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_13_crc_compact_bench_fold_and_zero_clipping
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_14_crc_calm_dark_toggles_badges_and_single_status_bar
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_15_crc_keybar_bindings_and_sr2_guards
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_16_crc_u4_live_stored_word_comparator
+4 failed, 12 deselected in 4.40s

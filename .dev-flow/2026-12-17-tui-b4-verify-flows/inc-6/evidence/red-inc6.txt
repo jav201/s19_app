@@ -1,0 +1,188 @@
+bringing up nodes...
+bringing up nodes...
+
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+____________ test_r_tb4_21_fx_docked_confirm_banner_and_boundaries _____________
+[gw0] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-632/popen-gw0/test_r_tb4_21_fx_docked_confir0')
+
+    def test_r_tb4_21_fx_docked_confirm_banner_and_boundaries(tmp_path: Path) -> None:
+        """R-TB4.21: Docked Confirm: #N (c) inside single-row #fx_required at scroll 0
+        across 80x24..200x44, zero margin bleed (BLANK=True), click & space confirmation
+        through _post_confirm, disabled during in-flight run, preserved _filled & WAITING_HUMAN
+        owner boundaries, and literal hostile chain-name rendering."""
+        import re as _re21
+    
+        from s19_app.tui import flow_screens as fs
+        from s19_app.tui import insight_style
+>       from tests.b97_fixtures import (
+            fx_project,
+            import_lanes,
+            plant_external_evidence,
+            run_lanes,
+        )
+E       ImportError: cannot import name 'plant_external_evidence' from 'tests.b97_fixtures' (<HOME>/Github/_parallel/s19-tui-b4/tests/b97_fixtures.py)
+
+tests/test_tui_b4_verify_flows.py:3488: ImportError
+_____________ test_r_tb4_22_fx_lane_progress_tracker_and_glyph_law _____________
+[gw1] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-632/popen-gw1/test_r_tb4_22_fx_lane_progress0')
+
+    def test_r_tb4_22_fx_lane_progress_tracker_and_glyph_law(tmp_path: Path) -> None:
+        """R-TB4.22: Pure _lane_progress_tracker uses strictly closed FX_CABLE_GLYPHS +
+        FLOW_CABLE_GLYPHS (capped at 16 cells), paints right after status in #fx_lane_N_head
+        at scroll x=0 across 80x24..200x44 even for 6-block and long hostile chain names,
+        and preserves col-0 worst-status mark, '▓ <chain> · done' prefix, and set clock."""
+        from rich.cells import cell_len
+    
+        from s19_app.tui import flow_screens as fs
+        from s19_app.tui import insight_style
+        from s19_app.tui.services.flow_model import (
+            BLOCK_STATUS_ERROR,
+            BLOCK_STATUS_NOTICES,
+            BLOCK_STATUS_OK,
+            BLOCK_STATUS_SKIPPED,
+            BLOCK_STATUS_WAITING,
+            Flow,
+            PatchBlock,
+            SourceBlock,
+        )
+>       from tests.b97_fixtures import (
+            fx_project,
+            import_lanes,
+            patch_chain_demo,
+            plant_external_evidence,
+            run_lanes,
+            write_flow,
+        )
+E       ImportError: cannot import name 'plant_external_evidence' from 'tests.b97_fixtures' (<HOME>/Github/_parallel/s19-tui-b4/tests/b97_fixtures.py)
+
+tests/test_tui_b4_verify_flows.py:3654: ImportError
+___________ test_r_tb4_24_off_thread_workers_responsiveness_and_busy ___________
+[gw3] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-632/popen-gw3/test_r_tb4_24_off_thread_worke0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f93772ba850>
+
+    def test_r_tb4_24_off_thread_workers_responsiveness_and_busy(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """R-TB4.24/1: Builder run_flow and Execution run_chain_set execute off the UI thread
+        (worker_tid != ui_tid) while UI events stay responsive, live elapsed busy indicators
+        paint safely without matching .flow-banner or mutating self._log or parsing hostile
+        chain-name markup, and 0 new S19TuiApp attributes are introduced."""
+        import threading
+    
+        from s19_app.tui import flow_screens as fs
+        from s19_app.tui.services import flow_execution_service as fes
+        from tests.b97_fixtures import flow_project, fx_project, import_lanes, open_flow_builder
+>       from tests.b97_probes import painted_rows, poll, settle
+E       ImportError: cannot import name 'poll' from 'tests.b97_probes' (<HOME>/Github/_parallel/s19-tui-b4/tests/b97_probes.py)
+
+tests/test_tui_b4_verify_flows.py:3836: ImportError
+__________ test_r_tb4_24_worker_exclusion_stale_discard_and_recovery ___________
+[gw0] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-632/popen-gw0/test_r_tb4_24_worker_exclusion0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7199c710fd90>
+
+    def test_r_tb4_24_worker_exclusion_stale_discard_and_recovery(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """R-TB4.24/2: Off-thread confirm re-run (worker_tid != ui_tid), single-run and
+        cross-panel exclusion, stale completion discard across mid-run begin_set_restore and
+        project unload (no IndexError, no _last_flow_run leak), late timer tick no-op, and
+        single-line English exception recovery on Builder, Execution set, and confirm re-run."""
+        import threading
+    
+        from s19_app.tui import flow_screens as fs
+        from s19_app.tui.services import flow_execution_service as fes
+        from s19_app.tui.services.flow_model import Flow, SourceBlock
+>       from tests.b97_fixtures import (
+            flow_project,
+            fx_project,
+            import_lanes,
+            open_flow_builder,
+            plant_external_evidence,
+            run_lanes,
+        )
+E       ImportError: cannot import name 'plant_external_evidence' from 'tests.b97_fixtures' (<HOME>/Github/_parallel/s19-tui-b4/tests/b97_fixtures.py)
+
+tests/test_tui_b4_verify_flows.py:3974: ImportError
+____________ test_r_tb4_23_fx_one_row_set_select_and_header_budget _____________
+[gw2] linux -- Python 3.11.18 <HOME>/miniforge3/envs/s19env/bin/python
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-632/popen-gw2/test_r_tb4_23_fx_one_row_set_s0')
+
+    def test_r_tb4_23_fx_one_row_set_select_and_header_budget(tmp_path: Path) -> None:
+        """R-TB4.23: 1-row #fx_set_select with borderless ellipsized Static#label on long
+        saved set names, #fx_set_name <= 36c at 200x44, 8/8 header controls inside panel
+        on 2 single rows across 80x24..200x44, hostile saved-set literal options, and
+        strict tui_lint 0E/0W."""
+        import subprocess
+        import sys
+    
+        from textual.widgets import Select
+    
+        from tests.b97_fixtures import fx_project, import_lanes
+        from tests.b97_probes import painted_rows, settle
+        from tests.test_b97_flow_execution import HEADER_IDS, HOSTILE_NAME, hostile_set_file
+    
+        long_set = "daily_release_chain_set_v2_long_name"
+    
+        async def _probe_size(sz: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"sel_{sz[0]}x{sz[1]}")
+            async with app.run_test(size=sz) as pilot:
+                await settle(pilot)
+                project_dir = await fx_project(app)
+                hostile_set_file(project_dir)
+                src_set = (project_dir / "flowsets" / f"{HOSTILE_NAME}.json").read_text(encoding="utf-8")
+                (project_dir / "flowsets" / f"{long_set}.json").write_text(src_set, encoding="utf-8")
+                panel = await import_lanes(app, pilot, "patch_chain")
+                panel.set_available_sets([long_set, HOSTILE_NAME])
+                await settle(pilot, 3)
+    
+                panel.scroll_home(animate=False)
+                await settle(pilot, 2)
+                sel = panel.query_one("#fx_set_select", Select)
+                sel_cur = sel.query_one("SelectCurrent")
+                sel_lbl = sel_cur.query_one("#label", Static)
+                regions = {wid: panel.query_one(f"#{wid}").region for wid in HEADER_IDS}
+                outside = [wid for wid, reg in regions.items() if not panel.region.contains_region(reg)]
+                prompts = [p for p, _v in sel._options]
+                bad_opt_spans = [
+                    str(sp.style)
+                    for p in prompts
+                    for sp in getattr(p, "spans", [])
+                    if any(k in str(sp.style) for k in ("link", "click", "bold", "red"))
+                ]
+                return {
+                    "sel_h": sel.region.height,
+                    "cur_h": sel_cur.region.height,
+                    "lbl_h": sel_lbl.region.height,
+                    "lbl_painted": painted_rows(app, sel_lbl),
+                    "set_name_w": regions["fx_set_name"].width,
+                    "outside": outside,
+                    "heights": {r.height for r in regions.values()},
+                    "ys": len({r.y for r in regions.values()}),
+                    "bad_opt_spans": bad_opt_spans,
+                    "has_hostile_opt": any("[bold]" in str(p) for p in prompts),
+                }
+    
+        for sz in ((80, 24), (104, 30), (120, 34), (200, 44)):
+            res = asyncio.run(_probe_size(sz))
+>           assert res["sel_h"] == 1 and res["cur_h"] == 1 and res["lbl_h"] == 1, (sz, res)
+E           AssertionError: ((80, 24), {'sel_h': 3, 'cur_h': 3, 'lbl_h': 3, 'lbl_painted': ['flowsets/daily_rele', 'ase_chain_set_v2_lo', 'ng_name.json       '], ...})
+E           assert (3 == 1)
+
+tests/test_tui_b4_verify_flows.py:3803: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_21_fx_docked_confirm_banner_and_boundaries
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_22_fx_lane_progress_tracker_and_glyph_law
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_24_off_thread_workers_responsiveness_and_busy
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_24_worker_exclusion_stale_discard_and_recovery
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_23_fx_one_row_set_select_and_header_budget
+5 failed in 4.47s

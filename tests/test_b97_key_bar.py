@@ -316,14 +316,16 @@ def test_tc_b97_66_table_stores_no_labels() -> None:
         "#screen_split_join",
         "#report_hub_panel",
         "#cdfx_import_panel",
+        "#crc_designer_panel",
     ):
         allowed.add(owner)
+    from s19_app.tui.crc_designer_view import CrcDesignerPanel
     from s19_app.tui.screens_directionb import AbDiffPanel, IncludeTable
     from s19_app.tui.screens_directionb.cdfx_import import CdfxImportPanel
     from s19_app.tui.screens_directionb.report_hub import ReportHubPanel
     from s19_app.tui.segment_split_view import SplitJoinWindow
 
-    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow, ReportHubPanel, CdfxImportPanel):
+    for cls in (AbDiffPanel, IncludeTable, SplitJoinWindow, ReportHubPanel, CdfxImportPanel, CrcDesignerPanel):
         allowed |= {b.key for b in cls.BINDINGS}
     table_names = {"GLOBAL_KEYS", "WINDOW_KEYS", "WINDOW_GO_KEYS", "SUBVIEW_KEYS"}
     strings = []
@@ -581,6 +583,7 @@ NAV_PY = "s19_app/tui/app/navigation.py"
 A2L_VIEW_PY = "s19_app/tui/app/a2l_view.py"
 AB_DIFF_PY = "s19_app/tui/screens_directionb/ab_diff.py"
 SJ_PY = "s19_app/tui/segment_split_view.py"
+CRC_PY = "s19_app/tui/crc_designer_view.py"
 DERIVED_GUARDS = (
     ("a2l", "slash", CORE_PY, "S19TuiApp._FIND_GOTO_INPUTS", '"a2l": ("alt_search_input", "alt_goto_input"),'),
     ("a2l", "g", CORE_PY, "S19TuiApp._FIND_GOTO_INPUTS", '"a2l": ("alt_search_input", "alt_goto_input"),'),
@@ -603,6 +606,10 @@ DERIVED_GUARDS = (
     ("diff", "right_square_bracket", AB_DIFF_PY, "AbDiffPanel.BINDINGS", 'Binding("right_square_bracket", "page_window_down", "Window page +", show=False),'),
     ("diff", "left_square_bracket", AB_DIFF_PY, "AbDiffPanel.BINDINGS", 'Binding("left_square_bracket", "page_window_up", "Window page -", show=False),'),
     ("checks", "k", CORE_PY, "S19TuiApp._SCREEN_LEGEND_SECTIONS", '"checks": ("Issues",),'),
+    ("crc_designer", "alt+s", CRC_PY, "CrcDesignerPanel.BINDINGS", 'Binding("alt+s", "save_template", "Save template", show=False),'),
+    ("crc_designer", "alt+l", CRC_PY, "CrcDesignerPanel.BINDINGS", 'Binding("alt+l", "load_template", "Load template", show=False),'),
+    ("crc_designer", "left_square_bracket", CRC_PY, "CrcDesignerPanel.BINDINGS", 'Binding("left_square_bracket", "prev_preset", "Preset -", show=False),'),
+    ("crc_designer", "right_square_bracket", CRC_PY, "CrcDesignerPanel.BINDINGS", 'Binding("right_square_bracket", "next_preset", "Preset +", show=False),'),
     ("split_join", "space", SJ_PY, "SplitJoinWindow.BINDINGS", 'Binding("space", "toggle_row", "Tick", show=False),'),
     ("split_join", "a", SJ_PY, "SplitJoinWindow.BINDINGS", 'Binding("a", "select_all", "All", show=False),'),
     ("split_join", "n", SJ_PY, "SplitJoinWindow.BINDINGS", 'Binding("n", "select_none", "None", show=False),'),
@@ -616,8 +623,8 @@ DERIVED_GUARDS = (
     ("split_join", "escape", SJ_PY, "SplitJoinWindow.BINDINGS", 'Binding("escape", "close_window", "Close", show=False),'),
 )
 #: The derived windows whose row is empty, with the guard that leaves them out
-#: (no find / go-to input; no legend section of their own).
-DERIVED_EMPTY = (("crc_designer", CORE_PY, "S19TuiApp._FIND_GOTO_INPUTS", '"crc_designer": None,'),)
+#: (none left after Batch 4 Inc 4 added CRC Designer panel-owned shortcuts).
+DERIVED_EMPTY = ()
 DERIVED = ("a2l", "mac", "map", "issues", "diff", "checks", "crc_designer", "split_join")
 
 
@@ -1494,7 +1501,13 @@ def test_at_b97_25_two_rows_on_every_window_and_clicks(tmp_path: Path, monkeypat
             assert "U Unload all" not in out["workspace"][0][1] and "? more" not in out["workspace"][0][1]
         else:
             assert out["click"] == ("checks", ""), out["click"]
-        assert pieces(out["crc_designer"][0][1]) == [_tag("crc_designer")]
+        assert pieces(out["crc_designer"][0][1]) == [
+            _tag("crc_designer"),
+            "alt+s Save template",
+            "alt+l Load template",
+            "[ Preset -",
+            "] Preset +",
+        ], pieces(out["crc_designer"][0][1])
     small = asyncio.run(_small())
     assert pieces(small[0]) == list(GLOBAL_TEXTS_80), small
 

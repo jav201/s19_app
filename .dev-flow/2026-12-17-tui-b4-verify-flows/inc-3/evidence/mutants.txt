@@ -1,0 +1,69 @@
+mutant-run: 23 mutant(s)
+R-TB4.9/1: KILLED
+    1 failed, 11 deselected in 7.12s
+
+R-TB4.9/2: KILLED
+    1 failed, 11 deselected in 7.13s
+
+R-TB4.9/3: KILLED
+    1 failed, 11 deselected in 7.93s
+
+R-TB4.9/4: KILLED
+    1 failed, 11 deselected in 12.68s
+
+R-TB4.10/1: KILLED
+    1 failed, 11 deselected in 0.40s
+
+R-TB4.10/2: KILLED
+    1 failed, 11 deselected in 0.41s
+
+R-TB4.10/3: KILLED
+    1 failed, 11 deselected in 3.02s
+
+R-TB4.10/4: KILLED
+    1 failed, 11 deselected in 9.27s
+
+R-TB4.10/5: KILLED
+    1 failed, 11 deselected in 2.91s
+
+R-TB4.10/6: KILLED
+    1 failed, 11 deselected in 16.33s
+
+R-TB4.10/7: KILLED
+    1 failed, 11 deselected in 16.37s
+
+R-TB4.10/8: KILLED
+    1 failed, 11 deselected in 16.39s
+
+R-TB4.10/9: KILLED
+    1 failed, 11 deselected in 16.71s
+
+R-TB4.10/10: KILLED
+    1 failed, 11 deselected in 16.79s
+
+R-TB4.10/11: KILLED
+    1 failed, 11 deselected in 3.03s
+
+R-TB4.11/1: KILLED
+    1 failed, 11 deselected in 6.04s
+
+R-TB4.11/2: KILLED
+    1 failed, 11 deselected in 5.60s
+
+R-TB4.11/3: KILLED
+    1 failed, 11 deselected in 5.80s
+
+R-TB4.11/4: KILLED
+    1 failed, 11 deselected in 6.04s
+
+R-TB4.12/1: KILLED
+    1 failed, 11 deselected in 0.40s
+
+R-TB4.12/2: KILLED
+    1 failed, 11 deselected in 5.09s
+
+R-TB4.12/3: KILLED
+    1 failed, 11 deselected in 5.09s
+
+R-TB4.12/4: KILLED
+    1 failed, 11 deselected in 4.81s

@@ -855,7 +855,7 @@ def test_tc_b97_19_builder_constants_carry_no_spanish() -> None:
 OUR_COLOURS = {
     insight_style.VALUE, insight_style.DGRAY, insight_style.CYAN, insight_style.DEPTH_BORDER,
     insight_style.HILITE, insight_style.GREEN, insight_style.CRC_FAMILY, insight_style.PURPLE,
-    insight_style.LBLUE, "#56e0d6",
+    insight_style.LBLUE, insight_style.RED, "#56e0d6",
 }
 
 

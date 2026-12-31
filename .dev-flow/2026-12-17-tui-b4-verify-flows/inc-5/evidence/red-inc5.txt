@@ -1,0 +1,548 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_______ test_r_tb4_17_flow_builder_compact_cards_narrow_palette_and_caps _______
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_17_flow_builder_com0')
+
+    def test_r_tb4_17_flow_builder_compact_cards_narrow_palette_and_caps(
+        tmp_path: Path,
+    ) -> None:
+        """R-TB4.17: Compact 6-7 row cards below 36 rows preserving primary in/out rows,
+        collapsed margins below 28 rows so palette/add/clip/run sit inside 80x24 at scroll 0,
+        1-row unclipped 8-chip palette (max_scroll_x==0) at 80x24, expanded #flow_result at
+        104x30 & 120x34, full desktop cards at 118x54 & 200x44, and #flow_ref <= 64c at 200x44."""
+        from s19_app.tui.services.flow_model import (
+            CheckBlock,
+            Flow,
+            PatchBlock,
+            SourceBlock,
+            WriteOutBlock,
+        )
+        from tests.b97_fixtures import flow_project, open_flow_builder
+        from tests.b97_probes import painted_rows, settle
+    
+        demo_blocks = [
+            SourceBlock("prg.s19"),
+            PatchBlock("calib_hotfix.json"),
+            CheckBlock("baseline.chk.json"),
+            WriteOutBlock("out_patched.s19"),
+        ]
+    
+        async def _probe(sz: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"s_{sz[0]}x{sz[1]}")
+            async with app.run_test(size=sz) as pilot:
+                await settle(pilot)
+                await flow_project(app)
+                panel = await open_flow_builder(app, pilot)
+                panel.set_blocks(Flow(name="b4_inc5", blocks=list(demo_blocks)))
+                await settle(pilot, 3)
+                panel.scroll_home(animate=False)
+                await settle(pilot, 2)
+    
+                pipe = panel.query_one("#flow_pipeline", Static)
+                pipe_lines = pipe.render().plain.splitlines()
+                pal = panel.query_one("#flow_palette")
+                rpt_chip = panel.query_one("#flow_palette_report", Button)
+                run_btn = panel.query_one("#flow_run", Button)
+                add_btn = panel.query_one("#flow_add", Button)
+                clip_row = panel.query_one("#flow_clip_row")
+                result_box = panel.query_one("#flow_result")
+                ref_in = panel.query_one("#flow_ref")
+    
+                return {
+                    "card_h": len(pipe_lines),
+                    "has_in": any("in · " in ln for ln in pipe_lines),
+                    "has_out": any("out" in ln for ln in pipe_lines),
+                    "pal_h": pal.region.height,
+                    "pal_msx": pal.max_scroll_x,
+                    "rpt_painted": "\n".join(painted_rows(app, rpt_chip)),
+                    "panel_region": panel.region,
+                    "run_inside": panel.region.contains_region(run_btn.region),
+                    "add_inside": panel.region.contains_region(add_btn.region),
+                    "clip_inside": panel.region.contains_region(clip_row.region),
+                    "pal_inside": panel.region.contains_region(pal.region),
+                    "result_h": result_box.region.height,
+                    "ref_w": ref_in.region.width,
+                }
+    
+        p80 = asyncio.run(_probe((80, 24)))
+        p104 = asyncio.run(_probe((104, 30)))
+        p120 = asyncio.run(_probe((120, 34)))
+        p118 = asyncio.run(_probe((118, 54)))
+        p200 = asyncio.run(_probe((200, 44)))
+    
+        # Compact 6-7 row cards below 36 rows preserving in · / out
+        for name, p in (("80x24", p80), ("104x30", p104), ("120x34", p120)):
+>           assert 6 <= int(p["card_h"]) <= 7, (name, p["card_h"])
+E           AssertionError: ('80x24', 12)
+E           assert 12 <= 7
+E            +  where 12 = int(12)
+
+tests/test_tui_b4_verify_flows.py:2842: AssertionError
+____________ test_r_tb4_18_flow_pipeline_keyboard_canvas_and_guards ____________
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_18_flow_pipeline_ke0')
+
+    def test_r_tb4_18_flow_pipeline_keyboard_canvas_and_guards(tmp_path: Path) -> None:
+        """R-TB4.18: Focusable FlowPipelineCanvas accepts left/right/home/end clamped to chain
+        bounds syncing #flow_pick & clip status without dirtying, auto-scrolls selected card
+        without jumping on scrolled click, opens Edit on Enter and Remove confirm on Delete
+        only when selected, and ignores keys when empty, hidden, or modal-covered."""
+        from textual.widgets import Input
+    
+        from s19_app.tui import flow_screens as fs
+        from s19_app.tui.services.flow_model import (
+            Flow,
+            PatchBlock,
+            SourceBlock,
+            WriteOutBlock,
+        )
+        from tests.b97_fixtures import flow_project, open_flow_builder
+        from tests.b97_probes import settle
+    
+        async def _drive() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(80, 24)) as pilot:
+                await settle(pilot)
+                await flow_project(app)
+                panel = await open_flow_builder(app, pilot)
+                canvas = panel.query_one("#flow_pipeline", fs.FlowPipelineCanvas)
+                scroller = panel.query_one("#flow_pipeline_scroll")
+                pick = panel.query_one("#flow_pick", Input)
+                clip_status = panel.query_one("#flow_clip_status", Static)
+    
+                can_focus = canvas.can_focus
+    
+                # Empty chain: keys are no-ops
+                canvas.focus()
+                await settle(pilot, 2)
+                await pilot.press("right", "enter", "delete")
+                await settle(pilot, 2)
+                empty_state = (pick.value, len(app.screen_stack), panel.is_dirty)
+    
+                # Populate 6-card scrolling chain
+                blocks = [
+                    SourceBlock("prg.s19"),
+                    PatchBlock("p1.json"),
+                    PatchBlock("p2.json"),
+                    PatchBlock("p3.json"),
+                    PatchBlock("p4.json"),
+                    WriteOutBlock("out.s19"),
+                ]
+                panel.set_blocks(Flow(name="kb_chain", blocks=blocks))
+                await settle(pilot, 3)
+    
+                # Unselected Delete/Enter MUST NOT open Remove/Edit for block 0
+                canvas.focus()
+                await settle(pilot, 2)
+                await pilot.press("delete")
+                await settle(pilot, 2)
+                unselected_delete_stack = len(app.screen_stack)
+                await pilot.press("enter")
+                await settle(pilot, 2)
+                unselected_enter_stack = len(app.screen_stack)
+    
+                # Right -> selects #1, Right -> #2, Left -> #1, Left clamps at #1
+                await pilot.press("right")
+                await settle(pilot, 2)
+                pick_1 = (pick.value, clip_status.render().plain, panel.is_dirty)
+                await pilot.press("right")
+                await settle(pilot, 2)
+                pick_2 = pick.value
+                await pilot.press("left")
+                await settle(pilot, 2)
+                pick_back_1 = pick.value
+                await pilot.press("left")
+                await settle(pilot, 2)
+                pick_clamped_1 = pick.value
+    
+                # End -> selects #6 and auto-scrolls horizontally; Right clamps at #6
+                await pilot.press("end")
+                await settle(pilot, 2)
+                end_state = (pick.value, scroller.scroll_x, panel.is_dirty)
+                await pilot.press("right")
+                await settle(pilot, 2)
+                clamped_end = pick.value
+    
+                # Scrolled click on card #6 does NOT jump scroll_x back to 0
+                sx_before_click = scroller.scroll_x
+                span_fn = getattr(fs, "pipeline_card_x_span", None)
+                span6 = span_fn(5, 6, panel._card_w, panel._spare) if span_fn else None
+                vis_x = int(span6[0] - sx_before_click) + 3 if span6 else 3
+                await pilot.click("#flow_pipeline_scroll", offset=(max(2, vis_x), 2))
+                await settle(pilot, 2)
+                sx_after_click = scroller.scroll_x
+    
+                # Home -> selects #1 and scrolls back to 0
+                canvas.focus(scroll_visible=False)
+                await settle(pilot, 2)
+                await pilot.press("home")
+                await settle(pilot, 2)
+                home_state = (pick.value, scroller.scroll_x)
+    
+                # Enter -> opens FlowBlockEditScreen for #1
+                await pilot.press("enter")
+                await settle(pilot, 3)
+                edit_modal = type(app.screen).__name__
+                if len(app.screen_stack) > 1:
+                    app.screen.dismiss(None)
+                    await settle(pilot, 2)
+    
+                # Delete -> opens ConfirmQuestionScreen for #1
+                canvas.focus(scroll_visible=False)
+                await settle(pilot, 2)
+                await pilot.press("delete")
+                await settle(pilot, 3)
+                remove_modal = type(app.screen).__name__
+                if len(app.screen_stack) > 1:
+                    app.screen.dismiss(False)
+                    await settle(pilot, 2)
+    
+                # Hidden screen guard: switch to Workspace (`1`), canvas must not be interactive
+                app.action_show_screen("workspace")
+                await settle(pilot, 2)
+                hidden_interactive = (
+                    canvas._is_interactive() if hasattr(canvas, "_is_interactive") else True
+                )
+    
+                return {
+                    "can_focus": can_focus,
+                    "empty_state": empty_state,
+                    "unselected_stacks": (unselected_delete_stack, unselected_enter_stack),
+                    "pick_1": pick_1,
+                    "pick_2": pick_2,
+                    "pick_back_1": pick_back_1,
+                    "pick_clamped_1": pick_clamped_1,
+                    "end_state": end_state,
+                    "clamped_end": clamped_end,
+                    "click_scroll": (sx_before_click, sx_after_click),
+                    "home_state": home_state,
+                    "edit_modal": edit_modal,
+                    "remove_modal": remove_modal,
+                    "hidden_interactive": hidden_interactive,
+                }
+    
+>       res = asyncio.run(_drive())
+              ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b4_verify_flows.py:3002: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b4_verify_flows.py:2949: in _drive
+    await pilot.click("#flow_pipeline_scroll", offset=(max(2, vis_x), 2))
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/pilot.py:249: in click
+    raise error from None
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/pilot.py:238: in click
+    return await self._post_mouse_events(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Pilot app=S19TuiApp(title='Hex Edit Tool', classes={'-dark-mode', '-theme-calm-dark'}, pseudo_classes={'dark', 'focus'})>
+events = [<class 'textual.events.MouseDown'>, <class 'textual.events.MouseUp'>, <class 'textual.events.Click'>]
+widget = '#flow_pipeline_scroll', offset = Offset(x=4, y=-4), button = 1
+shift = False, meta = False, control = False, times = 1
+
+    async def _post_mouse_events(
+        self,
+        events: list[type[MouseEvent]],
+        widget: Widget | type[Widget] | str | None | None = None,
+        offset: tuple[int, int] = (0, 0),
+        button: int = 0,
+        shift: bool = False,
+        meta: bool = False,
+        control: bool = False,
+        times: int = 1,
+    ) -> bool:
+        """Simulate a series of mouse events to be fired at a given position.
+    
+        The final position for the events is computed based on the selector provided and
+        the offset specified and it must be within the visible area of the screen.
+    
+        This function abstracts away the commonalities of the other mouse event-related
+        functions that the pilot exposes.
+    
+        Args:
+            widget: A widget or selector used as the origin
+                for the event's offset. If this is not specified, the offset is interpreted
+                relative to the screen. You can use this parameter to try to target a
+                specific widget. However, if the widget is currently hidden or obscured by
+                another widget, the events may not land on the widget you specified.
+            offset: The offset for the events. The offset is relative to the widget / selector
+                provided or to the screen, if no selector is provided.
+            shift: Simulate the events with the shift key held down.
+            meta: Simulate the events with the meta key held down.
+            control: Simulate the events with the control key held down.
+            times: The number of times to click. 2 will double-click, 3 will triple-click, etc.
+        Raises:
+            OutOfBounds: If the position for the events is outside of the (visible) screen.
+    
+        Returns:
+            True if no selector was specified or if the *final* event landed on the
+                selected widget, False otherwise.
+        """
+        app = self.app
+        screen = app.screen
+        target_widget: Widget
+        if widget is None:
+            target_widget = screen
+        elif isinstance(widget, Widget):
+            target_widget = widget
+        else:
+            target_widget = screen.query_one(widget)
+    
+        message_arguments = _get_mouse_message_arguments(
+            target_widget,
+            offset,
+            button=button,
+            shift=shift,
+            meta=meta,
+            control=control,
+        )
+    
+        offset = Offset(message_arguments["x"], message_arguments["y"])
+        if offset not in screen.size.region:
+>           raise OutOfBounds(
+                "Target offset is outside of currently-visible screen region."
+            )
+E           textual.pilot.OutOfBounds: Target offset is outside of currently-visible screen region.
+
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/pilot.py:442: OutOfBounds
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:572 App initialized. base_dir=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_18_flow_pipeline_ke0 workarea=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_18_flow_pipeline_ke0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:422 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_18_flow_pipeline_ke0/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:655 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1409 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:422 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+INFO     s19tui:mac_view.py:830 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_18_flow_pipeline_ke0/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:540 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_18_flow_pipeline_ke0/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.472 has_mac=False precomputed=True
+_______ test_r_tb4_19_flow_builder_role_colors_missing_red_and_flow_refs _______
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_19_flow_builder_rol0')
+
+    def test_r_tb4_19_flow_builder_role_colors_missing_red_and_flow_refs(
+        tmp_path: Path,
+    ) -> None:
+        """R-TB4.19: CHECK uses CYAN and WRITE-OUT uses LBLUE off verdict GREEN; missing:
+        paints in alert RED; ONLY typed A2B_INPUT_FLOW #N bindings paint in LBLUE (literal
+        filenames like '#1.s19' stay VALUE); exact card_w cell clamping; >= 20 deg from WAITING_HUMAN."""
+        from rich.cells import cell_len
+    
+        from s19_app.tui import flow_screens as fs
+        from s19_app.tui import insight_style
+        from s19_app.tui.services.flow_model import (
+            A2B_INPUT_FILE,
+            A2B_INPUT_FLOW,
+            A2BBlock,
+            A2BInputBinding,
+            BLOCK_CHECK,
+            BLOCK_CRC,
+            BLOCK_WRITE_OUT,
+            CheckBlock,
+            CrcBlock,
+            SourceBlock,
+            WriteOutBlock,
+        )
+        from tests.b97_probes import hue_distance
+    
+        look_fn = getattr(fs, "flow_kind_look", None)
+>       assert look_fn is not None, "flow_kind_look helper missing"
+E       AssertionError: flow_kind_look helper missing
+E       assert None is not None
+
+tests/test_tui_b4_verify_flows.py:3043: AssertionError
+_____ test_r_tb4_20_flow_block_edit_polish_alts_writeout_and_report_80x24 ______
+
+tmp_path = PosixPath('<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_20_flow_block_edit_0')
+
+    def test_r_tb4_20_flow_block_edit_polish_alts_writeout_and_report_80x24(
+        tmp_path: Path,
+    ) -> None:
+        """R-TB4.20: FlowBlockEditScreen renders block glyph & role color in title across all 8
+        kinds with zero forbidden markup spans, priority Alt+S saves from focused Input/matrix,
+        WriteOutBlock omits Browse, and ReportBlock reflows cleanly below 112 cols (80x24 & 104x30)
+        preserving presets/matrix/title/contract/Save/Cancel at scroll 0 while keeping 3-zone at 120x30."""
+        import re as _re
+    
+        from textual.widgets import DataTable, Input
+    
+        from s19_app.tui import flow_screens as fs
+        from s19_app.tui import screens as scr
+        from s19_app.tui.services import flow_persistence_service as fps
+        from s19_app.tui.services.flow_model import (
+            A2B_INPUT_FILE,
+            A2BBlock,
+            A2BInputBinding,
+            CHECK_GATING_ADVISORY,
+            EXTERNAL_MODE_TERMINAL,
+            REPORT_FMT_MD,
+            CheckBlock,
+            CrcBlock,
+            ExternalStepBlock,
+            Flow,
+            PatchBlock,
+            ReportBlock,
+            SourceBlock,
+            WriteOutBlock,
+        )
+        from tests.b97_fixtures import flow_project
+        from tests.b97_probes import painted_rows, settle
+    
+        forbidden_span_re = _re.compile(r"link|click|bold|^red$")
+        all_8 = [
+            SourceBlock("prg.s19"),
+            PatchBlock("calib_hotfix.json"),
+            CheckBlock("baseline.chk.json", gating=CHECK_GATING_ADVISORY),
+            CrcBlock("crc.json"),
+            WriteOutBlock("out_patched.s19"),
+            A2BBlock(
+                image_a=A2BInputBinding(A2B_INPUT_FILE, "prg.s19"),
+                image_b=A2BInputBinding(A2B_INPUT_FILE, "alt.s19"),
+            ),
+            ExternalStepBlock(EXTERNAL_MODE_TERMINAL, "echo ok", "run.log", "out.s19"),
+            ReportBlock(report_format=REPORT_FMT_MD, title="Sprint Summary"),
+        ]
+        wire_all = fps.flow_to_dict(Flow(name="e8", blocks=all_8))["blocks"]
+    
+        async def _drive_titles_and_alts() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / "t1")
+            async with app.run_test(size=(120, 34)) as pilot:
+                await settle(pilot)
+                project_dir = await flow_project(app)
+    
+                title_checks = []
+                write_out_browse = -1
+                for idx, blk in enumerate(all_8):
+                    modal = scr.FlowBlockEditScreen(idx, blk, wire_all, project_dir)
+                    app.push_screen(modal)
+                    await settle(pilot, 3)
+                    title_w = modal.query_one(".modal-title", Static)
+                    rendered = title_w.render()
+                    glyph, _lbl, role_col, _d = fs._KIND_LOOK[blk.kind]
+                    bad_spans = [
+                        str(sp.style)
+                        for sp in getattr(rendered, "spans", [])
+                        if forbidden_span_re.search(str(sp.style))
+                    ]
+                    has_role_col = any(
+                        role_col.lower() in str(sp.style).lower()
+                        for sp in getattr(rendered, "spans", [])
+                    )
+                    title_checks.append((blk.kind, glyph in rendered.plain, blk.kind in rendered.plain.lower(), has_role_col, bad_spans))
+                    if isinstance(blk, WriteOutBlock):
+                        write_out_browse = len(modal.query("#flow_edit_browse"))
+                    modal.dismiss(None)
+                    await settle(pilot, 2)
+    
+                # Live priority Alt+S save from focused #flow_edit_ref Input (no stray 's')
+                saved_out: list = []
+                modal_s = scr.FlowBlockEditScreen(0, all_8[0], wire_all, project_dir)
+                app.push_screen(modal_s, lambda res: saved_out.append(res))
+                await settle(pilot, 3)
+                inp = modal_s.query_one("#flow_edit_ref", Input)
+                inp.value = "prg_v2.s19"
+                inp.focus()
+                await settle(pilot, 2)
+                await pilot.press("alt+s")
+                await settle(pilot, 3)
+                alts_closed = len(app.screen_stack) == 1
+    
+                return {
+                    "title_checks": title_checks,
+                    "write_out_browse": write_out_browse,
+                    "saved_out": saved_out,
+                    "alts_closed": alts_closed,
+                }
+    
+        async def _probe_report(sz: tuple[int, int]) -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path / f"rpt_{sz[0]}x{sz[1]}")
+            async with app.run_test(size=sz) as pilot:
+                await settle(pilot)
+                project_dir = await flow_project(app)
+                modal = scr.FlowBlockEditScreen(7, all_8[7], wire_all, project_dir)
+                app.push_screen(modal)
+                await settle(pilot, 3)
+    
+                dlg = modal.query_one("#block_edit_dialog")
+                zones = modal.query_one("#flow_edit_rpt_zones")
+                presets = modal.query_one("#flow_edit_rpt_presets")
+                matrix = modal.query_one("#flow_edit_rpt_matrix", DataTable)
+                title_in = modal.query_one("#flow_edit_rpt_title", Input)
+                contract = modal.query_one("#flow_edit_rpt_contract", Static)
+                save_btn = modal.query_one("#flow_edit_save", Button)
+                cancel_btn = modal.query_one("#flow_edit_cancel", Button)
+    
+                return {
+                    "narrow_cls": (dlg.has_class("rpt-modal-narrow"), zones.has_class("rpt-modal-narrow")),
+                    "presets_msx": presets.max_scroll_x,
+                    "presets_painted": "\n".join(painted_rows(app, presets)),
+                    "title_painted": "\n".join(painted_rows(app, title_in)),
+                    "contract_painted": "\n".join(painted_rows(app, contract)),
+                    "matrix_h": matrix.region.height,
+                    "save_in_vp": save_btn.region.bottom <= sz[1] and save_btn.region.width > 0,
+                    "cancel_in_vp": cancel_btn.region.bottom <= sz[1] and cancel_btn.region.width > 0,
+                }
+    
+        res = asyncio.run(_drive_titles_and_alts())
+        for kind, has_g, has_k, has_c, bad in res["title_checks"]:  # type: ignore[union-attr]
+>           assert has_g and has_k and has_c and bad == [], (kind, has_g, has_k, has_c, bad)
+E           AssertionError: ('source', False, True, False, [])
+E           assert (False)
+
+tests/test_tui_b4_verify_flows.py:3234: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:572 App initialized. base_dir=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_20_flow_block_edit_0/t1 workarea=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_20_flow_block_edit_0/t1/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:422 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+WARNING  s19tui:project_load.py:1476 Project proj1: no project.json project.json (None)
+INFO     s19tui:projects.py:354 Load phase boundary: parse_branch_entry path=prg.s19 suffix=.s19
+INFO     s19tui:loaded_state.py:993 Load summary: file_type=s19 path=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_20_flow_block_edit_0/t1/.s19tool/workarea/proj1/prg.s19 addresses=3968 range_count=11 range_bytes=3968 errors=0
+INFO     s19tui:projects.py:371 Load phase boundary: parse_branch_done path=prg.s19 branch=s19
+INFO     s19tui:file_load.py:1798 Load phase boundary: prepare_entry path=prg.s19 file_type=s19
+INFO     s19tui:file_load.py:1847 Load phase boundary: prepare_a2l_done has_a2l=False enriched_tags=0
+INFO     s19tui:mac_view.py:655 MAC validation computed: records=0 issues=0 elapsed_seconds=0.001
+INFO     s19tui:file_load.py:1856 Load phase boundary: prepare_mac_payload_done rows=0 issues=0
+INFO     s19tui:file_load.py:1876 Load phase boundary: prepare_highlights_done highlights=0 out_of_range=0
+INFO     s19tui:file_load.py:1883 Load phase boundary: prepare_bases_done row_bases=252
+INFO     s19tui:file_load.py:1893 Load phase boundary: prepare_datatable_done mac_rows=0 widths=(3, 7, 5, 5, 6, 10, 8, 8)
+INFO     s19tui:file_load.py:1899 Load phase boundary: prepare_done records=0
+INFO     s19tui:loaded_state.py:818 Load phase boundary: apply_install_state path=prg.s19 precomputed=True
+INFO     s19tui:a2l_view.py:1409 Load phase boundary: populate_a2l_table_done rows=0 elapsed=0.000
+INFO     s19tui:issues_checks.py:422 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.004
+INFO     s19tui:mac_view.py:830 Load phase boundary: populate_mac_table_done rows=0 elapsed=0.005
+INFO     s19tui:workspace_view.py:827 Memory Map updated. ranges=11
+INFO     s19tui:project_load.py:1887 Project loaded. name=proj1 file=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_20_flow_block_edit_0/t1/.s19tool/workarea/proj1/prg.s19 mac=None
+INFO     s19tui:workspace_view.py:540 Sections updated. count=11 rendered_ranges=11 mac_out_of_range_total=0 rendered_oor=0
+INFO     s19tui:loaded_state.py:839 Load phase boundary: apply_sections_done path=prg.s19
+INFO     s19tui:loaded_state.py:853 Load phase boundary: apply_hex_done path=prg.s19
+INFO     s19tui:loaded_state.py:874 Loaded file successfully: path=<HOME>/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<USER>/pytest-478/test_r_tb4_20_flow_block_edit_0/t1/.s19tool/workarea/proj1/prg.s19 file_type=s19 elapsed_seconds=0.475 has_mac=False precomputed=True
+=========================== short test summary info ============================
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_17_flow_builder_compact_cards_narrow_palette_and_caps
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_18_flow_pipeline_keyboard_canvas_and_guards
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_19_flow_builder_role_colors_missing_red_and_flow_refs
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_20_flow_block_edit_polish_alts_writeout_and_report_80x24
+4 failed, 16 deselected in 29.93s

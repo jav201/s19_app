@@ -15,7 +15,13 @@ from ..issues_view import (
     SEVERITY_ORDER,
     build_issues_severity_strip,
 )
-from ..checks_view import CHECK_GROUP_ORDER, GroupedChecksPanel, build_checks_aggregate_strip
+from ..checks_view import (
+    CHECK_GROUP_ORDER,
+    GroupedChecksPanel,
+    _valid_address,
+    build_checks_aggregate_strip,
+)
+from ...render.hexview import adaptive_peek_bytes_per_row
 from ...validation import ValidationIssue, ValidationSeverity
 from ..a2l_definition import release_in_slices
 from . import deps
@@ -267,16 +273,52 @@ class IssuesChecksMixin:
             return
         if panel is None:  # headless unit tests fake query_one -> None
             return
-        rows = self._change_service.check_display_rows()
-        aggregates = self._change_service.check_aggregates()
-        if not self._change_service.check_run_is_current():
+        rows = self._change_service.checks_view_display_rows()
+        aggregates = self._change_service.checks_view_aggregates()
+        is_current = self._change_service.checks_view_is_current()
+        try:
+            cols = self.query_one("#checks_columns")
+        except Exception:
+            cols = None
+        try:
+            pane_matches = self.query("#checks_hex_pane")
+            pane = pane_matches.first(Static) if pane_matches else None
+        except Exception:
+            pane = None
+
+        if not is_current:
             panel.render_no_run()
+            if cols is not None:
+                cols.add_class("checks-pane-collapsed")
+                cols.remove_class("checks-peek-open")
+            if pane is not None:
+                pane.border_subtitle = ""
+                pane.update("")
+            panel.sync_layout_regime()
         else:
             group_counts = {
                 token: sum(1 for row in rows if row.result == token)
                 for token in CHECK_GROUP_ORDER
             }
             panel.render_groups(rows, group_counts)
+            if not rows:
+                if cols is not None:
+                    cols.add_class("checks-pane-collapsed")
+                    cols.remove_class("checks-peek-open")
+                if pane is not None:
+                    pane.border_subtitle = ""
+                    pane.update("")
+                panel.sync_layout_regime()
+            else:
+                if cols is not None:
+                    cols.remove_class("checks-pane-collapsed")
+                    cols.remove_class("checks-peek-open")
+                panel.sync_layout_regime()
+                self._update_checks_hex_pane(panel._selected_address)
+                try:
+                    self.call_after_refresh(self._refresh_checks_hex_for_viewport)
+                except Exception:
+                    pass
         try:
             strip = self.query_one("#checks_aggregate_strip", Static)
         except Exception:
@@ -525,63 +567,11 @@ class IssuesChecksMixin:
         self._update_issues_hex_pane(event.address)
 
     def on_check_row_selected(self, event: "CheckRow.Selected") -> None:
-        """
-        Summary:
-            Repaint the retained ``#checks_hex_pane`` when a CHECKS row is
-            activated by a real click or ``Enter`` (batch-49, LLR-084.5, C-16
-            real mechanism). Mirrors ``on_issue_row_selected``: an
-            ``address is None`` entry (an uncheckable/unaddressed check) yields
-            the neutral peek placeholder, never a crash.
-
-        Args:
-            event (CheckRow.Selected): The row-activation message carrying the
-                selected check entry's integer address (or ``None``).
-
-        Returns:
-            None
-
-        Dependencies:
-            Uses:
-                - ``_update_checks_hex_pane``
-            Used by:
-                - Textual message dispatch (from ``CheckRow``)
-        """
-        self._update_checks_hex_pane(event.address)
+        """Repaint ``#checks_hex_pane`` on CHECKS row focus/click/Enter (LLR-084.5, R-TB4.10)."""
+        self._update_checks_hex_pane(_valid_address(event.address))
 
     def _update_checks_hex_pane(self, address: Optional[int]) -> None:
-        """Render the selected check entry's address bytes in ``#checks_hex_pane`` (LLR-084.5).
-
-        Summary:
-            On a CHECKS-row selection, show a focused hex+ASCII window around the
-            entry's ``address`` in the Checks screen's hex pane
-            (``#checks_hex_pane``). When the entry carries no address (an
-            uncheckable entry with ``actual_bytes=None`` and no resolvable
-            location) or no file is loaded, show a fixed placeholder and clear
-            any bytes from a prior selection — never a stale render. Mirrors
-            ``_update_issues_hex_pane`` (``app.py`` Issues peek), including its
-            headless/absent-pane guards (the Inc-1 F1 ``query_one -> None``
-            shape) so a row-select on an unmounted tree is a safe no-op.
-
-        Args:
-            address (Optional[int]): The selected entry's address, or ``None``.
-
-        Returns:
-            None
-
-        Data Flow:
-            - No mounted screen (headless call) or no ``#checks_hex_pane`` present
-              → no-op.
-            - ``address`` is not an int / no file → the placeholder string.
-            - Else render a ±``context``-row window via ``render_hex_view_text``
-              focused at ``address`` into the pane.
-
-        Dependencies:
-            Uses:
-                - ``render_hex_view_text``
-            Used by:
-                - ``on_check_row_selected``
-        """
-        # No mounted screen (e.g. a headless unit-test call) -> no DOM to query.
+        """Render the selected check entry's bytes in ``#checks_hex_pane`` at wrap-free stride."""
         if not self.screen_stack:
             return
         matches = self.query("#checks_hex_pane")
@@ -590,16 +580,116 @@ class IssuesChecksMixin:
         pane = matches.first(Static)
         if pane is None:  # headless unit tests fake query -> None (Inc-1 F1)
             return
-        if not isinstance(address, int) or not self.current_file:
-            pane.update("(check entry has no address — nothing to show)")
+        addr = _valid_address(address)
+        if addr is None or not self.current_file:
+            pane.border_subtitle = ""
+            pane.update("(check has no address)")
             return
-        base = address - (address % 16)
-        context_rows = 6
+        inner_w = int(getattr(getattr(pane, "content_size", None), "width", 0) or 0)
+        if inner_w <= 0:
+            outer_w = int(getattr(getattr(pane, "size", None), "width", 0) or 0)
+            inner_w = max(0, outer_w - 2)
+        stride = adaptive_peek_bytes_per_row(inner_w)
+        inner_h = int(getattr(getattr(pane, "content_size", None), "height", 0) or 0)
+        rows_per_16 = max(1, 16 // stride)
+        if inner_h > 0:
+            context_rows = max(0, min(6, ((inner_h - rows_per_16) // 2) // rows_per_16))
+        else:
+            context_rows = max(1, 6 // rows_per_16)
+        base = addr - (addr % 16)
         low = max(0, base - 16 * context_rows)
-        row_bases = list(range(low, base + 16 * (context_rows + 1), 16))
-        pane.update(
-            deps.render_hex_view_text(self.current_file.mem_map, address, row_bases, None)
+        high = min(0x100000000, base + 16 * (context_rows + 1))
+        row_bases = list(range(low, high, 16))
+        rendered = deps.render_hex_view_text(
+            self.current_file.mem_map,
+            addr,
+            row_bases,
+            None,
+            focus_row_marker_address=addr,
+            bytes_per_row=stride,
         )
+        rendered.no_wrap = True
+        rendered.overflow = "crop"
+        pane.border_subtitle = f"{stride}B/row"
+        pane.update(rendered)
+
+    def _refresh_checks_hex_for_viewport(self, _hops: int = 1) -> None:
+        """Re-measure ``#checks_hex_pane`` after CSS layout settles and re-stride if needed."""
+        if not self.screen_stack:
+            return
+        if not self._change_service.checks_view_is_current():
+            return
+        if not self._change_service.checks_view_display_rows():
+            return
+        try:
+            panel = self.query_one("#checks_grouped", GroupedChecksPanel)
+        except Exception:
+            return
+        if panel is None:
+            return
+        changed = panel.sync_layout_regime()
+        if changed and _hops > 0:
+            try:
+                self.call_after_refresh(self._refresh_checks_hex_for_viewport, _hops - 1)
+                return
+            except Exception:
+                pass
+        self._update_checks_hex_pane(panel._selected_address)
+
+    def on_grouped_checks_panel_peek_refresh_requested(
+        self, event: GroupedChecksPanel.PeekRefreshRequested
+    ) -> None:
+        """Re-render ``#checks_hex_pane`` on resize or compact ``i`` toggle (R-TB4.10)."""
+        event.stop()
+        if not self._change_service.checks_view_is_current():
+            return
+        if not self._change_service.checks_view_display_rows():
+            return
+        try:
+            cols = self.query_one("#checks_columns")
+            if cols.has_class("checks-pane-collapsed"):
+                return
+        except Exception:
+            return
+        self._update_checks_hex_pane(_valid_address(event.address))
+
+    def on_grouped_checks_panel_open_screen_requested(
+        self, event: GroupedChecksPanel.OpenScreenRequested
+    ) -> None:
+        """Navigate to Check Editor or Patch Editor from the Checks no-run CTA (R-TB4.11)."""
+        event.stop()
+        if len(self.screen_stack) > 1:
+            return
+        try:
+            if self.query_one("#screen_checks").has_class("hidden"):
+                return
+        except Exception:
+            return
+        if event.screen_key not in ("check_editor", "patch"):
+            return
+        self.action_show_screen(event.screen_key)
+
+    def on_grouped_checks_panel_jump_to_address_requested(
+        self, event: GroupedChecksPanel.JumpToAddressRequested
+    ) -> None:
+        """Jump from Checks to Workspace hex focused on ``event.address`` (R-TB4.12)."""
+        event.stop()
+        if len(self.screen_stack) > 1:
+            return
+        try:
+            if self.query_one("#screen_checks").has_class("hidden"):
+                return
+        except Exception:
+            return
+        if self.current_file is None:
+            self.set_status("Checks: load a firmware image before jumping to hex.")
+            return
+        addr = _valid_address(event.address)
+        if addr is None:
+            return
+        self._record_nav_origin("checks")
+        self.action_show_screen("workspace")
+        self.update_hex_view(focus_address=addr)
 
     def _clear_checks_hex_pane(self) -> None:
         """Reset ``#checks_hex_pane`` to its clean empty mount state on file load/unload."""

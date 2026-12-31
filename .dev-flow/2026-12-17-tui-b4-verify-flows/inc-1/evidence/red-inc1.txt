@@ -1,0 +1,62 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- ~/miniforge3/envs/s19env/bin/python
+cachedir: .pytest_cache
+rootdir: ~/Github/_parallel/s19-tui-b4
+configfile: pyproject.toml
+plugins: xdist-3.8.0, platformdirs-4.14.10, timeout-2.4.0
+collecting ... collected 4 items
+
+tests/test_tui_b4_verify_flows.py::test_r_tb4_1_python_hex_centralization_and_aa_contrast FAILED [ 25%]
+tests/test_tui_b4_verify_flows.py::test_r_tb4_2_sje_ruler_and_shared_scale_gantt FAILED [ 50%]
+tests/test_tui_b4_verify_flows.py::test_r_tb4_3_sje_focusable_interactive_chips FAILED [ 75%]
+tests/test_tui_b4_verify_flows.py::test_r_tb4_4_sje_padding_narrow_summary_and_xwide FAILED [100%]
+
+=================================== FAILURES ===================================
+____________ test_r_tb4_1_python_hex_centralization_and_aa_contrast ____________
+tests/test_tui_b4_verify_flows.py:108: in test_r_tb4_1_python_hex_centralization_and_aa_contrast
+    assert patch_teal == "#56e0d6", patch_teal
+E   AssertionError: None
+E   assert None == '#56e0d6'
+________________ test_r_tb4_2_sje_ruler_and_shared_scale_gantt _________________
+tests/test_tui_b4_verify_flows.py:159: in test_r_tb4_2_sje_ruler_and_shared_scale_gantt
+    assert r26.startswith("0x80010000") and r26.rstrip().endswith("0x8001013F"), repr(r26)
+E   AssertionError: '0x80010000'
+E   assert (True and False)
+E    +  where True = <built-in method startswith of str object at 0x73dd3081def0>('0x80010000')
+E    +    where <built-in method startswith of str object at 0x73dd3081def0> = '0x80010000'.startswith
+E    +  and   False = <built-in method endswith of str object at 0x73dd3081def0>('0x8001013F')
+E    +    where <built-in method endswith of str object at 0x73dd3081def0> = '0x80010000'.endswith
+E    +      where '0x80010000' = <built-in method rstrip of str object at 0x73dd3081def0>()
+E    +        where <built-in method rstrip of str object at 0x73dd3081def0> = '0x80010000'.rstrip
+_________________ test_r_tb4_3_sje_focusable_interactive_chips _________________
+tests/test_tui_b4_verify_flows.py:318: in test_r_tb4_3_sje_focusable_interactive_chips
+    res = asyncio.run(_probe())
+          ^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b4_verify_flows.py:281: in _probe
+    pad_x = gap_plain.index("[p]") + 1
+            ^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: substring not found
+______________ test_r_tb4_4_sje_padding_narrow_summary_and_xwide _______________
+tests/test_tui_b4_verify_flows.py:393: in test_r_tb4_4_sje_padding_narrow_summary_and_xwide
+    assert r["stats_pad_left"] == 1 and r["stats_pad_right"] == 1, r
+E   AssertionError: {'size': (80, 24), 'narrow': True, 'wide': False, 'xwide': False, ...}
+E   assert (0 == 1)
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:572 App initialized. base_dir=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-118/test_r_tb4_4_sje_padding_narro0/sje4_80x24_False workarea=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-118/test_r_tb4_4_sje_padding_narro0/sje4_80x24_False/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.005
+=========================== short test summary info ============================
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_1_python_hex_centralization_and_aa_contrast
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_2_sje_ruler_and_shared_scale_gantt
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_3_sje_focusable_interactive_chips
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_4_sje_padding_narrow_summary_and_xwide
+============================== 4 failed in 5.78s ===============================

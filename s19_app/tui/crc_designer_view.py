@@ -70,14 +70,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from pathlib import Path
+import re
 from typing import Optional
 
 from rich.text import Text
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.containers import Horizontal, ScrollableContainer, Vertical
 from textual.css.query import NoMatches
 from textual.timer import Timer
-from textual.widgets import Button, Input, Label, Select, Static, Switch
+from textual.widgets import Button, Input, Label, OptionList, Select, Static, Switch
 
 from .os_clipboard_input import OsClipboardInput
 
@@ -181,15 +183,16 @@ class _CoverageRun:
     fill_crc: Optional[int] = None
     crc_error: Optional[str] = None
     size_cap: Optional[int] = None
+    stored_image_span: Optional[tuple[Optional[int], ...]] = None
 
 #: The live surfaces :meth:`CrcDesignerPanel._recompute` refreshes on every
 #: change event (batch-72 LLR-072-8.1). Declared here so the markup-safety
 #: census (AT-219) reads the SAME id set the recompute path resolves — a sink
 #: added to ``compose`` and to this tuple is covered without editing the test.
-#: ``_recompute`` consumes it BY NAME: the six ids carry six distinct roles with
-#: three different error-path strings, so a positional unpack would raise on the
-#: UI thread the moment a seventh surface is declared.
+#: ``_recompute`` consumes it BY NAME: the seven ids carry distinct roles so a
+#: positional unpack would raise on the UI thread when surfaces change.
 _RECOMPUTE_SURFACE_IDS: tuple[str, ...] = (
+    "crc_form_status",
     "crc_kat_verdict",
     "crc_custom_vector_result",
     "crc_json_preview",
@@ -250,6 +253,20 @@ def _decode_vector(raw: str, mode: str) -> bytes:
     if mode == "hex":
         return bytes.fromhex("".join(raw.split()))
     return raw.encode("utf-8")
+
+
+_OSC_RE = re.compile(r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)")
+_CSI_RE = re.compile(r"(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]")
+
+
+def _scrub_status_text(raw: str, max_len: int = 80) -> str:
+    """Strip ANSI OSC/CSI/C0/C1 control sequences, collapse whitespace, and cap length."""
+    cleaned = _OSC_RE.sub("", raw)
+    cleaned = _CSI_RE.sub("", cleaned)
+    cleaned = cleaned.replace("\r", " ").replace("\n", " ").replace("\t", " ")
+    cleaned = "".join(ch for ch in cleaned if ord(ch) >= 0x20 and not (0x7F <= ord(ch) <= 0x9F))
+    cleaned = " ".join(cleaned.split())
+    return cleaned[:max_len]
 
 
 def _format_hex(value: int, byte_width: int) -> str:
@@ -325,38 +342,22 @@ class CrcDesignerPanel(ScrollableContainer):
         'crc_designer_panel'
     """
 
+    BINDINGS = [
+        Binding("alt+s", "save_template", "Save template", show=False),
+        Binding("alt+l", "load_template", "Load template", show=False),
+        Binding("left_square_bracket", "prev_preset", "Preset -", show=False),
+        Binding("right_square_bracket", "next_preset", "Preset +", show=False),
+    ]
+
     def __init__(self) -> None:
         super().__init__(id="crc_designer_panel", classes="crc-designer-form")
         self._pending_recompute: Optional[Timer] = None
         self._coverage_dirty = False
+        self._baseline_algo: CrcAlgorithm = SEED_ALGORITHM
+        self._baseline_label: str = SEED_ALGORITHM.name
 
     def compose(self) -> ComposeResult:
-        """Compose the realigned "coverage-first bench" (batch-59 + realign R1/R5/R6).
-
-        Summary:
-            Re-arrange every batch-58 ``#crc_*`` widget (same ids, same
-            ``markup=False`` sinks, same handler wiring) into the realigned
-            bench: a full-width help line, then a **hero row** (``#crc_hero_row``)
-            holding the live coverage window (``#crc_coverage_window``, 2fr)
-            beside ``#crc_top_right`` (the Warnings tile — batch-72 HLR-072-2
-            demoted the verdict out of the hero row into the Algorithm group as
-            a ``Self-test`` row under ``Check``), then a **3-column bench**
-            (``#crc_bench``) regrouped by data flow (R5):
-            c1 = Algorithm (preset first, R1), c2 = Coverage + Store
-            placement, c3 = Custom vector + Template + Load/Save, and finally the
-            Template-JSON preview as a **full-width strip** below the bench (R6).
-            No widget id, handler, or behavior changes — only the nesting and
-            labels (HLR-L4).
-
-        Returns:
-            ComposeResult: the re-nested bench widget tree.
-
-        Data Flow:
-            - Each ``.crc-field-group`` is built once, then placed into a column
-              ``Vertical`` / the hero row / the full-width strip; ``query_one("#…")``
-              resolves any of them anywhere in the subtree, so the shipped
-              ``_recompute`` / Load/Save handlers keep firing (LLR-L4.1).
-        """
+        """Compose the compact coverage-first bench (batch-59 + Batch 4 Inc 4 R-TB4.13..16)."""
         algo = SEED_ALGORITHM
         byte_width = algo.store_bytes()
         yield Static(
@@ -364,6 +365,12 @@ class CrcDesignerPanel(ScrollableContainer):
             "parameters; presets are read-only starting points.",
             id="crc_designer_help",
             markup=False,
+        )
+        yield Static(
+            "",
+            id="crc_form_status",
+            markup=False,
+            classes="crc-form-status hidden",
         )
 
         # R1: the preset selector is the first row of the Algorithm group (it
@@ -376,35 +383,63 @@ class CrcDesignerPanel(ScrollableContainer):
                     [(preset.name, preset.name) for preset in PRESETS],
                     value=algo.name,
                     allow_blank=False,
+                    compact=True,
                     id="crc_preset_select",
                 ),
                 classes="crc-field-row",
             ),
-            self._text_row("Width (bits)", "crc_field_width", str(algo.width)),
             self._text_row(
-                "Polynomial", "crc_field_poly", _format_hex(algo.poly, byte_width)
+                "Width (bits)", "crc_field_width", str(algo.width), size_class="crc-in-xs"
             ),
-            self._text_row("Init", "crc_field_init", _format_hex(algo.init, byte_width)),
-            # LLR-072-1.1: ONE labelled Reflection pair — each toggle carries its
-            # own `in` / `out` sub-label, and the `out` label separates the two
-            # switches so no toggle reads as the other one's row (HLR-072-1/3).
+            self._text_row(
+                "Polynomial",
+                "crc_field_poly",
+                _format_hex(algo.poly, byte_width),
+                size_class="crc-in-hex",
+            ),
+            self._text_row(
+                "Init",
+                "crc_field_init",
+                _format_hex(algo.init, byte_width),
+                size_class="crc-in-hex",
+            ),
+            # LLR-072-1.1 / R-TB4.14: ONE labelled Reflection pair — Labels stay
+            # ["Reflection", "in", "out"] (TC-510), paired with non-markup Static
+            # [on]/[off] 2-channel badges.
             Horizontal(
                 Label("Reflection", classes="crc-field-label"),
                 Label("in", classes="crc-field-sublabel"),
                 Switch(value=algo.refin, id="crc_field_refin", classes="crc-field-switch"),
+                Static(
+                    "[on]" if algo.refin else "[off]",
+                    id="crc_refin_state",
+                    markup=False,
+                    classes="crc-toggle-state crc-toggle-on" if algo.refin else "crc-toggle-state",
+                ),
                 Label("out", classes="crc-field-sublabel"),
                 Switch(
                     value=algo.refout, id="crc_field_refout", classes="crc-field-switch"
                 ),
+                Static(
+                    "[on]" if algo.refout else "[off]",
+                    id="crc_refout_state",
+                    markup=False,
+                    classes="crc-toggle-state crc-toggle-on" if algo.refout else "crc-toggle-state",
+                ),
+                id="crc_reflection_row",
                 classes="crc-field-row",
             ),
             self._text_row(
-                "XOR out", "crc_field_xorout", _format_hex(algo.xorout, byte_width)
+                "XOR out",
+                "crc_field_xorout",
+                _format_hex(algo.xorout, byte_width),
+                size_class="crc-in-hex",
             ),
             self._text_row(
                 "Check",
                 "crc_field_check",
                 "" if algo.check is None else _format_hex(algo.check, byte_width),
+                size_class="crc-in-hex",
             ),
             # LLR-072-2.1: the known-answer verdict is an annotation of the Check
             # field it validates, not a hero tile — and it names the reference
@@ -420,10 +455,18 @@ class CrcDesignerPanel(ScrollableContainer):
         )
         serialization_group = Vertical(
             Label("Store placement", classes="crc-group-title"),
-            self._text_row("Address", "crc_field_output_address", "0x00000000"),
             self._text_row(
-                "Bytes", "crc_field_store_width", str(byte_width),
-                placeholder="ceil(width/8)",
+                "Address",
+                "crc_field_output_address",
+                "0x00000000",
+                size_class="crc-in-hex",
+            ),
+            self._text_row(
+                "Bytes",
+                "crc_field_store_width",
+                str(byte_width),
+                placeholder="auto",
+                size_class="crc-in-xs",
             ),
             self._select_row(
                 "Store endianness", "crc_field_store_endianness", ENDIANNESS_VALUES
@@ -438,10 +481,13 @@ class CrcDesignerPanel(ScrollableContainer):
                 "crc_coverage_ranges",
                 "0x00008000-0x00008008, 0x00008010-0x00008018",
                 placeholder="start-end, start-end, …",
+                size_class="crc-in-wide",
             ),
             self._select_row("Intra gap", "crc_coverage_intra_gap", INTRA_GAP_VALUES),
             self._select_row("Join gaps", "crc_coverage_join", JOIN_VALUES),
-            self._text_row("Pad byte", "crc_coverage_pad_byte", "0xFF"),
+            self._text_row(
+                "Pad byte", "crc_coverage_pad_byte", "0xFF", size_class="crc-in-xs"
+            ),
             self._select_row(
                 "On conflict", "crc_coverage_on_gap_conflict", ON_GAP_CONFLICT_VALUES
             ),
@@ -452,7 +498,9 @@ class CrcDesignerPanel(ScrollableContainer):
         custom_vector_group = Vertical(
             Label("Custom test vector", classes="crc-group-title"),
             self._select_row("Mode", "crc_custom_vector_mode", _VECTOR_MODES),
-            self._text_row("Vector", "crc_custom_vector", "123456789"),
+            self._text_row(
+                "Vector", "crc_custom_vector", "123456789", size_class="crc-in-wide"
+            ),
             Horizontal(
                 Label("CRC", classes="crc-field-label"),
                 Static(
@@ -477,9 +525,15 @@ class CrcDesignerPanel(ScrollableContainer):
         )
         template_group = Vertical(
             Label("Template", classes="crc-group-title"),
-            self._text_row("Name", "crc_field_name", algo.name),
             self._text_row(
-                "Aliases", "crc_field_aliases", "", placeholder="comma-separated"
+                "Name", "crc_field_name", algo.name, size_class="crc-in-wide"
+            ),
+            self._text_row(
+                "Aliases",
+                "crc_field_aliases",
+                "",
+                placeholder="comma-separated",
+                size_class="crc-in-wide",
             ),
             id="crc_template_fields",
             classes="crc-field-group",
@@ -487,8 +541,11 @@ class CrcDesignerPanel(ScrollableContainer):
         loadsave_group = Vertical(
             Label("Load / Save", classes="crc-group-title"),
             self._text_row(
-                "Load path", "crc_load_path", "",
+                "Load path",
+                "crc_load_path",
+                "",
                 placeholder="path/to/name.crc.json",
+                size_class="crc-in-wide",
             ),
             Horizontal(
                 Button("Save", id="crc_save_btn"),
@@ -527,27 +584,21 @@ class CrcDesignerPanel(ScrollableContainer):
 
     @staticmethod
     def _text_row(
-        label: str, field_id: str, value: str, placeholder: str = ""
+        label: str,
+        field_id: str,
+        value: str,
+        placeholder: str = "",
+        size_class: str = "",
     ) -> Horizontal:
-        """Build a labelled single-line ``Input`` row.
-
-        Args:
-            label (str): The human-readable field label.
-            field_id (str): The ``#crc_field_*`` id the pilot/handlers query.
-            value (str): The initial (seed) field value.
-            placeholder (str): The dim syntax hint shown when the field is empty
-                (realign R4 — hints move out of the label into the ``Input``).
-
-        Returns:
-            Horizontal: The label + ``Input`` row.
-        """
+        """Build a labelled single-line ``Input`` row with optional max-width class."""
+        classes = f"crc-field-input {size_class}".strip()
         return Horizontal(
             Label(label, classes="crc-field-label"),
             OsClipboardInput(
                 value=value,
                 id=field_id,
                 placeholder=placeholder,
-                classes="crc-field-input",
+                classes=classes,
             ),
             classes="crc-field-row",
         )
@@ -556,56 +607,138 @@ class CrcDesignerPanel(ScrollableContainer):
     def _select_row(
         label: str, field_id: str, values: tuple[str, ...]
     ) -> Horizontal:
-        """Build a labelled vocabulary ``Select`` row seeded to ``values[0]``.
-
-        Args:
-            label (str): The human-readable field label.
-            field_id (str): The ``#crc_*`` id the pilot/handlers query.
-            values (tuple[str, ...]): The allowed vocabulary; the first is the
-                seed value (``allow_blank=False``), matching the batch-58 rows.
-
-        Returns:
-            Horizontal: The label + ``Select`` row.
-        """
+        """Build a labelled compact 1-row vocabulary ``Select`` seeded to ``values[0]``."""
         return Horizontal(
             Label(label, classes="crc-field-label"),
             Select(
                 [(value, value) for value in values],
                 value=values[0],
                 allow_blank=False,
+                compact=True,
                 id=field_id,
             ),
             classes="crc-field-row",
         )
 
+    def _sync_reflection_badges(
+        self,
+        refin: Optional[bool] = None,
+        refout: Optional[bool] = None,
+    ) -> None:
+        """Keep the 2-channel ``[on]``/``[off]`` Reflection badges synced to the switches."""
+        try:
+            in_val = (
+                bool(self.query_one("#crc_field_refin", Switch).value)
+                if refin is None
+                else bool(refin)
+            )
+            out_val = (
+                bool(self.query_one("#crc_field_refout", Switch).value)
+                if refout is None
+                else bool(refout)
+            )
+            in_badge = self.query_one("#crc_refin_state", Static)
+            out_badge = self.query_one("#crc_refout_state", Static)
+        except NoMatches:
+            return
+        in_badge.update("[on]" if in_val else "[off]")
+        in_badge.set_class(in_val, "crc-toggle-on")
+        out_badge.update("[on]" if out_val else "[off]")
+        out_badge.set_class(out_val, "crc-toggle-on")
+
+    def _is_dirty_from_baseline(self, algo: CrcAlgorithm) -> Optional[str]:
+        """Return the baseline name iff ``algo`` parameters differ from the active baseline."""
+        base = self._baseline_algo
+        if (
+            algo.width != base.width
+            or algo.poly != base.poly
+            or algo.init != base.init
+            or algo.refin != base.refin
+            or algo.refout != base.refout
+            or algo.xorout != base.xorout
+            or algo.check != base.check
+        ):
+            return self._baseline_label
+        return None
+
+    def _is_visible_active(self) -> bool:
+        """Return True iff CRC Designer sits mounted and visible on the top active screen."""
+        if not self.is_mounted:
+            return False
+        try:
+            if self.app.screen is not self.screen:
+                return False
+        except Exception:
+            return False
+        return all(
+            getattr(anc, "display", True) is not False
+            and "hidden" not in anc.classes
+            and getattr(getattr(anc, "styles", None), "display", None) != "none"
+            for anc in self.ancestors_with_self
+        )
+
+    def check_action(
+        self, action: str, parameters: tuple[object, ...]
+    ) -> Optional[bool]:
+        """Gate panel-owned bindings so hidden/modal CRC Designer never swallows keys."""
+        if action in ("save_template", "load_template", "prev_preset", "next_preset"):
+            return self._is_visible_active()
+        return True
+
+    def _step_preset(self, delta: int) -> None:
+        """Cycle presets modulo ``PRESETS`` with single recompute and Input/Select guards."""
+        if not self._is_visible_active():
+            return
+        try:
+            focused = self.app.focused
+        except Exception:
+            focused = None
+        if isinstance(focused, (Input, OptionList)):
+            return
+        for sel in self.query(Select):
+            if getattr(sel, "expanded", False):
+                return
+        names = [preset.name for preset in PRESETS]
+        if not names:
+            return
+        try:
+            preset_select = self.query_one("#crc_preset_select", Select)
+        except NoMatches:
+            return
+        cur = str(preset_select.value) if preset_select.value is not Select.NULL else ""
+        idx = names.index(cur) if cur in names else 0
+        target = PRESETS[(idx + delta) % len(PRESETS)]
+        with preset_select.prevent(Select.Changed):
+            preset_select.value = target.name
+        with self.prevent(Input.Changed, Switch.Changed):
+            self._apply_algorithm(target)
+        self._recompute()
+
+    def action_save_template(self) -> None:
+        """Save current CRC template on ``alt+s`` when visible and active (R-TB4.15)."""
+        if not self._is_visible_active():
+            return
+        self._save_template()
+
+    def action_load_template(self) -> None:
+        """Load CRC template on ``alt+l`` when visible and active (R-TB4.15)."""
+        if not self._is_visible_active():
+            return
+        self._load_template()
+
+    def action_prev_preset(self) -> None:
+        """Step to previous CRC preset on ``[`` (R-TB4.15)."""
+        self._step_preset(-1)
+
+    def action_next_preset(self) -> None:
+        """Step to next CRC preset on ``]`` (R-TB4.15)."""
+        self._step_preset(1)
+
     def _apply_algorithm(self, algo: CrcAlgorithm) -> None:
-        """Populate the form fields from ``algo`` (read-only; no catalogue write).
-
-        Summary:
-            Set the seven algorithm field widgets plus the derived
-            ``store_width`` from ``algo``, the template ``name`` field, and clear
-            ``aliases`` (a preset/algorithm carries none; a Load re-sets aliases
-            afterwards). Hex parameters are zero-padded to the algorithm's
-            whole-byte width; a ``None`` ``check`` clears the field. Serialization
-            ``output_address`` / ``store_endianness`` are left as the operator
-            set them — a preset carries no placement.
-
-        Args:
-            algo (CrcAlgorithm): The preset (or seed) to read values from. Never
-                mutated.
-
-        Returns:
-            None
-
-        Data Flow:
-            - Reads ``algo`` fields; writes the matching ``#crc_field_*`` widget
-              values. :data:`PRESETS` is never touched.
-
-        Dependencies:
-            Used by:
-                - :meth:`on_select_changed`
-        """
+        """Populate the form fields from ``algo`` (read-only; no catalogue write)."""
         byte_width = algo.store_bytes()
+        self._baseline_algo = algo
+        self._baseline_label = algo.name
         self.query_one("#crc_field_name", Input).value = algo.name
         self.query_one("#crc_field_aliases", Input).value = ""
         self.query_one("#crc_field_width", Input).value = str(algo.width)
@@ -618,6 +751,7 @@ class CrcDesignerPanel(ScrollableContainer):
             "" if algo.check is None else _format_hex(algo.check, byte_width)
         )
         self.query_one("#crc_field_store_width", Input).value = str(byte_width)
+        self._sync_reflection_badges(algo.refin, algo.refout)
 
     def on_select_changed(self, event: Select.Changed) -> None:
         """Repopulate on a preset change; recompute on any select change.
@@ -788,14 +922,8 @@ class CrcDesignerPanel(ScrollableContainer):
         self._pending_recompute = self.set_timer(CRC_RECOMPUTE_S, self._recompute)
 
     def on_switch_changed(self, event: Switch.Changed) -> None:
-        """Recompute the live surfaces on a reflect-in/out toggle (LLR-V2.1).
-
-        Args:
-            event (Switch.Changed): The switch-change message (unused).
-
-        Returns:
-            None
-        """
+        """Sync Reflection badges and recompute live surfaces on a reflect toggle (LLR-V2.1, R-TB4.14)."""
+        self._sync_reflection_badges()
         self._recompute()
 
     def _current_algorithm(self) -> CrcAlgorithm:
@@ -1184,11 +1312,22 @@ class CrcDesignerPanel(ScrollableContainer):
             return _CoverageRun(
                 target=target, evaluation=evaluation, crc_error=str(exc)
             )
+        stored_span: Optional[tuple[Optional[int], ...]] = None
+        if (
+            not evaluation.refused
+            and 1 <= target.store_width <= 8
+            and target.output_address >= 0
+        ):
+            stored_span = tuple(
+                mem_map.get(target.output_address + offset)
+                for offset in range(target.store_width)
+            )
         return _CoverageRun(
             target=target,
             evaluation=evaluation,
             concat_crc=concat_crc,
             fill_crc=fill_crc,
+            stored_image_span=stored_span,
         )
 
     def _coverage_preview_text(self, run: Optional[_CoverageRun]) -> str:
@@ -1324,6 +1463,21 @@ class CrcDesignerPanel(ScrollableContainer):
         store_bytes = store_word(run.evaluation.crc, target)
         text.append("store ", style=DGRAY)
         text.append(store_bytes.hex(" ").upper(), style=HILITE)
+        span = run.stored_image_span
+        if span is not None:
+            if all(b is None for b in span):
+                text.append("  ○ unmapped", style=DGRAY)
+            elif any(b is None for b in span):
+                partial_hex = " ".join(
+                    f"{b:02X}" if b is not None else "--" for b in span
+                )
+                text.append(f"  ◐ partial {partial_hex}", style=YELLOW)
+            else:
+                actual = bytes(int(b) for b in span if b is not None)
+                if actual == store_bytes:
+                    text.append("  ✓ match", style=GREEN)
+                else:
+                    text.append(f"  ✗ img {actual.hex(' ').upper()}", style=RED)
         for diagnostic in run.evaluation.diagnostics:
             text.append("\n")
             text.append(diagnostic, style=YELLOW)
@@ -1379,24 +1533,39 @@ class CrcDesignerPanel(ScrollableContainer):
         except NoMatches:
             # Mid-mount: a change event arrived before every surface exists.
             return
+        form_status = surfaces["crc_form_status"]
         verdict = surfaces["crc_kat_verdict"]
         custom_result = surfaces["crc_custom_vector_result"]
         preview = surfaces["crc_json_preview"]
         warnings = surfaces["crc_warnings"]
         coverage = surfaces["crc_coverage_preview"]
         window = surfaces["crc_coverage_window"]
+        self._sync_reflection_badges()
         try:
             template = self._current_template()
         except (ValueError, NoMatches) as exc:
-            warning = f"Invalid parameters: {exc}"
-            verdict.update(warning)
+            err_detail = _scrub_status_text(str(exc), 80)
+            form_status.update(f"ERR Invalid parameters: {err_detail}")
+            form_status.remove_class("hidden", "crc-status-dirty")
+            form_status.add_class("crc-status-error")
+            verdict.update(Text("✗ INVALID", style=f"bold {RED}"))
             custom_result.update("—")
-            preview.update(warning)
+            preview.update("—")
             warnings.update("")
-            coverage.update(warning)
-            window.update(warning)
+            coverage.update("—")
+            window.update("—")
             return
         algo = template.algorithm
+        dirty_base = self._is_dirty_from_baseline(algo)
+        if dirty_base is not None:
+            safe_base = _scrub_status_text(dirty_base, 60)
+            form_status.update(f"Modified (differs from {safe_base})")
+            form_status.remove_class("hidden", "crc-status-error")
+            form_status.add_class("crc-status-dirty")
+        else:
+            form_status.update("")
+            form_status.remove_class("crc-status-error", "crc-status-dirty")
+            form_status.add_class("hidden")
         verdict.update(self._verdict_text(algo))
         custom_result.update(self._custom_vector_text(algo))
         preview.update(self._preview_text(template))
@@ -1495,6 +1664,9 @@ class CrcDesignerPanel(ScrollableContainer):
         except OSError as exc:
             status.update(f"Cannot save: {exc}")
             return
+        self._baseline_algo = template.algorithm
+        self._baseline_label = template.algorithm.name or target.stem
+        self._recompute()
         if kat_warning:
             status.update(f"Saved {target.name} with warning: {kat_warning}")
         else:

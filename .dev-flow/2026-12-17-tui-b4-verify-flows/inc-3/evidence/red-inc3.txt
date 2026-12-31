@@ -1,0 +1,505 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_____________ test_r_tb4_9_checks_view_live_loop_and_c17_isolation _____________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-242/test_r_tb4_9_checks_view_live_0')
+
+    def test_r_tb4_9_checks_view_live_loop_and_c17_isolation(tmp_path: Path) -> None:
+        """R-TB4.9: Checks (9) displays Check Editor Validate/Report and Patch Editor runs
+        via checks_view_* accessors with fail->uncheckable->pass ordering, zero Patch/Reports
+        contamination, Patch undo preservation vs precedence, image-change invalidation, and
+        literal C-17 safe rendering of hostile linkage/reason text."""
+        from s19_app.tui.changes.model import CheckRunEntry, CheckRunResult
+        from s19_app.tui.checks_view import (
+            CheckGroupHeader,
+            CheckRow,
+            GroupedChecksPanel,
+            build_checks_aggregate_strip,
+        )
+        from tests.test_tui_patch_checks_strip import (
+            _ASYMMETRIC_ENTRIES,
+            _EXPECTED_AGGREGATES,
+            _open_patch_with_paste,
+            _run_checks,
+        )
+        from tests.test_tui_patch_editor_v2 import (
+            _load_image,
+            _make_s19_image,
+            _set_entry_inputs,
+        )
+    
+        s19_a = _make_s19_image(tmp_path)
+        s19_b = tmp_path / "second_image.s19"
+        s19_b.write_text(s19_a.read_text(encoding="utf-8"), encoding="utf-8")
+    
+        hostile_linkage = "[bold]X[/][link=file:///etc]click[/nope]\x1b[31mRED\x1b[0m"
+        hostile_reason = "reason[/bold][link=file:///pwn]\x1b[32m!"
+    
+        async def _drive() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause()
+                _load_image(app, s19_a)
+    
+                # 1. Stage a Patch doc with history (so we can test Patch undo later) without running Patch checks
+                _open_patch_with_paste(app, _ASYMMETRIC_ENTRIES)
+                await pilot.pause()
+                _set_entry_inputs(app, address="0x9003", bytes_text="EE")
+                app.query_one("#patch_entry_add_button", Button).press()
+                await pilot.pause()
+    
+                # 2. Switch to Check Editor (=), add 1 passing + 1 failing + 1 uncheckable memory entry, press Validate
+                await pilot.press("=")
+                await pilot.pause()
+                panel_ce = app.query_one("#check_editor_panel")
+                for addr_s, exp_s, lbl_s in (
+                    ("0x100", "00", "PASS_CELL"),
+                    ("0x102", "FF", "FAIL_CELL"),
+                    ("0x9000", "EE", "UNCHK_CELL"),
+                ):
+                    panel_ce.query_one("#check_mem_address_input").value = addr_s
+                    panel_ce.query_one("#check_mem_expected_input").value = exp_s
+                    panel_ce.query_one("#check_mem_label_input").value = lbl_s
+                    panel_ce.query_one("#check_mem_add_button", Button).press()
+                    await pilot.pause()
+    
+                panel_ce.query_one("#check_validate_button", Button).press()
+                await pilot.pause()
+                await pilot.pause()
+    
+                # Switch to Checks (9) and inspect rendered Check Editor Validate run
+                await pilot.press("9")
+                await pilot.pause()
+                await pilot.pause()
+                grp = app.query_one("#checks_grouped", GroupedChecksPanel)
+                val_headers = [h.result_label for h in grp.query(CheckGroupHeader)]
+                val_rows = [(r.row.result, r.address) for r in grp.query(CheckRow)]
+                val_no_run = len(grp.query(".checks-no-run-note"))
+                val_strip = app.query_one("#checks_aggregate_strip", Static).render().plain
+                patch_current_after_val = app._change_service.check_run_is_current()
+                patch_aggs_after_val = app._change_service.check_aggregates()
+    
+                # 3. Patch undo must preserve Check Editor's live run in Checks (9)
+                app.action_show_screen("patch")
+                await pilot.pause()
+                app.query_one("#patch_doc_entries_table").focus()
+                await pilot.pause()
+                await pilot.press("ctrl+z")
+                await pilot.pause()
+                await pilot.press("9")
+                await pilot.pause()
+                rows_after_patch_undo = len(grp.query(CheckRow))
+    
+                # 4. Check Editor Report also publishes live into Checks (9)
+                await pilot.press("=")
+                await pilot.pause()
+                panel_ce.query_one("#check_report_button", Button).press()
+                await pilot.pause()
+                await pilot.pause()
+                await pilot.press("9")
+                await pilot.pause()
+                rows_after_report = len(grp.query(CheckRow))
+                patch_current_after_report = app._change_service.check_run_is_current()
+    
+                # 5. Patch Editor Run Checks takes precedence in Checks (9), then Patch undo clears it
+                _set_entry_inputs(app, address="0x9004", bytes_text="DD")
+                app.action_show_screen("patch")
+                await pilot.pause()
+                app.query_one("#patch_entry_add_button", Button).press()
+                await pilot.pause()
+                _run_checks(app)
+                await pilot.pause()
+                await pilot.press("9")
+                await pilot.pause()
+                patch_prec_rows = len(grp.query(CheckRow))
+                patch_prec_strip = app.query_one("#checks_aggregate_strip", Static).render().plain
+    
+                app.action_show_screen("patch")
+                await pilot.pause()
+                app.query_one("#patch_doc_entries_table").focus()
+                await pilot.pause()
+                await pilot.press("ctrl+z")
+                await pilot.pause()
+                await pilot.press("9")
+                await pilot.pause()
+                cleared_after_patch_run_undo = (
+                    len(grp.query(CheckRow)),
+                    len(grp.query(".checks-no-run-note")),
+                )
+    
+                # 6. Hostile linkage/reason published via external slot renders literal C-17 safe
+                hostile_res = CheckRunResult(
+                    source_path=None,
+                    timestamp_utc="2026-12-17T00:00:00Z",
+                    variant_id=None,
+                    aggregates={"passed": 0, "failed": 0, "uncheckable": 1},
+                    entries=[
+                        CheckRunEntry(
+                            entry_type="bytes",
+                            address_start=0x9000,
+                            address_end=0x9001,
+                            expected_bytes=(0xEE,),
+                            actual_bytes=None,
+                            result="uncheckable",
+                            linkage="",
+                            linkage_symbol=hostile_linkage,
+                            reason=hostile_reason,
+                        )
+                    ],
+                )
+                app._change_service.publish_external_check_result(
+                    hostile_res, source="check_editor"
+                )
+                app.update_checks_view()
+                await pilot.pause()
+                linkage_w = next(w for w in grp.query(Static) if w.has_class("check-linkage"))
+                detail_w = next(w for w in grp.query(Static) if w.has_class("check-detail"))
+                linkage_text = linkage_w.render()
+                detail_text = detail_w.render()
+    
+                # 7. Loading a new image invalidates the Check Editor run and clears Checks to no-run
+                _load_image(app, s19_b)
+                await pilot.pause()
+                app.update_checks_view()
+                await pilot.pause()
+                post_reload_rows = len(grp.query(CheckRow))
+                post_reload_no_run = len(grp.query(".checks-no-run-note"))
+                post_reload_collapsed = app.query_one("#checks_columns").has_class(
+                    "checks-pane-collapsed"
+                )
+    
+                return {
+                    "val_headers": val_headers,
+                    "val_rows": val_rows,
+                    "val_no_run": val_no_run,
+                    "val_strip": val_strip,
+                    "patch_current_after_val": patch_current_after_val,
+                    "patch_aggs_after_val": patch_aggs_after_val,
+                    "rows_after_patch_undo": rows_after_patch_undo,
+                    "rows_after_report": rows_after_report,
+                    "patch_current_after_report": patch_current_after_report,
+                    "patch_prec_rows": patch_prec_rows,
+                    "patch_prec_strip": patch_prec_strip,
+                    "cleared_after_patch_run_undo": cleared_after_patch_run_undo,
+                    "linkage_plain": linkage_text.plain,
+                    "linkage_spans": list(linkage_text.spans),
+                    "detail_plain": detail_text.plain,
+                    "detail_spans": list(detail_text.spans),
+                    "post_reload": (post_reload_rows, post_reload_no_run, post_reload_collapsed),
+                }
+    
+>       res = asyncio.run(_drive())
+              ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b4_verify_flows.py:1455: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b4_verify_flows.py:1325: in _drive
+    panel_ce.query_one("#check_mem_expected_input").value = exp_s
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = CheckEditorPanel(id='check_editor_panel')
+selector = '#check_mem_expected_input', expect_type = None
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+>           raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E           textual.css.query.NoMatches: No nodes match '#check_mem_expected_input' on CheckEditorPanel(id='check_editor_panel')
+
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1505: NoMatches
+_______ test_r_tb4_10_adaptive_hex_stride_navigation_and_compact_toggle ________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-242/test_r_tb4_10_adaptive_hex_str0')
+
+    def test_r_tb4_10_adaptive_hex_stride_navigation_and_compact_toggle(
+        tmp_path: Path,
+    ) -> None:
+        """R-TB4.10: adaptive_peek_bytes_per_row boundaries, 4B/8B/16B wrap-free hex peek
+        with visible `> ` marker inside interior height across 80x24/104x30/120x34/200x44,
+        dynamic resize re-striding, compact `i` toggle, j/k/up/down live traversal without
+        Legend collision, and zero raw hexes / strict lint clean."""
+        from s19_app.render import hexview as hv
+        from s19_app.tui.changes.model import CheckRunEntry, CheckRunResult
+        from s19_app.tui.checks_view import CheckRow, GroupedChecksPanel
+        from tests.test_tui_patch_editor_v2 import _load_image, _make_s19_image
+    
+        # 1. Exact stride helper boundary contract + untouched Batch 2 adaptive_hex_bytes_per_row
+>       assert hasattr(hv, "adaptive_peek_bytes_per_row")
+E       AssertionError: assert False
+E        +  where False = hasattr(<module 's19_app.render.hexview' from '~/Github/_parallel/s19-tui-b4/s19_app/render/hexview.py'>, 'adaptive_peek_bytes_per_row')
+
+tests/test_tui_b4_verify_flows.py:1494: AssertionError
+_____________ test_r_tb4_11_no_run_collapsed_pane_and_guided_ctas ______________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-242/test_r_tb4_11_no_run_collapsed0')
+
+    def test_r_tb4_11_no_run_collapsed_pane_and_guided_ctas(tmp_path: Path) -> None:
+        """R-TB4.11: No-run collapses #checks_hex_pane, preserves single .checks-no-run-note
+        with 3-part CTAs (Open Check Editor, Patch Editor), rejects non-allowlisted targets,
+        and distinguishes a real 0/0/0 empty run while keeping its hex pane collapsed."""
+        from s19_app.tui.changes.model import CheckRunResult
+        from s19_app.tui.checks_view import GroupedChecksPanel
+        from tests.test_tui_patch_editor_v2 import _load_image, _make_s19_image
+    
+        s19_path = _make_s19_image(tmp_path)
+    
+        async def _drive() -> dict[str, object]:
+            app = S19TuiApp(base_dir=tmp_path)
+            async with app.run_test(size=(120, 34)) as pilot:
+                await pilot.pause()
+                _load_image(app, s19_path)
+                await pilot.press("9")
+                await pilot.pause()
+                await pilot.pause()
+    
+                grp = app.query_one("#checks_grouped", GroupedChecksPanel)
+                cols = app.query_one("#checks_columns")
+                pane = app.query_one("#checks_hex_pane", Static)
+    
+                no_run_count = len(grp.query(".checks-no-run-note"))
+                empty_count = len(grp.query(".checks-empty-note"))
+                hint_count = len(grp.query(".checks-no-run-hint"))
+                collapsed_cls = cols.has_class("checks-pane-collapsed")
+                pane_hidden = pane.region.width == 0 or pane.region.height == 0
+                ce_btn = grp.query_one(".checks-cta-check-editor", Button)
+                pe_btn = grp.query_one(".checks-cta-patch", Button)
+                btns_focusable = ce_btn.can_focus and pe_btn.can_focus
+    
+                # Pressing `i` during no-run must NOT uncollapse the dead pane
+                await pilot.press("i")
+                await pilot.pause()
+                peek_still_closed = not cols.has_class("checks-peek-open")
+    
+                # CTA 1: Open Check Editor
+                ce_btn.press()
+                await pilot.pause()
+                screen_after_ce = app._active_screen_key
+    
+                # Return to Checks -> CTA 2: Patch Editor
+                await pilot.press("9")
+                await pilot.pause()
+                grp.query_one(".checks-cta-patch", Button).press()
+                await pilot.pause()
+                screen_after_pe = app._active_screen_key
+    
+                # Return to Checks -> non-allowlisted target rejected
+                await pilot.press("9")
+                await pilot.pause()
+                grp.post_message(GroupedChecksPanel.OpenScreenRequested("workspace"))
+                await pilot.pause()
+                screen_after_bad = app._active_screen_key
+    
+                # Hidden-screen guard on OpenScreenRequested
+                app.action_show_screen("workspace")
+                await pilot.pause()
+                grp.post_message(GroupedChecksPanel.OpenScreenRequested("check_editor"))
+                await pilot.pause()
+                screen_after_hidden_open = app._active_screen_key
+    
+                # Real 0/0/0 empty run: distinct .checks-empty-note, 0 .checks-no-run-note, pane still collapsed
+                empty_res = CheckRunResult(
+                    source_path=None,
+                    timestamp_utc="2026-12-17T00:00:00Z",
+                    variant_id=None,
+                    aggregates={"passed": 0, "failed": 0, "uncheckable": 0},
+                    entries=[],
+                )
+                app._change_service.publish_external_check_result(
+                    empty_res, source="check_editor"
+                )
+                await pilot.press("9")
+                await pilot.pause()
+                await pilot.pause()
+                zero_no_run = len(grp.query(".checks-no-run-note"))
+                zero_empty = len(grp.query(".checks-empty-note"))
+                zero_collapsed = cols.has_class("checks-pane-collapsed")
+                grp.post_message(GroupedChecksPanel.PeekRefreshRequested(0x100))
+                await pilot.pause()
+                zero_pane_text = pane.render().plain
+    
+                return {
+                    "no_run_count": no_run_count,
+                    "empty_count": empty_count,
+                    "hint_count": hint_count,
+                    "collapsed_cls": collapsed_cls,
+                    "pane_hidden": pane_hidden,
+                    "btns_focusable": btns_focusable,
+                    "peek_still_closed": peek_still_closed,
+                    "screen_after_ce": screen_after_ce,
+                    "screen_after_pe": screen_after_pe,
+                    "screen_after_bad": screen_after_bad,
+                    "screen_after_hidden_open": screen_after_hidden_open,
+                    "zero_run": (zero_no_run, zero_empty, zero_collapsed, zero_pane_text),
+                }
+    
+>       res = asyncio.run(_drive())
+              ^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_tui_b4_verify_flows.py:1843: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../miniforge3/envs/s19env/lib/python3.11/asyncio/base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_tui_b4_verify_flows.py:1772: in _drive
+    ce_btn = grp.query_one(".checks-cta-check-editor", Button)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = GroupedChecksPanel(id='checks_grouped')
+selector = '.checks-cta-check-editor'
+expect_type = <class 'textual.widgets._button.Button'>
+
+    def query_one(
+        self,
+        selector: str | type[QueryType],
+        expect_type: type[QueryType] | None = None,
+    ) -> QueryType | Widget:
+        """Get a widget from this widget's children that matches a selector or widget type.
+    
+        Args:
+            selector: A selector or widget type.
+            expect_type: Require the object be of the supplied type, or None for any type.
+    
+        Raises:
+            WrongType: If the wrong type was found.
+            NoMatches: If no node matches the query.
+    
+        Returns:
+            A widget matching the selector.
+        """
+        _rich_traceback_omit = True
+    
+        base_node = self._get_dom_base()
+    
+        if isinstance(selector, str):
+            query_selector = selector
+        else:
+            query_selector = selector.__name__
+    
+        if is_id_selector(query_selector):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+            if (
+                node := walk_breadth_search_id(
+                    base_node, query_selector[1:], with_root=False
+                )
+            ) is not None:
+                if expect_type is not None and not isinstance(node, expect_type):
+                    raise WrongType(
+                        f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                    )
+                base_node._query_one_cache[cache_key] = node
+                return node
+            raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+    
+        try:
+            selector_set = parse_selectors(query_selector)
+        except TokenError:
+            raise InvalidQueryFormat(
+                f"Unable to parse {query_selector!r} as a query; check for syntax errors"
+            ) from None
+    
+        if all(selectors.is_simple for selectors in selector_set):
+            cache_key = (base_node._nodes._updates, query_selector, expect_type)
+            cached_result = base_node._query_one_cache.get(cache_key)
+            if cached_result is not None:
+                return cached_result
+        else:
+            cache_key = None
+    
+        for node in walk_breadth_first(base_node, with_root=False):
+            if not match(selector_set, node):
+                continue
+            if expect_type is not None and not isinstance(node, expect_type):
+                raise WrongType(
+                    f"Node matching {query_selector!r} is the wrong type; expected type {expect_type.__name__!r}, found {node}"
+                )
+            if cache_key is not None:
+                base_node._query_one_cache[cache_key] = node
+            return node
+    
+>       raise NoMatches(f"No nodes match {query_selector!r} on {base_node!r}")
+E       textual.css.query.NoMatches: No nodes match '.checks-cta-check-editor' on GroupedChecksPanel(id='checks_grouped')
+
+../../../miniforge3/envs/s19env/lib/python3.11/site-packages/textual/dom.py:1533: NoMatches
+------------------------------ Captured log call -------------------------------
+INFO     s19tui:core.py:572 App initialized. base_dir=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-242/test_r_tb4_11_no_run_collapsed0 workarea=~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-242/test_r_tb4_11_no_run_collapsed0/.s19tool/workarea
+INFO     s19tui:file_load.py:218 Workarea refreshed. files=0
+INFO     s19tui:issues_checks.py:380 Load phase boundary: populate_issues_table_done rows=0 elapsed=0.006
+________________ test_r_tb4_12_checks_u4_g_jump_and_sr2_guards _________________
+
+tmp_path = PosixPath('~/.gemini/antigravity-cli/brain/64fa3889-1b6e-47f7-8b88-423db3135401/scratch/pytest-of-<user>/pytest-242/test_r_tb4_12_checks_u4_g_jump0')
+
+    def test_r_tb4_12_checks_u4_g_jump_and_sr2_guards(tmp_path: Path) -> None:
+        """R-TB4.12: Shared _valid_address SR2-1 validation, focused CheckRow `g` jump to
+        Workspace hex with Checks Back round-trip, blurred-g notice parity, unaddressed-row
+        suppression, and hidden/modal/no-image/invalid-address guards."""
+        from s19_app.tui.changes.model import CheckRunEntry, CheckRunResult
+>       from s19_app.tui.checks_view import CheckRow, GroupedChecksPanel, _valid_address
+E       ImportError: cannot import name '_valid_address' from 's19_app.tui.checks_view' (~/Github/_parallel/s19-tui-b4/s19_app/tui/checks_view.py)
+
+tests/test_tui_b4_verify_flows.py:1863: ImportError
+=========================== short test summary info ============================
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_9_checks_view_live_loop_and_c17_isolation
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_10_adaptive_hex_stride_navigation_and_compact_toggle
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_11_no_run_collapsed_pane_and_guided_ctas
+FAILED tests/test_tui_b4_verify_flows.py::test_r_tb4_12_checks_u4_g_jump_and_sr2_guards
+4 failed, 8 deselected in 4.92s

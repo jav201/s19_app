@@ -1,0 +1,99 @@
+mutant-run: 33 mutant(s)
+R-TB4.21/1: KILLED
+    1 failed, 24 deselected in 0.35s
+
+R-TB4.21/2: KILLED
+    1 failed, 24 deselected in 5.28s
+
+R-TB4.21/3: KILLED
+    1 failed, 24 deselected in 5.24s
+
+R-TB4.21/4: KILLED
+    1 failed, 24 deselected in 74.25s (0:01:14)
+
+R-TB4.21/5: KILLED
+    1 failed, 24 deselected in 31.38s
+
+R-TB4.21/6: KILLED
+    1 failed, 24 deselected in 73.74s (0:01:13)
+
+R-TB4.22/1: KILLED
+    1 failed, 24 deselected in 7.28s
+
+R-TB4.22/2: KILLED
+    1 failed, 24 deselected in 0.34s
+
+R-TB4.22/3: KILLED
+    1 failed, 24 deselected in 0.34s
+
+R-TB4.22/4: KILLED
+    1 failed, 24 deselected in 0.35s
+
+R-TB4.22/5: KILLED
+    1 failed, 24 deselected in 7.47s
+
+R-TB4.22/6: KILLED
+    1 failed, 24 deselected in 7.39s
+
+R-TB4.23/1: KILLED
+    1 failed, 24 deselected in 17.59s
+
+R-TB4.23/2: KILLED
+    1 failed, 24 deselected in 4.39s
+
+R-TB4.23/3: KILLED
+    1 failed, 24 deselected in 4.35s
+
+R-TB4.23/4: KILLED
+    1 failed, 24 deselected in 4.46s
+
+R-TB4.23/5: KILLED
+    1 failed, 24 deselected in 17.16s
+
+R-TB4.24/1: KILLED
+    1 failed, 24 deselected in 11.54s
+
+R-TB4.24/2: KILLED
+    1 failed, 24 deselected in 11.33s
+
+R-TB4.24/3: KILLED
+    1 failed, 24 deselected in 17.35s
+
+R-TB4.24/4: KILLED
+    1 failed, 24 deselected in 12.50s
+
+R-TB4.24/5: KILLED
+    1 failed, 24 deselected in 12.40s
+
+R-TB4.24/6: KILLED
+    1 failed, 24 deselected in 12.62s
+
+R-TB4.24/7: KILLED
+    1 failed, 24 deselected in 12.53s
+
+R-TB4.24/8: KILLED
+    1 failed, 24 deselected in 12.51s
+
+R-TB4.24/9: KILLED
+    1 failed, 24 deselected in 6.41s
+
+R-TB4.24/10: KILLED
+    1 failed, 24 deselected in 6.52s
+
+R-TB4.24/11: KILLED
+    1 failed, 24 deselected in 6.40s
+
+R-TB4.24/12: KILLED
+    1 failed, 24 deselected in 12.37s
+
+R-TB4.24/13: KILLED
+    1 failed, 24 deselected in 12.37s
+
+R-TB4.24/14: KILLED
+    1 failed, 24 deselected in 12.49s
+
+R-TB4.24/15: KILLED
+    1 failed, 24 deselected in 12.42s
+
+R-TB4.24/16: KILLED
+    1 failed, 24 deselected in 11.56s

@@ -146,6 +146,12 @@ BAND_LOW = "#5fb98a"
 BAND_HIGH = "#e06c75"
 #: Elevated button surface fill (e.g. ``#sje_export``).
 BTN_SURFACE = "#1a2340"
+#: PATCH family teal accent (centralized mirror of ``screens_directionb.shared.PATCH_TEAL``).
+PATCH_TEAL = "#56e0d6"
+#: SJE visor pad/fill glyph hue (``░``, CR 5.98:1 on ``DEPTH_PANEL``, 6.32:1 on ``DEPTH_BG``).
+SJE_FILL = "#8b94a8"
+#: SJE visor source-context and unlit-track glyph hue (``·``, CR 4.53:1 on ``DEPTH_PANEL``).
+SJE_CTX = "#6b7fa8"
 
 #: Canonical Textual Theme name registered by ``S19TuiApp``.
 CALM_DARK_THEME_NAME = "calm-dark"

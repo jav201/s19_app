@@ -19,6 +19,8 @@ from .format import CYAN, DGRAY, VALUE, FOCUS_HIGHLIGHT_STYLE, MAC_ADDRESS_OVERL
 MAX_HEX_BYTES = 65536
 HEX_WIDTH = 16
 HEX_WIDTH_COMPACT = 8
+HEX_WIDTH_NARROW = 4
+HEX_8_MIN_INTERIOR_COLS = 50
 HEX_16_MIN_INTERIOR_COLS = 82
 FOCUS_CONTEXT_ROWS = 64
 MAX_HEX_ROWS = 512
@@ -30,6 +32,17 @@ def adaptive_hex_bytes_per_row(interior_width: int) -> int:
     if interior_width <= 0 or interior_width >= HEX_16_MIN_INTERIOR_COLS:
         return HEX_WIDTH
     return HEX_WIDTH_COMPACT
+
+
+def adaptive_peek_bytes_per_row(interior_width: Optional[int]) -> int:
+    """Select wrap-free peek hex row stride (`4`, `8`, or `16`) for narrow/wide peek panes."""
+    if type(interior_width) is not int or interior_width <= 0:
+        return HEX_WIDTH_COMPACT
+    if interior_width < HEX_8_MIN_INTERIOR_COLS:
+        return HEX_WIDTH_NARROW
+    if interior_width < HEX_16_MIN_INTERIOR_COLS:
+        return HEX_WIDTH_COMPACT
+    return HEX_WIDTH
 
 
 def _hex_byte_style(value: int) -> str:
@@ -585,13 +598,15 @@ def render_hex_view_text(
     mac_highlight_style = MAC_ADDRESS_OVERLAY_STYLE
     mac_addresses = mac_highlight_addresses or set()
 
-    compact_split = bytes_per_row == HEX_WIDTH_COMPACT
+    chunk_width = (
+        bytes_per_row if bytes_per_row in (HEX_WIDTH_NARROW, HEX_WIDTH_COMPACT) else 0
+    )
     for row_addr, row_bytes in rows:
-        if compact_split and len(row_bytes) > HEX_WIDTH_COMPACT:
+        if chunk_width and len(row_bytes) > chunk_width:
             halves: List[Tuple[int, List[Optional[int]]]] = []
-            for half_off in range(0, len(row_bytes), HEX_WIDTH_COMPACT):
+            for half_off in range(0, len(row_bytes), chunk_width):
                 half_addr = row_addr + half_off
-                half_slice = row_bytes[half_off : half_off + HEX_WIDTH_COMPACT]
+                half_slice = row_bytes[half_off : half_off + chunk_width]
                 has_data = any(b is not None for b in half_slice)
                 has_marker = (
                     focus_row_marker_address is not None
@@ -601,7 +616,7 @@ def render_hex_view_text(
                 if has_data or has_marker or has_mac:
                     halves.append((half_addr, half_slice))
             if not halves:
-                halves.append((row_addr, row_bytes[:HEX_WIDTH_COMPACT]))
+                halves.append((row_addr, row_bytes[:chunk_width]))
         else:
             halves = [(row_addr, row_bytes)]
 
