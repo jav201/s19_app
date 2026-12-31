@@ -271,6 +271,15 @@ def _apply_patch(app: S19TuiApp) -> None:
 
 
 async def _save_back(pilot, app: S19TuiApp, filename: str) -> None:
+    # CI-green: ``_load_through_handler`` returns as soon as ``current_file``
+    # is set, before the ``file_load`` busy run ends (``end_busy`` is deferred
+    # via ``call_after_refresh``). A direct save-back without ``_save_project``
+    # can otherwise be refused with "Request refused while busy: Loading …".
+    await wait_until(
+        pilot,
+        lambda: not app._busy.runs and app._running_session_action() is None,
+        "the load to finish before save-back",
+    )
     app.on_patch_editor_panel_save_back_decision(
         PatchEditorPanel.SaveBackDecision(filename, 32, output_format="s19")
     )
