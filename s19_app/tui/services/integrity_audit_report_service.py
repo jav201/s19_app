@@ -859,6 +859,12 @@ def render_integrity_audit_html(
         else "Exact untruncated counts preserved (0 findings omitted)."
     )
 
+    passed_pill = render_pill(f"{rule_cov['passed_rules']} Passed (0 hits)", "ok")
+    trig_pill = render_pill(
+        f"{rule_cov['triggered_rules']} Triggered",
+        "err" if rule_cov["triggered_rules"] else "ok",
+    )
+
     step1_html = (
         '<section id="step-1">'
         '<div class="step-kicker">Step 1 of 4 &middot; Start Here</div>'
@@ -883,8 +889,7 @@ def render_integrity_audit_html(
         "</div>"
         '<div class="guarantee">'
         f'<div><strong>Completeness Guarantee:</strong> Checked <strong>{rule_cov["total_rules"]} rules</strong> across 5 domains &rarr; '
-        f'{render_pill(f"{rule_cov["passed_rules"]} Passed (0 hits)", "ok")} '
-        f'{render_pill(f"{rule_cov["triggered_rules"]} Triggered", "err" if rule_cov["triggered_rules"] else "ok")} &middot; '
+        f"{passed_pill} {trig_pill} &middot; "
         f'{escape_html(trunc_note)}</div>'
         f'<a href="#step-3">Verify full {rule_cov["total_rules"]}-rule matrix &rarr;</a>'
         "</div>"
