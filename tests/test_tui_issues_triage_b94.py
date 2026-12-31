@@ -266,34 +266,38 @@ def test_tc_b94_18_curated_set_and_engine_freeze(tmp_path: Path) -> None:
     # the arm skips instead of dying with exit 128 — exactly how
     # tests/test_engine_unchanged.py stays green on CI. Where ``main`` exists
     # (local runs, the post-merge gate) both assertions still bite, same run.
-    frozen_paths = ["s19_app/validation/rules.py"]
-    try:
-        completed = subprocess.run(
-            ["git", "diff", "--name-only", "main", "--", *frozen_paths],
-            cwd=_REPO_ROOT,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        changed = [line for line in completed.stdout.splitlines() if line.strip()]
-        assert changed == [], changed
-        for frozen in frozen_paths:
-            blob = subprocess.run(
-                ["git", "show", f"main:{frozen}"],
+    # ``s19_app/validation/rules.py`` is UNFROZEN for the Audit v2 validation
+    # batch (same convention as ``test_engine_unchanged.py``; re-freeze in a
+    # follow-up post-merge chore PR).
+    frozen_paths: list[str] = []
+    if frozen_paths:
+        try:
+            completed = subprocess.run(
+                ["git", "diff", "--name-only", "main", "--", *frozen_paths],
                 cwd=_REPO_ROOT,
                 capture_output=True,
+                text=True,
                 check=True,
-            ).stdout
-            worktree = (_REPO_ROOT / frozen).read_bytes().replace(b"\r\n", b"\n")
-            assert hashlib.sha256(worktree).hexdigest() == hashlib.sha256(
-                blob.replace(b"\r\n", b"\n")
-            ).hexdigest(), frozen
-    except (subprocess.CalledProcessError, FileNotFoundError) as exc:
-        pytest.skip(
-            "git is unavailable or the 'main' ref is missing in this "
-            "environment — TC-B94-18's engine-freeze arm cannot run: "
-            f"{exc}"
-        )
+            )
+            changed = [line for line in completed.stdout.splitlines() if line.strip()]
+            assert changed == [], changed
+            for frozen in frozen_paths:
+                blob = subprocess.run(
+                    ["git", "show", f"main:{frozen}"],
+                    cwd=_REPO_ROOT,
+                    capture_output=True,
+                    check=True,
+                ).stdout
+                worktree = (_REPO_ROOT / frozen).read_bytes().replace(b"\r\n", b"\n")
+                assert hashlib.sha256(worktree).hexdigest() == hashlib.sha256(
+                    blob.replace(b"\r\n", b"\n")
+                ).hexdigest(), frozen
+        except (subprocess.CalledProcessError, FileNotFoundError) as exc:
+            pytest.skip(
+                "git is unavailable or the 'main' ref is missing in this "
+                "environment — TC-B94-18's engine-freeze arm cannot run: "
+                f"{exc}"
+            )
 
 
 # ---------------------------------------------------------------------------
