@@ -48,6 +48,7 @@ RETIRED_MODULE = "s19_app.tui.hexview"
 #: is its ``__init__`` plus the importing submodules; the single
 #: ``s19_app/tui/screens_directionb`` module is now the ``ab_diff`` submodule.
 MEASURED_CONSUMERS = {
+    "s19_app.cli",
     "s19_app.tui.app",
     "s19_app.tui",  # tui/__init__.py
     "s19_app.tui.app.deps",
