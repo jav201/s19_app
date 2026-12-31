@@ -8,9 +8,11 @@ import re
 from typing import List, NamedTuple, Optional, Sequence, Tuple
 from rich.cells import cell_len, set_cell_size
 from rich.text import Text
+from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Container, Horizontal, Vertical
+from textual.css.query import NoMatches
 from textual.message import Message
 from textual.widgets import Button, Label, Static
 from ..color_policy import css_class_for_severity
@@ -791,10 +793,14 @@ class LoadGuardScreen(ModalScreen[bool]):
     #: away; a popup whose default action destroys work would be a trap.
     AUTO_FOCUS = "#load_guard_cancel"
 
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    BINDINGS = [
+        Binding("y", "accept", "Accept loss", show=False),
+        Binding("n", "cancel", "Cancel", show=False),
+        Binding("escape", "cancel", "Cancel", show=False),
+    ]
 
     def compose(self) -> ComposeResult:
-        with Vertical(classes="modal-dialog"):
+        with Vertical(id="load_guard_dialog", classes="modal-dialog"):
             yield Label(
                 "Unsaved changes will be lost",
                 id="load_guard_title",
@@ -818,7 +824,31 @@ class LoadGuardScreen(ModalScreen[bool]):
                     classes="patch-chip",
                 ),
                 id="load_guard_buttons",
+                classes="modal-buttons",
             )
+            yield Static(
+                "y Accept loss · n / Esc Cancel",
+                id="load_guard_keybar",
+                classes="modal-keybar",
+                markup=False,
+            )
+
+    def _sync_guard_regime(self) -> None:
+        if not self.is_mounted:
+            return
+        try:
+            size = self.app.size
+            dlg = self.query_one("#load_guard_dialog")
+        except (NoMatches, AttributeError):
+            return
+        dlg.set_class(size.width < 96, "-modal-narrow")
+        dlg.set_class(size.height <= 24, "-modal-short")
+
+    def on_mount(self) -> None:
+        self._sync_guard_regime()
+
+    def on_resize(self, event: events.Resize) -> None:
+        self._sync_guard_regime()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Dismiss with the branch the operator chose (LLR-005.2)."""
@@ -829,6 +859,10 @@ class LoadGuardScreen(ModalScreen[bool]):
         elif button_id == "load_guard_cancel":
             event.stop()
             self.dismiss(False)
+
+    def action_accept(self) -> None:
+        """Accept unsaved-loss confirmation via direct y key."""
+        self.dismiss(True)
 
     def action_cancel(self) -> None:
         """Escape bond — dismiss with the Cancel branch (batch-41 fold)."""

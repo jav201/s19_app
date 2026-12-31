@@ -133,6 +133,25 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("s19tui")
 
+_MODAL_NARROW_WIDTH: int = 96
+_MODAL_SHORT_HEIGHT: int = 24
+
+
+def _sync_modal_regime(
+    screen: ModalScreen, selector: str = ".modal-dialog"
+) -> None:
+    """Toggle `-modal-narrow` (<96c) and `-modal-short` (<=24r) on a modal box."""
+    if not screen.is_mounted:
+        return
+    try:
+        size = screen.app.size
+    except AttributeError:
+        return
+    for dlg in screen.query(selector):
+        dlg.set_class(size.width < _MODAL_NARROW_WIDTH, "-modal-narrow")
+        dlg.set_class(size.height <= _MODAL_SHORT_HEIGHT, "-modal-short")
+        return
+
 #: Report-viewer render cap (LLR-008.1 / F-S-06). Chosen as 2x the
 #: generator's whole-document budget rather than the 256 MB global
 #: ``READ_SIZE_CAP_BYTES``: every self-generated report fits (the
@@ -781,7 +800,10 @@ class ChangeSetJsonScreen(ModalScreen[Optional[str]]):
     #: ``Escape`` cancels the modal, mirroring the Cancel button (batch-41
     #: fold: every sibling modal dismisses on Escape; this one previously
     #: exposed only the Cancel button).
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    BINDINGS = [
+        Binding("alt+s", "confirm", "Apply JSON", show=False, priority=True),
+        Binding("escape", "cancel", "Cancel", show=False),
+    ]
 
     def __init__(self, seed_text: str) -> None:
         super().__init__()
@@ -793,24 +815,39 @@ class ChangeSetJsonScreen(ModalScreen[Optional[str]]):
             CappedTextArea(self._seed_text, id="changeset_json_text"),
             Container(
                 Button(
-                    "Confirm", id="changeset_json_confirm", classes="modal-confirm"
+                    "Apply JSON (alt+s)",
+                    id="changeset_json_confirm",
+                    classes="modal-confirm",
                 ),
-                Button("Cancel", id="changeset_json_cancel"),
+                Button("Cancel (esc)", id="changeset_json_cancel"),
                 id="changeset_json_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                "Alt+S Apply JSON · Esc Cancel",
+                id="changeset_json_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="changeset_json_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
+
+    def on_mount(self) -> None:
+        _sync_modal_regime(self, "#changeset_json_dialog")
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#changeset_json_dialog")
+
+    def action_confirm(self) -> None:
+        self.dismiss(self.query_one("#changeset_json_text", TextArea).text)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "changeset_json_cancel":
             self.dismiss(None)
             return
         if event.button.id == "changeset_json_confirm":
-            self.dismiss(
-                self.query_one("#changeset_json_text", TextArea).text
-            )
+            self.action_confirm()
 
     def action_cancel(self) -> None:
         """Dismiss with ``None`` — ``Escape`` mirrors the Cancel button."""
@@ -871,7 +908,10 @@ class EntryJsonScreen(ModalScreen[Optional[str]]):
     AUTO_FOCUS = "#entry_json_text"
 
     #: Escape does what Cancel does (R-DLG.2; the ChangeSetJsonScreen idiom).
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    BINDINGS = [
+        Binding("alt+s", "confirm", "Apply entry", show=False, priority=True),
+        Binding("escape", "cancel", "Cancel", show=False),
+    ]
 
     def __init__(self, seed_text: str) -> None:
         super().__init__()
@@ -882,14 +922,33 @@ class EntryJsonScreen(ModalScreen[Optional[str]]):
             Label("Edit entry JSON:", classes="modal-title"),
             CappedTextArea(self._seed_text, id="entry_json_text"),
             Container(
-                Button("Confirm", id="entry_json_confirm", classes="modal-confirm"),
-                Button("Cancel", id="entry_json_cancel"),
+                Button(
+                    "Apply entry (alt+s)",
+                    id="entry_json_confirm",
+                    classes="modal-confirm",
+                ),
+                Button("Cancel (esc)", id="entry_json_cancel"),
                 id="entry_json_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                "Alt+S Apply entry · Esc Cancel",
+                id="entry_json_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="entry_json_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
+
+    def on_mount(self) -> None:
+        _sync_modal_regime(self, "#entry_json_dialog")
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#entry_json_dialog")
+
+    def action_confirm(self) -> None:
+        self.dismiss(self.query_one("#entry_json_text", TextArea).text)
 
     def action_cancel(self) -> None:
         """Escape and the Cancel button share this path (R-DLG.2)."""
@@ -900,7 +959,7 @@ class EntryJsonScreen(ModalScreen[Optional[str]]):
             self.action_cancel()
             return
         if event.button.id == "entry_json_confirm":
-            self.dismiss(self.query_one("#entry_json_text", TextArea).text)
+            self.action_confirm()
 
 
 class BulkParameterAddScreen(ModalScreen[Optional[dict]]):
@@ -986,7 +1045,11 @@ class BulkParameterAddScreen(ModalScreen[Optional[dict]]):
 
     #: ``Escape`` cancels the modal, mirroring the Close button (E3 ruling
     #: 6: cancel dismisses ``None``, without re-applying or refreshing).
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    BINDINGS = [
+        Binding("alt+i", "include_matches", "Include matches", show=False, priority=True),
+        Binding("alt+f", "filter_sheet", "Filter sheet", show=False, priority=True),
+        Binding("escape", "cancel", "Cancel", show=False),
+    ]
 
     def __init__(
         self,
@@ -1021,6 +1084,11 @@ class BulkParameterAddScreen(ModalScreen[Optional[dict]]):
                 )
             )
         buttons.append(Button("Close", id="bulk_param_close_button"))
+        keybar_text = (
+            "Alt+I Include · Alt+F Filter · Esc Close"
+            if self._show_filter_action
+            else "Alt+I Include · Esc Close"
+        )
         yield Container(
             Label("Add A2L parameters", classes="modal-title"),
             Label(Text(self._INSTRUCTION), id="bulk_param_instruction"),
@@ -1031,9 +1099,28 @@ class BulkParameterAddScreen(ModalScreen[Optional[dict]]):
                 id="bulk_param_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                keybar_text,
+                id="bulk_param_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="bulk_param_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
+
+    def on_mount(self) -> None:
+        _sync_modal_regime(self, "#bulk_param_dialog")
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#bulk_param_dialog")
+
+    def action_include_matches(self) -> None:
+        self._apply_list()
+
+    def action_filter_sheet(self) -> None:
+        if self._show_filter_action:
+            self._apply_filter_list()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "bulk_param_include_button":
@@ -1258,38 +1345,41 @@ class SaveProjectScreen(ModalScreen[Optional[SaveProjectPayload]]):
                 id="project_name",
             ),
             Static("", id="save_where", markup=False),
-            VerticalScroll(id="save_summary"),
         ]
         if self._assignment_rows_enabled:
-            children.append(
+            body_children: list = [
+                VerticalScroll(id="save_summary"),
                 Label(
                     "Project-wide batch files (.json):",
                     classes="modal-title",
                     markup=False,
-                )
-            )
-            children.append(
+                ),
                 SelectionList[str](
                     *[(Text(name), name) for name in self.candidate_files],
                     id="assign_batch",
                     classes="assign-list",
-                )
-            )
+                ),
+            ]
             for index, (_variant_id, display) in enumerate(self.variants):
-                children.append(
+                body_children.append(
                     Label(
                         f"Assign files to '{display}':",
                         classes="modal-title",
                         markup=False,
                     )
                 )
-                children.append(
+                body_children.append(
                     SelectionList[str](
                         *[(Text(name), name) for name in self.candidate_files],
                         id=f"assign_{index}",
                         classes="assign-list",
                     )
                 )
+            children.append(
+                VerticalScroll(*body_children, id="save_body", can_focus=False)
+            )
+        else:
+            children.append(VerticalScroll(id="save_summary"))
         children.append(
             Container(
                 Button("Save (alt+s)", id="save_ok", classes="modal-confirm"),
@@ -1305,7 +1395,14 @@ class SaveProjectScreen(ModalScreen[Optional[SaveProjectPayload]]):
         )
 
     def on_mount(self) -> None:
+        _sync_modal_regime(self, "#save_box")
+        self.query_one("#save_box").set_class(
+            self._assignment_rows_enabled, "-has-assignments"
+        )
         self.call_after_refresh(self._first_preview)
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#save_box")
 
     def _first_preview(self) -> None:
         """Run the first preview once the first frame has laid out the dialog."""
@@ -1504,7 +1601,10 @@ class SaveFlowScreen(ModalScreen[Optional[str]]):
     """
 
     #: Escape does what Cancel does (R-DLG.2; the ChangeSetJsonScreen idiom).
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    BINDINGS = [
+        Binding("alt+s", "submit", "Save flow", show=False, priority=True),
+        Binding("escape", "cancel", "Cancel", show=False),
+    ]
 
     def __init__(self, default_name: str, existing: Optional[List[str]] = None) -> None:
         super().__init__()
@@ -1514,7 +1614,11 @@ class SaveFlowScreen(ModalScreen[Optional[str]]):
     def compose(self) -> ComposeResult:
         yield Container(
             Label("Save flow as:", classes="modal-title"),
-            OsClipboardInput(placeholder="letters, numbers, - _", id="flow_save_name"),
+            OsClipboardInput(
+                placeholder="letters, numbers, - _",
+                id="flow_save_name",
+                classes="w-full",
+            ),
             Label(
                 "Name is sanitised (letters, numbers, - _); "
                 "identity is the filename.",
@@ -1522,35 +1626,57 @@ class SaveFlowScreen(ModalScreen[Optional[str]]):
                 markup=False,
             ),
             Label("", id="flow_overwrite_notice", classes="sev-warning", markup=False),
+            Static("", id="flow_save_error", classes="modal-inline-error", markup=False),
             Container(
                 Button("Save", id="flow_save_ok", classes="modal-confirm"),
                 Button("Cancel", id="flow_save_cancel"),
                 id="flowsave_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                "Alt+S Save · Enter Submit · Esc Cancel",
+                id="save_flow_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="load_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
 
     def on_mount(self) -> None:
+        _sync_modal_regime(self, "#load_dialog")
         inp = self.query_one("#flow_save_name", Input)
         inp.value = self.default_name
         self._refresh_overwrite_notice(self.default_name)
         inp.focus()
 
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#load_dialog")
+
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == "flow_save_name":
             self._refresh_overwrite_notice(event.value)
+            if event.value.strip():
+                self.query_one("#flow_save_error", Static).update("")
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id == "flow_save_name":
             event.stop()
             self._submit_name()
 
+    def action_submit(self) -> None:
+        self._submit_name()
+
     def _submit_name(self) -> None:
-        raw = self.query_one("#flow_save_name", Input).value.strip()
+        inp = self.query_one("#flow_save_name", Input)
+        raw = inp.value.strip()
         if not raw:
+            self.query_one("#flow_save_error", Static).update(
+                "Enter a flow name before saving."
+            )
+            inp.focus()
             return
+        self.query_one("#flow_save_error", Static).update("")
         self.dismiss(raw)
 
     def _refresh_overwrite_notice(self, raw: str) -> None:
@@ -1590,7 +1716,11 @@ class LoadFlowScreen(ModalScreen[Optional[str]]):
     """
 
     #: Escape does what Cancel does (R-DLG.2; the ChangeSetJsonScreen idiom).
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    BINDINGS = [
+        Binding("alt+l", "load_selected", "Load flow", show=False, priority=True),
+        Binding("alt+i", "import_flow", "Import flow", show=False, priority=True),
+        Binding("escape", "cancel", "Cancel", show=False),
+    ]
 
     def __init__(self, flows: List[str], project_dir: Path) -> None:
         super().__init__()
@@ -1606,6 +1736,7 @@ class LoadFlowScreen(ModalScreen[Optional[str]]):
                     for stem in self.flows
                 ],
                 id="flow_list",
+                classes="modal-flow-list modal-focus-pane",
             ),
             Label("", id="flow_import_status", classes="sev-warning", markup=False),
             Container(
@@ -1615,15 +1746,33 @@ class LoadFlowScreen(ModalScreen[Optional[str]]):
                 id="loadflow_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                "Enter / Alt+L Load · Alt+I Import · Esc Cancel",
+                id="load_flow_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="load_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
 
     def on_mount(self) -> None:
+        _sync_modal_regime(self, "#load_dialog")
         flow_list = self.query_one("#flow_list", ListView)
         if self.flows:
             flow_list.index = 0
         flow_list.focus()
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#load_dialog")
+
+    def action_load_selected(self) -> None:
+        selected = self.query_one("#flow_list", ListView).highlighted_child
+        if selected is not None and selected.name is not None:
+            self.dismiss(selected.name)
+
+    def action_import_flow(self) -> None:
+        self._import_external()
 
     def on_key(self, event: events.Key) -> None:
         if (
@@ -1760,7 +1909,10 @@ class FileRefChooserScreen(ModalScreen[Optional[FileRefChoice]]):
             pinned no-project line.
     """
 
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    BINDINGS = [
+        Binding("alt+i", "import_external", "Import", show=False, priority=True),
+        Binding("escape", "cancel", "Cancel", show=False),
+    ]
 
     #: The section headers, in stack order (R-B102-FILE.2: 3/3 visible).
     _SECTION_TITLES: Tuple[Tuple[str, str], ...] = (
@@ -1780,12 +1932,13 @@ class FileRefChooserScreen(ModalScreen[Optional[FileRefChoice]]):
         self._pick_map: Mapping[str, FileRefCandidate] = {}
 
     def compose(self) -> ComposeResult:
-        with Container(id="file_ref_dialog", classes="modal-dialog"):
+        with Container(id="file_ref_dialog", classes="modal-dialog -has-keybar"):
             yield Static(
                 "CHOOSE INPUT FILE", classes="modal-title", markup=False
             )
             with VerticalScroll(
-                id="file_ref_candidates", classes="file-ref-candidates"
+                id="file_ref_candidates",
+                classes="file-ref-candidates modal-focus-pane",
             ):
                 pick_index = 0
                 for origin, title in self._SECTION_TITLES:
@@ -1823,10 +1976,33 @@ class FileRefChooserScreen(ModalScreen[Optional[FileRefChoice]]):
             )
             with Horizontal(classes="modal-buttons"):
                 yield Button("Cancel", id="file_ref_cancel")
+            yield Static(
+                "Enter Pick · Alt+I Import path · Esc Cancel",
+                id="file_ref_keybar",
+                classes="modal-keybar",
+                markup=False,
+            )
+
+    def action_import_external(self) -> None:
+        self._submit_external_import()
 
     def on_mount(self) -> None:
+        _sync_modal_regime(self, "#file_ref_dialog")
         self.query_one("#file_ref_status", Static).display = False
+        if self._pick_map:
+            first_id, first_candidate = next(iter(self._pick_map.items()))
+            target_sel = (
+                f"#{first_id}"
+                if first_candidate.source is None
+                else "#file_ref_candidates"
+            )
+            for target in self.query(target_sel):
+                target.focus()
+                return
         self.query_one("#flow_external_path_input", Input).focus()
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#file_ref_dialog")
 
     # -- picking ----------------------------------------------------------------
 
@@ -2757,8 +2933,16 @@ class ConfirmDiscardScreen(ModalScreen[bool]):
         target (str): The stem of the flow about to be loaded (shown, markup-safe).
     """
 
-    #: Escape does what Cancel does (R-DLG.2; the ChangeSetJsonScreen idiom).
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    #: Route initial focus to the non-destructive cancel branch so a stray
+    #: Enter never discards unsaved flow edits (R-TB5.5).
+    AUTO_FOCUS = "#flow_discard_cancel"
+
+    #: Escape and n keep the flow; y explicitly confirms discard.
+    BINDINGS = [
+        Binding("y", "confirm_discard", "Discard edits", show=False),
+        Binding("n", "cancel", "Keep flow", show=False),
+        Binding("escape", "cancel", "Keep flow", show=False),
+    ]
 
     def __init__(self, target: str) -> None:
         super().__init__()
@@ -2773,14 +2957,33 @@ class ConfirmDiscardScreen(ModalScreen[bool]):
                 markup=False,
             ),
             Container(
-                Button("Discard", id="flow_discard_ok", classes="modal-confirm"),
-                Button("Cancel", id="flow_discard_cancel"),
+                Button("Discard edits (y)", id="flow_discard_ok"),
+                Button(
+                    "Keep flow (n)",
+                    id="flow_discard_cancel",
+                    classes="modal-confirm",
+                ),
                 id="flowdiscard_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                "y Discard edits · n / Esc Keep flow",
+                id="confirm_discard_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="load_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
+
+    def on_mount(self) -> None:
+        _sync_modal_regime(self, "#load_dialog")
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#load_dialog")
+
+    def action_confirm_discard(self) -> None:
+        self.dismiss(True)
 
     def action_cancel(self) -> None:
         """Escape and the Cancel button share this path (R-DLG.2)."""
@@ -2899,7 +3102,10 @@ class SelectVariantScreen(ModalScreen[Optional[str]]):
     """
 
     #: Escape does what Cancel does (R-DLG.2; the ChangeSetJsonScreen idiom).
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    BINDINGS = [
+        Binding("alt+a", "activate_variant", "Activate", show=False, priority=True),
+        Binding("escape", "cancel", "Cancel", show=False),
+    ]
 
     def __init__(
         self,
@@ -2937,15 +3143,44 @@ class SelectVariantScreen(ModalScreen[Optional[str]]):
                 id="selectvariant_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                "Enter / Alt+A Activate · Esc Cancel",
+                id="select_variant_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="load_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
 
     def on_mount(self) -> None:
+        _sync_modal_regime(self, "#load_dialog")
         list_view = self.query_one("#variant_list", ListView)
         if 0 <= self.active_index < len(self.options):
             list_view.index = self.active_index
         list_view.focus()
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#load_dialog")
+
+    def on_key(self, event: events.Key) -> None:
+        if (
+            event.key == "enter"
+            and isinstance(self.focused, ListView)
+            and self.focused.id == "variant_list"
+        ):
+            event.stop()
+            event.prevent_default()
+            self.action_activate_variant()
+
+    def action_activate_variant(self) -> None:
+        list_view = self.query_one("#variant_list", ListView)
+        index = list_view.index
+        if index is None or not (0 <= index < len(self.options)):
+            return
+        variant_id = self.options[index][0]
+        logger.info("SelectVariantScreen dismissing with variant_id=%s", variant_id)
+        self.dismiss(variant_id)
 
     def action_cancel(self) -> None:
         """Escape and the Cancel button share this path (R-DLG.2)."""
@@ -2957,13 +3192,7 @@ class SelectVariantScreen(ModalScreen[Optional[str]]):
             self.action_cancel()
             return
         if event.button.id == "variant_ok":
-            list_view = self.query_one("#variant_list", ListView)
-            index = list_view.index
-            if index is None or not (0 <= index < len(self.options)):
-                return
-            variant_id = self.options[index][0]
-            logger.info("SelectVariantScreen dismissing with variant_id=%s", variant_id)
-            self.dismiss(variant_id)
+            self.action_activate_variant()
 
 
 #: The value the Load-result panel dismisses with when the operator asks for
@@ -3455,15 +3684,29 @@ class LegendScreen(ModalScreen[None]):
                     id="legend_buttons",
                     classes="modal-buttons",
                 ),
+                Static(
+                    "↑/↓ Scroll · Esc Close",
+                    id="legend_keybar",
+                    classes="modal-keybar",
+                    markup=False,
+                ),
                 id="legend_dialog",
-                classes="modal-dialog legend-sheet",
+                classes="modal-dialog legend-sheet -has-keybar",
             )
             return
         yield Container(
             Label("Classification legend", classes="modal-title"),
             Horizontal(
-                ScrollableContainer(*self._render_card(), id="legend_card_pane"),
-                ScrollableContainer(*self._render_key(), id="legend_key_pane"),
+                ScrollableContainer(
+                    *self._render_card(),
+                    id="legend_card_pane",
+                    classes="legend-focus-pane",
+                ),
+                ScrollableContainer(
+                    *self._render_key(),
+                    id="legend_key_pane",
+                    classes="legend-focus-pane",
+                ),
                 id="legend_body",
             ),
             Container(
@@ -3471,8 +3714,14 @@ class LegendScreen(ModalScreen[None]):
                 id="legend_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                "Tab Switch pane · ↑/↓ Scroll · Esc Close",
+                id="legend_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="legend_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
 
     def _apply_width_regime(self, width: int) -> None:
@@ -3659,6 +3908,7 @@ class ReportViewerScreen(ModalScreen[None]):
     BINDINGS = [
         Binding("question_mark", "show_window_usage_help", "Window help", show=False),
         Binding("escape", "close_reports", "Close", show=False),
+        Binding("alt+g", "generate_report", "Generate report", show=False, priority=True),
     ]
 
     def action_show_window_usage_help(self) -> None:
@@ -3667,6 +3917,9 @@ class ReportViewerScreen(ModalScreen[None]):
     def action_close_reports(self) -> None:
         logger.info("ReportViewerScreen dismissed by Esc.")
         self.dismiss(None)
+
+    def action_generate_report(self) -> None:
+        self._generate_report()
 
     class GenerateRequested(Message):
         """Operator asked for a new report with the given context size.
@@ -3772,6 +4025,7 @@ class ReportViewerScreen(ModalScreen[None]):
             listing: ListView | Static = ListView(
                 *[ListItem(Label(path.name)) for path in self.reports],
                 id="report_list",
+                classes="report-list-pane",
             )
         else:
             listing = Static(self.EMPTY_TEXT, id="report_empty_state", markup=False)
@@ -3791,6 +4045,7 @@ class ReportViewerScreen(ModalScreen[None]):
                     id="report_markdown",
                 ),
                 id="report_markdown_scroll",
+                classes="modal-focus-pane",
             ),
             Label("Declared regions (name,start,end per line):"),
             CappedTextArea(
@@ -3799,56 +4054,79 @@ class ReportViewerScreen(ModalScreen[None]):
                     for region in self.declared_regions
                 ),
                 id="report_declared_regions",
+                classes="report-regions-input",
             ),
-            Horizontal(
-                Label("Filter:", id="report_filter_label"),
-                Select(
-                    # C-15 probe (2026-07-10, textual 8.2.8): raw str option
-                    # labels are PARSED AS MARKUP — an unescaped hostile
-                    # filename renders styled/corrupted. Escape at option
-                    # construction so the literal name renders (LLR-056.2
-                    # F-05(ii)); the VALUE stays the raw bare name.
-                    [
-                        (escape_markup(name), name)
-                        for name in self.filter_names
-                    ],
-                    id="report_filter_select",
-                    allow_blank=True,
-                    value=(
-                        self.filter_select_value
-                        if self.filter_select_value in self.filter_names
-                        else Select.NULL
+            Vertical(
+                Horizontal(
+                    Label("Filter:", id="report_filter_label"),
+                    Select(
+                        # C-15 probe (2026-07-10, textual 8.2.8): raw str option
+                        # labels are PARSED AS MARKUP — an unescaped hostile
+                        # filename renders styled/corrupted. Escape at option
+                        # construction so the literal name renders (LLR-056.2
+                        # F-05(ii)); the VALUE stays the raw bare name.
+                        [
+                            (escape_markup(name), name)
+                            for name in self.filter_names
+                        ],
+                        id="report_filter_select",
+                        allow_blank=True,
+                        compact=True,
+                        value=(
+                            self.filter_select_value
+                            if self.filter_select_value in self.filter_names
+                            else Select.NULL
+                        ),
                     ),
+                    OsClipboardInput(
+                        value=self.filter_path_text,
+                        placeholder="filter path (blank = full report)",
+                        id="report_filter_path",
+                        compact=True,
+                    ),
+                    id="report_filter_row",
                 ),
-                OsClipboardInput(
-                    value=self.filter_path_text,
-                    placeholder="filter path (blank = full report)",
-                    id="report_filter_path",
+                Container(
+                    Label("Context bytes:"),
+                    OsClipboardInput(
+                        value=str(REPORT_CONTEXT_BYTES_DEFAULT),
+                        id="report_context_bytes",
+                        compact=True,
+                    ),
+                    Button(
+                        "Generate new report",
+                        id="report_generate",
+                        classes="modal-confirm",
+                    ),
+                    Button("Close", id="report_close"),
+                    id="reportviewer_buttons",
+                    classes="modal-buttons",
                 ),
-                id="report_filter_row",
+                Static(
+                    "",
+                    id="report_context_error",
+                    classes="modal-inline-error",
+                    markup=False,
+                ),
+                id="report_bottom_dock",
             ),
-            Container(
-                Label("Context bytes:"),
-                OsClipboardInput(
-                    value=str(REPORT_CONTEXT_BYTES_DEFAULT),
-                    id="report_context_bytes",
-                ),
-                Button(
-                    "Generate new report",
-                    id="report_generate",
-                    classes="modal-confirm",
-                ),
-                Button("Close", id="report_close"),
-                id="reportviewer_buttons",
-                classes="modal-buttons",
+            Static(
+                "Alt+G Generate · ? Help · Esc Close",
+                id="report_keybar",
+                classes="modal-keybar",
+                markup=False,
             ),
             id="report_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
 
     def on_mount(self) -> None:
+        _sync_modal_regime(self, "#report_dialog")
         if self.reports:
             self.query_one("#report_list", ListView).focus()
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#report_dialog")
 
     async def on_list_view_selected(self, event: ListView.Selected) -> None:
         index = event.list_view.index
@@ -3970,35 +4248,50 @@ class ReportViewerScreen(ModalScreen[None]):
             return
         self.app.post_message(self.FilterPathTyped(raw))
 
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.input.id == "report_context_bytes":
+            self.query_one("#report_context_error", Static).update("")
+
+    def _generate_report(self) -> None:
+        ctx_inp = self.query_one("#report_context_bytes", Input)
+        raw = ctx_inp.value.strip()
+        try:
+            context_bytes = int(raw)
+        except ValueError:
+            context_bytes = -1
+        if context_bytes < 0:
+            logger.info("ReportViewerScreen rejected invalid context (len=%d)", len(raw))
+            self.query_one("#report_context_error", Static).update(
+                "Context bytes must be a non-negative integer."
+            )
+            ctx_inp.focus()
+            return
+        self.query_one("#report_context_error", Static).update("")
+        logger.info(
+            "ReportViewerScreen requesting generation. context_bytes=%d",
+            context_bytes,
+        )
+        regions, skipped = _parse_declared_regions(
+            self.query_one("#report_declared_regions", TextArea).text
+        )
+        if skipped >= 1:
+            # Count-only (LLR-029.3 / carry C-P3b): never interpolate the
+            # offending line text — it renders pre-scrub in the toast.
+            self.notify(f"{skipped} region line(s) skipped", markup=False)
+        # Posted straight to the app's queue (not bubbled) so the
+        # immediately following dismiss can never drop it.
+        self.app.post_message(
+            self.GenerateRequested(context_bytes, regions)
+        )
+        self.dismiss(None)
+
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "report_close":
             logger.info("ReportViewerScreen dismissed by close.")
             self.dismiss(None)
             return
         if event.button.id == "report_generate":
-            raw = self.query_one("#report_context_bytes", Input).value.strip()
-            try:
-                context_bytes = int(raw)
-            except ValueError:
-                logger.info("ReportViewerScreen ignored non-integer context: %r", raw)
-                return
-            logger.info(
-                "ReportViewerScreen requesting generation. context_bytes=%d",
-                context_bytes,
-            )
-            regions, skipped = _parse_declared_regions(
-                self.query_one("#report_declared_regions", TextArea).text
-            )
-            if skipped >= 1:
-                # Count-only (LLR-029.3 / carry C-P3b): never interpolate the
-                # offending line text — it renders pre-scrub in the toast.
-                self.notify(f"{skipped} region line(s) skipped", markup=False)
-            # Posted straight to the app's queue (not bubbled) so the
-            # immediately following dismiss can never drop it.
-            self.app.post_message(
-                self.GenerateRequested(context_bytes, regions)
-            )
-            self.dismiss(None)
+            self._generate_report()
 
 
 @dataclass(frozen=True)
@@ -4062,8 +4355,16 @@ class ConfirmWriteScreen(ModalScreen[Optional[ConfirmWriteResult]]):
     #: ``SAVEBACK_WIDTHS`` (screens_directionb.py).
     CRC_WIDTHS = (32, 16)
 
-    #: Escape does what Cancel does (R-DLG.2; the ChangeSetJsonScreen idiom).
-    BINDINGS = [Binding("escape", "cancel", "Cancel", show=False)]
+    #: Route initial focus to Cancel so a stray Enter never writes CRC bytes.
+    AUTO_FOCUS = "#confirm_write_cancel"
+
+    #: Escape and n cancel; y confirms write; w cycles S19 record width.
+    BINDINGS = [
+        Binding("y", "confirm_write", "Write CRC", show=False),
+        Binding("w", "cycle_width", "Width", show=False),
+        Binding("n", "cancel", "Cancel", show=False),
+        Binding("escape", "cancel", "Cancel", show=False),
+    ]
 
     def __init__(self) -> None:
         super().__init__()
@@ -4079,14 +4380,42 @@ class ConfirmWriteScreen(ModalScreen[Optional[ConfirmWriteResult]]):
                     f"Width: {self._crc_saveback_width} bytes/line",
                     id="confirm_write_width",
                 ),
-                Button("Confirm", id="confirm_write_ok", classes="modal-confirm"),
-                Button("Cancel", id="confirm_write_cancel"),
+                Button("Write CRC (y)", id="confirm_write_ok", classes="modal-confirm"),
+                Button("Cancel (n)", id="confirm_write_cancel"),
                 id="confirm_write_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                "y Write CRC · w Width · n / Esc Cancel",
+                id="confirm_write_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="load_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
+
+    def on_mount(self) -> None:
+        _sync_modal_regime(self, "#load_dialog")
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#load_dialog")
+
+    def action_cycle_width(self) -> None:
+        index = self.CRC_WIDTHS.index(self._crc_saveback_width)
+        self._crc_saveback_width = self.CRC_WIDTHS[
+            (index + 1) % len(self.CRC_WIDTHS)
+        ]
+        self.query_one("#confirm_write_width", Button).label = (
+            f"Width: {self._crc_saveback_width} bytes/line"
+        )
+
+    def action_confirm_write(self) -> None:
+        logger.info(
+            "ConfirmWriteScreen confirmed (width=%d).",
+            self._crc_saveback_width,
+        )
+        self.dismiss(ConfirmWriteResult(True, self._crc_saveback_width))
 
     def action_cancel(self) -> None:
         """Escape and the Cancel button share this path (R-DLG.2)."""
@@ -4095,20 +4424,10 @@ class ConfirmWriteScreen(ModalScreen[Optional[ConfirmWriteResult]]):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "confirm_write_width":
-            # Selector state only — cycle the record width and relabel; no
-            # dismiss (the Patch Editor #patch_saveback_width_button idiom).
-            index = self.CRC_WIDTHS.index(self._crc_saveback_width)
-            self._crc_saveback_width = self.CRC_WIDTHS[
-                (index + 1) % len(self.CRC_WIDTHS)
-            ]
-            event.button.label = f"Width: {self._crc_saveback_width} bytes/line"
+            self.action_cycle_width()
             return
         if event.button.id == "confirm_write_ok":
-            logger.info(
-                "ConfirmWriteScreen confirmed (width=%d).",
-                self._crc_saveback_width,
-            )
-            self.dismiss(ConfirmWriteResult(True, self._crc_saveback_width))
+            self.action_confirm_write()
             return
         if event.button.id == "confirm_write_cancel":
             self.action_cancel()
@@ -4188,7 +4507,11 @@ class OperationsScreen(ModalScreen[None]):
     WRITE_FAILED_TEXT = "WRITE FAILED - no file was written:"
 
     #: Escape does what Close does (R-DLG.2; the ChangeSetJsonScreen idiom).
-    BINDINGS = [Binding("escape", "close_operations", "Close", show=False)]
+    BINDINGS = [
+        Binding("alt+x", "execute_op", "Execute", show=False, priority=True),
+        Binding("alt+w", "write_crc", "Write CRC", show=False, priority=True),
+        Binding("escape", "close_operations", "Close", show=False),
+    ]
 
     def __init__(self, options: List[Tuple[str, str]], loaded: LoadedFile) -> None:
         super().__init__()
@@ -4222,18 +4545,33 @@ class OperationsScreen(ModalScreen[None]):
                     for operation_id, title in self.options
                 ],
                 id="operations_list",
+                classes="ops-list-pane",
             ),
             Label("CRC config (editable JSON):", id="operation_config_label"),
-            OsClipboardInput(
-                placeholder="config file path (.json)",
-                id="operation_config_path",
+            Horizontal(
+                OsClipboardInput(
+                    placeholder="config file path (.json)",
+                    id="operation_config_path",
+                    compact=True,
+                ),
+                Button("Load config", id="operation_config_load"),
+                id="operation_config_row",
             ),
-            Button("Load config", id="operation_config_load"),
-            CappedTextArea(DUMMY_CONFIG_TEXT, id="operation_config"),
-            Static("", id="operation_result_status", markup=False),
+            CappedTextArea(
+                DUMMY_CONFIG_TEXT,
+                id="operation_config",
+                classes="ops-config-area",
+            ),
+            Static(
+                "",
+                id="operation_result_status",
+                classes="ops-status-line",
+                markup=False,
+            ),
             ScrollableContainer(
                 Static("", id="operation_result_hex"),
                 id="operation_result_hex_scroll",
+                classes="modal-focus-pane",
             ),
             Container(
                 Button("Execute", id="operations_execute", classes="modal-confirm"),
@@ -4242,16 +4580,47 @@ class OperationsScreen(ModalScreen[None]):
                 id="operations_buttons",
                 classes="modal-buttons",
             ),
+            Static(
+                "Alt+X Execute · Alt+W Write CRC (run Execute first) · Esc Close",
+                id="operations_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
             id="operations_dialog",
-            classes="modal-dialog",
+            classes="modal-dialog -has-keybar",
         )
 
     def on_mount(self) -> None:
+        _sync_modal_regime(self, "#operations_dialog")
         list_view = self.query_one("#operations_list", ListView)
         if self.options:
             list_view.index = 0
         self._sync_config_visibility()
         list_view.focus()
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#operations_dialog")
+
+    def action_execute_op(self) -> None:
+        self._execute_selected()
+
+    def action_write_crc(self) -> None:
+        write_btn = self.query_one("#operations_write", Button)
+        if write_btn.display and not write_btn.disabled:
+            self._on_write_pressed()
+
+    def _sync_write_keybar(self) -> None:
+        for kb in self.query("#operations_keybar"):
+            write_btn = self.query_one("#operations_write", Button)
+            if not write_btn.display:
+                kb.update("Alt+X Execute · Esc Close")
+            elif write_btn.disabled:
+                kb.update(
+                    "Alt+X Execute · Alt+W Write CRC (run Execute first) · Esc Close"
+                )
+            else:
+                kb.update("Alt+X Execute · Alt+W Write CRC · Esc Close")
+            return
 
     def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
         """
@@ -4328,6 +4697,7 @@ class OperationsScreen(ModalScreen[None]):
         """
         is_crc = self._selected_operation_id() == self.CRC_OPERATION_ID
         self.query_one("#operation_config_label", Label).display = is_crc
+        self.query_one("#operation_config_row", Horizontal).display = is_crc
         self.query_one("#operation_config_path", Input).display = is_crc
         self.query_one("#operation_config_load", Button).display = is_crc
         self.query_one("#operation_config", TextArea).display = is_crc
@@ -4338,6 +4708,7 @@ class OperationsScreen(ModalScreen[None]):
         write_button.display = is_crc
         if not is_crc:
             write_button.disabled = True
+        self._sync_write_keybar()
 
     def action_close_operations(self) -> None:
         """Escape and the Close button share this path (R-DLG.2)."""
@@ -4482,6 +4853,7 @@ class OperationsScreen(ModalScreen[None]):
                 self.workers.cancel_group(self, "crc_write")
                 self._last_crc_regions = None
                 self.query_one("#operations_write", Button).disabled = True
+                self._sync_write_keybar()
                 logger.info("OperationsScreen CRC config error: %s", issues)
                 self.query_one("#operation_result_status", Static).update(
                     "\n".join([self.NO_CONFIG_TEXT, *issues])
@@ -4631,6 +5003,7 @@ class OperationsScreen(ModalScreen[None]):
         else:
             self._last_crc_regions = None
             self.query_one("#operations_write", Button).disabled = True
+        self._sync_write_keybar()
 
     @staticmethod
     def _crc_region_lines(
@@ -4763,6 +5136,7 @@ class OperationsScreen(ModalScreen[None]):
             self.workers.cancel_group(self, "crc_write")
             self._last_crc_regions = None
             self.query_one("#operations_write", Button).disabled = True
+            self._sync_write_keybar()
             logger.info("OperationsScreen write config error: %s", issues)
             self.query_one("#operation_result_status", Static).update(
                 "\n".join([self.NO_CONFIG_TEXT, *issues])
@@ -4926,3 +5300,156 @@ class OperationsScreen(ModalScreen[None]):
             max_rows=MAX_HEX_ROWS,
         )
         self.query_one("#operation_result_hex", Static).update(rendered)
+
+
+class ViewerSettingsScreen(ModalScreen[None]):
+    """Floating modal for viewer page-size limits (promoted from in-flow #settings_menu).
+
+    Summary:
+        Displays pre-built actionable viewer page-size rows (Hex rows, A2L tags,
+        MAC rows) inside a Calm Dark modal dialog so opening Viewer Settings
+        never shifts ``#n1_menubar`` or collapses Workspace panes at any viewport
+        size. Rows are composed once and updated synchronously in-place by
+        :meth:`refresh_rows` (zero ``ListView.clear``/``append`` async races).
+    """
+
+    AUTO_FOCUS = "#settings_menu_list"
+    BINDINGS = [
+        Binding("escape", "close_settings", "Close", show=False),
+        Binding("1", "cycle_setting('hex_rows_page_size')", "Hex rows", show=False),
+        Binding("2", "cycle_setting('a2l_tags_page_size')", "A2L tags", show=False),
+        Binding("3", "cycle_setting('mac_records_page_size')", "MAC rows", show=False),
+    ]
+
+    _TARGET_ROWS: Tuple[Tuple[str, str], ...] = (
+        ("hex_rows_page_size", "Hex rows"),
+        ("a2l_tags_page_size", "A2L tags"),
+        ("mac_records_page_size", "MAC rows"),
+    )
+    _ALLOWED_ATTRS = frozenset(attr for attr, _label in _TARGET_ROWS)
+
+    def __init__(
+        self,
+        *,
+        current_limits: Callable[[], Mapping[str, int]],
+        options: Sequence[int],
+        on_apply: Callable[[str, int], None],
+    ) -> None:
+        super().__init__()
+        self._current_limits = current_limits
+        self._options: Tuple[int, ...] = tuple(options)
+        self._on_apply = on_apply
+        self._row_specs: List[Tuple[str, str, int, Label]] = []
+
+    def compose(self) -> ComposeResult:
+        limits = self._current_limits()
+        self._row_specs = []
+        items: List[ListItem] = []
+        for attr_name, label_text in self._TARGET_ROWS:
+            current = limits.get(attr_name)
+            for option in self._options:
+                marker = (
+                    "*"
+                    if not isinstance(current, bool) and option == current
+                    else " "
+                )
+                lbl = Label(
+                    f"[{marker}] {label_text}: {option}",
+                    markup=False,
+                )
+                item = ListItem(lbl)
+                item.data = (attr_name, option)
+                items.append(item)
+                self._row_specs.append((attr_name, label_text, option, lbl))
+        yield Container(
+            Label(
+                "Viewer settings (max 200)",
+                classes="modal-title",
+                markup=False,
+            ),
+            ListView(
+                *items,
+                id="settings_menu_list",
+                classes="settings-menu-list modal-focus-pane",
+            ),
+            Container(
+                Button("Close (esc)", id="settings_close", classes="modal-confirm"),
+                id="settings_buttons",
+                classes="modal-buttons",
+            ),
+            Static(
+                "↑/↓ Move · Enter Apply · 1 Hex · 2 A2L · 3 MAC · Esc Close",
+                id="settings_keybar",
+                classes="modal-keybar",
+                markup=False,
+            ),
+            id="viewer_settings_dialog",
+            classes="modal-dialog -has-keybar",
+        )
+
+    def on_mount(self) -> None:
+        _sync_modal_regime(self, "#viewer_settings_dialog")
+        self.refresh_rows()
+        lv = self.query_one("#settings_menu_list", ListView)
+        if self._row_specs:
+            lv.index = 0
+
+    def on_resize(self, event: events.Resize) -> None:
+        _sync_modal_regime(self, "#viewer_settings_dialog")
+
+    def refresh_rows(self) -> None:
+        """Synchronously update active markers in-place on pre-built row labels."""
+        limits = self._current_limits()
+        for attr_name, label_text, option, lbl in self._row_specs:
+            current = limits.get(attr_name)
+            marker = (
+                "*"
+                if not isinstance(current, bool) and current == option
+                else " "
+            )
+            lbl.update(f"[{marker}] {label_text}: {option}")
+
+    def on_list_view_selected(self, event: ListView.Selected) -> None:
+        if event.list_view.id != "settings_menu_list":
+            return
+        event.stop()
+        if event.item is None:
+            return
+        payload = getattr(event.item, "data", None)
+        if (
+            isinstance(payload, tuple)
+            and len(payload) == 2
+            and isinstance(payload[0], str)
+            and payload[0] in self._ALLOWED_ATTRS
+            and isinstance(payload[1], int)
+            and not isinstance(payload[1], bool)
+        ):
+            self._on_apply(payload[0], payload[1])
+            self.refresh_rows()
+
+    def action_cycle_setting(self, attr_name: str) -> None:
+        if not self._options or attr_name not in self._ALLOWED_ATTRS:
+            return
+        current = self._current_limits().get(attr_name)
+        if (
+            isinstance(current, int)
+            and not isinstance(current, bool)
+            and current in self._options
+        ):
+            next_val = self._options[
+                (self._options.index(current) + 1) % len(self._options)
+            ]
+        elif isinstance(current, int) and not isinstance(current, bool):
+            higher = [opt for opt in self._options if opt > current]
+            next_val = higher[0] if higher else self._options[0]
+        else:
+            next_val = self._options[0]
+        self._on_apply(attr_name, next_val)
+        self.refresh_rows()
+
+    def action_close_settings(self) -> None:
+        self.dismiss(None)
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "settings_close":
+            self.action_close_settings()

@@ -707,13 +707,16 @@ def test_r_u1_15_reconciled_n1_dropdown_actions_and_taxonomy_parity(
             await pilot.press("escape")
             await pilot.pause(0.1)
 
-            # 2) Viewer settings (Work -> #n1_act_viewer_settings)
+            # 2) Viewer settings (Work -> #n1_act_viewer_settings, promoted to ViewerSettingsScreen R-TB5.10)
+            from s19_app.tui.screens import ViewerSettingsScreen
+
             await pilot.press("alt+1")
             await pilot.pause(0.06)
             app.query_one("#n1_act_viewer_settings", Button).press()
             await pilot.pause(0.1)
-            settings_open = not app.query_one("#settings_menu").has_class("hidden")
-            app.query_one("#settings_menu").add_class("hidden")
+            settings_open = isinstance(app.screen, ViewerSettingsScreen)
+            await pilot.press("escape")
+            await pilot.pause(0.1)
 
             # 3) Split / Join (Calibrate -> #n1_act_split_join)
             await pilot.press("alt+3")
@@ -738,7 +741,7 @@ def test_r_u1_15_reconciled_n1_dropdown_actions_and_taxonomy_parity(
     unloaded_ops_stack, ops_is_modal, settings_open, split_open, rh_open = asyncio.run(_drive())
     assert unloaded_ops_stack == 1, "unloaded Operations must refuse cleanly"
     assert ops_is_modal is True, "#n1_act_operations must open OperationsScreen when image loaded"
-    assert settings_open is True, "#n1_act_viewer_settings must open #settings_menu"
+    assert settings_open is True, "#n1_act_viewer_settings must open ViewerSettingsScreen"
     assert split_open is True, "#n1_act_split_join must open #screen_split_join"
     assert rh_open is True, "#n1_act_reports_hub must open #screen_reports_hub"
 

@@ -1069,15 +1069,17 @@ def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -
         app = S19TuiApp(base_dir=tmp_path)
         async with app.run_test(size=(120, 34)) as pilot:
             await pilot.pause(0.1)
+            from s19_app.tui.screens import ViewerSettingsScreen
+            from textual.widgets import Button as _Btn
+
             bar = app.query_one(CommandBar)
             dd = app.query_one("#n1_dropdown", tm.TopDropdown)
-            sm = app.query_one("#settings_menu")
 
             def _state() -> tuple[bool, bool, bool]:
                 return (
                     bar.palette_is_open,
                     dd.has_class("-open"),
-                    not sm.has_class("hidden"),
+                    any(isinstance(s, ViewerSettingsScreen) for s in app.screen_stack),
                 )
 
             # Open dropdown -> then Ctrl+K opens palette & closes dropdown
@@ -1118,10 +1120,10 @@ def test_r_tb1_12_overlay_mutual_exclusion_and_c17_cell_safety(tmp_path: Path) -
             await pilot.press("escape")
             await pilot.pause(0.05)
 
-            # Open settings_menu then click Help utility button -> closes settings_menu
+            # Open ViewerSettingsScreen then trigger Help utility button -> closes ViewerSettingsScreen
             app.action_open_settings_menu()
             await pilot.pause(0.05)
-            await pilot.click("#n1_help")
+            app.query_one("#n1_help", _Btn).press()
             await pilot.pause(0.05)
             s_after_help_sm = _state()
             await pilot.press("escape")

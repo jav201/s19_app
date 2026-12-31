@@ -3951,7 +3951,9 @@ def test_r_tb4_23_fx_one_row_set_select_and_header_budget(tmp_path: Path) -> Non
     css_text = css_path.read_text(encoding="utf-8")
     marker = "/* --- Batch 4 Inc 6:"
     assert marker in css_text, "Batch 4 Inc 6 CSS block missing"
-    inc6_css = css_text[css_text.index(marker):]
+    inc6_start = css_text.index(marker)
+    next_batch = css_text.find("/* === TUI Design 0.8.0 Batch 5", inc6_start)
+    inc6_css = css_text[inc6_start:] if next_batch == -1 else css_text[inc6_start:next_batch]
     inc6_no_comments = _re23.sub(r"/\*.*?\*/", "", inc6_css, flags=_re23.S)
     assert not _re23.search(r"#[0-9a-fA-F]{3,8}\b", inc6_no_comments), inc6_no_comments
     assert "light" not in inc6_no_comments.lower(), inc6_no_comments
