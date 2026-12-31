@@ -698,6 +698,7 @@ def test_tc706_seat_census_header_row_and_window_section(tmp_path: Path) -> None
     assert observed["reports"]["bindings"] == [
         ("question_mark", "show_window_usage_help", False),
         ("escape", "close_reports", False),
+        ("alt+g", "generate_report", False),
     ]
 
 

@@ -11,7 +11,7 @@ from ..a2l_parameter_picker import parse_parameter_list
 from ..command_bar import CommandBar, PaletteEntry
 from ..rail import Rail, RailItem
 from ..top_menu import TopDropdown, TopMenuBar, group_for_screen
-from ..screens import LegendScreen
+from ..screens import LegendScreen, ViewerSettingsScreen
 from ..flow_screens import FlowExecutionPanel
 from ..screens_directionb import EmptyStatePanel
 from ..segment_split_view import SplitJoinWindow
@@ -381,9 +381,11 @@ class NavigationMixin:
                 pass
         if close_settings:
             try:
-                sm = self.query_one("#settings_menu")
-                if not sm.has_class("hidden"):
-                    sm.add_class("hidden")
+                if (
+                    len(self.screen_stack) > 1
+                    and isinstance(self.screen_stack[-1], ViewerSettingsScreen)
+                ):
+                    self.screen_stack[-1].dismiss(None)
             except Exception:
                 pass
 
@@ -1068,11 +1070,17 @@ class NavigationMixin:
 
     def action_focus_palette(self) -> None:
         """Open and focus the unified command palette (``Ctrl+K`` / ``Ctrl+P`` — R-U1.12, R-TB1.12)."""
-        if len(self.screen_stack) != 1:
+        if (
+            len(self.screen_stack) == 2
+            and isinstance(self.screen_stack[-1], ViewerSettingsScreen)
+        ):
+            self._close_palette_and_settings_overlays(
+                close_palette=False, close_settings=True
+            )
+        elif len(self.screen_stack) != 1:
             return
         if getattr(self, "_n1_open_group", None):
             self._toggle_top_menu_group(None)
-        self._close_palette_and_settings_overlays(close_palette=False, close_settings=True)
         self.query_one(CommandBar).open_palette()
 
     def on_command_bar_palette_dismissed(self, event: CommandBar.PaletteDismissed) -> None:
@@ -1841,14 +1849,31 @@ class NavigationMixin:
         self._note_focus_landing(target)
 
     def action_open_settings_menu(self) -> None:
-        """Open the viewer page-size settings menu (resurfaced via the palette; R-TB1.12)."""
+        """Open Viewer Settings as a floating modal dialog (R-TB5.10, R-TB1.12)."""
         if getattr(self, "_n1_open_group", None):
-            self._toggle_top_menu_group(None)
+            self._n1_open_group = None
+            self._sync_top_menu(rehome_subview=False)
         self._close_palette_and_settings_overlays(close_palette=True, close_settings=False)
-        menu = self.query_one("#settings_menu")
-        if "hidden" in menu.classes:
-            self._update_settings_menu()
-            menu.remove_class("hidden")
+        if any(isinstance(s, ViewerSettingsScreen) for s in self.screen_stack):
+            return
+        self._update_settings_menu()
+        self.push_screen(
+            ViewerSettingsScreen(
+                current_limits=lambda: {
+                    "hex_rows_page_size": self._clamp_viewer_page_size(
+                        self.hex_rows_page_size
+                    ),
+                    "a2l_tags_page_size": self._clamp_viewer_page_size(
+                        self.a2l_tags_page_size
+                    ),
+                    "mac_records_page_size": self._clamp_viewer_page_size(
+                        self.mac_records_page_size
+                    ),
+                },
+                options=self.viewer_page_size_options,
+                on_apply=self._apply_viewer_setting,
+            )
+        )
 
     async def on_command_bar_palette_action(
         self, event: CommandBar.PaletteAction
@@ -2403,18 +2428,6 @@ class NavigationMixin:
             if field:
                 self._set_a2l_filter_field(field)
             return
-        if event.list_view.id == "settings_menu_list":
-            if event.item is None:
-                return
-            payload = getattr(event.item, "data", None)
-            if (
-                isinstance(payload, tuple)
-                and len(payload) == 2
-                and isinstance(payload[0], str)
-                and isinstance(payload[1], int)
-            ):
-                self._apply_viewer_setting(payload[0], payload[1])
-            return
         # ``mac_records_list`` and ``a2l_tags_list`` are ``DataTable`` widgets;
         # selection for those IDs arrives via ``on_data_table_row_selected``
         # instead of this ListView handler.
@@ -2532,32 +2545,22 @@ class NavigationMixin:
             return
 
     def _toggle_settings_menu(self) -> None:
-        """Show or hide the viewer settings dropdown menu."""
-        menu = self.query_one("#settings_menu")
-        if "hidden" in menu.classes:
-            self._update_settings_menu()
-            menu.remove_class("hidden")
-        else:
-            menu.add_class("hidden")
+        """Toggle the floating ViewerSettingsScreen modal."""
+        if (
+            len(self.screen_stack) > 1
+            and isinstance(self.screen_stack[-1], ViewerSettingsScreen)
+        ):
+            self.screen_stack[-1].dismiss(None)
+            return
+        self.action_open_settings_menu()
 
     def _update_settings_menu(self) -> None:
-        """Populate settings menu rows with current viewer limits."""
-        menu_list = self.query_one("#settings_menu_list", ListView)
-        menu_list.clear()
-        menu_list.append(deps.ListItem(deps.Label("Viewer limits (max 200)")))
-        menu_list.append(deps.ListItem(deps.Label("-" * 30)))
-        target_rows = [
-            ("hex_rows_page_size", "Hex rows"),
-            ("a2l_tags_page_size", "A2L tags"),
-            ("mac_records_page_size", "MAC rows"),
-        ]
-        for attr_name, label in target_rows:
-            current = self._clamp_viewer_page_size(getattr(self, attr_name))
-            for option in self.viewer_page_size_options:
-                marker = "*" if option == current else " "
-                item = deps.ListItem(deps.Label(f"[{marker}] {label}: {option}"))
-                item.data = (attr_name, option)
-                menu_list.append(item)
+        """Refresh active ViewerSettingsScreen rows if open; safe no-op otherwise."""
+        if (
+            self.screen_stack
+            and isinstance(self.screen_stack[-1], ViewerSettingsScreen)
+        ):
+            self.screen_stack[-1].refresh_rows()
 
     def _apply_viewer_setting(self, setting_name: str, setting_value: int) -> None:
         """Apply a viewer page-size setting and refresh dependent views."""

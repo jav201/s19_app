@@ -8047,3 +8047,341 @@ SelectCurrent .arrow {
 #fx_panel .fx-dock-confirm:focus {
     text-style: bold reverse;
 }
+
+/* === TUI Design 0.8.0 Batch 5: Modal Box Model, Responsive Geometry & Focus === */
+
+.modal-dialog {
+    max-height: 90%;
+    max-width: 112;
+}
+
+#legend_dialog,
+#report_dialog,
+#operations_dialog {
+    max-width: 140;
+}
+
+.modal-dialog.-modal-narrow,
+#save_box.-modal-narrow,
+#file_ref_dialog.-modal-narrow {
+    width: 92%;
+    padding: 0 1;
+}
+
+.modal-buttons Button {
+    height: 1;
+    min-width: 6;
+    width: auto;
+    border: none;
+    padding: 0 1;
+    margin-left: 1;
+}
+
+.modal-buttons Button:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+.modal-buttons Button.modal-confirm:focus {
+    background: $fg-base;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+.modal-dialog Input.-textual-compact {
+    border: none;
+    height: 1;
+    background: $odd-row;
+    color: $fg-base;
+}
+
+.modal-dialog Input.-textual-compact:focus {
+    border: none;
+    background: $rule;
+    color: $fg-base;
+}
+
+.modal-dialog.-has-keybar .modal-buttons {
+    margin-bottom: 1;
+}
+
+.modal-dialog.-has-keybar #report_bottom_dock {
+    margin-bottom: 1;
+}
+
+#entry_json_dialog {
+    height: 86%;
+    max-height: 90%;
+}
+
+#entry_json_text {
+    height: 1fr;
+}
+
+.modal-flow-list {
+    max-height: 12;
+}
+
+#load_guard_dialog {
+    height: auto;
+    max-height: 14;
+}
+
+#load_guard_buttons {
+    dock: none;
+    height: auto;
+}
+
+#report_bottom_dock {
+    dock: bottom;
+    height: auto;
+}
+
+#report_filter_row {
+    dock: none;
+    margin-bottom: 0;
+    height: 1;
+}
+
+#report_filter_label {
+    padding: 0 1 0 0;
+    height: 1;
+}
+
+#reportviewer_buttons {
+    dock: none;
+    height: auto;
+}
+
+#report_dialog.-modal-short {
+    height: 90%;
+}
+
+#report_dialog.-modal-short .modal-buttons {
+    padding-top: 0;
+}
+
+#report_dialog.-modal-short .report-list-pane {
+    height: 4;
+}
+
+#report_dialog.-modal-short .report-regions-input {
+    height: 3;
+}
+
+#operation_config_row {
+    height: 1;
+    margin-bottom: 0;
+}
+
+#operation_config_load {
+    height: 1;
+    min-width: 6;
+    width: auto;
+    border: none;
+    padding: 0 1;
+    margin-left: 1;
+}
+
+#operation_config_load:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+#operations_dialog.-modal-short {
+    height: 90%;
+}
+
+#operations_dialog.-modal-short .modal-buttons {
+    padding-top: 0;
+}
+
+#operations_dialog.-modal-short .ops-list-pane {
+    height: 4;
+    margin-bottom: 0;
+}
+
+#operations_dialog.-modal-short .ops-config-area {
+    height: 4;
+    margin-bottom: 0;
+}
+
+#operations_dialog.-modal-short .ops-status-line {
+    margin-bottom: 0;
+}
+
+#save_box.-has-assignments {
+    height: 90%;
+    max-height: 30;
+}
+
+#save_body {
+    height: 1fr;
+}
+
+#save_box.-has-assignments .assign-list {
+    height: 5;
+    max-height: 6;
+}
+
+.modal-focus-pane {
+    border: round $rule;
+}
+
+.modal-focus-pane:focus,
+.modal-dialog SelectionList:focus,
+.modal-dialog CappedTextArea:focus,
+#report_markdown_scroll:focus,
+#operation_result_hex_scroll:focus,
+#file_ref_candidates:focus,
+#report_declared_regions:focus,
+#operation_config:focus,
+#bulk_param_text:focus,
+#entry_json_text:focus,
+#changeset_json_text:focus,
+#report_list:focus,
+#operations_list:focus,
+#variant_list:focus {
+    border: round $accent-calm;
+    background-tint: $accent-calm 10%;
+}
+
+#file_ref_dialog .file-ref-item:focus {
+    background: $accent-calm;
+    color: $bg-base;
+    text-style: bold underline;
+}
+
+.legend-focus-pane {
+    border-left: thick $rule;
+}
+
+.legend-focus-pane:focus {
+    border-left: thick $accent-calm;
+    background: $odd-row;
+}
+
+.modal-dialog .w-xs {
+    max-width: 12;
+}
+
+.modal-dialog .w-sm {
+    max-width: 18;
+}
+
+.modal-dialog .w-md {
+    max-width: 44;
+}
+
+.modal-dialog .w-full {
+    max-width: 72;
+}
+
+#load_path,
+#project_name,
+#operation_config_path,
+#report_filter_path,
+#block_edit_dialog .flow-edit-line Input {
+    max-width: 72;
+}
+
+/* === TUI Design 0.8.0 Batch 5 Inc 2: Keybars & Inline Errors === */
+
+.modal-inline-error {
+    height: 1;
+    color: $err;
+    padding: 0 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#load_guard_keybar {
+    dock: none;
+    margin-top: 1;
+}
+
+#bench_paste_dialog .modal-keybar {
+    dock: none;
+    margin-top: 1;
+}
+
+#report_dialog {
+    height: 90%;
+}
+
+#report_dialog .report-list-pane {
+    height: 6;
+    margin-bottom: 0;
+}
+
+#report_dialog .report-regions-input {
+    height: 4;
+    margin-bottom: 0;
+}
+
+#reportviewer_buttons {
+    margin-bottom: 0;
+    padding-top: 0;
+}
+
+#report_dialog.-modal-short .modal-title {
+    margin-bottom: 0;
+}
+
+#report_dialog.-modal-short .report-list-pane {
+    height: 4;
+    margin-bottom: 0;
+}
+
+#report_dialog.-modal-short .report-regions-input {
+    height: 3;
+    margin-bottom: 0;
+}
+
+#operations_dialog {
+    height: 90%;
+}
+
+/* === TUI Design 0.8.0 Batch 5 Inc 3: ViewerSettingsScreen Modal === */
+
+#viewer_settings_dialog {
+    width: 68;
+    max-width: 72;
+    height: auto;
+    max-height: 90%;
+}
+
+#viewer_settings_dialog.-modal-narrow {
+    width: 92%;
+    padding: 0 1;
+}
+
+.settings-menu-list {
+    height: auto;
+    max-height: 12;
+    border: round $rule;
+    background: $bg-base;
+}
+
+#viewer_settings_dialog.-modal-short .settings-menu-list {
+    max-height: 9;
+}
+
+#settings_menu_list:focus {
+    border: round $accent-calm;
+    background-tint: $accent-calm 10%;
+}
+
+#settings_buttons {
+    dock: none;
+    height: auto;
+    padding-top: 1;
+    margin-bottom: 0;
+}
+
+#settings_keybar {
+    dock: none;
+    margin-top: 1;
+}

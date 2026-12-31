@@ -74,6 +74,12 @@ class BenchPasteModal(ModalScreen[Optional[BenchPastePlan]]):
             with Horizontal(id="bench_paste_footer"):
                 yield Button("Insert (Alt+I)", id="bench_paste_insert", compact=True)
                 yield Button("Cancel (Esc)", id="bench_paste_cancel", compact=True)
+            yield Static(
+                "Alt+T Base · Alt+I Insert · Esc Cancel",
+                id="bench_paste_keybar",
+                classes="modal-keybar",
+                markup=False,
+            )
 
     def on_mount(self) -> None:
         ta = self.query_one("#bench_paste_textarea", CappedTextArea)
@@ -99,7 +105,6 @@ class BenchPasteModal(ModalScreen[Optional[BenchPastePlan]]):
         mode = Text(no_wrap=True, overflow="ellipsis")
         mode.append("Base ", style=DGRAY)
         mode.append("Hex" if self._base == "hex" else "Phys", style=f"bold {PURPLE}")
-        mode.append(" [Alt+T] · Insert [Alt+I] · Cancel [Esc]", style=DGRAY)
         self.query_one("#bench_paste_mode", Static).update(mode)
 
         summary = Text(no_wrap=True, overflow="ellipsis")

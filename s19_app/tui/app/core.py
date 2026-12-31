@@ -19,7 +19,7 @@ from textual.timer import Timer
 from textual.reactive import reactive
 from textual.theme import Theme
 from textual.widget import Widget
-from textual.widgets import Button, Header, HelpPanel, Input, ListView, ProgressBar
+from textual.widgets import Button, Header, HelpPanel, Input, ProgressBar
 from ..changes.model import ChangeDocument
 from ..command_bar import CommandBar
 from ..insight_style import CALM_DARK_THEME_NAME
@@ -624,11 +624,6 @@ class S19TuiApp(ComposeScreensMixin, FlowMixin, SaveCommitMixin, ReportsMixin, P
         yield Container(
             CommandBar(self._build_palette_entries()),
             id="command_bar_slot",
-        )
-        yield Container(
-            ListView(id="settings_menu_list"),
-            id="settings_menu",
-            classes="hidden",
         )
         # Activity rail (left) + the 8-screen workspace body (right).
         # The rail emits `Rail.Selected`; `on_rail_selected` routes it.
