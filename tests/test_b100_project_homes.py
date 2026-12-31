@@ -1650,8 +1650,15 @@ def test_at_b100_10_a2l_only_project_saves_and_reopens(tmp_path: Path, size: tup
         async with app.run_test(size=size, notifications=True) as pilot:
             await pilot.pause()
             await _at_open_project(pilot, app, "P")
-            for _ in range(20):
-                await pilot.pause()
+            await projects.wait_for(
+                pilot,
+                lambda: app.current_project == "P"
+                and app._running_session_action() is None
+                and not app._busy.runs,
+                "the project reopen to finish",
+            )
+            await pilot.pause()
+            await pilot.pause()
             # RP-4 (E4 integration): the panel's own strips are only its
             # background; the slot rows are its child cells, read painted.
             loaded = "\n".join(
