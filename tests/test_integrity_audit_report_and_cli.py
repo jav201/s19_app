@@ -192,23 +192,37 @@ def test_integrity_audit_html_md_json_offline_zero_script_and_proof_rendering(
     assert "\r" not in html_doc
     assert "&lt;script&gt;" in html_doc
 
-    # Variant C+ sections & live forensics present in HTML
+    # Guided Triage 4-step sections, 33-rule criticality map, VS cards, delimited memory blocks, Quick Guide
     for marker in (
-        "1. Verification Gates (5 Domains)",
-        "2. Spatial Memory Atlas",
-        "3. Untruncated Code Accounting Ledger",
-        "4. Actionable Root-Cause Clusters",
-        "5. Rule Pattern Rollup",
-        "6. Detailed Findings",
+        'id="step-1"',
+        'id="step-2"',
+        'id="step-3"',
+        'id="step-4"',
+        "Release Decision &amp; Criticality Summary",
+        "Prioritized Action Queue",
+        "Complete 33-Rule Coverage Matrix",
+        "Criticality Quick Guide &amp; Error Index (33 Rules)",
         "PROVEN_NO_INLINE_HEADER",
-        "Flash Overlap Geometry",
+        "vs-grid",
+        "mem-diag",
+        "mem-fence",
+        "mblk ov",
+        "p3-rollup",
+        "deploy-btn",
         "CROSS_S19_ALL_FF_ERASED",
         "A2L_UNALIGNED_ADDRESS",
         "A2L_FIX_AXIS_WITH_NO_AXIS_PTS",
-        "flt-clusters-error",
+        "flt-coverage-triggered",
+        "flt-guide-p0",
         "@media print",
     ):
         assert marker in html_doc, f"Missing marker in HTML: {marker}"
+
+    # Every href="#rule-..." resolves to an id="rule-..." across all 33 rules
+    hrefs = set(re.findall(r'href="#(rule-[A-Z0-9-]+)"', html_doc))
+    ids = set(re.findall(r'id="(rule-[A-Z0-9-]+)"', html_doc))
+    assert len(ids) == 33
+    assert hrefs and not (hrefs - ids)
 
     # Markdown structure
     assert "## 1. Verification Gates (5 Domains)" in md_doc
@@ -216,11 +230,14 @@ def test_integrity_audit_html_md_json_offline_zero_script_and_proof_rendering(
     assert "## 3. Spatial Memory Atlas" in md_doc
     assert "## 4. Actionable Root-Cause Clusters" in md_doc
     assert "PROVEN_NO_INLINE_HEADER" in md_doc
+    assert "OVL-001" in md_doc
 
     # Strict RFC 8259 JSON
     parsed = json.loads(json_doc)
     assert parsed["schema_version"] == "2.0"
     assert parsed["audit_summary"]["overall_verdict"] == "BLOCK"
+    assert parsed["audit_summary"]["rule_coverage"]["total_rules"] == 33
+    assert len(parsed["audit_summary"]["rule_catalog"]) == 33
     assert tuple(g["domain"] for g in parsed["audit_summary"]["gates"]) == AUDIT_DOMAIN_ORDER
 
 
@@ -382,3 +399,68 @@ def test_cli_audit_subcommand_exports_html_md_json_and_strict_exit_codes(
         encoding="utf-8",
     )
     assert cli_main(["audit", "--a2l", str(clean_a2l), "--strict"]) == 0
+
+
+def test_rule_catalog_33_rules_purity_and_p3_rollup_non_bloat() -> None:
+    """Verify 33-rule catalog invariants, zero UI/folio imports, and that 520 P3 RAM aliases
+    roll into ONE quiet p3-rollup strip without emitting 520 individual cluster cards."""
+    from s19_app.validation import CRITICALITY_ORDER, RULE_CATALOG, resolve_rule
+
+    assert len(RULE_CATALOG) == 33
+    rule_ids = [r.rule_id for r in RULE_CATALOG]
+    assert len(set(rule_ids)) == 33
+    assert all(r.criticality in CRITICALITY_ORDER for r in RULE_CATALOG)
+    assert resolve_rule("A2L_OVERLAP_CONFLICT", "ERROR").rule_id == "OVL-001"
+    assert resolve_rule("A2L_OVERLAP_ALIAS", "INFO").criticality == "P3"
+
+    # Purity check on rule_catalog.py
+    cat_src = Path(__file__).resolve().parents[1] / "s19_app" / "validation" / "rule_catalog.py"
+    tree = ast.parse(cat_src.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        mods: list[str] = []
+        if isinstance(node, ast.Import):
+            mods = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            mods = [node.module]
+        for m in mods:
+            for bad in ("textual", "rich", "logging", "folio_a2l"):
+                assert not (m == bad or m.startswith(bad + ".")), f"Forbidden import {m}"
+
+    # 520 P3 alias findings must roll up in O(1) DOM size with 0 P3 tcards emitted!
+    p3_1 = ValidationReport(
+        issues=[
+            ValidationIssue(
+                code="A2L_OVERLAP_ALIAS",
+                severity=ValidationSeverity.INFO,
+                message="Exact RAM alias pair #0",
+                artifact="a2l",
+                symbol="M_Alias_000",
+                address=0x70000000,
+            )
+        ],
+        coverage=CoverageMetrics(),
+    )
+    p3_520 = ValidationReport(
+        issues=[
+            ValidationIssue(
+                code="A2L_OVERLAP_ALIAS",
+                severity=ValidationSeverity.INFO,
+                message=f"Exact RAM alias pair #{idx}",
+                artifact="a2l",
+                symbol=f"M_Alias_{idx:03d}",
+                address=0x70000000 + idx * 4,
+            )
+            for idx in range(520)
+        ],
+        coverage=CoverageMetrics(),
+    )
+    ts = datetime(2026, 12, 31, 15, 0, 0, tzinfo=timezone.utc)
+    html_1 = render_integrity_audit_html(p3_1, firmware_name="ecu.s19", a2l_name="ecu.a2l", generated_at=ts)
+    html_520 = render_integrity_audit_html(p3_520, firmware_name="ecu.s19", a2l_name="ecu.a2l", generated_at=ts)
+    assert "p3-rollup" in html_520
+    assert "520" in html_520
+    assert 'class="tcard ' not in html_520
+    # Scaling 1 -> 520 P3 aliases must remain O(1) (< 2 KB delta, < 130 KB total)
+    assert abs(len(html_520.encode("utf-8")) - len(html_1.encode("utf-8"))) < 2_000
+    assert len(html_520.encode("utf-8")) < 130_000
+

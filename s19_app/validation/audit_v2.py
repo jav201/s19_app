@@ -18,6 +18,7 @@ from typing import Any, Optional
 
 from ..range_index import address_in_sorted_ranges, build_sorted_range_index, range_in_sorted_ranges
 from .model import ValidationIssue, ValidationSeverity
+from .rule_catalog import build_rule_coverage, resolve_rule, rule_catalog_dicts
 
 AUDIT_SCHEMA_VERSION: str = "2.0"
 
@@ -208,13 +209,18 @@ class ActionableCluster:
     recommended_action: str = ""
     geometry: dict[str, Any] = field(default_factory=dict)
     sample_findings: tuple[dict[str, Any], ...] = ()
+    rule_id: str = ""
+    criticality: str = "P2"
 
     def to_dict(self) -> dict[str, Any]:
+        resolved = resolve_rule(self.code, self.severity)
         return {
             "cluster_id": self.cluster_id,
             "mode": self.mode,
             "domain": self.domain,
             "severity": self.severity,
+            "rule_id": self.rule_id or resolved.rule_id,
+            "criticality": self.criticality or resolved.criticality,
             "code": self.code,
             "root_cause_code": self.root_cause_code,
             "title": self.title,
@@ -281,10 +287,18 @@ class AuditSummaryV2:
     firmware_provenance: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        cov = build_rule_coverage(self.raw_counts_by_code, self.truncated_by_code)
         return {
             "schema_version": self.schema_version,
             "overall_verdict": self.overall_verdict,
             "gates": [g.to_dict() for g in self.gates],
+            "criticality_counts": cov["criticality_counts"],
+            "rule_counts": cov["rule_counts"],
+            "rule_coverage": {
+                "total_rules": cov["total_rules"],
+                "triggered_rules": cov["triggered_rules"],
+                "passed_rules": cov["passed_rules"],
+            },
             "raw_counts_by_severity": dict(self.raw_counts_by_severity),
             "raw_counts_by_code": dict(self.raw_counts_by_code),
             "emitted_counts_by_severity": dict(self.emitted_counts_by_severity),
@@ -296,6 +310,7 @@ class AuditSummaryV2:
             "pattern_clusters": [c.to_dict() for c in self.pattern_clusters],
             "segments_atlas": [dict(z) for z in self.segments_atlas],
             "firmware_provenance": dict(self.firmware_provenance),
+            "rule_catalog": rule_catalog_dicts(),
         }
 
 
@@ -1598,6 +1613,7 @@ def build_audit_summary_v2(
             for m in members_sorted[:25]
         )
 
+        lead_rule = resolve_rule(str(lead.code), worst_sev)
         raw_islands.append(
             ActionableCluster(
                 cluster_id="",
@@ -1615,9 +1631,11 @@ def build_audit_summary_v2(
                 finding_count=len(members_sorted),
                 proof_tag=proof_tag,
                 proof_summary=proof_summary,
-                recommended_action=_RECOMMENDED_ACTIONS.get(str(lead.code), "Review underlying findings and reconcile artifacts."),
+                recommended_action=_RECOMMENDED_ACTIONS.get(str(lead.code), lead_rule.action),
                 geometry=geom,
                 sample_findings=samples,
+                rule_id=lead_rule.rule_id,
+                criticality=lead_rule.criticality,
             )
         )
 
@@ -1650,6 +1668,8 @@ def build_audit_summary_v2(
             recommended_action=c.recommended_action,
             geometry=c.geometry,
             sample_findings=c.sample_findings,
+            rule_id=c.rule_id,
+            criticality=c.criticality,
         )
         for idx, c in enumerate(raw_islands)
     )
@@ -1696,6 +1716,7 @@ def build_audit_summary_v2(
             }
             for m in members[:25]
         )
+        pat_rule = resolve_rule(code, worst_sev)
         raw_patterns.append(
             ActionableCluster(
                 cluster_id="",
@@ -1711,8 +1732,10 @@ def build_audit_summary_v2(
                 symbol_count=len(sym_list),
                 symbols=tuple(sym_list[:20]),
                 finding_count=pattern_count,
-                recommended_action=_RECOMMENDED_ACTIONS.get(code, "Review underlying findings and reconcile artifacts."),
+                recommended_action=_RECOMMENDED_ACTIONS.get(code, pat_rule.action),
                 sample_findings=samples,
+                rule_id=pat_rule.rule_id,
+                criticality=pat_rule.criticality,
             )
         )
 
@@ -1741,6 +1764,8 @@ def build_audit_summary_v2(
             finding_count=c.finding_count,
             recommended_action=c.recommended_action,
             sample_findings=c.sample_findings,
+            rule_id=c.rule_id,
+            criticality=c.criticality,
         )
         for idx, c in enumerate(raw_patterns)
     )
