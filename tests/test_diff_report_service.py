@@ -3213,10 +3213,17 @@ def test_a2b_html_alignment_css_and_dedup_a2l_symbol_diffs(tmp_path: Path) -> No
     assert '&quot;<span class="byte-add">NEWV</span>A<span class="byte-add">L_2</span>&quot;' in bd_html
     assert "7/8 chars" in bd_html
 
-    # Curve 1D element diff strip + 2D Map [1,1] coordinate diff strip
+    # Curve 1D ordered element-diff table + 2D Map [1,1] coordinate diff table
     assert "3/6 elems" in bd_html
-    assert '<span class="elem-idx">[1]</span> <span class="elem-a">20</span> <span class="elem-arr">→</span> <span class="elem-b">25</span> <span class="delta-pos">+5 (+25.0%)</span>' in bd_html
-    assert '<span class="elem-idx">[1,1]</span> <span class="elem-a">4</span> <span class="elem-arr">→</span> <span class="elem-b">9</span> <span class="delta-pos">+5 (+125.0%)</span>' in bd_html
+    assert '<table class="elem-tbl">' in bd_html
+    assert (
+        '<tr><td class="elem-idx">[1]</td><td class="elem-a">20</td>'
+        '<td class="elem-b">25</td><td class="elem-d"><span class="delta-pos">+5 (+25.0%)</span></td></tr>'
+    ) in bd_html
+    assert (
+        '<tr><td class="elem-idx">[1,1]</td><td class="elem-a">4</td>'
+        '<td class="elem-b">9</td><td class="elem-d"><span class="delta-pos">+5 (+125.0%)</span></td></tr>'
+    ) in bd_html
 
     # Hostile HTML in A2L description escaped; zero script injection
     assert "<script>" not in html_text.lower()
@@ -3269,6 +3276,112 @@ def test_a2b_html_hex_windows_collapses_overflow_chips_without_truncating(tmp_pa
     assert '<details class="run-chips-more">' in hw_html
     assert "+7 more runs in this window (15 total)" in hw_html
     assert hw_html.count('class="run-chip ') == 15
+    assert "TRUNCATED" not in html_text
+
+
+def test_a2b_html_long_array_condensed_ordered_and_no_binary_letter_soup(tmp_path: Path) -> None:
+    """Long arrays collapse raw dumps into concise summaries + ordered element tables, and binary runs suppress ASCII noise."""
+    from s19_app.tui.a2l import parse_a2l_file
+
+    a2l_text = """
+ASAP2_VERSION 1 71
+/begin PROJECT P ""
+  /begin MODULE M ""
+    /begin MOD_COMMON ""
+      BYTE_ORDER MSB_LAST
+    /end MOD_COMMON
+    /begin RECORD_LAYOUT RL_U16
+      FNC_VALUES 1 UWORD ROW_DIR DIRECT
+    /end RECORD_LAYOUT
+    /begin COMPU_METHOD CM_RPM "rpm" RAT_FUNC "%6.1" "rpm" COEFFS 0 1 0 0 0 1 /end COMPU_METHOD
+    /begin CHARACTERISTIC CAL_LONG_64 "64-point calibration curve"
+      CURVE 0x00002000 RL_U16 0 CM_RPM 0 65535
+      /begin AXIS_DESCR FIX_AXIS NO_INPUT_QUANTITY NO_COMPU_METHOD 64 0 63
+        FIX_AXIS_PAR 0 1 64
+      /end AXIS_DESCR
+    /end CHARACTERISTIC
+  /end MODULE
+/end PROJECT
+"""
+    a2l_path = tmp_path / "long_arr.a2l"
+    a2l_path.write_text(a2l_text, encoding="utf-8")
+    a2l_data = parse_a2l_file(a2l_path)
+
+    mem_a: Dict[int, int] = {}
+    mem_b: Dict[int, int] = {}
+    runs: List[DiffRun] = []
+
+    # 64-element U16 curve at 0x2000..0x2080 (128 bytes); change 18 evenly spaced elements.
+    changed_indices = list(range(0, 54, 3))  # 18 changed elements
+    for idx in range(64):
+        va = (idx + 1) * 10
+        vb = va + 5 if idx in changed_indices else va
+        addr = 0x2000 + idx * 2
+        mem_a[addr] = va & 0xFF
+        mem_a[addr + 1] = (va >> 8) & 0xFF
+        mem_b[addr] = vb & 0xFF
+        mem_b[addr + 1] = (vb >> 8) & 0xFF
+        if idx in changed_indices:
+            runs.append(DiffRun(start=addr, end=addr + 2, kind=KIND_CHANGED))
+
+    # 48-byte raw/unmapped binary blob at 0x3000 with 2 stray printable bytes ('A', '~').
+    raw_a = bytes([0xFF, 0x00, 0x81, 0x41, 0xFE, 0x10, 0x7E, 0x99] * 6)
+    raw_b = bytes([0xFE, 0x01, 0x82, 0x42, 0xFD, 0x11, 0x7D, 0x98] * 6)
+    for i, (ba, bb) in enumerate(zip(raw_a, raw_b)):
+        mem_a[0x3000 + i] = ba
+        mem_b[0x3000 + i] = bb
+    runs.append(DiffRun(start=0x3000, end=0x3030, kind=KIND_CHANGED))
+
+    # 8-byte unmapped readable ASCII tag at 0x3100 -> Text row SHOULD appear.
+    txt_a = b"CAL_V10\x00"
+    txt_b = b"CAL_V20\x00"
+    for i, (ba, bb) in enumerate(zip(txt_a, txt_b)):
+        mem_a[0x3100 + i] = ba
+        mem_b[0x3100 + i] = bb
+    runs.append(DiffRun(start=0x3100, end=0x3108, kind=KIND_CHANGED))
+
+    total_bytes = sum(r.length for r in runs)
+    comp = _comparison(
+        runs=tuple(runs),
+        stats=DiffStats(
+            run_counts={KIND_CHANGED: len(runs), KIND_ONLY_A: 0, KIND_ONLY_B: 0},
+            byte_counts={KIND_CHANGED: total_bytes, KIND_ONLY_A: 0, KIND_ONLY_B: 0},
+        ),
+    )
+    out_dir = tmp_path / "out_long"
+    out_dir.mkdir()
+    res = generate_diff_report_html(
+        comp, mem_map_a=mem_a, mem_map_b=mem_b, dest_input=str(out_dir),
+        a2l_data=a2l_data, now_fn=_fixed_clock,
+    )
+    assert res.written and res.path is not None
+    html_text = res.path.read_text(encoding="utf-8")
+    bd_html = html_text.split('<section id="a2l-breakdown">', 1)[1].split("</section>", 1)[0]
+
+    # Single deduplicated row for CAL_LONG_64 with concise summary + collapsed raw/hex details.
+    assert bd_html.count('<div class="sym">CAL_LONG_64</div>') == 1
+    assert "64 elems · 128 B" in bd_html
+    assert '<details class="ab-raw"><summary>Values &amp; hex (128 B)</summary>' in bd_html
+    assert "elem-chip" not in bd_html
+
+    # Ordered 4-column element diff table: 8 inline + 10 collapsed in <details class="elem-more">.
+    assert "18/64 elems" in bd_html
+    assert '<table class="elem-tbl"><thead><tr><th>Index</th><th>Before (A)</th><th>After (B)</th><th>Delta</th></tr></thead>' in bd_html
+    assert '<details class="elem-more"><summary>+10 more changed elements (18 listed)</summary>' in bd_html
+    # First changed element [0] (10 -> 15) and 18th changed element [51] (520 -> 525) both present in order.
+    pos_0 = bd_html.index('<td class="elem-idx">[0]</td>')
+    pos_51 = bd_html.index('<td class="elem-idx">[51]</td>')
+    assert pos_0 < pos_51
+
+    # Raw 48-byte binary run caps inline Hex at 16 B and suppresses noisy ASCII Text line.
+    raw_row = bd_html.split("0x00003000-0x00003030", 1)[1].split("0x00003100-0x00003108", 1)[0]
+    assert "… (48 B)" in raw_row
+    assert '<span class="ab-k">Text:</span>' not in raw_row
+
+    # Readable ASCII unmapped run still shows Text cleanly.
+    ascii_row = bd_html.split("0x00003100-0x00003108", 1)[1]
+    assert '<span class="ab-k">Text:</span>' in ascii_row
+    assert "CAL_V10" in ascii_row and "CAL_V20" in ascii_row
     assert "TRUNCATED" not in html_text
 
 
