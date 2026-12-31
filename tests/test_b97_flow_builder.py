@@ -419,14 +419,14 @@ from tests.b97_probes import (  # noqa: E402
 
 KINDS = [kind for _, kind in fs.FlowBuilderPanel._KIND_OPTIONS]
 ADD_INPUTS = (
-    "flow_gating", "flow_ref", "flow_ref_a", "flow_ref_b",
+    "flow_gating", "flow_ref", "flow_a2l_ref", "flow_ref_a", "flow_ref_b",
     "flow_ext_mode", "flow_ext_instruction", "flow_ext_log", "flow_ext_output",
     "flow_report_format", "flow_report_preset", "flow_report_title",
 )
-#: LLR-146.3's table: kind -> the add inputs it displays.
+#: LLR-146.3's table + R-FB-ADD.17: kind -> the add inputs it displays.
 KIND_INPUTS = {
-    BLOCK_SOURCE: {"flow_ref"},
-    BLOCK_PATCH: {"flow_ref"},
+    BLOCK_SOURCE: {"flow_ref", "flow_a2l_ref"},
+    BLOCK_PATCH: {"flow_ref", "flow_a2l_ref"},
     BLOCK_CRC: {"flow_ref"},
     BLOCK_WRITE_OUT: {"flow_ref"},
     BLOCK_CHECK: {"flow_ref", "flow_gating"},

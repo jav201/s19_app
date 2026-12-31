@@ -287,8 +287,8 @@ def _all_kinds_blocks() -> list:
 # --------------------------------------------------------------------------- #
 
 TC01_CASES = [
-    ("source", 1, ["prg.s19"], []),
-    ("patch", 2, ["calib_hotfix.json"], []),
+    ("source", 1, ["prg.s19", ""], []),
+    ("patch", 2, ["calib_hotfix.json", ""], []),
     ("check", 3, ["baseline.chk.json"], []),
     ("write_out", 4, ["out.s19"], []),
     ("crc", 5, ["crc.json"], []),
@@ -385,7 +385,7 @@ def test_tc_b102_fb_02_save_replaces_only_the_selected_block(tmp_path: Path, rou
         await settle(pilot, 2)
         inputs = list(modal.query(Input))
         if route == "source":
-            assert len(inputs) == 1, f"the SOURCE modal exposes the one ref field: {len(inputs)} inputs"
+            assert len(inputs) == 2, f"the SOURCE modal exposes image_ref + a2l_ref (R-FB-A2L.13): {len(inputs)} inputs"
             inputs[0].value = "new_image.s19"
         elif route == "a2b":
             assert [i.value for i in inputs] == ["#1", "other.s19"]
@@ -753,7 +753,7 @@ def test_tc_b102_fb_r2_merge_preserves_unexposed_fields(tmp_path: Path) -> None:
         await _press_chip(panel, pilot, "flow_edit")
         modal = await _wait_modal(app, pilot, "FlowBlockEditScreen")
         inputs = list(modal.query(Input))
-        assert len(inputs) == 1 and inputs[0].value == "img.hex"
+        assert len(inputs) == 2 and inputs[0].value == "img.hex" and inputs[1].value == "map.a2l"
         inputs[0].value = "img_v2.hex"
         await _press_labeled(modal, pilot, "save")
         await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
@@ -900,7 +900,7 @@ def test_tc_b102_fb_r9_dirty_only_when_the_candidate_changes(tmp_path: Path) -> 
         await _press_chip(panel, pilot, "flow_edit")
         modal = await _wait_modal(app, pilot, "FlowBlockEditScreen")
         await settle(pilot, 2)
-        assert _modal_input_values(modal) == ["p.json"]
+        assert _modal_input_values(modal) == ["p.json", ""]
         await _press_labeled(modal, pilot, "save")
         await _wait_modal_closed(app, pilot, "FlowBlockEditScreen")
         assert panel.current_flow.blocks == originals

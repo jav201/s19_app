@@ -228,7 +228,7 @@ _PINNED_STEP_COUNTS = {
     "crc_designer": 6,
     "reports": 6,
     "map": 4,
-    "flow": 65,
+    "flow": 67,
     "a2l": 5,
     "workspace": 6,
     "split_join_export": 8,

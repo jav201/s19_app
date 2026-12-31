@@ -7935,6 +7935,54 @@ SelectCurrent .arrow {
     max-width: 64;
 }
 
+/* --- Flow Builder A2L reference row (batch 2026-12-06-flow-a2l-ref Inc 1) --
+ * Variant C: one optional A2L reference row on LOAD and PATCH only, cyan
+ * ($info) for the LOAD default and purple ($purple) for the PATCH override
+ * (E3-R1/E3-R2 scope). Every Flow Builder selector is rooted at #flow_panel
+ * (D23 section scoping law) and uses Calm Dark tokens only (zero raw hexes).
+ */
+#flow_panel #flow_a2l_row {
+    height: 1;
+    margin-bottom: 0;
+}
+
+#flow_panel #flow_a2l_label.flow-a2l-default {
+    color: $info;
+    text-style: bold;
+}
+
+#flow_panel #flow_a2l_label.flow-a2l-override {
+    color: $purple;
+    text-style: bold;
+}
+
+#flow_panel #flow_a2l_ref {
+    width: 1fr;
+    max-width: 64;
+    height: 1;
+    border: none;
+    padding: 0 1;
+    margin-right: 1;
+}
+
+#flow_panel #flow_a2l_ref.flow-a2l-default {
+    border-left: thick $info;
+    color: $info;
+}
+
+#flow_panel #flow_a2l_ref.flow-a2l-override {
+    border-left: thick $purple;
+    color: $fg-base;
+}
+
+#flow_panel #flow_a2l_browse.flow-a2l-default {
+    color: $info;
+}
+
+#flow_panel #flow_a2l_browse.flow-a2l-override {
+    color: $purple;
+}
+
 #flow_panel #flow_pipeline_scroll:focus-within {
     border: round $accent-calm;
 }
@@ -8384,4 +8432,55 @@ SelectCurrent .arrow {
 #settings_keybar {
     dock: none;
     margin-top: 1;
+}
+
+/* --- Edit Block modal A2L rows (batch 2026-12-06-flow-a2l-ref Inc 1) ------
+ * 1-row inputs lose the default border so value text renders unclipped; the
+ * focus background keeps a visible cue (E3-R9), and max-width: 72 (R-TB5.4)
+ * is preserved from #block_edit_dialog .flow-edit-line Input above. Modal
+ * selectors never name a #flow_ id (test_b97_flow_builder.py D23 guard).
+ */
+#block_edit_dialog .flow-edit-line Input {
+    height: 1;
+    border: none;
+    padding: 0 1;
+    background: $odd-row;
+}
+
+#block_edit_dialog .flow-edit-line Input:focus {
+    background: $rule;
+}
+
+#block_edit_dialog .flow-edit-line .flow-field-label.edit-a2l-default {
+    color: $info;
+    text-style: bold;
+}
+
+#block_edit_dialog .flow-edit-line .flow-field-label.edit-a2l-override {
+    color: $purple;
+    text-style: bold;
+}
+
+#block_edit_dialog .flow-edit-line .flow-browse.edit-a2l-default {
+    color: $info;
+}
+
+#block_edit_dialog .flow-edit-line .flow-browse.edit-a2l-override {
+    color: $purple;
+}
+
+#block_edit_dialog .flow-edit-line Input.edit-a2l-input.edit-a2l-default {
+    border-left: thick $info;
+    color: $info;
+}
+
+#block_edit_dialog .flow-edit-line Input.edit-a2l-input.edit-a2l-override {
+    border-left: thick $purple;
+    color: $fg-base;
+}
+
+#block_edit_dialog .edit-a2l-hint {
+    color: $text-muted;
+    padding: 0 0 0 15;
+    height: 1;
 }

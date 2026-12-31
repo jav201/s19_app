@@ -1748,9 +1748,9 @@ def _census_text_box_constructions() -> dict:
     return counts
 
 
-#: R-HYG.3 pass threshold (Track 3 inc-3 -> folio-s19-plugin inc-3 -> patch-ux inc-3 -> inc-4 -> tui-b3-compare-reports):
-#: 75 single-line boxes, all OsClipboardInput kinds (74 + 1 in FullCalComparePanel: #fcc_report_dest).
-OS_CLIPBOARD_BOXES = 75
+#: R-HYG.3 pass threshold (Track 3 inc-3 -> folio-s19-plugin inc-3 -> patch-ux inc-3 -> inc-4 -> tui-b3-compare-reports -> flow-a2l-ref):
+#: 76 single-line boxes, all OsClipboardInput kinds (75 + 1 in FlowBuilderPanel: #flow_a2l_ref).
+OS_CLIPBOARD_BOXES = 76
 
 
 def test_r_tui_044_1_18_every_single_line_box_is_os_clipboard_input() -> None:
