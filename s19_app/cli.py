@@ -103,6 +103,61 @@ def build_parser() -> argparse.ArgumentParser:
         help="Exit with code 3 when warnings are present with zero errors",
     )
 
+    # audit (Audit v2: firmware + A2L + MAC integrity verification & Variant C+ reports)
+    audit_parser = subparsers.add_parser(
+        "audit",
+        help="Run Audit v2 integrity checks across S19/HEX, A2L, and MAC with HTML/MD/JSON reports",
+    )
+    audit_parser.add_argument(
+        "file",
+        nargs="?",
+        default=None,
+        help="Optional positional firmware file (.s19, .s28, .s37, .srec, .mot, .hex, .ihex)",
+    )
+    audit_parser.add_argument(
+        "--fw",
+        dest="fw",
+        default=None,
+        help="Path to firmware file (.s19 / .hex)",
+    )
+    audit_parser.add_argument(
+        "--a2l",
+        dest="a2l",
+        default=None,
+        help="Path to ASAM MCD-2 MC .a2l file",
+    )
+    audit_parser.add_argument(
+        "--mac",
+        dest="mac",
+        default=None,
+        help="Path to .mac symbol table file",
+    )
+    audit_parser.add_argument(
+        "--format",
+        dest="report_format",
+        choices=("html", "md", "json", "both"),
+        default="html",
+        help="Report format when --out is specified (default: html)",
+    )
+    audit_parser.add_argument(
+        "--out",
+        dest="out",
+        default=None,
+        help="Output file path (or stem/directory when --format both)",
+    )
+    audit_parser.add_argument(
+        "--strict",
+        action="store_true",
+        default=False,
+        help="Exit with code 3 when warnings exist with zero errors",
+    )
+    audit_parser.add_argument(
+        "--json-summary",
+        action="store_true",
+        default=False,
+        help="Print strict RFC 8259 Audit v2 JSON summary to stdout",
+    )
+
     #update-checksums (Not expected to be used but rather haveit as a safety net)
     update_checksums_parser = subparsers.add_parser("update-checksums", help="Force re-calculation of checksums for all records")
     _add_file_argument(update_checksums_parser)
@@ -370,6 +425,329 @@ def _run_verify_command(args: argparse.Namespace) -> int:
     return exit_code
 
 
+def _run_audit_command(args: argparse.Namespace) -> int:
+    """Execute headless Audit v2 verification across S19/HEX, A2L, and MAC artifacts."""
+    from .render.hexview import build_mem_map_s19
+    from .tui.a2l import enrich_a2l_tags_with_values, parse_a2l_file
+    from .tui.mac import parse_mac_file
+    from .tui.services.artifact_diff_report_service import _write_report_atomic
+    from .tui.services.integrity_audit_report_service import (
+        render_integrity_audit_html,
+        render_integrity_audit_json,
+        render_integrity_audit_md,
+    )
+    from .validation import (
+        CoverageMetrics,
+        ValidationReport,
+        build_audit_summary_v2,
+        run_a2l_semantic_checks,
+        validate_a2l_structure,
+        validate_artifact_consistency,
+        validate_mac_records,
+    )
+
+    fw_arg = getattr(args, "fw", None) or getattr(args, "file", None)
+    a2l_arg = getattr(args, "a2l", None)
+    mac_arg = getattr(args, "mac", None)
+    if not (fw_arg or a2l_arg or mac_arg):
+        console.print(
+            Text(
+                "ERROR: audit requires at least one input (--fw / positional firmware, --a2l, or --mac).",
+                style="bold red",
+            )
+        )
+        return 1
+
+    fw_ranges: list[tuple[int, int]] = []
+    fw_mem_map: dict[int, int] | None = None
+    fw_overlaps: set[int] = set()
+    fw_findings: list[dict] = []
+    fw_artifact = "s19"
+    fw_name = ""
+
+    if fw_arg:
+        try:
+            firmware = _load_firmware_for_verify(str(fw_arg))
+        except OSError as exc:
+            safe_p = sanitize_diagnostic_text(str(fw_arg))
+            safe_e = sanitize_diagnostic_text(str(exc))
+            console.print(Text(f"ERROR: Could not read firmware '{safe_p}': {safe_e}", style="red"))
+            return 1
+        fw_name = Path(str(fw_arg)).name
+        fw_findings = firmware.get_validation_findings()
+        if isinstance(firmware, IntelHexFile):
+            fw_artifact = "hex"
+            fw_ranges = list(firmware.get_ranges())
+            fw_mem_map = dict(firmware.memory)
+            ov_fn = getattr(firmware, "get_overlap_addresses", None)
+            fw_overlaps = set(ov_fn()) if callable(ov_fn) else set()
+        else:
+            fw_artifact = "s19"
+            fw_ranges = list(firmware.get_memory_ranges())
+            fw_mem_map = build_mem_map_s19(firmware)
+            fw_overlaps = set(firmware.get_overlap_addresses())
+
+    a2l_data: dict | None = None
+    a2l_tags: list[dict] = []
+    a2l_name = ""
+    if a2l_arg:
+        a2l_path = Path(str(a2l_arg))
+        if not a2l_path.is_file():
+            console.print(
+                Text(
+                    f"ERROR: Could not read A2L file '{sanitize_diagnostic_text(str(a2l_arg))}'.",
+                    style="red",
+                )
+            )
+            return 1
+        try:
+            a2l_data = parse_a2l_file(a2l_path)
+            a2l_tags = (
+                enrich_a2l_tags_with_values(a2l_data, fw_mem_map)
+                if fw_mem_map is not None
+                else list(a2l_data.get("tags") or [])
+            )
+            a2l_name = a2l_path.name
+        except OSError as exc:
+            console.print(
+                Text(
+                    f"ERROR: Failed parsing A2L '{sanitize_diagnostic_text(str(a2l_arg))}': "
+                    f"{sanitize_diagnostic_text(str(exc))}",
+                    style="red",
+                )
+            )
+            return 1
+
+    mac_records: list[dict] = []
+    mac_name = ""
+    if mac_arg:
+        mac_path = Path(str(mac_arg))
+        if not mac_path.is_file():
+            console.print(
+                Text(
+                    f"ERROR: Could not read MAC file '{sanitize_diagnostic_text(str(mac_arg))}'.",
+                    style="red",
+                )
+            )
+            return 1
+        try:
+            mac_records = list(parse_mac_file(mac_path).get("records") or [])
+            mac_name = mac_path.name
+        except OSError as exc:
+            console.print(
+                Text(
+                    f"ERROR: Failed parsing MAC '{sanitize_diagnostic_text(str(mac_arg))}': "
+                    f"{sanitize_diagnostic_text(str(exc))}",
+                    style="red",
+                )
+            )
+            return 1
+
+    if fw_arg:
+        report = validate_artifact_consistency(
+            mac_records=mac_records,
+            a2l_tags=a2l_tags,
+            a2l_data=a2l_data,
+            s19_ranges=fw_ranges,
+            overlapped_addresses=fw_overlaps,
+            firmware_findings=fw_findings,
+            firmware_artifact=fw_artifact,
+            firmware_mem_map=fw_mem_map,
+            firmware_filename=fw_name,
+        )
+        # When --mac was not supplied, drop bogus "missing from MAC" cross noise
+        if not mac_arg:
+            filtered = [i for i in report.issues if i.code != "CROSS_A2L_ONLY_SYMBOL"]
+            if len(filtered) != len(report.issues):
+                prev_sum = report.audit_summary
+                prev_stats: dict = {}
+                if prev_sum is not None:
+                    raw_c = {
+                        k: v for k, v in prev_sum.raw_counts_by_code.items() if k != "CROSS_A2L_ONLY_SYMBOL"
+                    }
+                    prev_stats = {
+                        "raw_counts_by_code": raw_c,
+                        "pair_cap_hit": prev_sum.pair_cap_hit,
+                    }
+                report = ValidationReport(
+                    issues=filtered,
+                    coverage=report.coverage,
+                    audit_summary=build_audit_summary_v2(
+                        filtered,
+                        a2l_data=a2l_data,
+                        a2l_tags=a2l_tags,
+                        audit_stats=prev_stats,
+                        firmware_mem_map=fw_mem_map,
+                        firmware_provenance=(
+                            prev_sum.firmware_provenance if prev_sum is not None else {}
+                        ),
+                    ),
+                )
+    else:
+        # Standalone A2L and/or MAC audit without a firmware image: avoid false
+        # "not present in S19 image" warnings while running all structural,
+        # overlap, semantic, and MAC checks.
+        audit_stats: dict = {}
+        standalone_issues = []
+        if mac_records:
+            standalone_issues.extend(
+                validate_mac_records(mac_records, a2l_tags=a2l_tags)
+            )
+        if a2l_data is not None:
+            standalone_issues.extend(
+                validate_a2l_structure(
+                    a2l_data, tags=a2l_tags, audit_stats_out=audit_stats
+                )
+            )
+            standalone_issues.extend(
+                run_a2l_semantic_checks(
+                    a2l_data, a2l_tags, stats_out=audit_stats
+                )
+            )
+        report = ValidationReport(
+            issues=standalone_issues,
+            coverage=CoverageMetrics(
+                mac_total=sum(1 for r in mac_records if r.get("parse_ok")),
+                a2l_total=len(a2l_tags),
+            ),
+            audit_summary=build_audit_summary_v2(
+                standalone_issues,
+                a2l_data=a2l_data,
+                a2l_tags=a2l_tags,
+                audit_stats=audit_stats,
+            ),
+        )
+    summary = report.audit_summary
+    assert summary is not None
+
+    out_arg = getattr(args, "out", None)
+    fmt = str(getattr(args, "report_format", "html") or "html").lower()
+    written_paths: list[Path] = []
+    if out_arg:
+        out_path = Path(str(out_arg))
+        try:
+            if fmt == "both":
+                if out_path.is_dir():
+                    md_target = out_path / "integrity-audit-report.md"
+                    html_target = out_path / "integrity-audit-report.html"
+                else:
+                    md_target = out_path.with_suffix(".md")
+                    html_target = out_path.with_suffix(".html")
+                md_target.parent.mkdir(parents=True, exist_ok=True)
+                _write_report_atomic(
+                    md_target,
+                    render_integrity_audit_md(
+                        report,
+                        a2l_data=a2l_data,
+                        a2l_records=a2l_tags,
+                        firmware_name=fw_name,
+                        a2l_name=a2l_name,
+                        mac_name=mac_name,
+                    ).replace("\r\n", "\n"),
+                )
+                _write_report_atomic(
+                    html_target,
+                    render_integrity_audit_html(
+                        report,
+                        a2l_data=a2l_data,
+                        a2l_records=a2l_tags,
+                        firmware_name=fw_name,
+                        a2l_name=a2l_name,
+                        mac_name=mac_name,
+                    ).replace("\r\n", "\n"),
+                )
+                written_paths.extend([md_target, html_target])
+            else:
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                if fmt == "md":
+                    content = render_integrity_audit_md(
+                        report,
+                        a2l_data=a2l_data,
+                        a2l_records=a2l_tags,
+                        firmware_name=fw_name,
+                        a2l_name=a2l_name,
+                        mac_name=mac_name,
+                    )
+                elif fmt == "json":
+                    content = render_integrity_audit_json(
+                        report,
+                        a2l_data=a2l_data,
+                        a2l_records=a2l_tags,
+                        firmware_name=fw_name,
+                        a2l_name=a2l_name,
+                        mac_name=mac_name,
+                    )
+                else:
+                    content = render_integrity_audit_html(
+                        report,
+                        a2l_data=a2l_data,
+                        a2l_records=a2l_tags,
+                        firmware_name=fw_name,
+                        a2l_name=a2l_name,
+                        mac_name=mac_name,
+                    )
+                _write_report_atomic(out_path, content.replace("\r\n", "\n"))
+                written_paths.append(out_path)
+        except OSError as exc:
+            console.print(
+                Text(
+                    f"ERROR: Could not write report to '{sanitize_diagnostic_text(str(out_arg))}': "
+                    f"{sanitize_diagnostic_text(str(exc))}",
+                    style="red",
+                )
+            )
+            return 1
+
+    if getattr(args, "json_summary", False):
+        print(
+            render_integrity_audit_json(
+                report,
+                a2l_data=a2l_data,
+                a2l_records=a2l_tags,
+                firmware_name=fw_name,
+                a2l_name=a2l_name,
+                mac_name=mac_name,
+            ),
+            end="",
+        )
+    else:
+        verdict_style = (
+            "bold red"
+            if summary.overall_verdict == "BLOCK"
+            else ("bold yellow" if summary.overall_verdict == "WARN" else "bold green")
+        )
+        console.print(Text(f"Audit v2 Verdict: {summary.overall_verdict}", style=verdict_style))
+        for g in summary.gates:
+            g_style = "red" if g.status == "BLOCK" else ("yellow" if g.status == "WARN" else "green")
+            console.print(
+                Text(
+                    f"  [{g.status:5s}] {g.domain:<16s} "
+                    f"E={g.errors} W={g.warnings} I={g.infos} "
+                    f"clusters={g.clusters}" + (f" trunc={g.truncated}" if g.truncated else ""),
+                    style=g_style,
+                )
+            )
+        raw_e = summary.raw_counts_by_severity.get("ERROR", 0)
+        raw_w = summary.raw_counts_by_severity.get("WARNING", 0)
+        raw_i = summary.raw_counts_by_severity.get("INFO", 0)
+        console.print(
+            Text(
+                f"Summary: {raw_e} ERROR, {raw_w} WARNING, {raw_i} INFO "
+                f"({len(summary.island_clusters)} actionable cluster(s))",
+                style=verdict_style,
+            )
+        )
+        for wp in written_paths:
+            console.print(Text(f"Report written: {wp}", style="cyan"))
+
+    strict = bool(getattr(args, "strict", False))
+    if summary.overall_verdict == "BLOCK":
+        return 1
+    if strict and summary.overall_verdict == "WARN":
+        return STRICT_VERIFY_EXIT_CODE
+    return 0
+
+
 def dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     """
     Summary:
@@ -408,6 +786,8 @@ def dispatch(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         return 0
     if args.command == "verify":
         return _run_verify_command(args)
+    if args.command == "audit":
+        return _run_audit_command(args)
 
     s19 = _load_s19(args.file)
 

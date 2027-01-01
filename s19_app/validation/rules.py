@@ -1107,13 +1107,31 @@ def _classify_overlap_pair(
     )
 
 
+def _record_raw_stat(
+    stats_out: Optional[dict[str, Any]],
+    severity: ValidationSeverity,
+    code: str,
+) -> None:
+    """Increment exact untruncated raw counters when caller requests audit stats."""
+    if stats_out is None:
+        return
+    raw_by_sev = stats_out.setdefault("raw_counts_by_severity", {})
+    sev_key = severity.value.upper()
+    raw_by_sev[sev_key] = int(raw_by_sev.get(sev_key, 0)) + 1
+    raw_by_code = stats_out.setdefault("raw_counts_by_code", {})
+    raw_by_code[code] = int(raw_by_code.get(code, 0)) + 1
+
+
 # code-wire: _check_a2l_overlaps
 def _check_a2l_overlaps(
     symbols: list[dict[str, Any]],
     seg_name_by_sym: dict[int, str],
+    *,
+    stats_out: Optional[dict[str, Any]] = None,
 ) -> list[ValidationIssue]:
     """Run deterministic O(N log N) sweep-line overlap detection partitioned by
-    ``(module_index, address_extension)`` with bounded issue and pair caps."""
+    ``(module_index, address_extension)`` with independent per-severity caps
+    so lower-address INFO/WARNING overlaps never starve ERROR conflicts."""
     partitions: dict[tuple[int, int], list[tuple[int, int, str, str, int, dict[str, Any]]]] = defaultdict(list)
     seen_per_partition: dict[tuple[int, int], set[tuple[str, int, int, tuple[bool, Optional[int]]]]] = defaultdict(set)
 
@@ -1140,11 +1158,15 @@ def _check_a2l_overlaps(
         seen_per_partition[part_key].add(dedup_key)
         partitions[part_key].append((start, end, name, sec, sym_idx, sym))
 
-    issues: list[ValidationIssue] = []
+    err_issues: list[ValidationIssue] = []
+    warn_issues: list[ValidationIssue] = []
+    info_issues: list[ValidationIssue] = []
     pair_checks = 0
+    pair_cap_hit = False
 
     for part_key in sorted(partitions):
-        if len(issues) >= MAX_AUDIT_ISSUES_PER_KIND or pair_checks >= MAX_OVERLAP_PAIR_CHECKS:
+        if pair_checks >= MAX_OVERLAP_PAIR_CHECKS:
+            pair_cap_hit = True
             break
         mod_idx, addr_ext = part_key
         items = partitions[part_key]
@@ -1152,17 +1174,15 @@ def _check_a2l_overlaps(
             continue
         items.sort(key=lambda item: (item[0], item[1], item[2], item[3], item[4]))
 
-        # Heap entries: (end, sort_idx, sym, sym_idx) — sort_idx breaks all ties so dicts are never compared.
-        active: list[tuple[int, int, dict[str, Any], int]] = []
+        # Heap entries: (end, sort_idx, sym, sym_idx, start) — sort_idx breaks all ties so dicts are never compared.
+        active: list[tuple[int, int, dict[str, Any], int, int]] = []
         for sort_idx, (cur_start, cur_end, cur_name, _cur_sec, cur_sym_idx, cur_sym) in enumerate(items):
             while active and active[0][0] <= cur_start:
                 heapq.heappop(active)
 
-            for _peer_end, _peer_sort_idx, peer_sym, peer_sym_idx in active:
-                if (
-                    len(issues) >= MAX_AUDIT_ISSUES_PER_KIND
-                    or pair_checks >= MAX_OVERLAP_PAIR_CHECKS
-                ):
+            for peer_end, _peer_sort_idx, peer_sym, peer_sym_idx, peer_start in active:
+                if pair_checks >= MAX_OVERLAP_PAIR_CHECKS:
+                    pair_cap_hit = True
                     break
                 pair_checks += 1
                 seg_name = (
@@ -1174,9 +1194,23 @@ def _check_a2l_overlaps(
                 if classified is None:
                     continue
                 severity, code, message = classified
+                _record_raw_stat(stats_out, severity, code)
+
+                if severity == ValidationSeverity.ERROR:
+                    bucket = err_issues
+                elif severity == ValidationSeverity.WARNING:
+                    bucket = warn_issues
+                else:
+                    bucket = info_issues
+
+                if len(bucket) >= MAX_AUDIT_ISSUES_PER_KIND:
+                    continue
+
                 peer_name = str(peer_sym.get("name") or "").strip() or None
                 peer_line = peer_sym.get("start_line")
-                issues.append(
+                ov_bytes = max(0, min(peer_end, cur_end) - max(peer_start, cur_start))
+                gap_bytes = max(0, cur_start - peer_start)
+                bucket.append(
                     ValidationIssue(
                         code=code,
                         severity=severity,
@@ -1190,18 +1224,25 @@ def _check_a2l_overlaps(
                             "segment": seg_name,
                             "module_index": str(mod_idx),
                             "address_extension": str(addr_ext),
+                            "a_start": _fmt_addr(peer_start),
+                            "a_end": _fmt_addr(peer_end),
+                            "b_start": _fmt_addr(cur_start),
+                            "b_end": _fmt_addr(cur_end),
+                            "overlap_bytes": str(ov_bytes),
+                            "gap_bytes": str(gap_bytes),
                         },
                     )
                 )
 
-            if (
-                len(issues) >= MAX_AUDIT_ISSUES_PER_KIND
-                or pair_checks >= MAX_OVERLAP_PAIR_CHECKS
-            ):
+            if pair_cap_hit:
                 break
-            heapq.heappush(active, (cur_end, sort_idx, cur_sym, cur_sym_idx))
+            heapq.heappush(active, (cur_end, sort_idx, cur_sym, cur_sym_idx, cur_start))
 
-    return issues
+    if stats_out is not None:
+        stats_out["pair_checks"] = pair_checks
+        if pair_cap_hit:
+            stats_out["pair_cap_hit"] = True
+    return [*err_issues, *warn_issues, *info_issues]
 
 
 def _extract_segments_from_sections(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1342,6 +1383,8 @@ def _check_a2l_segments_and_metadata(
     a2l_data: dict,
     symbols: list[dict[str, Any]],
     sections: list[dict],
+    *,
+    stats_out: Optional[dict[str, Any]] = None,
 ) -> tuple[list[ValidationIssue], dict[int, str]]:
     """Validate per-module memory segments, unknown sizes, unresolved includes,
     inverted limits, and per-module duplicate definitions."""
@@ -1437,13 +1480,14 @@ def _check_a2l_segments_and_metadata(
             while active_segs and active_segs[0][0] <= cur["base"]:
                 heapq.heappop(active_segs)
             for _peer_end, _peer_idx, peer in active_segs:
-                if seg_overlap_count >= MAX_AUDIT_ISSUES_PER_KIND:
-                    break
                 off_a = peer["offset"]
                 off_b = cur["offset"]
                 eff_a = 0 if (off_a is None or off_a < 0) else off_a
                 eff_b = 0 if (off_b is None or off_b < 0) else off_b
                 if eff_a != eff_b:
+                    continue
+                _record_raw_stat(stats_out, ValidationSeverity.WARNING, "A2L_SEGMENT_OVERLAP")
+                if seg_overlap_count >= MAX_AUDIT_ISSUES_PER_KIND:
                     continue
                 ov_bytes = min(peer["end"], cur["end"]) - max(peer["base"], cur["base"])
                 seg_overlap_count += 1
@@ -1512,6 +1556,7 @@ def _check_a2l_segments_and_metadata(
         sym_line = sym.get("start_line") if _is_valid_int(sym.get("start_line")) else None
 
         if scope_entry is None:
+            _record_raw_stat(stats_out, ValidationSeverity.WARNING, "A2L_UNMAPPED_ADDR")
             if unmapped_count < MAX_AUDIT_ISSUES_PER_KIND:
                 unmapped_count += 1
                 issues.append(
@@ -1552,6 +1597,7 @@ def _check_a2l_segments_and_metadata(
             seg_name_by_sym[sym_idx] = covering_seg
         elif overflow_seg is not None:
             seg_name_by_sym[sym_idx] = overflow_seg["name"]
+            _record_raw_stat(stats_out, ValidationSeverity.ERROR, "A2L_SEGMENT_OVERFLOW")
             if overflow_count < MAX_AUDIT_ISSUES_PER_KIND:
                 overflow_count += 1
                 issues.append(
@@ -1574,26 +1620,28 @@ def _check_a2l_segments_and_metadata(
                         },
                     )
                 )
-        elif unmapped_count < MAX_AUDIT_ISSUES_PER_KIND:
-            unmapped_count += 1
-            issues.append(
-                ValidationIssue(
-                    code="A2L_UNMAPPED_ADDR",
-                    severity=ValidationSeverity.WARNING,
-                    message=(
-                        f"Symbol '{sym_name or '?'}' {_fmt_span(sym_start, sym_end)} "
-                        f"lies outside declared memory segments."
-                    ),
-                    artifact="a2l",
-                    symbol=sym_name or None,
-                    address=sym_start,
-                    line_number=sym_line,
-                    details={
-                        "module_index": str(mod_idx),
-                        "address_extension": str(addr_ext),
-                    },
+        else:
+            _record_raw_stat(stats_out, ValidationSeverity.WARNING, "A2L_UNMAPPED_ADDR")
+            if unmapped_count < MAX_AUDIT_ISSUES_PER_KIND:
+                unmapped_count += 1
+                issues.append(
+                    ValidationIssue(
+                        code="A2L_UNMAPPED_ADDR",
+                        severity=ValidationSeverity.WARNING,
+                        message=(
+                            f"Symbol '{sym_name or '?'}' {_fmt_span(sym_start, sym_end)} "
+                            f"lies outside declared memory segments."
+                        ),
+                        artifact="a2l",
+                        symbol=sym_name or None,
+                        address=sym_start,
+                        line_number=sym_line,
+                        details={
+                            "module_index": str(mod_idx),
+                            "address_extension": str(addr_ext),
+                        },
+                    )
                 )
-            )
 
     for mod_idx in sorted(addressed_counts_no_seg):
         mod_label = mod_names.get(mod_idx, "")
@@ -1631,6 +1679,7 @@ def _check_a2l_segments_and_metadata(
         sym_line = sym.get("start_line") if _is_valid_int(sym.get("start_line")) else None
 
         if sym.get("virtual") is not True and sym.get("size_unknown") is True:
+            _record_raw_stat(stats_out, ValidationSeverity.WARNING, "A2L_UNKNOWN_SIZE")
             if unknown_size_count < MAX_AUDIT_ISSUES_PER_KIND:
                 unknown_size_count += 1
                 reason = str(sym.get("size_reason") or "").strip() or "unknown layout span"
@@ -1647,10 +1696,11 @@ def _check_a2l_segments_and_metadata(
                     )
                 )
 
-        if inverted_limits_count < MAX_AUDIT_ISSUES_PER_KIND:
-            low = _parse_limit_float(sym.get("lower_limit"))
-            high = _parse_limit_float(sym.get("upper_limit"))
-            if low is not None and high is not None and low > high:
+        low = _parse_limit_float(sym.get("lower_limit"))
+        high = _parse_limit_float(sym.get("upper_limit"))
+        if low is not None and high is not None and low > high:
+            _record_raw_stat(stats_out, ValidationSeverity.WARNING, "A2L_INVERTED_LIMITS")
+            if inverted_limits_count < MAX_AUDIT_ISSUES_PER_KIND:
                 inverted_limits_count += 1
                 issues.append(
                     ValidationIssue(
@@ -1679,8 +1729,9 @@ def _check_a2l_segments_and_metadata(
     )
     unresolved_count = 0
     for entry in unresolved:
+        _record_raw_stat(stats_out, ValidationSeverity.WARNING, "A2L_UNRESOLVED_INCLUDE")
         if unresolved_count >= MAX_AUDIT_ISSUES_PER_KIND:
-            break
+            continue
         if isinstance(entry, dict):
             raw_line = entry.get("line")
             if not _is_valid_int(raw_line):
@@ -1755,8 +1806,9 @@ def _check_a2l_segments_and_metadata(
     for (mod_idx, def_kind, def_name), occs in defs_by_key.items():
         if len(occs) <= 1:
             continue
+        _record_raw_stat(stats_out, ValidationSeverity.WARNING, "A2L_DUPLICATE_DEFINITION")
         if dup_def_count >= MAX_AUDIT_ISSUES_PER_KIND:
-            break
+            continue
         dup_def_count += 1
         display_kind = "conversion table" if def_kind == "COMPU_TABLE" else def_kind
         dup_line = occs[1] if occs[1] is not None else occs[0]
@@ -1958,7 +2010,12 @@ def _extract_symbol_backfill(section: dict[str, Any]) -> dict[str, Any]:
 
 
 # code-wire: validate_a2l_structure
-def validate_a2l_structure(a2l_data: dict, tags: Optional[list[dict]] = None) -> list[ValidationIssue]:
+def validate_a2l_structure(
+    a2l_data: dict,
+    tags: Optional[list[dict]] = None,
+    *,
+    audit_stats_out: Optional[dict[str, Any]] = None,
+) -> list[ValidationIssue]:
     """
     Summary:
         Validate A2L structure, per-module case-sensitive symbol uniqueness,
@@ -2197,22 +2254,24 @@ def validate_a2l_structure(a2l_data: dict, tags: Optional[list[dict]] = None) ->
                 if _is_valid_int(eff_addr)
                 else (int(raw_addr) if _is_valid_int(raw_addr) else None)
             )
-            if resolved_addr == 0 and zero_addr_count < MAX_AUDIT_ISSUES_PER_KIND:
-                zero_addr_count += 1
-                issues.append(
-                    ValidationIssue(
-                        code="A2L_ZERO_ADDRESS",
-                        severity=ValidationSeverity.INFO,
-                        message=(
-                            f"Symbol '{name or '?'}' has ECU address 0x00000000 "
-                            f"(unlinked placeholder)."
-                        ),
-                        artifact="a2l",
-                        symbol=name or None,
-                        address=0,
-                        line_number=line_no,
+            if resolved_addr == 0:
+                _record_raw_stat(audit_stats_out, ValidationSeverity.INFO, "A2L_ZERO_ADDRESS")
+                if zero_addr_count < MAX_AUDIT_ISSUES_PER_KIND:
+                    zero_addr_count += 1
+                    issues.append(
+                        ValidationIssue(
+                            code="A2L_ZERO_ADDRESS",
+                            severity=ValidationSeverity.INFO,
+                            message=(
+                                f"Symbol '{name or '?'}' has ECU address 0x00000000 "
+                                f"(unlinked placeholder)."
+                            ),
+                            artifact="a2l",
+                            symbol=name or None,
+                            address=0,
+                            line_number=line_no,
+                        )
                     )
-                )
 
     for (mod_idx, exact_name), entries in by_mod_name.items():
         if len(entries) > 1:
@@ -2236,8 +2295,8 @@ def validate_a2l_structure(a2l_data: dict, tags: Optional[list[dict]] = None) ->
         )
     )
     seg_meta_issues, seg_name_by_sym = _check_a2l_segments_and_metadata(
-        a2l_data, symbols, sections
+        a2l_data, symbols, sections, stats_out=audit_stats_out
     )
     issues.extend(seg_meta_issues)
-    issues.extend(_check_a2l_overlaps(symbols, seg_name_by_sym))
+    issues.extend(_check_a2l_overlaps(symbols, seg_name_by_sym, stats_out=audit_stats_out))
     return issues

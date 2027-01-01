@@ -345,7 +345,9 @@ from tools.id_registry import (
 # 456 -> 457 after transplanting onto origin/main (#235), measured with scanned_test_files().
 # batch-2026-12-18-tui-b5-modals-patch-polish inc-1: +1 (tests/test_tui_b5_modals_patch.py);
 # 457 -> 458 after transplanting onto origin/main (#236), measured with scanned_test_files().
-EXPECTED_SCANNED_TEST_FILES = 458
+# feat/audit-v2-integrity-reports (#240): +2 (tests/test_audit_v2_validation.py,
+# tests/test_integrity_audit_report_and_cli.py); 458 -> 460, measured with scanned_test_files().
+EXPECTED_SCANNED_TEST_FILES = 460
 
 """Test modules scanned, including this one.
 

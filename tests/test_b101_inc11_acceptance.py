@@ -251,10 +251,10 @@ def test_at_i11_1_clean_demo_issues_without_standard_blocks(tmp_path: Path, demo
 
 
 def test_at_i11_2_faulty_demo_errors_first(tmp_path: Path, demo_dir: Path) -> None:
-    """The faulty demo lists its 11 errors on page 1, before the 281 warnings and 1 INFO;
-    no later page shows an ERRORS group (validation-hardening inc-4 surfaces the real
+    """The faulty demo lists its 11 errors on page 1, before the 283 warnings and 1 INFO;
+    no later page shows an ERRORS group (validation-hardening inc-4 + audit-v2 surface the real
     A2L_SEGMENT_OVERFLOW, A2L_OVERLAP_CONFLICT, A2L_UNMAPPED_ADDR, A2L_OVERLAP_PARTIAL_MEAS,
-    and A2L_ZERO_ADDRESS findings in firmware_issues.a2l)."""
+    A2L_ZERO_ADDRESS, and 2x A2L_UNALIGNED_ADDRESS findings in firmware_issues.a2l)."""
 
     async def _go() -> None:
         app = S19TuiApp(base_dir=tmp_path)
@@ -262,11 +262,11 @@ def test_at_i11_2_faulty_demo_errors_first(tmp_path: Path, demo_dir: Path) -> No
             await _load_demo(pilot, app, demo_dir, FAULTY, "demo_faulty")
             await _open_issues(pilot, app)
             assert _summary(app) == (
-                "total=293 | errors=11 | warnings=281 | info=1 | filter=all | page 1/8 rows 1-40/293"
+                "total=295 | errors=11 | warnings=283 | info=1 | filter=all | page 1/8 rows 1-40/295"
             )
             async for n, headers, groups in _pages(pilot, app, 8):
                 if n == 1:
-                    assert headers == ["✗ ERRORS  (11)", "! WARNINGS  (281)"], headers
+                    assert headers == ["✗ ERRORS  (11)", "! WARNINGS  (283)"], headers
                     assert [len(rows) for _, rows in groups] == [11, 29], [len(r) for _, r in groups]
                 else:
                     assert not any("ERRORS" in h for h in headers), (n, headers)
@@ -275,8 +275,8 @@ def test_at_i11_2_faulty_demo_errors_first(tmp_path: Path, demo_dir: Path) -> No
 
 
 def test_at_i11_3_warnings_filter_lists_warnings_only(tmp_path: Path, demo_dir: Path) -> None:
-    """The Warnings button on the faulty demo lists 281 warnings over 8 pages, no INFO and
-    no ERRORS group on any page (validation-hardening inc-4)."""
+    """The Warnings button on the faulty demo lists 283 warnings over 8 pages, no INFO and
+    no ERRORS group on any page (validation-hardening inc-4 + audit-v2 A2L_UNALIGNED_ADDRESS)."""
 
     async def _go() -> None:
         app = S19TuiApp(base_dir=tmp_path)
@@ -290,7 +290,7 @@ def test_at_i11_3_warnings_filter_lists_warnings_only(tmp_path: Path, demo_dir: 
                 lambda: "filter=warning" in _summary(app) and len(_headers(app)) > 0,
                 lambda: f"filter not applied: {_summary(app)!r}",
             )
-            assert _summary(app).endswith("filter=warning | page 1/8 rows 1-40/281"), _summary(app)
+            assert _summary(app).endswith("filter=warning | page 1/8 rows 1-40/283"), _summary(app)
             async for n, headers, _groups in _pages(pilot, app, 8):
                 assert not any("INFO" in h or "ERRORS" in h for h in headers), (n, headers)
 

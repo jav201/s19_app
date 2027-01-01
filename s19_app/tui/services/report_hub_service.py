@@ -1,6 +1,6 @@
 """Unified Reports Hub service — catalog, batch generation, and recent-report scan.
 
-Pure headless service coordinating all nine session report families behind one
+Pure headless service coordinating all ten session report families behind one
 deterministic contract:
 
 - ``project`` — Markdown + HTML project summary report (``report_service``)
@@ -12,6 +12,7 @@ deterministic contract:
 - ``full_cal_compare`` — Markdown + HTML full calibration release dossier
 - ``cdfx_import`` — Markdown + HTML CDFX calibration import report
 - ``flow_run`` — Markdown + HTML flow-execution report (``flow_report_service``)
+- ``integrity_audit`` — Markdown + HTML Integrity Audit v2 report (``integrity_audit_report_service``)
 
 Security, purity, and reliability guarantees:
 - **Zero UI / logging imports (``R-RPT-HUB.7``):** never imports any Textual,
@@ -72,6 +73,11 @@ from .flow_report_service import (
     compose_flow_report,
     compose_flow_report_html,
 )
+from .integrity_audit_report_service import (
+    INTEGRITY_AUDIT_REPORT_STEM,
+    write_integrity_audit_html_atomic,
+    write_integrity_audit_md_atomic,
+)
 from .report_service import (
     EXECUTION_SCOPE_TO_REPORT_MODE,
     REPORT_ASSIGNMENT_SOURCES,
@@ -84,7 +90,7 @@ from .report_service import (
     generate_project_report_html,
 )
 
-#: Deterministic order of all nine report families exposed by the Reports Hub.
+#: Deterministic order of all ten report families exposed by the Reports Hub.
 REPORT_HUB_IDS: Tuple[str, ...] = (
     "project",
     "before_after",
@@ -95,6 +101,7 @@ REPORT_HUB_IDS: Tuple[str, ...] = (
     "full_cal_compare",
     "cdfx_import",
     "flow_run",
+    "integrity_audit",
 )
 
 #: Allowed batch output format tokens (``R-RPT-HUB.2``, ``R-RPT-HUB.4``).
@@ -111,7 +118,7 @@ REPORT_HUB_FILENAME_REGEX = re.compile(
     r"^(\d{8}T\d{6}Z)(?:-(\d{2}))?-"
     r"(?:report|diff-report|before-after-report|check-report|mac-diff-report|"
     r"a2l-diff-report|full-cal-compare-report|cdfx-import-report|"
-    r"flow-report|flow-a2b|chain-set-report)"
+    r"flow-report|flow-a2b|chain-set-report|integrity-audit-report)"
     r"\.(?:md|html)\Z"
 )
 
@@ -209,6 +216,7 @@ class ReportSessionSnapshot:
     check_document: Any = None
     check_spec_name: str = ""
     a2l_name: str = ""
+    validation_report: Any = None
 
 
 @dataclass(frozen=True)
@@ -683,12 +691,55 @@ def _evaluate_flow_run_entry(snapshot: ReportSessionSnapshot) -> ReportCatalogEn
     )
 
 
+def _evaluate_integrity_audit_entry(
+    snapshot: ReportSessionSnapshot,
+) -> ReportCatalogEntry:
+    """Build the catalog entry for ``integrity_audit`` (10th Reports Hub family)."""
+    report = snapshot.validation_report
+    available = False
+    if report is None:
+        reason = "No integrity validation report in current session."
+    elif getattr(report, "refused", False):
+        reason = "Latest integrity validation report was refused."
+    else:
+        issues = getattr(report, "issues", None)
+        coverage = getattr(report, "coverage", None)
+        if (
+            not isinstance(issues, AbcSequence)
+            or isinstance(issues, (str, bytes))
+            or coverage is None
+        ):
+            reason = "Integrity validation report has an unrecognized format."
+        else:
+            available = True
+            summary = getattr(report, "audit_summary", None)
+            if summary is not None and hasattr(summary, "overall_verdict"):
+                verdict = str(getattr(summary, "overall_verdict", "PASS"))
+                raw_e = int((getattr(summary, "raw_counts_by_severity", {}) or {}).get("ERROR", 0))
+                raw_w = int((getattr(summary, "raw_counts_by_severity", {}) or {}).get("WARNING", 0))
+                n_cl = len(getattr(summary, "island_clusters", ()) or ())
+                reason = (
+                    f"Ready — Audit v2 {verdict} ({raw_e} E, {raw_w} W, {n_cl} cluster(s))."
+                )
+            else:
+                reason = f"Ready — Integrity Audit ({len(issues)} finding(s))."
+    return ReportCatalogEntry(
+        report_id="integrity_audit",
+        title="Integrity Audit Report (A2L + Firmware)",
+        category="Verification",
+        available=available,
+        reason=reason,
+        supports_md=True,
+        supports_html=True,
+    )
+
+
 def build_report_catalog(
     snapshot: ReportSessionSnapshot,
 ) -> Tuple[ReportCatalogEntry, ...]:
     """
     Summary:
-        Evaluate live session state and return the deterministic 9-entry
+        Evaluate live session state and return the deterministic 10-entry
         Reports Hub catalog with fail-closed availability and explicit reasons.
 
     Args:
@@ -696,7 +747,7 @@ def build_report_catalog(
             artifacts.
 
     Returns:
-        Tuple[ReportCatalogEntry, ...]: Nine entries in exact
+        Tuple[ReportCatalogEntry, ...]: Ten entries in exact
         :data:`REPORT_HUB_IDS` order, every entry carrying a non-empty
         ``reason``.
 
@@ -719,13 +770,14 @@ def build_report_catalog(
             - :func:`_evaluate_full_cal_compare_entry`
             - :func:`_evaluate_cdfx_import_entry`
             - :func:`_evaluate_flow_run_entry`
+            - :func:`_evaluate_integrity_audit_entry`
         Used by:
             - :func:`generate_selected_reports`
             - ``s19_app.tui.app.reports`` (Wave 4 Inc 7b)
 
     Example:
         >>> len(build_report_catalog(ReportSessionSnapshot()))
-        9
+        10
     """
     return (
         _evaluate_project_entry(snapshot),
@@ -737,6 +789,7 @@ def build_report_catalog(
         _evaluate_full_cal_compare_entry(snapshot),
         _evaluate_cdfx_import_entry(snapshot),
         _evaluate_flow_run_entry(snapshot),
+        _evaluate_integrity_audit_entry(snapshot),
     )
 
 
@@ -1542,6 +1595,43 @@ def _generate_flow_run_item(
     )
 
 
+def _generate_integrity_audit_item(
+    snapshot: ReportSessionSnapshot,
+    fmt: str,
+    dest_dir: Path,
+    clock: Clock,
+    writers: Mapping[str, Callable[..., Any]],
+    written_paths: List[Path],
+) -> ReportBatchItemOutcome:
+    """Generate the Markdown and/or HTML Integrity Audit v2 report atomically."""
+    loaded_path = _resolve_loaded_path(snapshot.loaded_file)
+    fw_name = loaded_path.name if loaded_path is not None else ""
+    mac_path = getattr(snapshot.loaded_file, "mac_path", None)
+    mac_name = Path(mac_path).name if mac_path is not None else ""
+    a2l_name = _resolve_snapshot_a2l_name(snapshot)
+    extra_kw: Dict[str, Any] = {
+        "a2l_data": snapshot.a2l_data,
+        "a2l_records": snapshot.a2l_records,
+        "loaded_file": snapshot.loaded_file,
+        "firmware_name": fw_name,
+        "a2l_name": a2l_name,
+        "mac_name": mac_name,
+    }
+    md_writer = writers.get("integrity_audit:md", write_integrity_audit_md_atomic)
+    html_writer = writers.get("integrity_audit:html", write_integrity_audit_html_atomic)
+    return _run_dual_format_writers(
+        "integrity_audit",
+        fmt,
+        lambda: _invoke_format_writer(
+            md_writer, snapshot.validation_report, dest_dir, clock, **extra_kw
+        ),
+        lambda: _invoke_format_writer(
+            html_writer, snapshot.validation_report, dest_dir, clock, **extra_kw
+        ),
+        written_paths,
+    )
+
+
 def _dispatch_single_report(
     report_id: str,
     snapshot: ReportSessionSnapshot,
@@ -1638,6 +1728,10 @@ def _dispatch_single_report(
             writers,
             written_paths,
             html_extra_kwargs=cdfx_html_extra,
+        )
+    if report_id == "integrity_audit":
+        return _generate_integrity_audit_item(
+            snapshot, fmt, dest_dir, clock, writers, written_paths
         )
     return _generate_flow_run_item(
         snapshot, fmt, dest_dir, clock, writers, written_paths

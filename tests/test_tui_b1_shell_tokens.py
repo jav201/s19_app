@@ -962,7 +962,7 @@ def test_r_tb1_11_flows_dropdown_shortcut_and_live_report_count(tmp_path: Path, 
     from s19_app.tui.services.report_hub_service import REPORT_HUB_IDS
 
     expected_count_str = f"{len(REPORT_HUB_IDS)} reports"
-    assert len(REPORT_HUB_IDS) == 9
+    assert len(REPORT_HUB_IDS) == 10
     assert tm.SCREEN_BY_KEY["flow_execution"].shortcut == "]"
 
     # C-7 purity on top_menu.py
